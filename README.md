@@ -103,10 +103,12 @@ are inside the app (FFmpeg 9 with x264, FreeType and HarfBuzz, built by
 each release). The command line and the browser app still use the ffmpeg you
 install (below).
 
-Download `Oncemore-<version>-arm64.zip` (Apple silicon) or
-`Oncemore-<version>-x86_64.zip` (Intel) from the
-[Releases](https://github.com/kajisho5/oncemore/releases) page (or the latest CI
-run's artifacts), unzip, and move *Oncemore.app* to Applications. From 1.0
+Download `Oncemore-<version>-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or
+later chip) or `Oncemore-<version>-Intel.zip` (a Mac with an Intel processor)
+from the [Releases](https://github.com/kajisho5/oncemore/releases) page (or the
+latest CI run's artifacts); *Apple menu › About This Mac* shows which one you have, under
+*Chip* or *Processor*. Releases up to 1.4.0 name them `-arm64` and `-x86_64`.
+Unzip, and move *Oncemore.app* to Applications. From 1.0
 on the release is signed with a Developer ID and notarised by Apple, so it
 opens like any downloaded app (a CI artifact or a 0.x release is not:
 open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore never

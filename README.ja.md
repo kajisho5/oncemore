@@ -89,8 +89,9 @@ oncemore doctor
 GPL なので、ソースを各リリースに添付しています）。コマンドライン版とブラウザ版は、これまでどおり自分で入れた ffmpeg を使います（下記）。
 
 [Releases](https://github.com/kajisho5/oncemore/releases) ページ（または最新の CI 実行の成果物）から
-`Oncemore-<version>-arm64.zip`（Apple シリコン用）か `Oncemore-<version>-x86_64.zip`（Intel 用）を
-ダウンロードして展開し、*Oncemore.app* を「アプリケーション」に入れてください。1.0 以降のリリースは Developer ID で署名し
+`Oncemore-<version>-AppleSilicon.zip`（M1・M2・M3・M4 などのチップの Mac 用）か
+`Oncemore-<version>-Intel.zip`（Intel プロセッサの Mac 用）をダウンロードします。どちらの Mac かは、アップルメニューの「この Mac について」の「チップ」か「プロセッサ」で分かります（1.4.0 までのリリースでは `-arm64` と `-x86_64` という名前です）。
+展開して *Oncemore.app* を「アプリケーション」に入れてください。1.0 以降のリリースは Developer ID で署名し
 Apple の公証（notarize）を受けているので、ふつうのダウンロードしたアプリと同じように開けます
 （CI の成果物と 0.x のリリースは除きます。「システム設定 › プライバシーとセキュリティ」で **このまま開く** を押してください）。
 oncemore はインターネットに接続しないため、新しい版を自動では探しません。「ヘルプ › アップデートを確認…」で今の版を確かめ、
