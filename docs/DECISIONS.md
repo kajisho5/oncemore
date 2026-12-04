@@ -3249,3 +3249,29 @@ menu texts the agent already had (ECOSYSTEM_ROADMAP.md step 4).
 * `examples/request` is a day with three sessions; `tests/test_request.py`
   builds it into an image whose title has three chapters, read back, and
   checks that a missing, wrong or stale token is refused.
+
+## 143. The Mac app's zips named for the kind of Mac
+
+The release's two zips were named for the CPU architecture,
+`Oncemore-<version>-arm64.zip` and `-x86_64.zip`. Those are developers'
+words: someone with an M1 Mac does not know that "arm64" is theirs. From the
+release after 1.4.0 they are named for the kind of Mac people know:
+`Oncemore-<version>-AppleSilicon.zip` (an M1, M2, M3, M4 or later chip) and
+`Oncemore-<version>-Intel.zip`, and the README says where to look (*Apple menu ›
+About This Mac*, under *Chip* or *Processor*). Releases up to 1.4.0 keep their
+names.
+
+One universal zip for both was weighed and left: the app carries its own
+Python and ffmpeg, which would have to be built for both architectures and
+joined, about doubling the download (some 100 MB) to spare a choice the
+names now make plain.
+
+Only the file name changes: `macos/build_app.sh` maps the architecture it
+builds for to the kind (`arm64` → `AppleSilicon`, `x86_64` → `Intel`); the
+release workflow already takes `dist/Oncemore-*.zip` whatever follows.
+
+* `tests/test_promises.py` (`test_zips_named_for_the_kind_of_mac`): the
+  build script names the zips so and both READMEs give the new names, not
+  the old; `test_signed_and_notarised_from_1_0` checks that the current
+  version's release notes name both zips, with the names of its time.
+

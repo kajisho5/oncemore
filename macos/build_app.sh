@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build dist/Oncemore.app (and dist/Oncemore-<version>-<arch>.zip) on macOS.
+# Build dist/Oncemore.app (and dist/Oncemore-<version>-<kind>.zip, the kind of
+# Mac it is for: AppleSilicon or Intel) on macOS.
 #
 #   macos/build_app.sh                 # ad-hoc signed, for local use / CI artifacts
 #   CODESIGN_IDENTITY="Developer ID Application: Name (TEAMID)" macos/build_app.sh
@@ -30,8 +31,8 @@ PY_TAG="${PY_TAG:-20260924}"
 PY_MINOR="${PY_MINOR:-3.12}"
 IDENTITY="${CODESIGN_IDENTITY:--}"
 case "$ARCH" in
-  arm64) PBS_ARCH=aarch64 ;;
-  x86_64) PBS_ARCH=x86_64 ;;
+  arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;
+  x86_64) PBS_ARCH=x86_64; KIND=Intel ;;
   *) echo "unsupported ARCH $ARCH" >&2; exit 2 ;;
 esac
 
@@ -147,7 +148,8 @@ done < <(find "$APP/Contents/Resources" -type f \( -perm -u+x -o -name '*.so' -o
 codesign "${SIGN_OPTS[@]}" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 
-ZIP="$OUT/Oncemore-$VERSION-$ARCH.zip"
+# (named for the kind of Mac, which people know, not the CPU architecture)
+ZIP="$OUT/Oncemore-$VERSION-$KIND.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 

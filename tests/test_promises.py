@@ -25,6 +25,14 @@ def package_sources():
                     yield os.path.relpath(path, ROOT), f.read()
 
 
+
+
+def mac_kinds(version):
+    """The words in the Mac app's zip names: the CPU architecture up to
+    1.4.0, the kind of Mac after it (DECISIONS §143)."""
+    old = tuple(int(n) for n in version.split(".")[:3]) <= (1, 4, 0)
+    return ("arm64", "x86_64") if old else ("AppleSilicon", "Intel")
+
 class TestMacApp(unittest.TestCase):
     def test_built_and_smoke_tested_on_every_change(self):
         ci = read(".github", "workflows", "ci.yml")
@@ -50,8 +58,23 @@ class TestMacApp(unittest.TestCase):
         self.assertNotIn("not notarised", read("README.md"))
         self.assertNotIn("まだ公証", read("README.ja.md"))
         notes = read("docs", "release-notes", f"v{__version__}.md")
-        self.assertIn(f"Oncemore-{__version__}-arm64.zip", notes)
+        for kind in mac_kinds(__version__):
+            self.assertIn(f"Oncemore-{__version__}-{kind}.zip", notes)
         self.assertNotIn("Open Anyway", notes)
+
+    def test_zips_named_for_the_kind_of_mac(self):
+        # "AppleSilicon" and "Intel", not the CPU architecture's name: what a
+        # buyer of an M1 or an Intel Mac recognises (DECISIONS §143)
+        script = read("macos", "build_app.sh")
+        self.assertIn('arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;', script)
+        self.assertIn('x86_64) PBS_ARCH=x86_64; KIND=Intel ;;', script)
+        self.assertIn('ZIP="$OUT/Oncemore-$VERSION-$KIND.zip"', script)
+        for readme in ("README.md", "README.ja.md"):
+            text = read(readme)
+            self.assertIn("Oncemore-<version>-AppleSilicon.zip", text)
+            self.assertIn("Oncemore-<version>-Intel.zip", text)
+            self.assertNotIn("-arm64.zip", text)
+            self.assertNotIn("-x86_64.zip", text)
 
     def test_stapling_is_retried(self):
         # Apple's ticket server can drop the connection after the app is
