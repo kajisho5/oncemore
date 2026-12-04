@@ -3470,3 +3470,14 @@ guessed. The app's dialog takes every page the server returns (`menus`).
   the longer list's pages. (`test_more_than_99_names`): 100 names refused by
   `plan` and `apply`.
 
+
+## 150. 1.5.1: a menu a page released
+
+The fix of §149 goes out as 1.5.1, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.1.md`. A patch release: no
+new feature, no change to the project format; a project written by 1.5.0
+with a menu `program` of up to 33 names opens unchanged, and writing its
+list again makes the pages as menus.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
