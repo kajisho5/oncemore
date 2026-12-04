@@ -172,17 +172,37 @@ class TestOpen(unittest.TestCase):
         self.assertRegex(read("pyproject.toml"), r"dependencies = \[\]")
 
     def test_no_outbound_network(self):
+        # the network only in oncemore/update.py (Help > Check for Updates,
+        # HTTPS to GitHub only), and that only when asked: nothing imports it
+        # but the server's two update endpoints, inside them (DECISIONS §145)
         banned = {"urllib.request", "http.client", "requests", "httpx", "ftplib", "smtplib"}
+        update = read("oncemore", "update.py")
+        self.assertIn('SCHEMES = ("https",)', update)
+        hosts = re.search(r"HOSTS = \(([^)]*)\)", update).group(1)
+        self.assertEqual(sorted(re.findall(r'"([^"]+)"', hosts)),
+                         ["api.github.com", "github.com", "objects.githubusercontent.com",
+                          "release-assets.githubusercontent.com"])
         for path, src in package_sources():
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
             tree = ast.parse(src)
             for node in ast.walk(tree):
                 names = []
                 if isinstance(node, ast.Import):
                     names = [a.name for a in node.names]
-                elif isinstance(node, ast.ImportFrom) and node.module:
-                    names = [node.module] + [f"{node.module}.{a.name}" for a in node.names]
-                for n in names:
-                    self.assertNotIn(n, banned, f"{path} imports {n}")
+                elif isinstance(node, ast.ImportFrom):
+                    mod = node.module or ""
+                    names = [mod] + [f"{mod}.{a.name}" for a in node.names]
+                    if any(a.name == "update" for a in node.names) or mod.endswith("update"):
+                        self.assertEqual(rel, "oncemore/gui/server.py", f"{rel} imports update")
+                if rel != "oncemore/update.py":
+                    for n in names:
+                        self.assertNotIn(n, banned, f"{rel} imports {n}")
+        server = read("oncemore", "gui", "server.py")
+        uses = [m.start() for m in re.finditer(r"from \.\. import update", server)]
+        self.assertEqual(len(uses), 2)
+        for at in uses:
+            fn = server.rfind("    def ", 0, at)
+            self.assertRegex(server[fn:fn + 40], r"def api_post_update_(check|download)")
 
     def test_no_copy_protection(self):
         for path, src in package_sources():

@@ -3361,3 +3361,44 @@ asked to write. A recording made of clips is refused.
   saved project; the MCP tool showing the chapters and refusing a list of
   the wrong length.
 
+## 145. Check for Updates can download the update
+
+Help > Check for Updates only showed the version and opened the releases
+page: oncemore never touched the network (a promise in the README,
+guarded by `tests/test_promises.py`). The maintainer wants the update downloaded from there. The promise
+becomes: no network access but the one the person asks for.
+
+* `oncemore/update.py` is the only module that reaches the network, and
+  only from the app's two update endpoints, when the person presses
+  **Check** or **Download**: nothing at start, nothing in the background,
+  nothing from the CLI. HTTPS only, to GitHub's hosts only (the API, and
+  the hosts its release files redirect to; a redirect elsewhere is
+  refused). The request carries a `User-Agent` with oncemore's version and
+  nothing else about the person or the machine.
+* **Check** reads the latest release (`/repos/kajisho5/oncemore/releases/
+  latest`): newer than this version or not, what is new in it, and the zip
+  for this Mac (Apple silicon or Intel, §143's names; up to 1.4.0 the CPU
+  names). Off a Mac there is no zip: the dialog gives the pip command.
+* **Download** fetches SHA256SUMS first, then the zip into the Downloads
+  folder (another name if one is there) with its progress; a zip whose
+  SHA-256 is not the release's is deleted, never kept. Only the zip of the
+  release the last check found can be downloaded (the page cannot name
+  another). On a Mac it is shown in Finder.
+* Nothing is installed: the person quits oncemore, unzips the new app and
+  replaces the old one. Replacing a running, signed app by itself (as
+  updater frameworks do) was left out: more to go wrong, and only testable
+  on a real Mac; the zip is signed and notarised, so it opens as the first
+  one did. A check at start was left out too: it would connect every time.
+* The Python inside the Mac app has no certificates of its own; on macOS
+  the system's `/etc/ssl/cert.pem` is used.
+
+* `tests/test_update.py`, against a local stand-in for GitHub: newer or
+  not, the zip for each kind of Mac and by the old names, a download kept
+  only when its SHA-256 matches (and not over a file there), a redirect
+  away from GitHub and a non-GitHub address refused, the real allowlist
+  HTTPS-only; the app's endpoints from check to download to reveal, with
+  nothing to download before a check. `tests/test_promises.py`
+  (`test_no_outbound_network`): no network module anywhere but
+  `update.py`, whose hosts are GitHub's and scheme HTTPS, imported only
+  inside the server's two update endpoints.
+

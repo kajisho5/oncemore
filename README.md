@@ -30,7 +30,8 @@ These are the reasons it exists; the tests and CI guard each of them
   optional last step (Build > Output: DVD disc, or `oncemore burn`).
 * **Runs in a browser** — the app is a web page served from your own machine,
   so it also works on Linux and needs no installer beyond Python.
-* **Open and yours** — GPL-3.0, no account, no network access, no telemetry,
+* **Open and yours** — GPL-3.0, no account, no telemetry, no network access
+  but the one you ask for (*Help › Check for Updates…*, to GitHub),
   and no copy protection, ever. Projects are plain JSON.
 
 ## Why
@@ -112,9 +113,14 @@ Unzip, and move *Oncemore.app* to Applications. From 1.0
 on the release is signed with a Developer ID and notarised by Apple, so it
 opens like any downloaded app (a CI artifact or a 0.x release is not:
 open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore never
-connects to the internet, so it does not look for new versions by itself:
-*Help › Check for Updates…* shows which version you have and opens the Releases
-page (or click **Watch › Custom › Releases** on GitHub to be told). Its icon follows Apple's
+looks for new versions by itself. *Help › Check for Updates…* → **Check** asks
+GitHub for the latest release (the only time oncemore connects to the internet,
+and only when you press it); when there is a newer one, **Download** saves the
+zip for your Mac to the Downloads folder, checks it against the SHA-256 the
+release lists (a file that does not match is not kept) and shows it in Finder.
+Quit oncemore, unzip it and replace Oncemore.app in Applications: nothing is
+installed for you. (Or click **Watch › Custom › Releases** on GitHub to be
+told of each release.) Its icon follows Apple's
 [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons):
 on macOS 26 and later a layered icon (`macos/AppIcon.icon`, square and
 unmasked: the system rounds it and adds its light, and makes the dark,
@@ -535,7 +541,8 @@ cuts (`cut.py`, `silence.py`), turns HDR phone video into SDR
 subtitle files (`caption.py`); oncemore takes the results, adds the menus and
 builds the disc. Leave the final encode to oncemore: it encodes to what the
 DVD and Blu-ray rules allow. The two never call each other: the assistant
-uses both, and oncemore stays standard-library only and offline.
+uses both, and oncemore stays standard-library only and offline (but for
+*Check for Updates*, when asked).
 
 ## Project file
 

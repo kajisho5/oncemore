@@ -130,7 +130,8 @@ changed request or media file needs a new token (exit 2 otherwise).
   everything again (minutes per title).
 * Encoding takes minutes per title. Use `transcode`, or `--fast` for drafts
   (1 pass on a DVD), and give `transcode` the same `--fast` as the build.
-* oncemore never uses the network and adds no copy protection; projects are
+* oncemore never uses the network (but for the app's Help > Check for Updates,
+  when the person presses it) and adds no copy protection; projects are
   plain JSON.
 
 ## Errors: report them as they are
@@ -155,5 +156,5 @@ changed request or media file needs a new token (exit 2 otherwise).
 Cutting, trimming, colour, loudness and subtitle making
 (ffmpeg-skill, the video production skills): oncemore makes the disc from the
 videos it is given and does its own final encode to the DVD and Blu-ray
-rules. Copy protection of any kind, and network access of any kind, are never
-provided.
+rules. Copy protection of any kind, and network access (but the app's own
+Check for Updates), are never provided.
