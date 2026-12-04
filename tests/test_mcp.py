@@ -57,7 +57,7 @@ class TestProtocol(McpCase):
         names = [t["name"] for t in tools_]
         self.assertEqual(names, ["project_format", "create_project", "read_project",
                                  "write_project", "edit_project", "import_media", "validate",
-                                 "preview_menu", "simulate", "import_psd", "build",
+                                 "preview_menu", "simulate", "chapters_from_names", "import_psd", "build",
                                  "build_status", "doctor"])
         for t in tools_:
             self.assertEqual(t["inputSchema"]["type"], "object", t["name"])

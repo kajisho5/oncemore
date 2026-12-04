@@ -500,7 +500,8 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 
 Tools: `project_format` (the JSON Schema), `create_project`, `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
-`validate`, `preview_menu` (a PNG), `simulate`, `import_psd`, `build` with
+`validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
+`oncemore chapters`), `import_psd`, `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder in
 `<project>/output`), `doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside

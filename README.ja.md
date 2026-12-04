@@ -342,6 +342,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 
 ツール：`project_format`（JSON Schema）、`create_project`、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
+`chapters_from_names`（`oncemore chapters` と同じ）、
 `import_psd`、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
 `<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。

@@ -125,6 +125,18 @@ together, or a slideshow.
   minutes or seconds, replacing the chapters or adding to them.
 * **Timeline > Add chapter points at scene changes…**: finds the cuts in the
   picture (sensitivity low, medium or high), at least so many seconds apart.
+* **Timeline > Add chapters from a list of names…**: for a stage show
+  filmed in one take (a dance recital). Write (or paste, or open from Excel
+  or CSV) the names in the order of the show; an act starts after each
+  pause (so many seconds quieter than so many dB), or where the same music
+  plays before every act (the attack video: choose its sound or video
+  file). **Find** shows where each chapter falls; **OK** puts the chapters
+  with their names in the title and makes a menu `program` with a button a
+  name. **Save an Excel template** writes the list to fill in to the
+  project's exports folder. Afterwards drag a chapter mark to move it (its
+  name and its button go with it); adding or removing chapters in between
+  shifts the buttons after it, so find again with another list or setting
+  instead.
 * **Timeline > Import chapter markers from the source**: the chapter markers
   an MP4, MOV or MKV file carries, with their names.
 * **Timeline > Clear all chapter points** removes them.

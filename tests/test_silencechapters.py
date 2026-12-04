@@ -210,6 +210,25 @@ class TestOnARecording(unittest.TestCase):
         self.assertIn("0:00:10-0:00:16", err)           # the silences found are listed
         self.assertIn("--silence", err)
 
+    def test_mcp(self):
+        from oncemore import mcp
+        server = mcp.Server([self.tmp])
+
+        def call(**args):
+            r = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "chapters_from_names", "arguments": args,
+                "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                          "io.modelcontextprotocol/clientCapabilities": {}}}})
+            return r["result"]
+        r = call(folder=self.dir, names=["キッズ", "ジャズ上級", "ヒップホップ"])
+        self.assertFalse(r["isError"], r)
+        self.assertEqual(len(r["structuredContent"]["chapters"]), 3)
+        self.assertFalse(r["structuredContent"]["written"])
+        r = call(folder=self.dir, names=["A", "B"])
+        self.assertTrue(r["isError"])
+        self.assertIn("2 name(s) but 3 part(s)", json.dumps(r, ensure_ascii=False))
+        self.assertTrue(call(folder=self.dir)["isError"])            # (no names)
+
     def test_template_command(self):
         t = os.path.join(self.tmp, "template.xlsx")
         rc, out, err = run_cli("chapters", "--template", t)
@@ -270,6 +289,91 @@ class TestMarker(unittest.TestCase):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", self.MUSIC, music],
                        check=True)
         self.assertEqual(sc.marker_plays(music, self.jingle)[0], [])
+
+
+try:
+    from playwright.sync_api import sync_playwright
+    PLAYWRIGHT = True
+except ImportError:  # pragma: no cover
+    PLAYWRIGHT = False
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg (drawtext) and ffprobe")
+class TestApp(unittest.TestCase):
+    """The app: a list read from Excel, the template saved, and Timeline >
+    Add chapters from a list of names on a recording of three acts."""
+
+    def setUp(self):
+        from .test_gui import GuiServer
+        self.dir = tempfile.mkdtemp(prefix="oncemore-names-gui-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.s = GuiServer(self.dir)
+        self.addCleanup(self.s.close)
+        self.s.call("/api/new", "POST", {"sample": True})
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "testsrc2=s=320x180:r=30000/1001:d=40", "-f", "lavfi", "-i",
+                        "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,10)+gt(t,16)*lt(t,26)+gt(t,32))'"
+                        ":s=48000:d=40", "-c:v", "mpeg4", "-c:a", "aac", "-shortest",
+                        os.path.join(self.dir, "media", "recital.mp4")], check=True)
+        data = self.project()
+        data["titles"].append({"id": "show", "name": "Recital", "source": "media/recital.mp4"})
+        self.s.call("/api/project", "PUT", {"project": data})
+
+    def project(self):
+        with open(os.path.join(self.dir, "project.oncemore.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_api(self):
+        xlsx = os.path.join(self.dir, "teams.xlsx")
+        excel_like(xlsx, [["チーム名"], ["キッズ"], ["ジャズ"], ["ヒップホップ"]])
+        with open(xlsx, "rb") as f:
+            code, r = self.s.call("/api/names?name=teams.xlsx", "POST", raw=f.read())
+        self.assertEqual((code, r["names"]), (200, ["キッズ", "ジャズ", "ヒップホップ"]))
+        self.assertEqual(self.s.call("/api/names?name=x.pdf", "POST", raw=b"x")[0], 400)
+        code, r = self.s.call("/api/chapters_plan", "POST",
+                              {"project": self.project(), "title": "show", "names": r["names"]})
+        self.assertEqual(code, 200, r)
+        self.assertEqual([c["name"] for c in r["chapters"]], ["キッズ", "ジャズ", "ヒップホップ"])
+        self.assertEqual(r["menu"]["id"], "program")
+        self.assertEqual(len(r["found"]), 2)
+        code, r = self.s.call("/api/chapters_plan", "POST",
+                              {"title": "show", "names": ["A", "B"]})
+        self.assertEqual(code, 422)
+        self.assertIn("2 name(s) but 3 part(s)", r["error"])
+        code, r = self.s.call("/api/export", "POST", {"kind": "names_template"})
+        self.assertEqual(code, 200, r)
+        self.assertTrue(r["path"].endswith(".xlsx"))
+        self.assertTrue(zipfile.is_zipfile(os.path.join(self.dir, r["path"])))
+
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_dialog(self):
+        from .test_gui import TestGuiBrowser
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.fill("#nl-names", "キッズ\nジャズ\nヒップホップ")
+            page.click("#nl-find")
+            page.wait_for_function("() => !document.querySelector('#nl-ok').disabled",
+                                   timeout=120000)
+            self.assertIn("チャプター 3 個", page.inner_text("#nl-preview"))
+            self.assertIn("0:00:15  ジャズ", page.inner_text("#nl-preview"))
+            page.click("#nl-ok")
+            page.evaluate("window.oncemoreCommand('save')")
+            for _ in range(100):
+                d = self.project()
+                if d["menus"][0]["id"] == "program":
+                    break
+                page.wait_for_timeout(100)
+            show = next(t for t in d["titles"] if t["id"] == "show")
+            self.assertEqual([c["name"] for c in show["chapters"]], ["キッズ", "ジャズ", "ヒップホップ"])
+            self.assertEqual(d["menus"][0]["id"], "program")
+            self.assertEqual(errors, [])
+            browser.close()
 
 
 if __name__ == "__main__":

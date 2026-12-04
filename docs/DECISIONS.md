@@ -3335,8 +3335,16 @@ is now a command that needs neither the network nor an assistant.
   of it ffmpeg's. No audio fingerprinting library: none is in the standard
   library, and this is enough for a known piece played whole.
 
-Not in this change: the app and the MCP server do not offer it yet (the
-CLI only); a recording made of clips is refused.
+In the app: **Timeline > Add chapters from a list of names…**. The names
+are written or pasted one a line, or opened from Excel or CSV
+(`POST /api/names`, read from a temporary copy); the pause or the jingle
+(one of the project's sound or video files) is chosen; **Find** asks the
+server (`POST /api/chapters_plan`, with the project as the app has it) for
+the chapters and the menu, and **OK** puts them in, undoable as any edit.
+**Save an Excel template** writes it to the project's exports folder (a
+download would not reach the Mac app's window). For AI assistants: the MCP
+tool `chapters_from_names` (names, or a names file), which shows unless
+asked to write. A recording made of clips is refused.
 
 * `tests/test_silencechapters.py`: the marker's three plays found at three
   loudnesses over a hiss, the acts at their starts and ends, the wrong
@@ -3348,5 +3356,8 @@ CLI only); a recording made of clips is refused.
   buttons; on a recording of three acts, the pauses found, the chapters
   shown and then written (with the menu, the first play and a backup), the
   project valid, a list of the wrong length refused with the pauses listed,
-  and `--template`.
+  and `--template`; in the app, a list read from Excel, the plan, the
+  refusal and the template saved, and the dialog driven in a browser to a
+  saved project; the MCP tool showing the chapters and refusing a list of
+  the wrong length.
 
