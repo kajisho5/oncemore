@@ -262,7 +262,13 @@ def cmd_chapters(args, rep):
                             hint="Chapters from silences need a title made of one recording.")
     video = os.path.join(os.path.dirname(path), title["source"])
     names = namelist.read(args.names)
-    if args.marker:
+    marker_from = None
+    if args.marker_from is not None:
+        from .project import parse_time
+        marker_from = parse_time(args.marker_from)
+        rep.step("marker", f"Finding the plays of the sound at {args.marker_from} "
+                           f"({args.marker_length:g} s) in {title['source']}")
+    elif args.marker:
         if not os.path.isfile(args.marker):
             raise OncemoreError(f"{args.marker}: file not found")
         rep.step("marker", f"Finding the plays of {os.path.basename(args.marker)} in "
@@ -271,7 +277,8 @@ def cmd_chapters(args, rep):
         rep.step("silences", f"Finding silences of {args.silence:g} s or more in {title['source']}")
     result = silencechapters.plan(video, names, args.silence, args.noise, args.preroll,
                                   marker=args.marker, match=args.match,
-                                  marker_at=args.marker_at)
+                                  marker_at=args.marker_at, marker_from=marker_from,
+                                  marker_length=args.marker_length)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
@@ -627,6 +634,11 @@ def make_parser():
     s.add_argument("--marker", metavar="SOUND",
                    help="instead of silences: a sound played before every act (the music of an "
                         "attack video), as a file; each play starts an act")
+    s.add_argument("--marker-from", metavar="TIME",
+                   help="instead of a file: the jingle as it plays in the recording, from this "
+                        "time (e.g. 12:30)")
+    s.add_argument("--marker-length", type=float, default=8.0, metavar="SECONDS",
+                   help="how much of the recording from --marker-from is the jingle (default 8)")
     s.add_argument("--match", type=float, default=0.6, metavar="0-1",
                    help="how closely a play must match the marker (default 0.6)")
     s.add_argument("--marker-at", choices=["start", "end"], default="start",

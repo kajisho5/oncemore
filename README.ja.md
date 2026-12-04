@@ -275,6 +275,7 @@ oncemore clean <プロジェクト>                   # エンコードキャッ
 oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap 秒]   # シーンチェンジ（チャプター候補）
 oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
+oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
 oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
 oncemore doctor                                # 外部ツールの有無・バージョン・ISO バックエンド
 oncemore mcp [--root DIR]                      # AI アシスタント向けのツール（MCP、下記）
@@ -319,6 +320,8 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   （その曲の数秒以上の音声か動画）を渡すと、その曲が流れ始めるたびに区切ります（`--marker-at end` で曲の終わりから）。
   6 つの帯域の音量の時間変化で照合するので、元のファイルより大きく・小さく流れても見つかります。`--match`（0〜1、既定 0.6）で
   どこまで似ていれば同じとみなすかを変えられます。1 時間の録画の読み取りに 30 秒ほどかかります。
+  曲のファイルが手元になければ、`--marker-from 12:30 --marker-length 8` で録画の中の 1 回分（その時刻から 8 秒）を
+  見本にできます（アプリでは、曲が始まるところまで再生して「再生位置」を押します）。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。

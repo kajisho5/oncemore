@@ -131,8 +131,9 @@ together, or a slideshow.
   filmed in one take (a dance recital). Write (or paste, or open from Excel
   or CSV) the names in the order of the show; an act starts after each
   pause (so many seconds quieter than so many dB), or where the same music
-  plays before every act (the attack video: choose its sound or video
-  file). **Find** shows where each chapter falls; **OK** puts the chapters
+  plays before every act (the attack video): choose its sound or video
+  file, or take it from this recording (play to where it starts, press
+  **Playhead**, and say how many seconds it lasts). **Find** shows where each chapter falls; **OK** puts the chapters
   with their names in the title and makes a menu `program` with a button a
   name. **Save an Excel template** writes the list to fill in to the
   project's exports folder. Afterwards drag a chapter mark to move it (its

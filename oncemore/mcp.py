@@ -337,6 +337,10 @@ class Server:
                     "noise": {"type": "number", "default": -40},
                     "marker": {"type": "string",
                                "description": "A jingle played before each act (a project path)."},
+                    "marker_from": {"type": "string",
+                                    "description": "Instead of marker: the jingle as it plays in the "
+                                                   "recording, from this time (e.g. \"12:30\")."},
+                    "marker_length": {"type": "number", "default": 8},
                     "match": {"type": "number", "default": 0.6},
                     "marker_at": {"enum": ["start", "end"], "default": "start"},
                     "write": {"type": "boolean", "default": False}},
@@ -362,6 +366,8 @@ class Server:
                     silence=float(args.get("silence", 5)), noise=float(args.get("noise", -40)),
                     preroll=1.0, marker=inside(args["marker"]) if args.get("marker") else None,
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
+                    marker_from=args.get("marker_from"),
+                    marker_length=float(args.get("marker_length", 8)),
                     menu_id="program", write=bool(args.get("write")), template=None)
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)

@@ -861,10 +861,14 @@ class Handler(BaseHTTPRequestHandler):
         at = body.get("marker_at", "start")
         if at not in ("start", "end"):
             raise ValueError("marker_at is start or end")
+        marker_from = body.get("marker_from")
         result = silencechapters.plan(video, names, float(body.get("silence", 5)),
                                       float(body.get("noise", -40)),
                                       float(body.get("preroll", 1)), marker=marker,
-                                      match=float(body.get("match", 0.6)), marker_at=at)
+                                      match=float(body.get("match", 0.6)), marker_at=at,
+                                      marker_from=(parse_time(marker_from)
+                                                   if marker_from not in (None, "") else None),
+                                      marker_length=float(body.get("marker_length", 8)))
         menu_id = body.get("menu_id") or "program"
         silencechapters.apply(data, title["id"], result, menu_id)
         self.json({"chapters": title["chapters"], "end_action": title.get("end_action"),

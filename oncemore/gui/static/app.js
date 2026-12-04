@@ -219,7 +219,9 @@ const I18N = {
     cmd_chapters_list: "Add chapters from a list of names…",
     nl_hint: "For a stage show filmed in one take (a dance recital): a chapter where each act starts, named from the list in the order of the show, and a menu with a button a name. The first name is the start of the recording: add a name first (an opening) if something comes before the first act.",
     nl_names: "Names, one a line", nl_open: "Open Excel / CSV…", nl_template: "Save an Excel template", nl_by: "Acts start",
-    nl_by_silence: "after a pause", nl_by_marker: "where a jingle plays (the attack video's music)",
+    nl_by_silence: "after a pause", nl_by_marker: "where a jingle plays: a sound or video file of it",
+    nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
+    nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Play the recording to a place where the jingle (the attack video's music) starts, then press Playhead.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
     nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
@@ -527,7 +529,9 @@ const I18N = {
     cmd_chapters_list: "名前のリストからチャプターを追加…",
     nl_hint: "一続きで撮った舞台（ダンス発表会など）向けです。演目が始まるところにチャプターを置き、出演順のリストの名前を付けて、名前のボタンを並べたメニューを作ります。最初の名前は録画の先頭です。最初の演目より前（オープニングなど）があれば、その名前を先頭に書いてください。",
     nl_names: "名前（1 行に 1 つ）", nl_open: "Excel / CSV を開く…", nl_template: "Excel のテンプレートを保存", nl_by: "演目の区切り",
-    nl_by_silence: "無音のあと", nl_by_marker: "同じ曲が流れたところ（アタック映像の BGM）",
+    nl_by_silence: "無音のあと", nl_by_marker: "同じ曲が流れたところ（曲の音声・動画ファイルで指定）",
+    nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
+    nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "録画を、曲（アタック映像の BGM）が始まるところまで再生して「再生位置」を押してください。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
     nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
@@ -6012,29 +6016,33 @@ function chaptersAtScenes() {
 // act starting after each pause (or at each play of a jingle), named from a
 // list in the show's order, with a menu of the names (DECISIONS §144)
 function chaptersFromList() {
-  const ti = curTitle(), last = S.nlLast || { names: "", by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start" };
+  const ti = curTitle(), last = S.nlLast || { names: "", by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8 };
   const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
   openModal(`<h2>${t("cmd_chapters_list")}</h2>
     <div class="hint">${esc(t("nl_hint"))}</div>
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(last.names)}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
       <input type="file" id="nl-file" accept=".xlsx,.csv,.txt" hidden></span></div>
-    <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
+    <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
       <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label></div>
-    <div id="nl-marker">${sounds.length ? `<label class="field"><span>${t("nl_sound")}</span><select id="nl-sound">${sounds.map((x) => `<option value="${esc(x)}" ${x === last.marker ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
-      <label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
-      <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label>`
+    <div id="nl-here"><div class="hint">${esc(t("nl_here_hint"))}</div>
+      <label class="field"><span>${t("nl_from")}</span><span><input id="nl-from" class="mono" value="${esc(last.from || fmtTime(S.playhead[ti.id] || 0))}" style="width:110px"> <button class="small" id="nl-playhead">${t("nl_from_playhead")}</button></span></label>
+      <label class="field"><span>${t("nl_length")}</span><input id="nl-length" type="number" min="1" max="60" step="1" value="${last.length}" style="width:90px"></label></div>
+    <div id="nl-marker">${sounds.length ? `<label class="field"><span>${t("nl_sound")}</span><select id="nl-sound">${sounds.map((x) => `<option value="${esc(x)}" ${x === last.marker ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
       : `<div class="hint">${esc(t("nl_no_sound"))}</div>`}</div>
+    <div id="nl-matching"><label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
+      <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
     <div class="hint" id="nl-preview"></div>
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
   let found = null;
   const names = () => $("#nl-names").value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const mode = () => { const m = $("#nl-by").value === "marker"; $("#nl-silence").hidden = m; $("#nl-marker").hidden = !m; };
+  const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; };
   const reset = () => { found = null; $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; };
   mode();
   $("#nl-by").onchange = () => { mode(); reset(); };
-  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  $("#nl-playhead").onclick = () => { $("#nl-from").value = fmtTime(S.playhead[ti.id] || 0); reset(); };
   $("#nl-open").onclick = () => $("#nl-file").click();
   $("#nl-file").onchange = async () => {
     const f = $("#nl-file").files[0];
@@ -6048,14 +6056,16 @@ function chaptersFromList() {
   $("#nl-find").onclick = async () => {
     const list = names();
     if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
-    const byMarker = $("#nl-by").value === "marker";
+    const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
     if (byMarker && !$("#nl-sound")) return;
     const body = { project: P(), title: ti.id, names: list,
       silence: Number($("#nl-seconds").value) || 5, noise: Number($("#nl-noise").value) || -40,
-      marker: byMarker ? $("#nl-sound").value : null, match: byMarker ? Number($("#nl-match").value) || 0.6 : 0.6,
-      marker_at: byMarker ? $("#nl-at").value : "start" };
-    S.nlLast = { names: $("#nl-names").value, by: byMarker ? "marker" : "silence", silence: body.silence, noise: body.noise,
-      marker: body.marker || last.marker, match: body.match, at: body.marker_at };
+      marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? Number($("#nl-match").value) || 0.6 : 0.6,
+      marker_at: by !== "silence" ? $("#nl-at").value : "start",
+      marker_from: byHere ? $("#nl-from").value.trim() : null, marker_length: Number($("#nl-length").value) || 8 };
+    S.nlLast = { names: $("#nl-names").value, by, silence: body.silence, noise: body.noise,
+      marker: body.marker || last.marker, match: body.match, at: body.marker_at,
+      from: byHere ? body.marker_from : last.from, length: body.marker_length };
     $("#nl-find").disabled = true; $("#nl-preview").textContent = t("nl_looking");
     try {
       found = await api("/api/chapters_plan", { method: "POST", body });
