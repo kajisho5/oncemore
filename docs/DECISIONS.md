@@ -3419,3 +3419,15 @@ end, is refused.
   second play finds all three plays; a time past the end and a marker under
   a second refused; the same through `oncemore chapters --marker-from`.
 
+## 147. 1.5.0: chapters from a list of names, and updates downloaded
+
+Chapters for a stage show from a list of names, at its pauses or at a
+jingle's plays, the jingle taken from the recording itself (§144, §146),
+Check for Updates downloading the update (§145) and
+the zips named for the kind of Mac (§143) go out as 1.5.0, published by the
+release workflow run by hand (§128); notes in `docs/release-notes/v1.5.0.md`.
+A minor release: a new command, a new MCP tool and the contract's
+`disc.chapters_from_silence`; projects of 1.4 open unchanged.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
