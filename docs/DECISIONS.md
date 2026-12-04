@@ -3275,3 +3275,89 @@ release workflow already takes `dist/Oncemore-*.zip` whatever follows.
   the old; `test_signed_and_notarised_from_1_0` checks that the current
   version's release notes name both zips, with the names of its time.
 
+## 144. Chapters where a stage recording falls silent
+
+A videographer who films dance recitals delivers each one on Blu-ray, and
+the most costly step is the authoring: a recording of one take, a list of
+the teams in the order they danced (kept in Excel), a chapter where each
+team starts, and a menu with a button a team. The acts are told apart by a
+pause of a few seconds between them. This was work by hand, or for an AI
+assistant using ffmpeg-skill and oncemore; it is the same every time, so it
+is now a command that needs neither the network nor an assistant.
+
+`oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40]
+[--preroll 1] [--title ID] [--menu-id program] [--write]`:
+
+* The pauses are ffmpeg's `silencedetect` on the title's recording: quieter
+  than `--noise` dB for at least `--silence` seconds. A chapter is always at
+  the start (the project adds one there anyway, so the first act starts at
+  0 and button n is chapter n), and the next acts start `--preroll` seconds
+  before the sound comes back, at most half the pause. A pause at the very
+  start or running to the end starts no act.
+* The names are the column headed `チーム名` (or 演目, 名前, Name, Team,
+  Title) of the first sheet of an .xlsx, or of a CSV (UTF-8, or Shift_JIS as
+  Excel on a Japanese Windows saves it), down from the heading, empty cells
+  skipped; without a heading, the first column. An .xlsx is read with the
+  standard library (a zip of XML parts: the sheet named by the workbook's
+  relationships, the strings it shares, rich text joined).
+* Nothing is guessed: when the parts and the names are not as many, it
+  stops, listing the pauses found and saying which way to move the
+  threshold (applause or an MC between acts can fill a pause, which is why
+  the level is a setting).
+* Without `--write` it only shows the chapters. With it, they go into the
+  title as `{time, name}` (a name cut to the schema's 60 characters), with a
+  menu of text buttons, `01  name` in two columns of six a page (pages
+  turned with PREV / NEXT, a page number on each), PLAY ALL, and, unless
+  already set, the disc starting on the menu and the title returning to it.
+  The project is checked first and the version before kept in
+  `.oncemore-backup`, as the app saves.
+* A long name is shortened with "..." to its column. The width is
+  estimated from the menu font as measured (a full em for a wide character,
+  a quarter for a space, about 0.6 for the rest) on the picture as shown,
+  squeezed into the 720-wide grid by the disc's aspect (16:9 makes letters
+  narrower in the grid, 4:3 wider).
+* `--template FILE.xlsx` writes the workbook to fill in: a sheet
+  `チーム名` (No. and team name, the heading row frozen and bold) and a sheet
+  `使い方` saying what to do, in Japanese and English.
+* `--marker SOUND [--match 0.6] [--marker-at start|end]`: where the pause is
+  not quiet (applause, an MC) but the same music opens every act (the
+  "attack" video), an act starts at each play of that music. The recording
+  and the marker become envelopes, ffmpeg's work: six octave bands (125 Hz
+  to 4 kHz) band-passed, squared, smoothed and resampled to ten values a
+  second, in dB. The normalised cross-correlation of the marker's envelope
+  along the recording's (the mean taken out, so a louder or quieter play
+  matches the same; the window's sums from running totals, the products
+  summed in C) peaks where it plays; peaks over `--match`, a marker's
+  length apart, are the plays. A peak can be a single frame wide, so the
+  first look is at envelopes averaged over three frames (every frame of
+  them), and only near what comes within 0.25 of the match is every frame
+  of the full envelope scored. An hour of recording: about 35 s, nearly all
+  of it ffmpeg's. No audio fingerprinting library: none is in the standard
+  library, and this is enough for a known piece played whole.
+
+In the app: **Timeline > Add chapters from a list of names…**. The names
+are written or pasted one a line, or opened from Excel or CSV
+(`POST /api/names`, read from a temporary copy); the pause or the jingle
+(one of the project's sound or video files) is chosen; **Find** asks the
+server (`POST /api/chapters_plan`, with the project as the app has it) for
+the chapters and the menu, and **OK** puts them in, undoable as any edit.
+**Save an Excel template** writes it to the project's exports folder (a
+download would not reach the Mac app's window). For AI assistants: the MCP
+tool `chapters_from_names` (names, or a names file), which shows unless
+asked to write. A recording made of clips is refused.
+
+* `tests/test_silencechapters.py`: the marker's three plays found at three
+  loudnesses over a hiss, the acts at their starts and ends, the wrong
+  number of names refused, other music not matching it; the template's sheets and heading; an
+  .xlsx as Excel saves it (shared strings in rich-text runs, numbers as
+  floats, a heading under a title row), CSV in UTF-8 and Shift_JIS, the
+  files refused; the act starts (pauses at either end, preroll); the menu of
+  25 names on NTSC and PAL, 16:9 and 4:3, three pages without overlapping
+  buttons; on a recording of three acts, the pauses found, the chapters
+  shown and then written (with the menu, the first play and a backup), the
+  project valid, a list of the wrong length refused with the pauses listed,
+  and `--template`; in the app, a list read from Excel, the plan, the
+  refusal and the template saved, and the dialog driven in a browser to a
+  saved project; the MCP tool showing the chapters and refusing a list of
+  the wrong length.
+

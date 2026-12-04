@@ -36,6 +36,7 @@ the install hint from the output.
 | Press the remote (no encoding) | `oncemore simulate <project> --keys down,enter,menu [--simple-layout] --json` |
 | Menu from a layered Photoshop file | `oncemore import-psd <project> design.psd --menu main [--first-play] --json` |
 | Chapter suggestions | `oncemore scenes video.mp4 [--sensitivity low\|medium\|high] [--min-gap SECONDS] --json` |
+| Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in; `--marker attack.wav [--match 0.6] [--marker-at start\|end]` cuts at each play of a recurring jingle instead of at silences |
 | Encode titles ahead of the build | `oncemore transcode <project> [--title ID] [--fast] [--status] --json` |
 | Disc folder (VIDEO_TS, BDMV, or web) | `oncemore build <project> -o out/ [--format dvd\|bluray\|web] [--fast] [--keep-work] [--no-cache] --json` |
 | Disc image | `oncemore iso <project> -o disc.iso [--format dvd\|bluray] [--iso-tool auto\|builtin\|hdiutil\|genisoimage\|mkisofs\|xorriso] [--build-dir DIR] [--fast] [--keep-work] [--no-cache] --json` |
@@ -68,6 +69,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `validate` | as a build would check it; `media: false` checks only the JSON |
 | `preview_menu` | a menu as a PNG image, one button highlighted |
 | `simulate` | `keys` pressed in order; where the disc is after each |
+| `chapters_from_names` | a stage recording's chapters at its pauses (or a jingle's plays), named from `names` or a `names_file`, with a menu of the names; shows them, writes with `write: true` |
 | `import_psd` | a menu from a layered `.psd` in the project |
 | `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
 | `build_status` | that job's steps, progress, and finally `result` or `error` |

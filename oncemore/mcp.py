@@ -18,6 +18,7 @@ are read or written. Python standard library only.
 """
 
 import base64
+import csv
 import copy
 import json
 import os
@@ -317,6 +318,53 @@ class Server:
                                simple_layout=not tools_mod.has_drawtext())
             res.pop("state", None)
             return res
+
+        @tool("chapters_from_names", "Chapters from a list of names",
+              "For a stage show filmed in one take (a dance recital): a chapter where each "
+              "act starts, after a pause (silence seconds long, quieter than noise dB) or at "
+              "each play of a jingle (marker: a sound or video file of the attack video's "
+              "music), named from names in the show's order (the first name is the start of "
+              "the recording), with a menu `program` of the names. Without write it only "
+              "shows the chapters; with write: true it puts them and the menu in the project. "
+              "When the parts and the names are not as many it says what it found instead.",
+              _obj({"folder": FOLDER,
+                    "names": {"type": "array", "items": {"type": "string"},
+                              "description": "The names in order (or names_file)."},
+                    "names_file": {"type": "string",
+                                   "description": "An .xlsx or .csv list: the column headed チーム名 or Name."},
+                    "title": {"type": "string", "description": "Title id (default: the first)."},
+                    "silence": {"type": "number", "default": 5},
+                    "noise": {"type": "number", "default": -40},
+                    "marker": {"type": "string",
+                               "description": "A jingle played before each act (a project path)."},
+                    "match": {"type": "number", "default": 0.6},
+                    "marker_at": {"enum": ["start", "end"], "default": "start"},
+                    "write": {"type": "boolean", "default": False}},
+                   ["folder"]))
+        def chapters_from_names(args):
+            from .cli import cmd_chapters
+            d = self.project_dir(args)
+
+            def inside(p):
+                return self.path(p if os.path.isabs(os.path.expanduser(p)) else os.path.join(d, p))
+            tmp = tempfile.mkdtemp(prefix="oncemore-mcp-")
+            try:
+                if args.get("names"):
+                    names = os.path.join(tmp, "names.csv")
+                    with open(names, "w", encoding="utf-8", newline="") as f:
+                        csv.writer(f).writerows([["チーム名"]] + [[n] for n in args["names"]])
+                elif args.get("names_file"):
+                    names = inside(args["names_file"])
+                else:
+                    raise ToolError("give names or names_file")
+                return self.run_cli(
+                    cmd_chapters, project=d, names=names, title=args.get("title"),
+                    silence=float(args.get("silence", 5)), noise=float(args.get("noise", -40)),
+                    preroll=1.0, marker=inside(args["marker"]) if args.get("marker") else None,
+                    match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
+                    menu_id="program", write=bool(args.get("write")), template=None)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
 
         @tool("import_psd", "Menu from Photoshop",
               "Make (or update) a menu from a layered .psd in the project: layer sets named "

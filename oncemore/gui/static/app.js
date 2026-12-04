@@ -216,6 +216,14 @@ const I18N = {
     tool_import_psd: "Make a menu from a Photoshop file", preview_close: "Close the preview",
     basic: "Basic", motion: "Motion", toggle_safe: "Show Safe Area",
     cmd_chapters_interval: "Add chapter points at intervals…", cmd_chapters_scenes: "Add chapter points at scene changes…",
+    cmd_chapters_list: "Add chapters from a list of names…",
+    nl_hint: "For a stage show filmed in one take (a dance recital): a chapter where each act starts, named from the list in the order of the show, and a menu with a button a name. The first name is the start of the recording: add a name first (an opening) if something comes before the first act.",
+    nl_names: "Names, one a line", nl_open: "Open Excel / CSV…", nl_template: "Save an Excel template", nl_by: "Acts start",
+    nl_by_silence: "after a pause", nl_by_marker: "where a jingle plays (the attack video's music)",
+    nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle",
+    nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
+    nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart",
     sc_find: "Find", sc_looking: "Looking for scene changes…", sc_found: "{n} scene changes found: {c} chapters.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
@@ -513,6 +521,14 @@ const I18N = {
     tool_import_psd: "Photoshop ファイルからメニューを作る", preview_close: "プレビューを閉じる",
     basic: "基本", motion: "モーション", toggle_safe: "セーフエリアを表示",
     cmd_chapters_interval: "一定間隔でチャプターポイントを追加…", cmd_chapters_scenes: "シーンチェンジにチャプターポイントを追加…",
+    cmd_chapters_list: "名前のリストからチャプターを追加…",
+    nl_hint: "一続きで撮った舞台（ダンス発表会など）向けです。演目が始まるところにチャプターを置き、出演順のリストの名前を付けて、名前のボタンを並べたメニューを作ります。最初の名前は録画の先頭です。最初の演目より前（オープニングなど）があれば、その名前を先頭に書いてください。",
+    nl_names: "名前（1 行に 1 つ）", nl_open: "Excel / CSV を開く…", nl_template: "Excel のテンプレートを保存", nl_by: "演目の区切り",
+    nl_by_silence: "無音のあと", nl_by_marker: "同じ曲が流れたところ（アタック映像の BGM）",
+    nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり",
+    nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
+    nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
@@ -5075,6 +5091,7 @@ const COMMANDS = {
   add_chapter: { key: "*", run: () => $("#add-ch")?.click(), when: () => S.sel.view === "title" && !!$("#add-ch") },
   chapters_interval: { run: chaptersAtIntervals, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0 },
   chapters_scenes: { run: chaptersAtScenes, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0 },
+  chapters_list: { run: chaptersFromList, when: () => inTitle() && !!curTitle().source && !curTitle().clips && !curTitle().slideshow },
   chapters_from_source: { run: chaptersFromSource, when: () => inTitle() && !curTitle().slideshow },
   clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1 },
   set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow },
@@ -5148,7 +5165,7 @@ const MENUBAR = [
   ["m_menu", ["new_menu", "chapter_index", "add_page", "delete_page", "-", "add_button", "add_text", "add_rectangle", "add_picture", "-", "set_link", "default_button",
     "set_first_play", "-", "colour_set", "save_template", "save_menu_file", "-", ["m_tools", ["tool_select", "tool_rotate", "tool_text", "tool_zoom"]]]],
   ["m_timeline", ["new_timeline", "new_slideshow", "new_playlist", "chapter_playlist", "-", "add_audio_track", "add_subtitle_track",
-    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_from_source", "clear_chapters", "set_poster", "-",
+    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "clear_chapters", "set_poster", "-",
     "save_frame", "-", "prev_chapter", "next_chapter", "play"]],
   ["m_view", ["zoom_in", "zoom_out", "zoom_fit", "zoom_actual", "-", "safe_area", "routing", "snap", "-",
     "show_guides", "lock_guides", "clear_guides", "new_guide", "snap_guides", "-", "chapter_names", "-",
@@ -5945,6 +5962,78 @@ function chaptersAtScenes() {
     const list = planned();
     closeModal();
     commit((p) => setChapters(p.titles.find((x) => x.id === ti.id), list));
+  };
+}
+// Timeline > Add chapters from a list of names: a stage show in one take, an
+// act starting after each pause (or at each play of a jingle), named from a
+// list in the show's order, with a menu of the names (DECISIONS §144)
+function chaptersFromList() {
+  const ti = curTitle(), last = S.nlLast || { names: "", by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start" };
+  const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
+  openModal(`<h2>${t("cmd_chapters_list")}</h2>
+    <div class="hint">${esc(t("nl_hint"))}</div>
+    <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(last.names)}</textarea></label>
+    <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
+      <input type="file" id="nl-file" accept=".xlsx,.csv,.txt" hidden></span></div>
+    <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
+    <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
+      <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label></div>
+    <div id="nl-marker">${sounds.length ? `<label class="field"><span>${t("nl_sound")}</span><select id="nl-sound">${sounds.map((x) => `<option value="${esc(x)}" ${x === last.marker ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+      <label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
+      <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label>`
+      : `<div class="hint">${esc(t("nl_no_sound"))}</div>`}</div>
+    <div class="hint" id="nl-preview"></div>
+    <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
+  let found = null;
+  const names = () => $("#nl-names").value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const mode = () => { const m = $("#nl-by").value === "marker"; $("#nl-silence").hidden = m; $("#nl-marker").hidden = !m; };
+  const reset = () => { found = null; $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; };
+  mode();
+  $("#nl-by").onchange = () => { mode(); reset(); };
+  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  $("#nl-open").onclick = () => $("#nl-file").click();
+  $("#nl-file").onchange = async () => {
+    const f = $("#nl-file").files[0];
+    if (!f) return;
+    try {
+      const r = await api(`/api/names?name=${encodeURIComponent(f.name)}`, { method: "POST", raw: f });
+      $("#nl-names").value = r.names.join("\n"); reset();
+    } catch (e) { $("#nl-preview").textContent = e.message + (e.data?.hint ? " " + e.data.hint : ""); }
+  };
+  $("#nl-template").onclick = () => exportFile({ kind: "names_template" });
+  $("#nl-find").onclick = async () => {
+    const list = names();
+    if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
+    const byMarker = $("#nl-by").value === "marker";
+    if (byMarker && !$("#nl-sound")) return;
+    const body = { project: P(), title: ti.id, names: list,
+      silence: Number($("#nl-seconds").value) || 5, noise: Number($("#nl-noise").value) || -40,
+      marker: byMarker ? $("#nl-sound").value : null, match: byMarker ? Number($("#nl-match").value) || 0.6 : 0.6,
+      marker_at: byMarker ? $("#nl-at").value : "start" };
+    S.nlLast = { names: $("#nl-names").value, by: byMarker ? "marker" : "silence", silence: body.silence, noise: body.noise,
+      marker: body.marker || last.marker, match: body.match, at: body.marker_at };
+    $("#nl-find").disabled = true; $("#nl-preview").textContent = t("nl_looking");
+    try {
+      found = await api("/api/chapters_plan", { method: "POST", body });
+      const clock = (x) => { x = Math.round(x); return `${Math.floor(x / 3600)}:${String(Math.floor(x % 3600 / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+      $("#nl-preview").innerHTML = `${esc(t("nl_found", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
+        `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`;
+      $("#nl-ok").disabled = false;
+    } catch (e) {
+      found = null;
+      $("#nl-preview").textContent = e.message + (e.data?.hint ? " " + e.data.hint : "");
+    } finally { if ($("#nl-find")) $("#nl-find").disabled = false; }
+  };
+  $("#nl-ok").onclick = () => {
+    const r = found;
+    closeModal();
+    commit((p) => {
+      const x = p.titles.find((y) => y.id === ti.id);
+      setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: null })));
+      if (!x.end_action && r.end_action) x.end_action = r.end_action;
+      p.menus = [r.menu, ...(p.menus || []).filter((m) => m.id !== r.menu.id)];
+      if (!p.disc.first_play && r.first_play) p.disc.first_play = r.first_play;
+    });
   };
 }
 // File > Replace asset: every use of one file in the project points to another

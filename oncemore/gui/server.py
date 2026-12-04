@@ -26,6 +26,9 @@ API (all JSON unless noted):
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
+  POST /api/names?name=F.xlsx        raw body: the names of an Excel or CSV list
+  POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
+                                     title, named from a list, with a menu of the names
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser)
   POST /api/switch                   open another project folder (or make one)
@@ -37,6 +40,7 @@ API (all JSON unless noted):
 """
 
 import base64
+import copy
 import dataclasses
 import hashlib
 import json
@@ -57,9 +61,9 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, burn, clips, encode, graph, navscript, png4, scaffold, simulate,
-               slideshow, scenes, settings, subtitles, templates, testdisc, tools, userstyles,
-               usertemplates, web)
+from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
+               scaffold, silencechapters, simulate, slideshow, scenes, settings, subtitles,
+               templates, testdisc, tools, userstyles, usertemplates, web)
 from ..errors import OncemoreError, ProjectError
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
                        read_json, source_at)
@@ -801,6 +805,65 @@ class Handler(BaseHTTPRequestHandler):
                                           float(body.get("min_gap", 10)), start,
                                           float(end) if end is not None else None)})
 
+    NAMES_MAX = 10 << 20
+
+    def api_post_names(self, q):
+        """The names of an Excel workbook or CSV file sent as the body (it is
+        read from a temporary copy, never kept)."""
+        ext = os.path.splitext(q.get("name", ""))[1].lower()
+        if ext not in (".xlsx", ".csv", ".txt"):
+            raise ValueError("a name list is an .xlsx or .csv file")
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > self.NAMES_MAX:
+            raise ValueError("the file is larger than 10 MB")
+        fd, tmp = tempfile.mkstemp(suffix=ext, prefix="oncemore-names-")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(self.rfile.read(n))
+            self.json({"names": namelist.read(tmp)})
+        finally:
+            os.remove(tmp)
+
+    def api_post_chapters_plan(self, q):
+        """Chapters for a title made of one recording: at its pauses or at the
+        plays of a marker sound, named from `names`; returns the title's
+        chapters, the menu of the names and the disc's first play and the
+        title's end action as `oncemore chapters --write` would set them,
+        for the app to put in the project (DECISIONS §144)."""
+        body = self.body_json()
+        data = copy.deepcopy(body.get("project") or self.app.load() or {})
+        title = next((t for t in data.get("titles") or [] if t.get("id") == body.get("title")),
+                     None)
+        if title is None:
+            raise ValueError(f"no title {body.get('title')!r}")
+        if not title.get("source") or title.get("clips") or title.get("slideshow"):
+            raise OncemoreError("this title is not one video file",
+                                hint="Chapters from pauses need a title made of one recording.")
+        names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
+        if not names:
+            raise ValueError("no names")
+        video = self.app.resolve(title["source"])
+        if not os.path.isfile(video):
+            raise FileNotFoundError(title["source"])
+        marker = body.get("marker")
+        if marker:
+            marker = self.app.resolve(marker)
+            if not os.path.isfile(marker):
+                raise FileNotFoundError(body.get("marker"))
+        at = body.get("marker_at", "start")
+        if at not in ("start", "end"):
+            raise ValueError("marker_at is start or end")
+        result = silencechapters.plan(video, names, float(body.get("silence", 5)),
+                                      float(body.get("noise", -40)),
+                                      float(body.get("preroll", 1)), marker=marker,
+                                      match=float(body.get("match", 0.6)), marker_at=at)
+        menu_id = body.get("menu_id") or "program"
+        silencechapters.apply(data, title["id"], result, menu_id)
+        self.json({"chapters": title["chapters"], "end_action": title.get("end_action"),
+                   "menu": next(m for m in data["menus"] if m["id"] == menu_id),
+                   "first_play": data["disc"].get("first_play"),
+                   "found": result.get("silences") or result.get("markers") or []})
+
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))
 
@@ -1438,8 +1501,10 @@ class Handler(BaseHTTPRequestHandler):
             with open(out, "w", encoding="utf-8") as f:
                 f.write(subtitles.to_text_script(cues, self._standard()) if script
                         else subtitles.to_srt(cues))
+        elif kind == "names_template":
+            out = namelist.write_template(self._export_path("チーム名テンプレート.xlsx"))
         else:
-            raise ValueError("kind must be frame, menu or subtitles")
+            raise ValueError("kind must be frame, menu, subtitles or names_template")
         self.json({"path": self.app.rel(out), "media": self.app.media()})
 
 
