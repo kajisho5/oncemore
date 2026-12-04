@@ -3419,10 +3419,11 @@ end, is refused.
   second play finds all three plays; a time past the end and a marker under
   a second refused; the same through `oncemore chapters --marker-from`.
 
-## 146. 1.5.0: chapters from a list of names, and updates downloaded
+## 147. 1.5.0: chapters from a list of names, and updates downloaded
 
 Chapters for a stage show from a list of names, at its pauses or at a
-jingle's plays (§144), Check for Updates downloading the update (§145) and
+jingle's plays, the jingle taken from the recording itself (§144, §146),
+Check for Updates downloading the update (§145) and
 the zips named for the kind of Mac (§143) go out as 1.5.0, published by the
 release workflow run by hand (§128); notes in `docs/release-notes/v1.5.0.md`.
 A minor release: a new command, a new MCP tool and the contract's
