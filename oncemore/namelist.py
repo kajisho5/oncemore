@@ -25,8 +25,20 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
 TEMPLATE_ROWS = 40
 
 
-def read(path):
-    """The names in `path` (.xlsx or .csv), in order."""
+def read(path, shown=None):
+    """The names in `path` (.xlsx or .csv), in order; messages name the file
+    `shown` (the name the person gave a copy read from elsewhere)."""
+    try:
+        return _read(path)
+    except OncemoreError as e:
+        if shown:
+            e.args = (str(e.args[0]).replace(path, shown),) + e.args[1:]
+            if hasattr(e, "message"):
+                e.message = str(e.message).replace(path, shown)
+        raise
+
+
+def _read(path):
     if not os.path.isfile(path):
         raise OncemoreError(f"{path}: file not found")
     ext = os.path.splitext(path)[1].lower()
@@ -45,11 +57,15 @@ def read(path):
 
 
 def _names(rows):
-    rows = [[str(c).strip() for c in r] for r in rows]
-    for i, row in enumerate(rows[:5]):          # (a heading near the top)
-        for j, cell in enumerate(row):
-            if cell.lower() in HEADINGS:
-                return [r[j] for r in rows[i + 1:] if j < len(r) and r[j]]
+    # (a cell on one line: a line break in it, Alt+Enter in Excel, is a space)
+    rows = [[" ".join(str(c).split()) for c in r] for r in rows]
+    # a heading near the top, in the order of HEADINGS: チーム名 before 曲名
+    # when the sheet has both
+    for heading in HEADINGS:
+        for i, row in enumerate(rows[:5]):
+            for j, cell in enumerate(row):
+                if cell.lower() == heading:
+                    return [r[j] for r in rows[i + 1:] if j < len(r) and r[j]]
     return [r[0] for r in rows if r and r[0]]
 
 
@@ -57,7 +73,9 @@ def _csv_rows(path):
     with open(path, "rb") as f:
         raw = f.read()
     # Excel on a Japanese Windows writes CSV in Shift_JIS (cp932)
-    for enc in ("utf-8-sig", "cp932"):
+    # (Excel's "Unicode text" is UTF-16 with a byte order mark)
+    encs = ("utf-16",) if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp932")
+    for enc in encs:
         try:
             text = raw.decode(enc)
             break
@@ -65,7 +83,14 @@ def _csv_rows(path):
             continue
     else:
         raise OncemoreError(f"{path}: not UTF-8 or Shift_JIS text")
-    return list(csv.reader(io.StringIO(text)))
+    # tab-separated (a .txt from Excel) when the first line has tabs and no commas
+    first = text.lstrip("\ufeff").splitlines()[0] if text.strip() else ""
+    delimiter = "\t" if "\t" in first and "," not in first else ","
+    try:
+        # (newline="": line ends of any kind, a classic Mac's CR included)
+        return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+    except csv.Error as e:
+        raise OncemoreError(f"{path}: cannot read it as CSV ({e})")
 
 
 def _col(ref):
@@ -97,7 +122,9 @@ def _xlsx_rows(path):
             shared = [_text(si) for si in root.findall("m:si", NS)]
         # the first sheet, through the workbook's relationships
         wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
-        sheet = wb.find("m:sheets/m:sheet", NS)
+        # the first sheet shown (a hidden one holds workings, not the list)
+        sheet = next((x for x in wb.findall("m:sheets/m:sheet", NS)
+                      if x.get("state") not in ("hidden", "veryHidden")), None)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")

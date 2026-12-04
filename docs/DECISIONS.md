@@ -3508,6 +3508,48 @@ the chapters edited by hand afterwards. Three faults, fixed:
   or deleted; a deleted chapter's links go to the chapter before it, whose
   part now holds it. This holds for every menu, not only the one of names.
 
+A second round looked at it from three sides at once: the code read for
+faults with each one reproduced, the app's dialog driven in a browser like
+a person would, and the detection measured on long made-up recordings.
+Fixed as well:
+
+* Reading the list: a heading earlier in the row (曲名) no longer wins over
+  チーム名 (the headings are looked for in their order); a line break in a
+  cell is a space (it made a label of two lines whose buttons overlapped);
+  a CSV with a classic Mac's line ends (CR) is read, not a traceback; a .txt
+  is read as tab-separated when it is, and in UTF-16 (Excel's "Unicode
+  text"); a hidden first sheet is passed over; a file sent by the app is
+  named as the person's, not as its temporary copy.
+* The sound: ffmpeg writes a time near 0 in e-notation (`4.16667e-05`),
+  which was read as 4.167 s and made an act; the end of the sound is where
+  ffmpeg's reading of it ended, not the container's duration, which a
+  longer picture or a file streamed without one gets wrong, so a pause to
+  the end made an act; with the chapter after the jingle, a jingle ending
+  the recording made a chapter at its very end; the sound of a title with a
+  separate recorder's track (its first audio track's own file) is read,
+  and a `~` path resolved, as the project does.
+* `oncemore chapters --write` wrote `project.oncemore.json` of the folder
+  even when another project file was named; it now writes the one named,
+  and keeps the version before each write (the app's backups, made at most
+  every five minutes, skipped one). Bad values (`--marker-from abc`, a
+  negative `--preroll`, `--silence 0`) are messages, not tracebacks; a
+  jingle taken too near the end says so without naming a temporary file.
+* The menus: they go after the project's own menus, and an earlier list's
+  where they were, so the disc's root menu (its first menu) is not taken
+  over; a second recording's list makes its own `program_<title>` rather
+  than replacing the first's; a link to a page a longer list had and a
+  shorter one has not goes to the first page; a page is `-2` to `-9`, so a
+  person's menu `program-2025` is not taken for one; the heading stops short
+  of the page number.
+* The app's dialog: a result that comes after its dialog was closed is
+  dropped (it filled the next dialog, and its OK threw); the names are
+  each title's and kept as typed (saving the template closed the dialog
+  and lost them); the same file chosen twice is read twice; the jingle's
+  start is asked for instead of falling back to pauses; the parts and the
+  names not as many is said in the dialog's own words, Japanese included,
+  not with the command line's options; the AI tool refuses an empty name
+  rather than dropping it.
+
 Not changed: a pause between acts must be silent; applause or an MC
 between acts is not, and the jingle (§146) is the way then.
 
@@ -3516,4 +3558,8 @@ between acts is not, and the jingle (§146) is the way then.
   readings left out and a cell without a reference read; a heading 団体名;
   in the app, a chapter added between two acts and deleted again, and an
   act's chapter deleted, with the buttons and a playlist range following.
+* `tests/test_chapters_bugcheck.py`: one test a fault of the second round
+  (each fails without its fix); `tests/test_silencechapters.py`
+  (`test_dialog_says_it_plainly`): the dialog's messages, the names kept, a
+  late result dropped.
 

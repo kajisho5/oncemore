@@ -828,7 +828,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(self.rfile.read(n))
-            self.json({"names": namelist.read(tmp)})
+            self.json({"names": namelist.read(tmp, shown=os.path.basename(q.get("name", "")))})
         finally:
             os.remove(tmp)
 
@@ -850,9 +850,9 @@ class Handler(BaseHTTPRequestHandler):
         names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
         if not names:
             raise ValueError("no names")
-        video = self.app.resolve(title["source"])
+        video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
-            raise FileNotFoundError(title["source"])
+            raise FileNotFoundError(silencechapters.sound_of(title))
         marker = body.get("marker")
         if marker:
             marker = self.app.resolve(marker)
@@ -862,16 +862,21 @@ class Handler(BaseHTTPRequestHandler):
         if at not in ("start", "end"):
             raise ValueError("marker_at is start or end")
         marker_from = body.get("marker_from")
+        if marker_from is not None and not str(marker_from).strip():
+            raise OncemoreError("give the time the jingle starts in the recording",
+                                hint="Play the recording to the jingle, then press Playhead.")
         result = silencechapters.plan(video, names, float(body.get("silence", 5)),
                                       float(body.get("noise", -40)),
                                       float(body.get("preroll", 1)), marker=marker,
                                       match=float(body.get("match", 0.6)), marker_at=at,
                                       marker_from=(parse_time(marker_from)
-                                                   if marker_from not in (None, "") else None),
+                                                   if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)))
-        menu_id = body.get("menu_id") or "program"
-        silencechapters.apply(data, title["id"], result, menu_id)
-        self.json({"chapters": title["chapters"], "end_action": title.get("end_action"),
+        silencechapters.apply(data, title["id"], result, body.get("menu_id"))
+        menu_id = result["menu_id"]
+        # (the whole project as it would be: the menus in their places, links
+        # to a page a longer list had moved to the first)
+        self.json({"project": data, "menu_id": menu_id,"chapters": title["chapters"], "end_action": title.get("end_action"),
                    "menu": next(m for m in data["menus"] if m["id"] == menu_id),
                    "menus": [m for m in data["menus"]
                              if silencechapters.is_page(m.get("id", ""), menu_id)],

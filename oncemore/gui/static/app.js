@@ -226,6 +226,12 @@ const I18N = {
     nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
     nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
+    nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
+    nl_mismatch: "{names} names, but the recording splits into {parts} parts.",
+    nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
+    nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). Or put the list right (a name for the part before the first act).",
+    nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
+    nl_more_match: "For more parts, lower the match (e.g. 0.45) or make the length shorter. Or put the list right (a name for the part before the first play).",
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart",
     sc_find: "Find", sc_looking: "Looking for scene changes…", sc_found: "{n} scene changes found: {c} chapters.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
@@ -536,6 +542,12 @@ const I18N = {
     nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
+    nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
+    nl_mismatch: "名前は {names} 個ですが、録画は {parts} 個に分かれました。",
+    nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
+    nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
+    nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
+    nl_more_match: "区切りを増やすには、一致度を下げるか（例：0.45）、長さを短くしてください。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
@@ -6046,11 +6058,13 @@ function chaptersAtScenes() {
 // act starting after each pause (or at each play of a jingle), named from a
 // list in the show's order, with a menu of the names (DECISIONS §144)
 function chaptersFromList() {
-  const ti = curTitle(), last = S.nlLast || { names: "", by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8 };
+  // (the settings last used; the names each title's own, kept as typed)
+  const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8 };
+  S.nlNames = S.nlNames || {};
   const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
   openModal(`<h2>${t("cmd_chapters_list")}</h2>
     <div class="hint">${esc(t("nl_hint"))}</div>
-    <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(last.names)}</textarea></label>
+    <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
       <input type="file" id="nl-file" accept=".xlsx,.csv,.txt" hidden></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
@@ -6070,6 +6084,7 @@ function chaptersFromList() {
   const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; };
   const reset = () => { found = null; $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; };
   mode();
+  $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
   $("#nl-by").onchange = () => { mode(); reset(); };
   ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
   $("#nl-playhead").onclick = () => { $("#nl-from").value = fmtTime(S.playhead[ti.id] || 0); reset(); };
@@ -6079,8 +6094,9 @@ function chaptersFromList() {
     if (!f) return;
     try {
       const r = await api(`/api/names?name=${encodeURIComponent(f.name)}`, { method: "POST", raw: f });
-      $("#nl-names").value = r.names.join("\n"); reset();
+      $("#nl-names").value = S.nlNames[ti.id] = r.names.join("\n"); reset();
     } catch (e) { $("#nl-preview").textContent = e.message + (e.data?.hint ? " " + e.data.hint : ""); }
+    $("#nl-file").value = "";       // (the same file chosen again is read again)
   };
   $("#nl-template").onclick = () => exportFile({ kind: "names_template" });
   $("#nl-find").onclick = async () => {
@@ -6088,38 +6104,49 @@ function chaptersFromList() {
     if (!list.length) { $("#nl-preview").textContent = t("nl_none"); return; }
     const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
     if (byMarker && !$("#nl-sound")) return;
+    if (byHere && !$("#nl-from").value.trim()) { $("#nl-preview").textContent = t("nl_no_from"); return; }
     const body = { project: P(), title: ti.id, names: list,
       silence: Number($("#nl-seconds").value) || 5, noise: Number($("#nl-noise").value) || -40,
       marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? Number($("#nl-match").value) || 0.6 : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
       marker_from: byHere ? $("#nl-from").value.trim() : null, marker_length: Number($("#nl-length").value) || 8 };
-    S.nlLast = { names: $("#nl-names").value, by, silence: body.silence, noise: body.noise,
+    S.nlNames[ti.id] = $("#nl-names").value;
+    S.nlLast = { by, silence: body.silence, noise: body.noise,
       marker: body.marker || last.marker, match: body.match, at: body.marker_at,
       from: byHere ? body.marker_from : last.from, length: body.marker_length };
-    $("#nl-find").disabled = true; $("#nl-preview").textContent = t("nl_looking");
+    const box = $("#nl-preview");
+    $("#nl-find").disabled = true; box.textContent = t("nl_looking");
     try {
-      found = await api("/api/chapters_plan", { method: "POST", body });
+      const r = await api("/api/chapters_plan", { method: "POST", body });
+      if (!box.isConnected) return;       // (the dialog was closed meanwhile)
+      found = r;
       const clock = (x) => { x = Math.round(x); return `${Math.floor(x / 3600)}:${String(Math.floor(x % 3600 / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
       $("#nl-preview").innerHTML = `${esc(t("nl_found", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`;
       $("#nl-ok").disabled = false;
     } catch (e) {
+      if (!box.isConnected) return;
       found = null;
-      $("#nl-preview").textContent = e.message + (e.data?.hint ? " " + e.data.hint : "");
-    } finally { if ($("#nl-find")) $("#nl-find").disabled = false; }
+      // (the parts and the names not as many: said with the dialog's own words)
+      const d = e.data || {};
+      box.textContent = Array.isArray(d.parts) && typeof d.names === "number"
+        ? t("nl_mismatch", { names: d.names, parts: d.parts.length }) + " "
+          + t(d.parts.length > d.names ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
+        : e.message + (d.hint ? " " + d.hint : "");
+    } finally { if (box.isConnected && $("#nl-find")) $("#nl-find").disabled = false; }
   };
   $("#nl-ok").onclick = () => {
     const r = found;
+    if (!r) return;
     closeModal();
+    // the project as the server made it from this one (the dialog is modal,
+    // so nothing else changed meanwhile): the chapters, the menus of names in
+    // their places, links to pages a longer list had moved to the first
     commit((p) => {
+      for (const k of Object.keys(p)) if (!(k in r.project)) delete p[k];
+      Object.assign(p, r.project);
       const x = p.titles.find((y) => y.id === ti.id);
       setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: null })));
-      if (!x.end_action && r.end_action) x.end_action = r.end_action;
-      // (a menu a page: the menus of an earlier list, <id> and <id>-n, are replaced)
-      const made = r.menus || [r.menu];
-      const page = new RegExp(`^${r.menu.id}(-[0-9]+)?$`);   // (ids are [A-Za-z0-9_-])
-      p.menus = [...made, ...(p.menus || []).filter((m) => !page.test(m.id))];
-      if (!p.disc.first_play && r.first_play) p.disc.first_play = r.first_play;
     });
   };
 }

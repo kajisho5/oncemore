@@ -218,7 +218,7 @@ class TestActs(unittest.TestCase):
         sc.apply(d, d["titles"][0]["id"], {"chapters": [0.0, 10.0], "names": ["A", "B"]})
         self.assertEqual([m["id"] for m in d["menus"] if sc.is_page(m["id"], "program")],
                          ["program"])
-        self.assertEqual([m["id"] for m in d["menus"]], ["program", "main"])
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "program"])
 
     def test_more_than_99_names(self):
         names = [str(i) for i in range(100)]
@@ -385,7 +385,7 @@ class TestMarker(unittest.TestCase):
         self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
         r = sc.plan(self.show, names, marker_from=28.0, marker_length=4)
         self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
-        with self.assertRaisesRegex(OncemoreError, "cannot take"):
+        with self.assertRaisesRegex(OncemoreError, "less than a second of sound at 0:08:20"):
             sc.plan(self.show, names, marker_from=500.0)
         with self.assertRaisesRegex(OncemoreError, "a second or more"):
             sc.plan(self.show, names, marker_from=8.0, marker_length=0.5)
@@ -499,12 +499,53 @@ class TestApp(unittest.TestCase):
             page.evaluate("window.oncemoreCommand('save')")
             for _ in range(100):
                 d = self.project()
-                if d["menus"][0]["id"] == "program":
+                if any(m["id"] == "program" for m in d["menus"]):
                     break
                 page.wait_for_timeout(100)
             show = next(t for t in d["titles"] if t["id"] == "show")
             self.assertEqual([c["name"] for c in show["chapters"]], ["キッズ", "ジャズ", "ヒップホップ"])
-            self.assertEqual(d["menus"][0]["id"], "program")
+            # (after the menus the project had: its first menu stays the root menu)
+            self.assertEqual([m["id"] for m in d["menus"]][-1], "program")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_dialog_says_it_plainly(self):
+        # (DECISIONS §151) the count not matching in the dialog's words; the
+        # jingle's start asked for; names kept as typed when the dialog closes;
+        # a result that comes after its dialog closed is dropped
+        from .test_gui import TestGuiBrowser
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.fill("#nl-names", "キッズ\nジャズ")
+            page.click("#nl-find")
+            page.locator("#nl-preview", has_text="名前は 2 個ですが、録画は 3 個に分かれました").wait_for(
+                timeout=120000)
+            self.assertIn("無音の長さを長く", page.inner_text("#nl-preview"))
+            self.assertTrue(page.is_disabled("#nl-ok"))
+            page.select_option("#nl-by", "here")
+            page.fill("#nl-from", "")
+            page.click("#nl-find")
+            self.assertIn("曲の始まりの時刻を入れてください", page.inner_text("#nl-preview"))
+            # closed and opened again: the names as they were typed
+            page.select_option("#nl-by", "silence")
+            page.fill("#nl-names", "キッズ\nジャズ\nヒップホップ")
+            page.keyboard.press("Escape")
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            self.assertEqual(page.input_value("#nl-names"), "キッズ\nジャズ\nヒップホップ")
+            # 検出, then closed before it ends: nothing lands in the next dialog
+            page.click("#nl-find")
+            page.keyboard.press("Escape")
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.wait_for_timeout(4000)
+            self.assertTrue(page.is_disabled("#nl-ok"))
+            self.assertEqual(page.inner_text("#nl-preview").strip(), "")
             self.assertEqual(errors, [])
             browser.close()
 

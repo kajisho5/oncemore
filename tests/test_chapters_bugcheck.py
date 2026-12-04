@@ -1,0 +1,238 @@
+"""Chapters from a list of names: the faults a bug check of 1.5.1 found, each
+pinned (DECISIONS §151)."""
+
+import codecs
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from unittest import mock
+
+from oncemore import namelist, silencechapters as sc
+from oncemore.errors import OncemoreError
+from oncemore.scaffold import sample_project
+
+from .helpers import have, run_cli
+from .test_silencechapters import NS, excel_like
+
+FFMPEG = have("ffmpeg", "ffprobe")
+
+
+def write(path, data):
+    with open(path, "wb") as f:
+        f.write(data)
+    return path
+
+
+class TestLists(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="oncemore-bugcheck-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def path(self, name):
+        return os.path.join(self.tmp, name)
+
+    def test_heading_order(self):
+        # チーム名 wins over a column before it with another known heading
+        p = self.path("songs.xlsx")
+        excel_like(p, [["No.", "曲名", "チーム名"], [1, "Let It Go", "桜組"],
+                       [2, "Thriller", "キッズ"]])
+        self.assertEqual(namelist.read(p), ["桜組", "キッズ"])
+
+    def test_line_break_in_a_cell(self):
+        p = write(self.path("br.csv"), '"チーム名"\n"桜組\nキッズ"\nジャズ\n'.encode())
+        self.assertEqual(namelist.read(p), ["桜組 キッズ", "ジャズ"])
+        self.assertEqual(sc.clean(["a\nb", " c "]), ["a b", "c"])
+        with self.assertRaisesRegex(OncemoreError, "name 2 is empty"):
+            sc.clean(["a", "  "])
+
+    def test_classic_mac_line_ends(self):
+        p = write(self.path("mac.csv"), "チーム名\r桜組\rキッズ\r".encode())
+        self.assertEqual(namelist.read(p), ["桜組", "キッズ"])
+
+    def test_tabs_and_utf16(self):
+        p = write(self.path("t.txt"), "No.\tチーム名\n1\t桜組\n2\tキッズ\n".encode())
+        self.assertEqual(namelist.read(p), ["桜組", "キッズ"])
+        # Excel's "Unicode text"
+        p = write(self.path("u.txt"),
+                  codecs.BOM_UTF16_LE + "No.\tチーム名\r\n1\t桜組\r\n".encode("utf-16-le"))
+        self.assertEqual(namelist.read(p), ["桜組"])
+
+    def test_hidden_first_sheet(self):
+        p = self.path("hidden.xlsx")
+        excel_like(p, [["チーム名"], ["桜組"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        parts["xl/workbook.xml"] = (
+            f'<workbook xmlns="{NS}" xmlns:r="{rel}"><sheets>'
+            '<sheet name="calc" sheetId="2" state="hidden" r:id="rId9"/>'
+            '<sheet name="Sheet1" sheetId="1" r:id="rId7"/></sheets></workbook>').encode()
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertEqual(namelist.read(p), ["桜組"])
+
+    def test_error_names_the_file_given(self):
+        p = write(self.path("tmp-copy.xlsx"), b"not a zip")
+        with self.assertRaisesRegex(OncemoreError, "^teams.xlsx: not an Excel"):
+            namelist.read(p, shown="teams.xlsx")
+
+
+class TestMenus(unittest.TestCase):
+    def apply(self, d, title, n):
+        sc.apply(d, title, {"chapters": [i * 10.0 for i in range(n)],
+                            "names": [f"N{i + 1}" for i in range(n)]})
+
+    def test_a_users_menu_kept(self):
+        d = sample_project()
+        d["menus"].append({"id": "program-2025", "buttons": [
+            {"id": "b", "label": "X", "x": 60, "y": 60, "action": "title:t1"}]})
+        self.apply(d, "t1", 3)
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "program-2025", "program"])
+
+    def test_root_menu_kept_and_pages_in_place(self):
+        d = sample_project()
+        self.apply(d, "t1", 14)
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "program", "program-2"])
+        d["menus"].append({"id": "after", "buttons": [
+            {"id": "b", "label": "TO PAGE 2", "x": 60, "y": 60, "action": "menu:program-2"}]})
+        d["titles"][0]["end_action"] = "menu:program-2:act13"
+        self.apply(d, "t1", 7)                      # (a shorter list: one page)
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "program", "after"])
+        # links to the page that went: to the first page
+        self.assertEqual(d["menus"][2]["buttons"][0]["action"], "menu:program")
+        self.assertEqual(d["titles"][0]["end_action"], "menu:program")
+
+    def test_second_title_its_own_menu(self):
+        d = sample_project()
+        d["titles"].append(dict(d["titles"][0], id="t9"))
+        self.apply(d, "t1", 3)
+        self.apply(d, "t9", 3)
+        ids = [m["id"] for m in d["menus"]]
+        self.assertEqual(ids, ["main", "program", "program_t9"])
+        self.assertTrue(all(b["action"].startswith("chapter:t1:") for b in d["menus"][1]["buttons"]
+                            if b["id"].startswith("act")))
+        self.apply(d, "t9", 4)                      # (again: its own menu replaced)
+        self.assertEqual([m["id"] for m in d["menus"]], ids)
+
+    def test_long_label_short_of_the_page_number(self):
+        heading = "SAKURA DANCE SCHOOL 2026 SPRING"     # (539 px wide: fits 600, not 520)
+        one = sc.menu("program", "t1", ["A"], heading)[0]
+        two = sc.menu("program", "t1", [f"N{i}" for i in range(13)], heading)[0]
+        self.assertEqual(one["texts"][0]["text"], heading)
+        self.assertTrue(two["texts"][0]["text"].endswith("..."), two["texts"][0]["text"])
+
+    def test_jingle_at_the_very_end(self):
+        # with the chapter after the jingle, a jingle ending the recording is
+        # no part (the chapter would be past the end)
+        with mock.patch.object(sc, "marker_plays", lambda *a: ([(10.0, 0.9), (40.0, 0.9)], 2.0, 42.0)):
+            r = sc.plan("rec.mp4", ["A", "B"], marker="j.wav", marker_at="end")
+        self.assertEqual(r["chapters"], [0.0, 12.0])
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestSound(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-bugcheck-sound-")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def ff(self, name, *args):
+        out = os.path.join(self.tmp, name)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *args, out], check=True)
+        return out
+
+    def test_a_click_at_the_start(self):
+        # a click of two samples: ffmpeg writes the silence's start as
+        # 4.16667e-05, once read as 4.167 (an act at 9 s)
+        p = self.ff("click.wav", "-f", "lavfi", "-i",
+                    "aevalsrc='if(lt(n,2),0.9,0.3*sin(2*PI*440*t)*(between(t,10,20)+between(t,26,36)))'"
+                    ":s=48000:d=36")
+        found, duration = sc.silences(p)
+        self.assertLess(found[0][0], 0.01)
+        self.assertEqual(sc.act_starts(found, duration), [0.0, 25.0])
+
+    def test_picture_longer_than_the_sound(self):
+        # the sound ends at 56 s in silence, the picture at 60 s: that silence
+        # runs to the end of the sound and bounds no act
+        p = self.ff("short.mp4", "-f", "lavfi", "-i", "testsrc2=s=160x90:r=25:d=60",
+                    "-f", "lavfi", "-i",
+                    "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,20)+between(t,26,50))':s=48000:d=56",
+                    "-c:v", "mpeg4", "-c:a", "aac")
+        found, duration = sc.silences(p)
+        self.assertLess(duration, 57)
+        self.assertEqual(sc.act_starts(found, duration), [0.0, 25.0])
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestCommand(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-bugcheck-cli-")
+        cls.dir = os.path.join(cls.tmp, "show")
+        os.makedirs(os.path.join(cls.dir, "media"))
+        cls.rec = os.path.join(cls.dir, "media", "rec.wav")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,10)+between(t,16,26)+gt(t,32))'"
+                        ":s=48000:d=40", cls.rec], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "testsrc2=s=160x90:r=25:d=40", "-an", "-c:v", "mpeg4",
+                        os.path.join(cls.dir, "media", "cam.mp4")], check=True)
+        cls.names = write(os.path.join(cls.tmp, "n.csv"), "チーム名\nA\nB\nC\n".encode())
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def project(self, name="project.oncemore.json", **title):
+        d = sample_project()
+        d["titles"] = [dict({"id": "show", "source": "media/cam.mp4",
+                             "audio_tracks": [{"source": "media/rec.wav"}]}, **title)]
+        d["menus"] = []
+        d["disc"].pop("first_play", None)
+        path = os.path.join(self.dir, name)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        return path
+
+    def load(self, path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_writes_the_file_named_and_keeps_each_version(self):
+        other = self.project()
+        before = self.load(other)
+        named = self.project("recital.json")
+        backups = os.path.join(self.dir, ".oncemore-backup")
+        shutil.rmtree(backups, ignore_errors=True)
+        # (the camera file has no sound: the recorder's track is read)
+        rc, out, err = run_cli("chapters", named, "--names", self.names, "--write")
+        self.assertEqual(rc, 0, err + out)
+        self.assertEqual(len(self.load(named)["titles"][0]["chapters"]), 3)
+        self.assertEqual(self.load(other), before)
+        rc, out, err = run_cli("chapters", named, "--names", self.names, "--write")
+        self.assertEqual(rc, 0, err + out)
+        kept = [json.load(open(os.path.join(backups, n), encoding="utf-8"))
+                for n in sorted(os.listdir(backups))]
+        self.assertEqual([len(k["titles"][0].get("chapters") or []) for k in kept], [0, 3])
+
+    def test_bad_values_are_messages(self):
+        path = self.project()
+        for args, msg in ((["--marker-from", "abc"], "--marker-from"),
+                          (["--preroll", "-3"], "--preroll 0 s or more"),
+                          (["--silence", "0"], "--silence is more than 0 s")):
+            rc, out, err = run_cli("chapters", path, "--names", self.names, *args)
+            self.assertNotEqual(rc, 0)
+            self.assertIn(msg, err + out)
+            self.assertNotIn("Traceback", err + out)
+
+
+if __name__ == "__main__":
+    unittest.main()

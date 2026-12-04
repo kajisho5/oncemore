@@ -459,10 +459,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (default 5) in the title's recording (the first title, or `--title`), puts
   a chapter at the start and one a second (`--preroll`) before the sound
   comes back after each pause, and names them from `--names`: an Excel
-  workbook (.xlsx) or a CSV file (UTF-8 or Shift_JIS), the column headed
-  `チーム名` (or チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the
-  first column), one name a row in the order of the show. A Japanese
-  Excel's readings of the names (furigana) are left out. Put a name
+  workbook (.xlsx, its first sheet shown) or a CSV or tab-separated text
+  file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
+  チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
+  name a row in the order of the show. A Japanese Excel's readings of the
+  names (furigana) are left out, and a line break in a cell is a space.
+  The sound is the title's, or its first audio track's file when that is a
+  separate recorder's. Put a name
   first for the part before the first act (an MC) if it should be a
   chapter. When the number of parts and of names differ, nothing is guessed:
   it stops and lists the pauses it found, to try another `--silence` or
@@ -471,7 +474,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (the version before is kept in `.oncemore-backup`), with a menu `program`
   of text buttons, one a name (two columns of six a page, more pages turned
   with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
-  starts on it and the title returns to it unless set otherwise. Each page
+  starts on it and the title returns to it unless set otherwise (the menus
+  go after the project's own, so its first menu stays the root menu; a
+  second recording's list makes `program_<title>`). Each page
   is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
   names fits (99 is the most chapters a title holds; a longer list is
   refused, to be split across two titles). In the app the chapters can then
