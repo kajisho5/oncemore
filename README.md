@@ -469,7 +469,10 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (the version before is kept in `.oncemore-backup`), with a menu `program`
   of text buttons, one a name (two columns of six a page, more pages turned
   with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
-  starts on it and the title returns to it unless set otherwise.
+  starts on it and the title returns to it unless set otherwise. Each page
+  is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
+  names fits (99 is the most chapters a title holds; a longer list is
+  refused, to be split across two titles).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)

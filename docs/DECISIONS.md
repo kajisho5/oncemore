@@ -3447,3 +3447,24 @@ a fixed date and mode), and a test compares the two.
   committed file is the bytes `write_template` writes, twice the same; the
   READMEs link to it.
 
+## 149. A menu a page for a long list of names
+
+The menu of names made by `oncemore chapters` (§144) held all its pages in
+one menu, a button a name plus PLAY ALL, PREV and NEXT; a menu holds at most
+36 buttons, so a list of 34 names or more was refused by the project check
+when written (the template has 40 rows). Each page is now a menu of its own,
+`program` then `program-2`, `program-3` and so on, with PREV and NEXT
+linking the menus (from the first page PREV goes to the last, from the last
+NEXT to the first, as the pages of one menu do). A page holds 15 buttons at
+most, so the 99 names a title can have chapters for fit in 9 pages.
+Writing a list again replaces `program` and every `program-n`, so pages of a
+longer list do not stay behind. More than 99 names are refused before the
+recording is read, with a hint to split it into two titles; nothing is
+guessed. The app's dialog takes every page the server returns (`menus`).
+
+* `tests/test_silencechapters.py` (`test_up_to_99_names`): 34, 40 and 99
+  names make valid projects on NTSC 16:9 and PAL 4:3, at most 15 buttons a
+  menu, PREV / NEXT linking the pages, no overlaps; a shorter list removes
+  the longer list's pages. (`test_more_than_99_names`): 100 names refused by
+  `plan` and `apply`.
+

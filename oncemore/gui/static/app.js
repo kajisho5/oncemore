@@ -6085,7 +6085,10 @@ function chaptersFromList() {
       const x = p.titles.find((y) => y.id === ti.id);
       setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: null })));
       if (!x.end_action && r.end_action) x.end_action = r.end_action;
-      p.menus = [r.menu, ...(p.menus || []).filter((m) => m.id !== r.menu.id)];
+      // (a menu a page: the menus of an earlier list, <id> and <id>-n, are replaced)
+      const made = r.menus || [r.menu];
+      const page = new RegExp(`^${r.menu.id}(-[0-9]+)?$`);   // (ids are [A-Za-z0-9_-])
+      p.menus = [...made, ...(p.menus || []).filter((m) => !page.test(m.id))];
       if (!p.disc.first_play && r.first_play) p.disc.first_play = r.first_play;
     });
   };
