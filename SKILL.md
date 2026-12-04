@@ -36,7 +36,7 @@ the install hint from the output.
 | Press the remote (no encoding) | `oncemore simulate <project> --keys down,enter,menu [--simple-layout] --json` |
 | Menu from a layered Photoshop file | `oncemore import-psd <project> design.psd --menu main [--first-play] --json` |
 | Chapter suggestions | `oncemore scenes video.mp4 [--sensitivity low\|medium\|high] [--min-gap SECONDS] --json` |
-| Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in |
+| Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in; `--marker attack.wav [--match 0.6] [--marker-at start\|end]` cuts at each play of a recurring jingle instead of at silences |
 | Encode titles ahead of the build | `oncemore transcode <project> [--title ID] [--fast] [--status] --json` |
 | Disc folder (VIDEO_TS, BDMV, or web) | `oncemore build <project> -o out/ [--format dvd\|bluray\|web] [--fast] [--keep-work] [--no-cache] --json` |
 | Disc image | `oncemore iso <project> -o disc.iso [--format dvd\|bluray] [--iso-tool auto\|builtin\|hdiutil\|genisoimage\|mkisofs\|xorriso] [--build-dir DIR] [--fast] [--keep-work] [--no-cache] --json` |

@@ -262,8 +262,16 @@ def cmd_chapters(args, rep):
                             hint="Chapters from silences need a title made of one recording.")
     video = os.path.join(os.path.dirname(path), title["source"])
     names = namelist.read(args.names)
-    rep.step("silences", f"Finding silences of {args.silence:g} s or more in {title['source']}")
-    result = silencechapters.plan(video, names, args.silence, args.noise, args.preroll)
+    if args.marker:
+        if not os.path.isfile(args.marker):
+            raise OncemoreError(f"{args.marker}: file not found")
+        rep.step("marker", f"Finding the plays of {os.path.basename(args.marker)} in "
+                           f"{title['source']}")
+    else:
+        rep.step("silences", f"Finding silences of {args.silence:g} s or more in {title['source']}")
+    result = silencechapters.plan(video, names, args.silence, args.noise, args.preroll,
+                                  marker=args.marker, match=args.match,
+                                  marker_at=args.marker_at)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
@@ -616,6 +624,13 @@ def make_parser():
                    help="quieter than this counts as silence (default -40 dB)")
     s.add_argument("--preroll", type=float, default=1.0, metavar="SECONDS",
                    help="start each chapter this long before the sound comes back (default 1)")
+    s.add_argument("--marker", metavar="SOUND",
+                   help="instead of silences: a sound played before every act (the music of an "
+                        "attack video), as a file; each play starts an act")
+    s.add_argument("--match", type=float, default=0.6, metavar="0-1",
+                   help="how closely a play must match the marker (default 0.6)")
+    s.add_argument("--marker-at", choices=["start", "end"], default="start",
+                   help="the act starts where the marker starts (default) or after it")
     s.add_argument("--menu-id", default="program", help="the menu of names (default program)")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")

@@ -271,6 +271,7 @@ oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # イメ
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
 oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap 秒]   # シーンチェンジ（チャプター候補）
 oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
+oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
 oncemore doctor                                # 外部ツールの有無・バージョン・ISO バックエンド
 oncemore mcp [--root DIR]                      # AI アシスタント向けのツール（MCP、下記）
@@ -311,6 +312,10 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   テキストボタンのメニュー `program`（1 ページ 2 列 × 6 個、それより多ければ PREV／NEXT でページ送り、長い名前は収まるように短縮）
   と PLAY ALL を作ります。ほかに設定がなければ、ディスクはこのメニューから始まり、タイトルの再生後もここに戻ります。
   `oncemore chapters --template チーム名.xlsx` で記入用の Excel（名前を書くシートと使い方のシート）を作れます。
+  演目の間が拍手や司会で無音にならなくても、毎回同じ曲（アタック映像の BGM）が流れるなら、`--marker アタック.wav`
+  （その曲の数秒以上の音声か動画）を渡すと、その曲が流れ始めるたびに区切ります（`--marker-at end` で曲の終わりから）。
+  6 つの帯域の音量の時間変化で照合するので、元のファイルより大きく・小さく流れても見つかります。`--match`（0〜1、既定 0.6）で
+  どこまで似ていれば同じとみなすかを変えられます。1 時間の録画の読み取りに 30 秒ほどかかります。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。

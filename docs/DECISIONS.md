@@ -3319,11 +3319,28 @@ is now a command that needs neither the network nor an assistant.
 * `--template FILE.xlsx` writes the workbook to fill in: a sheet
   `チーム名` (No. and team name, the heading row frozen and bold) and a sheet
   `使い方` saying what to do, in Japanese and English.
+* `--marker SOUND [--match 0.6] [--marker-at start|end]`: where the pause is
+  not quiet (applause, an MC) but the same music opens every act (the
+  "attack" video), an act starts at each play of that music. The recording
+  and the marker become envelopes, ffmpeg's work: six octave bands (125 Hz
+  to 4 kHz) band-passed, squared, smoothed and resampled to ten values a
+  second, in dB. The normalised cross-correlation of the marker's envelope
+  along the recording's (the mean taken out, so a louder or quieter play
+  matches the same; the window's sums from running totals, the products
+  summed in C) peaks where it plays; peaks over `--match`, a marker's
+  length apart, are the plays. A peak can be a single frame wide, so the
+  first look is at envelopes averaged over three frames (every frame of
+  them), and only near what comes within 0.25 of the match is every frame
+  of the full envelope scored. An hour of recording: about 35 s, nearly all
+  of it ffmpeg's. No audio fingerprinting library: none is in the standard
+  library, and this is enough for a known piece played whole.
 
 Not in this change: the app and the MCP server do not offer it yet (the
 CLI only); a recording made of clips is refused.
 
-* `tests/test_silencechapters.py`: the template's sheets and heading; an
+* `tests/test_silencechapters.py`: the marker's three plays found at three
+  loudnesses over a hiss, the acts at their starts and ends, the wrong
+  number of names refused, other music not matching it; the template's sheets and heading; an
   .xlsx as Excel saves it (shared strings in rich-text runs, numbers as
   floats, a heading under a title row), CSV in UTF-8 and Shift_JIS, the
   files refused; the act starts (pauses at either end, preroll); the menu of

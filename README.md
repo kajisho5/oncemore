@@ -396,6 +396,7 @@ oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write 
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap S]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
+oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters --template teams.xlsx           # the Excel list to fill in
 oncemore doctor                                # external tools, versions, ISO backend
 oncemore mcp [--root DIR]                      # tools for AI assistants (MCP, below)
@@ -464,6 +465,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   starts on it and the title returns to it unless set otherwise.
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do).
+  When the pauses are not quiet (applause, an MC) but the same music plays
+  before every act (the attack video), `--marker attack.wav` (a sound or
+  video file of that music, a few seconds or more) starts an act at each
+  play of it instead, or after it with `--marker-at end`. The match is on
+  the loudness of six octave bands over time, so a play louder or quieter
+  than the file still matches; `--match` (0 to 1, default 0.6) is how close
+  it must be. An hour of recording takes about half a minute to read.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

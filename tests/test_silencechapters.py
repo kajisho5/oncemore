@@ -217,5 +217,60 @@ class TestOnARecording(unittest.TestCase):
         self.assertTrue(zipfile.is_zipfile(t))
 
 
+@unittest.skipUnless(FFMPEG, "needs ffmpeg (drawtext) and ffprobe")
+class TestMarker(unittest.TestCase):
+    """A jingle (the music of an attack video) before each of three acts,
+    played at three loudnesses over a hiss, between pieces of other music."""
+
+    JINGLE = ("aevalsrc='0.4*sin(2*PI*(300+200*sin(2*PI*0.5*t))*t)*(0.6+0.4*sin(2*PI*2*t))"
+              "+0.2*sin(2*PI*1200*t)*gt(mod(t\\,1)\\,0.5)':s=48000:d=6")
+    MUSIC = "aevalsrc='0.3*sin(2*PI*440*t)+0.2*sin(2*PI*660*t)':s=48000:d=14"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
+        cls.jingle = os.path.join(cls.tmp, "jingle.wav")
+        cls.show = os.path.join(cls.tmp, "show.wav")
+        ff = ["ffmpeg", "-v", "error", "-y"]
+        subprocess.run(ff + ["-f", "lavfi", "-i", cls.JINGLE, cls.jingle], check=True)
+        # 8 s of hiss, then jingle + music three times: plays at 8, 28, 48
+        # (each piece its own input: asplit feeding concat stops early)
+        subprocess.run(ff + ["-f", "lavfi", "-i", "anoisesrc=a=0.05:c=pink:d=8:r=48000"]
+                       + ["-i", cls.jingle, "-f", "lavfi", "-i", cls.MUSIC] * 3
+                       + ["-filter_complex",
+                          "[1]volume=0.4[a];[3]volume=1.5[b];[5]volume=0.8[c];"
+                          "[0][a][2][b][4][c][6]concat=n=7:v=0:a=1[x];"
+                          "anoisesrc=a=0.02:d=68:r=48000[n];"
+                          "[x][n]amix=inputs=2:duration=first[o]",
+                          "-map", "[o]", cls.show], check=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_plays(self):
+        plays, length, duration = sc.marker_plays(self.show, self.jingle)
+        self.assertEqual([t for t, _ in plays], [8.0, 28.0, 48.0])
+        self.assertTrue(all(s > 0.8 for _, s in plays), plays)
+        self.assertAlmostEqual(length, 6, delta=0.2)
+        self.assertAlmostEqual(duration, 68, delta=0.3)
+
+    def test_acts(self):
+        names = ["Opening", "A", "B", "C"]
+        r = sc.plan(self.show, names, marker=self.jingle)
+        self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
+        r = sc.plan(self.show, names, marker=self.jingle, marker_at="end")
+        self.assertEqual(r["chapters"], [0.0, 14.0, 34.0, 54.0])
+        with self.assertRaisesRegex(OncemoreError, "3 name.s. but 4 part.s. at the plays"):
+            sc.plan(self.show, names[1:], marker=self.jingle)
+
+    def test_nothing_like_it(self):
+        # the music alone does not match the jingle
+        music = os.path.join(self.tmp, "music.wav")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", self.MUSIC, music],
+                       check=True)
+        self.assertEqual(sc.marker_plays(music, self.jingle)[0], [])
+
+
 if __name__ == "__main__":
     unittest.main()
