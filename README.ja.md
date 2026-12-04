@@ -270,6 +270,8 @@ oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
 oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap 秒]   # シーンチェンジ（チャプター候補）
+oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
+oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
 oncemore doctor                                # 外部ツールの有無・バージョン・ISO バックエンド
 oncemore mcp [--root DIR]                      # AI アシスタント向けのツール（MCP、下記）
 oncemore contract [--json]                     # 機械可読な契約（AI Video Production OS）
@@ -299,6 +301,16 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   あるときだけ作ります。トークンは依頼の SHA-256 と、依頼が名指すファイルのサイズと更新時刻から作るので、依頼かファイルが
   変われば作り直しです。DVD イメージは書き出した後に読み戻し、各タイトルの IFO のチャプター数が依頼どおりかを確かめます
   （`verified`）。`examples/request` は 3 セッションの 1 日分です。
+* `chapters` は、一続きで撮った舞台（ダンス発表会、演奏会など）で、演目と演目の間に間（ま）がある記録のためのコマンドです。
+  タイトルの映像（最初のタイトル、または `--title`）から、`--noise` dB（既定 -40）より小さい音が `--silence` 秒（既定 5）以上
+  続くところを探し、先頭と、各無音のあと音が戻る 1 秒前（`--preroll`）にチャプターを置きます。名前は `--names` のリストから付けます。
+  リストは Excel（.xlsx）か CSV（UTF-8 または Shift_JIS）で、見出しが `チーム名`（または Name）の列に、出演順に 1 行 1 名で書きます。
+  最初の演目より前（司会など）もチャプターにしたいときは、その名前を先頭に書きます。区切りの数と名前の数が違うときは推測せずに止まり、
+  見つかった無音の一覧を出すので、`--silence` や `--noise` を変えるか、リストを直してください。`--write` を付けるまでは表示するだけで、
+  付けるとチャプターと名前をプロジェクトに書き込み（書き込む前の版は `.oncemore-backup` に残ります）、名前を 1 つずつ並べた
+  テキストボタンのメニュー `program`（1 ページ 2 列 × 6 個、それより多ければ PREV／NEXT でページ送り、長い名前は収まるように短縮）
+  と PLAY ALL を作ります。ほかに設定がなければ、ディスクはこのメニューから始まり、タイトルの再生後もここに戻ります。
+  `oncemore chapters --template チーム名.xlsx` で記入用の Excel（名前を書くシートと使い方のシート）を作れます。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。

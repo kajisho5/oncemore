@@ -395,6 +395,8 @@ oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (al
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap S]   # scene changes: chapter suggestions
+oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
+oncemore chapters --template teams.xlsx           # the Excel list to fill in
 oncemore doctor                                # external tools, versions, ISO backend
 oncemore mcp [--root DIR]                      # tools for AI assistants (MCP, below)
 oncemore contract [--json]                     # machine-readable contract (AI Video Production OS)
@@ -443,6 +445,25 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   file needs a new one. A DVD image is read back after it is written: each
   title's chapters in its IFO files must be the request's (`verified`).
   `examples/request` is a day with three sessions.
+* `chapters` is for a stage show filmed in one take (a dance recital, a
+  concert), where each act starts after a pause. It finds the stretches
+  quieter than `--noise` dB (default -40) for at least `--silence` seconds
+  (default 5) in the title's recording (the first title, or `--title`), puts
+  a chapter at the start and one a second (`--preroll`) before the sound
+  comes back after each pause, and names them from `--names`: an Excel
+  workbook (.xlsx) or a CSV file (UTF-8 or Shift_JIS), the column headed
+  `チーム名` (or Name), one name a row in the order of the show. Put a name
+  first for the part before the first act (an MC) if it should be a
+  chapter. When the number of parts and of names differ, nothing is guessed:
+  it stops and lists the pauses it found, to try another `--silence` or
+  `--noise` or to put the list right. It only shows the chapters until run
+  again with `--write`, which writes them with their names into the project
+  (the version before is kept in `.oncemore-backup`), with a menu `program`
+  of text buttons, one a name (two columns of six a page, more pages turned
+  with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
+  starts on it and the title returns to it unless set otherwise.
+  `oncemore chapters --template teams.xlsx` writes the workbook to fill in
+  (a sheet for the names and one saying what to do).
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

@@ -237,6 +237,51 @@ def cmd_scenes(args, rep):
     return 0
 
 
+def cmd_chapters(args, rep):
+    """Chapters where the recording falls silent, named from a list, with a
+    menu of the names (DECISIONS §144); --template writes the list to fill in."""
+    from . import namelist, silencechapters
+    from .project import read_json, resolve_project_path
+    if args.template:
+        path = namelist.write_template(args.template)
+        rep.result({"template": path}, f"Wrote {path}: write the team names in column B, "
+                   "one a row, then run oncemore chapters <project> --names " + path)
+        return 0
+    if not args.project or not args.names:
+        raise OncemoreError("give a project and --names (or --template FILE.xlsx)")
+    path = resolve_project_path(args.project)
+    data = read_json(path)
+    titles = data.get("titles") or []
+    title = next((t for t in titles if t.get("id") == args.title), None) if args.title \
+        else (titles[0] if titles else None)
+    if title is None:
+        raise OncemoreError(f"no title {args.title!r} in the project" if args.title
+                            else "the project has no title", hint="Add the recording as a title first.")
+    if not title.get("source") or title.get("clips") or title.get("slideshow"):
+        raise OncemoreError(f"title {title['id']!r} is not one video file",
+                            hint="Chapters from silences need a title made of one recording.")
+    video = os.path.join(os.path.dirname(path), title["source"])
+    names = namelist.read(args.names)
+    rep.step("silences", f"Finding silences of {args.silence:g} s or more in {title['source']}")
+    result = silencechapters.plan(video, names, args.silence, args.noise, args.preroll)
+    lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
+             for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
+    if args.write:
+        from .gui.server import App
+        silencechapters.apply(data, title["id"], result, args.menu_id)
+        app = App(os.path.dirname(path))
+        check = app.check(data)
+        if not check["valid"]:
+            raise ProjectError("not written: the project would not be valid", check["issues"])
+        app.save(data)
+        how = f"Written to {path} (the version before is in .oncemore-backup); menu {args.menu_id!r}."
+    else:
+        how = "Not written: run again with --write to put these chapters and the menu in the project."
+    rep.result(dict(result, title=title["id"], written=bool(args.write)),
+               f"{len(names)} chapter(s) in {title['id']!r}:\n" + "\n".join(lines) + "\n" + how)
+    return 0
+
+
 def _project_of(args):
     """The project to build: the project file, or a confirmed build request
     (DECISIONS §142). Returns (project, request or None)."""
@@ -557,6 +602,26 @@ def make_parser():
     s.add_argument("--min-gap", type=float, default=10.0, metavar="SECONDS",
                    help="the least time between two cuts (default 10)")
     s.set_defaults(func=cmd_scenes)
+
+    s = sub.add_parser("chapters", parents=[common],
+                       help="chapters where a recording falls silent, named from a list "
+                            "(.xlsx or .csv), with a menu of the names")
+    s.add_argument("project", nargs="?", help=proj_help)
+    s.add_argument("--names", metavar="FILE", help="the names in order: .xlsx or .csv, "
+                   "the column headed チーム名 (or Name), else the first column")
+    s.add_argument("--title", help="the title holding the recording (default the first)")
+    s.add_argument("--silence", type=float, default=5.0, metavar="SECONDS",
+                   help="how long a pause between two acts lasts at least (default 5)")
+    s.add_argument("--noise", type=float, default=-40.0, metavar="DB",
+                   help="quieter than this counts as silence (default -40 dB)")
+    s.add_argument("--preroll", type=float, default=1.0, metavar="SECONDS",
+                   help="start each chapter this long before the sound comes back (default 1)")
+    s.add_argument("--menu-id", default="program", help="the menu of names (default program)")
+    s.add_argument("--write", action="store_true",
+                   help="write the chapters and the menu into the project (else only show them)")
+    s.add_argument("--template", metavar="FILE.xlsx",
+                   help="write an Excel template for the names and stop")
+    s.set_defaults(func=cmd_chapters)
 
     s = sub.add_parser("transcode", parents=[common],
                        help="encode titles now; the next build or iso reuses them")

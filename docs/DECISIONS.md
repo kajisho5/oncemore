@@ -3275,3 +3275,61 @@ release workflow already takes `dist/Oncemore-*.zip` whatever follows.
   the old; `test_signed_and_notarised_from_1_0` checks that the current
   version's release notes name both zips, with the names of its time.
 
+## 144. Chapters where a stage recording falls silent
+
+A videographer who films dance recitals delivers each one on Blu-ray, and
+the most costly step is the authoring: a recording of one take, a list of
+the teams in the order they danced (kept in Excel), a chapter where each
+team starts, and a menu with a button a team. The acts are told apart by a
+pause of a few seconds between them. This was work by hand, or for an AI
+assistant using ffmpeg-skill and oncemore; it is the same every time, so it
+is now a command that needs neither the network nor an assistant.
+
+`oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40]
+[--preroll 1] [--title ID] [--menu-id program] [--write]`:
+
+* The pauses are ffmpeg's `silencedetect` on the title's recording: quieter
+  than `--noise` dB for at least `--silence` seconds. A chapter is always at
+  the start (the project adds one there anyway, so the first act starts at
+  0 and button n is chapter n), and the next acts start `--preroll` seconds
+  before the sound comes back, at most half the pause. A pause at the very
+  start or running to the end starts no act.
+* The names are the column headed `チーム名` (or 演目, 名前, Name, Team,
+  Title) of the first sheet of an .xlsx, or of a CSV (UTF-8, or Shift_JIS as
+  Excel on a Japanese Windows saves it), down from the heading, empty cells
+  skipped; without a heading, the first column. An .xlsx is read with the
+  standard library (a zip of XML parts: the sheet named by the workbook's
+  relationships, the strings it shares, rich text joined).
+* Nothing is guessed: when the parts and the names are not as many, it
+  stops, listing the pauses found and saying which way to move the
+  threshold (applause or an MC between acts can fill a pause, which is why
+  the level is a setting).
+* Without `--write` it only shows the chapters. With it, they go into the
+  title as `{time, name}` (a name cut to the schema's 60 characters), with a
+  menu of text buttons, `01  name` in two columns of six a page (pages
+  turned with PREV / NEXT, a page number on each), PLAY ALL, and, unless
+  already set, the disc starting on the menu and the title returning to it.
+  The project is checked first and the version before kept in
+  `.oncemore-backup`, as the app saves.
+* A long name is shortened with "..." to its column. The width is
+  estimated from the menu font as measured (a full em for a wide character,
+  a quarter for a space, about 0.6 for the rest) on the picture as shown,
+  squeezed into the 720-wide grid by the disc's aspect (16:9 makes letters
+  narrower in the grid, 4:3 wider).
+* `--template FILE.xlsx` writes the workbook to fill in: a sheet
+  `チーム名` (No. and team name, the heading row frozen and bold) and a sheet
+  `使い方` saying what to do, in Japanese and English.
+
+Not in this change: the app and the MCP server do not offer it yet (the
+CLI only); a recording made of clips is refused.
+
+* `tests/test_silencechapters.py`: the template's sheets and heading; an
+  .xlsx as Excel saves it (shared strings in rich-text runs, numbers as
+  floats, a heading under a title row), CSV in UTF-8 and Shift_JIS, the
+  files refused; the act starts (pauses at either end, preroll); the menu of
+  25 names on NTSC and PAL, 16:9 and 4:3, three pages without overlapping
+  buttons; on a recording of three acts, the pauses found, the chapters
+  shown and then written (with the menu, the first play and a backup), the
+  project valid, a list of the wrong length refused with the pauses listed,
+  and `--template`.
+

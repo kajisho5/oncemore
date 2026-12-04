@@ -1,0 +1,221 @@
+"""`oncemore chapters`: chapters where a recording falls silent, named from
+an Excel or CSV list, with a menu of the names (DECISIONS §144)."""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+from oncemore import namelist, silencechapters as sc, tools
+from oncemore.errors import OncemoreError
+from oncemore.project import build_project
+from oncemore.scaffold import sample_project
+
+from .helpers import have, json_lines, run_cli
+
+FFMPEG = have("ffmpeg", "ffprobe") and tools.has_drawtext()
+NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+
+
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def excel_like(path, rows):
+    """An .xlsx as Excel saves one: the strings in sharedStrings.xml, the
+    sheet named by the workbook's relationships, numbers as <v>."""
+    strings, xml_rows = [], []
+    for r, row in enumerate(rows, 1):
+        cells = []
+        for c, value in enumerate(row):
+            ref = f"{chr(65 + c)}{r}"
+            if isinstance(value, (int, float)):
+                cells.append(f'<c r="{ref}"><v>{float(value)}</v></c>')
+            elif value:
+                strings.append(value)
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+        xml_rows.append(f'<row r="{r}">{"".join(cells)}</row>')
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg = "http://schemas.openxmlformats.org/package/2006/relationships"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("xl/workbook.xml", f'<workbook xmlns="{NS}" xmlns:r="{rel}"><sheets>'
+                   '<sheet name="Sheet1" sheetId="1" r:id="rId7"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", f'<Relationships xmlns="{pkg}">'
+                   '<Relationship Id="rId7" Type="x" Target="/xl/worksheets/sheet3.xml"/>'
+                   '</Relationships>')
+        z.writestr("xl/sharedStrings.xml", f'<sst xmlns="{NS}">' + "".join(
+            f"<si><r><t>{esc(s[:2])}</t></r><r><t>{esc(s[2:])}</t></r></si>" for s in strings) + "</sst>")
+        z.writestr("xl/worksheets/sheet3.xml",
+                   f'<worksheet xmlns="{NS}"><sheetData>{"".join(xml_rows)}</sheetData></worksheet>')
+
+
+class TestNameList(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="oncemore-names-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def path(self, name):
+        return os.path.join(self.tmp, name)
+
+    def test_template(self):
+        t = namelist.write_template(self.path("teams.xlsx"))
+        with zipfile.ZipFile(t) as z:
+            wb = z.read("xl/workbook.xml").decode()
+            self.assertLess(wb.index("チーム名"), wb.index("使い方"))    # the list sheet first
+        rows = namelist._xlsx_rows(t)
+        self.assertEqual(rows[0], ["No.", "チーム名"])
+        self.assertEqual(rows[1][0], "1")
+        with self.assertRaisesRegex(OncemoreError, "no names"):      # (nothing filled in)
+            namelist.read(t)
+
+    def test_excel_with_a_heading(self):
+        p = self.path("a.xlsx")
+        excel_like(p, [["演目一覧"], [], ["No.", "チーム名", "メモ"],
+                       [1, "キッズ", "x"], [2, ""], [3, "ジャズ <上級> & B"]])
+        self.assertEqual(namelist.read(p), ["キッズ", "ジャズ <上級> & B"])
+
+    def test_csv(self):
+        p = self.path("a.csv")
+        with open(p, "w", encoding="utf-8-sig") as f:
+            f.write("No.,チーム名\n1,キッズ\n2,ジャズ\n")
+        self.assertEqual(namelist.read(p), ["キッズ", "ジャズ"])
+        with open(p, "wb") as f:                          # Excel's CSV on a Japanese Windows
+            f.write("ヒップホップ\nバレエ\n".encode("cp932"))
+        self.assertEqual(namelist.read(p), ["ヒップホップ", "バレエ"])
+
+    def test_refused(self):
+        with self.assertRaisesRegex(OncemoreError, "not found"):
+            namelist.read(self.path("none.xlsx"))
+        p = self.path("a.numbers")
+        open(p, "w").close()
+        with self.assertRaisesRegex(OncemoreError, ".xlsx or .csv"):
+            namelist.read(p)
+        p = self.path("bad.xlsx")
+        with open(p, "w") as f:
+            f.write("not a zip")
+        with self.assertRaisesRegex(OncemoreError, "not an Excel workbook"):
+            namelist.read(p)
+
+
+class TestActs(unittest.TestCase):
+    def test_starts(self):
+        # acts at 0, after each silence (1 s before the sound is back)
+        self.assertEqual(sc.act_starts([(10, 16), (26, 32)], 40), [0.0, 15.0, 31.0])
+        # a silence at the start or running to the end starts no act
+        self.assertEqual(sc.act_starts([(0, 6), (20, 27), (35, 40)], 40), [0.0, 26.0])
+        # a short silence: at most half of it is taken
+        self.assertEqual(sc.act_starts([(10, 11)], 40, preroll=3), [0.0, 10.5])
+
+    def test_menu_fits_on_every_disc(self):
+        from oncemore import menu as menu_mod
+        names = [f"チーム{i}「とても長いチームの名前ダンスダンス」" for i in range(25)]
+        for standard in ("NTSC", "PAL"):
+            for aspect in ("16:9", "4:3"):
+                d = sample_project()
+                d["disc"].update(standard=standard, aspect=aspect)
+                sc.apply(d, d["titles"][0]["id"],
+                         {"chapters": [i * 2.0 for i in range(25)], "names": names})
+                p = build_project(d, "/v/project.oncemore.json", check_files=False)
+                pages = [m for m in p.menus if m.id.startswith("program")]
+                self.assertEqual(len(pages), 3)
+                mb = menu_mod.MenuBuilder(p, tempfile.mkdtemp())
+                for m in pages:
+                    overlaps = []
+                    mb.layout(m, overlaps)             # (raises on empty labels)
+                    self.assertEqual(overlaps, [], (standard, aspect, m.id))
+                labels = [b.label for m in pages for b in m.buttons if b.id.startswith("act")]
+                self.assertEqual(len(labels), 25)
+                self.assertTrue(all(lab.endswith("...") for lab in labels), labels[:2])
+                t = p.titles[0]
+                self.assertEqual(len(t.chapters), 25)
+                self.assertEqual(t.chapter_names[24], names[24])
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg (drawtext) and ffprobe")
+class TestOnARecording(unittest.TestCase):
+    """Three acts of 10 s with 6 s of silence between them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-silence-")
+        rc, _, err = run_cli("init", "show", cwd=cls.tmp)
+        assert rc == 0, err
+        cls.dir = os.path.join(cls.tmp, "show")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "testsrc2=s=320x180:r=30000/1001:d=40", "-f", "lavfi", "-i",
+                        "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,10)+gt(t,16)*lt(t,26)+gt(t,32))'"
+                        ":s=48000:d=40", "-c:v", "mpeg4", "-c:a", "aac", "-shortest",
+                        os.path.join(cls.dir, "media", "recital.mp4")], check=True)
+        cls.project = os.path.join(cls.dir, "project.oncemore.json")
+        with open(cls.project, encoding="utf-8") as f:
+            d = json.load(f)
+        d["titles"] = [{"id": "show", "name": "Recital", "source": "media/recital.mp4"}]
+        d["menus"] = []
+        d["disc"].pop("first_play", None)
+        with open(cls.project, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        cls.names = os.path.join(cls.tmp, "teams.xlsx")
+        excel_like(cls.names, [["No.", "チーム名"], [1, "キッズ"], [2, "ジャズ上級"],
+                               [3, "ヒップホップ"]])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def load(self):
+        with open(self.project, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_silences(self):
+        found, duration = sc.silences(os.path.join(self.dir, "media", "recital.mp4"))
+        self.assertAlmostEqual(duration, 40, delta=0.2)
+        self.assertEqual(len(found), 2)
+        for (s, e), (s0, e0) in zip(found, [(10, 16), (26, 32)]):
+            self.assertAlmostEqual(s, s0, delta=0.2)
+            self.assertAlmostEqual(e, e0, delta=0.2)
+
+    def test_shown_then_written(self):
+        before = self.load()
+        rc, out, err = run_cli("--json", "chapters", self.dir, "--names", self.names)
+        self.assertEqual(rc, 0, err + out)
+        result = [e for e in json_lines(out) if e.get("event") == "result"][0]
+        self.assertEqual(result["names"], ["キッズ", "ジャズ上級", "ヒップホップ"])
+        for t, t0 in zip(result["chapters"], [0, 15, 31]):
+            self.assertAlmostEqual(t, t0, delta=0.3)
+        self.assertFalse(result["written"])
+        self.assertEqual(self.load(), before)               # (only shown)
+
+        rc, out, err = run_cli("chapters", self.dir, "--names", self.names, "--write")
+        self.assertEqual(rc, 0, err + out)
+        d = self.load()
+        self.assertEqual([c["name"] for c in d["titles"][0]["chapters"]],
+                         ["キッズ", "ジャズ上級", "ヒップホップ"])
+        self.assertEqual(d["menus"][0]["id"], "program")
+        self.assertEqual(d["disc"]["first_play"], "menu:program")
+        self.assertEqual(d["titles"][0]["end_action"], "menu:program")
+        self.assertTrue(os.listdir(os.path.join(self.dir, ".oncemore-backup")))
+        rc, out, err = run_cli("validate", self.dir)
+        self.assertEqual(rc, 0, err + out)
+
+    def test_names_that_do_not_fit(self):
+        two = os.path.join(self.tmp, "two.csv")
+        with open(two, "w", encoding="utf-8") as f:
+            f.write("チーム名\nA\nB\n")
+        rc, out, err = run_cli("chapters", self.dir, "--names", two)
+        self.assertNotEqual(rc, 0)
+        self.assertIn("2 name(s) but 3 part(s)", err)
+        self.assertIn("0:00:10-0:00:16", err)           # the silences found are listed
+        self.assertIn("--silence", err)
+
+    def test_template_command(self):
+        t = os.path.join(self.tmp, "template.xlsx")
+        rc, out, err = run_cli("chapters", "--template", t)
+        self.assertEqual(rc, 0, err + out)
+        self.assertTrue(zipfile.is_zipfile(t))
+
+
+if __name__ == "__main__":
+    unittest.main()

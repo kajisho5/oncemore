@@ -22,6 +22,8 @@ COMMANDS = {
                                       "tracks) and give the token build / iso --request --confirm need"),
     "disc.burn": ("burn", "write a disc image to a blank DVD or BD"),
     "disc.chapter_suggestions": ("scenes", "find the scene changes in a video: chapter suggestions"),
+    "disc.chapters_from_silence": ("chapters", "chapters where a recording falls silent, named from an "
+                                               "Excel or CSV list, with a menu of the names"),
     "disc.transcode": ("transcode", "encode titles now; the next build or iso reuses them"),
     "disc.preview_menu": ("preview-menu", "render a menu to PNG"),
 }
