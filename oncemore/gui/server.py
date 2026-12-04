@@ -26,6 +26,9 @@ API (all JSON unless noted):
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
+  POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
+  POST /api/update_download          download its zip for this Mac to Downloads (checked)
+  GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
   POST /api/names?name=F.xlsx        raw body: the names of an Excel or CSV list
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
@@ -174,6 +177,11 @@ class App:
         self.jobs = {}
         self.jobs_lock = threading.Lock()
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
+        # Help > Check for Updates (DECISIONS §145): the release last seen, and
+        # the download of its zip
+        self.update_asset = None
+        self.update_state = {"state": "idle"}
+        self.update_lock = threading.Lock()
         self.open(project_dir)
 
     def open(self, project_dir):
@@ -1341,6 +1349,60 @@ class Handler(BaseHTTPRequestHandler):
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.json({"revealed": True, "path": full})
 
+
+    # -- Help > Check for Updates: the network only when asked (DECISIONS §145)
+    def api_post_update_check(self, q):
+        from .. import update
+        info = update.check()
+        with self.app.update_lock:
+            self.app.update_asset = info["asset"] if info["newer"] else None
+        self.json(dict(info, platform=sys.platform))
+
+    def api_post_update_download(self, q):
+        from .. import update
+        app = self.app
+        with app.update_lock:
+            asset = app.update_asset
+            if asset is None:
+                raise ValueError("check for updates first: there is nothing newer to download")
+            if app.update_state.get("state") == "running":
+                raise OncemoreError("the download is already running")
+            app.update_state = {"state": "running", "received": 0, "total": asset.get("size") or 0,
+                                "name": asset["name"]}
+
+        def progress(got, total):
+            with app.update_lock:
+                app.update_state.update(received=got, total=total)
+
+        def run():
+            try:
+                path = update.download(asset, progress=progress)
+                state = {"state": "done", "path": path, "name": asset["name"]}
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", path], stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL)
+            except OncemoreError as e:
+                state = {"state": "error", "error": e.message, "hint": e.hint}
+            except Exception as e:            # (a disk full, a dropped connection)
+                state = {"state": "error", "error": str(e)}
+            with app.update_lock:
+                app.update_state = state
+        threading.Thread(target=run, daemon=True).start()
+        self.json({"started": True})
+
+    def api_get_update_status(self, q):
+        with self.app.update_lock:
+            self.json(dict(self.app.update_state))
+
+    def api_post_update_reveal(self, q):
+        with self.app.update_lock:
+            path = self.app.update_state.get("path")
+        if not path or not os.path.exists(path):
+            raise FileNotFoundError("no downloaded update")
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", path], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        self.json({"path": path})
 
     def api_get_backups(self, q):
         """Earlier versions of the project file (newest first)."""

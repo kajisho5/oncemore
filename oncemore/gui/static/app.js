@@ -282,7 +282,10 @@ const I18N = {
     cmd_view_normal: "Normal", cmd_view_selected: "Selected", cmd_view_activated: "Activated", cmd_exact_preview: "Exact preview",
     cmd_reset_workspace: "Reset workspace", cmd_reload: "Reload", cmd_full_screen: "Enter full screen", cmd_minimize: "Minimise", cmd_zoom_window: "Zoom",
     cmd_help: "oncemore help", help_search: "Search the help", help_none: "Nothing found.",
-    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore itself never connects to the internet, so it cannot look for new versions: the releases page lists every version with what is new in it and its download.", open_releases: "Open the releases page",
+    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
+    up_check: "Check", up_checking: "Asking GitHub…", up_latest: "oncemore {v} is the latest version.", up_newer: "oncemore {v} is out (you have {c}).",
+    up_download: "Download", up_downloading: "Downloading {name}… {pct}", up_done: "Downloaded and checked ({path}). Quit oncemore, unzip it and move Oncemore.app to Applications, replacing the old one.",
+    up_reveal: "Show in Finder", up_no_mac: "To update, run pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "What is new",
     cmd_sponsor: "Support oncemore (GitHub Sponsors)…", sponsor_text: "oncemore is free. If it helps you, you can support its development through GitHub Sponsors.",
     folder: "Folder", shadow_offset: "Shadow distance", outline_width: "Stroke width",
     no_recent: "No recent projects", folders: "Folders", fb_up: "Up one folder", fb_home: "Home", fb_empty: "No folders in here.",
@@ -587,7 +590,10 @@ const I18N = {
     cmd_view_normal: "通常", cmd_view_selected: "選択", cmd_view_activated: "決定", cmd_exact_preview: "正確なプレビュー",
     cmd_reset_workspace: "ワークスペースをリセット", cmd_reload: "再読み込み", cmd_full_screen: "フルスクリーンにする", cmd_minimize: "しまう", cmd_zoom_window: "拡大／縮小",
     cmd_help: "oncemore ヘルプ", help_search: "ヘルプを検索", help_none: "見つかりませんでした。",
-    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore 自身はインターネットに接続しないため、新しい版を自動では探しません。リリースのページに、すべての版の新機能とダウンロードがあります。", open_releases: "リリースのページを開く",
+    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときだけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
+    up_check: "確認", up_checking: "GitHub に問い合わせています…", up_latest: "oncemore {v} が最新です。", up_newer: "oncemore {v} が出ています（今は {c}）。",
+    up_download: "ダウンロード", up_downloading: "{name} をダウンロードしています… {pct}", up_done: "ダウンロードして確認しました：{path}。oncemore を終了し、展開した Oncemore.app を「アプリケーション」に入れて古いものと置き換えてください。",
+    up_reveal: "Finder で表示", up_no_mac: "更新するには：pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "新機能",
     cmd_sponsor: "oncemore を支援（GitHub Sponsors）…", sponsor_text: "oncemore は無料です。役に立ったら GitHub Sponsors から開発を支援できます。",
     folder: "フォルダー", shadow_offset: "影の距離", outline_width: "境界線の幅",
     no_recent: "最近使用したプロジェクトはありません", folders: "フォルダー", fb_up: "1 つ上のフォルダー", fb_home: "ホーム", fb_empty: "フォルダーがありません。",
@@ -5656,11 +5662,49 @@ function resetWorkspace() {
 }
 const SPONSOR_URL = "https://github.com/sponsors/kajisho5";
 const RELEASES_URL = "https://github.com/kajisho5/oncemore/releases";
-// (the browser opens the page: oncemore makes no connection of its own)
+// Help > Check for Updates: the one connection oncemore makes, and only when
+// asked (Check); a newer Mac app is downloaded to Downloads, checked against
+// the release's SHA-256, and shown; nothing is installed (DECISIONS §145)
 function checkUpdates() {
   openModal(`<h2>${esc(t("cmd_check_updates").replace(/…$/, ""))}</h2><p>${esc(t("updates_text", { v: S.version || "?" }))}</p>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="open-releases" class="primary">${esc(t("open_releases"))}</button></div>`);
+    <div id="up-result" class="hint"></div>
+    <div class="dlg-buttons"><button id="open-releases">${esc(t("open_releases"))}</button><span class="spacer"></span>
+      <button id="up-download" hidden>${esc(t("up_download"))}</button><button id="up-check" class="primary">${esc(t("up_check"))}</button></div>`);
   $("#open-releases").onclick = () => { openLink(RELEASES_URL); closeModal(); };
+  const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
+  $("#up-check").onclick = async () => {
+    $("#up-check").disabled = true; out(esc(t("up_checking")));
+    try {
+      const r = await api("/api/update_check", { method: "POST", body: {} });
+      if (!r.newer) { out(esc(t("up_latest", { v: r.current }))); return; }
+      out(`<p>${esc(t("up_newer", { v: r.latest, c: r.current }))}</p>` +
+        (r.notes ? `<details><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(r.notes)}</pre></details>` : "") +
+        (r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`));
+      if (r.asset) { $("#up-download").hidden = false; $("#up-download").classList.add("primary"); $("#up-check").classList.remove("primary"); }
+    } catch (e) { out(esc(e.message + (e.data?.hint ? " " + e.data.hint : ""))); }
+    finally { if ($("#up-check")) $("#up-check").disabled = false; }
+  };
+  $("#up-download").onclick = async () => {
+    $("#up-download").disabled = true;
+    try {
+      await api("/api/update_download", { method: "POST", body: {} });
+      for (;;) {
+        const st = await api("/api/update_status");
+        if (!$("#up-result")) return;
+        if (st.state === "running") {
+          const pct = st.total ? `${Math.floor(st.received * 100 / st.total)}%` : `${(st.received / 1048576).toFixed(1)} MB`;
+          out(esc(t("up_downloading", { name: st.name, pct })));
+        } else if (st.state === "done") {
+          out(`${esc(t("up_done", { path: st.path }))} <button class="small" id="up-reveal">${esc(t("up_reveal"))}</button>`);
+          $("#up-reveal").onclick = () => api("/api/update_reveal", { method: "POST", body: {} }).catch((e) => alert(e.message));
+          return;
+        } else if (st.state === "error") {
+          out(esc(st.error + (st.hint ? " " + st.hint : ""))); $("#up-download").disabled = false; return;
+        }
+        await new Promise((res) => setTimeout(res, 400));
+      }
+    } catch (e) { out(esc(e.message)); if ($("#up-download")) $("#up-download").disabled = false; }
+  };
 }
 function openLink(url) {
   if (IN_APP) location.assign(url);              // (the app opens it in the browser)

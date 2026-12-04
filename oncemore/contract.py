@@ -44,7 +44,8 @@ def contract():
         "external_tools": {"required": list(REQUIRED),
                            "report": ["oncemore", "doctor", "--json"]},
         "not_provided": ["editing, grading or mixing the titles (the video production Skills)",
-                         "copy protection of any kind", "network access of any kind"],
+                         "copy protection of any kind",
+                         "network access (but the app's own Help > Check for Updates, when asked)"],
         "tools": [{"tool_id": f"{SKILL_ID}/{cmd}", "command": cmd, "description": desc}
                   for cmd, desc in COMMANDS.values()],
         "build_request": {"schema": "oncemore/build-request@1",

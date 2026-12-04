@@ -20,7 +20,9 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
 
 ## Conventions
 
-* Python 3.11+, standard library only. No outbound network in the package.
+* Python 3.11+, standard library only. No outbound network in the package,
+  but `oncemore/update.py` (Help > Check for Updates, HTTPS to GitHub, only
+  when the person asks; DECISIONS §145).
 * Tests: `python -m unittest discover -s tests -t .`; never skip or weaken one.
 * Every change: README (en) and README.ja.md in step, a DECISIONS entry, and
   a test that fails without it.
