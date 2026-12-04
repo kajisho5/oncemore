@@ -3431,3 +3431,19 @@ A minor release: a new command, a new MCP tool and the contract's
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 148. The Excel template downloadable
+
+The list to fill in for chapters from names (§144) could only be written by
+oncemore (`--template`, or the app's dialog), so it could not be handed to
+someone before they had installed it. `examples/recital/teams-template.xlsx`
+is now committed, linked from the README (a download link to the file on
+main) with `examples/recital/README.md` saying how to fill it in and bring
+it in. So that the copy cannot drift from what oncemore writes, the
+template is written byte for byte the same every time (each zip entry with
+a fixed date and mode), and a test compares the two.
+
+* `tests/test_silencechapters.py` (`test_committed_template`): the
+  committed file is the bytes `write_template` writes, twice the same; the
+  READMEs link to it.
+

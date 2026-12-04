@@ -316,6 +316,9 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   テキストボタンのメニュー `program`（1 ページ 2 列 × 6 個、それより多ければ PREV／NEXT でページ送り、長い名前は収まるように短縮）
   と PLAY ALL を作ります。ほかに設定がなければ、ディスクはこのメニューから始まり、タイトルの再生後もここに戻ります。
   `oncemore chapters --template チーム名.xlsx` で記入用の Excel（名前を書くシートと使い方のシート）を作れます。
+  oncemore を入れていなくても[ここからダウンロード](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)できます。
+  書き方と取り込み方は [examples/recital](examples/recital) にあります（Excel で B 列に出演順に名前を書いて保存し、
+  アプリの「タイムライン › 名前のリストからチャプターを追加…」→「Excel / CSV を開く…」で読み込みます）。
   演目の間が拍手や司会で無音にならなくても、毎回同じ曲（アタック映像の BGM）が流れるなら、`--marker アタック.wav`
   （その曲の数秒以上の音声か動画）を渡すと、その曲が流れ始めるたびに区切ります（`--marker-at end` で曲の終わりから）。
   6 つの帯域の音量の時間変化で照合するので、元のファイルより大きく・小さく流れても見つかります。`--match`（0〜1、既定 0.6）で

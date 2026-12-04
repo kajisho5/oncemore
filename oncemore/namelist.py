@@ -222,7 +222,12 @@ def write_template(path):
         "xl/worksheets/sheet2.xml": _sheet(help_rows, [100]),
     }
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    # (a fixed date in each entry: the same bytes every time, so the copy in
+    # examples/recital can be checked against this)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, text in parts.items():
-            z.writestr(name, text.encode("utf-8"))
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, text.encode("utf-8"))
     return path

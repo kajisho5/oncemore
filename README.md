@@ -471,7 +471,10 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
   starts on it and the title returns to it unless set otherwise.
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
-  (a sheet for the names and one saying what to do).
+  (a sheet for the names and one saying what to do); it can also be
+  [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)
+  without oncemore, and [examples/recital](examples/recital) says how to
+  fill it in and bring it in.
   When the pauses are not quiet (applause, an MC) but the same music plays
   before every act (the attack video), `--marker attack.wav` (a sound or
   video file of that music, a few seconds or more) starts an act at each

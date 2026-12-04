@@ -71,6 +71,20 @@ class TestNameList(unittest.TestCase):
         with self.assertRaisesRegex(OncemoreError, "no names"):      # (nothing filled in)
             namelist.read(t)
 
+    def test_committed_template(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        committed = os.path.join(root, "examples", "recital", "teams-template.xlsx")
+        a, b = namelist.write_template(self.path("a.xlsx")), namelist.write_template(self.path("b.xlsx"))
+        with open(a, "rb") as f1, open(b, "rb") as f2, open(committed, "rb") as f3:
+            data = f1.read()
+            self.assertEqual(data, f2.read())                 # (the same bytes every time)
+            self.assertEqual(data, f3.read(), "run: python -c \"from oncemore import namelist; "
+                             "namelist.write_template('examples/recital/teams-template.xlsx')\"")
+        link = "https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx"
+        for readme in ("README.md", "README.ja.md", os.path.join("examples", "recital", "README.md")):
+            with open(os.path.join(root, readme), encoding="utf-8") as f:
+                self.assertIn(link, f.read(), readme)
+
     def test_excel_with_a_heading(self):
         p = self.path("a.xlsx")
         excel_like(p, [["演目一覧"], [], ["No.", "チーム名", "メモ"],
