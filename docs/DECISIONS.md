@@ -3402,3 +3402,20 @@ becomes: no network access but the one the person asks for.
   `update.py`, whose hosts are GitHub's and scheme HTTPS, imported only
   inside the server's two update endpoints.
 
+## 146. The jingle taken from the recording itself
+
+Chapters at a jingle's plays (§144) needed a file of the jingle. A
+videographer has the recording, not the show's sound files. `--marker-from
+TIME [--marker-length 8]` (in the app: *a jingle as it plays in this
+recording*, its start at the playhead; for AI assistants: `marker_from`)
+takes the marker from the recording: ffmpeg cuts that stretch to a mono
+16 kHz WAV in a temporary folder, deleted afterwards, and it is matched as
+a marker file would be. The play it was cut from is found with the others
+(it matches itself). Less than a second, or a time past the recording's
+end, is refused.
+
+* `tests/test_silencechapters.py` (`test_from_the_recording`,
+  `test_from_the_recording_cli`): the jingle cut from its first or its
+  second play finds all three plays; a time past the end and a marker under
+  a second refused; the same through `oncemore chapters --marker-from`.
+

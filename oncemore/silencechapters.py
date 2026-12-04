@@ -25,8 +25,11 @@ or the list can be put right.
 import array
 import math
 import operator
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 
 from . import tools
 from .errors import OncemoreError
@@ -183,13 +186,41 @@ def marker_plays(path, marker, match=0.6):
             len(rec) / RATE)
 
 
+def cut_marker(path, start, length, folder):
+    """The sound of `path` from `start` for `length` seconds, as a WAV file
+    in `folder`: a marker taken from the recording itself."""
+    if length < 1:
+        raise OncemoreError("the marker lasts a second or more")
+    tools.require(["ffmpeg"])
+    out = os.path.join(folder, "marker.wav")
+    p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y",
+                        "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", path,
+                        "-vn", "-ac", "1", "-ar", "16000", out],
+                       capture_output=True, text=True, errors="replace", timeout=600)
+    if p.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 16000:
+        raise OncemoreError(f"cannot take {length:g} s of sound at {_clock(start)} from {path}",
+                            hint="Is the time inside the recording?",
+                            details={"output": tools.tail(p.stderr)})
+    return out
+
+
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
-         marker_at="start"):
+         marker_at="start", marker_from=None, marker_length=8.0):
     """{"chapters", "names", "silences" or "markers", "duration"} for
     `names`, or an OncemoreError listing what was found when the number of
     parts does not fit. With `marker` (a sound file), an act starts at each
     play of it (`marker_at` "start", or "end": after it), else after each
-    silence."""
+    silence. With `marker_from` (seconds), the marker is the recording's own
+    sound from there, `marker_length` seconds long: one play of the jingle,
+    found by ear, with no other file needed."""
+    if marker_from is not None:
+        tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
+        try:
+            return plan(path, names, seconds, noise, preroll,
+                        cut_marker(path, float(marker_from), float(marker_length), tmp),
+                        match, marker_at)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
     if marker:
         plays, length, duration = marker_plays(path, marker, match)
         starts = [0.0] + [round(t + (length if marker_at == "end" else 0), 3)

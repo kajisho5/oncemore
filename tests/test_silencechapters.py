@@ -283,6 +283,44 @@ class TestMarker(unittest.TestCase):
         with self.assertRaisesRegex(OncemoreError, "3 name.s. but 4 part.s. at the plays"):
             sc.plan(self.show, names[1:], marker=self.jingle)
 
+    def test_from_the_recording(self):
+        # the jingle taken from the recording itself, where it first plays:
+        # no other file; that play is found as well as the others
+        names = ["Opening", "A", "B", "C"]
+        r = sc.plan(self.show, names, marker_from=8.0, marker_length=6)
+        self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
+        r = sc.plan(self.show, names, marker_from=28.0, marker_length=4)
+        self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
+        with self.assertRaisesRegex(OncemoreError, "cannot take"):
+            sc.plan(self.show, names, marker_from=500.0)
+        with self.assertRaisesRegex(OncemoreError, "a second or more"):
+            sc.plan(self.show, names, marker_from=8.0, marker_length=0.5)
+
+    def test_from_the_recording_cli(self):
+        rc, _, err = run_cli("init", "p", cwd=self.tmp)
+        self.assertEqual(rc, 0, err)
+        proj = os.path.join(self.tmp, "p")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "color=c=gray:s=320x180:r=25:d=68", "-i", self.show, "-c:v", "mpeg4",
+                        "-c:a", "aac", "-shortest", os.path.join(proj, "media", "show.mp4")],
+                       check=True)
+        with open(os.path.join(proj, "project.oncemore.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        d["titles"] = [{"id": "show", "source": "media/show.mp4"}]
+        d["menus"] = []
+        d["disc"].pop("first_play", None)
+        with open(os.path.join(proj, "project.oncemore.json"), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        names = os.path.join(self.tmp, "n.csv")
+        with open(names, "w", encoding="utf-8") as f:
+            f.write("チーム名\nOpening\nA\nB\nC\n")
+        rc, out, err = run_cli("--json", "chapters", proj, "--names", names,
+                               "--marker-from", "0:08", "--marker-length", "6")
+        self.assertEqual(rc, 0, err + out)
+        result = [e for e in json_lines(out) if e.get("event") == "result"][0]
+        for t, t0 in zip(result["chapters"], [0, 8, 28, 48]):
+            self.assertAlmostEqual(t, t0, delta=0.2)
+
     def test_nothing_like_it(self):
         # the music alone does not match the jingle
         music = os.path.join(self.tmp, "music.wav")
