@@ -3464,7 +3464,9 @@ guessed. The app's dialog takes every page the server returns (`menus`).
 
 * `tests/test_silencechapters.py` (`test_up_to_99_names`): 34, 40 and 99
   names make valid projects on NTSC 16:9 and PAL 4:3, at most 15 buttons a
-  menu, PREV / NEXT linking the pages, no overlaps; a shorter list removes
+  menu, PREV / NEXT linking the pages, no overlaps, and on a Blu-ray each
+  page a menu title, NEXT from the last back to the first and the last name
+  playing from its own chapter mark; a shorter list removes
   the longer list's pages. (`test_more_than_99_names`): 100 names refused by
   `plan` and `apply`.
 

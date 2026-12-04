@@ -174,6 +174,19 @@ class TestActs(unittest.TestCase):
                     menu_mod.MenuBuilder(p, tempfile.mkdtemp()).layout(m, overlaps)
                     self.assertEqual(overlaps, [], (n, standard, m.id))
                 self.assertEqual(len(p.titles[0].chapters), n)
+                # on a Blu-ray: each page a menu title, PREV / NEXT jumping
+                # between them, the last name playing from its own mark
+                from oncemore import bluray
+                from .test_bluray import commands
+                nav = bluray.Nav(p)
+                last = next(b for m in pages for b in m.buttons if b.id == f"act{n}")
+                obj = nav.chapter_objects[(p.titles[0].id, n)]
+                self.assertEqual(commands(nav.button(last)), [f"jump_object {obj}"])
+                objects = nav.objects({m.id: (False, 0) for m in p.menus})
+                self.assertIn(f"play_pl_mark 1 {n - 1}", commands(objects[obj]))
+                nxt = next(b for b in pages[-1].buttons if b.id == "next")
+                self.assertEqual(commands(nav.button(nxt)),
+                                 [f"jump_title {nav.numbers['menu:program']}"])
         # a shorter list again: the pages of the longer one go
         sc.apply(d, d["titles"][0]["id"], {"chapters": [0.0, 10.0], "names": ["A", "B"]})
         self.assertEqual([m["id"] for m in d["menus"] if sc.is_page(m["id"], "program")],
