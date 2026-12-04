@@ -147,6 +147,59 @@ class TestActs(unittest.TestCase):
                 self.assertEqual(len(t.chapters), 25)
                 self.assertEqual(t.chapter_names[24], names[24])
 
+    def test_up_to_99_names(self):
+        # a menu a page (a menu holds at most 36 buttons): 34 names and more
+        # failed in 1.5.0, as every page was in one menu (DECISIONS §149)
+        from oncemore import menu as menu_mod
+        for n in (34, 40, 99):
+            for standard, aspect in (("NTSC", "16:9"), ("PAL", "4:3")):
+                d = sample_project()
+                d["disc"].update(standard=standard, aspect=aspect)
+                names = [f"チーム{i + 1}" for i in range(n)]
+                sc.apply(d, d["titles"][0]["id"],
+                         {"chapters": [i * 10.0 for i in range(n)], "names": names})
+                p = build_project(d, "/v/project.oncemore.json", check_files=False)
+                pages = [m for m in p.menus if sc.is_page(m.id, "program")]
+                self.assertEqual(len(pages), -(-n // 12))
+                ids = [m.id for m in pages]
+                self.assertEqual(ids[:2], ["program", "program-2"])
+                acts = [b.action for m in pages for b in m.buttons if b.id.startswith("act")]
+                self.assertEqual(acts, [f"chapter:{p.titles[0].id}:{i + 1}" for i in range(n)])
+                for k, m in enumerate(pages):
+                    self.assertLessEqual(len(m.buttons), 15)
+                    nav = {b.id: b.action for b in m.buttons}
+                    self.assertEqual(nav["next"], f"menu:{ids[(k + 1) % len(ids)]}")
+                    self.assertEqual(nav["prev"], f"menu:{ids[k - 1]}")
+                    overlaps = []
+                    menu_mod.MenuBuilder(p, tempfile.mkdtemp()).layout(m, overlaps)
+                    self.assertEqual(overlaps, [], (n, standard, m.id))
+                self.assertEqual(len(p.titles[0].chapters), n)
+                # on a Blu-ray: each page a menu title, PREV / NEXT jumping
+                # between them, the last name playing from its own mark
+                from oncemore import bluray
+                from .test_bluray import commands
+                nav = bluray.Nav(p)
+                last = next(b for m in pages for b in m.buttons if b.id == f"act{n}")
+                obj = nav.chapter_objects[(p.titles[0].id, n)]
+                self.assertEqual(commands(nav.button(last)), [f"jump_object {obj}"])
+                objects = nav.objects({m.id: (False, 0) for m in p.menus})
+                self.assertIn(f"play_pl_mark 1 {n - 1}", commands(objects[obj]))
+                nxt = next(b for b in pages[-1].buttons if b.id == "next")
+                self.assertEqual(commands(nav.button(nxt)),
+                                 [f"jump_title {nav.numbers['menu:program']}"])
+        # a shorter list again: the pages of the longer one go
+        sc.apply(d, d["titles"][0]["id"], {"chapters": [0.0, 10.0], "names": ["A", "B"]})
+        self.assertEqual([m["id"] for m in d["menus"] if sc.is_page(m["id"], "program")],
+                         ["program"])
+        self.assertEqual([m["id"] for m in d["menus"]], ["program", "main"])
+
+    def test_more_than_99_names(self):
+        names = [str(i) for i in range(100)]
+        with self.assertRaisesRegex(OncemoreError, "at most 99 chapters"):
+            sc.plan("/nonexistent.mp4", names)
+        with self.assertRaisesRegex(OncemoreError, "at most 99 chapters"):
+            sc.apply(sample_project(), "t1", {"chapters": list(range(100)), "names": names})
+
 
 @unittest.skipUnless(FFMPEG, "needs ffmpeg (drawtext) and ffprobe")
 class TestOnARecording(unittest.TestCase):
@@ -387,6 +440,7 @@ class TestApp(unittest.TestCase):
         self.assertEqual(code, 200, r)
         self.assertEqual([c["name"] for c in r["chapters"]], ["キッズ", "ジャズ", "ヒップホップ"])
         self.assertEqual(r["menu"]["id"], "program")
+        self.assertEqual([m["id"] for m in r["menus"]], ["program"])
         self.assertEqual(len(r["found"]), 2)
         code, r = self.s.call("/api/chapters_plan", "POST",
                               {"title": "show", "names": ["A", "B"]})

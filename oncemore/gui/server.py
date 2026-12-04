@@ -873,6 +873,8 @@ class Handler(BaseHTTPRequestHandler):
         silencechapters.apply(data, title["id"], result, menu_id)
         self.json({"chapters": title["chapters"], "end_action": title.get("end_action"),
                    "menu": next(m for m in data["menus"] if m["id"] == menu_id),
+                   "menus": [m for m in data["menus"]
+                             if silencechapters.is_page(m.get("id", ""), menu_id)],
                    "first_play": data["disc"].get("first_play"),
                    "found": result.get("silences") or result.get("markers") or []})
 

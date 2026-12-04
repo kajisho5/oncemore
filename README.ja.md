@@ -315,6 +315,8 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   付けるとチャプターと名前をプロジェクトに書き込み（書き込む前の版は `.oncemore-backup` に残ります）、名前を 1 つずつ並べた
   テキストボタンのメニュー `program`（1 ページ 2 列 × 6 個、それより多ければ PREV／NEXT でページ送り、長い名前は収まるように短縮）
   と PLAY ALL を作ります。ほかに設定がなければ、ディスクはこのメニューから始まり、タイトルの再生後もここに戻ります。
+  ページごとに別のメニュー（`program`、`program-2`、…）になるので、名前は 99 個まで入ります（99 は 1 タイトルに置けるチャプターの上限。
+  それより多いリストは受け付けないので、録画を 2 つのタイトルに分けてください）。
   `oncemore chapters --template チーム名.xlsx` で記入用の Excel（名前を書くシートと使い方のシート）を作れます。
   oncemore を入れていなくても[ここからダウンロード](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)できます。
   書き方と取り込み方は [examples/recital](examples/recital) にあります（Excel で B 列に出演順に名前を書いて保存し、

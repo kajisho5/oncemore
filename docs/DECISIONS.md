@@ -3447,3 +3447,37 @@ a fixed date and mode), and a test compares the two.
   committed file is the bytes `write_template` writes, twice the same; the
   READMEs link to it.
 
+## 149. A menu a page for a long list of names
+
+The menu of names made by `oncemore chapters` (§144) held all its pages in
+one menu, a button a name plus PLAY ALL, PREV and NEXT; a menu holds at most
+36 buttons, so a list of 34 names or more was refused by the project check
+when written (the template has 40 rows). Each page is now a menu of its own,
+`program` then `program-2`, `program-3` and so on, with PREV and NEXT
+linking the menus (from the first page PREV goes to the last, from the last
+NEXT to the first, as the pages of one menu do). A page holds 15 buttons at
+most, so the 99 names a title can have chapters for fit in 9 pages.
+Writing a list again replaces `program` and every `program-n`, so pages of a
+longer list do not stay behind. More than 99 names are refused before the
+recording is read, with a hint to split it into two titles; nothing is
+guessed. The app's dialog takes every page the server returns (`menus`).
+
+* `tests/test_silencechapters.py` (`test_up_to_99_names`): 34, 40 and 99
+  names make valid projects on NTSC 16:9 and PAL 4:3, at most 15 buttons a
+  menu, PREV / NEXT linking the pages, no overlaps, and on a Blu-ray each
+  page a menu title, NEXT from the last back to the first and the last name
+  playing from its own chapter mark; a shorter list removes
+  the longer list's pages. (`test_more_than_99_names`): 100 names refused by
+  `plan` and `apply`.
+
+
+## 150. 1.5.1: a menu a page released
+
+The fix of §149 goes out as 1.5.1, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.1.md`. A patch release: no
+new feature, no change to the project format; a project written by 1.5.0
+with a menu `program` of up to 33 names opens unchanged, and writing its
+list again makes the pages as menus.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.

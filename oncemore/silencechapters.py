@@ -39,6 +39,7 @@ _END = re.compile(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+
 _DURATION = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
 
 PER_PAGE = 12          # two columns of six
+MAX_NAMES = 99         # chapters a title holds
 BANDS = (125, 250, 500, 1000, 2000, 4000)    # octave bands (Hz) of the envelopes
 RATE = 10              # envelope values a second
 COARSE = 3             # frames between the first look at the correlation
@@ -204,6 +205,12 @@ def cut_marker(path, start, length, folder):
     return out
 
 
+def _check_count(names):
+    if len(names) > MAX_NAMES:
+        raise OncemoreError(f"{len(names)} names: a title holds at most {MAX_NAMES} chapters",
+                            hint="Split the recording into two titles, and the list with it.")
+
+
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
          marker_at="start", marker_from=None, marker_length=8.0):
     """{"chapters", "names", "silences" or "markers", "duration"} for
@@ -213,6 +220,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
     found by ear, with no other file needed."""
+    _check_count(names)
     if marker_from is not None:
         tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
         try:
@@ -279,51 +287,65 @@ def _fit(text, width, size, squeeze):
     return text.rstrip() + "..."
 
 
+def page_ids(menu_id, pages):
+    """The ids of the menus of a list of names: the first page is `menu_id`,
+    page n is <menu_id>-n."""
+    return [menu_id if p == 1 else f"{menu_id}-{p}" for p in range(1, pages + 1)]
+
+
+def is_page(mid, menu_id):
+    """Whether `mid` is `menu_id` or one of its pages <menu_id>-n."""
+    return re.fullmatch(re.escape(menu_id) + r"(-[0-9]+)?", mid) is not None
+
+
 def menu(menu_id, title_id, names, heading, height=480, aspect="16:9"):
-    """A menu of text buttons, one a name in order (two columns of six a
-    page, pages turned with PREV / NEXT), each playing its chapter, and
-    PLAY ALL from the start."""
+    """The menus of text buttons, one a name in order, each playing its
+    chapter, and PLAY ALL from the start: a menu a page of twelve (two
+    columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
+    as a menu holds at most 36 buttons; a list of 99 names is 9 pages)."""
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
     pages = max(1, -(-len(names) // PER_PAGE))
+    ids = page_ids(menu_id, pages)
     dy = round(46 * k)
     dy += dy % 2
     top, size, col_w = round(110 * k), 24, 300
-    buttons, texts = [], [{"text": heading, "x": 60, "y": round(40 * k), "size": 36}]
-    for i, name in enumerate(names):
-        p, slot = divmod(i, PER_PAGE)
-        col, row = divmod(slot, PER_PAGE // 2)
-        label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze)
-        b = {"id": f"act{i + 1}", "label": label, "x": 60 + col * 320, "y": top + row * dy,
-             "size": size, "action": f"chapter:{title_id}:{i + 1}"}
-        if pages > 1:
-            b["page"] = p + 1
-        buttons.append(b)
     nav_y = round(410 * k)
-    buttons.append({"id": "playall", "label": "PLAY ALL", "x": 60, "y": nav_y, "size": size,
-                    "action": f"title:{title_id}"})
-    if pages > 1:
-        buttons.append({"id": "prev", "label": "PREV", "x": 440, "y": nav_y, "size": size,
-                        "action": "page:prev"})
-        buttons.append({"id": "next", "label": "NEXT", "x": 560, "y": nav_y, "size": size,
-                        "action": "page:next"})
-        for p in range(1, pages + 1):
-            texts.append({"text": f"{p} / {pages}", "x": 600, "y": round(40 * k) + 8,
-                          "size": 20, "page": p})
-    out = {"id": menu_id, "background_color": "#101820", "highlight_color": "#FFD400",
-           "select_color": "#FF5A00", "texts": texts, "buttons": buttons}
-    if pages > 1:
-        out["pages"] = pages
+    out = []
+    for p in range(pages):
+        texts = [{"text": heading, "x": 60, "y": round(40 * k), "size": 36}]
+        buttons = []
+        for slot, name in enumerate(names[p * PER_PAGE:(p + 1) * PER_PAGE]):
+            i = p * PER_PAGE + slot
+            col, row = divmod(slot, PER_PAGE // 2)
+            label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze)
+            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * 320,
+                            "y": top + row * dy, "size": size,
+                            "action": f"chapter:{title_id}:{i + 1}"})
+        buttons.append({"id": "playall", "label": "PLAY ALL", "x": 60, "y": nav_y,
+                        "size": size, "action": f"title:{title_id}"})
+        if pages > 1:
+            # (PREV from the first page goes to the last, NEXT from the last to the first)
+            buttons.append({"id": "prev", "label": "PREV", "x": 440, "y": nav_y, "size": size,
+                            "action": f"menu:{ids[p - 1]}"})
+            buttons.append({"id": "next", "label": "NEXT", "x": 560, "y": nav_y, "size": size,
+                            "action": f"menu:{ids[(p + 1) % pages]}"})
+            texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
+                          "size": 20})
+        out.append({"id": ids[p], "background_color": "#101820", "highlight_color": "#FFD400",
+                    "select_color": "#FF5A00", "texts": texts, "buttons": buttons})
     return out
 
 
 def apply(data, title_id, result, menu_id="program", heading=None):
     """Write `result` (from plan) into the project JSON `data`: the title's
-    chapters with their names, the menu of names (replacing a menu of the
-    same id), the title back to that menu when it ends, and the disc to
-    start on it when nothing else is set."""
+    chapters with their names, the menus of names (replacing the menus of
+    an earlier list: `menu_id` and its pages <menu_id>-n), the title back
+    to the first when it ends, and the disc to start on it when nothing
+    else is set."""
     from .project import STANDARDS
+    _check_count(result["names"])
     title = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if title is None:
         raise OncemoreError(f"no title {title_id!r} in the project")
@@ -331,11 +353,11 @@ def apply(data, title_id, result, menu_id="program", heading=None):
                          for t, n in zip(result["chapters"], result["names"])]
     disc = data.setdefault("disc", {})
     height = STANDARDS[disc.get("standard", "NTSC")][1]
-    m = menu(menu_id, title_id, result["names"],
-             heading or disc.get("label", "PROGRAM").replace("_", " "), height,
-             disc.get("aspect", "16:9"))
-    menus = [x for x in data.setdefault("menus", []) if x.get("id") != menu_id]
-    data["menus"] = [m] + menus
+    made = menu(menu_id, title_id, result["names"],
+                heading or disc.get("label", "PROGRAM").replace("_", " "), height,
+                disc.get("aspect", "16:9"))
+    menus = [x for x in data.setdefault("menus", []) if not is_page(x.get("id", ""), menu_id)]
+    data["menus"] = made + menus
     title.setdefault("end_action", f"menu:{menu_id}")
     disc.setdefault("first_play", f"menu:{menu_id}")
     return data
