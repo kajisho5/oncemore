@@ -57,6 +57,33 @@ class TestNameList(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="oncemore-names-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
+    def test_japanese_excel_readings(self):
+        # Excel keeps the reading of Japanese typed through an input method
+        # (<rPh>, its own <t>) with the string: not part of the name (§151);
+        # a cell may leave out its reference (some writers do)
+        path = self.path("yomi.xlsx")
+        excel_like(path, [["チーム名"], ["桜組"], ["ダンス部"]])
+        with zipfile.ZipFile(path) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        parts["xl/sharedStrings.xml"] = (
+            f'<sst xmlns="{NS}"><si><t>チーム名</t><rPh sb="0" eb="3"><t>チームメイ</t></rPh>'
+            '<phoneticPr fontId="1"/></si><si><t>桜組</t><rPh sb="0" eb="1"><t>サクラ</t></rPh>'
+            '<rPh sb="1" eb="2"><t>グミ</t></rPh></si><si><r><t>ダンス</t></r><r><t>部</t></r>'
+            '<rPh sb="0" eb="3"><t>ダンスブ</t></rPh></si></sst>').encode()
+        sheet = "xl/worksheets/sheet3.xml"
+        parts[sheet] = parts[sheet].replace(
+            b"</sheetData>", '<row r="4"><c t="inlineStr"><is><t>ヒップホップ</t>'
+            '<rPh sb="0" eb="1"><t>ヒ</t></rPh></is></c></row></sheetData>'.encode())
+        with zipfile.ZipFile(path, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertEqual(namelist.read(path), ["桜組", "ダンス部", "ヒップホップ"])
+
+    def test_other_headings(self):
+        path = self.path("own.xlsx")
+        excel_like(path, [["No.", "団体名"], [1, "桜組"], [2, "ダンス部"]])
+        self.assertEqual(namelist.read(path), ["桜組", "ダンス部"])
+
     def path(self, name):
         return os.path.join(self.tmp, name)
 
@@ -478,6 +505,45 @@ class TestApp(unittest.TestCase):
             show = next(t for t in d["titles"] if t["id"] == "show")
             self.assertEqual([c["name"] for c in show["chapters"]], ["キッズ", "ジャズ", "ヒップホップ"])
             self.assertEqual(d["menus"][0]["id"], "program")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_chapter_added_or_deleted_by_hand(self):
+        # the buttons keep playing their acts (DECISIONS §151): a chapter
+        # added between two acts, or one deleted, renumbers the chapters
+        from .test_gui import TestGuiBrowser
+        data = self.project()
+        sc.apply(data, "show", {"chapters": [0.0, 8.0, 16.0, 24.0, 32.0],
+                                "names": ["A", "B", "C", "D", "E"]})
+        data["playlists"] = [{"id": "pl", "items": ["show:4-5"]}]
+        self.s.call("/api/project", "PUT", {"project": data})
+
+        def acts():
+            d = self.project()
+            prog = next(m for m in d["menus"] if m["id"] == "program")
+            return ([b["action"].split(":")[2] for b in prog["buttons"] if b["id"].startswith("act")],
+                    d["playlists"][0]["items"])
+
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.wait_for_selector("#scrub")
+            page.fill("#tc-input", "00:00:20.000")         # (between C and D)
+            page.press("#tc-input", "Enter")
+            page.click("#add-ch")
+            TestGuiBrowser.wait_saved(self, page)
+            self.assertEqual(acts(), (["1", "2", "3", "5", "6"], ["show:5-6"]))
+            page.click("[data-del='3']")                    # the one added
+            TestGuiBrowser.wait_saved(self, page)
+            self.assertEqual(acts(), (["1", "2", "3", "4", "5"], ["show:4-5"]))
+            page.click("[data-del='2']")                    # C: its button plays B's chapter
+            TestGuiBrowser.wait_saved(self, page)
+            self.assertEqual(acts(), (["1", "2", "2", "3", "4"], ["show:3-4"]))
             self.assertEqual(errors, [])
             browser.close()
 

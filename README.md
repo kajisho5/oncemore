@@ -460,7 +460,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   a chapter at the start and one a second (`--preroll`) before the sound
   comes back after each pause, and names them from `--names`: an Excel
   workbook (.xlsx) or a CSV file (UTF-8 or Shift_JIS), the column headed
-  `チーム名` (or Name), one name a row in the order of the show. Put a name
+  `チーム名` (or チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the
+  first column), one name a row in the order of the show. A Japanese
+  Excel's readings of the names (furigana) are left out. Put a name
   first for the part before the first act (an MC) if it should be a
   chapter. When the number of parts and of names differ, nothing is guessed:
   it stops and lists the pauses it found, to try another `--silence` or
@@ -472,7 +474,10 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   starts on it and the title returns to it unless set otherwise. Each page
   is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
   names fits (99 is the most chapters a title holds; a longer list is
-  refused, to be split across two titles).
+  refused, to be split across two titles). In the app the chapters can then
+  be dragged; a chapter added or deleted by hand renumbers the others, and
+  the buttons, end actions and playlists linking to them follow, so each
+  name still plays its act (a deleted chapter's links go to the one before).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)

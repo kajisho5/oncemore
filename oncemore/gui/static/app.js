@@ -811,6 +811,32 @@ function bindClipEditor(m, ti, seek) {
     (a, b) => edit((x) => spliceMove(x.clips, a, b)));
 }
 const chaptersOf = (title) => chapterEntries(title).map((e) => e.time);
+// a chapter added or deleted by hand: the links to the title's chapters
+// (menu buttons, end actions, playlists) follow theirs, so a button named for
+// an act still plays that act (DECISIONS §151). to(n): the new number of
+// chapter n (a deleted chapter's links go to the one before it).
+function relinkChapters(p, tid, to) {
+  const pre = `chapter:${tid}:`;
+  const fix = (a) => (a && a.startsWith(pre) && /^\d+$/.test(a.slice(pre.length)) ? pre + to(Number(a.slice(pre.length))) : a);
+  p.disc.first_play = fix(p.disc.first_play);
+  if (p.disc.title_key) p.disc.title_key = fix(p.disc.title_key);
+  for (const ti of p.titles || []) {
+    if (ti.end_action) ti.end_action = fix(ti.end_action);
+    if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+  }
+  for (const m of p.menus || []) {
+    if (m.end_action) m.end_action = fix(m.end_action);
+    for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
+  }
+  for (const pl of p.playlists || []) {
+    if (pl.end_action) pl.end_action = fix(pl.end_action);
+    pl.items = pl.items.map((it) => {
+      const m = it.match(/^([^:]+):(\d+)(?:-(\d+))?$/);
+      if (!m || m[1] !== tid) return it;
+      return `${tid}:${to(Number(m[2]))}` + (m[3] ? `-${to(Number(m[3]))}` : "");
+    });
+  }
+}
 function setChapters(title, entries) {
   title.chapters = entries.map((e) => {
     const time = e.time === 0 ? "00:00:00" : fmtTime(e.time);
@@ -1823,13 +1849,17 @@ function renderTitle(m) {
     commit((p) => {
       const x = p.titles.find((y) => y.id === ti.id);
       const list = chapterEntries(x); list.push({ time, name: "", poster: null }); list.sort((a, b) => a.time - b.time);
+      const k = list.findIndex((c) => c.time === time) + 1;     // (the new chapter's number)
       setChapters(x, list);
+      relinkChapters(p, ti.id, (n) => (n >= k ? n + 1 : n));
     });
   };
   m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id);
-    const list = chapterEntries(x); list.splice(Number(b.dataset.del), 1);
+    const list = chapterEntries(x), k = Number(b.dataset.del) + 1;
+    list.splice(k - 1, 1);
     setChapters(x, list);
+    relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
   })));
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = () => commit((p) => {

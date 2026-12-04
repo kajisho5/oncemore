@@ -3481,3 +3481,39 @@ list again makes the pages as menus.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 151. Chapters from names: a bug check of 1.5.1
+
+Checked against how the feature is used at a recital: a list filled in on
+Japanese Excel, a real DVD and Blu-ray of 40 names played through libdvdnav
+and libbluray (pages turned both ways, a name playing its chapter, the
+title back to the menu), 100 names refused in the app with its hint, and
+the chapters edited by hand afterwards. Three faults, fixed:
+
+* Japanese Excel keeps the reading of text typed through an input method
+  with the string (`<rPh>`, holding a `<t>` of its own). The reader took
+  every `<t>` in the item, so "桜組" read as "桜組サクラグミ" and the heading
+  "チーム名" was not found. Only the item's own `<t>` and those of its runs
+  are read now. A cell without a reference (some writers leave it out)
+  stopped the reader; it is the next column.
+* A list headed other than "チーム名" (団体名, 出演者, 曲名 ...) was read
+  from its first column, heading and numbers included. More headings are
+  known; without one the first column is still read, and the dialog shows
+  every name before anything is written.
+* Moving a chapter keeps the numbers, but adding or deleting one by hand
+  renumbered the chapters after it while the links to them stayed, so a
+  name's button played the act before or after it. The app now relinks
+  `chapter:<title>:<n>` everywhere (menu buttons and overrides, end
+  actions, first play, the title key, playlists) when a chapter is added
+  or deleted; a deleted chapter's links go to the chapter before it, whose
+  part now holds it. This holds for every menu, not only the one of names.
+
+Not changed: a pause between acts must be silent; applause or an MC
+between acts is not, and the jingle (§146) is the way then.
+
+* `tests/test_silencechapters.py` (`test_japanese_excel_readings`,
+  `test_other_headings`, `test_chapter_added_or_deleted_by_hand`): the
+  readings left out and a cell without a reference read; a heading 団体名;
+  in the app, a chapter added between two acts and deleted again, and an
+  act's chapter deleted, with the buttons and a playlist range following.
+

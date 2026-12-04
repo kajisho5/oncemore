@@ -1,9 +1,9 @@
 """A list of names, one a row, from an Excel workbook (.xlsx) or a CSV file,
 and the workbook template people fill in (DECISIONS §144).
 
-The names are the column headed "チーム名" (or 演目, 名前, Name, Team or
-Title) of the first sheet, read down from the row below the heading; empty
-cells are skipped. Without such a heading, the first column is read from
+The names are the column headed "チーム名" (or チーム, 団体名, グループ名,
+出演者, 出演者名, 演目, 演目名, 曲名, 名前, Name, Team or Title) of the first
+sheet, read down from the row below the heading; empty cells are skipped. Without such a heading, the first column is read from
 the first row. Standard library only: an .xlsx file is a zip of XML parts
 (the sheet, and the strings it shares).
 """
@@ -17,7 +17,8 @@ from xml.etree import ElementTree
 
 from .errors import OncemoreError
 
-HEADINGS = ("チーム名", "演目", "名前", "name", "team", "title")
+HEADINGS = ("チーム名", "チーム", "団体名", "グループ名", "出演者", "出演者名", "演目", "演目名",
+            "曲名", "名前", "name", "team", "title")
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
       "rel": "http://schemas.openxmlformats.org/package/2006/relationships"}
@@ -76,7 +77,11 @@ def _col(ref):
 
 
 def _text(el):
-    return "".join(t.text or "" for t in el.iter(f"{{{NS['m']}}}t"))
+    """The text of a string item (<si> or <is>): its <t>, or the <t> of each
+    run <r>. Not the readings (<rPh>) Excel keeps with Japanese typed through
+    an input method, which are <t> too: "桜組" is not "桜組サクラグミ"."""
+    m = f"{{{NS['m']}}}"
+    return "".join(t.text or "" for t in el.findall(f"{m}t") + el.findall(f"{m}r/{m}t"))
 
 
 def _xlsx_rows(path):
@@ -105,19 +110,21 @@ def _xlsx_rows(path):
     rows = []
     for row in root.iter(f"{{{NS['m']}}}row"):
         cells = {}
-        for c in row.findall("m:c", NS):
+        for k, c in enumerate(row.findall("m:c", NS)):
             kind, v = c.get("t"), c.find("m:v", NS)
             if kind == "s" and v is not None:
                 value = shared[int(v.text)]
             elif kind == "inlineStr":
-                value = _text(c)
+                value = _text(c.find("m:is", NS)) if c.find("m:is", NS) is not None else ""
             elif v is not None:
                 value = v.text or ""
                 if re.fullmatch(r"-?\d+\.0", value):
                     value = value[:-2]
             else:
                 value = ""
-            cells[_col(c.get("r"))] = value
+            # (a cell may leave out its reference: then it is the next column)
+            ref = c.get("r")
+            cells[_col(ref) if ref else (max(cells) + 1 if cells else k)] = value
         if cells:
             rows.append([cells.get(k, "") for k in range(max(cells) + 1)])
     return rows
