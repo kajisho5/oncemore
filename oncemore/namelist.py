@@ -96,10 +96,16 @@ def _picked(rows):
         return not str(c).split()
     # a heading near the top, in the order of HEADINGS: チーム名 before 曲名
     # when the sheet has both
+    def exact(cell):
+        return unicodedata.normalize("NFKC", " ".join(str(cell).split())).lower()
     for heading in HEADINGS:
         for i, row in enumerate(rows[:5]):
             for j, cell in enumerate(row):
-                if _heading(cell) == heading:
+                # (under a name in its column, only the heading itself is
+                # one: a team "チーム（赤）" second in a list without a heading
+                # took the names above it away; DECISIONS §155)
+                above = any(j < len(r) and not blank(r[j]) for r in rows[:i])
+                if (exact(cell) if above else _heading(cell)) == heading:
                     return [r[j] for r in rows[i + 1:] if j < len(r) and not blank(r[j])]
     return [r[0] for r in rows if r and not blank(r[0])]
 
@@ -167,6 +173,31 @@ def _text(el):
     return re.sub(r"_x([0-9A-Fa-f]{4})_", lambda g: chr(int(g.group(1), 16)), text)
 
 
+def _sheet_of(wb):
+    """The sheet read: the one Excel opens on (the workbook's active tab:
+    a notes sheet first and the list second was read from the notes;
+    DECISIONS §155), else the first shown (a hidden one holds workings)."""
+    sheets = wb.findall("m:sheets/m:sheet", NS)
+    shown = [x for x in sheets if x.get("state") not in ("hidden", "veryHidden")]
+    view = wb.find("m:bookViews/m:workbookView", NS)
+    try:
+        active = sheets[int(view.get("activeTab") or 0)] if view is not None else None
+    except (ValueError, IndexError):
+        active = None
+    return active if active in shown else (shown[0] if shown else None)
+
+
+def sheet_name(path):
+    """The name of the sheet a workbook's names are read from, or None (a
+    CSV, or no workbook)."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            sheet = _sheet_of(ElementTree.fromstring(z.read("xl/workbook.xml")))
+    except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError):
+        return None
+    return sheet.get("name") if sheet is not None else None
+
+
 def _xlsx_rows(path):
     try:
         z = zipfile.ZipFile(path)
@@ -178,11 +209,8 @@ def _xlsx_rows(path):
         if "xl/sharedStrings.xml" in names:
             root = ElementTree.fromstring(z.read("xl/sharedStrings.xml"))
             shared = [_text(si) for si in root.findall("m:si", NS)]
-        # the first sheet, through the workbook's relationships
         wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
-        # the first sheet shown (a hidden one holds workings, not the list)
-        sheet = next((x for x in wb.findall("m:sheets/m:sheet", NS)
-                      if x.get("state") not in ("hidden", "veryHidden")), None)
+        sheet = _sheet_of(wb)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")
@@ -194,7 +222,8 @@ def _xlsx_rows(path):
         root = ElementTree.fromstring(z.read(part))
         dated = _date_styles(z.read("xl/styles.xml")) if "xl/styles.xml" in names else set()
     rows = []
-    for row in root.iter(f"{{{NS['m']}}}row"):
+    for n, row in enumerate(root.iter(f"{{{NS['m']}}}row"), 1):
+        line = row.get("r") or str(n)
         if row.get("hidden") in ("1", "true"):
             continue                    # (a row hidden in Excel: a team that withdrew)
         cells = {}
@@ -210,18 +239,30 @@ def _xlsx_rows(path):
                     value = value[:-2]
                 if kind in (None, "n") and c.get("s") and int(c.get("s")) in dated:
                     value = _Date(value)
-                    value.ref = c.get("r") or "a cell"
             else:
                 value = ""
             # (a cell may leave out its reference: then it is the next column)
             ref = c.get("r")
-            cells[_col(ref) if ref else (max(cells) + 1 if cells else k)] = value
+            col = _col(ref) if ref else (max(cells) + 1 if cells else k)
+            if isinstance(value, _Date):
+                value.ref = ref or _letters(col) + line
+            cells[col] = value
         if cells:
             rows.append([cells.get(k, "") for k in range(max(cells) + 1)])
     return rows
 
 
 # -- the template --------------------------------------------------------------
+
+def _letters(col):
+    """The letters of 0-based column `col`: 0 is A, 26 is AA."""
+    out = ""
+    col += 1
+    while col:
+        col, r = divmod(col - 1, 26)
+        out = chr(65 + r) + out
+    return out
+
 
 def _esc(s):
     return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

@@ -221,7 +221,7 @@ const I18N = {
     nl_names: "Names, one a line", nl_open: "Open Excel / CSV…", nl_template: "Save an Excel template", nl_by: "Acts start",
     nl_by_silence: "after a pause", nl_by_marker: "where a jingle plays: a sound or video file of it",
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
-    nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Play the recording to a place where the jingle (the attack video's music) starts, then press Playhead.",
+    nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
     nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
@@ -231,7 +231,11 @@ const I18N = {
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
     nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
-    nl_remake: "This recording already has a menu of names: OK makes it again from the list, and changes made to it by hand (its heading, PLAY ALL, colours) go back. Edit → Undo brings them back.",
+    nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
+    nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
+    nl_changed: "The project changed while the recording was read. Press Find again.",
+    nl_err_silence: "The pause lasts more than 0 seconds.", nl_err_length: "The jingle lasts a second or more.",
+    nl_err_big: "This file is larger than 10 MB: it is not a list of names.",
     nl_err_none: "No names in the file. Write one name a row under the heading \"チーム名\" (the template's column B), save it, and open it again.",
     nl_err_99: "More than 99 names: a title holds at most 99 chapters. Split the recording into two titles.",
     nl_err_end: "The jingle's start is past the recording's end, or less than a second before it. Play to the jingle and press Playhead.",
@@ -546,7 +550,7 @@ const I18N = {
     nl_names: "名前（1 行に 1 つ）", nl_open: "Excel / CSV を開く…", nl_template: "Excel のテンプレートを保存", nl_by: "演目の区切り",
     nl_by_silence: "無音のあと", nl_by_marker: "同じ曲が流れたところ（曲の音声・動画ファイルで指定）",
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
-    nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "録画を、曲（アタック映像の BGM）が始まるところまで再生して「再生位置」を押してください。",
+    nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
     nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
@@ -556,7 +560,11 @@ const I18N = {
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、手で変えた見出し・PLAY ALL・色などは元に戻ります（編集 › 取り消す で戻せます）。",
+    nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
+    nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
+    nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
+    nl_err_silence: "無音の長さは 0 秒より長くしてください。", nl_err_length: "曲の長さは 1 秒以上にしてください。",
+    nl_err_big: "このファイルは 10 MB を超えています。名前のリストではありません。",
     nl_err_none: "ファイルに名前がありません。見出し「チーム名」の下（テンプレートの B 列）に 1 行に 1 つ名前を書いて保存し、もう一度開いてください。",
     nl_err_99: "名前が 99 個を超えています。1 つのタイトルのチャプターは 99 個までです。録画を 2 つのタイトルに分けてください。",
     nl_err_end: "曲の始まりが録画の終わりより後か、終わりの 1 秒前より後です。録画を曲の始まりまで再生して「再生位置」を押してください。",
@@ -1267,7 +1275,17 @@ function showIssues(issues, title) {
   const b = $("#issues-replace");
   if (b) b.onclick = () => replaceAssetBox(missing[0]);
 }
-function openModal(html) { $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card"); $("#modal").hidden = false; }
+function openModal(html) {
+  $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card"); $("#modal").hidden = false;
+  // (focus in the dialog, not left on the app behind it, which Tab reached
+  // and changed while a dialog was waiting to put its result in; §155)
+  const first = modalFocusables()[0];
+  if (first && !$("#modal").contains(document.activeElement)) first.focus({ preventScroll: true });
+}
+function modalFocusables() {
+  return [...$("#modal").querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
+    .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null && el.type !== "file");
+}
 function closeModal() { $("#modal").hidden = true; }
 
 // The Project frame: Project (every element and asset in one list with its
@@ -6090,16 +6108,42 @@ function chaptersAtScenes() {
 // out, as when the file itself is read
 const NL_HEADINGS = ["チーム名", "チーム", "団体名", "グループ名", "出演者", "出演者名", "演目", "演目名", "曲名", "名前", "name", "team", "title"];
 function pastedNames(text) {
-  const rows = text.split(/\r?\n/).map((l) => l.split("\t").map((c) => c.trim())).filter((r) => r.some(Boolean));
-  if (!rows.some((r) => r.length > 1)) return rows.map((r) => r[0]);
-  const head = (c) => c.normalize("NFKC").toLowerCase().replace(/\s*(\(.*\)|:)$/, "");
-  let col = -1, from = 0;
-  for (const h of NL_HEADINGS) { col = rows[0].findIndex((c) => head(c) === h); if (col >= 0) { from = 1; break; } }
-  if (col < 0) {
-    const width = Math.max(...rows.map((r) => r.length));
-    col = [...Array(width).keys()].find((k) => rows.some((r) => r[k] && !/^[0-9０-９.]+$/.test(r[k]))) ?? 0;
+  // (cells copied from Excel: tab-separated, a cell with a line break or a
+  // quote in it quoted, "" a quote; §155)
+  const rows = [];
+  let row = [], cell = "", i = 0, quoted = false;
+  text = text.replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
+  while (i < text.length) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i += 2; continue; }
+      if (c === '"') { quoted = false; i++; continue; }
+      cell += c; i++; continue;
+    }
+    if (c === '"' && cell === "") { quoted = true; i++; continue; }
+    if (c === "\t") { row.push(cell); cell = ""; i++; continue; }
+    if (c === "\r" || c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue; }
+    cell += c; i++;
   }
-  return rows.slice(from).map((r) => r[col] || "").filter(Boolean);
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  const kept = rows.map((r) => r.map((c) => c.split(/\s+/).filter(Boolean).join(" "))).filter((r) => r.some(Boolean));
+  const head = (c) => c.normalize("NFKC").toLowerCase().replace(/\s*(\(.*\)|:)$/, "");
+  let out;
+  if (!kept.some((r) => r.length > 1)) {
+    // (one column copied with its heading: the heading is not a name)
+    out = kept.slice(NL_HEADINGS.includes(head(kept[0]?.[0] || "")) ? 1 : 0).map((r) => r[0]);
+  } else {
+    let col = -1, from = 0;
+    for (const h of NL_HEADINGS) { col = kept[0].findIndex((c) => head(c) === h); if (col >= 0) { from = 1; break; } }
+    if (col < 0) {
+      const width = Math.max(...kept.map((r) => r.length));
+      col = [...Array(width).keys()].find((k) => kept.some((r) => r[k] && !/^[0-9０-９.]+$/.test(r[k]))) ?? 0;
+    }
+    out = kept.slice(from).map((r) => r[col] || "").filter(Boolean);
+  }
+  // (every line numbered, "1. キッズ", "２．ジャズ", "3) タップ": the menu numbers them)
+  const numbered = /^[0-9０-９]+\s*[.．)）、]\s*/;
+  return out.length > 1 && out.every((n) => numbered.test(n)) ? out.map((n) => n.replace(numbered, "") || n) : out;
 }
 // A message of the names dialog in its own language (the server's are English)
 function nlError(e) {
@@ -6108,7 +6152,9 @@ function nlError(e) {
     [/less than a second of sound at/, "nl_err_end"], [/invalid time/, "nl_err_time"],
     [/has a character\s+no menu font draws/, "nl_err_glyph"], [/a date or a time in Excel/, "nl_err_date"],
     [/cannot read it as an Excel workbook|not an Excel workbook|is an \.xlsx or \.csv file/, "nl_err_file"],
-    [/the marker has less than a second of sound/, "nl_err_short"]];
+    [/the marker has less than a second of sound/, "nl_err_short"],
+    [/the silence lasts more than 0 seconds/, "nl_err_silence"], [/the jingle lasts a second or more/, "nl_err_length"],
+    [/larger than 10 MB/, "nl_err_big"]];
   const hit = ja.find(([re]) => re.test(m));
   if (!hit) return m + (d.hint ? " " + d.hint : "");
   const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date/) || []).slice(1).find(Boolean) || "";
@@ -6128,7 +6174,7 @@ function chaptersFromList() {
       ? `<div class="hint warn" id="nl-remake">${esc(t("nl_remake"))}</div>` : ""}
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
-      <input type="file" id="nl-file" accept=".xlsx,.csv,.txt" hidden></span></div>
+      <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
       <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label></div>
@@ -6141,10 +6187,14 @@ function chaptersFromList() {
       <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
     <div class="hint" id="nl-preview"></div>
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
-  let found = null;
+  let found = null, asked = 0;
   const names = () => pastedNames($("#nl-names").value);
+  // (a field left empty is its default; 0 is 0, not the default; §155)
+  const num = (sel, d) => { const v = $(sel).value.trim(); return v === "" ? d : Number(v.normalize("NFKC")); };
   const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; };
-  const reset = () => { found = null; $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; };
+  // (a change while the recording is read: what comes back is for the old
+  // names or way, so it is dropped; §155)
+  const reset = () => { asked++; found = null; $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; $("#nl-find").disabled = false; };
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
@@ -6157,6 +6207,8 @@ function chaptersFromList() {
     try {
       const r = await api(`/api/names?name=${encodeURIComponent(f.name)}`, { method: "POST", raw: f });
       $("#nl-names").value = S.nlNames[ti.id] = r.names.join("\n"); reset();
+      // (which sheet of a workbook the names came from, said)
+      if (r.sheet) $("#nl-preview").textContent = t("nl_sheet", { s: r.sheet, n: r.names.length });
     } catch (e) { $("#nl-preview").textContent = nlError(e); }
     $("#nl-file").value = "";       // (the same file chosen again is read again)
   };
@@ -6167,11 +6219,14 @@ function chaptersFromList() {
     const by = $("#nl-by").value, byMarker = by === "marker", byHere = by === "here";
     if (byMarker && !$("#nl-sound")) return;
     if (byHere && !$("#nl-from").value.trim()) { $("#nl-preview").textContent = t("nl_no_from"); return; }
+    // (a time typed with the Japanese keyboard on: １２：３０ is 12:30)
+    const from = $("#nl-from").value.normalize("NFKC").trim();
     const body = { project: P(), title: ti.id, names: list,
-      silence: Number($("#nl-seconds").value) || 5, noise: Number($("#nl-noise").value) || -40,
-      marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? Number($("#nl-match").value) || 0.6 : 0.6,
+      silence: num("#nl-seconds", 5), noise: num("#nl-noise", -40),
+      marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? num("#nl-match", 0.6) : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
-      marker_from: byHere ? $("#nl-from").value.trim() : null, marker_length: Number($("#nl-length").value) || 8 };
+      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8) };
+    const sent = JSON.stringify(body.project), mine = ++asked;
     S.nlNames[ti.id] = $("#nl-names").value;
     S.nlLast = { by, silence: body.silence, noise: body.noise,
       marker: body.marker || last.marker, match: body.match, at: body.marker_at,
@@ -6180,14 +6235,14 @@ function chaptersFromList() {
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
     try {
       const r = await api("/api/chapters_plan", { method: "POST", body });
-      if (!box.isConnected) return;       // (the dialog was closed meanwhile)
-      found = r;
+      if (!box.isConnected || mine !== asked) return;     // (closed, or changed, meanwhile)
+      found = { ...r, sent };
       const clock = (x) => { x = Math.round(x); return `${Math.floor(x / 3600)}:${String(Math.floor(x % 3600 / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
       $("#nl-preview").innerHTML = `${esc(t("nl_found", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`;
       $("#nl-ok").disabled = false;
     } catch (e) {
-      if (!box.isConnected) return;
+      if (!box.isConnected || mine !== asked) return;
       found = null;
       // (the parts and the names not as many: said with the dialog's own words)
       const d = e.data || {};
@@ -6195,15 +6250,16 @@ function chaptersFromList() {
         ? t("nl_mismatch", { names: d.names, parts: d.parts.length }) + " "
           + t(d.parts.length > d.names ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
         : nlError(e);
-    } finally { if (box.isConnected && $("#nl-find")) $("#nl-find").disabled = false; }
+    } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
   $("#nl-ok").onclick = () => {
     const r = found;
     if (!r) return;
+    // the project as the server made it from this one: the chapters, the
+    // menus of names in their places, links to pages a longer list had moved
+    // to the first; not put in over a change made meanwhile (§155)
+    if (JSON.stringify(P()) !== r.sent) { reset(); $("#nl-preview").textContent = t("nl_changed"); return; }
     closeModal();
-    // the project as the server made it from this one (the dialog is modal,
-    // so nothing else changed meanwhile): the chapters, the menus of names in
-    // their places, links to pages a longer list had moved to the first
     commit((p) => {
       for (const k of Object.keys(p)) if (!(k in r.project)) delete p[k];
       Object.assign(p, r.project);
@@ -6528,7 +6584,23 @@ function toggleLang() { LANG = LANG === "ja" ? "en" : "ja"; try { localStorage.s
 applyTheme();
 applyBrightness();
 initSplitters();
-$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" || e.target.classList.contains("modal-close")) closeModal(); });
+// (the backdrop closes a dialog when pressed and let go on it: a selection
+// dragged out of the dialog, or a dialog that shrank under the pointer, closed
+// it and lost what it had found; §155)
+let modalDown = null;
+$("#modal").addEventListener("mousedown", (e) => { modalDown = e.target; });
+$("#modal").addEventListener("click", (e) => {
+  if (e.target.classList.contains("modal-close") || (e.target.id === "modal" && modalDown === e.target)) closeModal();
+  modalDown = null;
+});
+$("#modal").addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const f = modalFocusables();
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+});
 window.addEventListener("keydown", (e) => {
   const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === "Escape") { closeModal(); closePopups(); }

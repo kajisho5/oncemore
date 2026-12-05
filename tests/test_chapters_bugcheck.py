@@ -505,3 +505,254 @@ class TestRound3Jingle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRound4(unittest.TestCase):
+    """The faults a fourth look found (DECISIONS §155)."""
+
+    def apply(self, d, title, names, **kw):
+        sc.apply(d, title, {"chapters": [i * 10.0 for i in range(len(names))],
+                            "names": list(names)}, **kw)
+
+    def loads(self, d):
+        from oncemore.project import build_project
+        return build_project(json.loads(json.dumps(d)), os.getcwd(), check_files=False)
+
+    def test_long_title_id_pages_fit_the_schema(self):
+        # "program" taken, a long title id and more than twelve names: page
+        # 2 was 42 characters, and the project no longer loaded
+        d = sample_project()
+        t = "recital_2025_spring_afternoon_part_A"
+        d["titles"].append(dict(d["titles"][1], id=t))
+        self.apply(d, "t1", ["X", "Y"])
+        self.apply(d, t, [f"N{i}" for i in range(14)])
+        ids = [m["id"] for m in d["menus"]]
+        self.assertTrue(all(len(i) <= 40 for i in ids), ids)
+        self.loads(d)
+        cand = sc.menu_id_for({"menus": [{"id": "program"}] + [
+            {"id": f"program_{t}"[:38 - len(f'_{n}')] + f"_{n}"} for n in range(1, 12)]}, t)
+        self.assertLessEqual(len(cand) + 2, 40, cand)
+
+    def test_renamed_first_page_takes_its_pages(self):
+        # the app renames one menu: program-2 kept its id, and stayed with
+        # the old names beside a new teams-2
+        d = sample_project()
+        self.apply(d, "t1", [f"N{i}" for i in range(14)])
+        d["menus"][1]["id"] = "teams"
+        d["titles"][0]["end_action"] = d["disc"]["first_play"] = "menu:teams"
+        self.apply(d, "t1", [f"M{i}" for i in range(14)])
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "teams", "teams-2"])
+        self.assertNotIn("menu:program", json.dumps(d))
+        self.loads(d)
+
+    def test_a_button_added_to_the_menu_is_kept(self):
+        # a BACK button added to the names: the menu was "the project's
+        # own", and a second one, program_t1, was made that nothing linked to
+        d = sample_project()
+        self.apply(d, "t1", ["A", "B"])
+        d["menus"][1]["buttons"].append({"id": "back", "label": "BACK", "x": 440, "y": 410,
+                                         "action": "menu:main",
+                                         "nav": {"up": "act2", "left": "playall"}})
+        d["menus"][1]["texts"].append({"text": "2025", "x": 500, "y": 40, "size": 20})
+        d["menus"][1]["background"] = "stage.png"
+        self.apply(d, "t1", ["A", "B2"])
+        self.assertEqual([m["id"] for m in d["menus"]], ["main", "program"])
+        m = d["menus"][1]
+        self.assertIn("02  B2", [b["label"] for b in m["buttons"]])
+        back = next(b for b in m["buttons"] if b["id"] == "back")
+        self.assertEqual(back["nav"], {"up": "act2", "left": "playall"})
+        self.assertIn("2025", [t["text"] for t in m["texts"]])
+        self.assertEqual(len([t for t in m["texts"] if t["size"] == 36]), 1)
+        self.assertEqual(m["background"], "stage.png")
+        # one name less: its remote key goes nowhere
+        self.apply(d, "t1", ["A"])
+        back = next(b for b in d["menus"][1]["buttons"] if b["id"] == "back")
+        self.assertEqual(back["nav"], {"left": "playall"})
+
+    def test_a_missing_font_is_that_error(self):
+        # every name was blamed for a font file that was not there
+        d = sample_project()
+        d["disc"]["font"] = "/nonexistent/font.ttf"
+        with self.assertRaisesRegex(OncemoreError, "^font not found"):
+            self.apply(d, "t1", ["Kids", "Jazz"])
+
+    def test_date_cell_without_its_reference(self):
+        # Excel leaves r out of a cell at times: the message began ": ..."
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = os.path.join(tmp, "d.xlsx")
+        excel_like(p, [["チーム名"], ["桜組"], ["キッズ"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        sheet = next(n for n in parts if n.startswith("xl/worksheets/"))
+        parts[sheet] = re.sub(rb'<c r="A3"[^>]*>.*?</c>', b'<c s="1"><v>46082</v></c>',
+                              parts[sheet])
+        parts["xl/styles.xml"] = (
+            f'<styleSheet xmlns="{NS}"><cellXfs count="2">'
+            '<xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>').encode()
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        with self.assertRaisesRegex(OncemoreError, "^A3: a date or a time"):
+            namelist.read(p)
+
+    def test_the_app_takes_a_workbook_with_macros(self):
+        from oncemore.gui import server
+        with open(server.__file__, encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn('".xlsm"', src[src.index("def api_post_names"):][:2000])
+        with open(os.path.join(os.path.dirname(server.__file__), "static", "app.js"),
+                  encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('accept=".xlsx,.xlsm,.csv,.txt"', js)
+
+
+class TestRound4Lists(unittest.TestCase):
+    def test_a_team_named_like_a_heading(self):
+        # no heading row: "チーム（赤）" was taken for one, and the names
+        # above it were gone
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = write(os.path.join(tmp, "l.csv"), "オープニング\nチーム（赤）\nチーム（白）\n".encode())
+        self.assertEqual(namelist.read(p), ["オープニング", "チーム（赤）", "チーム（白）"])
+        # (a heading with a note, at the top, is still one)
+        p = write(os.path.join(tmp, "h.csv"), "チーム名（出演順）\nキッズ\n".encode())
+        self.assertEqual(namelist.read(p), ["キッズ"])
+
+    def test_the_sheet_excel_opens_on(self):
+        # notes first, the list second (where the workbook opens): the
+        # notes were read as names
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = os.path.join(tmp, "two.xlsx")
+        excel_like(p, [["チーム名"], ["桜組"], ["キッズ"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        sheet = next(n for n in parts if n.startswith("xl/worksheets/"))
+        notes = re.sub(rb"<sheetData>.*</sheetData>",
+                       '<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>締切: 11/30'
+                       '</t></is></c></row></sheetData>'.encode(), parts[sheet], flags=re.S)
+        parts["xl/worksheets/notes.xml"] = notes
+        wb = parts["xl/workbook.xml"].decode()
+        rid = re.search(r'<sheet [^>]*r:id="([^"]+)"', wb).group(1)
+        wb = re.sub(r"(<sheets>)", r'\1<sheet name="説明" sheetId="9" r:id="rNotes"/>', wb)
+        wb = wb.replace("<sheets>", '<bookViews><workbookView activeTab="1"/></bookViews><sheets>')
+        parts["xl/workbook.xml"] = wb.encode()
+        rels = parts["xl/_rels/workbook.xml.rels"].decode()
+        parts["xl/_rels/workbook.xml.rels"] = rels.replace(
+            "</Relationships>", '<Relationship Id="rNotes" Type="http://schemas.openxmlformats.'
+            'org/officeDocument/2006/relationships/worksheet" Target="worksheets/notes.xml"/>'
+            "</Relationships>").encode()
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertTrue(rid)
+        self.assertEqual(namelist.read(p), ["桜組", "キッズ"])
+        self.assertNotEqual(namelist.sheet_name(p), "説明")
+        # (opened on the notes: the notes, as the person left it)
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        parts["xl/workbook.xml"] = parts["xl/workbook.xml"].replace(b'activeTab="1"', b'activeTab="0"')
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertEqual(namelist.sheet_name(p), "説明")
+
+    def test_an_invisible_character_taken_out(self):
+        # a zero-width space from a web page was refused as a character the
+        # font lacks, in a message where it could not be seen
+        self.assertEqual(sc.clean(["ヒップ\u200bホップ", "\ufeffキッズ"]), ["ヒップホップ", "キッズ"])
+        sc.check_names(sample_project(), ["ヒップ\u200bホップ"])
+
+    def test_the_names_refused_before_the_recording_is_read(self):
+        # the preview passed a name the write refused
+        with self.assertRaisesRegex(OncemoreError, r"name 1 \(キッズ🎉\) has a character"):
+            sc.check_names(sample_project(), ["キッズ🎉", "ジャズ"])
+
+
+class TestRound4Discs(unittest.TestCase):
+    def test_a_page_past_the_seventh_starts_on_its_first_button(self):
+        # pages 8 and 9 of 99 names have no register: page 8 opened on
+        # button 5 after PREV (button 5 of page 9), and Enter played name 89
+        from oncemore import author
+        from oncemore.project import build_project
+        d = sample_project()
+        sc.apply(d, "t1", {"chapters": [i * 2.0 for i in range(99)],
+                           "names": [f"N{i}" for i in range(99)]})
+        p = build_project(d, os.getcwd(), check_files=False)
+        late = [m for m in p.menus if m.number > 7]
+        self.assertTrue(late)
+        for m in late:
+            self.assertIsNone(author.button_reg(m))
+            self.assertIn("button = 1024;", author._button_pre(p, m))
+
+    def test_bluray_keys_as_on_the_dvd(self):
+        # scaled to HD, x grew more than y: down from CHAPTERS skipped the
+        # button right under it for one further down and aside
+        from oncemore import bdmenu
+        from oncemore.menu import MenuBuilder, find_font
+        from oncemore.project import build_project
+        d = sample_project()
+        sc.apply(d, "t1", {"chapters": [0.0, 5.0], "names": ["A", "B"]})
+        sc.apply(d, "t2", {"chapters": [0.0, 5.0], "names": ["C", "D"]})
+        d["menus"][0]["buttons"] += [
+            {"id": "pa", "label": "PROGRAM A", "x": 120, "y": 400, "action": "menu:program"},
+            {"id": "pb", "label": "PROGRAM B", "x": 400, "y": 400,
+             "action": "menu:program_t2"}]
+        p = build_project(d, os.getcwd(), check_files=False)
+        work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, work, True)
+        font = find_font(None)
+        sd = {g.id: g.nav for g in MenuBuilder(p, work, font=font).layout(p.menus[0])}
+        hd = bdmenu.hd_project(p, lambda path: (720, 480))
+        bd = {g.id: g.nav for g in MenuBuilder(hd, work, font=font).layout(hd.menus[0])}
+        self.assertEqual(sd["ch"]["down"], "b")
+        self.assertEqual(bd, sd)
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestRound4Cli(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-r4-")
+        rc, _, err = run_cli("init", "show", cwd=cls.tmp)
+        assert rc == 0, err
+        cls.dir = os.path.join(cls.tmp, "show")
+        ff = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+              "testsrc2=s=320x180:r=30000/1001:d=40"]
+        subprocess.run(ff + ["-f", "lavfi", "-i",
+                             "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,10)+gt(t,16)*lt(t,26)+gt(t,32))'"
+                             ":s=48000:d=40", "-c:v", "mpeg4", "-c:a", "aac", "-shortest",
+                             os.path.join(cls.dir, "media", "recital.mp4")], check=True)
+        subprocess.run(ff + ["-c:v", "mpeg4", os.path.join(cls.dir, "media", "mute.mp4")],
+                       check=True)
+        cls.names = write(os.path.join(cls.tmp, "teams.csv"), "キッズ\nジャズ\nヒップホップ\n".encode())
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_a_recording_without_sound(self):
+        # ffmpeg's "Stream map '0:a:0' matches no streams" was the message
+        with self.assertRaisesRegex(OncemoreError, "^mute.mp4 has no sound"):
+            sc.plan(os.path.join(self.dir, "media", "mute.mp4"), ["A", "B"])
+        with self.assertRaisesRegex(OncemoreError, "^mute.mp4 has no sound"):
+            sc.plan(os.path.join(self.dir, "media", "mute.mp4"), ["A", "B"], marker_from=2)
+
+    def test_a_menu_the_write_left_unreachable_is_said(self):
+        # the disc already starts on a menu that does not link to the new
+        # list: validate warned, the write said nothing
+        project = os.path.join(self.dir, "project.oncemore.json")
+        with open(project, encoding="utf-8") as f:
+            d = json.load(f)
+        d["titles"].append({"id": "rec", "name": "Recital", "source": "media/recital.mp4"})
+        # (no PLAY ALL: it would play the new title, and its end action
+        # lead to the new menu)
+        d["menus"][0]["buttons"] = [b for b in d["menus"][0]["buttons"]
+                                    if b["action"] != "playall"]
+        with open(project, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        rc, out, err = run_cli("chapters", self.dir, "--title", "rec", "--names", self.names,
+                               "--write")
+        self.assertEqual(rc, 0, err)
+        self.assertRegex(out + err, r"warning: .*menu 'program' cannot be reached")

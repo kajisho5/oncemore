@@ -56,7 +56,13 @@ class HDDisc(Disc):
 def hd_disc(disc):
     fields = {f.name: getattr(disc, f.name) for f in dataclasses.fields(disc)}
     fields["aspect"] = "16:9"
-    return HDDisc(**fields)
+    hd = HDDisc(**fields)
+    # (the arrow keys worked out as on the DVD menu: scaled to HD, x grows
+    # more than y, and a button straight below lost to one aside of it;
+    # DECISIONS §155)
+    kx, _, ky = frame_map(disc)
+    object.__setattr__(hd, "nav_scale", (kx, ky))
+    return hd
 
 
 def frame_map(disc):

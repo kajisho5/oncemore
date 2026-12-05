@@ -3678,3 +3678,92 @@ again by its buttons when the list is written again.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 155. Chapters from names: a fourth look
+
+Four more sides at once: the code of §153 read again (each fault
+reproduced), the command line and the MCP tool as a person runs them, the
+app's dialog in Japanese, and the discs through libdvdnav and libbluray.
+Fixed:
+
+* Which menu: a page id is at most 40 characters, but a list's second
+  choice of id (`program_<title>` when `program` was taken) was cut to 40,
+  and its page 2 (`-2`) made the project invalid for a title id of 32
+  characters or more; ids are cut to 38. The app renames one menu: with the
+  first page renamed, the list written again made new pages beside the old
+  `program-2`, which kept the old names. Every page of an earlier list of
+  the title is now replaced, whatever its id, and links to a page that goes
+  move to the first. A button a person added to a page (BACK to the main
+  menu) made it "the project's own", and a second menu was made that
+  nothing linked to; a page is now known by its name buttons alone, and
+  the buttons, texts and background a person added are kept when it is
+  made again (a remote key to a name that is gone is dropped).
+* The fonts: a disc font file that was not there was said as every name
+  having a character no menu font draws; it is said as itself. A list with
+  such a name is refused before the recording is read, in the preview as
+  in the write.
+* The list: a name like a heading with a note (`チーム（赤）`, `Team: Red`)
+  second or later in a list with no heading took the names above it away;
+  under a name in its column, only a heading as such is one. One column
+  pasted from Excel with its heading kept the heading as a name. A date
+  cell Excel wrote without its reference was said as ": a date"; it is
+  said with its cell. The app took no .xlsm, which the reader reads.
+* The sound: a recording with no sound gave ffmpeg's "matches no streams";
+  it is said as that (and a title's track asking for a stream the file
+  does not have).
+* The write: a second recording's list when the disc already starts
+  elsewhere left its menu and title out of reach, and only `validate` said
+  so; the write now says what it left out of reach. The template's next
+  command quotes the path.
+* DVD: menus past the seventh have no register to remember their button,
+  and their pre set none, so page 8 of a list of 99 opened on the button
+  number pressed on page 9 (PREV, button 5, is name 89 on page 8), and a
+  second Enter played it. A menu that would remember its button but has no
+  register left now starts on its default button (the first unless set).
+* Blu-ray: the arrow keys were worked out again on the menu scaled to HD,
+  where x grows more than y, so down from CHAPTERS on a main menu with two
+  more links skipped the button right under it. They are worked out at the
+  DVD menu's scale, so they are the same on both discs.
+
+* The app's dialog: names or the way changed while the recording was read
+  got the result for the old ones, and OK put the old names in; a result
+  is now dropped when anything changes after Find. Pressing OK just after
+  such a change shrank the dialog under the pointer, and a selection
+  dragged out of the dialog closed it (and lost minutes of reading): a
+  dialog's backdrop closes it only when pressed and let go on it. Tab left
+  the dialog for the app behind it, and OK then put back the project as it
+  was at Find, undoing what was changed meanwhile: a dialog takes the
+  focus and keeps Tab in it, and OK refuses a result made from a project
+  that has changed since. A workbook was read from its first sheet, though
+  Excel opens on another (notes first, the list second): the sheet it
+  opens on is read, and the dialog says which. Cells pasted from Excel
+  with a line break or a quote in them came quoted; they are read as
+  Excel means them. Names numbered on every line ("1. キッズ", "２．ジャズ")
+  lose the numbers (the menu numbers them), and a zero-width space copied
+  from a web page is taken out. 0 typed for a pause or a match was the
+  default; a time typed in full-width digits is read; the last English
+  messages (the pause's length, the jingle's, a file over 10 MB) are said
+  in the dialog's language; the jingle hint says to put the playhead
+  before opening the dialog, which blocks the player.
+
+Not changed: closing the dialog does not stop the reading of the
+recording it started (it ends on its own, and its result is dropped);
+saving the Excel template from the dialog shows where it was saved in
+place of the dialog.
+
+* `tests/test_chapters_bugcheck.py` (`TestRound4`, `TestRound4Lists`,
+  `TestRound4Discs`, `TestRound4Cli`): each fault above (each fails
+  without its fix); `tests/test_silencechapters.py`
+  (`test_dialog_as_a_first_time_user`, `test_dialog_while_the_recording_is_read`):
+  in the app.
+
+## 156. 1.5.4: chapters from names, a fourth look
+
+The fixes of §155 go out as 1.5.4, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.4.md`. A patch release: no
+change to the project format. A menu of names written by 1.5.3 is found
+again by its name buttons when the list is written again, and keeps what a
+person added to it.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
