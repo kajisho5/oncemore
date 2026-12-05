@@ -385,6 +385,34 @@ class TestSecondStream(unittest.TestCase):
         self.assertEqual(r["chapters"], [0.0, 15.0, 31.0])
 
 
+class TestRemoteDown(unittest.TestCase):
+    def test_down_goes_row_by_row(self):
+        # a wide name's middle sits far right: the down key went from 08 to
+        # 10 under it, past the narrow 09, which only right reached
+        from oncemore.menu import MenuBuilder, find_font
+        from oncemore.project import build_project
+        d = sample_project()
+        names = ["キッズ", "ジャズ", "HIP HOP", "バレエ", "タップ", "チア",
+                 "A", "ジャズ上級「Sing, Sing, Sing」", "B", "ミュージカル『アニー』より",
+                 "C", "フィナーレ", "D", "E"]
+        sc.apply(d, "t1", {"chapters": [i * 10.0 for i in range(len(names))],
+                           "names": names})
+        p = build_project(d, os.getcwd(), check_files=False)
+        m = next(x for x in p.menus if x.id == "program")
+        work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, work, True)
+        nav = {g.id: g.nav for g in MenuBuilder(p, work, font=find_font(None)).layout(m)}
+        for start, want in (("act1", ["act2", "act3", "act4", "act5", "act6", "playall"]),
+                            ("act7", ["act8", "act9", "act10", "act11", "act12", "next"])):
+            got, at = [], start
+            for _ in want:
+                at = nav[at]["down"]
+                got.append(at)
+            self.assertEqual(got, want)
+        self.assertEqual(nav["act9"]["left"], "act3")
+        self.assertEqual(nav["next"]["up"], "act12")
+
+
 class TestRound3Lists(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

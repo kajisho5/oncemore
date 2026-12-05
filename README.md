@@ -151,7 +151,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Titles**: pick a video in *Media* → *Add as title*. Scrub through it and
   press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
   it (a small preview copy is made the first time). Tick *Generate a
-  chapter menu* for a thumbnail menu. Set what happens when it ends, audio
+  chapter menu* for a thumbnail menu (a chapter's name under its picture
+  shortened to its column). Set what happens when it ends, audio
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
@@ -463,9 +464,12 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
   チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
   name a row in the order of the show. A Japanese Excel's readings of the
-  names (furigana) are left out, and a line break in a cell is a space.
-  The sound is the title's, or its first audio track's file when that is a
-  separate recorder's. Put a name
+  names (furigana) are left out, a line break in a cell is a space, and a
+  row hidden in Excel is passed over; a name Excel turned into a date (a
+  class "3-1") or with a character the menu font lacks (an emoji) is
+  refused with where it is. The sound is the title's, or its first audio
+  track's file and stream when that is a separate recorder's or a second
+  stream. Put a name
   first for the part before the first act (an MC) if it should be a
   chapter. When the number of parts and of names differ, nothing is guessed:
   it stops and lists the pauses it found, to try another `--silence` or
@@ -473,16 +477,21 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   again with `--write`, which writes them with their names into the project
   (the version before is kept in `.oncemore-backup`), with a menu `program`
   of text buttons, one a name (two columns of six a page, more pages turned
-  with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
+  with PREV / NEXT, a long name shortened to fit as the menu font draws it,
+  the remote's arrows going row by row) and PLAY ALL; the disc
   starts on it and the title returns to it unless set otherwise (the menus
   go after the project's own, so its first menu stays the root menu; a
-  second recording's list makes `program_<title>`). Each page
+  second recording's list makes `program_<title>`; the list written again
+  makes the same menu again, renamed or not, and never takes a menu of the
+  project's own). Each page
   is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
   names fits (99 is the most chapters a title holds; a longer list is
   refused, to be split across two titles). In the app the chapters can then
   be dragged; a chapter added or deleted by hand renumbers the others, and
-  the buttons, end actions and playlists linking to them follow, so each
-  name still plays its act (a deleted chapter's links go to the one before).
+  the buttons, end actions, playlists, scripts and the layer break linking
+  to them follow, so each name still plays its act (a deleted chapter's
+  links go to the one before; chapters added at intervals or at scene
+  changes, to the one holding the chapter's start).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)
@@ -498,7 +507,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   it must be. An hour of recording takes about half a minute to read.
   No file of the jingle at hand? `--marker-from 12:30 --marker-length 8`
   takes it from the recording itself: the 8 seconds from where it plays
-  once (in the app, play to it and press **Playhead**).
+  once (in the app, play to it and press **Playhead**); a jingle file or
+  cut starts at its first sound (what is 30 dB under its loudest, a hall's
+  noise, is left out), and a chime of a second or two is enough.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

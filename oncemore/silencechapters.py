@@ -462,6 +462,7 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                             "action": f"menu:{ids[(p + 1) % pages]}"})
             texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
                           "size": 20})
+        _route(buttons, pages > 1)
         out.append({"id": ids[p], "background_color": "#101820", "highlight_color": "#FFD400",
                     "select_color": "#FF5A00", "texts": texts, "buttons": buttons})
     return out
@@ -476,6 +477,30 @@ def names_of(m, title_id):
     return bool(acts) and all(
         b.get("action", "").startswith(f"chapter:{title_id}:") for b in acts) and all(
         b in acts or b.get("id") in ("playall", "prev", "next") for b in buttons)
+
+
+def _route(buttons, turns):
+    """Up, down, left and right of a page, row by row in each column (as
+    worked out from where each label's middle is, a wide name pulled the
+    remote's down key past the narrow one under the name above it)."""
+    by_id = {b["id"]: b for b in buttons}
+    acts = [b for b in buttons if b["id"].startswith("act")]
+    half = PER_PAGE // 2
+    cols = [acts[:half], acts[half:]]
+    foot = [by_id["playall"], by_id["next"] if turns else by_id["playall"]]
+    for c, col in enumerate(cols):
+        for r, b in enumerate(col):
+            other = cols[1 - c]
+            nav = {"up": (col[r - 1] if r else foot[c])["id"],
+                   "down": (col[r + 1] if r + 1 < len(col) else foot[c])["id"]}
+            if other:
+                nav["left" if c else "right"] = other[min(r, len(other) - 1)]["id"]
+            b["nav"] = nav
+        if col:
+            under = [by_id["playall"]] if c == 0 else \
+                [by_id["prev"], by_id["next"]] if turns else []
+            for f in under:
+                f["nav"] = {"up": col[-1]["id"], "down": col[0]["id"]}
 
 
 def menu_id_for(data, title_id):

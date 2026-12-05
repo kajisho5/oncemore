@@ -638,5 +638,44 @@ class TestApp(unittest.TestCase):
             browser.close()
 
 
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_dialog_as_a_first_time_user(self):
+        # (DECISIONS §153) two columns pasted from Excel; the server's
+        # messages in the dialog's language; a list already written said
+        # to be made again; the jingle's start where the playhead is
+        from .test_gui import TestGuiBrowser
+        data = self.project()
+        sc.apply(data, "show", {"chapters": [0.0, 15.0, 31.0], "names": ["A", "B", "C"]})
+        self.s.call("/api/project", "PUT", {"project": data})
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.wait_for_selector("#scrub")
+            self.assertEqual(page.evaluate("pastedNames('No.\\tチーム名\\n1\\t桜組\\n2\\tキッズ')"),
+                             ["桜組", "キッズ"])
+            self.assertEqual(page.evaluate("pastedNames('1\\t桜組\\n2\\tキッズ\\n')"),
+                             ["桜組", "キッズ"])
+            self.assertIn("ファイルに名前がありません", page.evaluate(
+                "nlError({message: 'teams.xlsx: no names found', data: {}})"))
+            self.assertIn("名前 2 (Team 🔥)", page.evaluate(
+                "nlError({message: 'name 2 (Team 🔥) has a character no menu font draws', data: {}})"))
+            page.fill("#tc-input", "00:00:16.000")
+            page.press("#tc-input", "Enter")
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.wait_for_selector("#nl-remake")
+            self.assertIn("作り直す", page.inner_text("#nl-remake"))
+            self.assertEqual(page.input_value("#nl-from"), "00:00:16.000")
+            page.select_option("#nl-by", "here")
+            page.evaluate("closeModal()")
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            self.assertEqual(page.input_value("#nl-by"), "here")
+            self.assertEqual(errors, [])
+            browser.close()
+
+
 if __name__ == "__main__":
     unittest.main()
