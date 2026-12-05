@@ -260,12 +260,21 @@ def cmd_chapters(args, rep):
     if not title.get("source") or title.get("clips") or title.get("slideshow"):
         raise OncemoreError(f"title {title['id']!r} is not one video file",
                             hint="Chapters from silences need a title made of one recording.")
-    video = os.path.join(os.path.dirname(path), title["source"])
+    # (the sound read: a separate recorder's file when the title has one; a
+    # path as the project resolves it, ~ included)
+    video = os.path.normpath(os.path.join(os.path.dirname(path),
+                                          os.path.expanduser(silencechapters.sound_of(title))))
     names = namelist.read(args.names)
+    if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
+        raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
+                            "--marker-length 1 s or more")
     marker_from = None
     if args.marker_from is not None:
         from .project import parse_time
-        marker_from = parse_time(args.marker_from)
+        try:
+            marker_from = parse_time(args.marker_from)
+        except ValueError as e:
+            raise OncemoreError(f"--marker-from: {e}", hint="A time such as 12:30 or 0:12:30.")
         rep.step("marker", f"Finding the plays of the sound at {args.marker_from} "
                            f"({args.marker_length:g} s) in {title['source']}")
     elif args.marker:
@@ -285,11 +294,14 @@ def cmd_chapters(args, rep):
         from .gui.server import App
         silencechapters.apply(data, title["id"], result, args.menu_id)
         app = App(os.path.dirname(path))
+        app.path = path                 # (the project file named, whatever its name)
         check = app.check(data)
         if not check["valid"]:
             raise ProjectError("not written: the project would not be valid", check["issues"])
+        kept = app.backup(force=True)   # (every write keeps the version before it)
         app.save(data)
-        how = f"Written to {path} (the version before is in .oncemore-backup); menu {args.menu_id!r}."
+        how = (f"Written to {path}" + (f" (the version before is {app.BACKUP_DIR}/{kept})" if kept else "")
+               + f"; menu {result['menu_id']!r}.")
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
@@ -643,7 +655,8 @@ def make_parser():
                    help="how closely a play must match the marker (default 0.6)")
     s.add_argument("--marker-at", choices=["start", "end"], default="start",
                    help="the act starts where the marker starts (default) or after it")
-    s.add_argument("--menu-id", default="program", help="the menu of names (default program)")
+    s.add_argument("--menu-id", help="the menu of names (default program; program_<title> "
+                                    "when program is another title's)")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")
     s.add_argument("--template", metavar="FILE.xlsx",

@@ -459,8 +459,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (default 5) in the title's recording (the first title, or `--title`), puts
   a chapter at the start and one a second (`--preroll`) before the sound
   comes back after each pause, and names them from `--names`: an Excel
-  workbook (.xlsx) or a CSV file (UTF-8 or Shift_JIS), the column headed
-  `チーム名` (or Name), one name a row in the order of the show. Put a name
+  workbook (.xlsx, its first sheet shown) or a CSV or tab-separated text
+  file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
+  チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
+  name a row in the order of the show. A Japanese Excel's readings of the
+  names (furigana) are left out, and a line break in a cell is a space.
+  The sound is the title's, or its first audio track's file when that is a
+  separate recorder's. Put a name
   first for the part before the first act (an MC) if it should be a
   chapter. When the number of parts and of names differ, nothing is guessed:
   it stops and lists the pauses it found, to try another `--silence` or
@@ -469,10 +474,15 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (the version before is kept in `.oncemore-backup`), with a menu `program`
   of text buttons, one a name (two columns of six a page, more pages turned
   with PREV / NEXT, a long name shortened to fit) and PLAY ALL; the disc
-  starts on it and the title returns to it unless set otherwise. Each page
+  starts on it and the title returns to it unless set otherwise (the menus
+  go after the project's own, so its first menu stays the root menu; a
+  second recording's list makes `program_<title>`). Each page
   is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
   names fits (99 is the most chapters a title holds; a longer list is
-  refused, to be split across two titles).
+  refused, to be split across two titles). In the app the chapters can then
+  be dragged; a chapter added or deleted by hand renumbers the others, and
+  the buttons, end actions and playlists linking to them follow, so each
+  name still plays its act (a deleted chapter's links go to the one before).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)
@@ -480,8 +490,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   fill it in and bring it in.
   When the pauses are not quiet (applause, an MC) but the same music plays
   before every act (the attack video), `--marker attack.wav` (a sound or
-  video file of that music, a few seconds or more) starts an act at each
-  play of it instead, or after it with `--marker-at end`. The match is on
+  video file of that music, a few seconds or more; silence before or after
+  it in the file is left out) starts an act at each play of it instead, or
+  after it with `--marker-at end`. The match is on
   the loudness of six octave bands over time, so a play louder or quieter
   than the file still matches; `--match` (0 to 1, default 0.6) is how close
   it must be. An hour of recording takes about half a minute to read.

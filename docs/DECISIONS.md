@@ -3481,3 +3481,117 @@ list again makes the pages as menus.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 151. Chapters from names: a bug check of 1.5.1
+
+Checked against how the feature is used at a recital: a list filled in on
+Japanese Excel, a real DVD and Blu-ray of 40 names played through libdvdnav
+and libbluray (pages turned both ways, a name playing its chapter, the
+title back to the menu), 100 names refused in the app with its hint, and
+the chapters edited by hand afterwards. Three faults, fixed:
+
+* Japanese Excel keeps the reading of text typed through an input method
+  with the string (`<rPh>`, holding a `<t>` of its own). The reader took
+  every `<t>` in the item, so "桜組" read as "桜組サクラグミ" and the heading
+  "チーム名" was not found. Only the item's own `<t>` and those of its runs
+  are read now. A cell without a reference (some writers leave it out)
+  stopped the reader; it is the next column.
+* A list headed other than "チーム名" (団体名, 出演者, 曲名 ...) was read
+  from its first column, heading and numbers included. More headings are
+  known; without one the first column is still read, and the dialog shows
+  every name before anything is written.
+* Moving a chapter keeps the numbers, but adding or deleting one by hand
+  renumbered the chapters after it while the links to them stayed, so a
+  name's button played the act before or after it. The app now relinks
+  `chapter:<title>:<n>` everywhere (menu buttons and overrides, end
+  actions, first play, the title key, playlists) when a chapter is added
+  or deleted; a deleted chapter's links go to the chapter before it, whose
+  part now holds it. This holds for every menu, not only the one of names.
+
+A second round looked at it from three sides at once: the code read for
+faults with each one reproduced, the app's dialog driven in a browser like
+a person would, and the detection measured on long made-up recordings.
+Fixed as well:
+
+* Reading the list: a heading earlier in the row (曲名) no longer wins over
+  チーム名 (the headings are looked for in their order); a line break in a
+  cell is a space (it made a label of two lines whose buttons overlapped);
+  a CSV with a classic Mac's line ends (CR) is read, not a traceback; a .txt
+  is read as tab-separated when it is, and in UTF-16 (Excel's "Unicode
+  text"); a hidden first sheet is passed over; a file sent by the app is
+  named as the person's, not as its temporary copy.
+* The sound: ffmpeg writes a time near 0 in e-notation (`4.16667e-05`),
+  which was read as 4.167 s and made an act; the end of the sound is where
+  ffmpeg's reading of it ended, not the container's duration, which a
+  longer picture or a file streamed without one gets wrong, so a pause to
+  the end made an act; with the chapter after the jingle, a jingle ending
+  the recording made a chapter at its very end; the sound of a title with a
+  separate recorder's track (its first audio track's own file) is read,
+  and a `~` path resolved, as the project does.
+* `oncemore chapters --write` wrote `project.oncemore.json` of the folder
+  even when another project file was named; it now writes the one named,
+  and keeps the version before each write (the app's backups, made at most
+  every five minutes, skipped one; two asked for in the same second are
+  `project-<time>.json` and `project-<time>-2.json`, kept in that order). Bad values (`--marker-from abc`, a
+  negative `--preroll`, `--silence 0`) are messages, not tracebacks; a
+  jingle taken too near the end says so without naming a temporary file.
+* The menus: they go after the project's own menus, and an earlier list's
+  where they were, so the disc's root menu (its first menu) is not taken
+  over; a second recording's list makes its own `program_<title>` rather
+  than replacing the first's; a link to a page a longer list had and a
+  shorter one has not goes to the first page; a page is `-2` to `-9`, so a
+  person's menu `program-2025` is not taken for one; the heading stops short
+  of the page number.
+* The app's dialog: a result that comes after its dialog was closed is
+  dropped (it filled the next dialog, and its OK threw); the names are
+  each title's and kept as typed (saving the template closed the dialog
+  and lost them); the same file chosen twice is read twice; the jingle's
+  start is asked for instead of falling back to pauses; the parts and the
+  names not as many is said in the dialog's own words, Japanese included,
+  not with the command line's options; the AI tool refuses an empty name
+  rather than dropping it.
+* The jingle: the measurement on made-up recitals with known plays (10 to
+  60 acts, up to three hours, codecs and containers, a hall, a crowd)
+  found plays missed. The envelope's step down to 10 values a second rings
+  below zero where the sound fades, and those values were read as -100 dB
+  in sound that plays (a third of the frames); they are the floor, -60 dB,
+  now. Of ten plays, a hall's echo lost two before and none after, a crowd
+  22 dB under the jingle five and none, a crowd 18 dB under all ten and
+  none; two and three hours of clean recording were one play short each
+  before and none after. A jingle file exported with silence before or
+  after it lost plays (seven of ten with a second before and three after)
+  and put every chapter early by the silence before it; the silence at its
+  ends is cut off (quieter than -60 dB) before it is matched, so every play
+  is found and the chapter falls on the jingle's first sound. With
+  `--marker-at end` the chapter falls where its sound ends, a fade below
+  -60 dB left out (0.4 s before the file's end for the jingle measured). The hint no longer suggests a shorter clip of the jingle: one of
+  2 to 3 seconds matched other music.
+
+Not changed: a pause between acts must be silent; applause or an MC
+between acts is not, and the jingle (§146) is the way then. ffmpeg judges
+silence by each sample's peak, which in room noise sits about 13 dB above
+its average, so at the default `--noise -40` a room noise from about
+-50 dB (average) finds no silences; the hint's higher `--noise` is the
+answer, and the dialog shows how many parts it found before anything is
+written.
+
+* `tests/test_silencechapters.py` (`test_japanese_excel_readings`,
+  `test_other_headings`, `test_chapter_added_or_deleted_by_hand`): the
+  readings left out and a cell without a reference read; a heading 団体名;
+  in the app, a chapter added between two acts and deleted again, and an
+  act's chapter deleted, with the buttons and a playlist range following.
+* `tests/test_chapters_bugcheck.py`: one test a fault of the second round
+  (each fails without its fix); `tests/test_silencechapters.py`
+  (`test_dialog_says_it_plainly`): the dialog's messages, the names kept, a
+  late result dropped.
+
+
+## 152. 1.5.2: chapters from names, checked
+
+The fixes of §151 go out as 1.5.2, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.2.md`. A patch release: no
+change to the project format. A project written by 1.5.1 opens unchanged;
+its menu of names stays where it is until the list is written again.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.

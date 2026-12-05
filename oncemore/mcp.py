@@ -354,6 +354,8 @@ class Server:
             tmp = tempfile.mkdtemp(prefix="oncemore-mcp-")
             try:
                 if args.get("names"):
+                    if not all(str(n).strip() for n in args["names"]):
+                        raise ToolError("a name is empty: give each name, or take the empty one out")
                     names = os.path.join(tmp, "names.csv")
                     with open(names, "w", encoding="utf-8", newline="") as f:
                         csv.writer(f).writerows([["チーム名"]] + [[n] for n in args["names"]])
@@ -368,7 +370,7 @@ class Server:
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
                     marker_from=args.get("marker_from"),
                     marker_length=float(args.get("marker_length", 8)),
-                    menu_id="program", write=bool(args.get("write")), template=None)
+                    menu_id=None, write=bool(args.get("write")), template=None)
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
 

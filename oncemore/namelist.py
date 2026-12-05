@@ -1,9 +1,9 @@
 """A list of names, one a row, from an Excel workbook (.xlsx) or a CSV file,
 and the workbook template people fill in (DECISIONS §144).
 
-The names are the column headed "チーム名" (or 演目, 名前, Name, Team or
-Title) of the first sheet, read down from the row below the heading; empty
-cells are skipped. Without such a heading, the first column is read from
+The names are the column headed "チーム名" (or チーム, 団体名, グループ名,
+出演者, 出演者名, 演目, 演目名, 曲名, 名前, Name, Team or Title) of the first
+sheet, read down from the row below the heading; empty cells are skipped. Without such a heading, the first column is read from
 the first row. Standard library only: an .xlsx file is a zip of XML parts
 (the sheet, and the strings it shares).
 """
@@ -17,15 +17,28 @@ from xml.etree import ElementTree
 
 from .errors import OncemoreError
 
-HEADINGS = ("チーム名", "演目", "名前", "name", "team", "title")
+HEADINGS = ("チーム名", "チーム", "団体名", "グループ名", "出演者", "出演者名", "演目", "演目名",
+            "曲名", "名前", "name", "team", "title")
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
       "rel": "http://schemas.openxmlformats.org/package/2006/relationships"}
 TEMPLATE_ROWS = 40
 
 
-def read(path):
-    """The names in `path` (.xlsx or .csv), in order."""
+def read(path, shown=None):
+    """The names in `path` (.xlsx or .csv), in order; messages name the file
+    `shown` (the name the person gave a copy read from elsewhere)."""
+    try:
+        return _read(path)
+    except OncemoreError as e:
+        if shown:
+            e.args = (str(e.args[0]).replace(path, shown),) + e.args[1:]
+            if hasattr(e, "message"):
+                e.message = str(e.message).replace(path, shown)
+        raise
+
+
+def _read(path):
     if not os.path.isfile(path):
         raise OncemoreError(f"{path}: file not found")
     ext = os.path.splitext(path)[1].lower()
@@ -44,11 +57,15 @@ def read(path):
 
 
 def _names(rows):
-    rows = [[str(c).strip() for c in r] for r in rows]
-    for i, row in enumerate(rows[:5]):          # (a heading near the top)
-        for j, cell in enumerate(row):
-            if cell.lower() in HEADINGS:
-                return [r[j] for r in rows[i + 1:] if j < len(r) and r[j]]
+    # (a cell on one line: a line break in it, Alt+Enter in Excel, is a space)
+    rows = [[" ".join(str(c).split()) for c in r] for r in rows]
+    # a heading near the top, in the order of HEADINGS: チーム名 before 曲名
+    # when the sheet has both
+    for heading in HEADINGS:
+        for i, row in enumerate(rows[:5]):
+            for j, cell in enumerate(row):
+                if cell.lower() == heading:
+                    return [r[j] for r in rows[i + 1:] if j < len(r) and r[j]]
     return [r[0] for r in rows if r and r[0]]
 
 
@@ -56,7 +73,9 @@ def _csv_rows(path):
     with open(path, "rb") as f:
         raw = f.read()
     # Excel on a Japanese Windows writes CSV in Shift_JIS (cp932)
-    for enc in ("utf-8-sig", "cp932"):
+    # (Excel's "Unicode text" is UTF-16 with a byte order mark)
+    encs = ("utf-16",) if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp932")
+    for enc in encs:
         try:
             text = raw.decode(enc)
             break
@@ -64,7 +83,14 @@ def _csv_rows(path):
             continue
     else:
         raise OncemoreError(f"{path}: not UTF-8 or Shift_JIS text")
-    return list(csv.reader(io.StringIO(text)))
+    # tab-separated (a .txt from Excel) when the first line has tabs and no commas
+    first = text.lstrip("\ufeff").splitlines()[0] if text.strip() else ""
+    delimiter = "\t" if "\t" in first and "," not in first else ","
+    try:
+        # (newline="": line ends of any kind, a classic Mac's CR included)
+        return list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+    except csv.Error as e:
+        raise OncemoreError(f"{path}: cannot read it as CSV ({e})")
 
 
 def _col(ref):
@@ -76,7 +102,11 @@ def _col(ref):
 
 
 def _text(el):
-    return "".join(t.text or "" for t in el.iter(f"{{{NS['m']}}}t"))
+    """The text of a string item (<si> or <is>): its <t>, or the <t> of each
+    run <r>. Not the readings (<rPh>) Excel keeps with Japanese typed through
+    an input method, which are <t> too: "桜組" is not "桜組サクラグミ"."""
+    m = f"{{{NS['m']}}}"
+    return "".join(t.text or "" for t in el.findall(f"{m}t") + el.findall(f"{m}r/{m}t"))
 
 
 def _xlsx_rows(path):
@@ -92,7 +122,9 @@ def _xlsx_rows(path):
             shared = [_text(si) for si in root.findall("m:si", NS)]
         # the first sheet, through the workbook's relationships
         wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
-        sheet = wb.find("m:sheets/m:sheet", NS)
+        # the first sheet shown (a hidden one holds workings, not the list)
+        sheet = next((x for x in wb.findall("m:sheets/m:sheet", NS)
+                      if x.get("state") not in ("hidden", "veryHidden")), None)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")
@@ -105,19 +137,21 @@ def _xlsx_rows(path):
     rows = []
     for row in root.iter(f"{{{NS['m']}}}row"):
         cells = {}
-        for c in row.findall("m:c", NS):
+        for k, c in enumerate(row.findall("m:c", NS)):
             kind, v = c.get("t"), c.find("m:v", NS)
             if kind == "s" and v is not None:
                 value = shared[int(v.text)]
             elif kind == "inlineStr":
-                value = _text(c)
+                value = _text(c.find("m:is", NS)) if c.find("m:is", NS) is not None else ""
             elif v is not None:
                 value = v.text or ""
                 if re.fullmatch(r"-?\d+\.0", value):
                     value = value[:-2]
             else:
                 value = ""
-            cells[_col(c.get("r"))] = value
+            # (a cell may leave out its reference: then it is the next column)
+            ref = c.get("r")
+            cells[_col(ref) if ref else (max(cells) + 1 if cells else k)] = value
         if cells:
             rows.append([cells.get(k, "") for k in range(max(cells) + 1)])
     return rows
