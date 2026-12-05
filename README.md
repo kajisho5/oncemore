@@ -490,8 +490,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   fill it in and bring it in.
   When the pauses are not quiet (applause, an MC) but the same music plays
   before every act (the attack video), `--marker attack.wav` (a sound or
-  video file of that music, a few seconds or more) starts an act at each
-  play of it instead, or after it with `--marker-at end`. The match is on
+  video file of that music, a few seconds or more; silence before or after
+  it in the file is left out) starts an act at each play of it instead, or
+  after it with `--marker-at end`. The match is on
   the loudness of six octave bands over time, so a play louder or quieter
   than the file still matches; `--match` (0 to 1, default 0.6) is how close
   it must be. An hour of recording takes about half a minute to read.

@@ -17,7 +17,7 @@ from oncemore.gui.server import backup_order
 from oncemore.scaffold import sample_project
 
 from .helpers import have, run_cli
-from .test_silencechapters import NS, excel_like
+from .test_silencechapters import NS, TestMarker, excel_like
 
 FFMPEG = have("ffmpeg", "ffprobe")
 
@@ -170,6 +170,40 @@ class TestSound(unittest.TestCase):
         found, duration = sc.silences(p)
         self.assertLess(duration, 57)
         self.assertEqual(sc.act_starts(found, duration), [0.0, 25.0])
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestJingle(unittest.TestCase):
+    """The marker's envelope and its file (a test of synthetic recitals with
+    known plays found these)."""
+
+    setUpClass = classmethod(TestMarker.setUpClass.__func__)
+    tearDownClass = classmethod(TestMarker.tearDownClass.__func__)
+    JINGLE, MUSIC = TestMarker.JINGLE, TestMarker.MUSIC
+
+    def test_no_dips_where_it_plays(self):
+        # the resampler rang the energy below 0, read as -100 dB in sound
+        # that plays (a third of the frames): plays were missed in a hall
+        env = sc.envelope(self.jingle)
+        self.assertGreaterEqual(min(v for f in env for v in f), -60)
+
+    def test_silence_around_the_jingle(self):
+        # exported with a second of nothing before it and three after: once
+        # 2 of 3 plays, and every chapter a second early
+        padded = os.path.join(self.tmp, "padded.wav")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", self.jingle,
+                        "-af", "adelay=1000,apad=pad_dur=3", padded], check=True)
+        names = ["Opening", "A", "B", "C"]
+        r = sc.plan(self.show, names, marker=padded)
+        self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
+        r = sc.plan(self.show, names, marker=padded, marker_at="end")
+        self.assertEqual(r["chapters"], [0.0, 14.0, 34.0, 54.0])
+
+    def test_no_shorter_clip_asked_for(self):
+        # a clip of 2-3 s matched other music: the hint no longer asks for one
+        with self.assertRaises(OncemoreError) as e:
+            sc.plan(self.show, ["A", "B", "C", "D", "E"], marker=self.jingle)
+        self.assertNotIn("shorter", e.exception.hint or "")
 
 
 @unittest.skipUnless(FFMPEG, "needs ffmpeg")

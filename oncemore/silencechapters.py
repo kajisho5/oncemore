@@ -47,6 +47,8 @@ BANDS = (125, 250, 500, 1000, 2000, 4000)    # octave bands (Hz) of the envelope
 RATE = 10              # envelope values a second
 COARSE = 3             # frames between the first look at the correlation
 EDGE = 1.0             # seconds: a silence this close to either end bounds no act
+FLOOR = 1e-6           # the least band energy (-60 dB): below it is no sound
+QUIET = -60            # dB: quieter than this at a marker's ends is no part of it
 
 
 def silences(path, seconds=5.0, noise=-40.0):
@@ -95,11 +97,17 @@ def act_starts(found, duration, preroll=1.0):
     return starts
 
 
-def envelope(path):
-    """[(dB of each band)] of `path`, RATE a second."""
+def envelope(path, trim=False):
+    """[(dB of each band)] of `path`, RATE a second; with `trim`, from its
+    first sound to its last (a jingle exported with a second of nothing
+    before or after it: cut off before the envelope, which would smear the
+    edge a second each way)."""
     tools.require(["ffmpeg"])
     n = len(BANDS)
-    graph = [f"[0:a]aformat=channel_layouts=mono,aresample=16000,asplit={n}"
+    cut = (f"silenceremove=start_periods=1:start_threshold={QUIET}dB,areverse,"
+           f"silenceremove=start_periods=1:start_threshold={QUIET}dB,areverse,"
+           if trim else "")
+    graph = [f"[0:a]aformat=channel_layouts=mono,{cut}aresample=16000,asplit={n}"
              + "".join(f"[s{i}]" for i in range(n))]
     for i, f in enumerate(BANDS):
         graph.append(f"[s{i}]bandpass=f={f}:width_type=o:w=1,aeval=val(0)*val(0),"
@@ -116,7 +124,9 @@ def envelope(path):
     a.frombytes(p.stdout[:len(p.stdout) // 4 * 4])
     if array.array("f", b"\0\0\x80\x3f")[0] != 1.0:     # (f32le on a big-endian host)
         a.byteswap()
-    return [[10 * math.log10(max(x, 0.0) + 1e-10) for x in a[i:i + n]]
+    # (the resampler rings a decaying energy below 0: those values, and any
+    # quieter than FLOOR, are FLOOR, not a -100 dB dip in sound that plays)
+    return [[10 * math.log10(max(x, FLOOR)) for x in a[i:i + n]]
             for i in range(0, len(a) - n + 1, n)]
 
 
@@ -169,9 +179,9 @@ def correlate(recording, marker, step=1):
 def marker_plays(path, marker, match=0.6):
     """[(start, score)] of each play of `marker` in `path`, and the length of
     the marker and the duration of the recording (seconds)."""
-    rec, tpl = envelope(path), envelope(marker)
+    rec, tpl = envelope(path), envelope(marker, trim=True)
     if len(tpl) < RATE:
-        raise OncemoreError(f"{marker}: the marker is shorter than a second")
+        raise OncemoreError(f"{marker}: the marker has less than a second of sound")
     c = _Correlator(rec, tpl)
     m = len(tpl)
     # first on envelopes averaged over COARSE frames (a peak can be a frame
@@ -276,7 +286,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
                 f"{len(names)} name(s) but {len(starts)} part(s) at the plays of the marker "
                 f"(a match of {match:g} or more); plays: {listed}",
                 hint=("Fewer parts: a higher --match (e.g. 0.8)." if more else
-                      "More parts: a lower --match (e.g. 0.45), or a shorter marker clip.")
+                      "More parts: a lower --match (e.g. 0.45).")
                 + " Or put right the list (a name for the part before the first play).",
                 details={"markers": [{"start": t, "score": s} for t, s in plays],
                          "parts": starts, "names": len(names)})

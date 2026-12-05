@@ -3550,9 +3550,30 @@ Fixed as well:
   names not as many is said in the dialog's own words, Japanese included,
   not with the command line's options; the AI tool refuses an empty name
   rather than dropping it.
+* The jingle: the measurement on made-up recitals with known plays (10 to
+  60 acts, up to three hours, codecs and containers, a hall, a crowd)
+  found plays missed. The envelope's step down to 10 values a second rings
+  below zero where the sound fades, and those values were read as -100 dB
+  in sound that plays (a third of the frames); they are the floor, -60 dB,
+  now. Of ten plays, a hall's echo lost two before and none after, a crowd
+  22 dB under the jingle five and none, a crowd 18 dB under all ten and
+  none; two and three hours of clean recording were one play short each
+  before and none after. A jingle file exported with silence before or
+  after it lost plays (seven of ten with a second before and three after)
+  and put every chapter early by the silence before it; the silence at its
+  ends is cut off (quieter than -60 dB) before it is matched, so every play
+  is found and the chapter falls on the jingle's first sound. With
+  `--marker-at end` the chapter falls where its sound ends, a fade below
+  -60 dB left out (0.4 s before the file's end for the jingle measured). The hint no longer suggests a shorter clip of the jingle: one of
+  2 to 3 seconds matched other music.
 
 Not changed: a pause between acts must be silent; applause or an MC
-between acts is not, and the jingle (§146) is the way then.
+between acts is not, and the jingle (§146) is the way then. ffmpeg judges
+silence by each sample's peak, which in room noise sits about 13 dB above
+its average, so at the default `--noise -40` a room noise from about
+-50 dB (average) finds no silences; the hint's higher `--noise` is the
+answer, and the dialog shows how many parts it found before anything is
+written.
 
 * `tests/test_silencechapters.py` (`test_japanese_excel_readings`,
   `test_other_headings`, `test_chapter_added_or_deleted_by_hand`): the
@@ -3564,3 +3585,13 @@ between acts is not, and the jingle (§146) is the way then.
   (`test_dialog_says_it_plainly`): the dialog's messages, the names kept, a
   late result dropped.
 
+
+## 152. 1.5.2: chapters from names, checked
+
+The fixes of §151 go out as 1.5.2, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.2.md`. A patch release: no
+change to the project format. A project written by 1.5.1 opens unchanged;
+its menu of names stays where it is until the list is written again.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
