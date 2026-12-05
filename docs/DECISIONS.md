@@ -3718,8 +3718,8 @@ Fixed:
 * DVD: menus past the seventh have no register to remember their button,
   and their pre set none, so page 8 of a list of 99 opened on the button
   number pressed on page 9 (PREV, button 5, is name 89 on page 8), and a
-  second Enter played it. Every menu without a register now starts on its
-  default button (the first unless set).
+  second Enter played it. A menu that would remember its button but has no
+  register left now starts on its default button (the first unless set).
 * Blu-ray: the arrow keys were worked out again on the menu scaled to HD,
   where x grows more than y, so down from CHAPTERS on a main menu with two
   more links skipped the button right under it. They are worked out at the

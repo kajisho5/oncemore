@@ -602,11 +602,14 @@ def _button_pre(project, menu, clear=True):
     reg = button_reg(menu)
     if reg:
         cmds = [f"if ({reg} != 0) {{ button = {reg}; }} else {{ button = {default * 1024}; }}"]
-    else:
-        # (a menu past the registers that remember a button, the eighth page
-        # of a list of names, kept the button number of the menu before it:
-        # PREV's, and a second press played a name; DECISIONS §155)
+    elif menu.default_button or menu.remember_button:
+        # (a menu that would remember its button but is past the registers
+        # for it, the eighth page of a list of names, kept the button number
+        # of the menu before it: PREV's, and a second press played a name;
+        # DECISIONS §155)
         cmds = [f"button = {default * 1024};"]
+    else:
+        cmds = []
     if menu.id in project.entry_buttons:
         e = entry_reg(project)
         # (a pre without a button of its own would keep whatever SPRM 8 held)
