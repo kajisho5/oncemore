@@ -824,6 +824,25 @@ def load_project(path, check_files=True):
 
 
 
+_LABEL_FONTS = {}
+
+
+def _fit_label(text, width, size, disc):
+    """`text` cut with "..." to `width` (the menu's own grid) at `size`, as
+    the menu font draws it (a chapter's name under its picture, which ran
+    into the next column's)."""
+    from . import fontfaces, menu
+    from .errors import OncemoreError
+    from .silencechapters import _fit
+    if disc.font not in _LABEL_FONTS:
+        try:
+            _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))
+        except (OncemoreError, OSError, fontfaces.FontError):
+            _LABEL_FONTS[disc.font] = None
+    return _fit(text, width, size, disc.width / menu.display_width(disc),
+                _LABEL_FONTS[disc.font])
+
+
 def _chapter_label(fmt, n):
     """auto_chapter_menu.label_format with the chapter number: {n} (with a
     format spec such as {n:02d}); other braces are kept as written."""
@@ -1599,7 +1618,9 @@ class _Builder:
                 poster = title.chapter_posters[ci] if ci < len(title.chapter_posters) else None
                 name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
                 buttons.append(Button(
-                    id=f"ch{ci + 1}", label=name or _chapter_label(fmt, ci + 1), x=x,
+                    id=f"ch{ci + 1}",
+                    label=_fit_label(name or _chapter_label(fmt, ci + 1), thumb_w + gap - 24,
+                                     22, disc), x=x,
                     y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=22,
                     color=color,
                     thumb=Thumb(title.id,

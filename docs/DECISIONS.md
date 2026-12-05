@@ -3595,3 +3595,86 @@ its menu of names stays where it is until the list is written again.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 153. Chapters from names: a third look
+
+Three more sides at once: how the feature meets the rest of the project
+(read in the code, each fault reproduced), the lists and recordings people
+have (Japanese Excel's CSV, broken workbooks, a second audio stream, short
+chimes, quiet and noisy halls), and the whole flow in the app in Japanese,
+down to DVDs and Blu-rays played through libdvdnav and libbluray. Fixed:
+
+* Labels: a name was measured as 0.62 em a letter, which capitals overrun,
+  so `MOMOIRO DANCE WORKSHOP` ran into the second column and the build
+  refused the menu after `--write` had written it. Labels are measured with
+  the menu font's own advances (`fontfaces`), and a chapter's name under
+  its picture in a chapter menu, which overlapped the next column's the
+  same way, is shortened to its column too. A name with a character no
+  menu font draws (an emoji) is refused when the list is written, by its
+  number, not when the disc is built.
+* The remote: the down key went by each label's middle, so under a wide
+  name it skipped the narrow one below (08 to 10, past 09, on DVD and
+  Blu-ray alike). The buttons of a list now say up, down, left and right
+  themselves: row by row in a column, across to the same row, and to PLAY
+  ALL or PREV / NEXT below.
+* Which menu: the list written again found its menu only by the id
+  `program`, so a renamed one was left on the disc, still linked, and a
+  second made; a person's own `program` (or `program-2`) was replaced; two
+  titles whose ids share 30 characters shared one. The menu is now the one
+  whose name buttons play this title's chapters, whatever its id, else a
+  free `program`, `program_<title>`, `program_<title>_2` ...; a menu of
+  the project's own is never replaced (asked for by `--menu-id`, it is
+  refused). A shorter list after a longer one set the end action and first
+  play on copies of the title and disc it then threw away; links are now
+  changed in place, inside scripts' text as well.
+* Chapters set again by other commands (at intervals, at scene changes,
+  from the source's markers) left the name buttons on what came at their
+  numbers; each link now goes to the new chapter holding its old chapter's
+  start. Adding or deleting one by hand now also moves the chapters named
+  in scripts, on buttons over a title's picture and in the layer break.
+* The sound: the title's own audio stream is read (`audio_tracks[0].stream`,
+  a mixer's feed on the second stream), not ffmpeg's choice. A jingle of a
+  second or two had no envelope at all (the filters hold back their last
+  second): the marker is now padded and cut back to its length. A jingle
+  taken from the recording a second early kept that second in a hall
+  with some noise (plays missed, or every chapter a second early) and lost
+  it in a quiet one; a marker's ends are now trimmed by its own loudness
+  (30 dB under its loudest, never above -60 dB), so the chapter is on the
+  jingle's first sound in any hall. The marker's messages name the
+  recording and the time, not a temporary file.
+* The list: a name Excel made a date or a time (a class "3-1") was read as
+  its serial number (46082); it is refused with the cell. A damaged
+  workbook, or another zip named .xlsx, gave a traceback; it is a message.
+  A heading in half-width or full-width letters or with a note after it
+  (`ﾁｰﾑ名（出演順）`), Excel's `_x000D_` escape, a row hidden in Excel (a
+  team that withdrew) and a workbook with macros (.xlsm) are read.
+* The app's dialog: names pasted as two columns from Excel (No. and チーム名)
+  lose the numbers and the heading, as a file does; the server's messages
+  for the usual slips (an empty template, an emoji, a date, a start past
+  the end, a file that is no list) are said in the dialog's language; it
+  says when a list written again will make its menu again (headings or
+  colours changed by hand go back; Undo brings them back); the jingle's
+  start is the playhead where the person put it, not the one last used;
+  the way chosen is kept; the hints no longer ask for a shorter clip
+  (§152) and point to the jingle when pauses are not quiet.
+
+Not changed: a Japanese disc label becomes its letters and digits for the
+disc's volume name (the UDF and ISO 9660 names), said as a warning; a
+chapter's name changed by hand is not copied to its button (writing the
+list again does); a chapter mark is dragged by its line.
+
+* `tests/test_chapters_bugcheck.py` (`TestRound3`, `TestRound3Lists`,
+  `TestRound3Jingle`, `TestSecondStream`, `TestRemoteDown`): each fault
+  above (each fails without its fix); `tests/test_silencechapters.py`
+  (`test_chapters_replaced_or_in_a_script`,
+  `test_dialog_as_a_first_time_user`): in the app.
+
+## 154. 1.5.3: chapters from names, a third look
+
+The fixes of §153 go out as 1.5.3, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.3.md`. A patch release: no
+change to the project format. A menu of names written by 1.5.2 is found
+again by its buttons when the list is written again.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.

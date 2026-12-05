@@ -4,6 +4,7 @@ pinned (DECISIONS §151)."""
 import codecs
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -130,7 +131,7 @@ class TestMenus(unittest.TestCase):
     def test_jingle_at_the_very_end(self):
         # with the chapter after the jingle, a jingle ending the recording is
         # no part (the chapter would be past the end)
-        with mock.patch.object(sc, "marker_plays", lambda *a: ([(10.0, 0.9), (40.0, 0.9)], 2.0, 42.0)):
+        with mock.patch.object(sc, "marker_plays", lambda *a, **k: ([(10.0, 0.9), (40.0, 0.9)], 2.0, 42.0)):
             r = sc.plan("rec.mp4", ["A", "B"], marker="j.wav", marker_at="end")
         self.assertEqual(r["chapters"], [0.0, 12.0])
 
@@ -267,6 +268,239 @@ class TestCommand(unittest.TestCase):
             self.assertNotEqual(rc, 0)
             self.assertIn(msg, err + out)
             self.assertNotIn("Traceback", err + out)
+
+
+class TestRound3(unittest.TestCase):
+    """The faults a third look found, from the rest of the project (§153)."""
+
+    def apply(self, d, title, names, **kw):
+        sc.apply(d, title, {"chapters": [i * 10.0 for i in range(len(names))],
+                            "names": list(names)}, **kw)
+
+    def test_capitals_fit_their_column(self):
+        # wider than the 0.62 em guessed: they ran into the second column
+        from oncemore.build import button_overlaps
+        from oncemore.project import build_project
+        d = sample_project()
+        names = ["MOMOIRO DANCE WORKSHOP", "BOMBSHELL MAMBO WOMEN", "WWWWWWWWWWWWWWWWWWW",
+                 "MMMMMMMMMMMMMMMMMMMM"] * 3
+        self.apply(d, "t1", names)
+        self.assertEqual(button_overlaps(build_project(d, os.getcwd(), check_files=False)), [])
+
+    def test_emoji_refused_by_name(self):
+        d = sample_project()
+        with self.assertRaisesRegex(OncemoreError, r"name 2 \(Team 🔥\) has a character"):
+            self.apply(d, "t1", ["Kids", "Team 🔥"])
+        self.assertNotIn("program", [m["id"] for m in d["menus"]])
+
+    def test_renamed_menu_is_the_one_written(self):
+        d = sample_project()
+        self.apply(d, "t1", ["A", "B"])
+        m = next(x for x in d["menus"] if x["id"] == "program")
+        m["id"] = "teams"
+        d["titles"][0]["end_action"] = d["disc"]["first_play"] = "menu:teams"
+        self.apply(d, "t1", ["A", "B2"])
+        self.assertEqual([x["id"] for x in d["menus"]], ["main", "teams"])
+        self.assertIn("02  B2", [b["label"] for b in d["menus"][1]["buttons"]])
+
+    def test_a_persons_program_menu_kept(self):
+        d = sample_project()
+        mine = [{"id": "program", "buttons": [
+                    {"id": "b", "label": "SHOW", "x": 60, "y": 60, "action": "title:t1"}]},
+                {"id": "program-2", "buttons": [
+                    {"id": "b", "label": "BACK", "x": 60, "y": 60, "action": "menu:program"}]}]
+        d["menus"] += json.loads(json.dumps(mine))
+        self.apply(d, "t1", ["A", "B"])
+        self.assertEqual(d["menus"][1:3], mine)
+        self.assertEqual(d["menus"][3]["id"], "program_t1")
+        with self.assertRaisesRegex(OncemoreError, "the project's own"):
+            self.apply(d, "t1", ["A", "B"], menu_id="program")
+
+    def test_long_title_ids_their_own_menus(self):
+        d = sample_project()
+        a, b = "recital_2025_spring_afternoon_A", "recital_2025_spring_afternoon_B"
+        # (a third title's list is "program": theirs were cut to one id)
+        d["titles"] += [dict(d["titles"][0], id=a), dict(d["titles"][0], id=b)]
+        for t in d["titles"]:
+            t.pop("end_action", None)
+        self.apply(d, "t1", ["X", "Y"])
+        for t in (a, a, b):
+            self.apply(d, t, ["X", "Y"])
+        ids = [m["id"] for m in d["menus"] if m["id"] != "main"]
+        self.assertEqual(len(ids), 3, ids)
+        self.assertEqual([t.get("end_action") for t in d["titles"][-2:]],
+                         [f"menu:{ids[1]}", f"menu:{ids[2]}"])
+
+    def test_shorter_list_sets_the_defaults(self):
+        # the title and the disc were the old copies when a page went
+        d = sample_project()
+        d["disc"].pop("first_play", None)
+        self.apply(d, "t1", [f"N{i}" for i in range(30)])
+        d["titles"][0].pop("end_action", None)
+        d["disc"].pop("first_play", None)
+        d["scripts"] = {"s": "jump menu:program-3;"}
+        self.apply(d, "t1", [f"N{i}" for i in range(20)])
+        self.assertEqual(d["titles"][0]["end_action"], "menu:program")
+        self.assertEqual(d["disc"]["first_play"], "menu:program")
+        self.assertEqual(d["scripts"]["s"], "jump menu:program;")
+
+    def test_date_cells_refused(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = os.path.join(tmp, "d.xlsx")
+        excel_like(p, [["チーム名"], ["桜組"], ["キッズ"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        sheet = next(n for n in parts if n.startswith("xl/worksheets/"))
+        # the second name a date (3-1 typed: March 1st), style 1 a date format
+        parts[sheet] = re.sub(rb'<c r="A3"[^>]*>.*?</c>', b'<c r="A3" s="1"><v>46082</v></c>',
+                              parts[sheet])
+        parts["xl/styles.xml"] = (
+            f'<styleSheet xmlns="{NS}"><numFmts count="1"><numFmt numFmtId="176" '
+            'formatCode="m&quot;月&quot;d&quot;日&quot;"/></numFmts><cellXfs count="2">'
+            '<xf numFmtId="0"/><xf numFmtId="176"/></cellXfs></styleSheet>').encode()
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        with self.assertRaisesRegex(OncemoreError, "^A3: a date or a time"):
+            namelist.read(p)
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestSecondStream(unittest.TestCase):
+    def test_the_titles_stream_is_read(self):
+        # the mixer's feed on the second stream, the camera's microphone
+        # (no pauses) on the first
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = os.path.join(tmp, "two.mkv")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "anoisesrc=a=0.1:d=40:r=48000", "-f", "lavfi", "-i",
+                        "aevalsrc='0.3*sin(2*PI*440*t)*(lt(t,10)+between(t,16,26)+gt(t,32))'"
+                        ":s=48000:d=40", "-map", "0", "-map", "1", "-c:a", "pcm_s16le", p],
+                       check=True)
+        title = {"source": "two.mkv", "audio_tracks": [{"stream": 1}]}
+        self.assertEqual(sc.stream_of(title), 1)
+        r = sc.plan(p, ["A", "B", "C"], stream=sc.stream_of(title))
+        self.assertEqual(r["chapters"], [0.0, 15.0, 31.0])
+
+
+class TestRemoteDown(unittest.TestCase):
+    def test_down_goes_row_by_row(self):
+        # a wide name's middle sits far right: the down key went from 08 to
+        # 10 under it, past the narrow 09, which only right reached
+        from oncemore.menu import MenuBuilder, find_font
+        from oncemore.project import build_project
+        d = sample_project()
+        names = ["キッズ", "ジャズ", "HIP HOP", "バレエ", "タップ", "チア",
+                 "A", "ジャズ上級「Sing, Sing, Sing」", "B", "ミュージカル『アニー』より",
+                 "C", "フィナーレ", "D", "E"]
+        sc.apply(d, "t1", {"chapters": [i * 10.0 for i in range(len(names))],
+                           "names": names})
+        p = build_project(d, os.getcwd(), check_files=False)
+        m = next(x for x in p.menus if x.id == "program")
+        work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, work, True)
+        nav = {g.id: g.nav for g in MenuBuilder(p, work, font=find_font(None)).layout(m)}
+        for start, want in (("act1", ["act2", "act3", "act4", "act5", "act6", "playall"]),
+                            ("act7", ["act8", "act9", "act10", "act11", "act12", "next"])):
+            got, at = [], start
+            for _ in want:
+                at = nav[at]["down"]
+                got.append(at)
+            self.assertEqual(got, want)
+        self.assertEqual(nav["act9"]["left"], "act3")
+        self.assertEqual(nav["next"]["up"], "act12")
+
+
+class TestRound3Lists(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def sheet(self, name, edit):
+        p = os.path.join(self.tmp, name)
+        excel_like(p, [["チーム名"], ["桜組"], ["キッズ"], ["ジャズ"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        edit(parts)
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        return p
+
+    def test_broken_workbooks_are_messages(self):
+        def no_workbook(parts):
+            del parts["xl/workbook.xml"]
+
+        def cut_short(parts):
+            n = next(k for k in parts if k.startswith("xl/worksheets/"))
+            parts[n] = parts[n][:len(parts[n]) // 2]
+        for edit in (no_workbook, cut_short):
+            with self.assertRaisesRegex(OncemoreError, "cannot read it as an Excel workbook"):
+                namelist.read(self.sheet("broken.xlsx", edit))
+
+    def test_what_excel_writes(self):
+        def edit(parts):
+            n = next(k for k in parts if k.startswith("xl/worksheets/"))
+            x = parts[n].decode()
+            x = x.replace("チーム名", "ﾁｰﾑ名（出演順）").replace("桜組", "桜組_x000D_")
+            x = re.sub(r'<row r="3"', '<row r="3" hidden="1"', x)
+            parts[n] = x.encode()
+        # half-width heading with a note; Excel's escape of a carriage
+        # return; a hidden row (a team that withdrew); a workbook with macros
+        p = self.sheet("list.xlsm", edit)
+        self.assertEqual(namelist.read(p), ["桜組", "ジャズ"])
+
+
+@unittest.skipUnless(FFMPEG, "needs ffmpeg")
+class TestRound3Jingle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-bc3-")
+        ff = ["ffmpeg", "-v", "error", "-y"]
+        cls.jingle = os.path.join(cls.tmp, "jingle.wav")
+        subprocess.run(ff + ["-f", "lavfi", "-i", TestMarker.JINGLE, cls.jingle], check=True)
+        cls.chime = os.path.join(cls.tmp, "chime.wav")
+        subprocess.run(ff + ["-i", cls.jingle, "-t", "1.5", cls.chime], check=True)
+        # a hall quiet as digital silence: 8 s, then jingle + music three times
+        cls.show = os.path.join(cls.tmp, "quiet.wav")
+        subprocess.run(ff + ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=8"]
+                       + ["-i", cls.jingle, "-f", "lavfi", "-i", TestMarker.MUSIC] * 3
+                       + ["-filter_complex", "[1]aformat=channel_layouts=mono[a];"
+                          "[2]aformat=channel_layouts=mono[b];[3]aformat=channel_layouts=mono[c];"
+                          "[4]aformat=channel_layouts=mono[d];[5]aformat=channel_layouts=mono[e];"
+                          "[6]aformat=channel_layouts=mono[f];"
+                          "[0][a][b][c][d][e][f]concat=n=7:v=0:a=1[o]",
+                          "-map", "[o]", cls.show], check=True)
+        cls.halls = [cls.show]
+        for a in ("0.006", "0.01"):             # (room noise of about -45 and -40 dB)
+            cls.halls.append(os.path.join(cls.tmp, f"noisy{a}.wav"))
+            subprocess.run(ff + ["-i", cls.show, "-f", "lavfi", "-i",
+                                 f"anoisesrc=a={a}:c=pink:d=68:r=48000", "-filter_complex",
+                                 "[0][1]amix=inputs=2:normalize=0:duration=first[o]",
+                                 "-map", "[o]", cls.halls[-1]], check=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_a_short_chime(self):
+        # the filters held back their last second: a chime of 1.5 s had no
+        # envelope at all ("less than a second of sound")
+        self.assertEqual(len(sc.envelope(self.chime, trim=True)), 15)
+        plays, length, _ = sc.marker_plays(self.show, self.chime)
+        self.assertEqual([t for t, _ in plays], [8.0, 28.0, 48.0])
+        self.assertAlmostEqual(length, 1.5)
+
+    def test_cut_a_second_early_in_any_hall(self):
+        # the jingle's start set a second early: in a pause quieter than
+        # -60 dB that second was trimmed off, in a hall with some noise it
+        # was not: plays were missed, or every chapter a second early; the
+        # chapters are at the jingle's first sound in each
+        for show in self.halls:
+            r = sc.plan(show, ["Opening", "A", "B", "C"], marker_from=7.0, marker_length=7)
+            self.assertEqual(r["chapters"], [0.0, 8.0, 28.0, 48.0])
 
 
 if __name__ == "__main__":
