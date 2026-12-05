@@ -3531,7 +3531,8 @@ Fixed as well:
 * `oncemore chapters --write` wrote `project.oncemore.json` of the folder
   even when another project file was named; it now writes the one named,
   and keeps the version before each write (the app's backups, made at most
-  every five minutes, skipped one). Bad values (`--marker-from abc`, a
+  every five minutes, skipped one; two asked for in the same second are
+  `project-<time>.json` and `project-<time>-2.json`, kept in that order). Bad values (`--marker-from abc`, a
   negative `--preroll`, `--silence 0`) are messages, not tracebacks; a
   jingle taken too near the end says so without naming a temporary file.
 * The menus: they go after the project's own menus, and an earlier list's

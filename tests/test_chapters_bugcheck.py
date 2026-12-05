@@ -13,6 +13,7 @@ from unittest import mock
 
 from oncemore import namelist, silencechapters as sc
 from oncemore.errors import OncemoreError
+from oncemore.gui.server import backup_order
 from oncemore.scaffold import sample_project
 
 from .helpers import have, run_cli
@@ -220,7 +221,7 @@ class TestCommand(unittest.TestCase):
         rc, out, err = run_cli("chapters", named, "--names", self.names, "--write")
         self.assertEqual(rc, 0, err + out)
         kept = [json.load(open(os.path.join(backups, n), encoding="utf-8"))
-                for n in sorted(os.listdir(backups))]
+                for n in sorted(os.listdir(backups), key=backup_order)]
         self.assertEqual([len(k["titles"][0].get("chapters") or []) for k in kept], [0, 3])
 
     def test_bad_values_are_messages(self):
