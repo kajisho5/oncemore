@@ -883,7 +883,8 @@ class Handler(BaseHTTPRequestHandler):
                                       match=float(body.get("match", 0.6)), marker_at=at,
                                       marker_from=(parse_time(marker_from)
                                                    if marker_from is not None else None),
-                                      marker_length=float(body.get("marker_length", 8)))
+                                      marker_length=float(body.get("marker_length", 8)),
+                                      stream=silencechapters.stream_of(title))
         silencechapters.apply(data, title["id"], result, body.get("menu_id"))
         menu_id = result["menu_id"]
         # (the whole project as it would be: the menus in their places, links

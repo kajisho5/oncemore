@@ -229,9 +229,9 @@ const I18N = {
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
     nl_mismatch: "{names} names, but the recording splits into {parts} parts.",
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
-    nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). Or put the list right (a name for the part before the first act).",
+    nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
-    nl_more_match: "For more parts, lower the match (e.g. 0.45) or make the length shorter. Or put the list right (a name for the part before the first play).",
+    nl_more_match: "For more parts, lower the match (e.g. 0.45). Or put the list right (a name for the part before the first play).",
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart",
     sc_find: "Find", sc_looking: "Looking for scene changes…", sc_found: "{n} scene changes found: {c} chapters.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
@@ -545,9 +545,9 @@ const I18N = {
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
     nl_mismatch: "名前は {names} 個ですが、録画は {parts} 個に分かれました。",
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
-    nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
+    nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    nl_more_match: "区切りを増やすには、一致度を下げるか（例：0.45）、長さを短くしてください。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
+    nl_more_match: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
@@ -835,7 +835,13 @@ function relinkChapters(p, tid, to) {
   for (const ti of p.titles || []) {
     if (ti.end_action) ti.end_action = fix(ti.end_action);
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && ti.auto_chapter_menu.back) ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+    for (const b of ti.buttons || []) { if (b.action) b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
   }
+  // (a script names chapters inside its text; the layer break is <title>:<n>)
+  const inText = new RegExp(`chapter:${tid.replace(/[-]/g, "\\-")}:(\\d+)(?![0-9])`, "g");
+  for (const k of Object.keys(p.scripts || {})) p.scripts[k] = p.scripts[k].replace(inText, (_, n) => pre + to(Number(n)));
+  const lb = p.disc.layer_break && p.disc.layer_break.match(/^([^:]+):(\d+)$/);
+  if (lb && lb[1] === tid) p.disc.layer_break = `${tid}:${to(Number(lb[2]))}`;
   for (const m of p.menus || []) {
     if (m.end_action) m.end_action = fix(m.end_action);
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
@@ -848,6 +854,13 @@ function relinkChapters(p, tid, to) {
       return `${tid}:${to(Number(m[2]))}` + (m[3] ? `-${to(Number(m[3]))}` : "");
     });
   }
+}
+// Chapters replaced as a whole (at intervals, at scene changes, from the
+// source): each link to a chapter goes to the new one holding its start
+function replaceChapters(p, tid, list) {
+  const x = p.titles.find((y) => y.id === tid), before = chapterEntries(x).map((c) => c.time);
+  setChapters(x, list);
+  relinkChapters(p, tid, (n) => Math.max(1, list.filter((c) => c.time <= (before[n - 1] ?? 0) + 0.001).length));
 }
 function setChapters(title, entries) {
   title.chapters = entries.map((e) => {
@@ -5974,7 +5987,7 @@ async function chaptersFromSource() {
   await Promise.all((ti.clips ? ti.clips.map((c) => c.source) : [ti.source]).map(probe));
   const list = sourceChapters(ti);
   if (list.length < 2) return alert(t("no_source_chapters"));
-  commit((p) => setChapters(p.titles.find((x) => x.id === ti.id), list));
+  commit((p) => replaceChapters(p, ti.id, list));
 }
 // Timeline > Add chapter points at intervals
 function chaptersAtIntervals() {
@@ -6001,7 +6014,7 @@ function chaptersAtIntervals() {
     S.ciLast = { n: Number($("#ci-n").value), unit: Number($("#ci-unit").value) };
     const list = planned();
     closeModal();
-    commit((p) => setChapters(p.titles.find((x) => x.id === ti.id), list));
+    commit((p) => replaceChapters(p, ti.id, list));
   };
 }
 // Timeline > Add chapter points at scene changes: the cuts ffmpeg finds in the
@@ -6051,7 +6064,7 @@ function chaptersAtScenes() {
   $("#sc-ok").onclick = () => {
     const list = planned();
     closeModal();
-    commit((p) => setChapters(p.titles.find((x) => x.id === ti.id), list));
+    commit((p) => replaceChapters(p, ti.id, list));
   };
 }
 // Timeline > Add chapters from a list of names: a stage show in one take, an

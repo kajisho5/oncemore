@@ -48,16 +48,17 @@ RATE = 10              # envelope values a second
 COARSE = 3             # frames between the first look at the correlation
 EDGE = 1.0             # seconds: a silence this close to either end bounds no act
 FLOOR = 1e-6           # the least band energy (-60 dB): below it is no sound
-QUIET = -60            # dB: quieter than this at a marker's ends is no part of it
+QUIET = -60            # dB: quieter than this at a marker's ends is no part of it,
+BELOW = 30             # nor what is this much quieter than its loudest (a hall's noise)
 
 
-def silences(path, seconds=5.0, noise=-40.0):
-    """[(start, end)] of the stretches of `path` quieter than `noise` dB for
+def silences(path, seconds=5.0, noise=-40.0, stream=0):
+    """[(start, end)] of the stretches of `path` (its audio `stream`) quieter than `noise` dB for
     at least `seconds`, and the file's duration."""
     if seconds <= 0:
         raise ValueError("the silence lasts more than 0 seconds")
     tools.require(["ffmpeg"])
-    cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path, "-vn", "-sn", "-dn",
+    cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path, "-map", f"0:a:{stream}",
            "-af", f"silencedetect=noise={noise:g}dB:d={seconds:g}", "-f", "null", "-"]
     p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=7200)
     if p.returncode != 0:
@@ -97,18 +98,51 @@ def act_starts(found, duration, preroll=1.0):
     return starts
 
 
-def envelope(path, trim=False):
-    """[(dB of each band)] of `path`, RATE a second; with `trim`, from its
-    first sound to its last (a jingle exported with a second of nothing
-    before or after it: cut off before the envelope, which would smear the
-    edge a second each way)."""
+def envelope(path, trim=False, stream=0, marker=None):
+    """[(dB of each band)] of `path`, RATE a second. A marker (`marker`, or
+    `trim`) to its very end; with `trim`, from its first sound to its last
+    (a jingle exported with a second of nothing before or after it, or cut
+    from the recording a second early, the hall's noise in that second:
+    cut off before the envelope, which would smear the edge a second each
+    way)."""
+    if not (trim or marker):
+        return _envelope(path, stream)
+    # a marker: its sound (trimmed) first, so that its length is known, then
+    # its envelope with silence after it, cut back to that length (the
+    # filters hold back their last second: a short chime had none)
+    tmp = tempfile.mkdtemp(prefix="oncemore-envelope-")
+    try:
+        cut = os.path.join(tmp, "sound.wav")
+        quiet = QUIET
+        if trim:
+            # (by its own loudness: where the chapter falls is not the hall's)
+            p = subprocess.run([tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path,
+                                "-map", f"0:a:{stream}", "-af", "volumedetect", "-f", "null", "-"],
+                               capture_output=True, text=True, errors="replace", timeout=600)
+            peak = re.search(r"max_volume:\s*(-?[0-9.]+) dB", p.stderr)
+            if peak:
+                quiet = max(QUIET, float(peak.group(1)) - BELOW)
+        p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y", "-i", path,
+                            "-map", f"0:a:{stream}", "-af", "aformat=channel_layouts=mono" + (
+                                f",silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
+                                f"areverse,silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
+                                "areverse" if trim else ""),
+                            "-ar", "16000", "-c:a", "pcm_s16le", cut],
+                           capture_output=True, timeout=600)
+        if p.returncode != 0 or not os.path.isfile(cut):
+            raise OncemoreError(f"cannot read the sound of {path}",
+                                details={"output": tools.tail(p.stderr.decode(errors="replace"))})
+        frames = round((os.path.getsize(cut) - 44) / 32000 * RATE)
+        return _envelope(cut, 0, pad=True)[:frames]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _envelope(path, stream=0, pad=False):
     tools.require(["ffmpeg"])
     n = len(BANDS)
-    cut = (f"silenceremove=start_periods=1:start_threshold={QUIET}dB,areverse,"
-           f"silenceremove=start_periods=1:start_threshold={QUIET}dB,areverse,"
-           if trim else "")
-    graph = [f"[0:a]aformat=channel_layouts=mono,{cut}aresample=16000,asplit={n}"
-             + "".join(f"[s{i}]" for i in range(n))]
+    graph = [f"[0:a:{stream}]aformat=channel_layouts=mono,{'apad=pad_dur=3,' if pad else ''}"
+             f"aresample=16000,asplit={n}" + "".join(f"[s{i}]" for i in range(n))]
     for i, f in enumerate(BANDS):
         graph.append(f"[s{i}]bandpass=f={f}:width_type=o:w=1,aeval=val(0)*val(0),"
                      f"lowpass=f={RATE / 2:g},aresample={RATE},"
@@ -176,12 +210,14 @@ def correlate(recording, marker, step=1):
     return [c.at(k) for k in range(0, max(c.frames, 0), step)]
 
 
-def marker_plays(path, marker, match=0.6):
+def marker_plays(path, marker, match=0.6, stream=0, trim=True, shown=None):
     """[(start, score)] of each play of `marker` in `path`, and the length of
-    the marker and the duration of the recording (seconds)."""
-    rec, tpl = envelope(path), envelope(marker, trim=True)
+    the marker and the duration of the recording (seconds). The silence at
+    the marker's ends is left out (`trim`); messages name it as `shown`."""
+    rec, tpl = envelope(path, stream=stream), envelope(marker, trim=trim, marker=True)
     if len(tpl) < RATE:
-        raise OncemoreError(f"{marker}: the marker has less than a second of sound")
+        raise OncemoreError(f"{shown or marker}: the marker has less than a second of sound",
+                            hint="A jingle a second long or more, its first sound at its start.")
     c = _Correlator(rec, tpl)
     m = len(tpl)
     # first on envelopes averaged over COARSE frames (a peak can be a frame
@@ -206,7 +242,7 @@ def marker_plays(path, marker, match=0.6):
             len(rec) / RATE)
 
 
-def cut_marker(path, start, length, folder):
+def cut_marker(path, start, length, folder, stream=0):
     """The sound of `path` from `start` for `length` seconds, as a WAV file
     in `folder`: a marker taken from the recording itself."""
     if length < 1:
@@ -215,7 +251,7 @@ def cut_marker(path, start, length, folder):
     out = os.path.join(folder, "marker.wav")
     p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y",
                         "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", path,
-                        "-vn", "-ac", "1", "-ar", "16000", out],
+                        "-map", f"0:a:{stream}", "-ac", "1", "-ar", "16000", out],
                        capture_output=True, text=True, errors="replace", timeout=600)
     # (a second of 16 kHz 16-bit mono at least, after the 44-byte header)
     if p.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 44 + 32000:
@@ -247,6 +283,13 @@ def sound_of(title):
         or title["source"]
 
 
+def stream_of(title):
+    """Which audio stream of sound_of(title) is the title's sound: its first
+    audio track's `stream` (the mixer's feed on the second stream, say)."""
+    tracks = title.get("audio_tracks") or []
+    return int(tracks[0].get("stream") or 0) if tracks and isinstance(tracks[0], dict) else 0
+
+
 def _check_count(names):
     if len(names) > MAX_NAMES:
         raise OncemoreError(f"{len(names)} names: a title holds at most {MAX_NAMES} chapters",
@@ -254,26 +297,30 @@ def _check_count(names):
 
 
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
-         marker_at="start", marker_from=None, marker_length=8.0):
+         marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None):
     """{"chapters", "names", "silences" or "markers", "duration"} for
     `names`, or an OncemoreError listing what was found when the number of
     parts does not fit. With `marker` (a sound file), an act starts at each
     play of it (`marker_at` "start", or "end": after it), else after each
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
-    found by ear, with no other file needed."""
+    found by ear, with no other file needed. `stream`: which of the
+    file's audio streams is read."""
     names = clean(names)
     _check_count(names)
     if marker_from is not None:
         tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
         try:
             return plan(path, names, seconds, noise, preroll,
-                        cut_marker(path, float(marker_from), float(marker_length), tmp),
-                        match, marker_at)
+                        cut_marker(path, float(marker_from), float(marker_length), tmp, stream),
+                        match, marker_at, stream=stream,
+                        _cut=f"the {float(marker_length):g} s at {_clock(float(marker_from))} "
+                             f"in {os.path.basename(path)}")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     if marker:
-        plays, length, duration = marker_plays(path, marker, match)
+        plays, length, duration = marker_plays(path, marker, match, stream,
+                                               shown=_cut)
         # (a part starting within EDGE of either end is none)
         starts = [0.0] + [round(t + (length if marker_at == "end" else 0), 3)
                           for t, _ in plays
@@ -292,7 +339,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
                          "parts": starts, "names": len(names)})
         return {"chapters": starts, "names": list(names), "duration": duration,
                 "markers": [{"start": t, "score": s} for t, s in plays]}
-    found, duration = silences(path, seconds, noise)
+    found, duration = silences(path, seconds, noise, stream)
     starts = act_starts(found, duration, preroll)
     if len(starts) != len(names):
         listed = ", ".join(f"{_clock(s)}-{_clock(e)}" for s, e in found) or "none"
@@ -302,7 +349,9 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
             f"{seconds:g} s or more (quieter than {noise:g} dB); silences: {listed}",
             hint=("Fewer parts: a longer --silence, or a lower --noise (e.g. -50)."
                   if more else
-                  "More parts: a shorter --silence, or a higher --noise (e.g. -30)."
+                  "More parts: a shorter --silence, or a higher --noise (e.g. -30); with "
+                  "applause or room noise in the pauses and the same music before each "
+                  "act, chapters at that music (--marker)."
                   ) + " Or put right the list (a name for the part before the first act).",
             details={"silences": [{"start": s, "end": e} for s, e in found],
                      "parts": starts, "names": len(names)})
@@ -315,21 +364,53 @@ def _clock(t):
     return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}"
 
 
-def _width(text, size, squeeze):
-    """The menu pixels (720-wide grid) `text` takes at `size`, as the menu
-    font measured: a full em for CJK and other wide characters, a quarter
-    for a space, about 0.6 for the rest, drawn on the picture as shown and
-    squeezed into the grid by `squeeze` (720 / the shown width)."""
+def _width(text, size, squeeze, font=None):
+    """The menu pixels (720-wide grid) `text` takes at `size`: with `font`
+    (fontfaces.Font) at its own advances, else as the menu font measured
+    for CJK (a full em for CJK and other wide characters, a quarter for a
+    space, about 0.6 for the rest, which capitals overrun); drawn on the
+    picture as shown and squeezed into the grid by `squeeze` (720 / the
+    shown width)."""
+    if font is not None:
+        return font.offsets(text, size)[1] * squeeze
     em = sum(1.0 if ord(ch) > 0x2E7F else 0.25 if ch == " " else 0.62 for ch in text)
     return em * size * squeeze
 
 
-def _fit(text, width, size, squeeze):
-    if _width(text, size, squeeze) <= width:
+def _fit(text, width, size, squeeze, font=None):
+    if _width(text, size, squeeze, font) <= width:
         return text
-    while text and _width(text + "...", size, squeeze) > width:
+    while text and _width(text + "...", size, squeeze, font) > width:
         text = text[:-1]
     return text.rstrip() + "..."
+
+
+def label_font(names, heading, explicit=None):
+    """The menu font (fontfaces.Font) the labels are measured with; a name
+    with a character no menu font draws (an emoji) is refused here, by its
+    number, not when the disc is built. None when no font can be read (the
+    labels are then measured as above)."""
+    from . import fontfaces, menu as menu_module
+    try:
+        path = menu_module.find_font(explicit, heading + "".join(names) + "0123456789 ./")
+    except OncemoreError as e:
+        bad = []
+        for i, n in enumerate(names):
+            try:
+                menu_module.find_font(explicit, n)
+            except OncemoreError:
+                bad.append(f"{i + 1} ({n})")
+        if not bad:
+            if "no usable font" in e.message:
+                return None
+            raise
+        raise OncemoreError(
+            f"name {', '.join(bad[:5])}{' ...' if len(bad) > 5 else ''} has a character "
+            "no menu font draws", hint="Take it out of the list (an emoji, for one).")
+    try:
+        return fontfaces.font(path)
+    except (OSError, fontfaces.FontError):
+        return None
 
 
 def page_ids(menu_id, pages):
@@ -344,7 +425,7 @@ def is_page(mid, menu_id):
     return re.fullmatch(re.escape(menu_id) + r"(-[2-9])?", mid) is not None
 
 
-def menu(menu_id, title_id, names, heading, height=480, aspect="16:9"):
+def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None):
     """The menus of text buttons, one a name in order, each playing its
     chapter, and PLAY ALL from the start: a menu a page of twelve (two
     columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
@@ -361,13 +442,13 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9"):
     out = []
     for p in range(pages):
         # (the heading short of the page number "1 / 2" at x 600)
-        texts = [{"text": _fit(heading, 520 if pages > 1 else 600, 36, squeeze),
+        texts = [{"text": _fit(heading, 520 if pages > 1 else 600, 36, squeeze, font),
                   "x": 60, "y": round(40 * k), "size": 36}]
         buttons = []
         for slot, name in enumerate(names[p * PER_PAGE:(p + 1) * PER_PAGE]):
             i = p * PER_PAGE + slot
             col, row = divmod(slot, PER_PAGE // 2)
-            label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze)
+            label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze, font)
             buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * 320,
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + 1}"})
@@ -386,55 +467,90 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9"):
     return out
 
 
+def names_of(m, title_id):
+    """Whether menu `m` is a page of a list of names of `title_id`: its
+    buttons a name each (act<n>) playing a chapter of that title, PLAY ALL
+    and PREV / NEXT, whatever the menu was renamed to."""
+    buttons = m.get("buttons") or []
+    acts = [b for b in buttons if re.fullmatch(r"act[0-9]+", b.get("id", ""))]
+    return bool(acts) and all(
+        b.get("action", "").startswith(f"chapter:{title_id}:") for b in acts) and all(
+        b in acts or b.get("id") in ("playall", "prev", "next") for b in buttons)
+
+
 def menu_id_for(data, title_id):
-    """The menu of names of a title: "program", unless that is another
-    title's (a project of two recordings), then program_<title>."""
-    def plays(m):
-        return {b.get("action", "").split(":")[1] for b in m.get("buttons") or []
-                if b.get("action", "").startswith("chapter:")}
-    other = next((m for m in data.get("menus") or [] if m.get("id") == "program"), None)
-    if other is None or not plays(other) or plays(other) == {title_id}:
-        return "program"
-    return f"program_{title_id}"[:38]
+    """The menu of names of a title: the one an earlier list of it made
+    (by what it plays, renamed or not), else "program", else
+    program_<title>, made unique among the project's menus."""
+    menus = data.get("menus") or []
+    ids = {m.get("id", "") for m in menus}
+    for m in menus:
+        mid = m.get("id", "")
+        base = re.sub(r"-[2-9]$", "", mid)
+        if names_of(m, title_id):
+            first = next((x for x in menus if x.get("id") == base), None)
+            return base if first is not None and names_of(first, title_id) else mid
+    for n in range(1, 100):
+        cand = "program" if n == 1 else f"program_{title_id}"[:36 if n > 2 else 40]
+        if n > 2:
+            cand = f"{cand}_{n - 1}"
+        if not any(is_page(i, cand) for i in ids):
+            return cand
+    raise OncemoreError("no free id for the menu of names")
 
 
 def apply(data, title_id, result, menu_id=None, heading=None):
     """Write `result` (from plan) into the project JSON `data`: the title's
-    chapters with their names, the menus of names (replacing the menus of
-    an earlier list, `menu_id` and its pages <menu_id>-n, where they were;
-    new ones after the project's own menus, so its first menu stays the
-    disc's root menu), the title back to the first when it ends, and the
-    disc to start on it when nothing else is set. Links to a page an earlier,
-    longer list had and this one has not go to the first page."""
+    chapters with their names, the menus of names (replacing the pages an
+    earlier list of this title made, `menu_id` and <menu_id>-n, where they
+    were; never a menu of the person's own; new ones after the project's
+    own menus, so its first menu stays the disc's root menu), the title
+    back to the first page when it ends, and the disc to start on it when
+    nothing else is set. Links to a page an earlier, longer list had and
+    this one has not go to the first page."""
     menu_id = menu_id or menu_id_for(data, title_id)
     from .project import STANDARDS
     _check_count(result["names"])
     title = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if title is None:
         raise OncemoreError(f"no title {title_id!r} in the project")
-    title["chapters"] = [{"time": t, "name": n[:60]}
-                         for t, n in zip(result["chapters"], result["names"])]
+    old = data.setdefault("menus", [])
+
+    def ours(x):
+        return is_page(x.get("id", ""), menu_id) and names_of(x, title_id)
+    taken = [x["id"] for x in old if is_page(x.get("id", ""), menu_id) and not ours(x)]
+    if taken:
+        raise OncemoreError(f"menu {taken[0]!r} is the project's own, not a list of names "
+                            f"of {title_id!r}", hint="Choose another menu id.")
     disc = data.setdefault("disc", {})
     height = STANDARDS[disc.get("standard", "NTSC")][1]
-    made = menu(menu_id, title_id, result["names"],
-                heading or disc.get("label", "PROGRAM").replace("_", " "), height,
-                disc.get("aspect", "16:9"))
-    old = data.setdefault("menus", [])
-    at = next((i for i, x in enumerate(old) if is_page(x.get("id", ""), menu_id)), len(old))
-    gone = {x["id"] for x in old if is_page(x.get("id", ""), menu_id)} - {m["id"] for m in made}
-    keep = [x for x in old if not is_page(x.get("id", ""), menu_id)]
+    heading = heading or disc.get("label", "PROGRAM").replace("_", " ")
+    font = label_font(result["names"], heading, disc.get("font"))
+    title["chapters"] = [{"time": t, "name": n[:60]}
+                         for t, n in zip(result["chapters"], result["names"])]
+    made = menu(menu_id, title_id, result["names"], heading, height,
+                disc.get("aspect", "16:9"), font)
+    at = next((i for i, x in enumerate(old) if ours(x)), len(old))
+    gone = {x["id"] for x in old if ours(x)} - {m["id"] for m in made}
+    keep = [x for x in old if not ours(x)]
     data["menus"] = keep[:at] + made + keep[at:]
-
-    def relink(v):
-        if isinstance(v, str) and v.startswith("menu:") and v.split(":")[1] in gone:
-            return f"menu:{menu_id}"
-        if isinstance(v, list):
-            return [relink(x) for x in v]
-        if isinstance(v, dict):
-            return {k: relink(x) for k, x in v.items()}
-        return v
     if gone:
-        data.update(relink({k: v for k, v in data.items()}))
+        # (in place: `title` and `disc` stay the project's own; a link
+        # inside a script's text as well as a whole one)
+        alt = "|".join(re.escape(g) for g in sorted(gone, key=len, reverse=True))
+        whole = re.compile(rf"menu:(?:{alt})(?::[A-Za-z0-9_-]+)?")
+        inner = re.compile(rf"menu:(?:{alt})(?![A-Za-z0-9_-])(?::[A-Za-z0-9_-]+)?")
+
+        def relink(v):
+            if isinstance(v, str):
+                return f"menu:{menu_id}" if whole.fullmatch(v) else inner.sub(f"menu:{menu_id}", v)
+            if isinstance(v, list):
+                v[:] = [relink(x) for x in v]
+            elif isinstance(v, dict):
+                for k in v:
+                    v[k] = relink(v[k])
+            return v
+        relink(data)
     title.setdefault("end_action", f"menu:{menu_id}")
     disc.setdefault("first_play", f"menu:{menu_id}")
     result["menu_id"] = menu_id

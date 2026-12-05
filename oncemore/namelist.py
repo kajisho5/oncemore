@@ -12,6 +12,7 @@ import csv
 import io
 import os
 import re
+import unicodedata
 import zipfile
 from xml.etree import ElementTree
 
@@ -42,13 +43,22 @@ def _read(path):
     if not os.path.isfile(path):
         raise OncemoreError(f"{path}: file not found")
     ext = os.path.splitext(path)[1].lower()
-    if ext == ".xlsx":
-        rows = _xlsx_rows(path)
+    if ext in (".xlsx", ".xlsm"):
+        try:
+            rows = _xlsx_rows(path)
+        except OncemoreError:
+            raise
+        except (KeyError, StopIteration, IndexError, ValueError, ElementTree.ParseError):
+            # (a part missing or broken: another zip named .xlsx, a damaged file)
+            raise OncemoreError(f"{path}: cannot read it as an Excel workbook",
+                                hint="Open it in Excel and save it again as an Excel Workbook "
+                                     "(.xlsx), or as CSV.")
     elif ext in (".csv", ".txt"):
         rows = _csv_rows(path)
     else:
         raise OncemoreError(f"{path}: a name list is an .xlsx or .csv file",
-                            hint="In Excel, File > Save As > Excel Workbook (.xlsx) or CSV.")
+                            hint="In Excel, File > Save As > Excel Workbook (.xlsx) or CSV; "
+                                 "in Numbers or Google Sheets, export it as Excel or CSV.")
     names = _names(rows)
     if not names:
         raise OncemoreError(f"{path}: no names found",
@@ -56,17 +66,42 @@ def _read(path):
     return names
 
 
+class _Date(str):
+    """A cell Excel holds as a date or a time (a class "3-1" typed into a
+    cell becomes March 1st, "10:30" a time): its serial number, and where."""
+    ref = ""
+
+
 def _names(rows):
+    picked = _picked(rows)
+    dates = [c.ref for c in picked if isinstance(c, _Date)]
+    if dates:
+        raise OncemoreError(
+            f"{', '.join(dates[:5])}: a date or a time in Excel, not the name typed",
+            hint="Excel turns 3-1 or 10:30 into a date or a time. Format the column as "
+                 "Text (文字列) and type those names again.")
     # (a cell on one line: a line break in it, Alt+Enter in Excel, is a space)
-    rows = [[" ".join(str(c).split()) for c in r] for r in rows]
+    return [" ".join(str(c).split()) for c in picked]
+
+
+def _heading(cell):
+    """A cell as a heading: full-width or half-width letters alike
+    (ＮＡＭＥ, ﾁｰﾑ名), without a note after it (チーム名（出演順）, Team:)."""
+    h = unicodedata.normalize("NFKC", " ".join(str(cell).split())).lower()
+    return re.sub(r"\s*(\(.*\)|:)$", "", h).strip()
+
+
+def _picked(rows):
+    def blank(c):
+        return not str(c).split()
     # a heading near the top, in the order of HEADINGS: チーム名 before 曲名
     # when the sheet has both
     for heading in HEADINGS:
         for i, row in enumerate(rows[:5]):
             for j, cell in enumerate(row):
-                if cell.lower() == heading:
-                    return [r[j] for r in rows[i + 1:] if j < len(r) and r[j]]
-    return [r[0] for r in rows if r and r[0]]
+                if _heading(cell) == heading:
+                    return [r[j] for r in rows[i + 1:] if j < len(r) and not blank(r[j])]
+    return [r[0] for r in rows if r and not blank(r[0])]
 
 
 def _csv_rows(path):
@@ -93,6 +128,27 @@ def _csv_rows(path):
         raise OncemoreError(f"{path}: cannot read it as CSV ({e})")
 
 
+# the number formats Excel shows as a date or a time: built in (14-22,
+# 45-47, and those of the Japanese Excel, 27-36 and 50-58) or written with
+# y, m, d, h or s outside quotes and brackets
+_DATE_IDS = set(range(14, 23)) | set(range(27, 37)) | {45, 46, 47} | set(range(50, 59))
+
+
+def _date_styles(xml):
+    """Indexes of the cell styles (<c s="...">) that show a date or a time."""
+    root = ElementTree.fromstring(xml)
+    custom = {}
+    for f in root.findall("m:numFmts/m:numFmt", NS):
+        code = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", f.get("formatCode") or "")
+        custom[int(f.get("numFmtId"))] = re.search(r"[ymdhsYMDHS]", code) is not None
+    out = set()
+    for i, xf in enumerate(root.findall("m:cellXfs/m:xf", NS)):
+        n = int(xf.get("numFmtId") or 0)
+        if custom.get(n, n in _DATE_IDS):
+            out.add(i)
+    return out
+
+
 def _col(ref):
     """0-based column of a cell reference such as "B12"."""
     n = 0
@@ -106,7 +162,9 @@ def _text(el):
     run <r>. Not the readings (<rPh>) Excel keeps with Japanese typed through
     an input method, which are <t> too: "桜組" is not "桜組サクラグミ"."""
     m = f"{{{NS['m']}}}"
-    return "".join(t.text or "" for t in el.findall(f"{m}t") + el.findall(f"{m}r/{m}t"))
+    text = "".join(t.text or "" for t in el.findall(f"{m}t") + el.findall(f"{m}r/{m}t"))
+    # (Excel writes a control character as _xHHHH_: _x000D_ a carriage return)
+    return re.sub(r"_x([0-9A-Fa-f]{4})_", lambda g: chr(int(g.group(1), 16)), text)
 
 
 def _xlsx_rows(path):
@@ -134,8 +192,11 @@ def _xlsx_rows(path):
         target = target.lstrip("/")
         part = target if target.startswith("xl/") else "xl/" + target
         root = ElementTree.fromstring(z.read(part))
+        dated = _date_styles(z.read("xl/styles.xml")) if "xl/styles.xml" in names else set()
     rows = []
     for row in root.iter(f"{{{NS['m']}}}row"):
+        if row.get("hidden") in ("1", "true"):
+            continue                    # (a row hidden in Excel: a team that withdrew)
         cells = {}
         for k, c in enumerate(row.findall("m:c", NS)):
             kind, v = c.get("t"), c.find("m:v", NS)
@@ -147,6 +208,9 @@ def _xlsx_rows(path):
                 value = v.text or ""
                 if re.fullmatch(r"-?\d+\.0", value):
                     value = value[:-2]
+                if kind in (None, "n") and c.get("s") and int(c.get("s")) in dated:
+                    value = _Date(value)
+                    value.ref = c.get("r") or "a cell"
             else:
                 value = ""
             # (a cell may leave out its reference: then it is the next column)

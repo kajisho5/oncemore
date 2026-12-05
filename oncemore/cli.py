@@ -287,7 +287,8 @@ def cmd_chapters(args, rep):
     result = silencechapters.plan(video, names, args.silence, args.noise, args.preroll,
                                   marker=args.marker, match=args.match,
                                   marker_at=args.marker_at, marker_from=marker_from,
-                                  marker_length=args.marker_length)
+                                  marker_length=args.marker_length,
+                                  stream=silencechapters.stream_of(title))
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
