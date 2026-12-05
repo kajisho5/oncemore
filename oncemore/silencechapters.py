@@ -62,6 +62,7 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
            "-af", f"silencedetect=noise={noise:g}dB:d={seconds:g}", "-f", "null", "-"]
     p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=7200)
     if p.returncode != 0:
+        _check_sound(path, stream)
         raise OncemoreError(f"cannot read the sound of {path}",
                             details={"output": tools.tail(p.stderr)})
     # the length of the sound: where ffmpeg's reading of it ended (the last
@@ -130,7 +131,8 @@ def envelope(path, trim=False, stream=0, marker=None):
                             "-ar", "16000", "-c:a", "pcm_s16le", cut],
                            capture_output=True, timeout=600)
         if p.returncode != 0 or not os.path.isfile(cut):
-            raise OncemoreError(f"cannot read the sound of {path}",
+            _check_sound(path, stream)
+        raise OncemoreError(f"cannot read the sound of {path}",
                                 details={"output": tools.tail(p.stderr.decode(errors="replace"))})
         frames = round((os.path.getsize(cut) - 44) / 32000 * RATE)
         return _envelope(cut, 0, pad=True)[:frames]
@@ -152,6 +154,7 @@ def _envelope(path, stream=0, pad=False):
                         "-filter_complex", ";".join(graph), "-map", "[out]", "-f", "f32le", "-"],
                        capture_output=True, timeout=7200)
     if p.returncode != 0:
+        _check_sound(path, stream)
         raise OncemoreError(f"cannot read the sound of {path}",
                             details={"output": tools.tail(p.stderr.decode(errors="replace"))})
     a = array.array("f")
@@ -255,6 +258,7 @@ def cut_marker(path, start, length, folder, stream=0):
                        capture_output=True, text=True, errors="replace", timeout=600)
     # (a second of 16 kHz 16-bit mono at least, after the 44-byte header)
     if p.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 44 + 32000:
+        _check_sound(path, stream)
         raise OncemoreError(f"less than a second of sound at {_clock(start)} in "
                             f"{os.path.basename(path)}",
                             hint="Is the time inside the recording, a second or more before its end?",
@@ -294,6 +298,26 @@ def _check_count(names):
     if len(names) > MAX_NAMES:
         raise OncemoreError(f"{len(names)} names: a title holds at most {MAX_NAMES} chapters",
                             hint="Split the recording into two titles, and the list with it.")
+
+
+def _check_sound(path, stream):
+    """(ffmpeg failed to read it) A recording with no sound (a camera's file with the microphone off),
+    or fewer audio streams than the title's track asks for, said as that,
+    not as ffmpeg's "matches no streams"."""
+    tools.require(["ffprobe"])
+    p = subprocess.run([tools.find("ffprobe"), "-v", "error", "-select_streams", "a",
+                        "-show_entries", "stream=index", "-of", "csv=p=0", path],
+                       capture_output=True, text=True, errors="replace", timeout=600)
+    if p.returncode != 0:
+        return                          # (not a media file: ffmpeg's error says)
+    count = len(p.stdout.split())
+    if count <= stream:
+        raise OncemoreError(
+            f"{os.path.basename(path)} has no sound" if not count else
+            f"{os.path.basename(path)} has {count} audio stream(s); the title's sound is "
+            f"stream {stream + 1}",
+            hint="Chapters from pauses or a jingle are found in the sound: use the "
+                 "recording with its sound, or give the title its separate sound file.")
 
 
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
@@ -394,6 +418,14 @@ def label_font(names, heading, explicit=None):
     try:
         path = menu_module.find_font(explicit, heading + "".join(names) + "0123456789 ./")
     except OncemoreError as e:
+        try:
+            # (no font at all, or the disc's own font file missing, is
+            # that error, not every name's)
+            menu_module.find_font(explicit, heading + "0123456789 ./")
+        except OncemoreError:
+            if "no usable font" in e.message:
+                return None
+            raise e from None
         bad = []
         for i, n in enumerate(names):
             try:
@@ -411,6 +443,18 @@ def label_font(names, heading, explicit=None):
         return fontfaces.font(path)
     except (OSError, fontfaces.FontError):
         return None
+
+
+def heading_of(disc):
+    """The heading of a menu of names: the disc's label."""
+    return disc.get("label", "PROGRAM").replace("_", " ")
+
+
+def check_names(data, names):
+    """Refuse a list the menu cannot show (a name with an emoji) before the
+    recording is read, as writing it would (DECISIONS §155)."""
+    disc = data.get("disc") or {}
+    label_font(clean(names), heading_of(disc), disc.get("font"))
 
 
 def page_ids(menu_id, pages):
@@ -470,13 +514,35 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
 
 def names_of(m, title_id):
     """Whether menu `m` is a page of a list of names of `title_id`: its
-    buttons a name each (act<n>) playing a chapter of that title, PLAY ALL
-    and PREV / NEXT, whatever the menu was renamed to."""
-    buttons = m.get("buttons") or []
-    acts = [b for b in buttons if re.fullmatch(r"act[0-9]+", b.get("id", ""))]
+    name buttons (act<n>) each playing a chapter of that title, whatever
+    the menu was renamed to and whatever buttons a person added to it
+    (those are kept when the list is written again; DECISIONS §155)."""
+    acts = [b for b in m.get("buttons") or [] if _MADE.fullmatch(b.get("id", ""))
+            and b.get("id", "").startswith("act")]
     return bool(acts) and all(
-        b.get("action", "").startswith(f"chapter:{title_id}:") for b in acts) and all(
-        b in acts or b.get("id") in ("playall", "prev", "next") for b in buttons)
+        b.get("action", "").startswith(f"chapter:{title_id}:") for b in acts)
+
+
+# (the buttons a list of names makes; any other is a person's own)
+_MADE = re.compile(r"act[0-9]+|playall|prev|next")
+
+
+def _added(old, new):
+    """The buttons and texts a person added to a page of names `old`, put
+    on the page `new` made again, their remote keys kept to buttons on it."""
+    made_texts = {"text", "x", "y", "size"}
+    extra = [dict(b) for b in old.get("buttons") or [] if not _MADE.fullmatch(b.get("id", ""))]
+    ids = {b["id"] for b in new["buttons"]} | {b.get("id") for b in extra}
+    for b in extra:
+        if isinstance(b.get("nav"), dict):
+            b["nav"] = {k: v for k, v in b["nav"].items() if v in ids}
+    new["buttons"] += extra
+    for k, v in old.items():
+        if k not in ("id", "buttons", "texts"):
+            new[k] = v
+    keep = [t for t in old.get("texts") or [] if set(t) - made_texts or
+            (t.get("x"), t.get("size")) not in ((60, 36), (600, 20))]
+    new["texts"] += [dict(t) for t in keep]
 
 
 def _route(buttons, turns):
@@ -516,9 +582,9 @@ def menu_id_for(data, title_id):
             first = next((x for x in menus if x.get("id") == base), None)
             return base if first is not None and names_of(first, title_id) else mid
     for n in range(1, 100):
-        cand = "program" if n == 1 else f"program_{title_id}"[:36 if n > 2 else 40]
-        if n > 2:
-            cand = f"{cand}_{n - 1}"
+        # (38 at most: a page id <id>-9 is 40, the most a menu id is)
+        suffix = f"_{n - 1}" if n > 2 else ""
+        cand = "program" if n == 1 else f"program_{title_id}"[:38 - len(suffix)] + suffix
         if not any(is_page(i, cand) for i in ids):
             return cand
     raise OncemoreError("no free id for the menu of names")
@@ -542,19 +608,25 @@ def apply(data, title_id, result, menu_id=None, heading=None):
     old = data.setdefault("menus", [])
 
     def ours(x):
-        return is_page(x.get("id", ""), menu_id) and names_of(x, title_id)
+        # (every page of an earlier list of this title, a page renamed or
+        # left with its old id when the first was renamed, DECISIONS §155)
+        return names_of(x, title_id)
     taken = [x["id"] for x in old if is_page(x.get("id", ""), menu_id) and not ours(x)]
     if taken:
         raise OncemoreError(f"menu {taken[0]!r} is the project's own, not a list of names "
                             f"of {title_id!r}", hint="Choose another menu id.")
     disc = data.setdefault("disc", {})
     height = STANDARDS[disc.get("standard", "NTSC")][1]
-    heading = heading or disc.get("label", "PROGRAM").replace("_", " ")
+    heading = heading or heading_of(disc)
     font = label_font(result["names"], heading, disc.get("font"))
     title["chapters"] = [{"time": t, "name": n[:60]}
                          for t, n in zip(result["chapters"], result["names"])]
     made = menu(menu_id, title_id, result["names"], heading, height,
                 disc.get("aspect", "16:9"), font)
+    before = {x["id"]: x for x in old if ours(x)}
+    for m in made:
+        if m["id"] in before:
+            _added(before[m["id"]], m)
     at = next((i for i, x in enumerate(old) if ours(x)), len(old))
     gone = {x["id"] for x in old if ours(x)} - {m["id"] for m in made}
     keep = [x for x in old if not ours(x)]

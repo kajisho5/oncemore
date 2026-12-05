@@ -6091,8 +6091,9 @@ function chaptersAtScenes() {
 const NL_HEADINGS = ["チーム名", "チーム", "団体名", "グループ名", "出演者", "出演者名", "演目", "演目名", "曲名", "名前", "name", "team", "title"];
 function pastedNames(text) {
   const rows = text.split(/\r?\n/).map((l) => l.split("\t").map((c) => c.trim())).filter((r) => r.some(Boolean));
-  if (!rows.some((r) => r.length > 1)) return rows.map((r) => r[0]);
   const head = (c) => c.normalize("NFKC").toLowerCase().replace(/\s*(\(.*\)|:)$/, "");
+  // (one column copied with its heading: the heading is not a name)
+  if (!rows.some((r) => r.length > 1)) return rows.slice(NL_HEADINGS.includes(head(rows[0][0])) ? 1 : 0).map((r) => r[0]);
   let col = -1, from = 0;
   for (const h of NL_HEADINGS) { col = rows[0].findIndex((c) => head(c) === h); if (col >= 0) { from = 1; break; } }
   if (col < 0) {
@@ -6128,7 +6129,7 @@ function chaptersFromList() {
       ? `<div class="hint warn" id="nl-remake">${esc(t("nl_remake"))}</div>` : ""}
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
-      <input type="file" id="nl-file" accept=".xlsx,.csv,.txt" hidden></span></div>
+      <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
       <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label></div>

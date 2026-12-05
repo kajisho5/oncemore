@@ -831,7 +831,7 @@ class Handler(BaseHTTPRequestHandler):
         """The names of an Excel workbook or CSV file sent as the body (it is
         read from a temporary copy, never kept)."""
         ext = os.path.splitext(q.get("name", ""))[1].lower()
-        if ext not in (".xlsx", ".csv", ".txt"):
+        if ext not in (".xlsx", ".xlsm", ".csv", ".txt"):
             raise ValueError("a name list is an .xlsx or .csv file")
         n = int(self.headers.get("Content-Length") or 0)
         if n > self.NAMES_MAX:
@@ -862,6 +862,7 @@ class Handler(BaseHTTPRequestHandler):
         names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
         if not names:
             raise ValueError("no names")
+        silencechapters.check_names(data, names)
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))

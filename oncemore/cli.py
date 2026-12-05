@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shlex
 import shutil
 import sys
 import tempfile
@@ -245,7 +246,7 @@ def cmd_chapters(args, rep):
     if args.template:
         path = namelist.write_template(args.template)
         rep.result({"template": path}, f"Wrote {path}: write the team names in column B, "
-                   "one a row, then run oncemore chapters <project> --names " + path)
+                   "one a row, then run oncemore chapters <project> --names " + shlex.quote(path))
         return 0
     if not args.project or not args.names:
         raise OncemoreError("give a project and --names (or --template FILE.xlsx)")
@@ -265,6 +266,7 @@ def cmd_chapters(args, rep):
     video = os.path.normpath(os.path.join(os.path.dirname(path),
                                           os.path.expanduser(silencechapters.sound_of(title))))
     names = namelist.read(args.names)
+    silencechapters.check_names(data, names)
     if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
         raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
                             "--marker-length 1 s or more")
@@ -292,17 +294,28 @@ def cmd_chapters(args, rep):
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
+        import copy
         from .gui.server import App
-        silencechapters.apply(data, title["id"], result, args.menu_id)
         app = App(os.path.dirname(path))
         app.path = path                 # (the project file named, whatever its name)
+        was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
+               for w in app.check(copy.deepcopy(data)).get("warnings", [])}
+        silencechapters.apply(data, title["id"], result, args.menu_id)
         check = app.check(data)
         if not check["valid"]:
             raise ProjectError("not written: the project would not be valid", check["issues"])
+        # (what the write left unreachable: a second list's menu when the
+        # disc already starts elsewhere; said, not left to validate)
+        new = [w for w in check.get("warnings", [])
+               if (w if isinstance(w, str) else json.dumps(w, sort_keys=True)) not in was]
         kept = app.backup(force=True)   # (every write keeps the version before it)
         app.save(data)
         how = (f"Written to {path}" + (f" (the version before is {app.BACKUP_DIR}/{kept})" if kept else "")
                + f"; menu {result['menu_id']!r}.")
+        if new:
+            result["warnings"] = [w if isinstance(w, str) else w.get("message", str(w))
+                                  for w in new]
+            how += "".join(f"\nwarning: {w}" for w in result["warnings"])
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
     rep.result(dict(result, title=title["id"], written=bool(args.write)),

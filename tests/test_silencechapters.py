@@ -659,6 +659,9 @@ class TestApp(unittest.TestCase):
                              ["桜組", "キッズ"])
             self.assertEqual(page.evaluate("pastedNames('1\\t桜組\\n2\\tキッズ\\n')"),
                              ["桜組", "キッズ"])
+            # (one column copied with its heading: not a name; DECISIONS §155)
+            self.assertEqual(page.evaluate("pastedNames('チーム名\\n桜組\\nキッズ')"),
+                             ["桜組", "キッズ"])
             self.assertIn("ファイルに名前がありません", page.evaluate(
                 "nlError({message: 'teams.xlsx: no names found', data: {}})"))
             self.assertIn("名前 2 (Team 🔥)", page.evaluate(

@@ -904,7 +904,10 @@ class MenuBuilder:
                     raise ProjectError(
                         f"menu {menu.id!r}: buttons {a.id!r} and {b.id!r} overlap "
                         f"({a.rect} vs {b.rect}); move them apart")
-        nav = navigation.compute([(g.id, g.rect, b.nav) for g, b in zip(geoms, menu.buttons)])
+        kx, ky = getattr(self.disc, "nav_scale", (1, 1))
+        nav = navigation.compute([(g.id, (g.rect[0] / kx, g.rect[1] / ky, g.rect[2] / kx,
+                                          g.rect[3] / ky), b.nav)
+                                  for g, b in zip(geoms, menu.buttons)])
         for g in geoms:
             g.nav = nav[g.id]
         return geoms
