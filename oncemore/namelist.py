@@ -173,6 +173,31 @@ def _text(el):
     return re.sub(r"_x([0-9A-Fa-f]{4})_", lambda g: chr(int(g.group(1), 16)), text)
 
 
+def _sheet_of(wb):
+    """The sheet read: the one Excel opens on (the workbook's active tab:
+    a notes sheet first and the list second was read from the notes;
+    DECISIONS §155), else the first shown (a hidden one holds workings)."""
+    sheets = wb.findall("m:sheets/m:sheet", NS)
+    shown = [x for x in sheets if x.get("state") not in ("hidden", "veryHidden")]
+    view = wb.find("m:bookViews/m:workbookView", NS)
+    try:
+        active = sheets[int(view.get("activeTab") or 0)] if view is not None else None
+    except (ValueError, IndexError):
+        active = None
+    return active if active in shown else (shown[0] if shown else None)
+
+
+def sheet_name(path):
+    """The name of the sheet a workbook's names are read from, or None (a
+    CSV, or no workbook)."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            sheet = _sheet_of(ElementTree.fromstring(z.read("xl/workbook.xml")))
+    except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError):
+        return None
+    return sheet.get("name") if sheet is not None else None
+
+
 def _xlsx_rows(path):
     try:
         z = zipfile.ZipFile(path)
@@ -184,11 +209,8 @@ def _xlsx_rows(path):
         if "xl/sharedStrings.xml" in names:
             root = ElementTree.fromstring(z.read("xl/sharedStrings.xml"))
             shared = [_text(si) for si in root.findall("m:si", NS)]
-        # the first sheet, through the workbook's relationships
         wb = ElementTree.fromstring(z.read("xl/workbook.xml"))
-        # the first sheet shown (a hidden one holds workings, not the list)
-        sheet = next((x for x in wb.findall("m:sheets/m:sheet", NS)
-                      if x.get("state") not in ("hidden", "veryHidden")), None)
+        sheet = _sheet_of(wb)
         if sheet is None:
             raise OncemoreError(f"{path}: the workbook has no sheet")
         rid = sheet.get(f"{{{NS['r']}}}id")

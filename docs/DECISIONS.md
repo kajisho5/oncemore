@@ -3725,7 +3725,45 @@ Fixed:
   more links skipped the button right under it. They are worked out at the
   DVD menu's scale, so they are the same on both discs.
 
+* The app's dialog: names or the way changed while the recording was read
+  got the result for the old ones, and OK put the old names in; a result
+  is now dropped when anything changes after Find. Pressing OK just after
+  such a change shrank the dialog under the pointer, and a selection
+  dragged out of the dialog closed it (and lost minutes of reading): a
+  dialog's backdrop closes it only when pressed and let go on it. Tab left
+  the dialog for the app behind it, and OK then put back the project as it
+  was at Find, undoing what was changed meanwhile: a dialog takes the
+  focus and keeps Tab in it, and OK refuses a result made from a project
+  that has changed since. A workbook was read from its first sheet, though
+  Excel opens on another (notes first, the list second): the sheet it
+  opens on is read, and the dialog says which. Cells pasted from Excel
+  with a line break or a quote in them came quoted; they are read as
+  Excel means them. Names numbered on every line ("1. キッズ", "２．ジャズ")
+  lose the numbers (the menu numbers them), and a zero-width space copied
+  from a web page is taken out. 0 typed for a pause or a match was the
+  default; a time typed in full-width digits is read; the last English
+  messages (the pause's length, the jingle's, a file over 10 MB) are said
+  in the dialog's language; the jingle hint says to put the playhead
+  before opening the dialog, which blocks the player.
+
+Not changed: closing the dialog does not stop the reading of the
+recording it started (it ends on its own, and its result is dropped);
+saving the Excel template from the dialog shows where it was saved in
+place of the dialog.
+
 * `tests/test_chapters_bugcheck.py` (`TestRound4`, `TestRound4Lists`,
   `TestRound4Discs`, `TestRound4Cli`): each fault above (each fails
   without its fix); `tests/test_silencechapters.py`
-  (`test_dialog_as_a_first_time_user`): one column pasted with its heading.
+  (`test_dialog_as_a_first_time_user`, `test_dialog_while_the_recording_is_read`):
+  in the app.
+
+## 156. 1.5.4: chapters from names, a fourth look
+
+The fixes of §155 go out as 1.5.4, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.5.4.md`. A patch release: no
+change to the project format. A menu of names written by 1.5.3 is found
+again by its name buttons when the list is written again, and keeps what a
+person added to it.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.

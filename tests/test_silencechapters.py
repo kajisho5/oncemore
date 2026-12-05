@@ -680,5 +680,62 @@ class TestApp(unittest.TestCase):
             browser.close()
 
 
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_dialog_while_the_recording_is_read(self):
+        # (DECISIONS §155) names changed while the sound was read: the old
+        # names were put in; a selection dragged out of the dialog closed
+        # it; Tab left it for the app behind, whose changes OK undid
+        from .test_gui import TestGuiBrowser
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.wait_for_selector("#scrub")
+            self.assertEqual(page.evaluate(
+                "pastedNames('\"キッズ\\nクラス\"\\r\\nジャズ\\r\\n\"Team \"\"A\"\"\"\\r\\n')"),
+                ["キッズ クラス", "ジャズ", 'Team "A"'])
+            self.assertEqual(page.evaluate("pastedNames('1. キッズ\\n２．\u3000ジャズ\\n3) タップ')"),
+                             ["キッズ", "ジャズ", "タップ"])
+            self.assertEqual(page.evaluate("pastedNames('キッズ\\nヒップ\u200bホップ')"),
+                             ["キッズ", "ヒップホップ"])
+            self.assertIn("0 秒より長く", page.evaluate(
+                "nlError({message: 'bad request: the silence lasts more than 0 seconds', data: {}})"))
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.wait_for_selector("#nl-names")
+            self.assertTrue(page.evaluate("document.getElementById('modal').contains(document.activeElement)"))
+            for _ in range(60):
+                page.keyboard.press("Tab")
+            self.assertTrue(page.evaluate("document.getElementById('modal').contains(document.activeElement)"))
+            page.select_option("#nl-by", "silence")
+            page.fill("#nl-names", "旧1\n旧2\n旧3")
+            page.evaluate("""() => { const o = api; window.api = async (...a) => {
+                if (a[0] === '/api/chapters_plan') await new Promise((r) => setTimeout(r, 1500));
+                return o(...a); }; }""")
+            page.click("#nl-find")
+            page.fill("#nl-names", "新1\n新2\n新3")
+            page.wait_for_timeout(4000)
+            self.assertTrue(page.is_disabled("#nl-ok"))
+            self.assertNotIn("旧1", page.inner_text("#nl-preview"))
+            page.click("#nl-find")
+            page.wait_for_selector("#nl-ok:not([disabled])", timeout=60000)
+            self.assertIn("新1", page.inner_text("#nl-preview"))
+            box = page.locator("#nl-names").bounding_box()
+            page.mouse.move(box["x"] + 10, box["y"] + 10)
+            page.mouse.down()
+            page.mouse.move(5, 5)
+            page.mouse.up()
+            self.assertFalse(page.is_hidden("#modal"))
+            # the project changed behind the dialog: not undone by OK
+            page.evaluate("commit((p) => { p.disc.label = 'CHANGED'; }, { render: false })")
+            page.click("#nl-ok")
+            self.assertIn("もう一度", page.inner_text("#nl-preview"))
+            self.assertFalse(page.is_hidden("#modal"))
+            self.assertEqual(errors, [])
+            browser.close()
+
+
 if __name__ == "__main__":
     unittest.main()

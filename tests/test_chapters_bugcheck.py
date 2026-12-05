@@ -619,6 +619,51 @@ class TestRound4Lists(unittest.TestCase):
         p = write(os.path.join(tmp, "h.csv"), "チーム名（出演順）\nキッズ\n".encode())
         self.assertEqual(namelist.read(p), ["キッズ"])
 
+    def test_the_sheet_excel_opens_on(self):
+        # notes first, the list second (where the workbook opens): the
+        # notes were read as names
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = os.path.join(tmp, "two.xlsx")
+        excel_like(p, [["チーム名"], ["桜組"], ["キッズ"]])
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        sheet = next(n for n in parts if n.startswith("xl/worksheets/"))
+        notes = re.sub(rb"<sheetData>.*</sheetData>",
+                       '<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>締切: 11/30'
+                       '</t></is></c></row></sheetData>'.encode(), parts[sheet], flags=re.S)
+        parts["xl/worksheets/notes.xml"] = notes
+        wb = parts["xl/workbook.xml"].decode()
+        rid = re.search(r'<sheet [^>]*r:id="([^"]+)"', wb).group(1)
+        wb = re.sub(r"(<sheets>)", r'\1<sheet name="説明" sheetId="9" r:id="rNotes"/>', wb)
+        wb = wb.replace("<sheets>", '<bookViews><workbookView activeTab="1"/></bookViews><sheets>')
+        parts["xl/workbook.xml"] = wb.encode()
+        rels = parts["xl/_rels/workbook.xml.rels"].decode()
+        parts["xl/_rels/workbook.xml.rels"] = rels.replace(
+            "</Relationships>", '<Relationship Id="rNotes" Type="http://schemas.openxmlformats.'
+            'org/officeDocument/2006/relationships/worksheet" Target="worksheets/notes.xml"/>'
+            "</Relationships>").encode()
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertTrue(rid)
+        self.assertEqual(namelist.read(p), ["桜組", "キッズ"])
+        self.assertNotEqual(namelist.sheet_name(p), "説明")
+        # (opened on the notes: the notes, as the person left it)
+        with zipfile.ZipFile(p) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        parts["xl/workbook.xml"] = parts["xl/workbook.xml"].replace(b'activeTab="1"', b'activeTab="0"')
+        with zipfile.ZipFile(p, "w") as z:
+            for n, b in parts.items():
+                z.writestr(n, b)
+        self.assertEqual(namelist.sheet_name(p), "説明")
+
+    def test_an_invisible_character_taken_out(self):
+        # a zero-width space from a web page was refused as a character the
+        # font lacks, in a message where it could not be seen
+        self.assertEqual(sc.clean(["ヒップ\u200bホップ", "\ufeffキッズ"]), ["ヒップホップ", "キッズ"])
+        sc.check_names(sample_project(), ["ヒップ\u200bホップ"])
+
     def test_the_names_refused_before_the_recording_is_read(self):
         # the preview passed a name the write refused
         with self.assertRaisesRegex(OncemoreError, r"name 1 \(キッズ🎉\) has a character"):

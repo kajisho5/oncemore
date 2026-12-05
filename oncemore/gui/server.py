@@ -840,7 +840,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(self.rfile.read(n))
-            self.json({"names": namelist.read(tmp, shown=os.path.basename(q.get("name", "")))})
+            self.json({"names": namelist.read(tmp, shown=os.path.basename(q.get("name", ""))),
+                       "sheet": namelist.sheet_name(tmp) if ext in (".xlsx", ".xlsm") else None})
         finally:
             os.remove(tmp)
 

@@ -249,7 +249,7 @@ def cut_marker(path, start, length, folder, stream=0):
     """The sound of `path` from `start` for `length` seconds, as a WAV file
     in `folder`: a marker taken from the recording itself."""
     if length < 1:
-        raise OncemoreError("the marker lasts a second or more")
+        raise OncemoreError("the jingle lasts a second or more")
     tools.require(["ffmpeg"])
     out = os.path.join(folder, "marker.wav")
     p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y",
@@ -266,11 +266,16 @@ def cut_marker(path, start, length, folder, stream=0):
     return out
 
 
+_INVISIBLE = re.compile("[\u200b-\u200d\u2060\ufeff]")
+
+
 def clean(names):
     """The names on one line each (a cell with a line break in it, Alt+Enter
     in Excel, would make a label of two lines); an empty name is refused, not
     dropped, so the count stays the list's."""
-    out = [" ".join(str(n).split()) for n in names]
+    # (a zero-width space copied from a web page: invisible in the message
+    # that refused it, so taken out; §155)
+    out = [" ".join(_INVISIBLE.sub("", str(n)).split()) for n in names]
     if not out:
         raise OncemoreError("no names")
     if not all(out):

@@ -460,7 +460,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (default 5) in the title's recording (the first title, or `--title`), puts
   a chapter at the start and one a second (`--preroll`) before the sound
   comes back after each pause, and names them from `--names`: an Excel
-  workbook (.xlsx or .xlsm, its first sheet shown) or a CSV or tab-separated text
+  workbook (.xlsx or .xlsm, the sheet it opens on; the app says which) or a CSV or tab-separated text
   file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
   チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
   name a row in the order of the show. A Japanese Excel's readings of the
