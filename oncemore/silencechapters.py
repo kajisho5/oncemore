@@ -132,7 +132,7 @@ def envelope(path, trim=False, stream=0, marker=None):
                            capture_output=True, timeout=600)
         if p.returncode != 0 or not os.path.isfile(cut):
             _check_sound(path, stream)
-        raise OncemoreError(f"cannot read the sound of {path}",
+            raise OncemoreError(f"cannot read the sound of {path}",
                                 details={"output": tools.tail(p.stderr.decode(errors="replace"))})
         frames = round((os.path.getsize(cut) - 44) / 32000 * RATE)
         return _envelope(cut, 0, pad=True)[:frames]
@@ -306,8 +306,8 @@ def _check_count(names):
 
 
 def _check_sound(path, stream):
-    """(ffmpeg failed to read it) A recording with no sound (a camera's file with the microphone off),
-    or fewer audio streams than the title's track asks for, said as that,
+    """(ffmpeg failed to read it) A recording with no sound (a camera's file
+    with the microphone off), or fewer audio streams than the title's track asks for, said as that,
     not as ffmpeg's "matches no streams"."""
     tools.require(["ffprobe"])
     p = subprocess.run([tools.find("ffprobe"), "-v", "error", "-select_streams", "a",
