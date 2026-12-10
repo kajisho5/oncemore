@@ -494,7 +494,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   the buttons, end actions, playlists, scripts and the layer break linking
   to them follow, so each name still plays its act (a deleted chapter's
   links go to the one before; chapters added at intervals or at scene
-  changes, to the one holding the chapter's start).
+  changes, to the one holding the chapter's start). A chapter's name
+  changed in the app's chapter list is changed on its name button too
+  (shortened to its column; a label written by hand is left).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)

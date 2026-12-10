@@ -3991,3 +3991,25 @@ the next picture's first frames as a flicker; one wanted a longer moment.
   2.5 s moving the durations and chapters; out of range and without
   `advance: manual` refused.
 
+
+## 167. A chapter's name changed by hand reaches its name button
+
+A chapter's name typed in the app's chapter list labelled the chapter menu
+but not its button on a menu of names (§153, not changed then): the disc
+showed the old name until the list was written again. Now the app asks
+`/api/chapter_rename` and sets, in the same step (one Undo), the label of
+each name button that plays that chapter on the title's pages of names
+(`silencechapters.relabel`): the label holding the old name, whole or cut
+short with "...", is made again from the new one, after its number in the
+list's format, and cut to its column as a list's labels are (the pitch of
+the list's columns; names all in one column are cut as two columns' are).
+A label without the old name, one a person wrote, is left; a button is
+found by the chapter it plays, so one moved by a chapter added by hand is
+still found. A name the menu font cannot draw (an emoji) is refused and the
+field goes back.
+
+* `tests/test_chapter_rename.py` (`TestRelabel`): the new name, a long one
+  cut and made whole again, a later page and a format of one's own, the
+  number not taken for the name, the labels left; `tests/test_silencechapters.py`
+  (`test_chapter_rename_api`, `test_chapter_renamed_by_hand`): the endpoint
+  and the app, Undo taking both back.
