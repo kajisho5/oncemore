@@ -971,9 +971,13 @@ class _Builder:
             self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
                                  f"read; a computer shows {name!r}")
         elif label != dd["label"] and not dd["label"].isascii():
-            self.warnings.append("disc.label: a computer shows the label as written only when it "
-                                 "is 1-32 characters without emoji; this one is shown as "
-                                 f"{label!r}")
+            wide = next((c for c in dd["label"] if ord(c) > 0xFFFF), None)
+            why = (f"it has {wide!r}, which a disc's name cannot hold (an emoji, or a rare "
+                   "kanji such as 𠮷)" if wide
+                   else "it is more than 32 characters" if len(dd["label"].strip()) > 32
+                   else "it has a character that is not printed (a tab, a line break)")
+            self.warnings.append(f"disc.label: a computer shows {label!r}, not the label as "
+                                 f"written: {why}")
         vb = dd.get("video_bitrate", "auto")
         disc = Disc(
             label=label,

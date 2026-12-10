@@ -39,7 +39,10 @@ class TestDiscName(unittest.TestCase):
         data["disc"]["label"] = "さくら" * 11
         proj = build_project(data, "/virtual/p.json", check_files=False)
         self.assertIsNone(proj.disc.name)
-        self.assertIn("1-32 characters without emoji", " ".join(proj.warnings))
+        self.assertIn("more than 32 characters", " ".join(proj.warnings))
+        data["disc"]["label"] = "𠮷田さんの発表会"
+        proj = build_project(data, "/virtual/p.json", check_files=False)
+        self.assertIn("it has '𠮷'", " ".join(proj.warnings))
 
     def test_project(self):
         data = sample_project()
