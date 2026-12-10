@@ -556,7 +556,10 @@ def grid(per_page, columns, k=1.0):
     dy = round(step * k)
     dy += dy % 2
     pitch = round(640 / columns)
-    return {"rows": rows, "dy": dy, "size": min(24, int(step * 0.52 + 0.5)),
+    # (more than nine rows: a smaller share of the pitch, so a name with
+    # both "l" and "y" stays clear of the next row; DECISIONS §171)
+    share = 0.52 if rows <= 9 else 0.40
+    return {"rows": rows, "dy": dy, "size": min(24, int(step * share + 0.5)),
             "pitch": pitch, "col_w": pitch - 20}
 
 

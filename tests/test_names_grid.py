@@ -1,6 +1,7 @@
 """A menu of names: names a page and columns (DECISIONS §164)."""
 
 import copy
+import itertools
 import tempfile
 import unittest
 
@@ -80,12 +81,16 @@ class TestGrid(unittest.TestCase):
     def test_laid_out_apart(self):
         """The tightest and widest grids, laid out as a build lays them out."""
         from oncemore.menu import MenuBuilder
-        for per_page, columns in ((24, 3), (22, 2), (10, 1), (2, 1), (24, 3)):
-            for std, asp in (("NTSC", "16:9"), ("PAL", "4:3")):
-                with self.subTest(per_page=per_page, columns=columns, std=std):
+        # (names with both "l" and "y" are the tallest: at ten and eleven
+        # rows they reached the next row; DECISIONS §171)
+        for per_page, columns in ((24, 3), (22, 2), (20, 2), (10, 1), (2, 1), (24, 3)):
+            for (std, asp), tall in itertools.product((("NTSC", "16:9"), ("PAL", "4:3")),
+                                                      (False, True)):
+                with self.subTest(per_page=per_page, columns=columns, std=std, tall=tall):
                     d = sample_project()
                     d["disc"].update(standard=std, aspect=asp)
-                    ns = names(per_page)
+                    ns = ([f"Holly jumps by {i}" for i in range(per_page)] if tall
+                          else names(per_page))
                     sc.apply(d, "t1", {"chapters": [i * 10.0 for i in range(per_page)],
                                        "names": ns},
                              options={"per_page": per_page, "columns": columns})
