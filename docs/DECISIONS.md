@@ -3991,3 +3991,16 @@ the next picture's first frames as a flicker; one wanted a longer moment.
   2.5 s moving the durations and chapters; out of range and without
   `advance: manual` refused.
 
+
+## 166. 1.6.0: settings that were fixed, chosen
+
+The settings of §157 to §165 go out as 1.6.0, published by the release
+workflow run by hand (§128); notes in `docs/release-notes/v1.6.0.md`. A
+minor release: new keys in the project format (`auto_chapter_menu`,
+`disc.thumbnail_offset`, `disc.theme`, a slideshow's `audio_fade`,
+`pan_zoom` and `manual_seconds`) and new options on `oncemore chapters` and
+`oncemore scenes`; a project that sets none of them builds the same disc as
+1.5.4, and projects of 1.5 open unchanged.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
