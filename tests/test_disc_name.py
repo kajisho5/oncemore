@@ -36,6 +36,7 @@ class TestDiscName(unittest.TestCase):
         data["disc"]["label"] = "さくら幼稚園 2026"
         proj = build_project(data, "/virtual/p.json", check_files=False)
         self.assertEqual((proj.disc.label, proj.disc.name), ("2026", "さくら幼稚園 2026"))
+        self.assertIn("disc.label normalised to '2026'", proj.warnings)
         self.assertIn("a computer shows 'さくら幼稚園 2026'", " ".join(proj.warnings))
         data["disc"]["label"] = "SAMPLE_DISC"
         proj = build_project(data, "/virtual/p.json", check_files=False)

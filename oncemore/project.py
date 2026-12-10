@@ -950,11 +950,11 @@ class _Builder:
         dd = d["disc"]
         label = normalize_label(dd["label"])
         name = disc_name(dd["label"])
-        if name:
-            self.warnings.append(f"disc.label normalised to {label!r} for the ISO 9660 name "
-                                 f"and players; a computer shows {name!r}")
-        elif label != dd["label"]:
+        if label != dd["label"]:
             self.warnings.append(f"disc.label normalised to {label!r}")
+        if name:
+            self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
+                                 f"read; a computer shows {name!r}")
         vb = dd.get("video_bitrate", "auto")
         disc = Disc(
             label=label,
