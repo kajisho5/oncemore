@@ -3767,3 +3767,35 @@ person added to it.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 157. A chapter menu's grid, sizes and margin
+
+Six chapters a page in a 3 x 2 grid suited a short recording; a recital of
+40 pieces made seven pages. `auto_chapter_menu` takes `chapters_per_page`
+(1 to 12, default 6), `label_size` (10 to 40, default 22), `nav_size`
+(BACK / PREV / NEXT, 10 to 40, default 26), `heading_size` (10 to 60,
+default 32) and `margin` (left and right, 0 to 100, default 54).
+
+* The grid is fixed by the count: 1 to 3 in one row, 4 as 2 x 2, 5 and 6 as
+  3 x 2, 7 and 8 as 4 x 2, 9 as 3 x 3, 10 to 12 as 4 x 3
+  (`project.CHAPTER_GRIDS`). The pictures keep the screen's shape and are as
+  large as a column and a row allow; a row holds a picture, 8 lines, its
+  label and a gap, so a label stays clear of the next row and of the BACK row.
+  A taller label or heading takes its room from the pictures. Two pictures
+  are at least 24 pixels apart: a picture's button reaches 10 past its frame,
+  and buttons that touch are refused.
+* A picture under a twelfth of the screen's height (40 of 480 lines) is too
+  small to tell apart: such a combination is an error naming the count, the
+  sizes and the margin, not a menu nobody can read.
+* `chapter_grid()` with none of these set gives 1.5.4's coordinates to the
+  pixel (thumbnails a quarter of the screen, rows at 72 and 248 of 480), so a
+  project that sets none of them makes the same menus.
+* The app's title inspector has a field for each, empty for the default.
+* PREV and NEXT stay at x 400 and 560; the heading and BACK follow `margin`.
+
+* `tests/test_chapter_grid.py`: the default grid and menus to the pixel on
+  NTSC, PAL and Blu-ray; every count from 1 to 12 on NTSC and PAL, 16:9 and
+  4:3, DVD and Blu-ray, with no picture or label on another, and laid out as a
+  build lays them out with no two buttons touching; out-of-range
+  values refused; a combination too tight is an error.
+

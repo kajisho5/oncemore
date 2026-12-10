@@ -40,6 +40,9 @@ DEFAULT_FONT_SIZE = 32
 DEFAULT_MENU_SECONDS = 5.0
 MAX_BUTTONS = 36
 CHAPTERS_PER_PAGE = 6
+# a chapter menu's pictures a page -> (columns, rows) (DECISIONS §157)
+CHAPTER_GRIDS = {1: (1, 1), 2: (2, 1), 3: (3, 1), 4: (2, 2), 5: (3, 2), 6: (3, 2), 7: (4, 2),
+                 8: (4, 2), 9: (3, 3), 10: (4, 3), 11: (4, 3), 12: (4, 3)}
 
 
 # --------------------------------------------------------------------------
@@ -843,6 +846,38 @@ def _fit_label(text, width, size, disc):
                 _LABEL_FONTS[disc.font])
 
 
+def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
+    """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
+    "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
+    menu `width` x `height` (storage pixels), or a ValueError saying what
+    does not fit. Six a page, with the sizes and margin left as they are,
+    is the layout of 1.5 to the pixel (DECISIONS §157)."""
+    k = height / 480
+    cols, rows = CHAPTER_GRIDS[per_page]
+    # (a heading taller than 32 pushes the pictures down)
+    top = 72 + max(0, heading_size - 32) * 1.3 / k
+    pitch = (420 - top + 4) / rows          # 176 a row of two, in 480 lines
+    # under a picture: 8 px, its label and a gap, so a label stays clear of
+    # the next row's frame (and of the BACK / PREV / NEXT row)
+    area = 56 * k + max(0, label_size - 22) * 1.25
+    # (the pictures as the screen is, as wide as a column allows: 24 between
+    # two, as a button's area reaches 10 past its picture's frame)
+    wide = min(width // (cols + 1), (width - 2 * margin - (cols - 1) * 24) // cols)
+    thumb_h = min(wide * height // width, math.floor(pitch * k - area + 1e-9))
+    thumb_w = wide if thumb_h == wide * height // width else thumb_h * width // height
+    # (a picture under a twelfth of the screen's height is too small to tell)
+    if thumb_h < 40 * k:
+        raise ValueError(f"{per_page} chapters a page do not fit with labels of {label_size}, "
+                         f"a heading of {heading_size} and a margin of {margin}")
+    gap = (width - 2 * margin - cols * thumb_w) // (cols - 1) if cols > 1 else 0
+    xs = [margin + c * (thumb_w + gap) for c in range(cols)] if cols > 1 \
+        else [(width - thumb_w) // 2]
+    row_y = [round((top + r * pitch) * k) for r in range(rows)]
+    label_w = thumb_w + gap - 24 if cols > 1 else width - 2 * margin
+    return {"cols": cols, "rows": rows, "thumb_w": thumb_w, "thumb_h": thumb_h, "xs": xs,
+            "row_y": row_y, "label_w": label_w}
+
+
 def _chapter_label(fmt, n):
     """auto_chapter_menu.label_format with the chapter number: {n} (with a
     format spec such as {n:02d}); other braces are kept as written."""
@@ -1591,16 +1626,22 @@ class _Builder:
         color = spec.get("text_color", DEFAULT_TEXT)
         H = disc.height
         k = H / 480
-        thumb_w, thumb_h = disc.width // 4, H // 4
-        cols = 3
-        gap = (disc.width - 2 * 54 - cols * thumb_w) // (cols - 1)
-        # (rows far enough apart that a first-row label, below its picture,
-        # stays clear of the second row's frame on NTSC too)
-        row_y = [round(72 * k), round(248 * k)]
+        per_page = spec.get("chapters_per_page", CHAPTERS_PER_PAGE)
+        margin = spec.get("margin", 54)
+        label_size = spec.get("label_size", 22)
+        nav_size = spec.get("nav_size", 26)
+        heading_size = spec.get("heading_size", 32)
+        try:
+            grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size)
+        except ValueError as e:
+            self.err(where, str(e))
+            grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
+            per_page = CHAPTERS_PER_PAGE
+        cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
+        row_y = grid["row_y"]
         nav_y = round(420 * k)
         n = len(title.chapters)
-        pages = [list(range(s, min(s + CHAPTERS_PER_PAGE, n)))
-                 for s in range(0, n, CHAPTERS_PER_PAGE)]
+        pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
         heading = spec.get("title", title.name)
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
@@ -1611,7 +1652,7 @@ class _Builder:
             buttons = []
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
-                x = 54 + col * (thumb_w + gap)
+                x = grid["xs"][col]
                 y = row_y[row]
                 # grab the thumbnail a little after the chapter start (avoids
                 # black frames at cuts); clamped to the media length later
@@ -1619,25 +1660,27 @@ class _Builder:
                 name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
                 buttons.append(Button(
                     id=f"ch{ci + 1}",
-                    label=_fit_label(name or _chapter_label(fmt, ci + 1), thumb_w + gap - 24,
-                                     22, disc), x=x,
-                    y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=22,
+                    label=_fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
+                                     label_size, disc), x=x,
+                    y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
                     color=color,
                     thumb=Thumb(title.id,
                                 poster if poster is not None else thumb_time(title.chapters, ci),
                                 x, y, thumb_w, thumb_h,
                                 animated=bool(spec.get("animated_thumbnails")),
                                 chapter=None if poster is not None else ci)))
-            nav_x = 54
+            nav_x = margin
             if back:
                 buttons.append(Button(id="back", label=spec.get("back_label", "BACK"), x=nav_x,
-                                      y=nav_y, action=back, size=26, color=color))
+                                      y=nav_y, action=back, size=nav_size, color=color))
             if p > 0:
                 buttons.append(Button(id="prev", label=spec.get("prev_label", "PREV"), x=400,
-                                      y=nav_y, action=f"menu:{ids[p - 1]}", size=26, color=color))
+                                      y=nav_y, action=f"menu:{ids[p - 1]}", size=nav_size,
+                                      color=color))
             if p + 1 < len(pages):
                 buttons.append(Button(id="next", label=spec.get("next_label", "NEXT"), x=560,
-                                      y=nav_y, action=f"menu:{ids[p + 1]}", size=26, color=color))
+                                      y=nav_y, action=f"menu:{ids[p + 1]}", size=nav_size,
+                                      color=color))
             page_label = f"  ({p + 1}/{len(pages)})" if len(pages) > 1 else ""
             out.append(Menu(
                 id=ids[p],
@@ -1650,7 +1693,7 @@ class _Builder:
                 highlight_color=spec.get("highlight_color", DEFAULT_HIGHLIGHT),
                 select_color=spec.get("select_color", DEFAULT_SELECT),
                 normal_color=spec.get("normal_color"),
-                texts=[Text(heading + page_label, 54, round(30 * k), 32, color)],
+                texts=[Text(heading + page_label, margin, round(30 * k), heading_size, color)],
                 buttons=buttons, generated=True,
             ))
         return out

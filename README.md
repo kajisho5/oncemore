@@ -683,8 +683,12 @@ the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `background_video` (a
 motion chapter menu) and `animated_thumbnails` (with a motion background, the
-thumbnails play their chapter). Six chapters per page, with PREV/NEXT buttons
-when there are more.
+thumbnails play their chapter). `chapters_per_page` (1 to 12, default 6; the grid
+follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
+(10 to 40, default 22), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
+`heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
+default 54); a combination that leaves the pictures too small is an error.
+PREV/NEXT buttons appear when there are more chapters than a page holds.
 
 **menus[]** (≤ 99)
 

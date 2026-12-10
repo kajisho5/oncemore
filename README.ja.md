@@ -498,7 +498,11 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 `label_format`（既定 `"Chapter {n}"`）、`back_label`、`prev_label`、`next_label`、
 `background`、`background_color`、`text_color`、`highlight_color`、`select_color`、`normal_color`、
 `audio`、`duration`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
-（動く背景のとき、サムネイルでそのチャプターを再生）。1 ページ 6 チャプターで、超えると PREV/NEXT ボタンが付きます。
+（動く背景のとき、サムネイルでそのチャプターを再生）。`chapters_per_page`（1 ページの個数。1〜12、既定 6。
+並びは個数で決まり、1〜3 は 1 行、4 は 2×2、10〜12 は 4×3）、`label_size`（10〜40、既定 22）、
+`nav_size`（BACK/PREV/NEXT の文字サイズ。10〜40、既定 26）、`heading_size`（10〜60、既定 32）、
+`margin`（左右の余白。0〜100、既定 54）。サムネイルが小さくなりすぎる組み合わせはエラーです。
+1 ページに収まらないときは PREV/NEXT ボタンが付きます。
 
 **menus[]**（99 以内）
 

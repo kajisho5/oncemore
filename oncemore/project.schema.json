@@ -326,6 +326,36 @@
           "type": "boolean",
           "default": false,
           "description": "With background_video: the thumbnails play the chapter instead of a still frame."
+        },
+        "chapters_per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Thumbnails a page (DECISIONS §157): 1-3 in one row, 4 in 2x2, 5-6 in 3x2, 7-8 in 4x2, 9 in 3x3, 10-12 in 4x3. Default 6."
+        },
+        "label_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 40,
+          "description": "Size of the labels under the thumbnails. Default 22."
+        },
+        "nav_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 40,
+          "description": "Size of BACK / PREV / NEXT. Default 26."
+        },
+        "heading_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60,
+          "description": "Size of the heading (a larger one moves the thumbnails down). Default 32."
+        },
+        "margin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Left and right margin of the heading, the thumbnails and BACK (storage pixels). Default 54."
         }
       }
     },

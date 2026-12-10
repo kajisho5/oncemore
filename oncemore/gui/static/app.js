@@ -55,6 +55,7 @@ const I18N = {
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
+    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
     scan: "Picture", scan_auto: "Automatic", scan_progressive: "Progressive",
     scan_interlaced: "Interlaced (keep fields)", scan_pulldown: "Film, 3:2 pulldown (23.976)",
@@ -269,7 +270,7 @@ const I18N = {
     utpl_use: "New menu from this template", utpl_none: "Menu > Save menu as template keeps a menu here, with its pictures, for every project.",
     utpl_hint: "The menu and copies of the files it uses (backgrounds, pictures, fonts, music) are kept in your template library, so any project can start a menu from it.",
     utpl_saved: "Saved “{n}” to the Library (My templates).",
-    chapter_index_hint: "Makes the title's chapter menu (six chapters a page, with the chapters' names and poster frames) and opens it.",
+    chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and poster frames) and opens it.",
     theme_dark: "Dark", theme_light: "Light",
     skin: "Skin", skin_modern: "Modern", skin_classic: "Classic", skin_hint: "Classic: the look of the classic disc authoring apps (mid-grey panels, light fields, amber timecode). The layout is the same.",
     // P48: the full menu bar
@@ -384,6 +385,7 @@ const I18N = {
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
+    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
     scan: "走査方式", scan_auto: "自動", scan_progressive: "プログレッシブ",
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
@@ -598,7 +600,7 @@ const I18N = {
     utpl_use: "このテンプレートから新しいメニュー", utpl_none: "メニュー > メニューをテンプレートとして保存 で、画像ごとメニューをここに保存し、どのプロジェクトでも使えます。",
     utpl_hint: "メニューと、使っているファイル（背景・画像・フォント・BGM）のコピーをテンプレートライブラリに保存します。どのプロジェクトからでもこのメニューを元に作れます。",
     utpl_saved: "「{n}」をライブラリ（マイテンプレート）に保存しました。",
-    chapter_index_hint: "タイトルのチャプターメニュー（1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
+    chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
     theme_dark: "ダーク", theme_light: "ライト",
     skin: "スキン", skin_modern: "モダン", skin_classic: "クラシック", skin_hint: "クラシック：昔ながらのディスクオーサリングアプリの見た目（中間グレーのパネル、明るい入力欄、琥珀色のタイムコード）。配置は同じです。",
     // P48: メニューバー
@@ -904,7 +906,7 @@ function generatedMenus(p = P()) {
     const spec = ti.auto_chapter_menu;
     if (!spec) continue;
     const base = (spec === true ? null : spec.id) || `chapters_${ti.id}`;
-    const pages = Math.max(1, Math.ceil(chaptersOf(ti).length / 6));
+    const pages = Math.max(1, Math.ceil(chaptersOf(ti).length / ((spec === true ? null : spec.chapters_per_page) || 6)));
     for (let i = 0; i < pages; i++) out.push({ id: i ? `${base}_${i + 1}` : base, title: ti.id });
   }
   return out;
@@ -2575,7 +2577,10 @@ function renderTitleInspector(el) {
       <label><input type="checkbox" id="cm-anim" ${cm !== true && cm.animated_thumbnails ? "checked" : ""} ${cm !== true && cm.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
-        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cm === true ? "" : cm[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}</div>` : ""}
+        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cm === true ? "" : cm[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
+      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", 22, 10, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
+        ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 54, 0, 100]].map(([k, l, ph, lo, hi]) =>
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cm === true || cm[k] == null ? "" : cm[k]}" placeholder="${ph}"></label>`).join("")}</div>` : ""}
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
     <h3></h3><button class="danger" id="del-title">${t("delete")}</button>`;
@@ -2651,6 +2656,11 @@ function renderTitleInspector(el) {
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
+  // (a number in its range, or left empty for the default; DECISIONS §157)
+  el.querySelectorAll("[data-cmn]").forEach((inp) => (inp.onchange = () => {
+    const v = inp.value.trim() === "" ? undefined : Math.round(Number(inp.value.normalize("NFKC")));
+    cmSet(inp.dataset.cmn, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+  }));
   const back = $("#cm-back");
   if (back) back.addEventListener("change", () => {
     commit((p) => {
