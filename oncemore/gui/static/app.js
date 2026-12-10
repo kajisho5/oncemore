@@ -131,7 +131,7 @@ const I18N = {
     menu_props: "Menu", background: "Background image", background_video: "Background video",
     background_color: "Background colour", music: "Music", duration: "Loop length (s)",
     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
-    advance_manual: "Advance by hand (each picture stays until Next / Play)",
+    advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 to 5 s; empty: 1).",
     add_music: "+ Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
     font_size: "Text size", text_color: "Text colour", highlight: "Highlight", select_color: "Activated",
     add_button: "+ Button", add_text: "+ Text", exact_preview: "Exact preview", hide_preview: "Hide preview",
@@ -461,7 +461,7 @@ const I18N = {
     menu_props: "メニュー", background: "背景画像", background_video: "背景動画",
     background_color: "背景色", music: "BGM", duration: "ループ長（秒）",
     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
-    advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）",
+    advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5〜5 秒。空欄は 1 秒）。",
     add_music: "＋BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
     font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
     add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "正確なプレビュー", hide_preview: "プレビューを閉じる",
@@ -2052,6 +2052,7 @@ function renderSlideshow(m, ti) {
         <div class="row"><button class="small" data-mv="-1" ${i ? "" : "disabled"}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : "disabled"}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : "disabled"}>✕</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
     <label style="display:block;margin-top:12px"><input type="checkbox" id="ss-manual" ${manual ? "checked" : ""}> ${t("advance_manual")}</label>
+    ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" max="5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
     <div class="grid2" style="margin-top:12px${manual ? ";display:none" : ""}">
       <label class="field"><span>${t("ss_transition")}</span>${selectHtml("transition", transitionOptions(), sh.transition || "crossfade", 'id="ss-tr"')}</label>
       <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" max="5" step="0.1" value="${sh.transition_duration || 1}"></label>
@@ -2087,10 +2088,15 @@ function renderSlideshow(m, ti) {
   m.querySelectorAll("[data-rmmusic]").forEach((b) => (b.onclick = () => edit((x) => setMusic(x, music.filter((_, i) => i !== Number(b.dataset.rmmusic))))));
   // by hand: a still per picture, so no timing, transitions or music
   $("#ss-manual").onchange = (e) => edit((x) => {
-    if (!e.target.checked) { delete x.advance; return; }
+    if (!e.target.checked) { delete x.advance; delete x.manual_seconds; return; }
     x.advance = "manual";
     for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom", "audio_fade"]) delete x[k];
     for (const s of x.slides) { delete s.duration; delete s.transition; }
+  });
+  // (how long each picture plays before it is held, 0.5 to 5 s; empty: 1; §165)
+  if ($("#ss-manual-s")) $("#ss-manual-s").onchange = (e) => edit((x) => {
+    const v = Number(e.target.value.normalize("NFKC"));
+    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.manual_seconds; else x.manual_seconds = Math.min(5, Math.max(0.5, v));
   });
   $("#ss-fitaudio").onchange = (e) => edit((x) => { if (e.target.checked) x.fit_to_audio = true; else delete x.fit_to_audio; });
   $("#ss-pz").onchange = (e) => edit((x) => { if (e.target.checked) x.pan_zoom = true; else delete x.pan_zoom; });

@@ -3974,3 +3974,20 @@ of names takes `per_page` (an even number from 2 to 24, default 12) and
   them out with no buttons touching; written again with another grid; bad
   values, too many rows and too many pages refused.
 
+## 165. A slideshow advanced by hand: how long a picture plays first
+
+A picture of a slideshow advanced by hand plays for a second, then is held
+until Next or Play (`MANUAL_SECONDS`). A player that is slow to stop showed
+the next picture's first frames as a flicker; one wanted a longer moment.
+`slideshow.manual_seconds` takes 0.5 to 5 seconds (default 1), with
+`advance: manual` only (without it, it is an error: it would do nothing).
+
+* The pictures' durations, and so the chapters, follow it; the hold itself
+  is the cell's still time, as before.
+* The app's slideshow inspector shows the field when "Advance by hand" is
+  on, and clears it when that is turned off.
+
+* `tests/test_slideshow.py` (`TestManualSeconds`): the default as before;
+  2.5 s moving the durations and chapters; out of range and without
+  `advance: manual` refused.
+

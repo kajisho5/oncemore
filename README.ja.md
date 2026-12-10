@@ -684,6 +684,7 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
                                       // スライドショーの 4 分の 1 まで）
     "fit_to_audio": false,            // true で写真の秒数を比率として BGM の長さに合わせる
     "advance": "auto",                // "manual" で次へ／再生を押すまで各写真を表示（カットのみ・BGM なし）
+    "manual_seconds": 1,              // "manual" のとき、各写真が静止するまでの秒数（0.5〜5）
     "background_color": "#000000"     // 縦横比の違う写真の余白の色
   },
   "end_action": "menu:main"

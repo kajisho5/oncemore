@@ -1614,6 +1614,13 @@
           "default": "auto",
           "description": "manual: every picture stays on screen until the viewer presses Next or Play (a still on the disc); the pictures change with cuts, and there is no music."
         },
+        "manual_seconds": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5,
+          "default": 1,
+          "description": "With advance manual: how long each picture plays before it is held on screen (DECISIONS §165)."
+        },
         "fit_to_audio": {
           "type": "boolean",
           "default": false,

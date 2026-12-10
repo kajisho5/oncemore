@@ -940,6 +940,7 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
+    "manual_seconds": 1,              // with "manual": seconds each plays before it is held (0.5-5)
     "background_color": "#000000"     // around pictures of another shape
   },
   "end_action": "menu:main"

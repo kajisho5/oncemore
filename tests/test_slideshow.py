@@ -339,3 +339,33 @@ class TestFadeAndZoom(unittest.TestCase):
         d["titles"].append({"id": "ss", "name": "Photos", "slideshow": dict(
             {"slides": [{"image": "a.jpg"}, {"image": "b.jpg"}]}, **extra)})
         return d
+
+
+class TestManualSeconds(unittest.TestCase):
+    """slideshow.manual_seconds: how long a picture advanced by hand plays
+    before it is held (DECISIONS §165)."""
+
+    @staticmethod
+    def build(**extra):
+        d = sample_project()
+        d["titles"].append({"id": "ss", "name": "Photos", "slideshow": dict(
+            {"slides": [{"image": "a.jpg"}, {"image": "b.jpg"}, {"image": "c.jpg"}]}, **extra)})
+        return P.build_project(d, "/v/p.json", check_files=False).title("ss")
+
+    def test_default_unchanged(self):
+        t = self.build(advance="manual")
+        self.assertEqual([s.duration for s in t.slideshow.slides], [1.0, 1.0, 1.0])
+        self.assertEqual(t.chapters, [0.0, 1.0, 2.0])
+
+    def test_set(self):
+        t = self.build(advance="manual", manual_seconds=2.5)
+        self.assertEqual([s.duration for s in t.slideshow.slides], [2.5, 2.5, 2.5])
+        self.assertEqual(t.chapters, [0.0, 2.5, 5.0])
+        self.assertEqual(t.slideshow.duration, 7.5)
+
+    def test_refused(self):
+        for extra in ({"advance": "manual", "manual_seconds": 0.4},
+                      {"advance": "manual", "manual_seconds": 5.5},
+                      {"manual_seconds": 2}):
+            with self.subTest(**extra), self.assertRaises(ProjectError):
+                self.build(**extra)

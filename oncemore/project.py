@@ -1562,7 +1562,12 @@ class _Builder:
                                                           "changes pictures with cuts")
             show.transition = "none"
             for s in slides:
-                s.duration, s.transition = slideshow.MANUAL_SECONDS, None
+                # (how long each plays before it is held: manual_seconds; §165)
+                s.duration, s.transition = float(spec.get("manual_seconds",
+                                                          slideshow.MANUAL_SECONDS)), None
+        elif "manual_seconds" in spec:
+            self.err(f"{where}.slideshow.manual_seconds", "is for a slideshow advanced by hand "
+                                                          "(advance manual)")
         if show.fit_to_audio and not show.music:
             self.err(f"{where}.slideshow.fit_to_audio", "needs music (audio)")
         # (fitted to the music the durations are proportions; fit_to keeps each
