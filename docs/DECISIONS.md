@@ -3848,3 +3848,27 @@ tool's `menu` object take `playall_label`, `prev_label`, `next_label`,
 * `tests/test_silencechapters.py` (`test_menu_options`): the CLI's
   `--menu-option`, a malformed one and a bad colour refused before writing.
 
+## 160. A slideshow's music fade and zoom
+
+The music always faded out over the last 2 seconds (a quarter of the show
+at most), and `pan_zoom` always zoomed to 110 %, in on one picture and out
+on the next. A song that ends on its own wants no fade; a slow show wants a
+gentler zoom.
+
+* `slideshow.audio_fade`: 0 to 10 seconds, default 2; 0 leaves the music as
+  it ends (no `afade` at all). Still at most a quarter of the show.
+* `slideshow.pan_zoom` takes `true` as before, or `{amount, direction}`:
+  `amount` 0.02 to 0.30 (default 0.10), `direction` `alternate` (default),
+  `in` or `out`. `Slideshow.zoom()` writes the expression; with the
+  defaults it is the one 1.5.4 wrote, character for character.
+* Both are in the rendered video's cache key (`output_path`): `pan_zoom` as
+  given, `audio_fade` when it is not 2, so a show with neither set keeps its
+  key.
+* The app's slideshow inspector: a fade-out field under the music, and,
+  with pan & zoom on, its amount (in %) and direction.
+
+* `tests/test_slideshow.py` (`TestFadeAndZoom`): the default graph and key
+  unchanged; a shorter fade, none, the quarter cap; each direction and an
+  amount of three decimals; the key follows both; out-of-range values and
+  unknown keys refused.
+

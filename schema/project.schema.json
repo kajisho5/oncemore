@@ -1563,9 +1563,26 @@
           "default": 1
         },
         "pan_zoom": {
-          "type": "boolean",
+          "anyOf": [
+            {"type": "boolean"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "amount": {"type": "number", "minimum": 0.02, "maximum": 0.3, "default": 0.1, "description": "How far it zooms: 0.10 is to 110 %."},
+                "direction": {"enum": ["alternate", "in", "out"], "default": "alternate", "description": "In on one picture and out on the next (alternate), or in on all, or out on all."}
+              }
+            }
+          ],
           "default": false,
-          "description": "A slow zoom in / out on every picture."
+          "description": "A slow zoom in / out on every picture: true (0.10, alternating), or {amount, direction} (DECISIONS §160)."
+        },
+        "audio_fade": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 2,
+          "description": "Seconds the music fades out at the end of the slideshow (at most a quarter of it); 0: no fade (DECISIONS §160)."
         },
         "fit": {
           "enum": ["fit", "fill"],

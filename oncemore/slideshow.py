@@ -53,7 +53,8 @@ class Slideshow:
     slides: list
     transition: str = "crossfade"     # a TRANSITIONS name | "random" | "none"
     transition_duration: float = 1.0
-    pan_zoom: bool = False
+    pan_zoom: object = False          # True, or {amount, direction} (DECISIONS §160)
+    audio_fade: float = 2.0           # seconds the music fades out at the end (0: none)
     audio: object = None              # a music file, or a list of them
     background_color: str = "#000000"
     fit: str = "fit"                  # "fit" (whole picture) | "fill" (cropped to the frame)
@@ -73,6 +74,18 @@ class Slideshow:
     @property
     def duration(self):
         return sum(s.duration for s in self.slides)
+
+    def zoom(self, k, frames):
+        """zoompan's zoom for picture `k` over its `frames`: in on the even
+        pictures and out on the odd (alternate), or every one in or out, by
+        `amount` (default 0.10: to 110 %)."""
+        pz = self.pan_zoom if isinstance(self.pan_zoom, dict) else {}
+        a = pz.get("amount", 0.10)
+        way = pz.get("direction", "alternate")
+        grow = k % 2 == 0 if way == "alternate" else way == "in"
+        two = round(a, 2) == a
+        a_s, top = (f"{a:.2f}", f"{1 + a:.2f}") if two else (f"{a:.3f}", f"{1 + a:.3f}")
+        return f"1+{a_s}*on/{frames}" if grow else f"{top}-{a_s}*on/{frames}"
 
     def starts(self):
         """Start time of every slide (the chapter points)."""
@@ -129,7 +142,8 @@ def output_path(base_dir, show, disc):
                                  ([s.transition] if s.transition else [])
                                  for s in show.slides],
                       "t": [show.transition, show.transition_duration, show.pan_zoom,
-                            show.background_color],
+                            show.background_color] + ([show.audio_fade]
+                                                      if show.audio_fade != 2.0 else []),
                       "audio": (None if not show.music else _sig(show.music[0])
                                 if len(show.music) == 1 else [_sig(a) for a in show.music]),
                       **({"fit": show.fit} if show.fit != "fit" else {}),
@@ -189,7 +203,7 @@ def graph(show, disc, part=None):
             # one picture in, `frames` pictures out; drawn at twice the size so
             # the slow zoom does not wobble on whole-pixel steps
             args += tools.still_input(sl.image) + ["-i", sl.image]
-            z = (f"1+0.10*on/{frames}" if k % 2 == 0 else f"1.10-0.10*on/{frames}")
+            z = show.zoom(k, frames)
             chain = (f"[{i}:v]{_framed(2 * W, 2 * H, sl.fit or show.fit, bg)},"
                      f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
                      f"d={frames}:s={W}x{H}:fps={num}/{den}")
@@ -241,9 +255,10 @@ def music_graph(show, first):
     if not music:
         return [], []
     total = show.duration
-    f = min(2.0, total / 4)
-    tail = (f"atrim=duration={total:.3f},"
-            f"afade=t=out:st={max(0.0, total - f):.3f}:d={f:.3f},apad[a]")
+    f = min(show.audio_fade, total / 4)
+    tail = (f"atrim=duration={total:.3f}," +
+            (f"afade=t=out:st={max(0.0, total - f):.3f}:d={f:.3f}," if f > 0 else "") +
+            "apad[a]")
     if len(music) == 1:
         return ["-i", music[0]], [f"[{first}:a]aresample=48000,{tail}"]
     # one after another: every file in one format first, then joined

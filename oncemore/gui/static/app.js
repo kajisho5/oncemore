@@ -76,7 +76,7 @@ const I18N = {
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
     tr_dissolve: "Dissolve", tr_fadeblack: "Through black", tr_fadewhite: "Through white", tr_wipeleft: "Wipe left", tr_wiperight: "Wipe right", tr_wipeup: "Wipe up", tr_wipedown: "Wipe down",
     tr_slideleft: "Slide left", tr_slideright: "Slide right", tr_slideup: "Slide up", tr_slidedown: "Slide down", tr_circleopen: "Circle open", tr_circleclose: "Circle close", tr_radial: "Radial", tr_pixelize: "Pixelate", tr_random: "Random", tr_own: "Slideshow's transition", tr_next: "To the next picture",
-    pan_zoom: "Slow zoom in / out (pan & zoom)", slideshow_chapters: "Every picture starts a chapter.",
+    pan_zoom: "Slow zoom in / out (pan & zoom)", pz_amount: "Zoom", pz_alternate: "in, then out", pz_in: "in", pz_out: "out", audio_fade: "Fade out", audio_fade_hint: "Seconds the music fades out at the end (0: none; empty: 2).", slideshow_chapters: "Every picture starts a chapter.",
     routing: "Routing", routing_hint: "Show where the remote's arrow keys go from each button (solid: set by you, dashed: automatic)",
     link_hint: "Drag a title, menu or playlist from the project panel onto a button to link it, or onto the menu to add a button for it.",
     cmd_transcode_title: "Transcode this title now", cmd_transcode_all: "Transcode all titles now",
@@ -406,7 +406,7 @@ const I18N = {
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
     tr_dissolve: "ディゾルブ", tr_fadeblack: "黒を経由", tr_fadewhite: "白を経由", tr_wipeleft: "ワイプ（左へ）", tr_wiperight: "ワイプ（右へ）", tr_wipeup: "ワイプ（上へ）", tr_wipedown: "ワイプ（下へ）",
     tr_slideleft: "スライド（左へ）", tr_slideright: "スライド（右へ）", tr_slideup: "スライド（上へ）", tr_slidedown: "スライド（下へ）", tr_circleopen: "円形（開く）", tr_circleclose: "円形（閉じる）", tr_radial: "放射状", tr_pixelize: "ピクセル化", tr_random: "ランダム", tr_own: "スライドショーの設定に従う", tr_next: "次の写真への切り替え",
-    pan_zoom: "ゆっくりズーム（パン＆ズーム）", slideshow_chapters: "写真ごとにチャプターになります。",
+    pan_zoom: "ゆっくりズーム（パン＆ズーム）", pz_amount: "ズーム量", pz_alternate: "寄る・引くを交互", pz_in: "寄る", pz_out: "引く", audio_fade: "フェードアウト", audio_fade_hint: "最後に音楽を何秒でフェードアウトするか（0 はなし、空欄は 2 秒）。", slideshow_chapters: "写真ごとにチャプターになります。",
     routing: "ルーティング", routing_hint: "各ボタンからリモコンの矢印キーで移る先を表示（実線：指定、破線：自動）",
     link_hint: "プロジェクトパネルのタイトル・メニュー・プレイリストをボタンにドラッグするとリンク、メニューの空いた所にドラッグするとそのボタンを追加します。",
     cmd_transcode_title: "このタイトルを今すぐトランスコード", cmd_transcode_all: "すべてのタイトルを今すぐトランスコード",
@@ -2041,8 +2041,10 @@ function renderSlideshow(m, ti) {
       <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" max="5" step="0.1" value="${sh.transition_duration || 1}"></label>
       <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono">${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}">✕</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
-        <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : "disabled"}> ${t("fit_to_music")}</label></div></div>
-      <label class="field"><span></span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label></label>
+        <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : "disabled"}> ${t("fit_to_music")}</label>
+        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" max="10" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
+      <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
+        ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="2" max="30" step="1" style="width:60px" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
@@ -2071,11 +2073,23 @@ function renderSlideshow(m, ti) {
   $("#ss-manual").onchange = (e) => edit((x) => {
     if (!e.target.checked) { delete x.advance; return; }
     x.advance = "manual";
-    for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom"]) delete x[k];
+    for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom", "audio_fade"]) delete x[k];
     for (const s of x.slides) { delete s.duration; delete s.transition; }
   });
   $("#ss-fitaudio").onchange = (e) => edit((x) => { if (e.target.checked) x.fit_to_audio = true; else delete x.fit_to_audio; });
   $("#ss-pz").onchange = (e) => edit((x) => { if (e.target.checked) x.pan_zoom = true; else delete x.pan_zoom; });
+  // (how far and which way it zooms; both as made is true again; §160)
+  const setPz = () => edit((x) => {
+    const pct = Number(($("#ss-pza").value || "").normalize("NFKC")), dir = $("#ss-pzd").value, o = {};
+    if ($("#ss-pza").value.trim() !== "" && Number.isFinite(pct)) o.amount = Math.min(0.3, Math.max(0.02, Math.round(pct * 10) / 1000));
+    if (dir !== "alternate") o.direction = dir;
+    x.pan_zoom = Object.keys(o).length ? o : true;
+  });
+  if ($("#ss-pza")) { $("#ss-pza").onchange = setPz; $("#ss-pzd").onchange = setPz; }
+  $("#ss-afade").onchange = (e) => edit((x) => {
+    const v = Number(e.target.value.normalize("NFKC"));
+    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.audio_fade; else x.audio_fade = Math.min(10, Math.max(0, v));
+  });
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   $("#ss-play").onclick = async () => {
     const btn = $("#ss-play"), msg = $("#proxy-msg"), video = $("#player");

@@ -668,10 +668,15 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
                                       // pixelize・random、"none" でカット。写真ごとの
                                       // "transition" で次の写真への切り替えを個別に指定
     "transition_duration": 1,         // 秒。どの写真の表示時間よりも短く
-    "pan_zoom": true,                 // 写真ごとにゆっくりズームイン／アウト
+    "pan_zoom": true,                 // 写真ごとにゆっくりズームイン／アウト。
+                                      // {"amount": 0.15, "direction": "in"} でズーム量
+                                      // （0.02〜0.30、既定 0.10 = 110 % まで）と向き
+                                      // （alternate＝交互（既定）、in＝寄る、out＝引く）
     "fit": "fill",                    // 画面いっぱい（端を切り抜き）。既定は "fit"
     "audio": "media/music.m4a",       // 長さに合わせて切り、最後はフェードアウト。
                                       // リストにすると順番に続けて再生
+    "audio_fade": 2,                  // 最後のフェードアウトの秒数（0〜10、0 はなし。
+                                      // スライドショーの 4 分の 1 まで）
     "fit_to_audio": false,            // true で写真の秒数を比率として BGM の長さに合わせる
     "advance": "auto",                // "manual" で次へ／再生を押すまで各写真を表示（カットのみ・BGM なし）
     "background_color": "#000000"     // 縦横比の違う写真の余白の色

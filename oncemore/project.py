@@ -1518,7 +1518,9 @@ class _Builder:
         show = slideshow.Slideshow(
             slides=slides, transition=spec.get("transition", "crossfade"),
             transition_duration=float(spec.get("transition_duration", 1.0)),
-            pan_zoom=bool(spec.get("pan_zoom")),
+            pan_zoom=(dict(spec["pan_zoom"]) if isinstance(spec.get("pan_zoom"), dict)
+                      else bool(spec.get("pan_zoom"))),
+            audio_fade=float(spec.get("audio_fade", 2.0)),
             audio=([self.file(f"{where}.slideshow.audio[{j}]", a)
                     for j, a in enumerate(spec["audio"])]
                    if isinstance(spec.get("audio"), list)

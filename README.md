@@ -921,10 +921,15 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // pixelize, random, or "none" (cuts); a slide's own
                                       // "transition" sets the change to the next one
     "transition_duration": 1,         // seconds, shorter than every slide
-    "pan_zoom": true,                 // a slow zoom in / out on every picture
+    "pan_zoom": true,                 // a slow zoom in / out on every picture, or
+                                      // {"amount": 0.15, "direction": "in"}: how far
+                                      // (0.02-0.30, default 0.10 = to 110 %) and which
+                                      // way (alternate, the default; in; out)
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list,
                                       // played one after another
+    "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
+                                      // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
     "background_color": "#000000"     // around pictures of another shape
