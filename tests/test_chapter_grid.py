@@ -48,7 +48,7 @@ class TestDefaultUnchanged(unittest.TestCase):
             "row_y": [86, 298], "label_w": 192})
         self.assertEqual(P.chapter_grid(6, 1920, 1080), {
             "cols": 3, "rows": 2, "thumb_w": 480, "thumb_h": 270, "xs": [54, 720, 1386],
-            "row_y": [162, 558], "label_w": 642})
+            "row_y": [162, 558], "label_w": 498})   # (642 ran past the edge: §171)
 
     def test_menus(self):
         p = build(chaptered(standard="PAL"))
@@ -98,6 +98,20 @@ class TestPerPage(unittest.TestCase):
             for b in bx[i + 1:]:
                 inter = a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
                 self.assertFalse(inter, (menu.id, a, b))
+
+    def test_labels_stay_on_the_screen(self):
+        # (a label starts at its picture: the last column's, and one
+        # picture's, ran past the right edge; DECISIONS §171)
+        for w, h in ((720, 480), (720, 576), (1920, 1080)):
+            for margin in (0, 54, 100):
+                for n in range(1, 13):
+                    try:
+                        g = P.chapter_grid(n, w, h, margin=margin)
+                    except ValueError:
+                        continue
+                    with self.subTest(w=w, margin=margin, n=n):
+                        self.assertLessEqual(max(g["xs"]) + g["label_w"], w - min(margin, 36))
+                        self.assertGreaterEqual(g["label_w"], g["thumb_w"])
 
     def test_laid_out_apart(self):
         # (laid out as a build lays the buttons out: a picture's button

@@ -877,7 +877,8 @@ def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size
     "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
     menu `width` x `height` (storage pixels), or a ValueError saying what
     does not fit. Six a page, with the sizes and margin left as they are,
-    is the layout of 1.5 to the pixel (DECISIONS §157)."""
+    is the layout of 1.5 to the pixel (DECISIONS §157), but a Blu-ray's
+    labels stop short of the screen's edge (§171)."""
     k = height / 480
     cols, rows = CHAPTER_GRIDS[per_page]
     # (a heading taller than 32 pushes the pictures down)
@@ -899,7 +900,11 @@ def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size
     xs = [margin + c * (thumb_w + gap) for c in range(cols)] if cols > 1 \
         else [(width - thumb_w) // 2]
     row_y = [round((top + r * pitch) * k) for r in range(rows)]
-    label_w = thumb_w + gap - 24 if cols > 1 else width - 2 * margin
+    # (a label starts at its picture; the last column's stops short of the
+    # screen's edge, by the margin up to 36, as the other columns stop short
+    # of the next picture; DECISIONS §171)
+    edge = width - min(margin, 36) - xs[-1]
+    label_w = min(thumb_w + gap - 24 if cols > 1 else width - 2 * margin, edge)
     return {"cols": cols, "rows": rows, "thumb_w": thumb_w, "thumb_h": thumb_h, "xs": xs,
             "row_y": row_y, "label_w": label_w}
 
