@@ -222,6 +222,13 @@
           },
           "description": "Files or folders copied to the root of the disc next to VIDEO_TS (DVD-ROM content for computers)."
         },
+        "thumbnail_offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 1,
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+        },
         "subtitles_off": {
           "type": "boolean",
           "default": false,
@@ -326,6 +333,12 @@
           "type": "boolean",
           "default": false,
           "description": "With background_video: the thumbnails play the chapter instead of a still frame."
+        },
+        "thumbnail_offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (DECISIONS §158). Default: disc.thumbnail_offset."
         },
         "chapters_per_page": {
           "type": "integer",

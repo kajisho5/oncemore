@@ -454,6 +454,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `layer_break` | DVD9：2 層目が始まる位置：`auto` \| `<タイトル id>:<チャプター>` | `auto`（中ほどより後の最初のチャプター） |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー、無ければ最初のタイトル |
 | `title_key` | リモコンのタイトル／トップメニューキーで開くもの：`menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー |
+| `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0〜10（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
 | `subtitles_off` | `true`：プレーヤーの言語設定に任せず、字幕オフでディスクを始めます（`default` の字幕トラックがあればそちらが優先）。最初の再生で 1 回だけ設定 | `false` |
 | `font` | パス または `null` | 自動：ヒラギノ（macOS）→ Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` かビットレート（`"6M"`、`5500000`）、1〜8 Mbps | `auto` |
@@ -497,7 +498,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 `_2`、`_3`…）、`title`（見出し）、`back`（BACK ボタンのアクション。既定は first_play のメニュー）、
 `label_format`（既定 `"Chapter {n}"`）、`back_label`、`prev_label`、`next_label`、
 `background`、`background_color`、`text_color`、`highlight_color`、`select_color`、`normal_color`、
-`audio`、`duration`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
+`audio`、`duration`、`thumbnail_offset`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
 （動く背景のとき、サムネイルでそのチャプターを再生）。`chapters_per_page`（1 ページの個数。1〜12、既定 6。
 並びは個数で決まり、1〜3 は 1 行、4 は 2×2、10〜12 は 4×3）、`label_size`（10〜40、既定 22）、
 `nav_size`（BACK/PREV/NEXT の文字サイズ。10〜40、既定 26）、`heading_size`（10〜60、既定 32）、

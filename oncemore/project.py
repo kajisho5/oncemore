@@ -140,12 +140,13 @@ def frame_at(t, fps):
     return math.ceil(t * num / den - 1e-3)
 
 
-def thumb_time(chapters, k):
-    """When a chapter's thumbnail is grabbed: a little after its start
-    (avoids black frames at cuts), within the chapter."""
+def thumb_time(chapters, k, offset=1.0):
+    """When a chapter's thumbnail is grabbed: `offset` seconds after its start
+    (avoids black frames at cuts), but no later than half way through the
+    chapter (disc.thumbnail_offset; DECISIONS §158)."""
     start = chapters[k]
-    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0
-    return start + min(1.0, (nxt - start) / 2)
+    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0 * max(1.0, offset)
+    return start + min(offset, (nxt - start) / 2)
 
 
 def retime_thumbs(project, title):
@@ -156,7 +157,7 @@ def retime_thumbs(project, title):
             th = b.thumb
             if th and th.title_id == title.id and th.chapter is not None \
                     and th.chapter < len(title.chapters):
-                th.time = thumb_time(title.chapters, th.chapter)
+                th.time = thumb_time(title.chapters, th.chapter, th.offset)
 
 
 def clip_starts(title):
@@ -332,6 +333,7 @@ class Disc:
     subtitles_off: bool = False   # subtitles off from the start (unless a track is the default)
     format: str = "dvd"           # the authoring mode: what a build makes unless told otherwise
     layer_break: tuple = None     # DVD9: (title id, chapter); None = the first that works
+    thumbnail_offset: float = 1.0  # a chapter thumbnail: seconds after the chapter's start
 
     @property
     def width(self):
@@ -576,6 +578,7 @@ class Thumb:
     chapter: int = None        # the chapter (0-based) whose start the time follows
     mask: str = None           # "rounded" | "ellipse": the shape it is cut to
     mask_image: str = None     # a picture whose opaque pixels show it (still thumbnails)
+    offset: float = 1.0        # seconds after the chapter's start it is grabbed
 
 
 @dataclass
@@ -951,6 +954,7 @@ class _Builder:
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
+            thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
         )
         lb = dd.get("layer_break", "auto")
         if lb != "auto":
@@ -1495,7 +1499,8 @@ class _Builder:
                 self.err(f"{where}.time", str(e))
                 time = title.chapters[chapter]
         else:
-            time, follows = thumb_time(title.chapters, chapter), chapter
+            time, follows = thumb_time(title.chapters, chapter,
+                                       self._disc.thumbnail_offset), chapter
         mask_image = self.file(f"{where}.mask_image", spec.get("mask_image"))
         if mask_image and spec.get("animated"):
             self.err(f"{where}.mask_image", "a picture mask is for a still thumbnail (an "
@@ -1503,7 +1508,8 @@ class _Builder:
         mask = spec.get("mask")
         return Thumb(title.id, time, spec["x"], spec["y"], spec["w"], spec["h"],
                      animated=bool(spec.get("animated")), chapter=follows,
-                     mask=None if mask == "rectangle" else mask, mask_image=mask_image)
+                     mask=None if mask == "rectangle" else mask, mask_image=mask_image,
+                     offset=self._disc.thumbnail_offset)
 
     def slideshow(self, where, spec):
         slides = [slideshow.Slide(self.file(f"{where}.slideshow.slides[{j}].image", s["image"]),
@@ -1631,6 +1637,7 @@ class _Builder:
         label_size = spec.get("label_size", 22)
         nav_size = spec.get("nav_size", 26)
         heading_size = spec.get("heading_size", 32)
+        offset = float(spec.get("thumbnail_offset", disc.thumbnail_offset))
         try:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size)
         except ValueError as e:
@@ -1665,10 +1672,11 @@ class _Builder:
                     y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
                     color=color,
                     thumb=Thumb(title.id,
-                                poster if poster is not None else thumb_time(title.chapters, ci),
+                                poster if poster is not None
+                                else thumb_time(title.chapters, ci, offset),
                                 x, y, thumb_w, thumb_h,
                                 animated=bool(spec.get("animated_thumbnails")),
-                                chapter=None if poster is not None else ci)))
+                                chapter=None if poster is not None else ci, offset=offset)))
             nav_x = margin
             if back:
                 buttons.append(Button(id="back", label=spec.get("back_label", "BACK"), x=nav_x,

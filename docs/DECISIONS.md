@@ -3799,3 +3799,24 @@ default 32) and `margin` (left and right, 0 to 100, default 54).
   build lays them out with no two buttons touching; out-of-range
   values refused; a combination too tight is an error.
 
+## 158. Where a chapter's thumbnail is grabbed
+
+A thumbnail was always grabbed one second after its chapter's start (never
+later than half way through it), to miss the black frame at a cut. A concert
+that fades in from black needs more; a chapter that opens on a title card
+needs none. `disc.thumbnail_offset` (0 to 10 seconds, default 1) sets it for
+the chapter menus and for every thumbnail that follows a chapter;
+`auto_chapter_menu.thumbnail_offset` sets it for one title's menu.
+
+* The clamp stays: a thumbnail is never later than half way through its
+  chapter. The last chapter is taken as at least twice the offset long, so
+  the default gives the times of 1.5.4.
+* A thumbnail keeps its offset (`Thumb.offset`), so `retime_thumbs` moves it
+  by the same offset once clips are measured or a slideshow is fitted.
+* A thumbnail with its own `time` keeps it.
+* The app's disc settings have a field for it, empty for the default.
+
+* `tests/test_thumbnail_offset.py`: the default gives the times of 1.5.4; the
+  disc's offset, a menu's own, the half-way clamp, retiming, and values out
+  of range refused.
+

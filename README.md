@@ -638,6 +638,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
+| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 10 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s | `auto` |
@@ -681,7 +682,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 `_2`, `_3`…), `title` (heading), `back` (action of the BACK button, default:
 the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
-`highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `background_video` (a
+`highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
 motion chapter menu) and `animated_thumbnails` (with a motion background, the
 thumbnails play their chapter). `chapters_per_page` (1 to 12, default 6; the grid
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
