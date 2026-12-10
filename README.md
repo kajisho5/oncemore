@@ -496,7 +496,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   links go to the one before; chapters added at intervals or at scene
   changes, to the one holding the chapter's start). A chapter's name
   changed in the app's chapter list is changed on its name button too
-  (shortened to its column; a label written by hand is left).
+  (shortened to its column; a label written by hand is left); a chapter
+  with a name button keeps a name (emptying it is refused).
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)
@@ -525,7 +526,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
   `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
   even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
-  the rows and the label size follow, and a column holds at most 11 names; a
+  the rows and the label size follow, smaller from 10 rows on so names
+  with "l" and "y" stay apart, and a column holds at most 11 names; a
   list is at most 9 pages); in the app, **The menu's look** in the dialog. A
   colour given again wins over the one the page had.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
@@ -647,7 +649,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 
 | Key | Type / values | Default |
 |---|---|---|
-| `label` | string → A–Z 0–9 `_`, ≤ 32 chars; a computer shows Japanese and other letters as written (≤ 32 chars, no emoji) | required |
+| `label` | string → A–Z 0–9 `_`, ≤ 32 chars; a computer shows Japanese and other letters as written (≤ 32 chars, no emoji; a full-width space becomes a space) | required |
 | `standard` | `NTSC` \| `PAL` | required |
 | `aspect` | `4:3` \| `16:9` | required |
 | `format` | `dvd` \| `bluray`: the authoring mode, what a build, an image and a check make when `--format` (or the app's Build panel) does not say | `dvd` |
