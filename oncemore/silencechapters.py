@@ -87,13 +87,26 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
     return out, duration
 
 
-def act_starts(found, duration, preroll=1.0):
+def check_edge(edge):
+    """`edge` (seconds) as a number from 0 to 30, or OncemoreError."""
+    try:
+        edge = float(edge)
+    except (TypeError, ValueError):
+        raise OncemoreError("the edge is a number of seconds") from None
+    if not 0 <= edge <= 30:
+        raise OncemoreError(f"the edge {edge:g} s is not from 0 to 30 seconds",
+                            hint="How close to the start or the end of the recording a "
+                                 "pause or a jingle starts no act (default 1).")
+    return edge
+
+
+def act_starts(found, duration, preroll=1.0, edge=EDGE):
     """The start of each act: 0, then the end of each silence (less
     `preroll`, at most half the silence), leaving out a silence that begins
-    at the start or runs to the end."""
+    within `edge` seconds of the start or runs to within it of the end."""
     starts = [0.0]
     for s, e in found:
-        if s <= EDGE or (duration is not None and e >= duration - EDGE):
+        if s <= edge or (duration is not None and e >= duration - edge):
             continue
         starts.append(round(max(s + (e - s) / 2, e - preroll), 3))
     return starts
@@ -326,7 +339,8 @@ def _check_sound(path, stream):
 
 
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
-         marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None):
+         marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None,
+         edge=EDGE):
     """{"chapters", "names", "silences" or "markers", "duration"} for
     `names`, or an OncemoreError listing what was found when the number of
     parts does not fit. With `marker` (a sound file), an act starts at each
@@ -334,15 +348,20 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
     found by ear, with no other file needed. `stream`: which of the
-    file's audio streams is read."""
+    file's audio streams is read. `edge` (seconds, 0 to 30): a pause or a
+    play this close to either end of the recording starts no act; it is in
+    the result and in what a mismatch says (DECISIONS §162)."""
     names = clean(names)
     _check_count(names)
+    edge = check_edge(edge)
+    # (said in a mismatch when it is not the default)
+    ends = f"; within {edge:g} s of either end none counts" if edge != EDGE else ""
     if marker_from is not None:
         tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
         try:
             return plan(path, names, seconds, noise, preroll,
                         cut_marker(path, float(marker_from), float(marker_length), tmp, stream),
-                        match, marker_at, stream=stream,
+                        match, marker_at, stream=stream, edge=edge,
                         _cut=f"the {float(marker_length):g} s at {_clock(float(marker_from))} "
                              f"in {os.path.basename(path)}")
         finally:
@@ -350,32 +369,32 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     if marker:
         plays, length, duration = marker_plays(path, marker, match, stream,
                                                shown=_cut)
-        # (a part starting within EDGE of either end is none)
+        # (a part starting within `edge` of either end is none)
         starts = [0.0] + [round(t + (length if marker_at == "end" else 0), 3)
                           for t, _ in plays
-                          if EDGE < (t if marker_at == "start" else t + length)
-                          < (duration or float("inf")) - EDGE]
+                          if edge < (t if marker_at == "start" else t + length)
+                          < (duration or float("inf")) - edge]
         if len(starts) != len(names):
             listed = ", ".join(f"{_clock(t)} ({s:.2f})" for t, s in plays) or "none"
             more = len(starts) > len(names)
             raise OncemoreError(
                 f"{len(names)} name(s) but {len(starts)} part(s) at the plays of the marker "
-                f"(a match of {match:g} or more); plays: {listed}",
+                f"(a match of {match:g} or more); plays: {listed}{ends}",
                 hint=("Fewer parts: a higher --match (e.g. 0.8)." if more else
                       "More parts: a lower --match (e.g. 0.45).")
                 + " Or put right the list (a name for the part before the first play).",
                 details={"markers": [{"start": t, "score": s} for t, s in plays],
-                         "parts": starts, "names": len(names)})
+                         "parts": starts, "names": len(names), "edge": edge})
         return {"chapters": starts, "names": list(names), "duration": duration,
-                "markers": [{"start": t, "score": s} for t, s in plays]}
+                "markers": [{"start": t, "score": s} for t, s in plays], "edge": edge}
     found, duration = silences(path, seconds, noise, stream)
-    starts = act_starts(found, duration, preroll)
+    starts = act_starts(found, duration, preroll, edge)
     if len(starts) != len(names):
         listed = ", ".join(f"{_clock(s)}-{_clock(e)}" for s, e in found) or "none"
         more = len(starts) > len(names)
         raise OncemoreError(
             f"{len(names)} name(s) but {len(starts)} part(s) between silences of "
-            f"{seconds:g} s or more (quieter than {noise:g} dB); silences: {listed}",
+            f"{seconds:g} s or more (quieter than {noise:g} dB); silences: {listed}{ends}",
             hint=("Fewer parts: a longer --silence, or a lower --noise (e.g. -50)."
                   if more else
                   "More parts: a shorter --silence, or a higher --noise (e.g. -30); with "
@@ -383,9 +402,9 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
                   "act, chapters at that music (--marker)."
                   ) + " Or put right the list (a name for the part before the first act).",
             details={"silences": [{"start": s, "end": e} for s, e in found],
-                     "parts": starts, "names": len(names)})
+                     "parts": starts, "names": len(names), "edge": edge})
     return {"chapters": starts, "names": list(names), "duration": duration,
-            "silences": [{"start": s, "end": e} for s, e in found]}
+            "silences": [{"start": s, "end": e} for s, e in found], "edge": edge}
 
 
 def _clock(t):

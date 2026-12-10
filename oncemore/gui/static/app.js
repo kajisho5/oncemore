@@ -224,7 +224,7 @@ const I18N = {
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
     nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
-    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge: "Ends (s)", nl_edge_hint: "A pause or a jingle this close to the start or the end of the recording starts no act (0 to 30).", nl_err_edge: "The ends are 0 to 30 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
     nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
@@ -554,7 +554,7 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge: "前後の除外（秒）", nl_edge_hint: "録画の始まりと終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜30）。", nl_err_edge: "前後の除外は 0〜30 秒です。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
@@ -6184,7 +6184,7 @@ function nlError(e) {
     [/cannot read it as an Excel workbook|not an Excel workbook|is an \.xlsx or \.csv file/, "nl_err_file"],
     [/the marker has less than a second of sound/, "nl_err_short"],
     [/the silence lasts more than 0 seconds/, "nl_err_silence"], [/the jingle lasts a second or more/, "nl_err_length"],
-    [/larger than 10 MB/, "nl_err_big"], [/^menu option /, "nl_err_look"]];
+    [/larger than 10 MB/, "nl_err_big"], [/^menu option /, "nl_err_look"], [/^the edge /, "nl_err_edge"]];
   const hit = ja.find(([re]) => re.test(m));
   if (!hit) return m + (d.hint ? " " + d.hint : "");
   const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date/) || []).slice(1).find(Boolean) || "";
@@ -6229,6 +6229,7 @@ function chaptersFromList() {
       : `<div class="hint">${esc(t("nl_no_sound"))}</div>`}</div>
     <div id="nl-matching"><label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
       <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
+    <label class="field"><span>${t("nl_edge")}</span><input id="nl-edge" type="number" min="0" max="30" step="0.5" value="${last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
     <details id="nl-look"><summary>${t("nl_look")}</summary><div class="hint">${esc(t("nl_look_hint"))}</div>
       ${NL_LOOK.map(([k, l, ph]) => k.endsWith("_color")
         ? `<label class="field"><span>${t(l)}</span><span><input type="checkbox" data-nlc="${k}" ${(last.menu || {})[k] ? "checked" : ""}> <input type="color" data-nl="${k}" value="${esc((last.menu || {})[k] || ph)}"></span></label>`
@@ -6246,7 +6247,7 @@ function chaptersFromList() {
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
-  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length", "#nl-edge"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
   document.querySelectorAll("[data-nl], [data-nlc]").forEach((inp) => (inp.oninput = inp.onchange = () => {
     // (choosing a colour turns it on)
     if (inp.dataset.nl?.endsWith("_color")) document.querySelector(`[data-nlc="${inp.dataset.nl}"]`).checked = true;
@@ -6278,12 +6279,12 @@ function chaptersFromList() {
       silence: num("#nl-seconds", 5), noise: num("#nl-noise", -40),
       marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? num("#nl-match", 0.6) : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
-      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8), menu_options: nlMenuOptions() };
+      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8), edge: num("#nl-edge", 1), menu_options: nlMenuOptions() };
     const sent = JSON.stringify(body.project), mine = ++asked;
     S.nlNames[ti.id] = $("#nl-names").value;
     S.nlLast = { by, silence: body.silence, noise: body.noise,
       marker: body.marker || last.marker, match: body.match, at: body.marker_at,
-      from: byHere ? body.marker_from : last.from, length: body.marker_length, menu: body.menu_options };
+      from: byHere ? body.marker_from : last.from, length: body.marker_length, edge: body.edge, menu: body.menu_options };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
     try {
@@ -6302,6 +6303,7 @@ function chaptersFromList() {
       box.textContent = Array.isArray(d.parts) && typeof d.names === "number"
         ? t("nl_mismatch", { names: d.names, parts: d.parts.length }) + " "
           + t(d.parts.length > d.names ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
+          + (typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
         : nlError(e);
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };

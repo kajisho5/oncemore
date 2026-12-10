@@ -3889,3 +3889,25 @@ seconds (it was not checked: 0 made a chapter of every flash).
   the CLI's `--threshold` and bad values; the server's `threshold`, and a
   threshold and gap out of range refused.
 
+## 162. Chapters from names: the edge
+
+A pause or a play of the jingle within a second of either end of the
+recording starts no act (`EDGE`, §144): a recording that starts on the
+hall's silence, or ends on the curtain call's jingle, is not an extra act.
+A camera started a few seconds early wants more. `oncemore chapters
+--edge`, the dialog's "Ends (s)" and the MCP tool's `edge` take 0 to 30
+seconds (default 1).
+
+* `plan()` takes `edge` and passes it to `act_starts()` and to the plays of
+  a marker (cut from the recording too); `check_edge()` refuses what is out
+  of range before the recording is read.
+* It is in the result (`edge`) and in a mismatch's details; when it is not 1,
+  a mismatch says it ("within 5 s of either end none counts"), the app says
+  it in Japanese too, and the CLI's summary names it. With 1 the messages
+  are as before.
+* `apply()` does not use it: what it writes is the chapters `plan()` found.
+
+* `tests/test_names_edge.py`: the default as before; a wider and a zero
+  edge, for pauses and for a jingle; the value in a mismatch, and not said
+  at 1; values out of range refused.
+

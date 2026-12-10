@@ -277,6 +277,7 @@ def cmd_chapters(args, rep):
                                 hint="Such as --menu-option playall_label=ALL.")
         options[key.strip()] = value
     options = silencechapters.menu_options(options)
+    edge = silencechapters.check_edge(getattr(args, "edge", silencechapters.EDGE))
     if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
         raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
                             "--marker-length 1 s or more")
@@ -300,7 +301,7 @@ def cmd_chapters(args, rep):
                                   marker=args.marker, match=args.match,
                                   marker_at=args.marker_at, marker_from=marker_from,
                                   marker_length=args.marker_length,
-                                  stream=silencechapters.stream_of(title))
+                                  stream=silencechapters.stream_of(title), edge=edge)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
@@ -329,7 +330,9 @@ def cmd_chapters(args, rep):
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
-               f"{len(names)} chapter(s) in {title['id']!r}:\n" + "\n".join(lines) + "\n" + how)
+               f"{len(names)} chapter(s) in {title['id']!r}"
+               + (f" (none within {edge:g} s of either end)" if edge != silencechapters.EDGE
+                  else "") + ":\n" + "\n".join(lines) + "\n" + how)
     return 0
 
 
@@ -684,6 +687,9 @@ def make_parser():
                    help="the act starts where the marker starts (default) or after it")
     s.add_argument("--menu-id", help="the menu of names (default program; program_<title> "
                                     "when program is another title's)")
+    s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",
+                   help="a pause or a jingle this close to the start or the end of the "
+                        "recording starts no act, 0 to 30 (default 1)")
     s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
                    help="the menu of names: playall_label, prev_label, next_label, "
                         "label_format ({n} the number, {name} the name; default "

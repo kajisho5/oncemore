@@ -513,6 +513,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
+  A pause or a play of the jingle within `--edge` seconds (0 to 30, default
+  1) of the start or the end of the recording starts no act; the value is in
+  the result and, when not 1, in what a mismatch says.
   `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:

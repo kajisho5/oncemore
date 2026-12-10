@@ -865,6 +865,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("no names")
         silencechapters.check_names(data, names)
         menu_options = silencechapters.menu_options(body.get("menu_options"))
+        edge = silencechapters.check_edge(body.get("edge", silencechapters.EDGE))
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))
@@ -887,7 +888,7 @@ class Handler(BaseHTTPRequestHandler):
                                       marker_from=(parse_time(marker_from)
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
-                                      stream=silencechapters.stream_of(title))
+                                      stream=silencechapters.stream_of(title), edge=edge)
         silencechapters.apply(data, title["id"], result, body.get("menu_id"),
                               options=menu_options)
         menu_id = result["menu_id"]
@@ -898,7 +899,8 @@ class Handler(BaseHTTPRequestHandler):
                    "menus": [m for m in data["menus"]
                              if silencechapters.is_page(m.get("id", ""), menu_id)],
                    "first_play": data["disc"].get("first_play"),
-                   "found": result.get("silences") or result.get("markers") or []})
+                   "found": result.get("silences") or result.get("markers") or [],
+                   "edge": result["edge"]})
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))
