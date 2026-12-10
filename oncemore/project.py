@@ -1757,6 +1757,13 @@ class _Builder:
                 buttons.append(Button(id="next", label=spec.get("next_label", "NEXT"), x=560,
                                       y=nav_y, action=f"menu:{ids[p + 1]}", size=nav_size,
                                       color=color))
+            # (BACK, PREV and NEXT: left and right among themselves, round;
+            # left to the remote's geometry, Right on BACK went up into the
+            # pictures when the page had no PREV; DECISIONS §171)
+            row = [b for b in buttons if b.id in ("back", "prev", "next")]
+            if len(row) > 1:
+                for i, b in enumerate(row):
+                    b.nav.update(left=row[i - 1].id, right=row[(i + 1) % len(row)].id)
             page_label = f"  ({p + 1}/{len(pages)})" if len(pages) > 1 else ""
             out.append(Menu(
                 id=ids[p],

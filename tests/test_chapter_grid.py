@@ -113,6 +113,23 @@ class TestPerPage(unittest.TestCase):
                         self.assertLessEqual(max(g["xs"]) + g["label_w"], w - min(margin, 36))
                         self.assertGreaterEqual(g["label_w"], g["thumb_w"])
 
+    def test_back_prev_next_go_among_themselves(self):
+        # (on a page without PREV, Right on BACK went up into the pictures;
+        # DECISIONS §171)
+        import tempfile
+        from oncemore.menu import MenuBuilder
+        for n in (5, 6, 7, 8, 9, 12):
+            p = build(chaptered(n=2 * n + 1, chapters_per_page=n))   # (3 pages)
+            for m in (x for x in p.menus if x.generated):
+                with tempfile.TemporaryDirectory() as work:
+                    nav = {g.id: g.nav for g in MenuBuilder(p, work).layout(m)}
+                row = [i for i in ("back", "prev", "next") if i in nav]
+                with self.subTest(n=n, page=m.id, row=row):
+                    self.assertGreater(len(row), 1)
+                    for i, b in enumerate(row):
+                        self.assertEqual(nav[b]["right"], row[(i + 1) % len(row)])
+                        self.assertEqual(nav[b]["left"], row[i - 1])
+
     def test_laid_out_apart(self):
         # (laid out as a build lays the buttons out: a picture's button
         # reaches 10 pixels past its frame, its label's 6)
