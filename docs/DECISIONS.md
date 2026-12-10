@@ -3992,6 +3992,20 @@ the next picture's first frames as a flicker; one wanted a longer moment.
   `advance: manual` refused.
 
 
+## 166. 1.6.0: settings that were fixed, chosen
+
+The settings of §157 to §165 and a chapter's name reaching its button
+(§167) go out as 1.6.0, published by the release workflow run by hand (§128); notes in
+`docs/release-notes/v1.6.0.md`. A
+minor release: new keys in the project format (`auto_chapter_menu`,
+`disc.thumbnail_offset`, `disc.theme`, a slideshow's `audio_fade`,
+`pan_zoom` and `manual_seconds`) and new options on `oncemore chapters` and
+`oncemore scenes`; a project that sets none of them builds the same disc as
+1.5.4, and projects of 1.5 open unchanged.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
+
 ## 167. A chapter's name changed by hand reaches its name button
 
 A chapter's name typed in the app's chapter list labelled the chapter menu
