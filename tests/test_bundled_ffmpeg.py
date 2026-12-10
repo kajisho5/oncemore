@@ -103,6 +103,20 @@ class TestBuild(unittest.TestCase):
                              if wf == "ci.yml" else text)
             self.assertIn("hashFiles('macos/build_ffmpeg.sh')", text)
 
+    def test_build_tools_only_without_the_cache(self):
+        # (DECISIONS §170) the tools to build ffmpeg come after its cache and
+        # only on a miss; meson from PyPI, not Homebrew's, whose Python's
+        # links clashed with the runner's and failed the 1.6.1 release
+        for wf in ("ci.yml", "release.yml"):
+            text = read(".github", "workflows", wf)
+            self.assertNotIn("brew install meson", text)
+            cache = text.index("id: ffmpeg-cache")
+            tools = text.index("name: Tools to build the app's ffmpeg")
+            self.assertLess(cache, tools, wf)
+            self.assertIn("if: steps.ffmpeg-cache.outputs.cache-hit != 'true'",
+                          text[tools:tools + 200])
+            self.assertIn('"$RUNNER_TEMP/meson/bin/pip" install --quiet meson', text)
+
     def test_released_with_its_sources(self):
         rel = read(".github", "workflows", "release.yml")
         self.assertIn("name: ffmpeg-sources", rel)

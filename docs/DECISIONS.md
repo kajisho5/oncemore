@@ -4060,3 +4060,16 @@ change to the project format; a label in A-Z, 0-9 and _ makes the same image.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 170. The release's build tools: after the ffmpeg cache, meson from PyPI
+
+The 1.6.1 release failed on the Intel Mac: `brew install meson` pulled a new
+Python from Homebrew (built from source there, half an hour), and its links
+clashed with the runner's own Python, so `brew link` failed before anything
+was built. The tools were installed even when the app's ffmpeg came from the
+cache, where none of them is used. In `release.yml` and `ci.yml` the cache
+step now comes first, the tools are installed only on a miss, and meson
+comes from PyPI in a venv on the PATH (ninja, pkgconf and nasm stay
+Homebrew's: they need no Python).
+
+* `tests/test_bundled_ffmpeg.py` (`test_build_tools_only_without_the_cache`).
