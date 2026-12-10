@@ -4132,3 +4132,35 @@ that fails without its fix.
   `test_back_prev_next_go_among_themselves`), `tests/test_names_grid.py`
   (tall names at 10 and 11 rows, the even hint),
   `tests/test_chapter_rename.py`.
+
+## 172. Bug check 5: the app
+
+The same check, in the app; each fix has a test in `tests/test_app_round5.py`
+that fails without it.
+
+* A chapter's new name refused by the server (a character no menu font
+  draws, or an empty name on a chapter with a name button, §171) is said in
+  the app's language, and the old name comes back.
+* The names dialog, with no settings from this session (after a reload),
+  read nothing back, so writing the list again lost its look. It now reads
+  the look from the list's pages (§159, §164): PLAY ALL, PREV and NEXT
+  where not cut short, the colours that differ from the theme or the
+  defaults, a label format that rebuilds every label, and the names a page
+  and columns from where the first page's names are.
+* An emptied disc label deleted the key and made the project invalid; it
+  goes back to the previous label.
+* The scene dialog showed the server's refusals in English and turned a
+  least gap of 0 into 10. Its messages are in the app's language; only an
+  empty field is 10, and 0 goes to the server, which refuses it.
+* The menu editor ignored the disc's theme (§163) and thumbnail offset
+  (§158), so it showed white text and frames a second in where the disc has
+  the theme's colours and the offset. It takes the menu's value, then the
+  theme's, then the built-in one, and the offset no later than half way to
+  the next chapter, as the build does.
+* Long Japanese labels in Properties were cut short with no way to read
+  them; each carries its whole text as a tooltip.
+* Enter or Esc pressed while an input method composes ended a label's edit
+  (or closed a dialog); they belong to the input method now.
+* The disc's thumbnail offset, theme size and theme duration typed out of
+  range were emptied; they are brought into range, as the chapter menu's
+  numbers are (§157).
