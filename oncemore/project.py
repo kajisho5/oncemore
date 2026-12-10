@@ -956,6 +956,9 @@ class _Builder:
             format=dd.get("format", "dvd"),
             thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
         )
+        # the disc's theme: what a menu, a generated one too, and its buttons
+        # take when they say nothing (DECISIONS §163)
+        self._theme = dict(dd.get("theme") or {})
         lb = dd.get("layer_break", "auto")
         if lb != "auto":
             tid, _, ch = lb.rpartition(":")
@@ -1279,8 +1282,8 @@ class _Builder:
         """A title's buttons over its picture (DVD; not with subtitles:
         the player lights a button in the subpicture stream it shows)."""
         colours = t.get("button_colors", {})
-        title.button_highlight = colours.get("highlight", DEFAULT_HIGHLIGHT)
-        title.button_select = colours.get("select", DEFAULT_SELECT)
+        title.button_highlight = colours.get("highlight", self.themed("highlight_color"))
+        title.button_select = colours.get("select", self.themed("select_color"))
         ids = set()
         for j, b in enumerate(t["buttons"]):
             bw = f"{where}.buttons[{j}]"
@@ -1318,10 +1321,31 @@ class _Builder:
                                              "buttons once a VOBU, about half a second)")
                 break
 
+    _BUILT_IN = {"highlight_color": DEFAULT_HIGHLIGHT, "select_color": DEFAULT_SELECT,
+                 "text_color": DEFAULT_TEXT, "background_color": "#000000",
+                 "font_size": DEFAULT_FONT_SIZE}
+
+    def themed(self, key, built_in=None):
+        """The disc theme's `key`, else the built-in default (`built_in`
+        where a kind of menu has its own)."""
+        theme = getattr(self, "_theme", {})
+        return theme[key] if key in theme else \
+            (built_in if built_in is not None else self._BUILT_IN[key])
+
+    def themed_duration(self, m):
+        """A menu's loop length: its own, else (a still menu with no music)
+        the theme's menu_duration, else None (the video / music, or 5 s)."""
+        if m.get("duration"):
+            return float(m["duration"])
+        if m.get("background_video") or m.get("audio"):
+            return None
+        d = getattr(self, "_theme", {}).get("menu_duration")
+        return float(d) if d else None
+
     def menu(self, i, m, disc):
         where = f"menus[{i}]"
-        size = m.get("font_size", DEFAULT_FONT_SIZE)
-        tcolor = m.get("text_color", DEFAULT_TEXT)
+        size = m.get("font_size", self.themed("font_size"))
+        tcolor = m.get("text_color", self.themed("text_color"))
         # elements switched off in the Layers panel (`hidden`) are not on the disc
         hidden = {b["id"] for b in m["buttons"] if b.get("hidden")}
         m = dict(m, buttons=[b for b in m["buttons"] if not b.get("hidden")],
@@ -1444,11 +1468,11 @@ class _Builder:
             background_adjust=self.adjust(f"{where}.background_adjust", m.get("background_adjust")),
             background_video=self.file(f"{where}.background_video", m.get("background_video")),
             background=self.file(f"{where}.background", m.get("background")),
-            background_color=m.get("background_color", "#000000"),
+            background_color=m.get("background_color", self.themed("background_color")),
             audio=self.file(f"{where}.audio", m.get("audio")),
-            duration=float(m.get("duration", 0)) or None,
-            highlight_color=m.get("highlight_color", DEFAULT_HIGHLIGHT),
-            select_color=m.get("select_color", DEFAULT_SELECT),
+            duration=self.themed_duration(m),
+            highlight_color=m.get("highlight_color", self.themed("highlight_color")),
+            select_color=m.get("select_color", self.themed("select_color")),
             normal_color=m.get("normal_color"),
             texts=texts, buttons=buttons,
         )
@@ -1631,7 +1655,7 @@ class _Builder:
         base_id = spec.get("id", f"chapters_{title.id}")
         back = spec.get("back", default_menu)
         fmt = spec.get("label_format", "Chapter {n}")
-        color = spec.get("text_color", DEFAULT_TEXT)
+        color = spec.get("text_color", self.themed("text_color"))
         H = disc.height
         k = H / 480
         per_page = spec.get("chapters_per_page", CHAPTERS_PER_PAGE)
@@ -1697,11 +1721,12 @@ class _Builder:
                 background_video=self.file(f"{where}.background_video",
                                            spec.get("background_video")),
                 background=self.file(f"{where}.background", spec.get("background")),
-                background_color=spec.get("background_color", DEFAULT_BG),
+                background_color=spec.get("background_color",
+                                          self.themed("background_color", DEFAULT_BG)),
                 audio=self.file(f"{where}.audio", spec.get("audio")),
-                duration=float(spec.get("duration", 0)) or None,
-                highlight_color=spec.get("highlight_color", DEFAULT_HIGHLIGHT),
-                select_color=spec.get("select_color", DEFAULT_SELECT),
+                duration=self.themed_duration(spec),
+                highlight_color=spec.get("highlight_color", self.themed("highlight_color")),
+                select_color=spec.get("select_color", self.themed("select_color")),
                 normal_color=spec.get("normal_color"),
                 texts=[Text(heading + page_label, margin, round(30 * k), heading_size, color)],
                 buttons=buttons, generated=True,

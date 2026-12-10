@@ -528,13 +528,19 @@ def menu_options(raw):
     return out
 
 
-def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None, options=None):
+_THEMED = ("background_color", "highlight_color", "select_color", "text_color")
+
+
+def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None, options=None,
+         theme=None):
     """The menus of text buttons, one a name in order, each playing its
     chapter, and PLAY ALL from the start: a menu a page of twelve (two
     columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
     as a menu holds at most 36 buttons; a list of 99 names is 9 pages).
-    `options` (menu_options) changes its labels and colours."""
-    o = dict(MENU_DEFAULTS, **menu_options(options))
+    `options` (menu_options) changes its labels and colours, over the
+    colours of the disc's `theme` (DECISIONS §163)."""
+    o = dict(MENU_DEFAULTS, **{k: v for k, v in (theme or {}).items() if k in _THEMED})
+    o.update(menu_options(options))
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
@@ -694,7 +700,7 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None):
     title["chapters"] = [{"time": t, "name": n[:60]}
                          for t, n in zip(result["chapters"], result["names"])]
     made = menu(menu_id, title_id, result["names"], heading, height,
-                disc.get("aspect", "16:9"), font, options)
+                disc.get("aspect", "16:9"), font, options, disc.get("theme"))
     before = {x["id"]: x for x in old if ours(x)}
     for m in made:
         if m["id"] in before:

@@ -460,6 +460,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `layer_break` | DVD9：2 層目が始まる位置：`auto` \| `<タイトル id>:<チャプター>` | `auto`（中ほどより後の最初のチャプター） |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー、無ければ最初のタイトル |
 | `title_key` | リモコンのタイトル／トップメニューキーで開くもの：`menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`：すべてのメニュー（自動生成のチャプターメニューと、新しく作る名前のメニューも）とタイトルのボタンが、自分で指定しないときに使う値。メニュー自身の指定、さらに要素の指定が優先します。`font_size` は自分で作るメニュー用（自動生成のメニューは独自のサイズのまま）。`menu_duration`（1〜600 秒）は音楽も動画もない静止メニューの長さ | なし（既定の色、32、5 秒） |
 | `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0〜10（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
 | `subtitles_off` | `true`：プレーヤーの言語設定に任せず、字幕オフでディスクを始めます（`default` の字幕トラックがあればそちらが優先）。最初の再生で 1 回だけ設定 | `false` |
 | `font` | パス または `null` | 自動：ヒラギノ（macOS）→ Noto Sans CJK → DejaVu Sans |

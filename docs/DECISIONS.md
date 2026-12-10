@@ -3911,3 +3911,32 @@ seconds (default 1).
   edge, for pauses and for a jingle; the value in a mismatch, and not said
   at 1; values out of range refused.
 
+## 163. A disc theme
+
+A disc in a school's colours set the same highlight, select and text
+colour on every menu, and the chapter menus, generated at build, could not
+take them except one title at a time. `disc.theme` holds
+`highlight_color`, `select_color`, `text_color`, `background_color`,
+`font_size` and `menu_duration`: what is taken when nothing more particular
+is said. The order is an element's own (a button's `color`, `size`), then
+its menu's (`text_color`, `font_size`, ...), then the theme, then the
+built-in default.
+
+* The menus one makes take all six. A chapter menu takes the colours and
+  `menu_duration`; its sizes are its own (§157), as its layout is made for
+  them. Its built-in background stays #101820 when the theme has none.
+* A title's buttons take the highlight and select colours unless
+  `button_colors` says.
+* A menu of names (§144, §159) is written into the project with its colours,
+  so the theme is taken when it is written: the theme's colours, then the
+  `--menu-option` ones over them. A page written before keeps what it has.
+* `menu_duration` is a still menu's loop: a menu with music or a video of
+  its own still lasts as long as they do.
+* No theme, or an empty one, gives exactly the menus of before.
+* The app's disc settings have a Theme section; a value that is not one
+  (a colour not #RRGGBB, a size out of 8 to 200) is left out.
+
+* `tests/test_theme.py`: none and empty as before; every kind of menu and a
+  title's buttons taking it; a menu's and an element's own winning; a menu
+  with music keeping its length; the names menu; values refused.
+

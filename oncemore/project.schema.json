@@ -222,6 +222,19 @@
           },
           "description": "Files or folders copied to the root of the disc next to VIDEO_TS (DVD-ROM content for computers)."
         },
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What every menu (the generated ones too) and a title's buttons take when they say nothing of their own: a menu's or an element's own setting wins (DECISIONS §163).",
+          "properties": {
+            "highlight_color": {"$ref": "#/$defs/color"},
+            "select_color": {"$ref": "#/$defs/color"},
+            "text_color": {"$ref": "#/$defs/color"},
+            "background_color": {"$ref": "#/$defs/color"},
+            "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
+            "menu_duration": {"type": "number", "minimum": 1, "maximum": 600, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."}
+          }
+        },
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
