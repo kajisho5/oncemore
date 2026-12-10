@@ -338,6 +338,10 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   曲のファイルが手元になければ、`--marker-from 12:30 --marker-length 8` で録画の中の 1 回分（その時刻から 8 秒）を
   見本にできます（アプリでは、曲が始まるところまで再生して「再生位置」を押します）。曲のファイルや切り出した部分は、
   曲の最初の音から使います（一番大きい音より 30 dB 以上小さい部分、つまり会場の雑音は除きます）。1〜2 秒のチャイムでも使えます。
+  名前のメニューの見た目は `--menu-option キー=値`（1 つごとに繰り返し）で変えられます：`playall_label`、`prev_label`、
+  `next_label`（既定 PLAY ALL、PREV、NEXT。幅に収まらないと「...」で切ります）、`label_format`（名前ボタンの書き方。`{n}` が番号、
+  `{n:02d}` で 2 桁、`{name}` が名前。既定 `"{n:02d}  {name}"`）、`background_color`、`highlight_color`、`select_color`、
+  `text_color`（`#RRGGBB`）。アプリではダイアログの「メニューの見た目」です。指定した色は、前のページの色より優先されます。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。

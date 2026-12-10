@@ -474,11 +474,48 @@ def is_page(mid, menu_id):
     return re.fullmatch(re.escape(menu_id) + r"(-[2-9])?", mid) is not None
 
 
-def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None):
+# what a menu of names looks like, as made (DECISIONS §159)
+MENU_DEFAULTS = {"playall_label": "PLAY ALL", "prev_label": "PREV", "next_label": "NEXT",
+                 "label_format": "{n:02d}  {name}", "background_color": "#101820",
+                 "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None}
+_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def menu_options(raw):
+    """The options of a menu of names (`raw`: {key: value}, as given to the
+    CLI's --menu-option, the app or MCP), checked: OncemoreError names a key
+    that is not one or a value it cannot take."""
+    out = {}
+    for k, v in (raw or {}).items():
+        if k not in MENU_DEFAULTS:
+            raise OncemoreError(f"menu option {k!r} is not one",
+                                hint="One of " + ", ".join(sorted(MENU_DEFAULTS)) + ".")
+        if k.endswith("_color"):
+            if not isinstance(v, str) or not _COLOR.fullmatch(v):
+                raise OncemoreError(f"menu option {k}: {v!r} is not a colour",
+                                    hint="A colour is #RRGGBB, such as #FFD400.")
+            v = v.upper()
+        else:
+            if not isinstance(v, str) or not v.strip() or len(v) > 40:
+                raise OncemoreError(f"menu option {k}: give 1 to 40 characters")
+            if k == "label_format":
+                try:
+                    v.format(n=1, name="x")
+                except (KeyError, IndexError, ValueError, AttributeError) as e:
+                    raise OncemoreError(f"menu option label_format: {v!r} cannot be filled in "
+                                        f"({e})", hint="Use {n} for the number (or {n:02d}) "
+                                                       "and {name} for the name.") from None
+        out[k] = v
+    return out
+
+
+def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None, options=None):
     """The menus of text buttons, one a name in order, each playing its
     chapter, and PLAY ALL from the start: a menu a page of twelve (two
     columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
-    as a menu holds at most 36 buttons; a list of 99 names is 9 pages)."""
+    as a menu holds at most 36 buttons; a list of 99 names is 9 pages).
+    `options` (menu_options) changes its labels and colours."""
+    o = dict(MENU_DEFAULTS, **menu_options(options))
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
@@ -497,23 +534,32 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
         for slot, name in enumerate(names[p * PER_PAGE:(p + 1) * PER_PAGE]):
             i = p * PER_PAGE + slot
             col, row = divmod(slot, PER_PAGE // 2)
-            label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze, font)
+            label = _fit(o["label_format"].format(n=i + 1, name=name), col_w, size, squeeze,
+                         font)
             buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * 320,
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + 1}"})
-        buttons.append({"id": "playall", "label": "PLAY ALL", "x": 60, "y": nav_y,
+        # (each short of the next: PREV at x 440, NEXT at 560, the edge at 660)
+        buttons.append({"id": "playall", "label": _fit(o["playall_label"], 360, size, squeeze,
+                                                        font), "x": 60, "y": nav_y,
                         "size": size, "action": f"title:{title_id}"})
         if pages > 1:
             # (PREV from the first page goes to the last, NEXT from the last to the first)
-            buttons.append({"id": "prev", "label": "PREV", "x": 440, "y": nav_y, "size": size,
+            buttons.append({"id": "prev", "label": _fit(o["prev_label"], 104, size, squeeze, font),
+                            "x": 440, "y": nav_y, "size": size,
                             "action": f"menu:{ids[p - 1]}"})
-            buttons.append({"id": "next", "label": "NEXT", "x": 560, "y": nav_y, "size": size,
+            buttons.append({"id": "next", "label": _fit(o["next_label"], 100, size, squeeze, font),
+                            "x": 560, "y": nav_y, "size": size,
                             "action": f"menu:{ids[(p + 1) % pages]}"})
             texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
                           "size": 20})
         _route(buttons, pages > 1)
-        out.append({"id": ids[p], "background_color": "#101820", "highlight_color": "#FFD400",
-                    "select_color": "#FF5A00", "texts": texts, "buttons": buttons})
+        page = {"id": ids[p], "background_color": o["background_color"],
+                "highlight_color": o["highlight_color"], "select_color": o["select_color"],
+                "texts": texts, "buttons": buttons}
+        if o["text_color"]:
+            page["text_color"] = o["text_color"]
+        out.append(page)
     return out
 
 
@@ -595,7 +641,7 @@ def menu_id_for(data, title_id):
     raise OncemoreError("no free id for the menu of names")
 
 
-def apply(data, title_id, result, menu_id=None, heading=None):
+def apply(data, title_id, result, menu_id=None, heading=None, options=None):
     """Write `result` (from plan) into the project JSON `data`: the title's
     chapters with their names, the menus of names (replacing the pages an
     earlier list of this title made, `menu_id` and <menu_id>-n, where they
@@ -603,7 +649,9 @@ def apply(data, title_id, result, menu_id=None, heading=None):
     own menus, so its first menu stays the disc's root menu), the title
     back to the first page when it ends, and the disc to start on it when
     nothing else is set. Links to a page an earlier, longer list had and
-    this one has not go to the first page."""
+    this one has not go to the first page. `options` (menu_options) set
+    the pages' labels and colours, over what an earlier list's pages had."""
+    options = menu_options(options)
     menu_id = menu_id or menu_id_for(data, title_id)
     from .project import STANDARDS
     _check_count(result["names"])
@@ -627,11 +675,15 @@ def apply(data, title_id, result, menu_id=None, heading=None):
     title["chapters"] = [{"time": t, "name": n[:60]}
                          for t, n in zip(result["chapters"], result["names"])]
     made = menu(menu_id, title_id, result["names"], heading, height,
-                disc.get("aspect", "16:9"), font)
+                disc.get("aspect", "16:9"), font, options)
     before = {x["id"]: x for x in old if ours(x)}
     for m in made:
         if m["id"] in before:
             _added(before[m["id"]], m)
+            # (a colour asked for now wins over the page's earlier one)
+            for k in ("background_color", "highlight_color", "select_color", "text_color"):
+                if k in options:
+                    m[k] = options[k]
     at = next((i for i, x in enumerate(old) if ours(x)), len(old))
     gone = {x["id"] for x in old if ours(x)} - {m["id"] for m in made}
     keep = [x for x in old if not ours(x)]

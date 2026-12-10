@@ -343,6 +343,11 @@ class Server:
                     "marker_length": {"type": "number", "default": 8},
                     "match": {"type": "number", "default": 0.6},
                     "marker_at": {"enum": ["start", "end"], "default": "start"},
+                    "menu": {"type": "object",
+                             "description": "The menu of names: playall_label, prev_label, "
+                                            "next_label, label_format ({n} the number, {name} "
+                                            "the name), background_color, highlight_color, "
+                                            "select_color, text_color (#RRGGBB)."},
                     "write": {"type": "boolean", "default": False}},
                    ["folder"]))
         def chapters_from_names(args):
@@ -370,7 +375,8 @@ class Server:
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
                     marker_from=args.get("marker_from"),
                     marker_length=float(args.get("marker_length", 8)),
-                    menu_id=None, write=bool(args.get("write")), template=None)
+                    menu_id=None, write=bool(args.get("write")), template=None,
+                    menu_option=[f"{k}={v}" for k, v in (args.get("menu") or {}).items()])
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
 

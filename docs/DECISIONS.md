@@ -3820,3 +3820,31 @@ the chapter menus and for every thumbnail that follows a chapter;
   disc's offset, a menu's own, the half-way clamp, retiming, and values out
   of range refused.
 
+## 159. A menu of names: its labels and colours
+
+The menu of names (§144) was always PLAY ALL / PREV / NEXT, "01  name",
+white on #101820 with a yellow highlight. A recital in Japanese wants
+すべて再生; a school's colours want theirs. The CLI's `--menu-option
+KEY=VALUE`, the app's "The menu's look" in the names dialog and the MCP
+tool's `menu` object take `playall_label`, `prev_label`, `next_label`,
+`label_format`, `background_color`, `highlight_color`, `select_color` and
+`text_color` (`silencechapters.menu_options` checks them).
+
+* Left out, each is what 1.5.4 made (`MENU_DEFAULTS`), and no `text_color`
+  is written, so a list written with none makes the same menus.
+* The button ids stay act<n>, playall, prev, next: the list is found again
+  by them (§155), whatever they say.
+* `label_format` is `str.format` with `n` and `name` (so `{n:02d}` works);
+  one that cannot be filled in is refused with what went wrong.
+* A label too wide for its place is cut with "...": PLAY ALL short of PREV
+  (x 440), PREV short of NEXT (560), NEXT short of the edge.
+* Writing the list again keeps a person's colours on a page (§155), but a
+  colour given now wins: it was asked for.
+* Colours are written upper case, as the project's are.
+
+* `tests/test_names_menu_look.py`: the default as 1.5.4; every option on
+  both pages, the ids unchanged and the list found again; a long label cut;
+  an asked colour over a kept one; bad keys and values refused.
+* `tests/test_silencechapters.py` (`test_menu_options`): the CLI's
+  `--menu-option`, a malformed one and a bad colour refused before writing.
+

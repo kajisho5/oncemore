@@ -267,6 +267,14 @@ def cmd_chapters(args, rep):
                                           os.path.expanduser(silencechapters.sound_of(title))))
     names = namelist.read(args.names)
     silencechapters.check_names(data, names)
+    options = {}
+    for kv in getattr(args, "menu_option", None) or []:
+        key, eq, value = kv.partition("=")
+        if not eq:
+            raise OncemoreError(f"--menu-option {kv!r}: give KEY=VALUE",
+                                hint="Such as --menu-option playall_label=ALL.")
+        options[key.strip()] = value
+    options = silencechapters.menu_options(options)
     if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
         raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
                             "--marker-length 1 s or more")
@@ -300,7 +308,7 @@ def cmd_chapters(args, rep):
         app.path = path                 # (the project file named, whatever its name)
         was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
                for w in app.check(copy.deepcopy(data)).get("warnings", [])}
-        silencechapters.apply(data, title["id"], result, args.menu_id)
+        silencechapters.apply(data, title["id"], result, args.menu_id, options=options)
         check = app.check(data)
         if not check["valid"]:
             raise ProjectError("not written: the project would not be valid", check["issues"])
@@ -671,6 +679,11 @@ def make_parser():
                    help="the act starts where the marker starts (default) or after it")
     s.add_argument("--menu-id", help="the menu of names (default program; program_<title> "
                                     "when program is another title's)")
+    s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
+                   help="the menu of names: playall_label, prev_label, next_label, "
+                        "label_format ({n} the number, {name} the name; default "
+                        "\"{n:02d}  {name}\"), background_color, highlight_color, "
+                        "select_color, text_color (#RRGGBB); again for each")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")
     s.add_argument("--template", metavar="FILE.xlsx",

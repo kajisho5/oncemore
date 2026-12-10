@@ -512,6 +512,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
+  `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
+  `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
+  cut short with "..." when too wide), `label_format` (each name's label:
+  `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
+  `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
+  `select_color` and `text_color` (`#RRGGBB`); in the app, **The menu's look**
+  in the dialog. A colour given again wins over the one the page had.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

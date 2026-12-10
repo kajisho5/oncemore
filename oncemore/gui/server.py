@@ -864,6 +864,7 @@ class Handler(BaseHTTPRequestHandler):
         if not names:
             raise ValueError("no names")
         silencechapters.check_names(data, names)
+        menu_options = silencechapters.menu_options(body.get("menu_options"))
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))
@@ -887,7 +888,8 @@ class Handler(BaseHTTPRequestHandler):
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
                                       stream=silencechapters.stream_of(title))
-        silencechapters.apply(data, title["id"], result, body.get("menu_id"))
+        silencechapters.apply(data, title["id"], result, body.get("menu_id"),
+                              options=menu_options)
         menu_id = result["menu_id"]
         # (the whole project as it would be: the menus in their places, links
         # to a page a longer list had moved to the first)

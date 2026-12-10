@@ -224,7 +224,7 @@ const I18N = {
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
     nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
-    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
     nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
@@ -236,7 +236,7 @@ const I18N = {
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
     nl_err_silence: "The pause lasts more than 0 seconds.", nl_err_length: "The jingle lasts a second or more.",
-    nl_err_big: "This file is larger than 10 MB: it is not a list of names.",
+    nl_err_big: "This file is larger than 10 MB: it is not a list of names.", nl_err_look: "The menu's look: a label is 1 to 40 characters, and each name is written with {n} and {name}.",
     nl_err_none: "No names in the file. Write one name a row under the heading \"チーム名\" (the template's column B), save it, and open it again.",
     nl_err_99: "More than 99 names: a title holds at most 99 chapters. Split the recording into two titles.",
     nl_err_end: "The jingle's start is past the recording's end, or less than a second before it. Play to the jingle and press Playhead.",
@@ -554,7 +554,7 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
@@ -566,7 +566,7 @@ const I18N = {
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
     nl_err_silence: "無音の長さは 0 秒より長くしてください。", nl_err_length: "曲の長さは 1 秒以上にしてください。",
-    nl_err_big: "このファイルは 10 MB を超えています。名前のリストではありません。",
+    nl_err_big: "このファイルは 10 MB を超えています。名前のリストではありません。", nl_err_look: "メニューの見た目：文字は 1〜40 文字、名前の書き方は {n} と {name} で書きます。",
     nl_err_none: "ファイルに名前がありません。見出し「チーム名」の下（テンプレートの B 列）に 1 行に 1 つ名前を書いて保存し、もう一度開いてください。",
     nl_err_99: "名前が 99 個を超えています。1 つのタイトルのチャプターは 99 個までです。録画を 2 つのタイトルに分けてください。",
     nl_err_end: "曲の始まりが録画の終わりより後か、終わりの 1 秒前より後です。録画を曲の始まりまで再生して「再生位置」を押してください。",
@@ -6167,7 +6167,7 @@ function nlError(e) {
     [/cannot read it as an Excel workbook|not an Excel workbook|is an \.xlsx or \.csv file/, "nl_err_file"],
     [/the marker has less than a second of sound/, "nl_err_short"],
     [/the silence lasts more than 0 seconds/, "nl_err_silence"], [/the jingle lasts a second or more/, "nl_err_length"],
-    [/larger than 10 MB/, "nl_err_big"]];
+    [/larger than 10 MB/, "nl_err_big"], [/^menu option /, "nl_err_look"]];
   const hit = ja.find(([re]) => re.test(m));
   if (!hit) return m + (d.hint ? " " + d.hint : "");
   const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date/) || []).slice(1).find(Boolean) || "";
@@ -6176,6 +6176,20 @@ function nlError(e) {
 // Timeline > Add chapters from a list of names: a stage show in one take, an
 // act starting after each pause (or at each play of a jingle), named from a
 // list in the show's order, with a menu of the names (DECISIONS §144)
+// (the menu of names: its labels and colours, as made when left alone; §159)
+const NL_LOOK = [["playall_label", "nl_playall", "PLAY ALL"], ["prev_label", "nl_prev", "PREV"], ["next_label", "nl_next", "NEXT"],
+  ["label_format", "nl_format", "{n:02d}  {name}"], ["background_color", "nl_bg", "#101820"], ["highlight_color", "nl_hl", "#FFD400"],
+  ["select_color", "nl_sel", "#FF5A00"], ["text_color", "nl_text", "#FFFFFF"]];
+function nlMenuOptions() {
+  const out = {};
+  for (const [k] of NL_LOOK) {
+    const inp = document.querySelector(`[data-nl="${k}"]`);
+    if (!inp) continue;
+    if (k.endsWith("_color")) { if (document.querySelector(`[data-nlc="${k}"]`).checked) out[k] = inp.value.toUpperCase(); }
+    else if (inp.value.trim()) out[k] = inp.value.trim();
+  }
+  return out;
+}
 function chaptersFromList() {
   // (the settings last used; the names each title's own, kept as typed)
   const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8 };
@@ -6198,6 +6212,10 @@ function chaptersFromList() {
       : `<div class="hint">${esc(t("nl_no_sound"))}</div>`}</div>
     <div id="nl-matching"><label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
       <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
+    <details id="nl-look"><summary>${t("nl_look")}</summary><div class="hint">${esc(t("nl_look_hint"))}</div>
+      ${NL_LOOK.map(([k, l, ph]) => k.endsWith("_color")
+        ? `<label class="field"><span>${t(l)}</span><span><input type="checkbox" data-nlc="${k}" ${(last.menu || {})[k] ? "checked" : ""}> <input type="color" data-nl="${k}" value="${esc((last.menu || {})[k] || ph)}"></span></label>`
+        : `<label class="field"><span>${t(l)}</span><input data-nl="${k}" maxlength="40" value="${esc((last.menu || {})[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}</details>
     <div class="hint" id="nl-preview"></div>
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
   let found = null, asked = 0;
@@ -6212,6 +6230,11 @@ function chaptersFromList() {
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
   ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  document.querySelectorAll("[data-nl], [data-nlc]").forEach((inp) => (inp.oninput = inp.onchange = () => {
+    // (choosing a colour turns it on)
+    if (inp.dataset.nl?.endsWith("_color")) document.querySelector(`[data-nlc="${inp.dataset.nl}"]`).checked = true;
+    reset();
+  }));
   $("#nl-playhead").onclick = () => { $("#nl-from").value = fmtTime(S.playhead[ti.id] || 0); reset(); };
   $("#nl-open").onclick = () => $("#nl-file").click();
   $("#nl-file").onchange = async () => {
@@ -6238,12 +6261,12 @@ function chaptersFromList() {
       silence: num("#nl-seconds", 5), noise: num("#nl-noise", -40),
       marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? num("#nl-match", 0.6) : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
-      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8) };
+      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8), menu_options: nlMenuOptions() };
     const sent = JSON.stringify(body.project), mine = ++asked;
     S.nlNames[ti.id] = $("#nl-names").value;
     S.nlLast = { by, silence: body.silence, noise: body.noise,
       marker: body.marker || last.marker, match: body.match, at: body.marker_at,
-      from: byHere ? body.marker_from : last.from, length: body.marker_length };
+      from: byHere ? body.marker_from : last.from, length: body.marker_length, menu: body.menu_options };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
     try {
