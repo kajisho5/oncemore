@@ -1028,6 +1028,7 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
                           cache=cache)
     reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
     info = discimage.write_bluray(disc_dir, out_iso, project.disc.label,
+                                  udf_label=project.disc.name,
                                   on_progress=lambda f: reporter.progress("iso", f))
     result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": "builtin",
                    "iso_udf": info["udf_revision"]})
@@ -1146,7 +1147,8 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     dual = project.disc.target == "DVD9"
     shift = _layer_break_shift(project, disc_dir, iso_tool) if dual else 0
     info = iso.make_iso(disc_dir, out_iso, project.disc.label, iso_tool,
-                        log=os.path.join(work, "logs", "iso.log"), reporter=reporter, shift=shift)
+                        log=os.path.join(work, "logs", "iso.log"), reporter=reporter, shift=shift,
+                        udf_name=project.disc.name)
     result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": info["tool"],
                    "iso_udf": info["udf"], "volume_names": info["volume_names"]})
     result["warnings"] = result["warnings"] + info["warnings"]

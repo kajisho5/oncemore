@@ -129,7 +129,7 @@
         "label": {
           "type": "string",
           "minLength": 1,
-          "description": "ISO volume label. Normalised to A-Z 0-9 _ and at most 32 characters."
+          "description": "ISO volume label. Normalised to A-Z 0-9 _ and at most 32 characters; written in other letters (1-32, no emoji), it is also the UDF logical volume name a computer shows."
         },
         "standard": {
           "enum": [
