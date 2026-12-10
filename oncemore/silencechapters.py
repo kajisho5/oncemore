@@ -579,10 +579,11 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
     per_page, columns = o["per_page"], o["columns"]
     pages = max(1, -(-len(names) // per_page))
     if pages > MAX_PAGES:
+        least = -(-len(names) // MAX_PAGES)
+        least += least % 2
         raise OncemoreError(f"{len(names)} names at {per_page} a page are {pages} pages; a list "
                             f"has at most {MAX_PAGES}",
-                            hint=f"At least {-(-len(names) // MAX_PAGES)} a page (an even "
-                                 "number).")
+                            hint=f"At least {least} a page (an even number).")
     ids = page_ids(menu_id, pages)
     g = grid(per_page, columns, k)
     dy, size, col_w = g["dy"], g["size"], g["col_w"]
@@ -646,6 +647,16 @@ def relabel(data, title_id, k, old, new):
     (DECISIONS §167). A label that does not hold `old` (one a person
     wrote) is left. Returns [(menu id, button id, label)] changed."""
     old, new = (old or "").strip(), (new or "").strip()
+    if not new and old:
+        playing = [x for m in data.get("menus") or [] if names_of(m, title_id)
+                   for x in m.get("buttons") or []
+                   if re.fullmatch(r"act[0-9]+", x.get("id", ""))
+                   and x.get("action") == f"chapter:{title_id}:{k}"]
+        if playing:
+            # (an empty name would leave the button without the name it plays,
+            # and nothing to find it by again; DECISIONS §171)
+            raise OncemoreError(f"chapter {k + 1} has a name button; its name cannot be empty",
+                                hint="Give it a name, or write the list of names again.")
     if not old or not new or old == new:
         return []
     disc = data.get("disc") or {}
@@ -668,9 +679,11 @@ def relabel(data, title_id, k, old, new):
                     and x.get("action") == f"chapter:{title_id}:{k}"):
                 continue
             label = x.get("label", "")
-            if old in label:
-                # (the last: the name comes after the number, "01  1")
-                i = label.rfind(old)
+            # (the name whole, not inside a word a person wrote: "B" is not in
+            # "Bravo!"; the last, as the name comes after the number, "01  1")
+            i = next((i for i in range(len(label) - len(old), -1, -1)
+                      if label.startswith(old, i) and _apart(label, i, i + len(old))), None)
+            if i is not None:
                 full = label[:i] + new + label[i + len(old):]
             elif label.endswith("..."):
                 cut = label[:-3]
@@ -688,6 +701,18 @@ def relabel(data, title_id, k, old, new):
             x["label"] = _fit(full, pitch - 20, size, squeeze, font)
             changed.append((m["id"], x["id"], x["label"]))
     return changed
+
+def _kind(c):
+    return "digit" if c.isdigit() else "word" if c.isalnum() else None
+
+
+def _apart(label, i, j):
+    """label[i:j] is not part of a longer word or number ("1さくら" holds
+    "さくら"; "Bravo!" does not hold "B")."""
+    return ((i == 0 or _kind(label[i - 1]) is None or _kind(label[i - 1]) != _kind(label[i]))
+            and (j == len(label) or _kind(label[j]) is None
+                 or _kind(label[j]) != _kind(label[j - 1])))
+
 
 # (the buttons a list of names makes; any other is a person's own)
 _MADE = re.compile(r"act[0-9]+|playall|prev|next")

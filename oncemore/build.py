@@ -135,6 +135,8 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             info = _clip_info(project, t, probe, issues, where)
         else:
             info = probe(t.source)
+            if info.get("duration"):
+                retime_thumbs(project, t, info["duration"])
             if not info.get("has_video") and info.get("has_audio"):
                 # music: the sound, with a still picture (or black) to look at
                 info = encode.sound_only(info, t, project.disc_for(t))

@@ -8,6 +8,7 @@ minLength, maxLength, pattern, minimum, maximum, anyOf, oneOf, $ref (local
 Annotation keywords (description, default, title, $id, $schema) are ignored.
 """
 
+import math
 import re
 
 _TYPES = {
@@ -77,6 +78,9 @@ def validate(instance, schema, root=None, path=()):
             errors.append((_path(path), f"{instance!r} does not match {schema['pattern']}"))
 
     if _TYPES["number"](instance):
+        if not math.isfinite(instance):
+            errors.append((_path(path), "must be a number (not NaN or infinity)"))
+            return errors
         if "minimum" in schema and instance < schema["minimum"]:
             errors.append((_path(path), f"must be >= {schema['minimum']}"))
         if "maximum" in schema and instance > schema["maximum"]:

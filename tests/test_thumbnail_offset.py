@@ -56,8 +56,36 @@ class TestThumbnailOffset(unittest.TestCase):
         self.assertEqual([b.thumb.time for b in p.menu("chapters").buttons if b.thumb][:2],
                          [4.0, 34.0])
 
+    def test_the_last_chapter_ends_with_the_title(self):
+        # (a 9 s title: the last chapter, from 6, is 3 s long, so its
+        # thumbnail is at 7.5 s, not 11 s past the end; DECISIONS §171)
+        p = build(project(thumbnail_offset=5))
+        t = p.titles[0]
+        t.chapters = [0.0, 6.0]
+        P.retime_thumbs(p, t, 9.0)
+        self.assertEqual([b.thumb.time for b in p.menu("chapters").buttons if b.thumb][:2],
+                         [3.0, 7.5])
+        self.assertEqual(P.thumb_time([0.0, 6.0], 1, 5.0, end=9.0), 7.5)
+        self.assertEqual(P.thumb_time([0.0, 6.0], 1, 5.0), 11.0)   # (length not known)
+
+    def test_clips_give_the_length(self):
+        from oncemore import clips
+        data = project(thumbnail_offset=5)
+        t = data["titles"][0]
+        del t["chapters"]
+        t.pop("source", None)
+        t["clips"] = [{"source": "media/a.mp4", "in": 0, "out": 6},
+                      {"source": "media/b.mp4", "in": 0, "out": 3}]
+        p = build(data)
+        info = {"duration": 60.0, "has_video": True, "has_audio": True, "fps": 29.97}
+        clips.apply(p, p.titles[0], lambda path: info)
+        # (clip lengths are whole frames: 6.006 and 3.003 s)
+        self.assertEqual([round(b.thumb.time, 1) for b in p.menu("chapters").buttons
+                          if b.thumb], [3.0, 7.5])
+
     def test_out_of_range(self):
-        for bad in (-0.5, 10.5, "1"):
+        # (NaN and infinity pass "at least" and "at most": DECISIONS §171)
+        for bad in (-0.5, 10.5, "1", float("nan"), float("inf")):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(project(thumbnail_offset=bad))
             data = project()

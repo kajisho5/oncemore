@@ -116,6 +116,11 @@ class TestGrid(unittest.TestCase):
         with self.assertRaises(OncemoreError) as cm:
             sc.menu("p", "t1", names(99), "S", options={"per_page": 10})
         self.assertIn("at most 9", cm.exception.message)
+        # (the least it could take is even, as per_page must be: DECISIONS §171)
+        self.assertIn("At least 12 a page", cm.exception.hint)
+        with self.assertRaises(OncemoreError) as cm:
+            sc.menu("p", "t1", names(37), "S", options={"per_page": 2})
+        self.assertIn("At least 6 a page", cm.exception.hint)
         self.assertEqual(len(sc.menu("p", "t1", names(99), "S", options={"per_page": 12})), 9)
 
 

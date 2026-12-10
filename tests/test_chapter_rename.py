@@ -4,6 +4,7 @@ import copy
 import unittest
 
 from oncemore import silencechapters as sc
+from oncemore.errors import OncemoreError
 from oncemore.scaffold import sample_project
 
 
@@ -60,8 +61,34 @@ class TestRelabel(unittest.TestCase):
         self.assertEqual(sc.relabel(data, "show", 1, "Kids", "Tots"), [])
         self.assertEqual(sc.relabel(data, "show", 2, "Jazz", "Jazz"), [])
         self.assertEqual(sc.relabel(data, "other", 2, "Jazz", "Swing"), [])
-        self.assertEqual(sc.relabel(data, "show", 2, "Jazz", ""), [])
         self.assertEqual(data, before)
+
+    def test_a_name_button_keeps_a_name(self):
+        # (emptied, the button kept "Jazz" and the next rename found nothing
+        # to replace; DECISIONS §171)
+        data = project(["Kids", "Jazz"])
+        before = copy.deepcopy(data)
+        with self.assertRaises(OncemoreError) as cm:
+            sc.relabel(data, "show", 2, "Jazz", "  ")
+        self.assertIn("cannot be empty", cm.exception.message)
+        self.assertEqual(data, before)
+        self.assertEqual(sc.relabel(data, "other", 2, "Jazz", ""), [])
+
+    def test_a_word_a_person_wrote_is_not_cut_into(self):
+        data = project(["B", "Jazz"])
+        b = next(b for b in data["menus"][-1]["buttons"] if b["id"] == "act1")
+        b["label"] = "Bravo!"
+        self.assertEqual(sc.relabel(data, "show", 1, "B", "Ballet"), [])
+        self.assertEqual(b["label"], "Bravo!")
+        b["label"] = "01  B!"
+        sc.relabel(data, "show", 1, "B", "Ballet")
+        self.assertEqual(b["label"], "01  Ballet!")
+
+    def test_a_name_right_after_its_number(self):
+        data = project(["さくら", "もも"], label_format="{n}{name}")
+        self.assertEqual(label(data, "act1"), "1さくら")
+        sc.relabel(data, "show", 1, "さくら", "ひまわり")
+        self.assertEqual(label(data, "act1"), "1ひまわり")
 
     def test_follows_the_chapter_not_the_number(self):
         # (a chapter added before it by hand: act2 now plays chapter 3)

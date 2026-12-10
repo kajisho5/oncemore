@@ -647,7 +647,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 
 | Key | Type / values | Default |
 |---|---|---|
-| `label` | string → A–Z 0–9 `_`, ≤ 32 chars | required |
+| `label` | string → A–Z 0–9 `_`, ≤ 32 chars; a computer shows Japanese and other letters as written (≤ 32 chars, no emoji) | required |
 | `standard` | `NTSC` \| `PAL` | required |
 | `aspect` | `4:3` \| `16:9` | required |
 | `format` | `dvd` \| `bluray`: the authoring mode, what a build, an image and a check make when `--format` (or the app's Build panel) does not say | `dvd` |
@@ -943,7 +943,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
-    "manual_seconds": 1,              // with "manual": seconds each plays before it is held (0.5-5)
+                                      // "manual_seconds": 1 with "manual": seconds each
+                                      // plays before it is held (0.5-5)
     "background_color": "#000000"     // around pictures of another shape
   },
   "end_action": "menu:main"

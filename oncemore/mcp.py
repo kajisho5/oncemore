@@ -31,7 +31,7 @@ import types
 
 from . import __version__
 from .errors import OncemoreError, ProjectError
-from .project import PROJECT_FILENAME, build_project, normalize_label, read_json
+from .project import PROJECT_FILENAME, build_project, read_json
 from .report import Reporter
 
 MODERN = ("2026-07-28",)
@@ -163,7 +163,10 @@ class Server:
               "player test disc (test_disc: every feature, with TEST-CHECKLIST.md saying "
               "what to press on a set-top player and what should happen; needs ffmpeg).",
               _obj({"folder": FOLDER,
-                    "label": {"type": "string", "description": "Disc label (A-Z, 0-9, _)."},
+                    "label": {"type": "string",
+                              "description": "Disc label. Players read A-Z, 0-9 and _ "
+                                             "of it; a computer shows it as written "
+                                             "(Japanese too, up to 32 characters)."},
                     "standard": {"enum": ["NTSC", "PAL"], "default": "NTSC"},
                     "aspect": {"enum": ["16:9", "4:3"], "default": "16:9"},
                     "sample": {"type": "boolean", "default": False},
@@ -195,7 +198,7 @@ class Server:
             else:
                 os.makedirs(os.path.join(d, "media"), exist_ok=True)
                 self.save(d, {"version": 1,
-                              "disc": {"label": normalize_label(args.get("label") or "MY_DISC"),
+                              "disc": {"label": (args.get("label") or "").strip() or "MY_DISC",
                                        "standard": standard, "aspect": aspect,
                                        "target": "DVD5"},
                               "titles": [], "menus": []}, check=False)

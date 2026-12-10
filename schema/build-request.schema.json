@@ -9,7 +9,7 @@
   "properties": {
     "schema": {"const": "oncemore/build-request@1"},
     "format": {"enum": ["dvd", "bluray"], "default": "dvd", "description": "DVD-Video or Blu-ray."},
-    "label": {"type": "string", "minLength": 1, "maxLength": 32, "description": "Disc label (A-Z 0-9 _ after normalisation)."},
+    "label": {"type": "string", "minLength": 1, "maxLength": 32, "description": "Disc label (A-Z 0-9 _ after normalisation; a computer shows other letters as written, DECISIONS §168)."},
     "standard": {"enum": ["NTSC", "PAL"], "default": "NTSC", "description": "DVD only."},
     "aspect": {"enum": ["4:3", "16:9"], "default": "16:9"},
     "menu": {

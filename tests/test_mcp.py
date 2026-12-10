@@ -108,6 +108,13 @@ class TestTools(McpCase):
     def folder(self, name="disc"):
         return os.path.join(self.root, name)
 
+    def test_create_with_a_japanese_label(self):
+        # (kept as written, so the disc gets the name a computer shows; §171)
+        r = self.call("create_project", folder=self.folder(), label="さくら幼稚園 発表会")
+        self.assertFalse(r["isError"], r)
+        self.assertEqual(r["structuredContent"]["project"]["disc"]["label"],
+                         "さくら幼稚園 発表会")
+
     def test_create_edit_and_check(self):
         r = self.call("create_project", folder=self.folder(), label="MY_FILM")
         self.assertFalse(r["isError"], r)

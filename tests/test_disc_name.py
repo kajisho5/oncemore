@@ -30,6 +30,16 @@ class TestDiscName(unittest.TestCase):
         self.assertIsNone(P.disc_name("x" * 33))
         self.assertIsNone(P.disc_name("発表会 \U0001F483"))      # (an emoji)
         self.assertIsNone(P.disc_name("a\tb"))
+        # (the space a Japanese input method types, a no-break space: DECISIONS §171)
+        self.assertEqual(P.disc_name("さくら幼稚園\u3000発表会"), "さくら幼稚園 発表会")
+        self.assertEqual(P.disc_name("Café\u00a0Noël"), "Café Noël")
+
+    def test_a_name_too_long_is_said(self):
+        data = sample_project()
+        data["disc"]["label"] = "さくら" * 11
+        proj = build_project(data, "/virtual/p.json", check_files=False)
+        self.assertIsNone(proj.disc.name)
+        self.assertIn("1-32 characters without emoji", " ".join(proj.warnings))
 
     def test_project(self):
         data = sample_project()

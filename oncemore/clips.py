@@ -49,7 +49,7 @@ def apply(project, title, probe):
         title.chapters = starts or [0.0]
         title.chapter_names = [None] * len(title.chapters)
         title.chapter_posters = [None] * len(title.chapters)
-        retime_thumbs(project, title)
+    retime_thumbs(project, title, total)
     return total
 
 

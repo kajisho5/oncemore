@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from importlib import resources
 
@@ -140,24 +141,31 @@ def frame_at(t, fps):
     return math.ceil(t * num / den - 1e-3)
 
 
-def thumb_time(chapters, k, offset=1.0):
+def thumb_time(chapters, k, offset=1.0, end=None):
     """When a chapter's thumbnail is grabbed: `offset` seconds after its start
     (avoids black frames at cuts), but no later than half way through the
-    chapter (disc.thumbnail_offset; DECISIONS §158)."""
+    chapter (disc.thumbnail_offset; DECISIONS §158). The last chapter ends at
+    `end`, the title's length, once it is known (DECISIONS §171)."""
     start = chapters[k]
-    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0 * max(1.0, offset)
+    if k + 1 < len(chapters):
+        nxt = chapters[k + 1]
+    elif end is not None and end > start:
+        nxt = end
+    else:
+        nxt = start + 2.0 * max(1.0, offset)
     return start + min(offset, (nxt - start) / 2)
 
 
-def retime_thumbs(project, title):
+def retime_thumbs(project, title, end=None):
     """Once a title's chapters are known (clips measured, a slideshow fitted
-    to its music), the thumbnails that follow a chapter start follow them."""
+    to its music), the thumbnails that follow a chapter start follow them;
+    `end` is the title's length, when known."""
     for m in project.menus:
         for b in m.buttons:
             th = b.thumb
             if th and th.title_id == title.id and th.chapter is not None \
                     and th.chapter < len(title.chapters):
-                th.time = thumb_time(title.chapters, th.chapter, th.offset)
+                th.time = thumb_time(title.chapters, th.chapter, th.offset, end)
 
 
 def clip_starts(title):
@@ -247,8 +255,10 @@ def disc_name(label):
     """The name a computer shows for a disc whose label is more than A-Z,
     0-9 and _ ("さくら幼稚園 発表会"): the label as written when it is 1-32
     printable characters without emoji (what udfkit writes as the UDF
-    logical volume name, DECISIONS §168), else None."""
-    name = label.strip()
+    logical volume name, DECISIONS §168), else None. Other spaces (the
+    full-width one a Japanese input method types, a no-break space) become
+    plain ones (DECISIONS §171)."""
+    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label).strip()
     if (1 <= len(name) <= 32 and name.isprintable()
             and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
         return name
@@ -955,6 +965,10 @@ class _Builder:
         if name:
             self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
                                  f"read; a computer shows {name!r}")
+        elif label != dd["label"] and not dd["label"].isascii():
+            self.warnings.append("disc.label: a computer shows the label as written only when it "
+                                 "is 1-32 characters without emoji; this one is shown as "
+                                 f"{label!r}")
         vb = dd.get("video_bitrate", "auto")
         disc = Disc(
             label=label,
