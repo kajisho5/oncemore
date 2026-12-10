@@ -604,7 +604,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 {
   "version": 1,
   "disc": {
-    "label": "SAMPLE_DISC",      // volume label; normalised to A-Z 0-9 _ (max 32)
+    "label": "SAMPLE_DISC",      // volume label; normalised to A-Z 0-9 _ (max 32); in other letters
+                                 // ("さくら幼稚園 発表会") it is also the name a computer shows
     "standard": "NTSC",          // NTSC (720x480, 29.97) | PAL (720x576, 25)
     "aspect": "16:9",            // 4:3 | 16:9
     "target": "DVD5",            // DVD5 (4.37 GiB) | DVD9 (7.95 GiB)

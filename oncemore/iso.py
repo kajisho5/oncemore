@@ -76,8 +76,11 @@ def command(name, path, src, out_iso, label):
     raise OncemoreError(f"unknown ISO tool {name!r}")
 
 
-def make_iso(dvd_dir, out_iso, label, tool="auto", log=None, reporter=None, shift=0):
-    """`shift`: empty sectors before VIDEO_TS (the built-in writer only)."""
+def make_iso(dvd_dir, out_iso, label, tool="auto", log=None, reporter=None, shift=0,
+             udf_name=None):
+    """`shift`: empty sectors before VIDEO_TS (the built-in writer only).
+    `udf_name`: the label in any letters, the UDF logical volume name a
+    computer shows (the built-in writer only; DECISIONS §168)."""
     if not os.path.isdir(os.path.join(dvd_dir, "VIDEO_TS")):
         raise OncemoreError(f"{dvd_dir} has no VIDEO_TS directory")
     tools.require([], need_iso=True, iso_preference=tool)
@@ -89,7 +92,7 @@ def make_iso(dvd_dir, out_iso, label, tool="auto", log=None, reporter=None, shif
     if name == "builtin":
         # (hidden entries such as .work are left out by the writer itself)
         discimage.write_dvd(
-            dvd_dir, out_iso, label, shift=shift,
+            dvd_dir, out_iso, label, shift=shift, udf_label=udf_name,
             on_progress=(lambda f: reporter.progress("iso", f)) if reporter else None)
         return {"tool": name, "path": out_iso, "bytes": os.path.getsize(out_iso),
                 "udf": True, "volume_names": discimage.volume_names(out_iso), "warnings": []}
@@ -100,6 +103,12 @@ def make_iso(dvd_dir, out_iso, label, tool="auto", log=None, reporter=None, shif
         warnings.append(XORRISO_WARNING)
         if reporter:
             reporter.warn(XORRISO_WARNING)
+    if udf_name:
+        msg = (f"{name} writes the label {label!r} only; the built-in writer gives the disc "
+               f"the name {udf_name!r} on a computer")
+        warnings.append(msg)
+        if reporter:
+            reporter.warn(msg)
     try:
         tools.run(command(name, path, src, out_iso, label), log=log, what=name)
     finally:

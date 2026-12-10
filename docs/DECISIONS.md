@@ -4027,3 +4027,36 @@ field goes back.
   number not taken for the name, the labels left; `tests/test_silencechapters.py`
   (`test_chapter_rename_api`, `test_chapter_renamed_by_hand`): the endpoint
   and the app, Undo taking both back.
+
+## 168. A disc label in Japanese: the name a computer shows
+
+A label in Japanese ("さくら幼稚園 発表会") was cut to its letters and digits
+("DVD_VIDEO" when it had none), so the disc came up on a computer under a
+name nobody chose (§153, not changed then). udfkit 0.3.0 (its own
+repository, taken with `tools/vendor.py udfkit --pypi 0.3.0`) writes a
+`udf_label` in any letters as the UDF logical volume and file set names,
+which macOS, Windows and Linux show (blkid gives it as LABEL). The ISO 9660
+name and the UDF primary volume name keep the normalised label: libdvdread
+(VLC, mpv) takes a DVD's title from the primary volume and reads only the
+low byte of a 16-bit character, so a Japanese name there came out as
+garbage (seen with libdvdread 6.1 before the choice was made).
+
+`disc.label` is unchanged in the project. When it is 1-32 printable
+characters without emoji and differs from its normalised form
+(`project.disc_name`), the project's `disc.name` holds it, the warning says
+both names, and the built-in writer (DVD and Blu-ray) writes it; an outside
+ISO tool (hdiutil, genisoimage) writes the label only and says so. A batch's
+read-back checks the logical volume name too.
+
+* `tests/test_disc_name.py`: which labels give a name, the project's
+  warning, the DVD and Blu-ray images' three volume names.
+
+## 169. 1.6.1: a disc label in Japanese
+
+The name a computer shows for a disc labelled in Japanese (§168), with
+udfkit 0.3.0, goes out as 1.6.1, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.6.1.md`. A patch release: no
+change to the project format; a label in A-Z, 0-9 and _ makes the same image.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.

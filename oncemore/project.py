@@ -243,6 +243,18 @@ def normalize_label(label):
     return s[:32]
 
 
+def disc_name(label):
+    """The name a computer shows for a disc whose label is more than A-Z,
+    0-9 and _ ("さくら幼稚園 発表会"): the label as written when it is 1-32
+    printable characters without emoji (what udfkit writes as the UDF
+    logical volume name, DECISIONS §168), else None."""
+    name = label.strip()
+    if (1 <= len(name) <= 32 and name.isprintable()
+            and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
+        return name
+    return None
+
+
 def parse_action(s):
     """'menu:x' -> ('menu', 'x', None); 'menu:x:b' -> ('menu', 'x', 'b') (button b
     highlighted); 'chapter:t:2' -> ('chapter', 't', 2); 'stop';
@@ -323,6 +335,7 @@ class Disc:
     aspect: str
     target: str
     first_play: str
+    name: str = None           # the label in any letters, for computers (disc_name)
     font: str = None
     video_bitrate: int = None  # None = auto
     subtitle_style: dict = None
@@ -936,11 +949,16 @@ class _Builder:
         d = self.data
         dd = d["disc"]
         label = normalize_label(dd["label"])
+        name = disc_name(dd["label"])
         if label != dd["label"]:
             self.warnings.append(f"disc.label normalised to {label!r}")
+        if name:
+            self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
+                                 f"read; a computer shows {name!r}")
         vb = dd.get("video_bitrate", "auto")
         disc = Disc(
             label=label,
+            name=name,
             standard=dd["standard"],
             aspect=dd["aspect"],
             target=dd.get("target", "DVD5"),

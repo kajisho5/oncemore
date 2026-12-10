@@ -180,13 +180,17 @@ def _sha256_file(path):
     return h.hexdigest()
 
 
-def verify(image, disc_dir, label):
-    """Read `image` back: its UDF volume name is `label`, and every file of
+def verify(image, disc_dir, label, name=None):
+    """Read `image` back: its UDF volume name is `label` (and its logical
+    volume name `name`, the label in any letters), and every file of
     `disc_dir`/VIDEO_TS is in it with the same size and SHA-256. Returns
     {"files", "video_ts_bytes"}; raises OncemoreError on any difference."""
     names = discimage.volume_names(image)
     if names["udf_volume"] != label:
         raise OncemoreError(f"{image}: volume name {names['udf_volume']!r}, not {label!r}")
+    if name and names["udf_logical"] != name:
+        raise OncemoreError(f"{image}: logical volume name {names['udf_logical']!r}, "
+                            f"not {name!r}")
     if os.path.getsize(image) % SECTOR:
         raise OncemoreError(f"{image}: not a whole number of 2048-byte sectors")
     src = os.path.join(disc_dir, "VIDEO_TS")
@@ -248,7 +252,8 @@ def run(template, sessions, out_dir, reporter, fast=False, cache=True):
             res = build.build_iso(project, image, reporter, fast=fast, keep_work=True,
                                   iso_tool="builtin", build_dir=build_dir, cache=cache)
             reporter.step("verify", f"Verifying {name}.iso", item=name)
-            checked = verify(image, os.path.join(build_dir, "disc"), project.disc.label)
+            checked = verify(image, os.path.join(build_dir, "disc"), project.disc.label,
+                             project.disc.name)
         finally:
             shutil.rmtree(build_dir, ignore_errors=True)
         warnings += [f"{name}: {w}" for w in res.get("warnings", [])]   # (reported by the build)
