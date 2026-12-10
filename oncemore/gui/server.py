@@ -820,9 +820,9 @@ class Handler(BaseHTTPRequestHandler):
         level = body.get("sensitivity", "medium")
         if level not in scenes.SENSITIVITY:
             raise ValueError("sensitivity is low, medium or high")
+        threshold, gap = scenes.settings(level, body.get("threshold"), body.get("min_gap", 10))
         start, end = float(body.get("start") or 0), body.get("end")
-        self.json({"times": scenes.detect(full, scenes.SENSITIVITY[level],
-                                          float(body.get("min_gap", 10)), start,
+        self.json({"times": scenes.detect(full, threshold, gap, start,
                                           float(end) if end is not None else None)})
 
     NAMES_MAX = 10 << 20

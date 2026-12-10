@@ -3872,3 +3872,20 @@ gentler zoom.
   amount of three decimals; the key follows both; out-of-range values and
   unknown keys refused.
 
+## 161. Scene changes: a threshold of one's own, the gap checked
+
+Three sensitivities (0.5, 0.35, 0.2) missed the slow dissolves of a wedding
+video and found every flash of a concert. `oncemore scenes --threshold`
+and the app's Threshold field take the scene score as a number, 0.05 to
+0.95; given, it wins over the sensitivity. The least gap is 1 to 300
+seconds (it was not checked: 0 made a chapter of every flash).
+
+* `scenes.settings()` turns a sensitivity or a threshold and the gap into
+  what `detect()` takes, and refuses what is out of range; the CLI and the
+  app's server both go through it. `detect()` itself is unchanged.
+* With neither given, it is medium and 10 s, as before.
+
+* `tests/test_scenes.py`: `TestSettings` (each way in and each refusal);
+  the CLI's `--threshold` and bad values; the server's `threshold`, and a
+  threshold and gap out of range refused.
+

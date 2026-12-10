@@ -247,8 +247,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
   seconds, replacing the chapters there are or adding to them.
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
-  picture (sensitivity low, medium or high) and puts a chapter at each, at
-  least so many seconds apart; `oncemore scenes video.mp4` lists them.
+  picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
+  lower finds smaller changes) and puts a chapter at each, at least so many
+  seconds apart (1 to 300); `oncemore scenes video.mp4` lists them.
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -401,7 +402,7 @@ oncemore request request.json                  # check a build request (titles, 
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
-oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap S]   # scene changes: chapter suggestions
+oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself

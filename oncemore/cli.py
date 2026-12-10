@@ -231,7 +231,9 @@ def cmd_scenes(args, rep):
     """Print the scene changes of a video (times in seconds)."""
     if not os.path.isfile(args.video):
         raise OncemoreError(f"{args.video}: file not found")
-    times = scenes.detect(args.video, scenes.SENSITIVITY[args.sensitivity], args.min_gap)
+    threshold, gap = scenes.settings(args.sensitivity, getattr(args, "threshold", None),
+                                     args.min_gap)
+    times = scenes.detect(args.video, threshold, gap)
     rep.result({"video": args.video, "times": times},
                f"{len(times)} scene change(s): " + ", ".join(f"{t:.3f}" for t in times)
                if times else "No scene changes found")
@@ -648,8 +650,11 @@ def make_parser():
     s.add_argument("video")
     s.add_argument("--sensitivity", choices=sorted(scenes.SENSITIVITY), default="medium",
                    help="how small a change counts as a cut (default medium)")
+    s.add_argument("--threshold", type=float, metavar="0.05-0.95",
+                   help="instead of --sensitivity: the scene score a cut is over (lower finds "
+                        "smaller changes; high is 0.2, medium 0.35, low 0.5)")
     s.add_argument("--min-gap", type=float, default=10.0, metavar="SECONDS",
-                   help="the least time between two cuts (default 10)")
+                   help="the least time between two cuts, 1 to 300 (default 10)")
     s.set_defaults(func=cmd_scenes)
 
     s = sub.add_parser("chapters", parents=[common],

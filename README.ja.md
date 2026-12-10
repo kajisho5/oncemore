@@ -163,7 +163,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
 * **ページのあるメニュー**（メニュー > 新規ページを追加）：メニューのボタンを複数のページに分け、次のページ・前のページ・指定したページへ移るボタンでめくります。見出しや背景の図形はすべてのページに置けます。ディスクではページごとに別のメニューになります。
 * **レイヤーブレーク**（ディスクパネル、DVD-9）：2 層ディスクが 2 層目へ移るチャプターを選べます（自動ではディスクの中ほどより後の最初のチャプター）。内蔵の ISO 書き出しが ECC ブロック境界に合わせ、`oncemore iso` がそのセクタを表示し、書き込み時に growisofs へ渡します。
 * **一定間隔でチャプター**（タイムラインメニュー）：*n* 分／秒ごとにチャプターを置きます（今のチャプターを置き換えるか、追加するか）。
-* **シーンチェンジでチャプター**（タイムラインメニュー）：映像のカットを見つけ（感度：低・中・高）、指定した秒数以上の間隔でチャプターを置きます。`oncemore scenes video.mp4` で一覧も表示できます。
+* **シーンチェンジでチャプター**（タイムラインメニュー）：映像のカットを見つけ（感度：低・中・高、またはしきい値 0.05〜0.95。小さいほど小さな変化も拾います）、指定した秒数（1〜300）以上の間隔でチャプターを置きます。`oncemore scenes video.mp4` で一覧も表示できます。
 * **アセットを置き換え**（ファイルメニュー、またはファイルを右クリック）：プロジェクト内で使われているファイルを別のファイルに
   まとめて差し替えます。見つからなくなったファイルの付け直しもこれで行います（見つからないファイルが先頭に並び、問題一覧からも開けます）。
 * **Photoshop でメニューを編集**（編集メニュー、ツールパネル、プロパティ）：メニューの `.psd` を開き、Photoshop で保存されると
@@ -272,7 +272,7 @@ oncemore request request.json                  # ビルド依頼（タイトル�
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
-oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap 秒]   # シーンチェンジ（チャプター候補）
+oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05〜0.95] [--min-gap 1〜300]   # シーンチェンジ（チャプター候補）
 oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
