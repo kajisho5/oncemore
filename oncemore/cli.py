@@ -478,6 +478,8 @@ def cmd_preview(args, rep):
     if menu is None:
         ids = ", ".join(m.id for m in project.menus) or "none"
         raise OncemoreError(f"no menu {menu_id!r} (menus: {ids})")
+    from . import clips, encode
+    clips.thumbnail_times(project, encode.probe)
     work = tempfile.mkdtemp(prefix="oncemore-preview-")
     try:
         res = MenuBuilder(project, work, rep).preview(menu, args.output, button=args.button,

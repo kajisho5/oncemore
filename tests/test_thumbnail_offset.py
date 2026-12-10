@@ -1,7 +1,12 @@
 """How long after a chapter's start its thumbnail is grabbed (DECISIONS §158)."""
 
 import copy
+import json
+import os
+import shutil
+import tempfile
 import unittest
+from unittest import mock
 
 from oncemore import project as P
 from oncemore.errors import ProjectError
@@ -92,6 +97,45 @@ class TestThumbnailOffset(unittest.TestCase):
             data["titles"][0]["auto_chapter_menu"]["thumbnail_offset"] = bad
             with self.subTest(menu=bad), self.assertRaises(ProjectError):
                 build(data)
+
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+class TestPreviewTimes(unittest.TestCase):
+    """A menu's preview grabs the thumbnails the disc does (DECISIONS §171):
+    a title made of clips measured, a recording's last chapter ending with it."""
+
+    def test_preview_menu(self):
+        from oncemore import cli, scaffold
+        from oncemore.menu import MenuBuilder
+        tmp = tempfile.mkdtemp(prefix="oncemore-thumbs-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        scaffold.init(tmp)
+        path = os.path.join(tmp, "project.oncemore.json")
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        data["disc"]["thumbnail_offset"] = 5
+        t = data["titles"][0]
+        del t["chapters"], t["source"]
+        t["clips"] = [{"source": "media/sample_a.mp4", "in": 0, "out": 20},
+                      {"source": "media/sample_b.mp4", "in": 0, "out": 2}]
+        data["titles"][1]["chapters"] = [0, 8]
+        data["titles"][1]["auto_chapter_menu"] = {"id": "chapters_b", "back": "menu:main"}
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        seen = {}
+
+        def preview(builder, menu, out, **kw):
+            seen[menu.id] = [round(b.thumb.time, 1) for b in menu.buttons if b.thumb]
+            raise RuntimeError("enough")
+        with mock.patch.object(MenuBuilder, "preview", preview):
+            for m in ("chapters", "chapters_b"):
+                with self.assertRaises(RuntimeError):
+                    cli.main(["preview-menu", path, "--menu", m, "-o",
+                              os.path.join(tmp, "p.png")])
+        # (chapters at each clip: 5 s in, and half way through the 2 s clip;
+        # sample_b is 12 s long: its last chapter, from 8, 2 s in, not 5)
+        self.assertEqual(seen, {"chapters": [5.0, 21.0], "chapters_b": [4.0, 10.0]})
 
 
 if __name__ == "__main__":

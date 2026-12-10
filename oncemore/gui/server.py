@@ -1306,6 +1306,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body_json()
         data = body.get("project") or self.app.load()
         project = build_project(data, self.app.path, check_files=True)
+        clips.thumbnail_times(project, self.app.probe)    # (as the disc's: §171)
         menu = project.menu(body.get("menu"))
         if menu is None:
             raise ValueError(f"no menu {body.get('menu')!r}")
@@ -1588,6 +1589,7 @@ class Handler(BaseHTTPRequestHandler):
             if state not in ("normal", "highlight", "select"):
                 raise ValueError("bad state")
             tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
+            clips.thumbnail_times(project, self.app.probe)    # (as the disc's: §171)
             out = self._export_path(f"{menu.id}.png")
             work = tempfile.mkdtemp(prefix="oncemore-gui-")
             try:

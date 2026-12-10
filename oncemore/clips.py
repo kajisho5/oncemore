@@ -61,6 +61,22 @@ def apply_all(project, probe):
             apply(project, t, probe)
 
 
+def thumbnail_times(project, probe):
+    """The thumbnails' times as a build grabs them: clips measured, and the
+    last chapter of a recording ending with it (a menu's preview shows the
+    disc's pictures; DECISIONS §171)."""
+    for t in project.titles:
+        if t.clips:
+            apply(project, t, probe)
+        elif not t.slideshow and t.source and os.path.isfile(t.source):
+            try:
+                end = probe(t.source).get("duration")
+            except Exception:                  # (the build says what is wrong)
+                continue
+            if end:
+                retime_thumbs(project, t, end)
+
+
 def _sig(path):
     try:
         st = os.stat(path)
