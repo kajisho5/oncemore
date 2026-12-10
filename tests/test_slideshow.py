@@ -280,3 +280,92 @@ class TestProjectFields(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFadeAndZoom(unittest.TestCase):
+    """slideshow.audio_fade and pan_zoom {amount, direction} (DECISIONS §160)."""
+
+    def test_default_unchanged(self):
+        _, fc, _ = S.graph(show(4, 4, pan_zoom=True, audio="/m.flac"), disc())
+        self.assertIn("zoompan=z='1+0.10*on/", fc)
+        self.assertIn("zoompan=z='1.10-0.10*on/", fc)
+        self.assertIn(",afade=t=out:st=6.000:d=2.000,apad[a]", fc)
+        a = show(4, 4, audio="/m.flac")
+        self.assertEqual(S.output_path("/p", a, disc()),
+                         S.output_path("/p", show(4, 4, audio="/m.flac", audio_fade=2.0), disc()))
+        p = P.build_project(self._data({"pan_zoom": True}), "/v/p.json", check_files=False)
+        s = p.titles[-1].slideshow
+        self.assertEqual((s.pan_zoom, s.audio_fade), (True, 2.0))
+
+    def test_audio_fade(self):
+        _, fc, _ = S.graph(show(4, 4, audio="/m.flac", audio_fade=1.5), disc())
+        self.assertIn("afade=t=out:st=6.500:d=1.500,apad[a]", fc)
+        _, fc, _ = S.graph(show(4, 4, audio="/m.flac", audio_fade=0), disc())
+        self.assertNotIn("afade", fc)
+        self.assertIn("atrim=duration=8.000,apad[a]", fc)
+        # (a quarter of the show at most, as before)
+        _, fc, _ = S.graph(show(4, 4, audio="/m.flac", audio_fade=10), disc())
+        self.assertIn("afade=t=out:st=6.000:d=2.000", fc)
+        self.assertNotEqual(S.output_path("/p", show(4, audio="/m.flac"), disc()),
+                            S.output_path("/p", show(4, audio="/m.flac", audio_fade=0), disc()))
+
+    def test_zoom(self):
+        _, fc, _ = S.graph(show(4, 4, 4, pan_zoom={"amount": 0.2, "direction": "in"}), disc())
+        self.assertEqual(re.findall(r"zoompan=z='([^']*)'", fc),
+                         ["1+0.20*on/150", "1+0.20*on/150", "1+0.20*on/120"])
+        _, fc, _ = S.graph(show(4, 4, pan_zoom={"amount": 0.025, "direction": "out"}), disc())
+        self.assertEqual(re.findall(r"zoompan=z='([^']*)'", fc),
+                         ["1.025-0.025*on/150", "1.025-0.025*on/120"])
+        _, fc, _ = S.graph(show(4, 4, pan_zoom={"amount": 0.05}), disc())
+        self.assertEqual(re.findall(r"zoompan=z='([^']*)'", fc),
+                         ["1+0.05*on/150", "1.05-0.05*on/120"])
+        self.assertNotEqual(S.output_path("/p", show(4, pan_zoom=True), disc()),
+                            S.output_path("/p", show(4, pan_zoom={"amount": 0.2}), disc()))
+
+    def test_project(self):
+        p = P.build_project(self._data({"pan_zoom": {"amount": 0.15, "direction": "out"},
+                                        "audio_fade": 0}), "/v/p.json", check_files=False)
+        s = p.titles[-1].slideshow
+        self.assertEqual((s.pan_zoom, s.audio_fade), ({"amount": 0.15, "direction": "out"}, 0.0))
+        for bad in ({"pan_zoom": {"amount": 0.01}}, {"pan_zoom": {"amount": 0.31}},
+                    {"pan_zoom": {"direction": "left"}}, {"pan_zoom": {"speed": 1}},
+                    {"audio_fade": -1}, {"audio_fade": 10.5}):
+            with self.subTest(bad=bad), self.assertRaises(ProjectError):
+                P.build_project(self._data(bad), "/v/p.json", check_files=False)
+
+    @staticmethod
+    def _data(extra):
+        d = sample_project()
+        d["titles"].append({"id": "ss", "name": "Photos", "slideshow": dict(
+            {"slides": [{"image": "a.jpg"}, {"image": "b.jpg"}]}, **extra)})
+        return d
+
+
+class TestManualSeconds(unittest.TestCase):
+    """slideshow.manual_seconds: how long a picture advanced by hand plays
+    before it is held (DECISIONS §165)."""
+
+    @staticmethod
+    def build(**extra):
+        d = sample_project()
+        d["titles"].append({"id": "ss", "name": "Photos", "slideshow": dict(
+            {"slides": [{"image": "a.jpg"}, {"image": "b.jpg"}, {"image": "c.jpg"}]}, **extra)})
+        return P.build_project(d, "/v/p.json", check_files=False).title("ss")
+
+    def test_default_unchanged(self):
+        t = self.build(advance="manual")
+        self.assertEqual([s.duration for s in t.slideshow.slides], [1.0, 1.0, 1.0])
+        self.assertEqual(t.chapters, [0.0, 1.0, 2.0])
+
+    def test_set(self):
+        t = self.build(advance="manual", manual_seconds=2.5)
+        self.assertEqual([s.duration for s in t.slideshow.slides], [2.5, 2.5, 2.5])
+        self.assertEqual(t.chapters, [0.0, 2.5, 5.0])
+        self.assertEqual(t.slideshow.duration, 7.5)
+
+    def test_refused(self):
+        for extra in ({"advance": "manual", "manual_seconds": 0.4},
+                      {"advance": "manual", "manual_seconds": 5.5},
+                      {"manual_seconds": 2}):
+            with self.subTest(**extra), self.assertRaises(ProjectError):
+                self.build(**extra)

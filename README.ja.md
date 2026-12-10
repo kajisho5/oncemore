@@ -163,7 +163,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
 * **ページのあるメニュー**（メニュー > 新規ページを追加）：メニューのボタンを複数のページに分け、次のページ・前のページ・指定したページへ移るボタンでめくります。見出しや背景の図形はすべてのページに置けます。ディスクではページごとに別のメニューになります。
 * **レイヤーブレーク**（ディスクパネル、DVD-9）：2 層ディスクが 2 層目へ移るチャプターを選べます（自動ではディスクの中ほどより後の最初のチャプター）。内蔵の ISO 書き出しが ECC ブロック境界に合わせ、`oncemore iso` がそのセクタを表示し、書き込み時に growisofs へ渡します。
 * **一定間隔でチャプター**（タイムラインメニュー）：*n* 分／秒ごとにチャプターを置きます（今のチャプターを置き換えるか、追加するか）。
-* **シーンチェンジでチャプター**（タイムラインメニュー）：映像のカットを見つけ（感度：低・中・高）、指定した秒数以上の間隔でチャプターを置きます。`oncemore scenes video.mp4` で一覧も表示できます。
+* **シーンチェンジでチャプター**（タイムラインメニュー）：映像のカットを見つけ（感度：低・中・高、またはしきい値 0.05〜0.95。小さいほど小さな変化も拾います）、指定した秒数（1〜300）以上の間隔でチャプターを置きます。`oncemore scenes video.mp4` で一覧も表示できます。
 * **アセットを置き換え**（ファイルメニュー、またはファイルを右クリック）：プロジェクト内で使われているファイルを別のファイルに
   まとめて差し替えます。見つからなくなったファイルの付け直しもこれで行います（見つからないファイルが先頭に並び、問題一覧からも開けます）。
 * **Photoshop でメニューを編集**（編集メニュー、ツールパネル、プロパティ）：メニューの `.psd` を開き、Photoshop で保存されると
@@ -272,7 +272,7 @@ oncemore request request.json                  # ビルド依頼（タイトル�
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
-oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap 秒]   # シーンチェンジ（チャプター候補）
+oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05〜0.95] [--min-gap 1〜300]   # シーンチェンジ（チャプター候補）
 oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
@@ -338,6 +338,14 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   曲のファイルが手元になければ、`--marker-from 12:30 --marker-length 8` で録画の中の 1 回分（その時刻から 8 秒）を
   見本にできます（アプリでは、曲が始まるところまで再生して「再生位置」を押します）。曲のファイルや切り出した部分は、
   曲の最初の音から使います（一番大きい音より 30 dB 以上小さい部分、つまり会場の雑音は除きます）。1〜2 秒のチャイムでも使えます。
+  録画の始まりと終わりから `--edge` 秒（0〜30、既定 1）以内の無音やジングルは、演目の区切りにしません。
+  この値は結果に含まれ、1 以外なら数が合わないときのメッセージにも出ます（アプリでは「前後の除外（秒）」）。
+  名前のメニューの見た目は `--menu-option キー=値`（1 つごとに繰り返し）で変えられます：`playall_label`、`prev_label`、
+  `next_label`（既定 PLAY ALL、PREV、NEXT。幅に収まらないと「...」で切ります）、`label_format`（名前ボタンの書き方。`{n}` が番号、
+  `{n:02d}` で 2 桁、`{name}` が名前。既定 `"{n:02d}  {name}"`）、`background_color`、`highlight_color`、`select_color`、
+  `text_color`（`#RRGGBB`）、`per_page`（1 ページの名前の数。2〜24 の偶数、既定 12）、`columns`（列の数。1〜3、既定 2。
+  行の間隔と文字の大きさはこれに合わせて決まります。1 列は 11 個まで、リストは 9 ページまで）。
+  アプリではダイアログの「メニューの見た目」です。指定した色は、前のページの色より優先されます。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。
@@ -454,6 +462,8 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `layer_break` | DVD9：2 層目が始まる位置：`auto` \| `<タイトル id>:<チャプター>` | `auto`（中ほどより後の最初のチャプター） |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー、無ければ最初のタイトル |
 | `title_key` | リモコンのタイトル／トップメニューキーで開くもの：`menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`：すべてのメニュー（自動生成のチャプターメニューと、新しく作る名前のメニューも）とタイトルのボタンが、自分で指定しないときに使う値。メニュー自身の指定、さらに要素の指定が優先します。`font_size` は自分で作るメニュー用（自動生成のメニューは独自のサイズのまま）。`menu_duration`（1〜600 秒）は音楽も動画もない静止メニューの長さ | なし（既定の色、32、5 秒） |
+| `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0〜10（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
 | `subtitles_off` | `true`：プレーヤーの言語設定に任せず、字幕オフでディスクを始めます（`default` の字幕トラックがあればそちらが優先）。最初の再生で 1 回だけ設定 | `false` |
 | `font` | パス または `null` | 自動：ヒラギノ（macOS）→ Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` かビットレート（`"6M"`、`5500000`）、1〜8 Mbps | `auto` |
@@ -497,8 +507,12 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 `_2`、`_3`…）、`title`（見出し）、`back`（BACK ボタンのアクション。既定は first_play のメニュー）、
 `label_format`（既定 `"Chapter {n}"`）、`back_label`、`prev_label`、`next_label`、
 `background`、`background_color`、`text_color`、`highlight_color`、`select_color`、`normal_color`、
-`audio`、`duration`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
-（動く背景のとき、サムネイルでそのチャプターを再生）。1 ページ 6 チャプターで、超えると PREV/NEXT ボタンが付きます。
+`audio`、`duration`、`thumbnail_offset`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
+（動く背景のとき、サムネイルでそのチャプターを再生）。`chapters_per_page`（1 ページの個数。1〜12、既定 6。
+並びは個数で決まり、1〜3 は 1 行、4 は 2×2、10〜12 は 4×3）、`label_size`（10〜40、既定 22）、
+`nav_size`（BACK/PREV/NEXT の文字サイズ。10〜40、既定 26）、`heading_size`（10〜60、既定 32）、
+`margin`（左右の余白。0〜100、既定 54）。サムネイルが小さくなりすぎる組み合わせはエラーです。
+1 ページに収まらないときは PREV/NEXT ボタンが付きます。
 
 **menus[]**（99 以内）
 
@@ -659,12 +673,18 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
                                       // pixelize・random、"none" でカット。写真ごとの
                                       // "transition" で次の写真への切り替えを個別に指定
     "transition_duration": 1,         // 秒。どの写真の表示時間よりも短く
-    "pan_zoom": true,                 // 写真ごとにゆっくりズームイン／アウト
+    "pan_zoom": true,                 // 写真ごとにゆっくりズームイン／アウト。
+                                      // {"amount": 0.15, "direction": "in"} でズーム量
+                                      // （0.02〜0.30、既定 0.10 = 110 % まで）と向き
+                                      // （alternate＝交互（既定）、in＝寄る、out＝引く）
     "fit": "fill",                    // 画面いっぱい（端を切り抜き）。既定は "fit"
     "audio": "media/music.m4a",       // 長さに合わせて切り、最後はフェードアウト。
                                       // リストにすると順番に続けて再生
+    "audio_fade": 2,                  // 最後のフェードアウトの秒数（0〜10、0 はなし。
+                                      // スライドショーの 4 分の 1 まで）
     "fit_to_audio": false,            // true で写真の秒数を比率として BGM の長さに合わせる
     "advance": "auto",                // "manual" で次へ／再生を押すまで各写真を表示（カットのみ・BGM なし）
+    "manual_seconds": 1,              // "manual" のとき、各写真が静止するまでの秒数（0.5〜5）
     "background_color": "#000000"     // 縦横比の違う写真の余白の色
   },
   "end_action": "menu:main"

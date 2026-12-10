@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from oncemore import scenes, tools
+from oncemore.errors import OncemoreError
 
 from .helpers import have, json_lines, run_cli
 from .test_gui import GuiServer
@@ -30,6 +31,20 @@ def cuts_video(path):
                     "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0,fps=30000/1001",
                     "-c:v", "libx264", "-preset", "ultrafast", path], check=True)
     return path
+
+
+class TestSettings(unittest.TestCase):
+    """A threshold as a number and the least gap, checked (DECISIONS §161)."""
+
+    def test_settings(self):
+        self.assertEqual(scenes.settings(), (0.35, 10.0))
+        self.assertEqual(scenes.settings("high", None, 4), (0.2, 4.0))
+        self.assertEqual(scenes.settings("low", 0.12, 300), (0.12, 300.0))
+        self.assertEqual(scenes.settings("medium", "0.05", "1"), (0.05, 1.0))
+        for bad in ({"threshold": 0.04}, {"threshold": 0.96}, {"threshold": "x"},
+                    {"min_gap": 0.5}, {"min_gap": 301}, {"sensitivity": "max"}):
+            with self.subTest(bad=bad), self.assertRaises(OncemoreError):
+                scenes.settings(**bad)
 
 
 @unittest.skipUnless(have("ffmpeg"), "needs ffmpeg")
@@ -74,6 +89,15 @@ class TestDetect(unittest.TestCase):
         rc, out, err = run_cli("scenes", os.path.join(self.tmp, "none.mp4"))
         self.assertNotEqual(rc, 0)
         self.assertIn("not found", err + out)
+        rc, out, err = run_cli("scenes", self.video, "--threshold", "0.1", "--min-gap", "1")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("2 scene change(s)", out)
+        rc, out, err = run_cli("scenes", self.video, "--threshold", "0.99")
+        self.assertEqual(rc, 1)
+        self.assertIn("threshold 0.99 is not from 0.05 to 0.95", err + out)
+        rc, out, err = run_cli("scenes", self.video, "--min-gap", "0.5")
+        self.assertEqual(rc, 1)
+        self.assertIn("is not from 1 to 300", err + out)
 
 
 @unittest.skipUnless(have("ffmpeg", "ffprobe"), "needs ffmpeg")
@@ -97,6 +121,15 @@ class TestEditor(unittest.TestCase):
         self.assertEqual(self.s.call("/api/scenes", "POST", {"path": "../x.mp4"})[0], 403)
         self.assertEqual(self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4",
                                                              "sensitivity": "max"})[0], 400)
+        code, r = self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4", "min_gap": 1,
+                                                      "threshold": 0.1})
+        self.assertEqual((code, len(r["times"])), (200, 2))
+        code, r = self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4",
+                                                      "threshold": 0.99})
+        self.assertNotEqual(code, 200)
+        self.assertIn("threshold", r["error"])
+        code, r = self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4", "min_gap": 400})
+        self.assertNotEqual(code, 200)
 
     @staticmethod
     def until(page, expr, seconds=120):

@@ -231,7 +231,9 @@ def cmd_scenes(args, rep):
     """Print the scene changes of a video (times in seconds)."""
     if not os.path.isfile(args.video):
         raise OncemoreError(f"{args.video}: file not found")
-    times = scenes.detect(args.video, scenes.SENSITIVITY[args.sensitivity], args.min_gap)
+    threshold, gap = scenes.settings(args.sensitivity, getattr(args, "threshold", None),
+                                     args.min_gap)
+    times = scenes.detect(args.video, threshold, gap)
     rep.result({"video": args.video, "times": times},
                f"{len(times)} scene change(s): " + ", ".join(f"{t:.3f}" for t in times)
                if times else "No scene changes found")
@@ -267,6 +269,15 @@ def cmd_chapters(args, rep):
                                           os.path.expanduser(silencechapters.sound_of(title))))
     names = namelist.read(args.names)
     silencechapters.check_names(data, names)
+    options = {}
+    for kv in getattr(args, "menu_option", None) or []:
+        key, eq, value = kv.partition("=")
+        if not eq:
+            raise OncemoreError(f"--menu-option {kv!r}: give KEY=VALUE",
+                                hint="Such as --menu-option playall_label=ALL.")
+        options[key.strip()] = value
+    options = silencechapters.menu_options(options)
+    edge = silencechapters.check_edge(getattr(args, "edge", silencechapters.EDGE))
     if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
         raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
                             "--marker-length 1 s or more")
@@ -290,7 +301,7 @@ def cmd_chapters(args, rep):
                                   marker=args.marker, match=args.match,
                                   marker_at=args.marker_at, marker_from=marker_from,
                                   marker_length=args.marker_length,
-                                  stream=silencechapters.stream_of(title))
+                                  stream=silencechapters.stream_of(title), edge=edge)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     if args.write:
@@ -300,7 +311,7 @@ def cmd_chapters(args, rep):
         app.path = path                 # (the project file named, whatever its name)
         was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
                for w in app.check(copy.deepcopy(data)).get("warnings", [])}
-        silencechapters.apply(data, title["id"], result, args.menu_id)
+        silencechapters.apply(data, title["id"], result, args.menu_id, options=options)
         check = app.check(data)
         if not check["valid"]:
             raise ProjectError("not written: the project would not be valid", check["issues"])
@@ -319,7 +330,9 @@ def cmd_chapters(args, rep):
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
-               f"{len(names)} chapter(s) in {title['id']!r}:\n" + "\n".join(lines) + "\n" + how)
+               f"{len(names)} chapter(s) in {title['id']!r}"
+               + (f" (none within {edge:g} s of either end)" if edge != silencechapters.EDGE
+                  else "") + ":\n" + "\n".join(lines) + "\n" + how)
     return 0
 
 
@@ -640,8 +653,11 @@ def make_parser():
     s.add_argument("video")
     s.add_argument("--sensitivity", choices=sorted(scenes.SENSITIVITY), default="medium",
                    help="how small a change counts as a cut (default medium)")
+    s.add_argument("--threshold", type=float, metavar="0.05-0.95",
+                   help="instead of --sensitivity: the scene score a cut is over (lower finds "
+                        "smaller changes; high is 0.2, medium 0.35, low 0.5)")
     s.add_argument("--min-gap", type=float, default=10.0, metavar="SECONDS",
-                   help="the least time between two cuts (default 10)")
+                   help="the least time between two cuts, 1 to 300 (default 10)")
     s.set_defaults(func=cmd_scenes)
 
     s = sub.add_parser("chapters", parents=[common],
@@ -671,6 +687,15 @@ def make_parser():
                    help="the act starts where the marker starts (default) or after it")
     s.add_argument("--menu-id", help="the menu of names (default program; program_<title> "
                                     "when program is another title's)")
+    s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",
+                   help="a pause or a jingle this close to the start or the end of the "
+                        "recording starts no act, 0 to 30 (default 1)")
+    s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
+                   help="the menu of names: playall_label, prev_label, next_label, "
+                        "label_format ({n} the number, {name} the name; default "
+                        "\"{n:02d}  {name}\"), background_color, highlight_color, "
+                        "select_color, text_color (#RRGGBB), per_page (an even number from "
+                        "2 to 24, default 12), columns (1 to 3, default 2); again for each")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")
     s.add_argument("--template", metavar="FILE.xlsx",

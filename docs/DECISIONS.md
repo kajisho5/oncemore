@@ -3767,3 +3767,227 @@ person added to it.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its two zips, by the kind of Mac.
+
+## 157. A chapter menu's grid, sizes and margin
+
+Six chapters a page in a 3 x 2 grid suited a short recording; a recital of
+40 pieces made seven pages. `auto_chapter_menu` takes `chapters_per_page`
+(1 to 12, default 6), `label_size` (10 to 40, default 22), `nav_size`
+(BACK / PREV / NEXT, 10 to 40, default 26), `heading_size` (10 to 60,
+default 32) and `margin` (left and right, 0 to 100, default 54).
+
+* The grid is fixed by the count: 1 to 3 in one row, 4 as 2 x 2, 5 and 6 as
+  3 x 2, 7 and 8 as 4 x 2, 9 as 3 x 3, 10 to 12 as 4 x 3
+  (`project.CHAPTER_GRIDS`). The pictures keep the screen's shape and are as
+  large as a column and a row allow; a row holds a picture, 8 lines, its
+  label and a gap, so a label stays clear of the next row and of the BACK row.
+  A taller label or heading takes its room from the pictures. Two pictures
+  are at least 24 pixels apart: a picture's button reaches 10 past its frame,
+  and buttons that touch are refused.
+* A picture under a twelfth of the screen's height (40 of 480 lines) is too
+  small to tell apart: such a combination is an error naming the count, the
+  sizes and the margin, not a menu nobody can read.
+* `chapter_grid()` with none of these set gives 1.5.4's coordinates to the
+  pixel (thumbnails a quarter of the screen, rows at 72 and 248 of 480), so a
+  project that sets none of them makes the same menus.
+* The app's title inspector has a field for each, empty for the default.
+* PREV and NEXT stay at x 400 and 560; the heading and BACK follow `margin`.
+
+* `tests/test_chapter_grid.py`: the default grid and menus to the pixel on
+  NTSC, PAL and Blu-ray; every count from 1 to 12 on NTSC and PAL, 16:9 and
+  4:3, DVD and Blu-ray, with no picture or label on another, and laid out as a
+  build lays them out with no two buttons touching; out-of-range
+  values refused; a combination too tight is an error.
+
+## 158. Where a chapter's thumbnail is grabbed
+
+A thumbnail was always grabbed one second after its chapter's start (never
+later than half way through it), to miss the black frame at a cut. A concert
+that fades in from black needs more; a chapter that opens on a title card
+needs none. `disc.thumbnail_offset` (0 to 10 seconds, default 1) sets it for
+the chapter menus and for every thumbnail that follows a chapter;
+`auto_chapter_menu.thumbnail_offset` sets it for one title's menu.
+
+* The clamp stays: a thumbnail is never later than half way through its
+  chapter. The last chapter is taken as at least twice the offset long, so
+  the default gives the times of 1.5.4.
+* A thumbnail keeps its offset (`Thumb.offset`), so `retime_thumbs` moves it
+  by the same offset once clips are measured or a slideshow is fitted.
+* A thumbnail with its own `time` keeps it.
+* The app's disc settings have a field for it, empty for the default.
+
+* `tests/test_thumbnail_offset.py`: the default gives the times of 1.5.4; the
+  disc's offset, a menu's own, the half-way clamp, retiming, and values out
+  of range refused.
+
+## 159. A menu of names: its labels and colours
+
+The menu of names (§144) was always PLAY ALL / PREV / NEXT, "01  name",
+white on #101820 with a yellow highlight. A recital in Japanese wants
+すべて再生; a school's colours want theirs. The CLI's `--menu-option
+KEY=VALUE`, the app's "The menu's look" in the names dialog and the MCP
+tool's `menu` object take `playall_label`, `prev_label`, `next_label`,
+`label_format`, `background_color`, `highlight_color`, `select_color` and
+`text_color` (`silencechapters.menu_options` checks them).
+
+* Left out, each is what 1.5.4 made (`MENU_DEFAULTS`), and no `text_color`
+  is written, so a list written with none makes the same menus.
+* The button ids stay act<n>, playall, prev, next: the list is found again
+  by them (§155), whatever they say.
+* `label_format` is `str.format` with `n` and `name` (so `{n:02d}` works);
+  one that cannot be filled in is refused with what went wrong.
+* A label too wide for its place is cut with "...": PLAY ALL short of PREV
+  (x 440), PREV short of NEXT (560), NEXT short of the edge.
+* Writing the list again keeps a person's colours on a page (§155), but a
+  colour given now wins: it was asked for.
+* Colours are written upper case, as the project's are.
+
+* `tests/test_names_menu_look.py`: the default as 1.5.4; every option on
+  both pages, the ids unchanged and the list found again; a long label cut;
+  an asked colour over a kept one; bad keys and values refused.
+* `tests/test_silencechapters.py` (`test_menu_options`): the CLI's
+  `--menu-option`, a malformed one and a bad colour refused before writing.
+
+## 160. A slideshow's music fade and zoom
+
+The music always faded out over the last 2 seconds (a quarter of the show
+at most), and `pan_zoom` always zoomed to 110 %, in on one picture and out
+on the next. A song that ends on its own wants no fade; a slow show wants a
+gentler zoom.
+
+* `slideshow.audio_fade`: 0 to 10 seconds, default 2; 0 leaves the music as
+  it ends (no `afade` at all). Still at most a quarter of the show.
+* `slideshow.pan_zoom` takes `true` as before, or `{amount, direction}`:
+  `amount` 0.02 to 0.30 (default 0.10), `direction` `alternate` (default),
+  `in` or `out`. `Slideshow.zoom()` writes the expression; with the
+  defaults it is the one 1.5.4 wrote, character for character.
+* Both are in the rendered video's cache key (`output_path`): `pan_zoom` as
+  given, `audio_fade` when it is not 2, so a show with neither set keeps its
+  key.
+* The app's slideshow inspector: a fade-out field under the music, and,
+  with pan & zoom on, its amount (in %) and direction.
+
+* `tests/test_slideshow.py` (`TestFadeAndZoom`): the default graph and key
+  unchanged; a shorter fade, none, the quarter cap; each direction and an
+  amount of three decimals; the key follows both; out-of-range values and
+  unknown keys refused.
+
+## 161. Scene changes: a threshold of one's own, the gap checked
+
+Three sensitivities (0.5, 0.35, 0.2) missed the slow dissolves of a wedding
+video and found every flash of a concert. `oncemore scenes --threshold`
+and the app's Threshold field take the scene score as a number, 0.05 to
+0.95; given, it wins over the sensitivity. The least gap is 1 to 300
+seconds (it was not checked: 0 made a chapter of every flash).
+
+* `scenes.settings()` turns a sensitivity or a threshold and the gap into
+  what `detect()` takes, and refuses what is out of range; the CLI and the
+  app's server both go through it. `detect()` itself is unchanged.
+* With neither given, it is medium and 10 s, as before.
+
+* `tests/test_scenes.py`: `TestSettings` (each way in and each refusal);
+  the CLI's `--threshold` and bad values; the server's `threshold`, and a
+  threshold and gap out of range refused.
+
+## 162. Chapters from names: the edge
+
+A pause or a play of the jingle within a second of either end of the
+recording starts no act (`EDGE`, §144): a recording that starts on the
+hall's silence, or ends on the curtain call's jingle, is not an extra act.
+A camera started a few seconds early wants more. `oncemore chapters
+--edge`, the dialog's "Ends (s)" and the MCP tool's `edge` take 0 to 30
+seconds (default 1).
+
+* `plan()` takes `edge` and passes it to `act_starts()` and to the plays of
+  a marker (cut from the recording too); `check_edge()` refuses what is out
+  of range before the recording is read.
+* It is in the result (`edge`) and in a mismatch's details; when it is not 1,
+  a mismatch says it ("within 5 s of either end none counts"), the app says
+  it in Japanese too, and the CLI's summary names it. With 1 the messages
+  are as before.
+* `apply()` does not use it: what it writes is the chapters `plan()` found.
+
+* `tests/test_names_edge.py`: the default as before; a wider and a zero
+  edge, for pauses and for a jingle; the value in a mismatch, and not said
+  at 1; values out of range refused.
+
+## 163. A disc theme
+
+A disc in a school's colours set the same highlight, select and text
+colour on every menu, and the chapter menus, generated at build, could not
+take them except one title at a time. `disc.theme` holds
+`highlight_color`, `select_color`, `text_color`, `background_color`,
+`font_size` and `menu_duration`: what is taken when nothing more particular
+is said. The order is an element's own (a button's `color`, `size`), then
+its menu's (`text_color`, `font_size`, ...), then the theme, then the
+built-in default.
+
+* The menus one makes take all six. A chapter menu takes the colours and
+  `menu_duration`; its sizes are its own (§157), as its layout is made for
+  them. Its built-in background stays #101820 when the theme has none.
+* A title's buttons take the highlight and select colours unless
+  `button_colors` says.
+* A menu of names (§144, §159) is written into the project with its colours,
+  so the theme is taken when it is written: the theme's colours, then the
+  `--menu-option` ones over them. A page written before keeps what it has.
+* `menu_duration` is a still menu's loop: a menu with music or a video of
+  its own still lasts as long as they do.
+* No theme, or an empty one, gives exactly the menus of before.
+* The app's disc settings have a Theme section; a value that is not one
+  (a colour not #RRGGBB, a size out of 8 to 200) is left out.
+
+* `tests/test_theme.py`: none and empty as before; every kind of menu and a
+  title's buttons taking it; a menu's and an element's own winning; a menu
+  with music keeping its length; the names menu; values refused.
+
+## 164. A menu of names: names a page and columns
+
+Twelve names a page in two columns (§149) made a list of 40 four pages of
+small type on a big screen, and a list of six a page half empty. The menu
+of names takes `per_page` (an even number from 2 to 24, default 12) and
+`columns` (1 to 3, default 2), from `--menu-option`, the dialog and MCP.
+
+* The names fill a column, then the next (as before); a page has
+  ceil(per_page / columns) rows. The row pitch is 276 / rows lines of 480,
+  at most 46 (six rows, as before), and the label size is 0.52 of it, at
+  most 24; a column is 640 / columns wide less 20 for the gap. Twelve in two
+  is 1.5.4's page to the pixel, its remote keys too.
+* A column holds at most 11 names (labels of 13 and more); more is refused
+  ("more columns, or fewer names a page").
+* A list is at most 9 pages: the pages are <id>-2 to <id>-9, and a menu
+  named program-2025 must not be taken for one (§155). A list of 99 names
+  needs at least 12 a page; fewer is refused with how many it needs.
+  MAX_NAMES stays 99.
+* The remote: down and up go round a column through the buttons under it,
+  left and right to the next column's name in the same row (or its last).
+  Under the first column is PLAY ALL, under the last NEXT, under the middle
+  of three PREV; with one column all three are under it. A button under a
+  column that a short last page leaves empty is left to the player, as it
+  was with two columns.
+* Writing the list again with another grid replaces the pages; a page the
+  new list has not is gone and links to it go to the first (§153).
+
+* `tests/test_names_grid.py`: twelve in two as 1.5.4; every grid on NTSC
+  and PAL, 4:3 and 16:9, with a short last page: each name once, in its
+  column and row, the keys on the page and round the columns, every label
+  within its column; the tightest and widest grids laid out as a build lays
+  them out with no buttons touching; written again with another grid; bad
+  values, too many rows and too many pages refused.
+
+## 165. A slideshow advanced by hand: how long a picture plays first
+
+A picture of a slideshow advanced by hand plays for a second, then is held
+until Next or Play (`MANUAL_SECONDS`). A player that is slow to stop showed
+the next picture's first frames as a flicker; one wanted a longer moment.
+`slideshow.manual_seconds` takes 0.5 to 5 seconds (default 1), with
+`advance: manual` only (without it, it is an error: it would do nothing).
+
+* The pictures' durations, and so the chapters, follow it; the hold itself
+  is the cell's still time, as before.
+* The app's slideshow inspector shows the field when "Advance by hand" is
+  on, and clears it when that is turned off.
+
+* `tests/test_slideshow.py` (`TestManualSeconds`): the default as before;
+  2.5 s moving the durations and chapters; out of range and without
+  `advance: manual` refused.
+

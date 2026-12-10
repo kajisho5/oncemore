@@ -14,6 +14,29 @@ from . import tools
 from .errors import OncemoreError
 
 SENSITIVITY = {"low": 0.5, "medium": 0.35, "high": 0.2}
+THRESHOLD = (0.05, 0.95)     # a threshold given as a number (DECISIONS §161)
+MIN_GAP = (1.0, 300.0)       # seconds
+
+
+def settings(sensitivity="medium", threshold=None, min_gap=10.0):
+    """(threshold, min_gap) from a sensitivity name or a threshold of its
+    own (it wins), checked: OncemoreError says what is out of range."""
+    if threshold is None:
+        if sensitivity not in SENSITIVITY:
+            raise OncemoreError(f"sensitivity {sensitivity!r} is not low, medium or high")
+        threshold = SENSITIVITY[sensitivity]
+    try:
+        threshold, min_gap = float(threshold), float(min_gap)
+    except (TypeError, ValueError):
+        raise OncemoreError("the threshold and the gap are numbers") from None
+    if not THRESHOLD[0] <= threshold <= THRESHOLD[1]:
+        raise OncemoreError(f"threshold {threshold:g} is not from {THRESHOLD[0]} to "
+                            f"{THRESHOLD[1]}", hint="Lower finds smaller changes "
+                                                    "(high is 0.2, low 0.5).")
+    if not MIN_GAP[0] <= min_gap <= MIN_GAP[1]:
+        raise OncemoreError(f"the least gap {min_gap:g} s is not from {MIN_GAP[0]:g} to "
+                            f"{MIN_GAP[1]:g} seconds")
+    return threshold, min_gap
 _TIME = re.compile(r"pts_time:\s*([0-9]+(?:\.[0-9]+)?)")
 
 

@@ -820,9 +820,9 @@ class Handler(BaseHTTPRequestHandler):
         level = body.get("sensitivity", "medium")
         if level not in scenes.SENSITIVITY:
             raise ValueError("sensitivity is low, medium or high")
+        threshold, gap = scenes.settings(level, body.get("threshold"), body.get("min_gap", 10))
         start, end = float(body.get("start") or 0), body.get("end")
-        self.json({"times": scenes.detect(full, scenes.SENSITIVITY[level],
-                                          float(body.get("min_gap", 10)), start,
+        self.json({"times": scenes.detect(full, threshold, gap, start,
                                           float(end) if end is not None else None)})
 
     NAMES_MAX = 10 << 20
@@ -864,6 +864,8 @@ class Handler(BaseHTTPRequestHandler):
         if not names:
             raise ValueError("no names")
         silencechapters.check_names(data, names)
+        menu_options = silencechapters.menu_options(body.get("menu_options"))
+        edge = silencechapters.check_edge(body.get("edge", silencechapters.EDGE))
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))
@@ -886,8 +888,9 @@ class Handler(BaseHTTPRequestHandler):
                                       marker_from=(parse_time(marker_from)
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
-                                      stream=silencechapters.stream_of(title))
-        silencechapters.apply(data, title["id"], result, body.get("menu_id"))
+                                      stream=silencechapters.stream_of(title), edge=edge)
+        silencechapters.apply(data, title["id"], result, body.get("menu_id"),
+                              options=menu_options)
         menu_id = result["menu_id"]
         # (the whole project as it would be: the menus in their places, links
         # to a page a longer list had moved to the first)
@@ -896,7 +899,8 @@ class Handler(BaseHTTPRequestHandler):
                    "menus": [m for m in data["menus"]
                              if silencechapters.is_page(m.get("id", ""), menu_id)],
                    "first_play": data["disc"].get("first_play"),
-                   "found": result.get("silences") or result.get("markers") or []})
+                   "found": result.get("silences") or result.get("markers") or [],
+                   "edge": result["edge"]})
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))

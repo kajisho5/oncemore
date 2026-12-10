@@ -343,6 +343,17 @@ class Server:
                     "marker_length": {"type": "number", "default": 8},
                     "match": {"type": "number", "default": 0.6},
                     "marker_at": {"enum": ["start", "end"], "default": "start"},
+                    "edge": {"type": "number", "default": 1,
+                             "description": "Seconds: a pause or a jingle this close to the "
+                                            "start or the end of the recording starts no act "
+                                            "(0 to 30)."},
+                    "menu": {"type": "object",
+                             "description": "The menu of names: playall_label, prev_label, "
+                                            "next_label, label_format ({n} the number, {name} "
+                                            "the name), background_color, highlight_color, "
+                                            "select_color, text_color (#RRGGBB), per_page "
+                                            "(even, 2-24, default 12), columns (1-3, "
+                                            "default 2)."},
                     "write": {"type": "boolean", "default": False}},
                    ["folder"]))
         def chapters_from_names(args):
@@ -370,7 +381,9 @@ class Server:
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
                     marker_from=args.get("marker_from"),
                     marker_length=float(args.get("marker_length", 8)),
-                    menu_id=None, write=bool(args.get("write")), template=None)
+                    menu_id=None, write=bool(args.get("write")), template=None,
+                    edge=float(args.get("edge", 1)),
+                    menu_option=[f"{k}={v}" for k, v in (args.get("menu") or {}).items()])
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
 

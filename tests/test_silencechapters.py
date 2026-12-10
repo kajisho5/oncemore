@@ -294,6 +294,29 @@ class TestOnARecording(unittest.TestCase):
         rc, out, err = run_cli("validate", self.dir)
         self.assertEqual(rc, 0, err + out)
 
+    def test_menu_options(self):
+        # (a copy: the class's project stays as the other tests expect it)
+        d = os.path.join(tempfile.mkdtemp(prefix="oncemore-look-"), "show")
+        self.addCleanup(shutil.rmtree, os.path.dirname(d), True)
+        shutil.copytree(self.dir, d)
+        rc, out, err = run_cli("chapters", d, "--names", self.names, "--menu-option",
+                               "nope", "--write")
+        self.assertEqual(rc, 1, err + out)
+        self.assertIn("KEY=VALUE", err + out)
+        rc, out, err = run_cli("chapters", d, "--names", self.names, "--menu-option",
+                               "text_color=red", "--write")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("not a colour", err + out)
+        rc, out, err = run_cli("chapters", d, "--names", self.names, "--menu-option",
+                               "playall_label=ALL", "--menu-option", "label_format={n}: {name}",
+                               "--menu-option", "highlight_color=#00ff00", "--write")
+        self.assertEqual(rc, 0, err + out)
+        with open(os.path.join(d, "project.oncemore.json"), encoding="utf-8") as f:
+            m = json.load(f)["menus"][0]
+        by = {b["id"]: b["label"] for b in m["buttons"]}
+        self.assertEqual((by["act1"], by["playall"], m["highlight_color"]),
+                         ("1: キッズ", "ALL", "#00FF00"))
+
     def test_names_that_do_not_fit(self):
         two = os.path.join(self.tmp, "two.csv")
         with open(two, "w", encoding="utf-8") as f:

@@ -222,6 +222,26 @@
           },
           "description": "Files or folders copied to the root of the disc next to VIDEO_TS (DVD-ROM content for computers)."
         },
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What every menu (the generated ones too) and a title's buttons take when they say nothing of their own: a menu's or an element's own setting wins (DECISIONS §163).",
+          "properties": {
+            "highlight_color": {"$ref": "#/$defs/color"},
+            "select_color": {"$ref": "#/$defs/color"},
+            "text_color": {"$ref": "#/$defs/color"},
+            "background_color": {"$ref": "#/$defs/color"},
+            "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
+            "menu_duration": {"type": "number", "minimum": 1, "maximum": 600, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."}
+          }
+        },
+        "thumbnail_offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 1,
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+        },
         "subtitles_off": {
           "type": "boolean",
           "default": false,
@@ -326,6 +346,42 @@
           "type": "boolean",
           "default": false,
           "description": "With background_video: the thumbnails play the chapter instead of a still frame."
+        },
+        "thumbnail_offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (DECISIONS §158). Default: disc.thumbnail_offset."
+        },
+        "chapters_per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Thumbnails a page (DECISIONS §157): 1-3 in one row, 4 in 2x2, 5-6 in 3x2, 7-8 in 4x2, 9 in 3x3, 10-12 in 4x3. Default 6."
+        },
+        "label_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 40,
+          "description": "Size of the labels under the thumbnails. Default 22."
+        },
+        "nav_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 40,
+          "description": "Size of BACK / PREV / NEXT. Default 26."
+        },
+        "heading_size": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60,
+          "description": "Size of the heading (a larger one moves the thumbnails down). Default 32."
+        },
+        "margin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Left and right margin of the heading, the thumbnails and BACK (storage pixels). Default 54."
         }
       }
     },
@@ -1520,9 +1576,26 @@
           "default": 1
         },
         "pan_zoom": {
-          "type": "boolean",
+          "anyOf": [
+            {"type": "boolean"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "amount": {"type": "number", "minimum": 0.02, "maximum": 0.3, "default": 0.1, "description": "How far it zooms: 0.10 is to 110 %."},
+                "direction": {"enum": ["alternate", "in", "out"], "default": "alternate", "description": "In on one picture and out on the next (alternate), or in on all, or out on all."}
+              }
+            }
+          ],
           "default": false,
-          "description": "A slow zoom in / out on every picture."
+          "description": "A slow zoom in / out on every picture: true (0.10, alternating), or {amount, direction} (DECISIONS §160)."
+        },
+        "audio_fade": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 2,
+          "description": "Seconds the music fades out at the end of the slideshow (at most a quarter of it); 0: no fade (DECISIONS §160)."
         },
         "fit": {
           "enum": ["fit", "fill"],
@@ -1540,6 +1613,13 @@
           "enum": ["auto", "manual"],
           "default": "auto",
           "description": "manual: every picture stays on screen until the viewer presses Next or Play (a still on the disc); the pictures change with cuts, and there is no music."
+        },
+        "manual_seconds": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5,
+          "default": 1,
+          "description": "With advance manual: how long each picture plays before it is held on screen (DECISIONS §165)."
         },
         "fit_to_audio": {
           "type": "boolean",

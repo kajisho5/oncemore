@@ -247,8 +247,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
   seconds, replacing the chapters there are or adding to them.
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
-  picture (sensitivity low, medium or high) and puts a chapter at each, at
-  least so many seconds apart; `oncemore scenes video.mp4` lists them.
+  picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
+  lower finds smaller changes) and puts a chapter at each, at least so many
+  seconds apart (1 to 300); `oncemore scenes video.mp4` lists them.
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -401,7 +402,7 @@ oncemore request request.json                  # check a build request (titles, 
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
-oncemore scenes video.mp4 [--sensitivity low|medium|high] [--min-gap S]   # scene changes: chapter suggestions
+oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
@@ -512,6 +513,19 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
+  A pause or a play of the jingle within `--edge` seconds (0 to 30, default
+  1) of the start or the end of the recording starts no act; the value is in
+  the result and, when not 1, in what a mismatch says.
+  `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
+  `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
+  cut short with "..." when too wide), `label_format` (each name's label:
+  `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
+  `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
+  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
+  even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
+  the rows and the label size follow, and a column holds at most 11 names; a
+  list is at most 9 pages); in the app, **The menu's look** in the dialog. A
+  colour given again wins over the one the page had.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,
@@ -638,6 +652,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video | none (the built-in colours, 32, 5 s) |
+| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 10 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s | `auto` |
@@ -681,10 +697,14 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 `_2`, `_3`…), `title` (heading), `back` (action of the BACK button, default:
 the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
-`highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `background_video` (a
+`highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
 motion chapter menu) and `animated_thumbnails` (with a motion background, the
-thumbnails play their chapter). Six chapters per page, with PREV/NEXT buttons
-when there are more.
+thumbnails play their chapter). `chapters_per_page` (1 to 12, default 6; the grid
+follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
+(10 to 40, default 22), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
+`heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
+default 54); a combination that leaves the pictures too small is an error.
+PREV/NEXT buttons appear when there are more chapters than a page holds.
 
 **menus[]** (≤ 99)
 
@@ -909,12 +929,18 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // pixelize, random, or "none" (cuts); a slide's own
                                       // "transition" sets the change to the next one
     "transition_duration": 1,         // seconds, shorter than every slide
-    "pan_zoom": true,                 // a slow zoom in / out on every picture
+    "pan_zoom": true,                 // a slow zoom in / out on every picture, or
+                                      // {"amount": 0.15, "direction": "in"}: how far
+                                      // (0.02-0.30, default 0.10 = to 110 %) and which
+                                      // way (alternate, the default; in; out)
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list,
                                       // played one after another
+    "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
+                                      // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
+    "manual_seconds": 1,              // with "manual": seconds each plays before it is held (0.5-5)
     "background_color": "#000000"     // around pictures of another shape
   },
   "end_action": "menu:main"

@@ -40,6 +40,9 @@ DEFAULT_FONT_SIZE = 32
 DEFAULT_MENU_SECONDS = 5.0
 MAX_BUTTONS = 36
 CHAPTERS_PER_PAGE = 6
+# a chapter menu's pictures a page -> (columns, rows) (DECISIONS §157)
+CHAPTER_GRIDS = {1: (1, 1), 2: (2, 1), 3: (3, 1), 4: (2, 2), 5: (3, 2), 6: (3, 2), 7: (4, 2),
+                 8: (4, 2), 9: (3, 3), 10: (4, 3), 11: (4, 3), 12: (4, 3)}
 
 
 # --------------------------------------------------------------------------
@@ -137,12 +140,13 @@ def frame_at(t, fps):
     return math.ceil(t * num / den - 1e-3)
 
 
-def thumb_time(chapters, k):
-    """When a chapter's thumbnail is grabbed: a little after its start
-    (avoids black frames at cuts), within the chapter."""
+def thumb_time(chapters, k, offset=1.0):
+    """When a chapter's thumbnail is grabbed: `offset` seconds after its start
+    (avoids black frames at cuts), but no later than half way through the
+    chapter (disc.thumbnail_offset; DECISIONS §158)."""
     start = chapters[k]
-    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0
-    return start + min(1.0, (nxt - start) / 2)
+    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0 * max(1.0, offset)
+    return start + min(offset, (nxt - start) / 2)
 
 
 def retime_thumbs(project, title):
@@ -153,7 +157,7 @@ def retime_thumbs(project, title):
             th = b.thumb
             if th and th.title_id == title.id and th.chapter is not None \
                     and th.chapter < len(title.chapters):
-                th.time = thumb_time(title.chapters, th.chapter)
+                th.time = thumb_time(title.chapters, th.chapter, th.offset)
 
 
 def clip_starts(title):
@@ -329,6 +333,7 @@ class Disc:
     subtitles_off: bool = False   # subtitles off from the start (unless a track is the default)
     format: str = "dvd"           # the authoring mode: what a build makes unless told otherwise
     layer_break: tuple = None     # DVD9: (title id, chapter); None = the first that works
+    thumbnail_offset: float = 1.0  # a chapter thumbnail: seconds after the chapter's start
 
     @property
     def width(self):
@@ -573,6 +578,7 @@ class Thumb:
     chapter: int = None        # the chapter (0-based) whose start the time follows
     mask: str = None           # "rounded" | "ellipse": the shape it is cut to
     mask_image: str = None     # a picture whose opaque pixels show it (still thumbnails)
+    offset: float = 1.0        # seconds after the chapter's start it is grabbed
 
 
 @dataclass
@@ -843,6 +849,38 @@ def _fit_label(text, width, size, disc):
                 _LABEL_FONTS[disc.font])
 
 
+def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
+    """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
+    "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
+    menu `width` x `height` (storage pixels), or a ValueError saying what
+    does not fit. Six a page, with the sizes and margin left as they are,
+    is the layout of 1.5 to the pixel (DECISIONS §157)."""
+    k = height / 480
+    cols, rows = CHAPTER_GRIDS[per_page]
+    # (a heading taller than 32 pushes the pictures down)
+    top = 72 + max(0, heading_size - 32) * 1.3 / k
+    pitch = (420 - top + 4) / rows          # 176 a row of two, in 480 lines
+    # under a picture: 8 px, its label and a gap, so a label stays clear of
+    # the next row's frame (and of the BACK / PREV / NEXT row)
+    area = 56 * k + max(0, label_size - 22) * 1.25
+    # (the pictures as the screen is, as wide as a column allows: 24 between
+    # two, as a button's area reaches 10 past its picture's frame)
+    wide = min(width // (cols + 1), (width - 2 * margin - (cols - 1) * 24) // cols)
+    thumb_h = min(wide * height // width, math.floor(pitch * k - area + 1e-9))
+    thumb_w = wide if thumb_h == wide * height // width else thumb_h * width // height
+    # (a picture under a twelfth of the screen's height is too small to tell)
+    if thumb_h < 40 * k:
+        raise ValueError(f"{per_page} chapters a page do not fit with labels of {label_size}, "
+                         f"a heading of {heading_size} and a margin of {margin}")
+    gap = (width - 2 * margin - cols * thumb_w) // (cols - 1) if cols > 1 else 0
+    xs = [margin + c * (thumb_w + gap) for c in range(cols)] if cols > 1 \
+        else [(width - thumb_w) // 2]
+    row_y = [round((top + r * pitch) * k) for r in range(rows)]
+    label_w = thumb_w + gap - 24 if cols > 1 else width - 2 * margin
+    return {"cols": cols, "rows": rows, "thumb_w": thumb_w, "thumb_h": thumb_h, "xs": xs,
+            "row_y": row_y, "label_w": label_w}
+
+
 def _chapter_label(fmt, n):
     """auto_chapter_menu.label_format with the chapter number: {n} (with a
     format spec such as {n:02d}); other braces are kept as written."""
@@ -916,7 +954,11 @@ class _Builder:
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
+            thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
         )
+        # the disc's theme: what a menu, a generated one too, and its buttons
+        # take when they say nothing (DECISIONS §163)
+        self._theme = dict(dd.get("theme") or {})
         lb = dd.get("layer_break", "auto")
         if lb != "auto":
             tid, _, ch = lb.rpartition(":")
@@ -1240,8 +1282,8 @@ class _Builder:
         """A title's buttons over its picture (DVD; not with subtitles:
         the player lights a button in the subpicture stream it shows)."""
         colours = t.get("button_colors", {})
-        title.button_highlight = colours.get("highlight", DEFAULT_HIGHLIGHT)
-        title.button_select = colours.get("select", DEFAULT_SELECT)
+        title.button_highlight = colours.get("highlight", self.themed("highlight_color"))
+        title.button_select = colours.get("select", self.themed("select_color"))
         ids = set()
         for j, b in enumerate(t["buttons"]):
             bw = f"{where}.buttons[{j}]"
@@ -1279,10 +1321,31 @@ class _Builder:
                                              "buttons once a VOBU, about half a second)")
                 break
 
+    _BUILT_IN = {"highlight_color": DEFAULT_HIGHLIGHT, "select_color": DEFAULT_SELECT,
+                 "text_color": DEFAULT_TEXT, "background_color": "#000000",
+                 "font_size": DEFAULT_FONT_SIZE}
+
+    def themed(self, key, built_in=None):
+        """The disc theme's `key`, else the built-in default (`built_in`
+        where a kind of menu has its own)."""
+        theme = getattr(self, "_theme", {})
+        return theme[key] if key in theme else \
+            (built_in if built_in is not None else self._BUILT_IN[key])
+
+    def themed_duration(self, m):
+        """A menu's loop length: its own, else (a still menu with no music)
+        the theme's menu_duration, else None (the video / music, or 5 s)."""
+        if m.get("duration"):
+            return float(m["duration"])
+        if m.get("background_video") or m.get("audio"):
+            return None
+        d = getattr(self, "_theme", {}).get("menu_duration")
+        return float(d) if d else None
+
     def menu(self, i, m, disc):
         where = f"menus[{i}]"
-        size = m.get("font_size", DEFAULT_FONT_SIZE)
-        tcolor = m.get("text_color", DEFAULT_TEXT)
+        size = m.get("font_size", self.themed("font_size"))
+        tcolor = m.get("text_color", self.themed("text_color"))
         # elements switched off in the Layers panel (`hidden`) are not on the disc
         hidden = {b["id"] for b in m["buttons"] if b.get("hidden")}
         m = dict(m, buttons=[b for b in m["buttons"] if not b.get("hidden")],
@@ -1405,11 +1468,11 @@ class _Builder:
             background_adjust=self.adjust(f"{where}.background_adjust", m.get("background_adjust")),
             background_video=self.file(f"{where}.background_video", m.get("background_video")),
             background=self.file(f"{where}.background", m.get("background")),
-            background_color=m.get("background_color", "#000000"),
+            background_color=m.get("background_color", self.themed("background_color")),
             audio=self.file(f"{where}.audio", m.get("audio")),
-            duration=float(m.get("duration", 0)) or None,
-            highlight_color=m.get("highlight_color", DEFAULT_HIGHLIGHT),
-            select_color=m.get("select_color", DEFAULT_SELECT),
+            duration=self.themed_duration(m),
+            highlight_color=m.get("highlight_color", self.themed("highlight_color")),
+            select_color=m.get("select_color", self.themed("select_color")),
             normal_color=m.get("normal_color"),
             texts=texts, buttons=buttons,
         )
@@ -1460,7 +1523,8 @@ class _Builder:
                 self.err(f"{where}.time", str(e))
                 time = title.chapters[chapter]
         else:
-            time, follows = thumb_time(title.chapters, chapter), chapter
+            time, follows = thumb_time(title.chapters, chapter,
+                                       self._disc.thumbnail_offset), chapter
         mask_image = self.file(f"{where}.mask_image", spec.get("mask_image"))
         if mask_image and spec.get("animated"):
             self.err(f"{where}.mask_image", "a picture mask is for a still thumbnail (an "
@@ -1468,7 +1532,8 @@ class _Builder:
         mask = spec.get("mask")
         return Thumb(title.id, time, spec["x"], spec["y"], spec["w"], spec["h"],
                      animated=bool(spec.get("animated")), chapter=follows,
-                     mask=None if mask == "rectangle" else mask, mask_image=mask_image)
+                     mask=None if mask == "rectangle" else mask, mask_image=mask_image,
+                     offset=self._disc.thumbnail_offset)
 
     def slideshow(self, where, spec):
         slides = [slideshow.Slide(self.file(f"{where}.slideshow.slides[{j}].image", s["image"]),
@@ -1477,7 +1542,9 @@ class _Builder:
         show = slideshow.Slideshow(
             slides=slides, transition=spec.get("transition", "crossfade"),
             transition_duration=float(spec.get("transition_duration", 1.0)),
-            pan_zoom=bool(spec.get("pan_zoom")),
+            pan_zoom=(dict(spec["pan_zoom"]) if isinstance(spec.get("pan_zoom"), dict)
+                      else bool(spec.get("pan_zoom"))),
+            audio_fade=float(spec.get("audio_fade", 2.0)),
             audio=([self.file(f"{where}.slideshow.audio[{j}]", a)
                     for j, a in enumerate(spec["audio"])]
                    if isinstance(spec.get("audio"), list)
@@ -1495,7 +1562,12 @@ class _Builder:
                                                           "changes pictures with cuts")
             show.transition = "none"
             for s in slides:
-                s.duration, s.transition = slideshow.MANUAL_SECONDS, None
+                # (how long each plays before it is held: manual_seconds; §165)
+                s.duration, s.transition = float(spec.get("manual_seconds",
+                                                          slideshow.MANUAL_SECONDS)), None
+        elif "manual_seconds" in spec:
+            self.err(f"{where}.slideshow.manual_seconds", "is for a slideshow advanced by hand "
+                                                          "(advance manual)")
         if show.fit_to_audio and not show.music:
             self.err(f"{where}.slideshow.fit_to_audio", "needs music (audio)")
         # (fitted to the music the durations are proportions; fit_to keeps each
@@ -1588,19 +1660,26 @@ class _Builder:
         base_id = spec.get("id", f"chapters_{title.id}")
         back = spec.get("back", default_menu)
         fmt = spec.get("label_format", "Chapter {n}")
-        color = spec.get("text_color", DEFAULT_TEXT)
+        color = spec.get("text_color", self.themed("text_color"))
         H = disc.height
         k = H / 480
-        thumb_w, thumb_h = disc.width // 4, H // 4
-        cols = 3
-        gap = (disc.width - 2 * 54 - cols * thumb_w) // (cols - 1)
-        # (rows far enough apart that a first-row label, below its picture,
-        # stays clear of the second row's frame on NTSC too)
-        row_y = [round(72 * k), round(248 * k)]
+        per_page = spec.get("chapters_per_page", CHAPTERS_PER_PAGE)
+        margin = spec.get("margin", 54)
+        label_size = spec.get("label_size", 22)
+        nav_size = spec.get("nav_size", 26)
+        heading_size = spec.get("heading_size", 32)
+        offset = float(spec.get("thumbnail_offset", disc.thumbnail_offset))
+        try:
+            grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size)
+        except ValueError as e:
+            self.err(where, str(e))
+            grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
+            per_page = CHAPTERS_PER_PAGE
+        cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
+        row_y = grid["row_y"]
         nav_y = round(420 * k)
         n = len(title.chapters)
-        pages = [list(range(s, min(s + CHAPTERS_PER_PAGE, n)))
-                 for s in range(0, n, CHAPTERS_PER_PAGE)]
+        pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
         heading = spec.get("title", title.name)
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
@@ -1611,7 +1690,7 @@ class _Builder:
             buttons = []
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
-                x = 54 + col * (thumb_w + gap)
+                x = grid["xs"][col]
                 y = row_y[row]
                 # grab the thumbnail a little after the chapter start (avoids
                 # black frames at cuts); clamped to the media length later
@@ -1619,38 +1698,42 @@ class _Builder:
                 name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
                 buttons.append(Button(
                     id=f"ch{ci + 1}",
-                    label=_fit_label(name or _chapter_label(fmt, ci + 1), thumb_w + gap - 24,
-                                     22, disc), x=x,
-                    y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=22,
+                    label=_fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
+                                     label_size, disc), x=x,
+                    y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
                     color=color,
                     thumb=Thumb(title.id,
-                                poster if poster is not None else thumb_time(title.chapters, ci),
+                                poster if poster is not None
+                                else thumb_time(title.chapters, ci, offset),
                                 x, y, thumb_w, thumb_h,
                                 animated=bool(spec.get("animated_thumbnails")),
-                                chapter=None if poster is not None else ci)))
-            nav_x = 54
+                                chapter=None if poster is not None else ci, offset=offset)))
+            nav_x = margin
             if back:
                 buttons.append(Button(id="back", label=spec.get("back_label", "BACK"), x=nav_x,
-                                      y=nav_y, action=back, size=26, color=color))
+                                      y=nav_y, action=back, size=nav_size, color=color))
             if p > 0:
                 buttons.append(Button(id="prev", label=spec.get("prev_label", "PREV"), x=400,
-                                      y=nav_y, action=f"menu:{ids[p - 1]}", size=26, color=color))
+                                      y=nav_y, action=f"menu:{ids[p - 1]}", size=nav_size,
+                                      color=color))
             if p + 1 < len(pages):
                 buttons.append(Button(id="next", label=spec.get("next_label", "NEXT"), x=560,
-                                      y=nav_y, action=f"menu:{ids[p + 1]}", size=26, color=color))
+                                      y=nav_y, action=f"menu:{ids[p + 1]}", size=nav_size,
+                                      color=color))
             page_label = f"  ({p + 1}/{len(pages)})" if len(pages) > 1 else ""
             out.append(Menu(
                 id=ids[p],
                 background_video=self.file(f"{where}.background_video",
                                            spec.get("background_video")),
                 background=self.file(f"{where}.background", spec.get("background")),
-                background_color=spec.get("background_color", DEFAULT_BG),
+                background_color=spec.get("background_color",
+                                          self.themed("background_color", DEFAULT_BG)),
                 audio=self.file(f"{where}.audio", spec.get("audio")),
-                duration=float(spec.get("duration", 0)) or None,
-                highlight_color=spec.get("highlight_color", DEFAULT_HIGHLIGHT),
-                select_color=spec.get("select_color", DEFAULT_SELECT),
+                duration=self.themed_duration(spec),
+                highlight_color=spec.get("highlight_color", self.themed("highlight_color")),
+                select_color=spec.get("select_color", self.themed("select_color")),
                 normal_color=spec.get("normal_color"),
-                texts=[Text(heading + page_label, 54, round(30 * k), 32, color)],
+                texts=[Text(heading + page_label, margin, round(30 * k), heading_size, color)],
                 buttons=buttons, generated=True,
             ))
         return out

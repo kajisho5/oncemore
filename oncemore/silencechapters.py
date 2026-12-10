@@ -87,13 +87,26 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
     return out, duration
 
 
-def act_starts(found, duration, preroll=1.0):
+def check_edge(edge):
+    """`edge` (seconds) as a number from 0 to 30, or OncemoreError."""
+    try:
+        edge = float(edge)
+    except (TypeError, ValueError):
+        raise OncemoreError("the edge is a number of seconds") from None
+    if not 0 <= edge <= 30:
+        raise OncemoreError(f"the edge {edge:g} s is not from 0 to 30 seconds",
+                            hint="How close to the start or the end of the recording a "
+                                 "pause or a jingle starts no act (default 1).")
+    return edge
+
+
+def act_starts(found, duration, preroll=1.0, edge=EDGE):
     """The start of each act: 0, then the end of each silence (less
     `preroll`, at most half the silence), leaving out a silence that begins
-    at the start or runs to the end."""
+    within `edge` seconds of the start or runs to within it of the end."""
     starts = [0.0]
     for s, e in found:
-        if s <= EDGE or (duration is not None and e >= duration - EDGE):
+        if s <= edge or (duration is not None and e >= duration - edge):
             continue
         starts.append(round(max(s + (e - s) / 2, e - preroll), 3))
     return starts
@@ -326,7 +339,8 @@ def _check_sound(path, stream):
 
 
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
-         marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None):
+         marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None,
+         edge=EDGE):
     """{"chapters", "names", "silences" or "markers", "duration"} for
     `names`, or an OncemoreError listing what was found when the number of
     parts does not fit. With `marker` (a sound file), an act starts at each
@@ -334,15 +348,20 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
     found by ear, with no other file needed. `stream`: which of the
-    file's audio streams is read."""
+    file's audio streams is read. `edge` (seconds, 0 to 30): a pause or a
+    play this close to either end of the recording starts no act; it is in
+    the result and in what a mismatch says (DECISIONS §162)."""
     names = clean(names)
     _check_count(names)
+    edge = check_edge(edge)
+    # (said in a mismatch when it is not the default)
+    ends = f"; within {edge:g} s of either end none counts" if edge != EDGE else ""
     if marker_from is not None:
         tmp = tempfile.mkdtemp(prefix="oncemore-marker-")
         try:
             return plan(path, names, seconds, noise, preroll,
                         cut_marker(path, float(marker_from), float(marker_length), tmp, stream),
-                        match, marker_at, stream=stream,
+                        match, marker_at, stream=stream, edge=edge,
                         _cut=f"the {float(marker_length):g} s at {_clock(float(marker_from))} "
                              f"in {os.path.basename(path)}")
         finally:
@@ -350,32 +369,32 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     if marker:
         plays, length, duration = marker_plays(path, marker, match, stream,
                                                shown=_cut)
-        # (a part starting within EDGE of either end is none)
+        # (a part starting within `edge` of either end is none)
         starts = [0.0] + [round(t + (length if marker_at == "end" else 0), 3)
                           for t, _ in plays
-                          if EDGE < (t if marker_at == "start" else t + length)
-                          < (duration or float("inf")) - EDGE]
+                          if edge < (t if marker_at == "start" else t + length)
+                          < (duration or float("inf")) - edge]
         if len(starts) != len(names):
             listed = ", ".join(f"{_clock(t)} ({s:.2f})" for t, s in plays) or "none"
             more = len(starts) > len(names)
             raise OncemoreError(
                 f"{len(names)} name(s) but {len(starts)} part(s) at the plays of the marker "
-                f"(a match of {match:g} or more); plays: {listed}",
+                f"(a match of {match:g} or more); plays: {listed}{ends}",
                 hint=("Fewer parts: a higher --match (e.g. 0.8)." if more else
                       "More parts: a lower --match (e.g. 0.45).")
                 + " Or put right the list (a name for the part before the first play).",
                 details={"markers": [{"start": t, "score": s} for t, s in plays],
-                         "parts": starts, "names": len(names)})
+                         "parts": starts, "names": len(names), "edge": edge})
         return {"chapters": starts, "names": list(names), "duration": duration,
-                "markers": [{"start": t, "score": s} for t, s in plays]}
+                "markers": [{"start": t, "score": s} for t, s in plays], "edge": edge}
     found, duration = silences(path, seconds, noise, stream)
-    starts = act_starts(found, duration, preroll)
+    starts = act_starts(found, duration, preroll, edge)
     if len(starts) != len(names):
         listed = ", ".join(f"{_clock(s)}-{_clock(e)}" for s, e in found) or "none"
         more = len(starts) > len(names)
         raise OncemoreError(
             f"{len(names)} name(s) but {len(starts)} part(s) between silences of "
-            f"{seconds:g} s or more (quieter than {noise:g} dB); silences: {listed}",
+            f"{seconds:g} s or more (quieter than {noise:g} dB); silences: {listed}{ends}",
             hint=("Fewer parts: a longer --silence, or a lower --noise (e.g. -50)."
                   if more else
                   "More parts: a shorter --silence, or a higher --noise (e.g. -30); with "
@@ -383,9 +402,9 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
                   "act, chapters at that music (--marker)."
                   ) + " Or put right the list (a name for the part before the first act).",
             details={"silences": [{"start": s, "end": e} for s, e in found],
-                     "parts": starts, "names": len(names)})
+                     "parts": starts, "names": len(names), "edge": edge})
     return {"chapters": starts, "names": list(names), "duration": duration,
-            "silences": [{"start": s, "end": e} for s, e in found]}
+            "silences": [{"start": s, "end": e} for s, e in found], "edge": edge}
 
 
 def _clock(t):
@@ -474,19 +493,100 @@ def is_page(mid, menu_id):
     return re.fullmatch(re.escape(menu_id) + r"(-[2-9])?", mid) is not None
 
 
-def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None):
+# what a menu of names looks like, as made (DECISIONS §159)
+MENU_DEFAULTS = {"playall_label": "PLAY ALL", "prev_label": "PREV", "next_label": "NEXT",
+                 "label_format": "{n:02d}  {name}", "background_color": "#101820",
+                 "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None,
+                 "per_page": PER_PAGE, "columns": 2}
+_NUMBERS = {"per_page": (2, 24), "columns": (1, 3)}      # (DECISIONS §164)
+MAX_PAGES = 9          # pages of a list: <id>, <id>-2 ... <id>-9
+MAX_ROWS = 11          # rows a column: more and the labels are under 12
+_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def menu_options(raw):
+    """The options of a menu of names (`raw`: {key: value}, as given to the
+    CLI's --menu-option, the app or MCP), checked: OncemoreError names a key
+    that is not one or a value it cannot take."""
+    out = {}
+    for k, v in (raw or {}).items():
+        if k not in MENU_DEFAULTS:
+            raise OncemoreError(f"menu option {k!r} is not one",
+                                hint="One of " + ", ".join(sorted(MENU_DEFAULTS)) + ".")
+        if k in _NUMBERS:
+            lo, hi = _NUMBERS[k]
+            try:
+                v = int(str(v).strip()) if not isinstance(v, bool) else None
+            except ValueError:
+                v = None
+            if v is None or not lo <= v <= hi or (k == "per_page" and v % 2):
+                raise OncemoreError(f"menu option {k}: {raw[k]!r} is not "
+                                    + ("an even number from 2 to 24" if k == "per_page"
+                                       else "1, 2 or 3"))
+        elif k.endswith("_color"):
+            if not isinstance(v, str) or not _COLOR.fullmatch(v):
+                raise OncemoreError(f"menu option {k}: {v!r} is not a colour",
+                                    hint="A colour is #RRGGBB, such as #FFD400.")
+            v = v.upper()
+        else:
+            if not isinstance(v, str) or not v.strip() or len(v) > 40:
+                raise OncemoreError(f"menu option {k}: give 1 to 40 characters")
+            if k == "label_format":
+                try:
+                    v.format(n=1, name="x")
+                except (KeyError, IndexError, ValueError, AttributeError) as e:
+                    raise OncemoreError(f"menu option label_format: {v!r} cannot be filled in "
+                                        f"({e})", hint="Use {n} for the number (or {n:02d}) "
+                                                       "and {name} for the name.") from None
+        out[k] = v
+    per_page, columns = out.get("per_page", PER_PAGE), out.get("columns", 2)
+    if -(-per_page // columns) > MAX_ROWS:
+        raise OncemoreError(f"menu option per_page: {per_page} names in {columns} column(s) "
+                            f"are more than {MAX_ROWS} rows",
+                            hint="More columns, or fewer names a page.")
+    return out
+
+
+def grid(per_page, columns, k=1.0):
+    """Where the names of a page go: {"rows", "dy" (row pitch), "size"
+    (label size), "pitch" (column pitch), "col_w" (label width)}; twelve in
+    two columns is 1.5.4's page (DECISIONS §164)."""
+    rows = -(-per_page // columns)
+    step = min(46.0, 276.0 / rows)           # (46 for six rows: the rows of 1.5)
+    dy = round(step * k)
+    dy += dy % 2
+    pitch = round(640 / columns)
+    return {"rows": rows, "dy": dy, "size": min(24, int(step * 0.52 + 0.5)),
+            "pitch": pitch, "col_w": pitch - 20}
+
+
+_THEMED = ("background_color", "highlight_color", "select_color", "text_color")
+
+
+def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None, options=None,
+         theme=None):
     """The menus of text buttons, one a name in order, each playing its
     chapter, and PLAY ALL from the start: a menu a page of twelve (two
     columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
-    as a menu holds at most 36 buttons; a list of 99 names is 9 pages)."""
+    as a menu holds at most 36 buttons; a list of 99 names is 9 pages).
+    `options` (menu_options) changes its labels and colours, over the
+    colours of the disc's `theme` (DECISIONS §163)."""
+    o = dict(MENU_DEFAULTS, **{k: v for k, v in (theme or {}).items() if k in _THEMED})
+    o.update(menu_options(options))
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
-    pages = max(1, -(-len(names) // PER_PAGE))
+    per_page, columns = o["per_page"], o["columns"]
+    pages = max(1, -(-len(names) // per_page))
+    if pages > MAX_PAGES:
+        raise OncemoreError(f"{len(names)} names at {per_page} a page are {pages} pages; a list "
+                            f"has at most {MAX_PAGES}",
+                            hint=f"At least {-(-len(names) // MAX_PAGES)} a page (an even "
+                                 "number).")
     ids = page_ids(menu_id, pages)
-    dy = round(46 * k)
-    dy += dy % 2
-    top, size, col_w = round(110 * k), 24, 300
+    g = grid(per_page, columns, k)
+    dy, size, col_w = g["dy"], g["size"], g["col_w"]
+    top = round(110 * k)
     nav_y = round(410 * k)
     out = []
     for p in range(pages):
@@ -494,26 +594,35 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
         texts = [{"text": _fit(heading, 520 if pages > 1 else 600, 36, squeeze, font),
                   "x": 60, "y": round(40 * k), "size": 36}]
         buttons = []
-        for slot, name in enumerate(names[p * PER_PAGE:(p + 1) * PER_PAGE]):
-            i = p * PER_PAGE + slot
-            col, row = divmod(slot, PER_PAGE // 2)
-            label = _fit(f"{i + 1:02d}  {name}", col_w, size, squeeze, font)
-            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * 320,
+        for slot, name in enumerate(names[p * per_page:(p + 1) * per_page]):
+            i = p * per_page + slot
+            col, row = divmod(slot, g["rows"])
+            label = _fit(o["label_format"].format(n=i + 1, name=name), col_w, size, squeeze,
+                         font)
+            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * g["pitch"],
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + 1}"})
-        buttons.append({"id": "playall", "label": "PLAY ALL", "x": 60, "y": nav_y,
+        # (each short of the next: PREV at x 440, NEXT at 560, the edge at 660)
+        buttons.append({"id": "playall", "label": _fit(o["playall_label"], 360, size, squeeze,
+                                                        font), "x": 60, "y": nav_y,
                         "size": size, "action": f"title:{title_id}"})
         if pages > 1:
             # (PREV from the first page goes to the last, NEXT from the last to the first)
-            buttons.append({"id": "prev", "label": "PREV", "x": 440, "y": nav_y, "size": size,
+            buttons.append({"id": "prev", "label": _fit(o["prev_label"], 104, size, squeeze, font),
+                            "x": 440, "y": nav_y, "size": size,
                             "action": f"menu:{ids[p - 1]}"})
-            buttons.append({"id": "next", "label": "NEXT", "x": 560, "y": nav_y, "size": size,
+            buttons.append({"id": "next", "label": _fit(o["next_label"], 100, size, squeeze, font),
+                            "x": 560, "y": nav_y, "size": size,
                             "action": f"menu:{ids[(p + 1) % pages]}"})
             texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
                           "size": 20})
-        _route(buttons, pages > 1)
-        out.append({"id": ids[p], "background_color": "#101820", "highlight_color": "#FFD400",
-                    "select_color": "#FF5A00", "texts": texts, "buttons": buttons})
+        _route(buttons, pages > 1, columns, g["rows"])
+        page = {"id": ids[p], "background_color": o["background_color"],
+                "highlight_color": o["highlight_color"], "select_color": o["select_color"],
+                "texts": texts, "buttons": buttons}
+        if o["text_color"]:
+            page["text_color"] = o["text_color"]
+        out.append(page)
     return out
 
 
@@ -550,28 +659,39 @@ def _added(old, new):
     new["texts"] += [dict(t) for t in keep]
 
 
-def _route(buttons, turns):
+def _route(buttons, turns, columns=2, rows=PER_PAGE // 2):
     """Up, down, left and right of a page, row by row in each column (as
     worked out from where each label's middle is, a wide name pulled the
-    remote's down key past the narrow one under the name above it)."""
+    remote's down key past the narrow one under the name above it). Under
+    the first column is PLAY ALL, under the last NEXT (PREV under the
+    middle one of three), with one column all three."""
     by_id = {b["id"]: b for b in buttons}
     acts = [b for b in buttons if b["id"].startswith("act")]
-    half = PER_PAGE // 2
-    cols = [acts[:half], acts[half:]]
-    foot = [by_id["playall"], by_id["next"] if turns else by_id["playall"]]
+    cols = [acts[c * rows:(c + 1) * rows] for c in range(columns)]
+    if not turns:
+        foot = [by_id["playall"]] * columns
+        under = {0: ["playall"]}
+    elif columns == 1:
+        foot, under = [by_id["playall"]], {0: ["playall", "prev", "next"]}
+    elif columns == 2:
+        foot, under = [by_id["playall"], by_id["next"]], {0: ["playall"], 1: ["prev", "next"]}
+    else:
+        foot = [by_id["playall"], by_id["prev"], by_id["next"]]
+        under = {0: ["playall"], 1: ["prev"], 2: ["next"]}
     for c, col in enumerate(cols):
         for r, b in enumerate(col):
-            other = cols[1 - c]
             nav = {"up": (col[r - 1] if r else foot[c])["id"],
                    "down": (col[r + 1] if r + 1 < len(col) else foot[c])["id"]}
-            if other:
-                nav["left" if c else "right"] = other[min(r, len(other) - 1)]["id"]
+            if c > 0 and cols[c - 1]:
+                nav["left"] = cols[c - 1][min(r, len(cols[c - 1]) - 1)]["id"]
+            if c + 1 < columns and cols[c + 1]:
+                nav["right"] = cols[c + 1][min(r, len(cols[c + 1]) - 1)]["id"]
             b["nav"] = nav
-        if col:
-            under = [by_id["playall"]] if c == 0 else \
-                [by_id["prev"], by_id["next"]] if turns else []
-            for f in under:
-                f["nav"] = {"up": col[-1]["id"], "down": col[0]["id"]}
+    for c, names in under.items():
+        # (under a column a short last page leaves empty: the player's own way)
+        if cols[c]:
+            for f in names:
+                by_id[f]["nav"] = {"up": cols[c][-1]["id"], "down": cols[c][0]["id"]}
 
 
 def menu_id_for(data, title_id):
@@ -595,7 +715,7 @@ def menu_id_for(data, title_id):
     raise OncemoreError("no free id for the menu of names")
 
 
-def apply(data, title_id, result, menu_id=None, heading=None):
+def apply(data, title_id, result, menu_id=None, heading=None, options=None):
     """Write `result` (from plan) into the project JSON `data`: the title's
     chapters with their names, the menus of names (replacing the pages an
     earlier list of this title made, `menu_id` and <menu_id>-n, where they
@@ -603,7 +723,9 @@ def apply(data, title_id, result, menu_id=None, heading=None):
     own menus, so its first menu stays the disc's root menu), the title
     back to the first page when it ends, and the disc to start on it when
     nothing else is set. Links to a page an earlier, longer list had and
-    this one has not go to the first page."""
+    this one has not go to the first page. `options` (menu_options) set
+    the pages' labels and colours, over what an earlier list's pages had."""
+    options = menu_options(options)
     menu_id = menu_id or menu_id_for(data, title_id)
     from .project import STANDARDS
     _check_count(result["names"])
@@ -627,11 +749,15 @@ def apply(data, title_id, result, menu_id=None, heading=None):
     title["chapters"] = [{"time": t, "name": n[:60]}
                          for t, n in zip(result["chapters"], result["names"])]
     made = menu(menu_id, title_id, result["names"], heading, height,
-                disc.get("aspect", "16:9"), font)
+                disc.get("aspect", "16:9"), font, options, disc.get("theme"))
     before = {x["id"]: x for x in old if ours(x)}
     for m in made:
         if m["id"] in before:
             _added(before[m["id"]], m)
+            # (a colour asked for now wins over the page's earlier one)
+            for k in ("background_color", "highlight_color", "select_color", "text_color"):
+                if k in options:
+                    m[k] = options[k]
     at = next((i for i, x in enumerate(old) if ours(x)), len(old))
     gone = {x["id"] for x in old if ours(x)} - {m["id"] for m in made}
     keep = [x for x in old if not ours(x)]
