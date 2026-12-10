@@ -4050,3 +4050,13 @@ read-back checks the logical volume name too.
 
 * `tests/test_disc_name.py`: which labels give a name, the project's
   warning, the DVD and Blu-ray images' three volume names.
+
+## 169. 1.6.1: a disc label in Japanese
+
+The name a computer shows for a disc labelled in Japanese (§168), with
+udfkit 0.3.0, goes out as 1.6.1, published by the release workflow run by
+hand (§128); notes in `docs/release-notes/v1.6.1.md`. A patch release: no
+change to the project format; a label in A-Z, 0-9 and _ makes the same image.
+
+* `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
+  of the current version exist and name its two zips, by the kind of Mac.
