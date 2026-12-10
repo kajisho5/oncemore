@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from importlib import resources
 
@@ -140,24 +141,31 @@ def frame_at(t, fps):
     return math.ceil(t * num / den - 1e-3)
 
 
-def thumb_time(chapters, k, offset=1.0):
+def thumb_time(chapters, k, offset=1.0, end=None):
     """When a chapter's thumbnail is grabbed: `offset` seconds after its start
     (avoids black frames at cuts), but no later than half way through the
-    chapter (disc.thumbnail_offset; DECISIONS §158)."""
+    chapter (disc.thumbnail_offset; DECISIONS §158). The last chapter ends at
+    `end`, the title's length, once it is known (DECISIONS §171)."""
     start = chapters[k]
-    nxt = chapters[k + 1] if k + 1 < len(chapters) else start + 2.0 * max(1.0, offset)
+    if k + 1 < len(chapters):
+        nxt = chapters[k + 1]
+    elif end is not None and end > start:
+        nxt = end
+    else:
+        nxt = start + 2.0 * max(1.0, offset)
     return start + min(offset, (nxt - start) / 2)
 
 
-def retime_thumbs(project, title):
+def retime_thumbs(project, title, end=None):
     """Once a title's chapters are known (clips measured, a slideshow fitted
-    to its music), the thumbnails that follow a chapter start follow them."""
+    to its music), the thumbnails that follow a chapter start follow them;
+    `end` is the title's length, when known."""
     for m in project.menus:
         for b in m.buttons:
             th = b.thumb
             if th and th.title_id == title.id and th.chapter is not None \
                     and th.chapter < len(title.chapters):
-                th.time = thumb_time(title.chapters, th.chapter, th.offset)
+                th.time = thumb_time(title.chapters, th.chapter, th.offset, end)
 
 
 def clip_starts(title):
@@ -247,8 +255,10 @@ def disc_name(label):
     """The name a computer shows for a disc whose label is more than A-Z,
     0-9 and _ ("さくら幼稚園 発表会"): the label as written when it is 1-32
     printable characters without emoji (what udfkit writes as the UDF
-    logical volume name, DECISIONS §168), else None."""
-    name = label.strip()
+    logical volume name, DECISIONS §168), else None. Other spaces (the
+    full-width one a Japanese input method types, a no-break space) become
+    plain ones (DECISIONS §171)."""
+    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label).strip()
     if (1 <= len(name) <= 32 and name.isprintable()
             and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
         return name
@@ -867,7 +877,8 @@ def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size
     "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
     menu `width` x `height` (storage pixels), or a ValueError saying what
     does not fit. Six a page, with the sizes and margin left as they are,
-    is the layout of 1.5 to the pixel (DECISIONS §157)."""
+    is the layout of 1.5 to the pixel (DECISIONS §157), but a Blu-ray's
+    labels stop short of the screen's edge (§171)."""
     k = height / 480
     cols, rows = CHAPTER_GRIDS[per_page]
     # (a heading taller than 32 pushes the pictures down)
@@ -889,7 +900,11 @@ def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size
     xs = [margin + c * (thumb_w + gap) for c in range(cols)] if cols > 1 \
         else [(width - thumb_w) // 2]
     row_y = [round((top + r * pitch) * k) for r in range(rows)]
-    label_w = thumb_w + gap - 24 if cols > 1 else width - 2 * margin
+    # (a label starts at its picture; the last column's stops short of the
+    # screen's edge, by the margin up to 36, as the other columns stop short
+    # of the next picture; DECISIONS §171)
+    edge = width - min(margin, 36) - xs[-1]
+    label_w = min(thumb_w + gap - 24 if cols > 1 else width - 2 * margin, edge)
     return {"cols": cols, "rows": rows, "thumb_w": thumb_w, "thumb_h": thumb_h, "xs": xs,
             "row_y": row_y, "label_w": label_w}
 
@@ -955,6 +970,14 @@ class _Builder:
         if name:
             self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
                                  f"read; a computer shows {name!r}")
+        elif label != dd["label"] and not dd["label"].isascii():
+            wide = next((c for c in dd["label"] if ord(c) > 0xFFFF), None)
+            why = (f"it has {wide!r}, which a disc's name cannot hold (an emoji, or a rare "
+                   "kanji such as 𠮷)" if wide
+                   else "it is more than 32 characters" if len(dd["label"].strip()) > 32
+                   else "it has a character that is not printed (a tab, a line break)")
+            self.warnings.append(f"disc.label: a computer shows {label!r}, not the label as "
+                                 f"written: {why}")
         vb = dd.get("video_bitrate", "auto")
         disc = Disc(
             label=label,
@@ -1738,6 +1761,13 @@ class _Builder:
                 buttons.append(Button(id="next", label=spec.get("next_label", "NEXT"), x=560,
                                       y=nav_y, action=f"menu:{ids[p + 1]}", size=nav_size,
                                       color=color))
+            # (BACK, PREV and NEXT: left and right among themselves, round;
+            # left to the remote's geometry, Right on BACK went up into the
+            # pictures when the page had no PREV; DECISIONS §171)
+            row = [b for b in buttons if b.id in ("back", "prev", "next")]
+            if len(row) > 1:
+                for i, b in enumerate(row):
+                    b.nav.update(left=row[i - 1].id, right=row[(i + 1) % len(row)].id)
             page_label = f"  ({p + 1}/{len(pages)})" if len(pages) > 1 else ""
             out.append(Menu(
                 id=ids[p],

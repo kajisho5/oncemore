@@ -4073,3 +4073,99 @@ comes from PyPI in a venv on the PATH (ninja, pkgconf and nasm stay
 Homebrew's: they need no Python).
 
 * `tests/test_bundled_ffmpeg.py` (`test_build_tools_only_without_the_cache`).
+
+## 171. Bug check 5: the settings of 1.6 and the Japanese label
+
+A fifth check, of what 1.6.0 and 1.6.1 added, found these; each has a test
+that fails without its fix.
+
+* **A full-width space in the label.** A Japanese input method types U+3000
+  between words; `str.isprintable` is false for it (and for a no-break
+  space), so "さくら幼稚園　発表会" got no disc name. `disc_name` makes
+  every space separator a plain space first. A label that still cannot be
+  the name (over 32 characters, a character outside the Basic Multilingual
+  Plane such as an emoji or 𠮷, a tab) is now said, with the reason, rather
+  than dropped without a word.
+* **The MCP `create_project` label** was normalised before it was written,
+  so a Japanese label never reached the build; it is written as given.
+* **NaN and infinity** passed the schema's minimum and maximum (every
+  comparison with NaN is false) and stopped `validate` and `build` with a
+  traceback; schemalite refuses a number that is not finite.
+* **The last chapter's thumbnail** was taken as `2 × offset` long whatever
+  the title's length, so with an offset of up to 10 s it could be grabbed
+  past the end of a clip (a frame not on the disc). `thumb_time` takes the
+  title's end: the clips' total (`clips.apply`, now retiming every title
+  made of clips) or the recording's length (`build.inspect`). A menu's
+  preview in the CLI and the app (and the app's menu export) now measures
+  the clips and the recordings first (`clips.thumbnail_times`), as
+  `simulate` already did, so it shows the frames the disc has.
+* **Chapter menu labels** start at their picture and were as wide as a
+  column, so the last column's (and a single picture's) ran past the
+  screen's right edge at 1, 2, 4 and 9–12 a page, and on a Blu-ray at
+  every count. They now stop short of the edge by the margin, up to 36
+  pixels. Six a page on a DVD is unchanged; on a Blu-ray the label width
+  is 498 rather than 642.
+* **BACK, PREV and NEXT** were routed by geometry, which on a page without
+  PREV (the first) or NEXT (the last) sent Right on BACK up into a
+  picture; they now go left and right among themselves, round (as the
+  menu of names' row does, §164).
+* **A menu of names in 10 or 11 rows** (10 in one column, 20 or 22 in two)
+  made labels whose highlight areas, with a name holding both "l" and "y",
+  reached the next row, and the build refused the menu. From 10 rows the
+  label is 0.40 of the row pitch rather than 0.52 (11 and 10 pixels in
+  480 lines); up to 9 rows nothing changes.
+* **Too many pages for a menu of names** hinted an odd number a page; the
+  least number is rounded up to even, as `per_page` must be.
+* **Renaming a chapter** (§167): a label a person wrote that merely
+  contained the old name ("Bravo!" for "B") was cut into; the old name must
+  now stand apart from the letters or digits around it ("1さくら" still
+  holds "さくら"). Emptying the name of a chapter with a name button left
+  the button with the old name and nothing to find it by again, so the
+  next rename missed it; that is refused now.
+* **README**: the slideshow example set `manual_seconds` with
+  `"advance": "auto"`, which is refused; it is a comment now.
+
+* `tests/test_disc_name.py`, `tests/test_mcp.py`
+  (`test_create_with_a_japanese_label`), `tests/test_thumbnail_offset.py`
+  (the title's end, clips, NaN, `TestPreviewTimes`),
+  `tests/test_chapter_grid.py` (`test_labels_stay_on_the_screen`,
+  `test_back_prev_next_go_among_themselves`), `tests/test_names_grid.py`
+  (tall names at 10 and 11 rows, the even hint),
+  `tests/test_chapter_rename.py`.
+
+## 172. Bug check 5: the app
+
+The same check, in the app; each fix has a test in `tests/test_app_round5.py`
+that fails without it.
+
+* A chapter's new name refused by the server (a character no menu font
+  draws, or an empty name on a chapter with a name button, §171) is said in
+  the app's language, and the old name comes back.
+* The names dialog, with no settings from this session (after a reload),
+  read nothing back, so writing the list again lost its look. It now reads
+  the look from the list's pages (§159, §164): PLAY ALL, PREV and NEXT
+  where not cut short, the colours that differ from the theme or the
+  defaults, a label format that rebuilds every label, and the names a page
+  and columns from where the first page's names are.
+* An emptied disc label deleted the key and made the project invalid; it
+  goes back to the previous label.
+* The scene dialog showed the server's refusals in English and turned a
+  least gap of 0 into 10. Its messages are in the app's language; only an
+  empty field is 10, and 0 goes to the server, which refuses it.
+* The menu editor ignored the disc's theme (§163) and thumbnail offset
+  (§158), so it showed white text and frames a second in where the disc has
+  the theme's colours and the offset. It takes the menu's value, then the
+  theme's, then the built-in one, and the offset no later than half way to
+  the next chapter, as the build does.
+* Long Japanese labels in Properties were cut short with no way to read
+  them; each carries its whole text as a tooltip.
+* Enter or Esc pressed while an input method composes ended a label's edit
+  (or closed a dialog); they belong to the input method now.
+* The disc's thumbnail offset, theme size and theme duration typed out of
+  range were emptied; they are brought into range, as the chapter menu's
+  numbers are (§157).
+
+## 173. 1.6.2: bug check 5
+
+1.6.2 carries §171 and §172; `docs/release-notes/v1.6.2.md` says them for
+the person using it.

@@ -249,7 +249,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
-  seconds apart (1 to 300); `oncemore scenes video.mp4` lists them.
+  seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
+  lists them.
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -496,7 +497,11 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   links go to the one before; chapters added at intervals or at scene
   changes, to the one holding the chapter's start). A chapter's name
   changed in the app's chapter list is changed on its name button too
-  (shortened to its column; a label written by hand is left).
+  (shortened to its column; a label written by hand is left); a chapter
+  with a name button keeps a name (emptying it is refused). Opened again
+  after a reload, the dialog shows the look of the list already written
+  (labels, colours, format, names a page, columns), so writing it again
+  keeps it.
   `oncemore chapters --template teams.xlsx` writes the workbook to fill in
   (a sheet for the names and one saying what to do); it can also be
   [downloaded](https://github.com/kajisho5/oncemore/raw/main/examples/recital/teams-template.xlsx)
@@ -525,7 +530,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
   `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
   even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
-  the rows and the label size follow, and a column holds at most 11 names; a
+  the rows and the label size follow, smaller from 10 rows on so names
+  with "l" and "y" stay apart, and a column holds at most 11 names; a
   list is at most 9 pages); in the app, **The menu's look** in the dialog. A
   colour given again wins over the one the page had.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
@@ -647,7 +653,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 
 | Key | Type / values | Default |
 |---|---|---|
-| `label` | string → A–Z 0–9 `_`, ≤ 32 chars | required |
+| `label` | string → A–Z 0–9 `_`, ≤ 32 chars; a computer shows Japanese and other letters as written (≤ 32 chars, no emoji; a full-width space becomes a space) | required |
 | `standard` | `NTSC` \| `PAL` | required |
 | `aspect` | `4:3` \| `16:9` | required |
 | `format` | `dvd` \| `bluray`: the authoring mode, what a build, an image and a check make when `--format` (or the app's Build panel) does not say | `dvd` |
@@ -655,7 +661,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video | none (the built-in colours, 32, 5 s) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video; the app's menu editor shows it too | none (the built-in colours, 32, 5 s) |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 10 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
@@ -943,7 +949,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
-    "manual_seconds": 1,              // with "manual": seconds each plays before it is held (0.5-5)
+                                      // "manual_seconds": 1 with "manual": seconds each
+                                      // plays before it is held (0.5-5)
     "background_color": "#000000"     // around pictures of another shape
   },
   "end_action": "menu:main"
