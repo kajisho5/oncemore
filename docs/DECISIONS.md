@@ -4164,3 +4164,8 @@ that fails without it.
 * The disc's thumbnail offset, theme size and theme duration typed out of
   range were emptied; they are brought into range, as the chapter menu's
   numbers are (§157).
+
+## 173. 1.6.2: bug check 5
+
+1.6.2 carries §171 and §172; `docs/release-notes/v1.6.2.md` says them for
+the person using it.
