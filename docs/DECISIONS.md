@@ -3994,9 +3994,8 @@ the next picture's first frames as a flicker; one wanted a longer moment.
 
 ## 166. 1.6.0: settings that were fixed, chosen
 
-The settings of §157 to §165, a chapter's name reaching its button (§167)
-and a Japanese disc label as the name a computer shows (§168) go out as
-1.6.0, published by the release workflow run by hand (§128); notes in
+The settings of §157 to §165 and a chapter's name reaching its button
+(§167) go out as 1.6.0, published by the release workflow run by hand (§128); notes in
 `docs/release-notes/v1.6.0.md`. A
 minor release: new keys in the project format (`auto_chapter_menu`,
 `disc.thumbnail_offset`, `disc.theme`, a slideshow's `audio_fade`,
