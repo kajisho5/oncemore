@@ -612,6 +612,59 @@ class TestApp(unittest.TestCase):
             browser.close()
 
 
+    def test_chapter_rename_api(self):
+        # (DECISIONS §167) the labels a renamed chapter's buttons take
+        data = self.project()
+        sc.apply(data, "show", {"chapters": [0.0, 8.0], "names": ["A", "B"]})
+        code, r = self.s.call("/api/chapter_rename", "POST", {
+            "project": data, "title": "show", "chapter": 2, "old": "B", "name": "Ballet"})
+        self.assertEqual((code, r), (200, {"labels": [
+            {"menu": "program", "button": "act2", "label": "02  Ballet"}]}))
+        code, r = self.s.call("/api/chapter_rename", "POST", {
+            "project": data, "title": "show", "chapter": 2, "old": "B", "name": "Ballet \U0001F483"})
+        self.assertEqual(code, 422, r)
+
+    @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+    def test_chapter_renamed_by_hand(self):
+        # (DECISIONS §167) the chapter's name typed in the chapter list
+        # reaches its name button; Undo takes both back
+        from .test_gui import TestGuiBrowser
+        data = self.project()
+        sc.apply(data, "show", {"chapters": [0.0, 8.0, 16.0], "names": ["A", "B", "C"]})
+        self.s.call("/api/project", "PUT", {"project": data})
+
+        def state():
+            d = self.project()
+            prog = next(m for m in d["menus"] if m["id"] == "program")
+            show = next(t for t in d["titles"] if t["id"] == "show")
+            return ([c["name"] for c in show["chapters"]],
+                    [b["label"] for b in prog["buttons"] if b["id"].startswith("act")])
+
+        with sync_playwright() as p:
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="ja-JP")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.click(".nav-item[data-view=title][data-id=show]", timeout=120000)
+            page.fill("[data-ch-name='1']", "バレエ")
+            page.press("[data-ch-name='1']", "Tab")
+            TestGuiBrowser.wait_saved(self, page)
+            for _ in range(50):
+                if state()[0][1] == "バレエ":
+                    break
+                page.wait_for_timeout(100)
+            self.assertEqual(state(), (["A", "バレエ", "C"], ["01  A", "02  バレエ", "03  C"]))
+            page.evaluate("window.oncemoreCommand('undo')")
+            TestGuiBrowser.wait_saved(self, page)
+            for _ in range(50):
+                if state()[0][1] == "B":
+                    break
+                page.wait_for_timeout(100)
+            self.assertEqual(state(), (["A", "B", "C"], ["01  A", "02  B", "03  C"]))
+            self.assertEqual(errors, [])
+            browser.close()
+
     @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
     def test_chapters_replaced_or_in_a_script(self):
         # (DECISIONS §153) a script's chapter and the layer break follow a

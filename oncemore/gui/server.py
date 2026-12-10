@@ -845,6 +845,18 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             os.remove(tmp)
 
+    def api_post_chapter_rename(self, q):
+        """A chapter's name changed by hand: the labels of the name buttons
+        playing it, made again from the new name (silencechapters.relabel,
+        DECISIONS §167), as [{menu, button, label}] for the app to set."""
+        body = self.body_json()
+        data = copy.deepcopy(body.get("project") or self.app.load() or {})
+        changed = silencechapters.relabel(data, str(body.get("title", "")),
+                                          int(body.get("chapter", 0)),
+                                          str(body.get("old") or ""), str(body.get("name") or ""))
+        self.json({"labels": [{"menu": m, "button": b, "label": label}
+                              for m, b, label in changed]})
+
     def api_post_chapters_plan(self, q):
         """Chapters for a title made of one recording: at its pauses or at the
         plays of a marker sound, named from `names`; returns the title's
