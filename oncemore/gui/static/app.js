@@ -242,12 +242,15 @@ const I18N = {
     nl_err_end: "The jingle's start is past the recording's end, or less than a second before it. Play to the jingle and press Playhead.",
     nl_err_time: "The jingle's start is not a time. Write it as 0:12:30, or play to the jingle and press Playhead.",
     nl_err_glyph: "Name {what} has a character the menu cannot draw (an emoji, for one). Take it out.",
+    nl_err_noname: "Chapter {what} has a name button, so its name cannot be empty. Give it a name, or write the list of names again.",
     nl_err_date: "{what}: Excel made these names a date or a time (3-1 becomes March 1st). Format the column as Text, type them again and save.",
     nl_err_file: "This file cannot be read as a list. Save it from Excel as an Excel Workbook (.xlsx) or CSV; from Numbers or Google Sheets, export it as Excel or CSV.",
     nl_err_short: "The jingle has less than a second of sound. Start it at the jingle's first sound.",
     nl_more_match: "For more parts, lower the match (e.g. 0.45). Or put the list right (a name for the part before the first play).",
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
-    sc_find: "Find", sc_looking: "Looking for scene changes…", sc_found: "{n} scene changes found: {c} chapters.",
+    sc_find: "Find", sc_looking: "Looking for scene changes…",
+    sc_err_gap: "The least gap {v} s is not from 1 to 300 seconds.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
+    sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
@@ -572,12 +575,15 @@ const I18N = {
     nl_err_end: "曲の始まりが録画の終わりより後か、終わりの 1 秒前より後です。録画を曲の始まりまで再生して「再生位置」を押してください。",
     nl_err_time: "曲の始まりが時刻になっていません。0:12:30 のように書くか、曲の始まりまで再生して「再生位置」を押してください。",
     nl_err_glyph: "名前 {what} に、メニューに描けない文字（絵文字など）があります。取り除いてください。",
+    nl_err_noname: "チャプター {what} には名前のボタンがあるため、名前を空にできません。名前を付けるか、名前の一覧から作り直してください。",
     nl_err_date: "{what}：Excel がこの名前を日付や時刻に変えています（3-1 は 3月1日 になります）。列の書式を「文字列」にして入力し直し、保存してください。",
     nl_err_file: "このファイルはリストとして読めません。Excel で「Excel ブック（.xlsx）」か CSV で保存してください。Numbers や Google スプレッドシートからは Excel か CSV で書き出してください。",
     nl_err_short: "曲の音が 1 秒に足りません。曲の最初の音から始めてください。",
     nl_more_match: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
-    sc_find: "検出", sc_looking: "シーンチェンジを探しています…", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
+    sc_find: "検出", sc_looking: "シーンチェンジを探しています…",
+    sc_err_gap: "最小間隔 {v} 秒は 1〜300 秒の範囲外です。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
+    sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
     cmd_edit_psd: "Photoshop でメニューを編集", cmd_win_project: "プロジェクト", cmd_win_menus: "メニュー", cmd_win_timelines: "タイムライン", cmd_win_build: "ビルド",
     cmd_win_monitor: "モニター", cmd_win_flowchart: "フローチャート", cmd_win_properties: "プロパティ", cmd_win_layers: "レイヤー", cmd_win_library: "ライブラリ",
@@ -1555,11 +1561,23 @@ function renderPreviewWindow() {
   $("#pv-close").onclick = () => { const last = S.lastAuthor || { view: "disc" }; select(last.view, last.id); };
   renderSim(body);
 }
+// a key pressed while an input method (Japanese) is composing: Enter there
+// chooses the words, Esc cancels them; neither is the app's
+const imeComposing = (e) => e.isComposing || e.keyCode === 229;
+// a field's label cut short in Properties (a long Japanese one) shows whole
+// on hover: each label is its own tooltip, however the panel was drawn
+function tipFieldLabels(root) {
+  for (const sp of root.querySelectorAll("label.field > span:first-child")) {
+    const s = sp.textContent.trim();
+    if (s && !sp.title) sp.title = s;
+  }
+}
 function renderInspector() {
   postMenuSpec();
   $("#right-head").innerHTML = tabStrip([["props", t("properties")]], "props", "data-rt");
   renderLayers();
   const el = $("#inspector");
+  if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
@@ -1648,12 +1666,16 @@ function thumbSrc(b) {
   const [kind, tid, n] = (b.action || "").split(":");
   const ti = (P().titles || []).find((x) => x.id === tid);
   if (!ti || !ti.source || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
-  const start = kind === "chapter" ? chaptersOf(ti)[Number(n) - 1] || 0 : 0;
-  return imgUrl("frame", { path: ti.source, t: start + (b.thumbnail.time ?? 1), w: 240 });
+  const chs = chaptersOf(ti), k = kind === "chapter" ? Number(n) - 1 : 0, start = chs[k] || 0;
+  // (as the disc grabs it, project.thumb_time: the disc's thumbnail
+  // offset after the start, but no later than half way to the next
+  // chapter; DECISIONS §158)
+  const off = Number(P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
+  return imgUrl("frame", { path: ti.source, t: start + (b.thumbnail.time ?? Math.min(off, (next - start) / 2)), w: 240 });
 }
 
 function renderDisc(m) {
-  const d = P().disc, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = d.format === "bluray";
+  const d = P().disc, label0 = d.label, ss = d.subtitle_style || {}, pal = d.standard === "PAL", bd = d.format === "bluray";
   const fp = actionOptions({ forButton: false, allowStop: false, includeChapters: false, allowPlayAll: true, allowScripts: false });
   m.innerHTML = `<h2>${t("prop_disc")}</h2><div class="card">
     <label class="field"><span>${t("label")}</span><input data-k="label" value="${esc(d.label)}"></label>
@@ -1700,15 +1722,20 @@ function renderDisc(m) {
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
       if (st && !Object.keys(st).length) delete p.disc.subtitle_style;
       if (key === "subtitles_off" && !val) delete p.disc.subtitles_off;
-      // (0 to 10 s; anything else is left to the default; DECISIONS §158)
-      if (key === "thumbnail_offset" && !(val >= 0 && val <= 10)) delete p.disc.thumbnail_offset;
-      // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 600 s; else left out; §163)
+      // (the disc's label is never left out: emptied, it stays as it was)
+      if (key === "label" && !String(val ?? "").trim() && label0) p.disc.label = label0;
+      // (a number in its range, as the chapter menu's are; empty: the
+      // default; DECISIONS §157, §158)
+      const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
+      // (0 to 10 s; DECISIONS §158)
+      if (key === "thumbnail_offset") { const v = inRange(val, 0, 10); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
+      // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 600 s; §163)
       const th = p.disc.theme;
       if (th && key.startsWith("theme.")) {
         const k = key.slice(6), v = th[k];
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
-        if (k === "font_size" && !(Number.isInteger(v) && v >= 8 && v <= 200)) delete th[k];
-        if (k === "menu_duration" && !(v >= 1 && v <= 600)) delete th[k];
+        if (k === "font_size") { const n = inRange(v, 8, 200, true); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "menu_duration") { const n = inRange(v, 1, 600); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
       if (key === "format" && val === "dvd") delete p.disc.format;          // (the default)
@@ -1951,7 +1978,7 @@ function renderTitle(m) {
     let labels = [];
     try {
       labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: ti.id, chapter: i + 1, old: before, name } })).labels;
-    } catch (e) { alert(e.message); inp.value = before; return; }
+    } catch (e) { alert(nlError(e)); inp.value = before; return; }
     commit((p) => {
       const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x);
       list[i].name = name; setChapters(x, list);
@@ -2877,7 +2904,7 @@ function renderMenu(m) {
   let bg = "";
   if (menu.background_video) bg = `<img class="bg" src="${adjustedUrl(menu.background_video, menu.background_adjust, 960, true)}" alt="">`;
   else if (menu.background) bg = `<img class="bg" src="${adjustedUrl(menu.background, menu.background_adjust, 960)}" alt="">`;
-  const defSize = menu.font_size || 32, defColor = menu.text_color || "#FFFFFF";
+  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
   const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
     bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
   const els = [
@@ -2900,7 +2927,7 @@ function renderMenu(m) {
     let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
     if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)}`;
     if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity}`;
-    st += `font-size:${e.size * scale}px;color:${esc(e.kind === "button" && e.i === firstBtn ? (menu.highlight_color || "#FFD400") : e.color)};`;
+    st += `font-size:${e.size * scale}px;color:${esc(e.kind === "button" && e.i === firstBtn ? hiColor : e.color)};`;
     const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
     if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
     else {
@@ -2932,7 +2959,7 @@ function renderMenu(m) {
       ${[["left", "⇤"], ["hcenter", "↔"], ["right", "⇥"], ["top", "⤒"], ["vcenter", "↕"], ["bottom", "⤓"]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}">${i}</button>`).join("")}
       ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}">⇹</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}">⇳</button>` : ""}
       <span class="hint">${esc(t("n_selected", { n: S.sels.length }))}</span></div>` : ""}
-    <div class="stage-wrap"><div class="stage" id="stage" tabindex="0" style="width:${w}px;height:${h}px;background:${esc(menu.background_color || "#000")}">
+    <div class="stage-wrap"><div class="stage" id="stage" tabindex="0" style="width:${w}px;height:${h}px;background:${esc(cssColor(themed(menu, "background_color", "#000000")))}">
       ${bg}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uguide")}
       ${S.showSafe ? `<div class="safe" style="left:${w * 0.05}px;top:${h * 0.05}px;width:${w * 0.9}px;height:${h * 0.9}px"></div>` : ""}
@@ -2945,7 +2972,7 @@ function renderMenu(m) {
         return `<div class="thumb-pv" style="left:${th.x * sx * scale}px;top:${th.y * scale}px;width:${th.w * sx * scale}px;height:${th.h * scale}px;${shape}">${src ? `<img src="${src}" alt="" draggable="false">` : ""}</div>`;
       }).join("")}
       ${els.filter((e) => e.kind === "button" && menu.buttons[e.i].highlight_area).map((e) => {
-        const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, hc = cssColor(menu.highlight_color || "#FFD400");
+        const a = menu.buttons[e.i].highlight_area, on = isSel(e) && S.sels.length === 1, hc = cssColor(hiColor);
         const lit = e.i === firstBtn ? (a.filled === false ? `border-color:${hc};border-style:solid;border-width:${Math.max(1, 3 * scale)}px;` : `background:${hc};opacity:.45;`) : "";
         return `<div class="hl-area ${a.form === "ellipse" ? "ellipse" : ""} ${on ? "on" : ""}" data-hl="${e.i}" title="${esc(t("hl_drawn"))}"
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
@@ -2954,9 +2981,9 @@ function renderMenu(m) {
           data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${e.kind === "shape" ? "" : e.kind === "image"
             ? `<img src="${adjustedUrl(e.file, e.adjust, 720)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
             : e.hl
-            ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;${e.i === firstBtn ? `filter:drop-shadow(0 0 0 ${esc(menu.highlight_color || "#FFD400")});opacity:.9` : "opacity:.35"}">`
+            ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;${e.i === firstBtn ? `filter:drop-shadow(0 0 0 ${esc(cssColor(hiColor))});opacity:.9` : "opacity:.35"}">`
             : e.image
-            ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px${e.i === firstBtn ? `;outline:2px solid ${esc(menu.highlight_color || "#FFD400")}` : ""}">`
+            ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px${e.i === firstBtn ? `;outline:2px solid ${esc(cssColor(hiColor))}` : ""}">`
             : esc(e.label)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -3022,6 +3049,8 @@ function renderMenu(m) {
     getSelection().selectAllChildren(node);
     node.onkeydown = (e2) => {
       e2.stopPropagation();
+      // (not while a Japanese input method is still turning the keys into words)
+      if (imeComposing(e2)) return;
       if (e2.key === "Escape" || (e2.key === "Enter" && k.kind === "button")) { e2.preventDefault(); node.blur(); }
     };
     node.onblur = () => {
@@ -3441,8 +3470,15 @@ const splitColour = (v, def) => {
   return { rgb: "#" + s.slice(0, 6).toLowerCase(), pct: s.length === 8 ? Math.round(parseInt(s.slice(6), 16) / 255 * 100) : 100 };
 };
 const joinColour = (rgb, pct) => rgb.toUpperCase() + (pct >= 100 ? "" : Math.round(pct / 100 * 255).toString(16).padStart(2, "0").toUpperCase());
+// a menu's look as the disc gets it (project.themed): the menu's own value,
+// else the disc theme's, else the built-in one (DECISIONS §163)
+function themed(menu, key, builtIn) {
+  const own = menu?.[key], th = P()?.disc?.theme || {};
+  return own != null && own !== "" ? own : th[key] != null && th[key] !== "" ? th[key] : builtIn;
+}
 function colourSetHtml(menu) {
-  return `<h3>${t("colour_set")}</h3>${COLOUR_SET.map(([k, l, def]) => {
+  return `<h3>${t("colour_set")}</h3>${COLOUR_SET.map(([k, l, d0]) => {
+    const def = d0 && themed(null, k, d0);
     const on = def || menu[k], c = splitColour(menu[k], def || "#FFFFFF66");
     return `<label class="field" data-nobind><span>${t(l)}</span><div class="row cset">
       ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${menu[k] ? "checked" : ""} title="${esc(t("cs_normal_hint"))}">`}
@@ -3772,8 +3808,8 @@ function renderMenuInspector(el) {
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
         <label class="field"><span>Y</span><input type="number" data-k="y" min="0" max="${discH() - 1}" value="${it.y}"></label>
         ${isImage ? `<label class="field"><span>${t("width")}</span><input type="number" data-k="width" min="8" max="720" value="${it.width || ""}" placeholder="${t("auto")}"></label>`
-        : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="8" max="200" value="${it.size || ""}" placeholder="${menu.font_size || 32}"></label>
-        <label class="field"><span>${t("color")}</span><input type="color" data-k="color" value="${esc(it.color || menu.text_color || "#ffffff")}"></label>`}
+        : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="8" max="200" value="${it.size || ""}" placeholder="${themed(menu, "font_size", 32)}"></label>
+        <label class="field"><span>${t("color")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
         <label class="field"><span>${t("para_align")}</span>${selectHtml("align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], it.align || "left")}</label>
@@ -3935,10 +3971,10 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("background_video")}</span>${selectHtml("background_video", [...none, ...mediaOf("video").map((x) => [x, x])], menu.background_video || "__none__")}</label>
     ${menu.background || menu.background_video ? `<div id="bg-adjust">${adjustHtml(menu.background_adjust)}</div>` : ""}
     <div class="grid2">
-      <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(menu.background_color || "#000000")}"></label>
-      <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(menu.text_color || "#ffffff")}"></label>
-      <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="8" max="200" value="${menu.font_size || ""}" placeholder="32"></label>
-      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="600" value="${menu.duration || ""}" placeholder="${t("auto")}"></label>
+      <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
+      <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
+      <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="8" max="200" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"></label>
+      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="600" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"></label>
     </div>
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
@@ -4430,7 +4466,7 @@ function renderLayers() {
     ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, "T", x.text + every(x), "", ts.length))}` : ""}
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, "▨", x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, "■", `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
-    <div class="layer-group">${t("background")}</div><div class="layer-row"><span class="ico">▤</span><span class="nm">${esc(menu.background_video || menu.background || menu.background_color || "#000")}</span></div>`;
+    <div class="layer-group">${t("background")}</div><div class="layer-row"><span class="ico">▤</span><span class="nm">${esc(menu.background_video || menu.background || themed(menu, "background_color", "#000000"))}</span></div>`;
   const list = elementList;
   // drag a layer up or down among its kind (its place in front of or behind the others)
   for (const kind of ["button", "text", "image", "shape"]) {
@@ -6148,7 +6184,9 @@ function chaptersAtScenes() {
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
   $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length }); };
   $("#sc-find").onclick = async () => {
-    const level = $("#sc-level").value, gap = Number($("#sc-gap").value.normalize("NFKC")) || 10;
+    // (an empty gap is 10 s; 0 or a number out of range goes to the
+    // server, which refuses it, never silently 10)
+    const g = $("#sc-gap").value.normalize("NFKC").trim(), level = $("#sc-level").value, gap = g === "" ? 10 : Number(g);
     // (a threshold of its own wins over the sensitivity; empty: by it; §161)
     const th = $("#sc-threshold").value.trim() === "" ? null : Number($("#sc-threshold").value.normalize("NFKC"));
     $("#sc-find").disabled = true; $("#sc-preview").textContent = t("sc_looking");
@@ -6159,7 +6197,7 @@ function chaptersAtScenes() {
       S.scLast = { level, gap, threshold: th };
       $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length });
       $("#sc-ok").disabled = !found.length;
-    } catch (e) { $("#sc-preview").textContent = e.message; }
+    } catch (e) { $("#sc-preview").textContent = scError(e); }
     finally { if ($("#sc-find")) $("#sc-find").disabled = false; }
   };
   $("#sc-ok").onclick = () => {
@@ -6167,6 +6205,15 @@ function chaptersAtScenes() {
     closeModal();
     commit((p) => replaceChapters(p, ti.id, list));
   };
+}
+// A message of the scene detection dialog in its own language (the server's
+// are English; one not known here keeps its hint)
+function scError(e) {
+  const m = e.message || "", d = e.data || {};
+  const known = [[/the least gap (\S+) s is not from/, "sc_err_gap"], [/threshold (\S+) is not from/, "sc_err_threshold"],
+    [/the threshold and the gap are numbers/, "sc_err_number"], [/cannot read (.+) for scene changes/, "sc_err_read"], [/^not found: (.+)$/, "sc_err_missing"]];
+  for (const [re, k] of known) { const hit = re.exec(m); if (hit) return t(k, { v: hit[1] || "" }); }
+  return m + (d.hint ? " " + d.hint : "");
 }
 // Names pasted from a sheet: two columns copied from Excel (No. and チーム名)
 // come with a tab between; the heading row and a column of numbers are left
@@ -6219,10 +6266,11 @@ function nlError(e) {
     [/cannot read it as an Excel workbook|not an Excel workbook|is an \.xlsx or \.csv file/, "nl_err_file"],
     [/the marker has less than a second of sound/, "nl_err_short"],
     [/the silence lasts more than 0 seconds/, "nl_err_silence"], [/the jingle lasts a second or more/, "nl_err_length"],
+    [/^chapter [0-9]+ has a name button; its name cannot be empty/, "nl_err_noname"],
     [/larger than 10 MB/, "nl_err_big"], [/^menu option per_page: [0-9]+ names in|names at [0-9]+ a page are/, "nl_err_grid"], [/^menu option /, "nl_err_look"], [/^the edge /, "nl_err_edge"]];
   const hit = ja.find(([re]) => re.test(m));
   if (!hit) return m + (d.hint ? " " + d.hint : "");
-  const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date/) || []).slice(1).find(Boolean) || "";
+  const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date|^chapter ([0-9]+) has a name button/) || []).slice(1).find(Boolean) || "";
   return t(hit[1], { what: lead });
 }
 // Timeline > Add chapters from a list of names: a stage show in one take, an
@@ -6247,9 +6295,74 @@ function nlMenuOptions() {
   }
   return out;
 }
+// The look of the title's list of names already written, read back from its
+// pages (after a reload, when the dialog has no settings of its own): the
+// labels of PLAY ALL / PREV / NEXT, the colours, the label format and the
+// names a page and columns, each only where it differs from what a list is
+// made with (silencechapters.menu); writing the list again keeps them
+function nlLookOf(ti) {
+  const isAct = (b) => /^act[0-9]+$/.test(b.id || "");
+  const pages = (P().menus || []).filter((m) => {
+    const acts = (m.buttons || []).filter(isAct);
+    return acts.length && acts.every((b) => (b.action || "").startsWith(`chapter:${ti.id}:`));
+  });
+  const out = {};
+  if (!pages.length) return out;
+  const num = (b) => Number(b.id.slice(3));
+  pages.sort((a, b) => Math.min(...a.buttons.filter(isAct).map(num)) - Math.min(...b.buttons.filter(isAct).map(num)));
+  const all = pages.flatMap((m) => m.buttons || []);
+  const first = pages[0], theme = P().disc?.theme || {};
+  // (a label cut short to fit, "...", says nothing of what was asked)
+  const whole = (v) => typeof v === "string" && v && !v.endsWith("...");
+  for (const [k, , d] of NL_LOOK.filter(([k]) => /^(playall|prev|next)_label$/.test(k))) {
+    const b = all.find((x) => x.id === k.replace("_label", ""));
+    if (b && whole(b.label) && b.label !== d) out[k] = b.label;
+  }
+  for (const [k, , d] of NL_LOOK.filter(([k]) => k.endsWith("_color"))) {
+    const v = first[k], made = k === "text_color" ? theme[k] : theme[k] || d;
+    if (typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v) && v.toUpperCase() !== String(made || "").toUpperCase()) out[k] = v.toUpperCase();
+  }
+  // the label format: the words around the name and its number, the same on every label
+  const names = chapterEntries(ti).map((c) => c.name || "");
+  const fill = (f, n, name) => f.replace(/\{n:0(\d)d\}|\{n\}|\{name\}/g, (x, w) => (x === "{name}" ? name : w ? String(n).padStart(Number(w), "0") : String(n)));
+  const acts = all.filter(isAct).map((b) => ({ b, n: Number((b.action || "").split(":")[2]) })).filter((x) => x.n >= 1 && names[x.n - 1] && whole(x.b.label));
+  const one = acts.find((x) => x.b.label.includes(names[x.n - 1]));
+  if (one && !/[{}]/.test(one.b.label)) {
+    const nm = names[one.n - 1], i = one.b.label.lastIndexOf(nm);
+    const around = (s) => { for (const w of [3, 2]) { const z = String(one.n).padStart(w, "0"); if (s.includes(z)) return s.replace(z, `{n:0${w}d}`); } return s.includes(String(one.n)) ? s.replace(String(one.n), "{n}") : s; };
+    const f = around(one.b.label.slice(0, i)) + "{name}" + around(one.b.label.slice(i + nm.length));
+    if (acts.every((x) => fill(f, x.n, names[x.n - 1]) === x.b.label) && f !== "{n:02d}  {name}" && f.length <= 40) out.label_format = f;
+  }
+  // names a page and columns, from where the first page's names are
+  const fa = first.buttons.filter(isAct), xs = [...new Set(fa.map((b) => b.x))].sort((a, b) => a - b);
+  let columns = 2, rows = null;
+  if (xs.length > 1) {
+    columns = Math.max(1, Math.min(3, Math.round(640 / Math.min(...xs.slice(1).map((x, j) => x - xs[j])))));
+    rows = fa.filter((b) => b.x === xs[0]).length;
+  } else if (pages.length > 1) { columns = 1; rows = fa.length; }
+  else {
+    // (one page in one column: its rows from their spacing, when more than six; §164)
+    const ys = fa.map((b) => b.y).sort((a, b) => a - b), dy = ys.length > 1 ? ys[1] - ys[0] : 0;
+    const k = (P().disc?.standard === "PAL" ? 576 : 480) / 480, step = dy / k;
+    if (dy && step < 45) rows = Math.round(276 / step);
+  }
+  let perPage = null;
+  if (pages.length > 1) perPage = fa.length;
+  else if (rows) {
+    perPage = Math.max(fa.length, (rows - 1) * columns + 1);
+    perPage += perPage % 2;
+    if (Math.ceil(perPage / columns) !== rows) perPage = null;
+  }
+  if (perPage && perPage >= 2 && perPage <= 24 && perPage % 2 === 0 && Math.ceil(perPage / columns) <= 11) {
+    if (perPage !== 12) out.per_page = perPage;
+    if (columns !== 2) out.columns = columns;
+  } else if (columns !== 2 && xs.length > 1) out.columns = columns;
+  return out;
+}
 function chaptersFromList() {
-  // (the settings last used; the names each title's own, kept as typed)
-  const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8 };
+  // (the settings last used; the names each title's own, kept as typed;
+  // with none, the look of the list already written, §159)
+  const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8, menu: nlLookOf(ti) };
   S.nlNames = S.nlNames || {};
   const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
   openModal(`<h2>${t("cmd_chapters_list")}</h2>
@@ -6699,6 +6812,8 @@ $("#modal").addEventListener("keydown", (e) => {
   else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
 });
 window.addEventListener("keydown", (e) => {
+  // (Enter or Esc while an input method composes: the composition's, not the app's)
+  if (imeComposing(e)) return;
   const inField = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === "Escape") { closeModal(); closePopups(); }
   if (inField || !$("#modal").hidden && e.key !== "?") return;
