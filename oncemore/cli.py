@@ -694,7 +694,8 @@ def make_parser():
                    help="the menu of names: playall_label, prev_label, next_label, "
                         "label_format ({n} the number, {name} the name; default "
                         "\"{n:02d}  {name}\"), background_color, highlight_color, "
-                        "select_color, text_color (#RRGGBB); again for each")
+                        "select_color, text_color (#RRGGBB), per_page (an even number from "
+                        "2 to 24, default 12), columns (1 to 3, default 2); again for each")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")
     s.add_argument("--template", metavar="FILE.xlsx",

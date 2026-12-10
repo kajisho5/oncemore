@@ -351,7 +351,9 @@ class Server:
                              "description": "The menu of names: playall_label, prev_label, "
                                             "next_label, label_format ({n} the number, {name} "
                                             "the name), background_color, highlight_color, "
-                                            "select_color, text_color (#RRGGBB)."},
+                                            "select_color, text_color (#RRGGBB), per_page "
+                                            "(even, 2-24, default 12), columns (1-3, "
+                                            "default 2)."},
                     "write": {"type": "boolean", "default": False}},
                    ["folder"]))
         def chapters_from_names(args):

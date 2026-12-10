@@ -521,8 +521,11 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   cut short with "..." when too wide), `label_format` (each name's label:
   `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
-  `select_color` and `text_color` (`#RRGGBB`); in the app, **The menu's look**
-  in the dialog. A colour given again wins over the one the page had.
+  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
+  even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
+  the rows and the label size follow, and a column holds at most 11 names; a
+  list is at most 9 pages); in the app, **The menu's look** in the dialog. A
+  colour given again wins over the one the page had.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

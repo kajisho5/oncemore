@@ -343,7 +343,9 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   名前のメニューの見た目は `--menu-option キー=値`（1 つごとに繰り返し）で変えられます：`playall_label`、`prev_label`、
   `next_label`（既定 PLAY ALL、PREV、NEXT。幅に収まらないと「...」で切ります）、`label_format`（名前ボタンの書き方。`{n}` が番号、
   `{n:02d}` で 2 桁、`{name}` が名前。既定 `"{n:02d}  {name}"`）、`background_color`、`highlight_color`、`select_color`、
-  `text_color`（`#RRGGBB`）。アプリではダイアログの「メニューの見た目」です。指定した色は、前のページの色より優先されます。
+  `text_color`（`#RRGGBB`）、`per_page`（1 ページの名前の数。2〜24 の偶数、既定 12）、`columns`（列の数。1〜3、既定 2。
+  行の間隔と文字の大きさはこれに合わせて決まります。1 列は 11 個まで、リストは 9 ページまで）。
+  アプリではダイアログの「メニューの見た目」です。指定した色は、前のページの色より優先されます。
 * `--json`（コマンドの前後どちらでも可）で stdout が **JSON Lines** になります（GUI 連携用）：
   `step`、`progress`（`fraction` 0〜1）、`log`、最後に `result` か `error`。
   終了コード：0 成功、1 エラー、2 プロジェクト不正、3 ツール不足、4 外部ツール失敗。

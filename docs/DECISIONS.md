@@ -3940,3 +3940,37 @@ built-in default.
   title's buttons taking it; a menu's and an element's own winning; a menu
   with music keeping its length; the names menu; values refused.
 
+## 164. A menu of names: names a page and columns
+
+Twelve names a page in two columns (§149) made a list of 40 four pages of
+small type on a big screen, and a list of six a page half empty. The menu
+of names takes `per_page` (an even number from 2 to 24, default 12) and
+`columns` (1 to 3, default 2), from `--menu-option`, the dialog and MCP.
+
+* The names fill a column, then the next (as before); a page has
+  ceil(per_page / columns) rows. The row pitch is 276 / rows lines of 480,
+  at most 46 (six rows, as before), and the label size is 0.52 of it, at
+  most 24; a column is 640 / columns wide less 20 for the gap. Twelve in two
+  is 1.5.4's page to the pixel, its remote keys too.
+* A column holds at most 11 names (labels of 13 and more); more is refused
+  ("more columns, or fewer names a page").
+* A list is at most 9 pages: the pages are <id>-2 to <id>-9, and a menu
+  named program-2025 must not be taken for one (§155). A list of 99 names
+  needs at least 12 a page; fewer is refused with how many it needs.
+  MAX_NAMES stays 99.
+* The remote: down and up go round a column through the buttons under it,
+  left and right to the next column's name in the same row (or its last).
+  Under the first column is PLAY ALL, under the last NEXT, under the middle
+  of three PREV; with one column all three are under it. A button under a
+  column that a short last page leaves empty is left to the player, as it
+  was with two columns.
+* Writing the list again with another grid replaces the pages; a page the
+  new list has not is gone and links to it go to the first (§153).
+
+* `tests/test_names_grid.py`: twelve in two as 1.5.4; every grid on NTSC
+  and PAL, 4:3 and 16:9, with a short last page: each name once, in its
+  column and row, the keys on the page and round the columns, every label
+  within its column; the tightest and widest grids laid out as a build lays
+  them out with no buttons touching; written again with another grid; bad
+  values, too many rows and too many pages refused.
+

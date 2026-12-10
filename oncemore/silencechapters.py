@@ -496,7 +496,11 @@ def is_page(mid, menu_id):
 # what a menu of names looks like, as made (DECISIONS §159)
 MENU_DEFAULTS = {"playall_label": "PLAY ALL", "prev_label": "PREV", "next_label": "NEXT",
                  "label_format": "{n:02d}  {name}", "background_color": "#101820",
-                 "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None}
+                 "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None,
+                 "per_page": PER_PAGE, "columns": 2}
+_NUMBERS = {"per_page": (2, 24), "columns": (1, 3)}      # (DECISIONS §164)
+MAX_PAGES = 9          # pages of a list: <id>, <id>-2 ... <id>-9
+MAX_ROWS = 11          # rows a column: more and the labels are under 12
 _COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -509,7 +513,17 @@ def menu_options(raw):
         if k not in MENU_DEFAULTS:
             raise OncemoreError(f"menu option {k!r} is not one",
                                 hint="One of " + ", ".join(sorted(MENU_DEFAULTS)) + ".")
-        if k.endswith("_color"):
+        if k in _NUMBERS:
+            lo, hi = _NUMBERS[k]
+            try:
+                v = int(str(v).strip()) if not isinstance(v, bool) else None
+            except ValueError:
+                v = None
+            if v is None or not lo <= v <= hi or (k == "per_page" and v % 2):
+                raise OncemoreError(f"menu option {k}: {raw[k]!r} is not "
+                                    + ("an even number from 2 to 24" if k == "per_page"
+                                       else "1, 2 or 3"))
+        elif k.endswith("_color"):
             if not isinstance(v, str) or not _COLOR.fullmatch(v):
                 raise OncemoreError(f"menu option {k}: {v!r} is not a colour",
                                     hint="A colour is #RRGGBB, such as #FFD400.")
@@ -525,7 +539,25 @@ def menu_options(raw):
                                         f"({e})", hint="Use {n} for the number (or {n:02d}) "
                                                        "and {name} for the name.") from None
         out[k] = v
+    per_page, columns = out.get("per_page", PER_PAGE), out.get("columns", 2)
+    if -(-per_page // columns) > MAX_ROWS:
+        raise OncemoreError(f"menu option per_page: {per_page} names in {columns} column(s) "
+                            f"are more than {MAX_ROWS} rows",
+                            hint="More columns, or fewer names a page.")
     return out
+
+
+def grid(per_page, columns, k=1.0):
+    """Where the names of a page go: {"rows", "dy" (row pitch), "size"
+    (label size), "pitch" (column pitch), "col_w" (label width)}; twelve in
+    two columns is 1.5.4's page (DECISIONS §164)."""
+    rows = -(-per_page // columns)
+    step = min(46.0, 276.0 / rows)           # (46 for six rows: the rows of 1.5)
+    dy = round(step * k)
+    dy += dy % 2
+    pitch = round(640 / columns)
+    return {"rows": rows, "dy": dy, "size": min(24, int(step * 0.52 + 0.5)),
+            "pitch": pitch, "col_w": pitch - 20}
 
 
 _THEMED = ("background_color", "highlight_color", "select_color", "text_color")
@@ -544,11 +576,17 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
-    pages = max(1, -(-len(names) // PER_PAGE))
+    per_page, columns = o["per_page"], o["columns"]
+    pages = max(1, -(-len(names) // per_page))
+    if pages > MAX_PAGES:
+        raise OncemoreError(f"{len(names)} names at {per_page} a page are {pages} pages; a list "
+                            f"has at most {MAX_PAGES}",
+                            hint=f"At least {-(-len(names) // MAX_PAGES)} a page (an even "
+                                 "number).")
     ids = page_ids(menu_id, pages)
-    dy = round(46 * k)
-    dy += dy % 2
-    top, size, col_w = round(110 * k), 24, 300
+    g = grid(per_page, columns, k)
+    dy, size, col_w = g["dy"], g["size"], g["col_w"]
+    top = round(110 * k)
     nav_y = round(410 * k)
     out = []
     for p in range(pages):
@@ -556,12 +594,12 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
         texts = [{"text": _fit(heading, 520 if pages > 1 else 600, 36, squeeze, font),
                   "x": 60, "y": round(40 * k), "size": 36}]
         buttons = []
-        for slot, name in enumerate(names[p * PER_PAGE:(p + 1) * PER_PAGE]):
-            i = p * PER_PAGE + slot
-            col, row = divmod(slot, PER_PAGE // 2)
+        for slot, name in enumerate(names[p * per_page:(p + 1) * per_page]):
+            i = p * per_page + slot
+            col, row = divmod(slot, g["rows"])
             label = _fit(o["label_format"].format(n=i + 1, name=name), col_w, size, squeeze,
                          font)
-            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * 320,
+            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * g["pitch"],
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + 1}"})
         # (each short of the next: PREV at x 440, NEXT at 560, the edge at 660)
@@ -578,7 +616,7 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                             "action": f"menu:{ids[(p + 1) % pages]}"})
             texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
                           "size": 20})
-        _route(buttons, pages > 1)
+        _route(buttons, pages > 1, columns, g["rows"])
         page = {"id": ids[p], "background_color": o["background_color"],
                 "highlight_color": o["highlight_color"], "select_color": o["select_color"],
                 "texts": texts, "buttons": buttons}
@@ -621,28 +659,39 @@ def _added(old, new):
     new["texts"] += [dict(t) for t in keep]
 
 
-def _route(buttons, turns):
+def _route(buttons, turns, columns=2, rows=PER_PAGE // 2):
     """Up, down, left and right of a page, row by row in each column (as
     worked out from where each label's middle is, a wide name pulled the
-    remote's down key past the narrow one under the name above it)."""
+    remote's down key past the narrow one under the name above it). Under
+    the first column is PLAY ALL, under the last NEXT (PREV under the
+    middle one of three), with one column all three."""
     by_id = {b["id"]: b for b in buttons}
     acts = [b for b in buttons if b["id"].startswith("act")]
-    half = PER_PAGE // 2
-    cols = [acts[:half], acts[half:]]
-    foot = [by_id["playall"], by_id["next"] if turns else by_id["playall"]]
+    cols = [acts[c * rows:(c + 1) * rows] for c in range(columns)]
+    if not turns:
+        foot = [by_id["playall"]] * columns
+        under = {0: ["playall"]}
+    elif columns == 1:
+        foot, under = [by_id["playall"]], {0: ["playall", "prev", "next"]}
+    elif columns == 2:
+        foot, under = [by_id["playall"], by_id["next"]], {0: ["playall"], 1: ["prev", "next"]}
+    else:
+        foot = [by_id["playall"], by_id["prev"], by_id["next"]]
+        under = {0: ["playall"], 1: ["prev"], 2: ["next"]}
     for c, col in enumerate(cols):
         for r, b in enumerate(col):
-            other = cols[1 - c]
             nav = {"up": (col[r - 1] if r else foot[c])["id"],
                    "down": (col[r + 1] if r + 1 < len(col) else foot[c])["id"]}
-            if other:
-                nav["left" if c else "right"] = other[min(r, len(other) - 1)]["id"]
+            if c > 0 and cols[c - 1]:
+                nav["left"] = cols[c - 1][min(r, len(cols[c - 1]) - 1)]["id"]
+            if c + 1 < columns and cols[c + 1]:
+                nav["right"] = cols[c + 1][min(r, len(cols[c + 1]) - 1)]["id"]
             b["nav"] = nav
-        if col:
-            under = [by_id["playall"]] if c == 0 else \
-                [by_id["prev"], by_id["next"]] if turns else []
-            for f in under:
-                f["nav"] = {"up": col[-1]["id"], "down": col[0]["id"]}
+    for c, names in under.items():
+        # (under a column a short last page leaves empty: the player's own way)
+        if cols[c]:
+            for f in names:
+                by_id[f]["nav"] = {"up": cols[c][-1]["id"], "down": cols[c][0]["id"]}
 
 
 def menu_id_for(data, title_id):
