@@ -637,6 +637,58 @@ def names_of(m, title_id):
         b.get("action", "").startswith(f"chapter:{title_id}:") for b in acts)
 
 
+
+def relabel(data, title_id, k, old, new):
+    """A chapter's name changed by hand (`old` to `new`, chapter `k` of
+    `title_id`) on the name buttons playing it, on the title's pages of
+    names: the label made of `old` (whole, or cut short with "...") is
+    made again from `new`, cut to its column as a list's labels are
+    (DECISIONS §167). A label that does not hold `old` (one a person
+    wrote) is left. Returns [(menu id, button id, label)] changed."""
+    old, new = (old or "").strip(), (new or "").strip()
+    if not old or not new or old == new:
+        return []
+    disc = data.get("disc") or {}
+    from .project import STANDARDS
+    height = STANDARDS[disc.get("standard", "NTSC")][1]
+    a, b = (int(n) for n in disc.get("aspect", "16:9").split(":"))
+    squeeze = 720 / (height * a / b)
+    pages = [m for m in data.get("menus") or [] if names_of(m, title_id)]
+    acts = [x for m in pages for x in m.get("buttons") or []
+            if re.fullmatch(r"act[0-9]+", x.get("id", ""))]
+    # (the column width: the pitch of the list's columns, as grid makes it;
+    # names all in one column are cut as two columns' are, the default)
+    xs = sorted({x.get("x", 60) for x in acts})
+    pitch = min((q - p for p, q in zip(xs, xs[1:])), default=grid(PER_PAGE, 2)["pitch"])
+    font = None
+    changed = []
+    for m in pages:
+        for x in m.get("buttons") or []:
+            if not (re.fullmatch(r"act[0-9]+", x.get("id", ""))
+                    and x.get("action") == f"chapter:{title_id}:{k}"):
+                continue
+            label = x.get("label", "")
+            if old in label:
+                # (the last: the name comes after the number, "01  1")
+                i = label.rfind(old)
+                full = label[:i] + new + label[i + len(old):]
+            elif label.endswith("..."):
+                cut = label[:-3]
+                # (the prefix before the name: "07  " of "07  Momoiro Da...")
+                at = next((i for i in range(len(cut)) if old.startswith(cut[i:])),
+                          None)
+                if at is None:
+                    continue
+                full = cut[:at] + new
+            else:
+                continue
+            if font is None:
+                font = label_font([new], "", disc.get("font"))
+            size = x.get("size", 24)
+            x["label"] = _fit(full, pitch - 20, size, squeeze, font)
+            changed.append((m["id"], x["id"], x["label"]))
+    return changed
+
 # (the buttons a list of names makes; any other is a person's own)
 _MADE = re.compile(r"act[0-9]+|playall|prev|next")
 

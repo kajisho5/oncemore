@@ -1944,10 +1944,23 @@ function renderTitle(m) {
     relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
   })));
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
-  m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = () => commit((p) => {
-    const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x);
-    list[Number(inp.dataset.chName)].name = inp.value.trim(); setChapters(x, list);
-  })));
+  // (a name button playing the chapter takes the new name too, DECISIONS §167)
+  m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
+    const i = Number(inp.dataset.chName), name = inp.value.trim();
+    const before = chapterEntries(P().titles.find((y) => y.id === ti.id))[i]?.name || "";
+    let labels = [];
+    try {
+      labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: ti.id, chapter: i + 1, old: before, name } })).labels;
+    } catch (e) { alert(e.message); inp.value = before; return; }
+    commit((p) => {
+      const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x);
+      list[i].name = name; setChapters(x, list);
+      for (const l of labels) {
+        const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
+        if (b) b.label = l.label;
+      }
+    });
+  }));
   m.querySelectorAll("[data-poster]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x), e = list[Number(b.dataset.poster)];
     e.poster = e.poster != null && b.classList.contains("on") ? null : Number(scrub.value); setChapters(x, list);
