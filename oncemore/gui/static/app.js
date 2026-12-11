@@ -22,7 +22,7 @@ const I18N = {
     loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "After the last time", default_button: "Button highlighted first",
     remember_button: "Come back to the button used last", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
-    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 10 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start",
+    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
@@ -232,9 +232,9 @@ const I18N = {
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
     nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
-    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go (Edit → Undo brings them back).",
+    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a poster frame stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
-    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced.",
+    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; poster frames stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
     nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
@@ -366,7 +366,7 @@ const I18N = {
     loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "最後の再生のあと", default_button: "最初に選ばれるボタン",
     remember_button: "戻ってきたら前に使ったボタンを選ぶ", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（最初の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜10 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（最初の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
@@ -576,9 +576,9 @@ const I18N = {
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます（編集 › 取り消す で戻せます）。",
+    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。ポスターフレームは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
-    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。",
+    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。ポスターフレームは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
     nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
@@ -1715,7 +1715,7 @@ function renderDisc(m) {
     <label class="field"><span>${t("disc_font")}</span>${selectHtml("font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], d.font || "__none__")}<div class="hint">${esc(t("disc_font_hint"))}</div></label>
     <label class="field"><span>${t("first_play")} ${whipHtml("first_play")}</span>${selectHtml("first_play", [["__none__", t("auto")], ...fp], d.first_play || "__none__")}</label>
     <label class="field"><span>${t("title_key")}</span>${selectHtml("title_key", [["__none__", t("first_menu")], ...fp], d.title_key || "__none__")}</label>
-    <label class="field"><span>${t("thumb_offset")}</span><input type="number" data-k="thumbnail_offset" min="0" max="10" step="0.5" style="width:90px" value="${d.thumbnail_offset ?? ""}" placeholder="1"><div class="hint">${esc(t("thumb_offset_hint"))}</div></label>
+    <label class="field"><span>${t("thumb_offset")}</span><input type="number" data-k="thumbnail_offset" min="0" max="120" step="0.5" style="width:90px" value="${d.thumbnail_offset ?? ""}" placeholder="1"><div class="hint">${esc(t("thumb_offset_hint"))}</div></label>
     <label class="field"><span></span><label title="${esc(t("subtitles_off_hint"))}"><input type="checkbox" data-k="subtitles_off" ${d.subtitles_off ? "checked" : ""}> ${t("subtitles_off")}</label></label>
     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea><div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
@@ -1750,7 +1750,7 @@ function renderDisc(m) {
       // default; DECISIONS §157, §158)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
       // (0 to 10 s; DECISIONS §158)
-      if (key === "thumbnail_offset") { const v = inRange(val, 0, 10); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
+      if (key === "thumbnail_offset") { const v = inRange(val, 0, 120); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
       // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 600 s; §163)
       const th = p.disc.theme;
       if (th && key.startsWith("theme.")) {
@@ -6513,7 +6513,7 @@ function chaptersFromList() {
       for (const k of Object.keys(p)) if (!(k in r.project)) delete p[k];
       Object.assign(p, r.project);
       const x = p.titles.find((y) => y.id === ti.id);
-      setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: null })));
+      setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: c.poster == null ? null : parseTime(c.poster) })));
     });
   };
 }

@@ -498,7 +498,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   project's own; what the write leaves out of reach from the start of the
   disc is said as a warning). Before `--write` as well as with it, a
   `note:` says what else the list changes: the chapters the title has now
-  are replaced (those set by hand and their names go), the disc starts on
+  are replaced (those set by hand and their names go; a poster frame
+  chosen for a chapter stays with the new chapter it falls in), the disc starts on
   the menu of names and the title ends on it where nothing else was set,
   buttons and playlists that play a chapter of the title by its number now
   play another act, and pages of an earlier, longer list go. The app's
@@ -678,7 +679,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video; the app's menu editor shows it too | none (the built-in colours, 32, 5 s) |
-| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 10 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
+| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s | `auto` |

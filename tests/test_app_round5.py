@@ -149,7 +149,7 @@ class TestAppRound5(unittest.TestCase):
         # menu's are, not emptied
         with sync_playwright() as p:
             browser, page, errors = self.open(p, ".nav-item[data-view=disc]")
-            for key, typed, want in (("thumbnail_offset", "25", 10), ("theme.font_size", "500", 200),
+            for key, typed, want in (("thumbnail_offset", "500", 120), ("theme.font_size", "500", 200),
                                      ("theme.font_size", "3", 8), ("theme.menu_duration", "0.2", 1),
                                      ("theme.menu_duration", "9999", 600), ("thumbnail_offset", "2.5", 2.5)):
                 sel = f"#inspector [data-k='{key}']"

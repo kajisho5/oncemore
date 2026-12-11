@@ -821,7 +821,8 @@ def effects(before, after, title_id, menu_id):
         out.append({"code": "chapters_replaced", "count": len(was), "named": named,
                     "message": f"the {len(was)} chapter(s) title {title_id!r} has now"
                     + (f" ({named} with a name)" if named else "")
-                    + " are replaced by these; chapters set by hand go"})
+                    + " are replaced by these; chapters set by hand go "
+                    "(a poster frame stays with the chapter it falls in)"})
     own = [m for m in before.get("menus") or [] if not names_of(m, title_id)]
     first = own[0]["id"] if own else None
     if first and not (before.get("disc") or {}).get("first_play") \
@@ -890,8 +891,25 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None):
     height = STANDARDS[disc.get("standard", "NTSC")][1]
     heading = heading or heading_of(disc)
     font = label_font(result["names"], heading, disc.get("font"))
-    title["chapters"] = [{"time": t, "name": n[:60]}
-                         for t, n in zip(result["chapters"], result["names"])]
+    # (a poster frame chosen by hand stays with the chapter it falls in,
+    # when the list is written again: DECISIONS §179)
+    from .project import parse_time
+    posters = []
+    for c in title.get("chapters") or []:
+        if isinstance(c, dict) and c.get("poster") is not None:
+            try:
+                posters.append((parse_time(c["poster"]), c["poster"]))
+            except (TypeError, ValueError):
+                pass
+    starts = list(result["chapters"])
+    title["chapters"] = []
+    for k, (t, n) in enumerate(zip(starts, result["names"])):
+        c = {"time": t, "name": n[:60]}
+        end = starts[k + 1] if k + 1 < len(starts) else math.inf
+        kept = next((raw for at, raw in posters if t <= at < end), None)
+        if kept is not None:
+            c["poster"] = kept
+        title["chapters"].append(c)
     made = menu(menu_id, title_id, result["names"], heading, height,
                 disc.get("aspect", "16:9"), font, options, disc.get("theme"))
     before = {x["id"]: x for x in old if ours(x)}

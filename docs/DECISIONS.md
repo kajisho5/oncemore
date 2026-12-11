@@ -4247,3 +4247,32 @@ back). Nothing is refused: these are what the person asked for, said before
 it is done. The app's `t()` now replaces every `{key}` in a text, not only
 the first.
 
+## 177. Thumbnails up to 120 s into a chapter
+
+A user's stage is often still dark 10 s into an act, and asked for the
+thumbnail at 30 or 45 s. `thumbnail_offset` (disc and
+`auto_chapter_menu`, §158) went up to 10 s; it now goes up to 120 s, in
+the schema and in the app's field (a number typed above it is brought to
+120). The rule that a thumbnail is never later than half way through its
+chapter stays, so a short chapter still gets a frame inside it; a chapter's
+own poster frame (the timeline's *Poster*) still wins over the offset.
+
+## 178. 1.6.4: what a list of names changes, thumbnails further in
+
+1.6.4 carries §176, §177 and §179; `docs/release-notes/v1.6.4.md` says it for
+the person using it.
+
+## 179. A poster frame stays when the list is written again
+
+The same user asked whether a thumbnail that does not work can be chosen
+again by hand. It can: a chapter's poster frame (🖼 *Poster* in the
+chapter list, `{time, poster}`) wins over `thumbnail_offset`. But writing a
+list of names again made the chapters anew, and the poster frames went
+with them, so choosing them had to wait until the list was final.
+
+`apply()` now keeps each poster frame of the title's chapters on the new
+chapter whose span holds its time (start up to the next start; the last
+to the end); where two fall in one chapter, the first. The app's OK keeps
+the poster the server returns (it set every poster to none). What it says
+before OK (§176) says the poster frames stay.
+
