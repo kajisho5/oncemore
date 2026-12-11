@@ -4574,7 +4574,7 @@ contract stays as it is.
 
 ## 185. 1.6.5: the fixed settings opened, project templates, copies of a disc
 
-1.6.5 carries §180 to §184, §186 and §190; `docs/release-notes/v1.6.5.md` says it
+1.6.5 carries §180 to §184, §186, §190 and §191; `docs/release-notes/v1.6.5.md` says it
 for the person using it. The manual (both languages) gains the list of
 names' new choices, project templates and burning many copies.
 
@@ -4640,3 +4640,38 @@ exactly. (§187 to §189 are the next release's.)
 * The dvdauthor path (`author.py`) gives dvdauthor the same times as before;
   dvdauthor placed them correctly in the same measurement.
 * No README change: nothing a person sets or reads there changes.
+
+## 191. What the bug hunt on 1.6.5 found, before it was released
+
+A hunt over the six branches together (§180 to §186), each finding
+reproduced. Fixed before the release:
+
+* **A theme's highlight width of 6 or more made chapter menus and names
+  menus unbuildable** ("buttons overlap"): a frame round a label grows with
+  the width (§181), and nobody placed those buttons, so nobody could move
+  them. `Menu.themed_width` says the width is the theme's (a generated menu,
+  or a menu that sets none); `MenuBuilder.layout` then takes the widest
+  width from the theme's down to 3 whose buttons stay apart. A menu's own
+  `highlight_width` is still an error when it makes buttons overlap: its
+  buttons were placed by a person, who is told.
+* **A project fresh from a template could preview no menu**: the preview
+  checks files, and an empty title slot is then an error (§184).
+  `build_project(..., slots=True)` keeps the slot a warning; the app's
+  preview and `oncemore preview-menu` use it. Check and Build still refuse.
+* **A template dropped a menu's picture that a title also shows** (a still
+  clip, a slide): only recordings are left out now, never a picture.
+* **Import from template beside a generated chapter menu's later page**
+  (`chapters_2`): every page id such a menu could have is taken, so the
+  template's menu is renamed as §184 says.
+* **A burn's hint was chosen from the image's own path** ("Busy Bees" gave
+  "the writer is busy"): the command's words are taken out of the log before
+  the hint is chosen.
+
+Left for later, each reproduced: `subtitle_style.line_spacing` above about
+2 can put a three-line cue's first line off the picture; `validate` does not
+say a 30-minute motion menu will not fit (the build does, before the titles);
+a refused import from the CLI leaves the files it copied; "a build is
+already running" is said of a burn; and, as in 1.6.4, a recording with
+rotation metadata is stretched, `build --format web --keep-work` fails on
+its font link, and the chapter-menu fields of a title with subtitles raise
+a script error.

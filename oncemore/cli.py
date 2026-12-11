@@ -509,7 +509,7 @@ def cmd_transcode(args, rep):
 def cmd_preview(args, rep):
     from .menu import MenuBuilder
 
-    project = load_project(args.project)
+    project = load_project(args.project, slots=True)   # (a menu needs no title's recording: §191)
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
     menu_id = args.menu or (project.root_menu.id if project.root_menu else None)
     menu = project.menu(menu_id) if menu_id else None

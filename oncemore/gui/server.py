@@ -1390,7 +1390,8 @@ class Handler(BaseHTTPRequestHandler):
         from ..menu import MenuBuilder
         body = self.body_json()
         data = body.get("project") or self.app.load()
-        project = build_project(data, self.app.path, check_files=True)
+        # (a title with no recording yet does not stop a menu's preview: §191)
+        project = build_project(data, self.app.path, check_files=True, slots=True)
         clips.thumbnail_times(project, self.app.probe)    # (as the disc's: §171)
         menu = project.menu(body.get("menu"))
         if menu is None:

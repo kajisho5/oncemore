@@ -211,6 +211,10 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
             try:
                 with open(e.details["log"], encoding="utf-8", errors="replace") as f:
                     text = f.read()
+                # (not the command the log starts with: the image's own
+                # name can hold a word a hint is chosen by, "Busy Bees"; §191)
+                for arg in cmd:
+                    text = text.replace(str(arg), " ")
             except OSError:
                 pass
         problem, hint = failure_hint(text, e.details.get("log"))

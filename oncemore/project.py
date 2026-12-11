@@ -687,6 +687,7 @@ class Menu:
     fade_in: float = 0.0       # seconds of fade from black when the menu starts (played once)
     fade_out: float = 0.0      # seconds of fade to black (and silence) at the end of its length
     highlight_width: int = 3   # pixels: the frames' and underlines' thickness (DECISIONS §181)
+    themed_width: bool = False  # the width is the theme's, not this menu's own: taken as far as it fits (§191)
     buttons_at_loop: bool = False  # buttons only from the loop point on (the intro plays out)
     loop_pgc: int = 0          # menu PGC with the buttons (number + 1 when the intro is apart)
     prohibit: list = field(default_factory=list)   # remote keys the menu does not allow (uops.NAMES)
@@ -856,11 +857,11 @@ def read_json(path):
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}")
 
 
-def load_project(path, check_files=True):
+def load_project(path, check_files=True, slots=False):
     """Load and validate a project. Raises ProjectError listing all issues."""
     path = resolve_project_path(path)
     data = read_json(path)
-    return build_project(data, path, check_files=check_files)
+    return build_project(data, path, check_files=check_files, slots=slots)
 
 
 
@@ -959,12 +960,15 @@ def _chapter_label(fmt, n):
     except (KeyError, IndexError, ValueError):
         return fmt.replace("{n}", str(n))
 
-def build_project(data, path, check_files=True):
+def build_project(data, path, check_files=True, slots=False):
+    """`slots`: a title with no recording yet (a project from a project
+    template) is a warning even where files are checked: for what needs the
+    menus' files but no title (a menu's preview, §191)."""
     base = os.path.dirname(os.path.abspath(path))
     issues = [{"path": p, "message": m} for p, m in schemalite.validate(data, load_schema())]
     if issues:
         raise ProjectError(f"{path}: does not match the project schema", issues)
-    b = _Builder(data, path, base, check_files)
+    b = _Builder(data, path, base, check_files, slots)
     project = b.build()
     if b.issues:
         raise ProjectError(f"{path}: invalid project", b.issues)
@@ -972,7 +976,8 @@ def build_project(data, path, check_files=True):
 
 
 class _Builder:
-    def __init__(self, data, path, base, check_files):
+    def __init__(self, data, path, base, check_files, slots=False):
+        self.slots = slots
         self.data = data
         self.path = path
         self.base = base
@@ -1306,7 +1311,7 @@ class _Builder:
             # nothing to build from yet; said, never a crash
             source = None
             msg = f"title {t['id']!r} has no recording yet: add its video"
-            if self.check_files:
+            if self.check_files and not self.slots:
                 self.err(f"{where}.source", msg)
             else:
                 self.warnings.append(msg)
@@ -1596,6 +1601,7 @@ class _Builder:
             select_color=m.get("select_color", self.themed("select_color")),
             normal_color=m.get("normal_color"),
             highlight_width=m.get("highlight_width", self.themed("highlight_width")),
+            themed_width="highlight_width" not in m,
             texts=texts, buttons=buttons,
         )
 
@@ -1885,6 +1891,7 @@ class _Builder:
                 select_color=spec.get("select_color", self.themed("select_color")),
                 normal_color=spec.get("normal_color"),
                 highlight_width=self.themed("highlight_width"),
+                themed_width=True,
                 texts=[Text(heading + page_label, hx, round(30 * k), heading_size, color)],
                 buttons=buttons, generated=True,
             ))

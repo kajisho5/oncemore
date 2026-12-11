@@ -825,14 +825,29 @@ class MenuBuilder:
     def layout(self, menu, overlaps=None):
         """Button areas, highlight shapes and routing. Overlapping buttons are
         an error, unless `overlaps` (a list) is given to collect them (the
-        app outlines them)."""
+        app outlines them).
+
+        A width that is the theme's, not the menu's own (a chapter menu, a
+        names menu, any menu that sets none), is taken only as far as the
+        buttons stay apart: a frame round a label grows with it, and a theme
+        must not make a menu nobody laid out by hand unbuildable (§191)."""
+        hw = getattr(menu, "highlight_width", 3)
+        if getattr(menu, "themed_width", False):
+            for width in range(hw, 3, -1):
+                found = []
+                geoms = self._layout(menu, found, width)
+                if not found:
+                    return geoms
+            hw = min(hw, 3)
+        return self._layout(menu, overlaps, hw)
+
+    def _layout(self, menu, overlaps, hw):
         W, H = self.disc.width, self.disc.height
         # frames and underlines this thick (3 unless the menu says otherwise;
         # DECISIONS §181): a frame round letters a pixel clear of them, so a
         # thicker one reaches further out; a frame round a picture at most 4
         # out, as before, so a thicker one goes over the picture's edge and
         # the button's area stays where it was (none comes to overlap another)
-        hw = getattr(menu, "highlight_width", 3)
         out, pic = hw + 1, min(4, hw + 1)
         geoms = []
         for b in menu.buttons:

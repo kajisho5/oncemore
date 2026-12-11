@@ -24,7 +24,7 @@ import shutil
 
 from . import __version__, usertemplates
 from .errors import OncemoreError
-from .project import PROJECT_FILENAME
+from .project import PROJECT_FILENAME, is_image
 
 FOLDER = "projects"
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -211,8 +211,10 @@ def save(data, name, project_dir):
             while rel in files.values() or os.path.exists(os.path.join(project_dir, *rel.split("/"))):
                 k += 1
                 rel = f"media/{stem}_{k}{ext}"
-        if os.path.normpath(rel) in never or os.path.normpath(s) in never:
-            return s                        # a recording: never in a template
+        if (os.path.normpath(rel) in never or os.path.normpath(s) in never) and not is_image(rel):
+            # a recording: never in a template (a picture a title also shows,
+            # as a slide or a still clip, is small and the menu's own: kept, §191)
+            return s
         dst = os.path.join(folder, "assets", *rel.split("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if not os.path.exists(dst):
@@ -369,7 +371,10 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
     for t in out.get("titles") or []:
         cm = t.get("auto_chapter_menu")
         if cm:
-            taken.add((cm.get("id") if isinstance(cm, dict) else None) or f"chapters_{t['id']}")
+            first = (cm.get("id") if isinstance(cm, dict) else None) or f"chapters_{t['id']}"
+            taken.add(first)
+            # (its later pages are <id>_2, <id>_3 ...: as many as it could ever have, §191)
+            taken.update(f"{first}_{n}" for n in range(2, 100))
     renamed = {}
     new_menus = []
     if menus:
