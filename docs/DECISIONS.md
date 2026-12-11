@@ -4574,7 +4574,7 @@ contract stays as it is.
 
 ## 185. 1.6.5: the fixed settings opened, project templates, copies of a disc
 
-1.6.5 carries §180 to §184 and §186; `docs/release-notes/v1.6.5.md` says it
+1.6.5 carries §180 to §184, §186 and §190; `docs/release-notes/v1.6.5.md` says it
 for the person using it. The manual (both languages) gains the list of
 names' new choices, project templates and burning many copies.
 
@@ -4614,3 +4614,29 @@ only burn as the last step of a build.
   on a terminal (q stops); without a terminal more than one is refused.
 * The manual's *Checking and building* says how, with `hdiutil burn` as the
   Terminal way.
+
+## 190. NTSC chapters at the recording's time, not 0.1 % late
+
+Found by measuring a built disc: on an NTSC DVD every chapter started 0.1 %
+of its time late (540 s: one GOP; 1200 s: 1.1 s; two hours: 7 s), on PAL
+exactly. (§187 to §189 are the next release's.)
+
+* vtskit places a chapter at the VOBU nearest `t × 30 × 3003` ticks: it
+  counts a second as 30 frames, as its `titleset.py` says ("times are
+  counted in frames at the nominal rate"). oncemore gave it the recording's
+  seconds, where 30 frames are 1.001 s.
+* `videots.clock(seconds, disc fps)` converts (× 1000/1001 on NTSC, nothing
+  on PAL) every time handed to vtskit that it reads this way: a title's
+  chapters and a menu's loop point. Buttons over a title are given in
+  90 kHz seconds by vtskit's own contract and stay.
+* vtskit is not changed (its repository is another session's): this is its
+  stated unit, so the conversion belongs here. If vtskit ever takes real
+  seconds, `clock` goes and `tests/test_chapter_clock.py` says so: it puts a
+  chapter every five minutes for two hours through vtskit's own
+  `cell_starts` and wants each on its own GOP.
+* Checked on built discs: chapters at 60 s steps to 540 s land within a
+  frame (were up to a GOP late); a 20-minute title's last chapter at
+  1199.93 s (was 1201.13 s; its stream has no key frame at the chapter).
+* The dvdauthor path (`author.py`) gives dvdauthor the same times as before;
+  dvdauthor placed them correctly in the same measurement.
+* No README change: nothing a person sets or reads there changes.

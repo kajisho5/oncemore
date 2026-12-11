@@ -42,6 +42,17 @@ def ycc(colour):
     return clamp(y), clamp(cr), clamp(cb), a >> 4
 
 
+def clock(seconds, fps):
+    """A time of the recording as vtskit counts it. vtskit places chapters
+    and cells by frames at the nominal rate, 30 a second on an NTSC disc
+    (its titleset.py), where a second of the recording is 29.97 frames:
+    given as they are, the times land 0.1 % late, a GOP late after four
+    minutes and 7 s late after two hours (DECISIONS §190). `fps` is the
+    disc's frame rate (num, den); PAL times are unchanged."""
+    num, den = fps
+    return seconds * num / (den * round(num / den))
+
+
 def disc_of(project):
     """The vtskit.lang.Disc describing the project's titles and menus."""
     titles = {(t.titleset, t.number): t.global_number for t in project.titles}
@@ -106,7 +117,7 @@ def write(project, menu_files, title_files, dest, transition_files=None, layouts
             again = " ".join(author._button_pre(project, m))
             chains[m.loop_pgc] = _menu(project, disc, m, loop, geoms, overlay, texts, again, post)
         else:
-            cells = (0.0, m.loop_point) if m.loop_point else (0.0,)
+            cells = (0.0, clock(m.loop_point, project.disc.fps)) if m.loop_point else (0.0,)
             chains[m.number] = _menu(project, disc, m, menu_files[m.id], geoms, overlay, texts, pre, post,
                                      cells, entry)
     for key, pgcn in author.transition_pgcs(project).items():
@@ -133,7 +144,7 @@ def write(project, menu_files, title_files, dest, transition_files=None, layouts
         vts_titles = []
         for t in titles:
             fps = title_fps(t, project.disc)
-            points = chapter_points(t.chapters, fps)[1]
+            points = [clock(p, project.disc.fps) for p in chapter_points(t.chapters, fps)[1]]
             held = bool(t.slideshow and t.slideshow.advance == "manual")
             ends = author.item_end_chapters(project, t)
             pre = author.title_pre(project, t)
