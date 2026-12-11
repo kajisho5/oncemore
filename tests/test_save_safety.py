@@ -475,7 +475,9 @@ class TestSavingInThePage(Base):
             page = self.open(browser)
             self.edit(page, "LAST_EDIT")
             page.close(run_before_unload=True)          # (well inside the half second)
-            self.wait_label("LAST_EDIT", timeout=5)
+            # (the request outlives the page; how soon the browser sends it is
+            # the browser's: seen later than 5 s once on a loaded CI runner)
+            self.wait_label("LAST_EDIT", timeout=30)
             # ... also while an older save is still on its way
             page = self.open(browser)
             held = threading.Event()
@@ -492,7 +494,7 @@ class TestSavingInThePage(Base):
                 self.wait_label("EARLIER")
                 self.edit(page, "LATER")
                 page.close(run_before_unload=True)
-                self.wait_label("LATER", timeout=5)
+                self.wait_label("LATER", timeout=30)
                 held.set()
             browser.close()
 

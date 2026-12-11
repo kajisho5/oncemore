@@ -4970,3 +4970,10 @@ subtitle file's copy and upright phone videos. The Mac wrapper does not yet
 call `window.oncemoreFlush()` before quitting (§192): the page's own save on
 leaving covers a quit, and the call waits for a build of the wrapper that
 can be tried on a Mac.
+
+The save on leaving the page is the browser's to deliver (a keepalive
+request): on CI it was once not on disk 5 s after the page closed, then
+passed unchanged, and it could not be made to fail here under load. The
+test now waits 30 s. What is promised is the bar and Build waiting for a
+save (§192); the save on leaving is best effort until the wrapper waits for
+`oncemoreFlush()`.
