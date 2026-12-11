@@ -150,6 +150,21 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
   （`ONCEMORE_TEMPLATES`、Mac では `~/Library/Application Support/oncemore/templates`）に保存し、ライブラリの**マイテンプレート**から
   どのプロジェクトでもメニューを作れます（そのプロジェクトにないリンク先は *stop* になります）。**チャプターインデックスを作成**で
   タイトルのチャプターメニューを作ります。
+* **プロジェクトをテンプレートとして保存**（ファイルメニュー、`oncemore template save <project> <name>`）：
+  毎年作り直すディスクのためのものです。同じテンプレートライブラリの `projects/` に、プロジェクトの形を保存します：
+  ディスクの設定（ラベル・ディスク挿入時・テーマ・フォント・サムネイルの位置など）、メニューと、使っているすべての
+  ファイルのコピー（画像・フォント・BGM。チャプターメニューのものや、プロジェクトの外にあるフォントも）、
+  タイトルは設定（音声・再生終了後・メニューキー・チャプターメニュー）だけを持つ**空き枠**として。録画・クリップ・
+  スライド・チャプター・字幕は保存しません。名前のリストで作ったメニューも保存せず、そこへのリンクは既定に戻ります
+  （ボタンは stop）。**ファイル > 新規プロジェクト > テンプレートから作成**（`oncemore template new <name> <folder>`）
+  でそこから作ると、空き枠のタイトルには動画を選ぶかドロップするまで「まだ録画がありません」と表示され、確認と
+  ビルドはどのタイトルに録画が必要かを伝えます。ライブラリの**プロジェクトテンプレート**で名前の変更と削除が
+  できます（`oncemore template list | rename | delete`）。
+  **ファイル > テンプレートから読み込む**（`oncemore template import <project> <template> [--menus] [--disc] [--titles]`、
+  MCP の `import_from_template`）は、開いているプロジェクトにテンプレートの一部を取り込みます：メニュー（既定。
+  同じ ID があれば `<id>-2` になり、メニュー内のリンクもそれに合わせます）、ディスクの設定、同じ ID のタイトルへの
+  タイトルの設定。OK の前に追加・改名するものを表示し、取り消すで元に戻せます。プロジェクトの素材・チャプター・
+  名前のメニュー・字幕は変わりません。
 * **カラーセット**（メニューのプロパティ）：通常時（選択されていないボタン・任意）、選択中、決定時の色と、それぞれの不透明度。
   プレビューとシミュレータでもプレーヤーと同じように表示します。
 * **ファイルのチャプターマーカー**：チャプターマーカー付きの動画（MP4・MOV・MKV など）は、タイトルにすると名前ごとチャプターになります。タイムライン > ソースのチャプターマーカーを読み込む で読み直せます（クリップをつないだタイトルでは各クリップ内のマーカー）。
@@ -281,6 +296,10 @@ oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
 oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
+oncemore template save <project> "Recital"       # プロジェクトの形をテンプレートに（録画なし）
+oncemore template new recital 来年/              # そこから新規プロジェクト（タイトルは録画待ち）
+oncemore template list | rename <id> <名前> | delete <id>
+oncemore template import <project> recital [--menus] [--disc] [--titles]   # 一部をプロジェクトに取り込む
 oncemore doctor                                # 外部ツールの有無・バージョン・ISO バックエンド
 oncemore mcp [--root DIR]                      # AI アシスタント向けのツール（MCP、下記）
 oncemore contract [--json]                     # 機械可読な契約（AI Video Production OS）
@@ -389,7 +408,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 ツール：`project_format`（JSON Schema）、`create_project`、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
-`import_psd`、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
+`import_psd`、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
 `<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。
 接続したアシスタントを通す以外に、データがパソコンの外に出ることはありません。プロトコルは
@@ -495,7 +514,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 |---|---|---|
 | `id` | `[A-Za-z0-9_-]{1,40}` | 必須 |
 | `name` | 文字列 | id |
-| `source` | ffmpeg が読める動画。MPEG-2 のエレメンタリーストリーム（`.m2v`）も可（音声は `audio_tracks` から） | 必須（または `slideshow`／`clips`） |
+| `source` | ffmpeg が読める動画。MPEG-2 のエレメンタリーストリーム（`.m2v`）も可（音声は `audio_tracks` から） | ビルドには必須（または `slideshow`／`clips`）。どれもないタイトルはプロジェクトテンプレートの空き枠で、検証がそれを伝えます |
 | `slideshow` | 写真から作るタイトル（下記） | なし |
 | `clips` | 複数の動画の一部をつないだタイトル（下記） | なし |
 | `angles` | 同じ場面の別アングル（DVD のみ）：リモコンのアングルキーで切り替える動画ファイル。`source` がアングル 1。8 本まで、それぞれ source 以上の長さで、タイトルの設定と音声でエンコード | `[]` |

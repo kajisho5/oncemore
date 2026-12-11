@@ -438,6 +438,35 @@ class Server:
             return self.run_cli(cmd_import_psd, project=d, psd=psd, menu=args["menu"],
                                 first_play=bool(args.get("first_play")))
 
+        @tool("project_templates", "Project templates",
+              "The project templates (File > Save project as template, or `oncemore template "
+              "save`): a project's menus, disc settings and title slots without its "
+              "recordings. Their ids are what import_from_template takes.",
+              _obj({}), readonly=True)
+        def project_templates(args):
+            from . import projecttemplates
+            return {"templates": projecttemplates.list_templates(),
+                    "folder": projecttemplates.library()}
+
+        @tool("import_from_template", "Import from a project template",
+              "Bring parts of a project template into the project: its menus (default; with "
+              "their files, an id the project has renamed <id>-2 and the links inside them "
+              "following), its disc settings (first play, theme, font, thumbnail offset, "
+              "subtitle style), its titles' end action, Menu key and chapter menu (on the "
+              "project's titles of the same id). The project's media, chapters, menus of "
+              "names and subtitles are never changed.",
+              _obj({"folder": FOLDER, "template": {"type": "string"},
+                    "menus": {"type": "boolean", "default": True},
+                    "disc": {"type": "boolean", "default": False},
+                    "titles": {"type": "boolean", "default": False}},
+                   ["folder", "template"]))
+        def import_from_template(args):
+            from .cli import cmd_template
+            d = self.project_dir(args)
+            return self.run_cli(cmd_template, template_command="import", project=d,
+                                name=args.get("template"), menus=bool(args.get("menus", True)),
+                                disc=bool(args.get("disc")), titles=bool(args.get("titles")))
+
         @tool("build", "Build the disc",
               "Encode and author the disc in the background (minutes): a DVD or Blu-ray "
               "image (.iso) or folder (VIDEO_TS / BDMV) in <folder>/output, or (format web) "

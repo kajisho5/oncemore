@@ -41,6 +41,9 @@ API (all JSON unless noted):
   PUT  /api/settings                 choose the media cache folder (null: in the project)
   POST /api/save_as                  copy the project folder elsewhere and open it
   POST /api/export                   a frame, a menu or subtitles as a file in exports/
+  GET  /api/project_templates        the project templates (File > Save project as template)
+  POST /api/save_project_template    save the project as one; rename_ / delete_project_template
+  POST /api/import_template          parts of one into the project (write: false shows what)
 """
 
 import base64
@@ -66,8 +69,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
 from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
-               scaffold, silencechapters, simulate, slideshow, scenes, settings, subtitles,
-               templates, testdisc, tools, userstyles, usertemplates, web)
+               projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
+               subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
 from ..errors import OncemoreError, ProjectError
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
                        read_json, source_at)
@@ -754,7 +757,11 @@ class Handler(BaseHTTPRequestHandler):
         if standard not in ("NTSC", "PAL") or aspect not in ("4:3", "16:9") or \
                 fmt not in ("dvd", "bluray"):
             raise ValueError("bad standard/aspect/format")
-        if body.get("sample") == "testdisc":
+        if body.get("template"):
+            # File > New project, from a project template (§184): its titles
+            # are empty slots until their recordings are added
+            projecttemplates.new(body["template"], self.app.dir, force=True)
+        elif body.get("sample") == "testdisc":
             # the player test disc (its checklist beside the project)
             testdisc.init(self.app.dir, fmt=fmt, standard=standard, aspect=aspect, force=True)
         elif body.get("sample"):
@@ -1241,6 +1248,38 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_delete_template(self, q):
         usertemplates.delete(self.body_json().get("template"))
         self.json({"templates": usertemplates.list_templates()})
+
+    # -- projects saved as templates (File > Save project as template, §184) -------
+    def api_get_project_templates(self, q):
+        self.json({"templates": projecttemplates.list_templates(),
+                   "folder": projecttemplates.library()})
+
+    def api_post_save_project_template(self, q):
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        tid = projecttemplates.save(data, body.get("name"), self.app.dir)
+        self.json({"id": tid, "templates": projecttemplates.list_templates()})
+
+    def api_post_rename_project_template(self, q):
+        body = self.body_json()
+        projecttemplates.rename(body.get("template"), body.get("name"))
+        self.json({"templates": projecttemplates.list_templates()})
+
+    def api_post_delete_project_template(self, q):
+        projecttemplates.delete(self.body_json().get("template"))
+        self.json({"templates": projecttemplates.list_templates()})
+
+    def api_post_import_template(self, q):
+        """File > Import from template: parts of a project template into the
+        project the page is editing; without `write`, only what it would do
+        (nothing copied), for the person to read before OK."""
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        out, report = projecttemplates.import_parts(
+            body.get("template"), data, self.app.dir, menus=bool(body.get("menus", True)),
+            disc=bool(body.get("disc")), titles=bool(body.get("titles")),
+            write=bool(body.get("write")))
+        self.json({"project": out, "report": report, "media": self.app.media()})
 
     # -- the user's own styles (Library > My styles) ------------------------------
     def api_get_user_styles(self, q):

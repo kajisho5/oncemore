@@ -45,6 +45,7 @@ the install hint from the output.
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
 | Burn the image (only on request) | `oncemore burn disc.iso [--device DEV] [--layer-break auto\|none\|SECTOR] --json` |
 | Delete the encode cache | `oncemore clean <project> --json` |
+| The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
 | What this skill declares | `oncemore contract --json` |
 
 `oncemore gui [<dir>] [--port N] [--no-browser]` (the authoring app in a
@@ -71,6 +72,8 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `simulate` | `keys` pressed in order; where the disc is after each |
 | `chapters_from_names` | a stage recording's chapters at its pauses (or a jingle's plays), named from `names` or a `names_file`, with a menu of the names; shows them, writes with `write: true` |
 | `import_psd` | a menu from a layered `.psd` in the project |
+| `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings) |
+| `import_from_template` | a template's menus (default), disc settings or title settings into the project; an id it has becomes `<id>-2` |
 | `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
 | `build_status` | that job's steps, progress, and finally `result` or `error` |
 

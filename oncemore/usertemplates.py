@@ -43,7 +43,8 @@ def _slug(name):
 
 
 def _folder(tid):
-    if not _ID_RE.match(tid or ""):
+    if not _ID_RE.match(tid or "") or tid == "projects":
+        # (projects/ holds the project templates, DECISIONS §184)
         raise ValueError(f"bad template id {tid!r}")
     return os.path.join(library(), tid)
 

@@ -193,6 +193,28 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `~/Library/Application Support/oncemore/templates` on a Mac); **My templates**
   in the Library starts a menu from one in any project (links the project does
   not have become *stop*). **Create chapter index** makes a title's chapter menu.
+* **Save project as template** (File menu; `oncemore template save <project>
+  <name>`): for the disc you make again every year. The project's shape goes
+  to `projects/` in the same template library: the disc settings (label,
+  first play, theme, font, thumbnail offset …), the menus with copies of
+  every file they use (pictures, fonts, music, the chapter menus' too, a
+  font from outside the project as well), and the titles as *slots* with
+  their settings (sound, end action, Menu key, chapter menu) but no
+  recording, clips, slides, chapters or subtitles. The menus a list of names
+  made are left out, and links to them go to their default (a button: stop).
+  **File > New project > Create from template** (`oncemore template new
+  <name> <folder>`) makes a project from one: each slot says *No recording
+  yet* until you choose or drop its video, and Check and Build say which
+  title still needs one. **Project templates** in the Library renames and
+  deletes them (`oncemore template list | rename | delete`).
+  **File > Import from template** (`oncemore template import <project>
+  <template> [--menus] [--disc] [--titles]`, MCP `import_from_template`)
+  brings parts of one into the project that is open: its menus (the
+  default; an id the project has becomes `<id>-2`, and the links inside
+  follow), its disc settings, or its titles' settings on the titles of the
+  same id. What it adds and renames is shown before OK, and Undo takes it
+  back; the project's media, chapters, menus of names and subtitles are
+  never changed.
 * **Colour set** (menu Properties): Normal (buttons while not selected,
   optional), Highlight and Activated colours, each with an opacity; previews
   and the simulator show them as the player will.
@@ -417,6 +439,10 @@ oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--wr
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
 oncemore chapters --template teams.xlsx           # the Excel list to fill in
+oncemore template save <project> "Recital"      # the project's shape as a project template (no recordings)
+oncemore template new recital next-year/        # a new project from it: its titles wait for their recordings
+oncemore template list | rename <id> <name> | delete <id>
+oncemore template import <project> recital [--menus] [--disc] [--titles]   # parts of it into a project
 oncemore doctor                                # external tools, versions, ISO backend
 oncemore mcp [--root DIR]                      # tools for AI assistants (MCP, below)
 oncemore contract [--json]                     # machine-readable contract (AI Video Production OS)
@@ -597,7 +623,8 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 Tools: `project_format` (the JSON Schema), `create_project`, `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
-`oncemore chapters`), `import_psd`, `build` with
+`oncemore chapters`), `import_psd`, `project_templates` and
+`import_from_template` (as `oncemore template list` / `import`), `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder in
 `<project>/output`), `doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside
@@ -711,7 +738,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 |---|---|---|
 | `id` | `[A-Za-z0-9_-]{1,40}` | required |
 | `name` | string | the id |
-| `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required (or `slideshow` / `clips`) |
+| `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required to build (or `slideshow` / `clips`); a title with none is an empty slot of a project template, which validation names |
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8, each at least as long as the source, encoded with the title's settings and sound | `[]` |
