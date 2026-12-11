@@ -213,7 +213,9 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
                     text = f.read()
                 # (not the command the log starts with: the image's own
                 # name can hold a word a hint is chosen by, "Busy Bees"; §191)
-                for arg in cmd:
+                # (only the paths: on a Mac the command's own words, "burn",
+                # are in the writer's messages too)
+                for arg in filter(None, (iso, os.path.dirname(iso), device)):
                     text = text.replace(str(arg), " ")
             except OSError:
                 pass
