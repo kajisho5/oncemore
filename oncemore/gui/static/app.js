@@ -169,6 +169,7 @@ const I18N = {
     step_subtitles: "Subtitles for “{i}”", step_author: "Writing the disc's files", step_iso: "Writing the disc image",
     media_cache: "Media cache", cache_folder: "Folder", cache_in_project: "In the project folder (.oncemore-cache)", cache_use: "Use",
     cache_in_project_short: "In the project", cache_now: "This project's: {p}",
+    cache_limit: "Keep at most", cache_limit_unit: "GB per project", cache_limit_hint: "When a build or a transcode ends, the encoded titles and menus used longest ago are removed while the project's encode cache is over this (0 keeps everything). This project's holds {n} GB now.",
     cache_hint: "Encoded titles and menus, rendered slideshows and playback copies are kept here so builds go fast. A folder for every project (e.g. on a larger or faster drive): each project gets its own folder in it.",
     check_ok: "Ready to build", estimated: "Estimated size", of: "of", video_avg: "Average video bitrate", video_peak: "Video bitrate up to",
     budget: "Bit budget", budget_menus: "Menus", budget_other: "Disc files", budget_free: "Free", budget_video: "Video Mbit/s",
@@ -431,6 +432,11 @@ const I18N = {
     err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
     err_disc_too_full: "The disc is {gib} GB, more than a {target} holds ({max} GB).", err_disc_too_full_hint: "Lower the video bitrate, use shorter titles or a larger disc.",
     err_image_too_big: "The disc image is {gib} GB, more than a {target} holds.",
+    err_disk_full: "The disk is full ({tool} could not write its output).", err_disk_full_hint: "Make room on the disk (the output folder, the media cache and the temporary folder are on it), then build again.",
+    err_file_missing: "A file is not there ({path}).", err_file_missing_hint: "Put the file back, or choose it again, then build again.",
+    err_file_denied: "No permission to read or write {path}.",
+    err_library_failed: "Writing the disc failed in {library} ({detail}).",
+    err_burn_failed: "Burning the disc failed.",
     err_not_fit_full: "It does not fit on the disc: the sound, the menus and the titles with their own bitrate already take all of it.",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
@@ -444,7 +450,7 @@ const I18N = {
     err_label_off_menu: "The label of button \"{button}\" in menu \"{menu}\" is empty or off the screen.",
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
     err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
-    err_busy: "A build is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
+    err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
     err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
     err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
     err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
@@ -636,6 +642,7 @@ const I18N = {
     step_subtitles: "「{i}」の字幕を作成", step_author: "ディスクのファイルを作成", step_iso: "ディスクイメージを作成",
     media_cache: "メディアキャッシュ", cache_folder: "フォルダー", cache_in_project: "プロジェクトフォルダー内（.oncemore-cache）", cache_use: "使う",
     cache_in_project_short: "プロジェクト内", cache_now: "このプロジェクトの場所：{p}",
+    cache_limit: "上限", cache_limit_unit: "GB（プロジェクトごと）", cache_limit_hint: "ビルドやトランスコードが終わったとき、プロジェクトのエンコードキャッシュがこれを超えていれば、使ってから一番時間のたったエンコード済みのタイトルとメニューから消します（0 ならすべて残します）。このプロジェクトの今の量は {n} GB です。",
     cache_hint: "エンコード済みのタイトルとメニュー、レンダリングしたスライドショー、再生用のコピーをここに置き、ビルドを速くします。全プロジェクト共通のフォルダー（容量の大きいドライブや速いドライブなど）を選ぶと、その中にプロジェクトごとのフォルダーを作ります。",
     check_ok: "ビルドできます", estimated: "推定サイズ", of: "／", video_avg: "平均映像ビットレート", video_peak: "映像ビットレートの上限",
     budget: "ビットバジェット", budget_menus: "メニュー", budget_other: "ディスクのファイル", budget_free: "空き", budget_video: "映像 Mbit/s",
@@ -898,6 +905,11 @@ const I18N = {
     err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
     err_disc_too_full: "ディスクの中身が {gib} GB あり、{target}（{max} GB）に入りません。", err_disc_too_full_hint: "映像のビットレートを下げるか、タイトルを短くするか、容量の大きいディスクにしてください。",
     err_image_too_big: "ディスクイメージが {gib} GB あり、{target} に入りません。",
+    err_disk_full: "ディスクの空きがありません（{tool} が書き出せませんでした）。", err_disk_full_hint: "ディスクの空きを作ってから（出力フォルダー、メディアキャッシュ、一時フォルダーがそのディスクにあります）、もう一度ビルドしてください。",
+    err_file_missing: "ファイルが見つかりません（{path}）。", err_file_missing_hint: "ファイルを元の場所に戻すか、選び直してから、もう一度ビルドしてください。",
+    err_file_denied: "{path} を読み書きする権限がありません。",
+    err_library_failed: "ディスクの書き出しが {library} で失敗しました（{detail}）。",
+    err_burn_failed: "ディスクへの書き込みに失敗しました。",
     err_not_fit_full: "ディスクに入りません。音声、メニュー、ビットレートを決めたタイトルだけでディスクがいっぱいです。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
@@ -911,7 +923,7 @@ const I18N = {
     err_label_off_menu: "メニュー「{menu}」のボタン「{button}」の文字が空か、画面の外にあります。",
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
     err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
-    err_busy: "ほかのビルドが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
+    err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
     err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
     err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
     err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
@@ -4848,8 +4860,8 @@ function renderBuild(m) {
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2>✕ ${t(error.cancelled ? "build_cancelled" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
-      ${hintText(error) ? `<p class="hint">${esc(hintText(error))}</p>` : ""}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
+      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
@@ -4918,6 +4930,11 @@ async function cancelJob(burning) {
   if (!confirm(t(burning ? "cancel_burn_confirm" : "cancel_confirm"))) return false;
   try { await api("/api/job/cancel", { method: "POST", body: {} }); return true; }
   catch (e) { alert(e.message); return false; }
+}
+// a job's hint: a burn's, by what went wrong (burn.py's PROBLEMS); else its code's
+function jobHint(e) {
+  if (e.problem && I18N.en["bp_" + e.problem]) return t("bp_" + e.problem);
+  return hintText(e);
 }
 // a job's error in the page's language where it has one
 function jobError(e) {
@@ -5405,17 +5422,27 @@ function preferencesBox() {
     <label class="field"><span>${t("cache_folder")}</span>
       <div class="row"><input id="pref-cache" class="mono" placeholder="${esc(t("cache_in_project"))}">
       <button class="small shrink" id="pref-cache-set">${t("cache_use")}</button><button class="small shrink" id="pref-cache-def">${t("cache_in_project_short")}</button></div>
-      <div class="hint" id="pref-cache-hint">${esc(t("cache_hint"))}</div></label>`);
+      <div class="hint" id="pref-cache-hint">${esc(t("cache_hint"))}</div></label>
+    <label class="field"><span>${t("cache_limit")}</span>
+      <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1" class="shrink"><span class="shrink">${t("cache_limit_unit")}</span>
+      <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
+      <div class="hint" id="pref-cache-limit-hint"></div></label>`);
   // the media cache: in the project folder, or one folder for every project
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
     $("#pref-cache").value = r.cache_dir || "";
     $("#pref-cache-hint").textContent = `${t("cache_hint")} ${t("cache_now", { p: r.project_cache })}`;
+    $("#pref-cache-limit").value = r.cache_limit_gb;
+    $("#pref-cache-limit").disabled = !!r.cache_limit_env;
+    $("#pref-cache-limit-hint").textContent = t("cache_limit_hint", { n: ((r.encode_cache_bytes || 0) / 1e9).toFixed(1) });
   };
   const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(errText(e)));
   api("/api/settings").then(showCache).catch(() => {});
   $("#pref-cache-set").onclick = () => putCache($("#pref-cache").value.trim() || null);
   $("#pref-cache-def").onclick = () => putCache(null);
+  const putLimit = (v) => api("/api/settings", { method: "PUT", body: { cache_limit_gb: v } }).then(showCache).catch((e) => alert(errText(e)));
+  $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && v >= 0) putLimit(v); };
+  $("#pref-cache-limit-def").onclick = () => putLimit(null);
   const set = (v) => { store.set("brightness", v); applyBrightness(); };
   $("#pref-bright").oninput = (e) => set(Number(e.target.value));
   $("#pref-bright-def").onclick = () => { $("#pref-bright").value = 0; set(0); };

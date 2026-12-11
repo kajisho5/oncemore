@@ -21,7 +21,7 @@ import shutil
 
 from . import encode, tools
 from .errors import Cancelled
-from .menu import MenuBuilder, animated, display_width, link_font
+from .menu import MenuBuilder, animated, display_width
 from .project import FILM_FPS
 
 PLAYER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webplayer")
@@ -303,6 +303,11 @@ def build_web(project, out_dir, reporter, fast=False, keep_work=False):
     except (Cancelled, KeyboardInterrupt):
         shutil.rmtree(stage, ignore_errors=True)
         raise
+    except BaseException as e:
+        if not keep_work:               # (a failed build tidies its folder: §198)
+            from .build import _remove_on_failure
+            _remove_on_failure(stage, e)
+        raise
     old = os.path.join(parent, f".{base}.old")
     shutil.rmtree(old, ignore_errors=True)
     if os.path.exists(out_dir):
@@ -357,8 +362,9 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
         reporter.warn("the web version has the first sound track of each title only")
     menus = {}
     if project.menus:
-        renderer = MenuRenderer(project, work, out_dir, link_font(plan["font"], work), fast,
-                                reporter)
+        # (the font's own path, as a disc build gives it: the menus link it into
+        # their folder, and a name linked in `work` would link to itself there)
+        renderer = MenuRenderer(project, work, out_dir, plan["font"], fast, reporter)
         for m in project.menus:
             reporter.step("menu", f"Rendering menu '{m.id}' for the web", item=m.id)
             menus[m.id] = renderer.render(m)

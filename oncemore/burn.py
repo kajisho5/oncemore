@@ -167,7 +167,9 @@ def failure_hint(text, log=None):
     for problem, pattern, hint in PROBLEMS:
         if re.search(pattern, low):
             return problem, hint
-    where = f"; the full log is at {log}" if log else "; the writer's output is below"
+    # (without a log, the command line prints the writer's output before the
+    # hint: DECISIONS §198)
+    where = f"; the full log is at {log}" if log else "; the writer's output is above"
     return "other", f"Try another blank disc, at a lower speed{where}."
 
 
@@ -255,6 +257,8 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
             except OSError:
                 pass
         problem, hint = failure_hint(text, e.details.get("log"))
-        raise ToolFailedError(e.message, hint=hint,
-                              details=dict(e.details, problem=problem)) from e
+        # (the burn is what failed, whatever the writer's words: §198)
+        message = e.message if e.code in (None, "tool_failed") else "burning the disc failed"
+        raise ToolFailedError(message, hint=hint, details=dict(e.details, problem=problem),
+                              code="burn_failed", params={"problem": problem}) from e
     return {"burned": iso, "device": device, "burn_layer_break": layer_break}

@@ -45,6 +45,7 @@ the install hint from the output.
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
 | Burn the image (only on request) | `oncemore burn disc.iso [--device DEV] [--layer-break auto\|none\|SECTOR] --json` |
 | Delete the encode cache | `oncemore clean <project> --json` |
+| What the encode cache holds, its limit | `oncemore cache <project> [--limit GB] --json` |
 | The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
 | What this skill declares | `oncemore contract --json` |
 

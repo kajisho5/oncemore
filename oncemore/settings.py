@@ -7,7 +7,8 @@ joined clips, playback copies. It is in the project folder
 (<project>/.oncemore-cache) unless a folder is chosen (Preferences, or
 ONCEMORE_CACHE): then each project has its own folder in it, named after
 the project folder (and a hash of its path, so two projects of the same
-name do not share one).
+name do not share one). The encoded titles and menus in it are kept up to a
+limit (cache_limit_gb, ONCEMORE_CACHE_LIMIT; 50 GB per project).
 """
 
 import hashlib
@@ -72,6 +73,55 @@ def set_cache_folder(path):
         if not os.access(path, os.W_OK):
             raise ValueError(f"cannot write to {path}")
         data["cache_dir"] = path
+    save(data)
+
+
+# How much of a project's encode cache is kept (DECISIONS §198): past it, the
+# entries used longest ago are removed when a job ends. In GB (10^9 bytes).
+CACHE_LIMIT_DEFAULT_GB = 50
+CACHE_LIMIT_MAX_GB = 100000
+
+
+def _limit_gb(v):
+    """A limit in GB from a setting: a number from 1 to 100000, or 0 for
+    none. Anything else is None (not set)."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    if v != v or v < 0 or v > CACHE_LIMIT_MAX_GB or 0 < v < 1:
+        return None
+    return int(v) if v == int(v) else v
+
+
+def cache_limit_gb():
+    """The encode cache's limit per project, in GB (0: no limit):
+    ONCEMORE_CACHE_LIMIT, else Preferences, else 50."""
+    for v in (os.environ.get("ONCEMORE_CACHE_LIMIT"), load().get("cache_limit_gb")):
+        if v not in (None, ""):
+            got = _limit_gb(v)
+            if got is not None:
+                return got
+    return CACHE_LIMIT_DEFAULT_GB
+
+
+def cache_limit_bytes():
+    """The limit in bytes, or None for no limit."""
+    gb = cache_limit_gb()
+    return int(gb * 1e9) if gb else None
+
+
+def set_cache_limit(gb):
+    """Set the encode cache's limit per project in GB (0: no limit; None:
+    back to the default)."""
+    data = load()
+    if gb is None:
+        data.pop("cache_limit_gb", None)
+    else:
+        if isinstance(gb, bool) or _limit_gb(gb) is None:
+            raise ValueError(f"the cache limit is a number of GB from 1 to {CACHE_LIMIT_MAX_GB}, "
+                             "or 0 for none")
+        data["cache_limit_gb"] = _limit_gb(gb)
     save(data)
 
 

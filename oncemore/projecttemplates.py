@@ -325,6 +325,19 @@ def _relink(value, renamed):
     return usertemplates._walk(value, lambda s: pat.sub(lambda m: "menu:" + renamed[m.group(1)], s))
 
 
+def _made_menus(data, project_dir):
+    """menu:<id> of every menu the project JSON `data` has once it is read,
+    the ones it makes itself (chapter menus and their pages, the pages of a
+    menu with pages) as well: an empty set when it cannot be read."""
+    from .project import _Builder
+    try:
+        b = _Builder(copy.deepcopy(data), os.path.join(project_dir, PROJECT_FILENAME),
+                     project_dir, False, True)
+        return {f"menu:{m.id}" for m in b.build().menus}
+    except Exception:
+        return set()
+
+
 def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, write=True):
     """Parts of template `tid` brought into the project JSON `data` (a new
     dict is returned with what was done): its menus (with their files; an
@@ -410,7 +423,9 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
         m["id"] = renamed.get(m["id"], m["id"])
         added.append(m)
     out["menus"] = list(out.get("menus") or []) + added
-    targets = usertemplates._targets(out)
+    # (with the menus the result makes itself: the later pages of a chapter
+    # menu, <id>_2 ..., as many as its chapters fill; DECISIONS §198)
+    targets = usertemplates._targets(out) | _made_menus(out, project_dir)
     ok = lambda a: usertemplates._link_ok(a, targets)      # noqa: E731
     for m in added:
         for b in m.get("buttons") or []:

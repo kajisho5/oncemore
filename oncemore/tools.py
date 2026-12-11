@@ -245,6 +245,66 @@ def tail(text, lines=25):
     return "\n".join(parts[-lines:])
 
 
+# -- why a program failed, when its output says (DECISIONS §198) -------------------
+# A program stops on a full disk or a file that is not there as it does on
+# anything else; the error then names that cause (with its own code), not
+# the program: "ffmpeg failed" sent people to ffmpeg for a full disk.
+_DISK_FULL = re.compile(r"no space left on device|disk quota exceeded|"
+                        r"not enough (?:free )?space on the disk", re.I)
+_OPENING = re.compile(r"^Error opening (?:input|output) file (.+?)\.?$", re.M)
+_NO_FILE = re.compile(r"^([^\[\n][^\n]*?): No such file or directory$", re.M | re.I)
+_DENIED = re.compile(r"^([^\[\n][^\n]*?): Permission denied$", re.M | re.I)
+
+
+def os_failure(e):
+    """The OncemoreError for an OSError oncemore met itself (writing a file,
+    reading one), named after its cause; None for another."""
+    import errno
+    path = e.filename or ""
+    if e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)):
+        return ToolFailedError(f"the disk is full: {path or 'a file'} could not be written",
+                               hint="Make room on the disk (the output folder, the media cache "
+                                    "and the temporary folder are on it), then build again.",
+                               code="disk_full", params={"tool": "oncemore"})
+    if e.errno == errno.ENOENT:
+        return ToolFailedError(f"a file is not there{': ' + path if path else ''}",
+                               hint="Put the file back, or choose it again, then build again.",
+                               code="file_missing", params={"tool": "oncemore", "path": path})
+    if e.errno in (errno.EACCES, errno.EPERM):
+        return ToolFailedError(f"no permission to read or write {path}", code="file_denied",
+                               params={"tool": "oncemore", "path": path})
+    return None
+
+
+def failed(label, why, output, details=None):
+    """The ToolFailedError for program `label` that `why` ("failed (exit 1)"),
+    named after the cause its `output` gives when it gives one: a full disk
+    (disk_full), a file that is not there (file_missing) or may not be read
+    or written (file_denied); else tool_failed."""
+    details = dict(details or {}, output=tail(output))
+    text = output or ""
+    if _DISK_FULL.search(text):
+        return ToolFailedError(f"the disk is full: {label} could not write its output",
+                               hint="Make room on the disk (the output folder, the media cache "
+                                    "and the temporary folder are on it), then build again.",
+                               details=details, code="disk_full", params={"tool": label})
+    if re.search(r"no such file or directory", text, re.I):
+        m = _OPENING.search(text) or _NO_FILE.search(text)
+        path = m.group(1).strip() if m and not m.group(1).startswith("Error ") else ""
+        return ToolFailedError(f"a file is not there{': ' + path if path else ''} ({label} "
+                               "could not open it)",
+                               hint="Put the file back, or choose it again, then build again.",
+                               details=details, code="file_missing",
+                               params={"tool": label, "path": path})
+    m = _DENIED.search(text)
+    if m and not m.group(1).startswith("Error "):
+        return ToolFailedError(f"no permission to read or write {m.group(1).strip()} ({label})",
+                               details=details, code="file_denied",
+                               params={"tool": label, "path": m.group(1).strip()})
+    return ToolFailedError(f"{label} {why}", details=details, code="tool_failed",
+                           params={"tool": label})
+
+
 # -- stopping a job (DECISIONS §188) ---------------------------------------------
 # A job (a build, a transcode, a burn) runs with a CancelToken as the current
 # one (`cancellable`). Every program started through `popen` (tools.run and
@@ -423,8 +483,7 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
                 raise ToolFailedError(f"{label} did not finish within {timeout} s",
                                       details={"output": tail(buf.getvalue())})
             if rc != 0:
-                raise ToolFailedError(f"{label} failed (exit {rc})",
-                                      details={"output": tail(buf.getvalue())})
+                raise failed(label, f"failed (exit {rc})", buf.getvalue())
             return p
         if log:
             os.makedirs(os.path.dirname(log), exist_ok=True)
@@ -452,9 +511,7 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
             if p.returncode != 0:
                 with open(log, encoding="utf-8", errors="replace") as lf:
                     out = lf.read()
-                raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                                      details={"log": log, "output": tail(out)},
-                                      code="tool_failed", params={"tool": label})
+                raise failed(label, f"failed (exit {p.returncode})", out, {"log": log})
             return p
         p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
                   stdout=stdout if stdout is not None else subprocess.PIPE,
@@ -475,9 +532,7 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
                                 code="tool_cannot_run", params={"tool": os.path.basename(cmd[0])})
     if p.returncode != 0:
         err = p.stderr.decode("utf-8", "replace") if isinstance(p.stderr, bytes) else p.stderr
-        raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                              details={"output": tail(err)}, code="tool_failed",
-                              params={"tool": label})
+        raise failed(label, f"failed (exit {p.returncode})", err)
     return p
 
 

@@ -483,7 +483,8 @@ def scan_m2ts(path, video_pid=VIDEO_PID):
     try:
         return _bd_m2ts.scan_m2ts(path, video_pid)
     except BdmvError as e:
-        raise OncemoreError(e.message) from e
+        raise OncemoreError(e.message, code="library_failed",
+                            params={"library": "bdmvkit", "detail": e.message}) from e
 
 
 def program(project, clips=None, menus=None, popups=(), transitions=None):
@@ -549,5 +550,6 @@ def write_bdmv(project, clips, out_dir, menus=None, popups=(), transitions=None)
     try:
         out = _nav.write_program(program(project, clips, menus, popups, transitions), out_dir)
     except BdmvError as e:
-        raise OncemoreError(e.message) from e
+        raise OncemoreError(e.message, code="library_failed",
+                            params={"library": "bdmvkit", "detail": e.message}) from e
     return {"titles": out["titles"], "playlists": out["playlists"]}
