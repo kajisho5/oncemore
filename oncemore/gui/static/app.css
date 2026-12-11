@@ -63,7 +63,7 @@ h3 { font-size: 12px; margin: 18px 0 8px; color: var(--muted); text-transform: u
 /* workspace: Project | editor (+ Timeline) | Properties (+ Layers) */
 #layout {
   flex: 1; display: grid; min-height: 0;
-  grid-template-columns: var(--left-w) var(--splitter) minmax(360px, 1fr) var(--splitter) var(--right-w);
+  grid-template-columns: minmax(170px, var(--left-w)) var(--splitter) minmax(360px, 1fr) var(--splitter) minmax(240px, var(--right-w));
   background: var(--c-bg-0);
 }
 .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
@@ -511,8 +511,10 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .ws-select { width: 170px; }
 .search { width: 180px; border-radius: var(--r-pill); padding: 1px 10px; }
 
-/* frames: a timeline across the bottom of the left two, a column on the right */
-#layout { grid-template-columns: var(--left-w) var(--splitter) minmax(360px, 1fr) var(--splitter) var(--right-w);
+/* frames: a timeline across the bottom of the left two, a column on the right;
+   the side columns give way (to 170 and 240 px) before a narrow window cuts
+   the right one off (the Mac app's smallest window is 960 px wide; §187) */
+#layout { grid-template-columns: minmax(170px, var(--left-w)) var(--splitter) minmax(360px, 1fr) var(--splitter) minmax(240px, var(--right-w));
           grid-template-rows: minmax(120px, 1fr) var(--splitter) var(--timeline-h);
           grid-template-areas: "left sl center sr right" "th th th sr right" "tl tl tl sr right";
           padding: var(--sp-1); background: var(--c-bg-0); min-height: 0; }

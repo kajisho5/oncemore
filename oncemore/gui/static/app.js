@@ -306,6 +306,9 @@ const I18N = {
     utpl_saved: "Saved “{n}” to the Library (My templates).",
     chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and poster frames) and opens it.",
     theme_dark: "Dark", theme_light: "Light",
+    theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_burn: "Burning a disc",
+    ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed",
+    ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed",
     skin: "Skin", skin_modern: "Modern", skin_classic: "Classic", skin_hint: "Classic: the look of the classic disc authoring apps (mid-grey panels, light fields, amber timecode). The layout is the same.",
     // P48: the full menu bar
     m_open_recent: "Open recent project", m_import_as: "Import as", m_transcode: "Transcode", m_render: "Render", m_build: "Build", m_export_subs: "Export subtitles",
@@ -693,6 +696,9 @@ const I18N = {
     utpl_saved: "「{n}」をライブラリ（マイテンプレート）に保存しました。",
     chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
     theme_dark: "ダーク", theme_light: "ライト",
+    theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_burn: "ディスクに書き込み中",
+    ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました",
+    ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました",
     skin: "スキン", skin_modern: "モダン", skin_classic: "クラシック", skin_hint: "クラシック：昔ながらのディスクオーサリングアプリの見た目（中間グレーのパネル、明るい入力欄、琥珀色のタイムコード）。配置は同じです。",
     // P48: メニューバー
     m_open_recent: "最近使用したプロジェクトを開く", m_import_as: "読み込み", m_transcode: "トランスコード", m_render: "レンダリング", m_build: "ビルド", m_export_subs: "字幕を書き出し",
@@ -1260,6 +1266,7 @@ function refreshEncodeStatus() {
   }, 800);
 }
 async function transcode(ids) {
+  askToNotify();
   clearTimeout(S.saveTimer); await save();
   let r;
   try { r = await api("/api/transcode", { method: "POST", body: { titles: ids || null } }); }
@@ -1291,6 +1298,7 @@ async function followTranscode(id) {
     await new Promise((res) => setTimeout(res, 500));
   }
   S.transcoding.done = true;
+  jobEnded("transcode", !S.transcoding.error, S.transcoding.error);
   if (S.transcoding.error) alert(S.transcoding.error);
   S.transcoding = null;
   renderStatus(); refreshEncodeStatus();
@@ -4523,6 +4531,7 @@ function renderBuild(m) {
 }
 const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
+  askToNotify();
   clearTimeout(S.saveTimer); await save();
   try {
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined } });
@@ -4565,11 +4574,13 @@ async function pollJob() {
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
     Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
     S.job.misses = 0;
+    if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message);
   } catch (e) {
     console.error(e);
     if (e.status === 404 || (S.job.misses = (S.job.misses || 0) + 1) > JOB_MISSES) {
       S.jobEvents.push({ event: "error", message: e.message });
       S.job.done = true; S.job.ok = false;
+      jobEnded("build", false, e.message);
     }
   }
   if (S.leftTab === "build") renderSidebar();
@@ -4580,8 +4591,50 @@ async function pollJob() {
 // Project | editor (+ Timeline) | Properties (+ Layers); see docs/DESIGN.md
 const WORKSPACES = [["author", "ws_default"], ["flow", "flowchart"], ["sim", "project_preview"], ["build", "build"]];
 const workspaceOf = (view) => (["flow", "sim", "build"].includes(view) ? view : "author");
-const store = { get(k, d) { try { const v = localStorage.getItem("oncemore." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("oncemore." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+// The app's preferences: kept by the server too (GET/POST /api/prefs, in the
+// user's config folder), as the Mac app's page has a new address each launch
+// and the browser's storage is kept per address; read from there at start,
+// written to both (DECISIONS §187)
+const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h"];
+let PREFS = null;          // (the server's, once read)
+const store = { get(k, d) {
+    if (PREFS && k in PREFS) return PREFS[k];
+    try { const v = localStorage.getItem("oncemore." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("oncemore." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } prefSave(k, v); } };
+const prefWaiting = {};
+function prefSave(k, v) {
+  if (PREFS) { if (v == null) delete PREFS[k]; else PREFS[k] = v; }
+  prefWaiting[k] = v ?? null;
+  clearTimeout(S.prefTimer);
+  S.prefTimer = setTimeout(() => {
+    const body = Object.assign({}, prefWaiting);
+    for (const x of Object.keys(prefWaiting)) delete prefWaiting[x];
+    if (S.token) api("/api/prefs", { method: "POST", body }).catch(() => { /* an older engine: the browser's storage only */ });
+  }, 250);
+}
+function setLang(lang) {
+  LANG = lang;
+  try { localStorage.setItem("oncemore.lang", LANG); } catch (e) { /* storage blocked */ }
+  prefSave("lang", LANG);
+}
+// at start: the server's preferences (what only this browser has is handed over)
+async function loadPrefs() {
+  let got;
+  try { got = await api("/api/prefs"); } catch (e) { return; }
+  PREFS = got && typeof got === "object" ? got : {};
+  const missing = {};
+  for (const k of PREF_KEYS) {
+    if (k in PREFS) continue;
+    let v = null;
+    try { v = localStorage.getItem("oncemore." + k); } catch (e) { /* storage blocked */ }
+    if (v == null) continue;
+    if (k === "lang") PREFS[k] = missing[k] = v;
+    else try { PREFS[k] = missing[k] = JSON.parse(v); } catch (e) { /* not ours */ }
+  }
+  if (Object.keys(missing).length) api("/api/prefs", { method: "POST", body: missing }).catch(() => {});
+  if (typeof PREFS.lang === "string" && I18N[PREFS.lang]) LANG = PREFS.lang;
+  applyTheme(); applyBrightness(); initSplitters();
+}
 
 // Window > Workspace, and the Workspace menu at the right of the Tools panel
 function renderWorkspaces() {
@@ -4988,7 +5041,7 @@ function preferencesBox() {
       <button class="small shrink" id="pref-bright-def">${t("default")}</button></div>
       <div class="hint">${esc(t("brightness_hint"))}</div></label>
     <label class="field"><span>${t("skin")}</span>${selectHtml("skin", [["modern", t("skin_modern")], ["classic", t("skin_classic")]], store.get("skin", "modern"), 'id="pref-skin"')}<div class="hint">${esc(t("skin_hint"))}</div></label>
-    <label class="field"><span>${t("cmd_theme")}</span>${selectHtml("theme", [["dark", t("theme_dark")], ["light", t("theme_light")]], store.get("theme", "dark"), 'id="pref-theme"')}</label>
+    <label class="field"><span>${t("cmd_theme")}</span>${selectHtml("theme", [["auto", t("theme_auto")], ["dark", t("theme_dark")], ["light", t("theme_light")]], store.get("theme", "auto"), 'id="pref-theme"')}</label>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", [["en", "English"], ["ja", "日本語"]], LANG, 'id="pref-lang"')}</label>
     <h3>${t("media_cache")}</h3>
     <label class="field"><span>${t("cache_folder")}</span>
@@ -5008,12 +5061,19 @@ function preferencesBox() {
   const set = (v) => { store.set("brightness", v); applyBrightness(); };
   $("#pref-bright").oninput = (e) => set(Number(e.target.value));
   $("#pref-bright-def").onclick = () => { $("#pref-bright").value = 0; set(0); };
-  $("#pref-lang").onchange = (e) => { LANG = e.target.value; try { localStorage.setItem("oncemore.lang", LANG); } catch (x) { /* storage blocked */ } renderAll(); preferencesBox(); };
+  $("#pref-lang").onchange = (e) => { setLang(e.target.value); renderAll(); preferencesBox(); };
   $("#pref-theme").onchange = (e) => { store.set("theme", e.target.value); applyTheme(); };
   $("#pref-skin").onchange = (e) => { store.set("skin", e.target.value); applyTheme(); renderAll(); };
 }
+// the theme: Auto (unset: as the system's Light / Dark appearance), Dark or Light
+const SYSTEM_LIGHT = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+SYSTEM_LIGHT?.addEventListener?.("change", () => applyTheme());
+function themeNow() {
+  const th = store.get("theme", "auto");
+  return th === "light" || th === "dark" ? th : SYSTEM_LIGHT?.matches ? "light" : "dark";
+}
 function applyTheme() {
-  const th = store.get("theme", "dark"), skin = store.get("skin", "modern");
+  const th = themeNow(), skin = store.get("skin", "modern");
   if (th === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
   // the skin: Modern (default) or Classic (the classic disc authoring look)
   if (skin === "classic") document.documentElement.dataset.skin = "classic"; else delete document.documentElement.dataset.skin;
@@ -5028,6 +5088,7 @@ async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);
   if (m) { S.token = m[1]; sessionStorage.setItem("oncemore.token", S.token); history.replaceState(null, "", location.pathname); }
   else S.token = sessionStorage.getItem("oncemore.token") || "";
+  await loadPrefs();
   try { applyState(await api("/api/state")); refreshEncodeStatus(); loadRecent(); }
   catch (e) { document.body.innerHTML = `<div class="empty"><h2>oncemore</h2><p>${esc(e.message)}</p><p class="hint">Open the URL printed by <code>oncemore gui</code>.</p></div>`; return; }
   const first = P()?.menus?.[0];
@@ -5725,6 +5786,45 @@ function postMenuSpec() {
   }, 120);
 }
 
+// -- a long job running (a build, a transcode, a burn): the Mac app asks before
+// it quits, closes or opens another project, and keeps the Mac awake; the
+// browser asks before the page is left (DECISIONS §187)
+function busyKind() {
+  if (S.job && !S.job.done) return "build";
+  if (S.transcoding && !S.transcoding.done) return "transcode";
+  if (S.burnImage?.job && !S.burnImage.job.done) return "burn";
+  return null;
+}
+// what runs, in a few words in the page's language, or null
+window.oncemoreBusy = () => { const k = busyKind(); return k ? t("busy_" + k) : null; };
+let lastBusy;
+function syncBusy() {
+  const text = window.oncemoreBusy();
+  if (text === lastBusy) return;
+  lastBusy = text;
+  window.webkit?.messageHandlers?.oncemoreBusy?.postMessage(JSON.stringify({ busy: !!text, text: text || "", lang: LANG }));
+}
+setInterval(syncBusy, 1000);
+window.addEventListener("beforeunload", (e) => {
+  if (!window.oncemoreBusy() || IN_APP) return;      // (the app asks itself, in its own words)
+  e.preventDefault();
+  e.returnValue = "";
+});
+function askToNotify() {
+  try { if (!IN_APP && window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) { /* not offered */ }
+}
+// a long job is over: told when the person is elsewhere (the Mac app: a
+// notification and the Dock; the browser: a notification if allowed)
+function jobEnded(kind, ok, detail) {
+  syncBusy();
+  const title = t(`ended_${kind}_${ok ? "ok" : "fail"}`);
+  const body = ok ? (P()?.disc?.label || (S.dir || "").split("/").pop() || "") : String(detail || "").slice(0, 240);
+  const app = window.webkit?.messageHandlers?.oncemoreNotify;
+  if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
+  if (!document.hidden && document.hasFocus()) return;
+  try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body }); } catch (e) { /* not offered */ }
+}
+
 // ---------------------------------------------------------------- File
 async function loadRecent() {
   try { S.recent = (await api("/api/recent")).recent; } catch (e) { S.recent = []; }
@@ -5902,10 +6002,12 @@ function burnImageRun(info, copies = 0, job = null) {
       B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
     }
     if (B.job.done && B.job.ok) B.copies += 1;
+    if (B.job.done) jobEnded("burn", B.job.ok, B.events.find((x) => x.event === "error")?.message);
     render();
     if (!B.job.done) setTimeout(poll, 700);
   };
   const start = async () => {
+    askToNotify();
     const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
     try {
       const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined } });
@@ -6278,6 +6380,7 @@ function spCmd(state) {
 function resetWorkspace() {
   for (const k of ["left-w", "right-w", "timeline-h"]) {
     try { localStorage.removeItem("oncemore." + k); } catch (e) { /* storage blocked */ }
+    prefSave(k, null);
     document.documentElement.style.removeProperty("--" + k);
   }
   if (P()) WS("author")();
@@ -7331,8 +7434,8 @@ document.addEventListener("pointerdown", (ev) => {
 window.addEventListener("blur", closePopups);
 
 $("#search").oninput = (ev) => { S.search = ev.target.value; if ((S.leftTab || "project") !== "project") { S.leftTab = "project"; renderLeft(); } else renderSidebar(); };
-function toggleTheme() { store.set("theme", store.get("theme", "dark") === "light" ? "dark" : "light"); applyTheme(); }
-function toggleLang() { LANG = LANG === "ja" ? "en" : "ja"; try { localStorage.setItem("oncemore.lang", LANG); } catch (e) { /* storage blocked */ } renderAll(); }
+function toggleTheme() { store.set("theme", themeNow() === "light" ? "dark" : "light"); applyTheme(); }
+function toggleLang() { setLang(LANG === "ja" ? "en" : "ja"); renderAll(); }
 applyTheme();
 applyBrightness();
 initSplitters();

@@ -4735,3 +4735,76 @@ after the encoding with ffmpeg's error.
   version is not checked (it has no bit budget). An upload into `media/`
   (and MCP's import_media) checks the file's size first; the upload's body
   is read and dropped so the page gets the answer.
+## 187. What a Mac user expects: a running build kept, a Mac awake, told when done
+
+An audit of the Mac app (1.6.4) found it behaved unlike a Mac app.
+
+* **Quitting during a job.** ⌘Q, the window's close button (closing it quits
+  the app) and File > New / Open Project killed a running build. The page now
+  has `window.oncemoreBusy()`: a few words for the job running (a build, a
+  transcode, a burn of a disc image), or null. It posts the change to the
+  wrapper's `oncemoreBusy` message handler as `{busy, text, lang}` (at once
+  when a job ends, else within a second). The wrapper keeps the last one, and
+  `applicationShouldTerminate` (`.terminateLater` and a sheet),
+  `windowShouldClose` and the open / new panels ask *A build is running. Quit
+  and stop it?* (or *Stop it and open another project?*), in the page's
+  language, Cancel first and the default. It decides from the posted state,
+  not by calling into the page then: a reply to `evaluateJavaScript` inside
+  `.terminateLater` is not something to rely on. The browser version asks
+  through `beforeunload` (not in the app, which asks in its own words).
+* **Sleep.** While the page says a job runs, the wrapper holds
+  `ProcessInfo.beginActivity([.userInitiated, .idleSystemSleepDisabled])`;
+  it ends when the job does, the engine stops or another project opens. The
+  engine itself, on macOS, runs `caffeinate -i -w <its pid>` around every
+  job's thread (`awake_while`), so `oncemore gui` in a browser keeps the Mac
+  awake too, and a caffeinate left behind ends with the engine. In the app
+  both hold; that is harmless.
+* **Told when done.** When a build, transcode or burn ends the page posts
+  `{title, body}` to `oncemoreNotify` (success: the disc's label or the
+  folder's name; failure: the error). When oncemore is not the active app the
+  wrapper badges its Dock icon (cleared when it is activated), bounces it once
+  (`.informationalRequest`) and posts a `UNUserNotification` (permission
+  asked the first time; a bare development build without a bundle id skips
+  it). The browser shows a web `Notification` when it is allowed (asked when
+  a build, transcode or burn is started, a click) and the page is not in
+  front. No sound otherwise.
+* **Preferences.** The web view's data store was `.nonPersistent()`, and the
+  page's address has a new port each launch, so its storage was lost twice
+  over. The store is `.default()` now, and the preferences the page kept in
+  `localStorage` (`lang`, `theme`, `brightness`, `skin`, `left-w`,
+  `right-w`, `timeline-h`) are kept by the engine: `GET /api/prefs`, `POST
+  /api/prefs` (`{name: value}`, null removes), in `prefs.json` in the config
+  folder (`settings.config_dir()`: `ONCEMORE_CONFIG`, on macOS
+  `~/Library/Application Support/oncemore`, else the XDG config folder).
+  Names are short lower-case words, values a string of at most 200
+  characters, a number or true/false, at most 64 of them. The page reads them
+  before it renders (the engine's win; what only the browser had is handed
+  over) and writes both. The test server now has a config folder of its own,
+  so a test's theme never reaches the next.
+* **Japanese in the wrapper.** Its own words (the app menu, the menus shown
+  before the page is there, *Starting…*, the engine's error page, the panels'
+  prompts, *My DVD*, OK / Cancel) are Japanese when the Mac's first preferred
+  language is; `CFBundleLocalizations` (en, ja) and
+  `CFBundleDevelopmentRegion` let the system's panels follow the Mac.
+* **The engine's error page** said to install ffmpeg whatever went wrong. It
+  shows the exit code and the last twelve lines the engine wrote, the full log
+  folded away, and the ffmpeg advice only when the log names ffmpeg, ffprobe
+  or drawtext.
+* **Opening from the Finder.** A `.json` cannot be claimed safely (every
+  JSON file would look like a project), so there is no exported type: the app
+  is an `Alternate` handler of `public.folder` and `public.json`, offered in
+  *Open With* and for a drop on its Dock icon, never the default.
+  `application(_:open:)` takes a folder with `project.oncemore.json` or that
+  file; anything else is refused with a sheet. Opened before launch ends, it
+  is the project opened first.
+* **The smallest window.** At 960 px the columns (34 vw, 360 px or more, 280
+  px) did not fit, and the Properties panel lost 16 px on the right. The side
+  columns are `minmax(170px, left)` and `minmax(240px, right)`: they give way
+  before anything is cut, and are as wide as before wherever they fitted.
+* **Theme.** Unset is now *Auto*: light or dark as `prefers-color-scheme`
+  says, following it when the Mac's appearance changes. Dark and Light stay
+  as chosen; the theme toggle chooses the opposite of what is shown.
+
+The other branches of 1.6.6 (the jobs' server side, the Japanese messages)
+use the same `oncemoreBusy()` and the `jobEnded` calls in app.js; a new kind
+of long job adds its case to `busyKind()`.

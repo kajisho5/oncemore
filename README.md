@@ -104,6 +104,18 @@ are inside the app (FFmpeg 9 with x264, FreeType and HarfBuzz, built by
 each release). The command line and the browser app still use the ffmpeg you
 install (below).
 
+While a build, a transcode or a burn runs, the app keeps the Mac from
+sleeping when idle, and ⌘Q, closing the window or opening another project
+first asks *A build is running. Quit and stop it?* (Cancel is the default).
+When such a job ends while oncemore is not the app in front, it says so in a
+notification (macOS asks for permission the first time) and on its Dock icon.
+The app follows the Mac's language (English or Japanese) and keeps its
+preferences between launches. A project folder, or its
+`project.oncemore.json`, dropped on the Dock icon or opened with *Open With*
+opens in it (oncemore is only offered for folders and JSON files: it never
+becomes what opens them). When the engine stops, the window shows what it
+said and its exit code; the ffmpeg advice only when that is about ffmpeg.
+
 Download `Oncemore-<version>-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or
 later chip) or `Oncemore-<version>-Intel.zip` (a Mac with an Intel processor)
 from the [Releases](https://github.com/kajisho5/oncemore/releases) page (or the
@@ -380,7 +392,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `manual-ja.md`.
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language (English/日本語;
-  Edit > Preferences switches it, sets the brightness and a light theme).
+  Edit > Preferences switches it, sets the brightness and the theme: Auto,
+  the default, follows the system's light or dark appearance). Preferences
+  are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
+  stay whatever address the page has. On macOS the Mac does not sleep when
+  idle while a job runs (`caffeinate`); leaving the page while one runs asks
+  first, and the end of a build, transcode or burn is a browser notification
+  when you allow them and are in another tab or app.
 
 ![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/gui-title-en.png)
 

@@ -45,6 +45,8 @@ API (all JSON unless noted):
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
   PUT  /api/settings                 choose the media cache folder (null: in the project)
+  GET  /api/prefs                    the app's preferences (language, theme, panel sizes)
+  POST /api/prefs                    change some of them ({name: value}; null removes)
   POST /api/save_as                  copy the project folder elsewhere and open it
   POST /api/export                   a frame, a menu or subtitles as a file in exports/
   GET  /api/project_templates        the project templates (File > Save project as template)
@@ -179,6 +181,34 @@ class Job:
 
 
 config_dir = settings.config_dir
+
+MAC = sys.platform == "darwin"
+
+
+def keep_awake():
+    """macOS: keep the Mac from sleeping when idle while a job runs
+    (`caffeinate -i -w <this process>`, which also ends if the server does);
+    the Popen to stop at the job's end, or None (DECISIONS §187)."""
+    if not MAC:
+        return None
+    exe = shutil.which("caffeinate") or "/usr/bin/caffeinate"
+    try:
+        return subprocess.Popen([exe, "-i", "-w", str(os.getpid())], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None             # (no caffeinate: the job runs all the same)
+
+
+def awake_while(fn):
+    """fn, run with keep_awake() held around it."""
+    def run():
+        awake = keep_awake()
+        try:
+            fn()
+        finally:
+            if awake is not None:
+                awake.terminate()
+    return run
 
 
 RECENT_KEEP = 10
@@ -623,7 +653,7 @@ class App:
                 job.ended = time.monotonic()
                 job.done = True
 
-        job.thread = threading.Thread(target=run, daemon=True)
+        job.thread = threading.Thread(target=awake_while(run), daemon=True)
         job.thread.start()
         return job
 
@@ -813,6 +843,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("cache_dir must be a string or null")
             settings.set_cache_folder(path)
         self.api_get_settings(q)
+
+    def api_get_prefs(self, q):
+        self.json(settings.load_prefs())
+
+    def api_post_prefs(self, q):
+        self.json(settings.update_prefs(self.body_json()))
 
     def api_put_project(self, q):
         data = self.body_json().get("project")

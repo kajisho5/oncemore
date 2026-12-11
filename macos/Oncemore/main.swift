@@ -8,7 +8,13 @@
 // Build: see macos/build_app.sh (swiftc, no Xcode project needed).
 
 import Cocoa
+import UserNotifications
 import WebKit
+
+// The wrapper's own words follow the Mac's language (Japanese when the first
+// preferred language is Japanese, else English); the page has its own.
+let japanese = Locale.preferredLanguages.first?.lowercased().hasPrefix("ja") ?? false
+func L(_ en: String, _ ja: String) -> String { japanese ? ja : en }
 
 // MARK: - Server process
 
@@ -91,21 +97,32 @@ final class ServerProcess {
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
     var server: ServerProcess?
     var projectDir: URL?
+    // what the page says runs (window.oncemoreBusy(), posted to oncemoreBusy)
+    var busyText: String?
+    var busyLang = ""
+    var stopConfirmed = false
+    var awake: NSObjectProtocol?
+    var pendingProject: URL?     // (a project opened from the Finder before launch ended)
     let smokeResult = ProcessInfo.processInfo.environment["ONCEMORE_SMOKE_RESULT"]
     let lastProjectKey = "lastProjectFolder"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu(from: AppDelegate.startMenus)
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        // the page posts its menu bar (and the project it switched to) here
+        // kept between launches (the page's preferences are also kept by the
+        // engine, as the page's address changes each launch: §187)
+        config.websiteDataStore = .default()
+        // the page posts its menu bar (and the project it switched to) here,
+        // whether a long job runs, and when one ends
         config.userContentController.add(self, name: "oncemoreMenu")
         config.userContentController.add(self, name: "oncemoreProject")
+        config.userContentController.add(self, name: "oncemoreBusy")
+        config.userContentController.add(self, name: "oncemoreNotify")
         // the page hides its own menu bar inside the app (this one has a real one)
         config.applicationNameForUserAgent = "OncemoreApp"
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1400, height: 880), configuration: config)
@@ -117,15 +134,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                           backing: .buffered, defer: false)
         window.title = "oncemore"
         window.minSize = NSSize(width: 960, height: 600)
+        window.delegate = self
         window.contentView = webView
         window.center()
         window.setFrameAutosaveName("OncemoreMain")
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        showMessage("oncemore", "Starting…")
+        showMessage("oncemore", L("Starting…", "起動しています…"))
 
         let env = ProcessInfo.processInfo.environment
-        if let p = env["ONCEMORE_PROJECT"] {
+        if let url = pendingProject {
+            pendingProject = nil
+            open(project: url)
+        } else if let p = env["ONCEMORE_PROJECT"] {
             open(project: URL(fileURLWithPath: p))
         } else if let last = UserDefaults.standard.string(forKey: lastProjectKey),
                   FileManager.default.fileExists(atPath: last) {
@@ -139,6 +160,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     func applicationWillTerminate(_ notification: Notification) {
         server?.stop()
+        setBusy(nil)
+    }
+
+    // MARK: a job running (§187)
+
+    // ⌘Q: asked first while a build, transcode or burn runs (Cancel is the default)
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if stopConfirmed || busyText == nil || smokeResult != nil || window == nil { return .terminateNow }
+        confirmStop(quit: true) { ok in
+            if ok { self.stopConfirmed = true }
+            NSApp.reply(toApplicationShouldTerminate: ok)
+        }
+        return .terminateLater
+    }
+
+    // the window's close button and ⌘W (closing it quits the app)
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if stopConfirmed || busyText == nil { return true }
+        confirmStop(quit: true) { ok in
+            guard ok else { return }
+            self.stopConfirmed = true
+            sender.close()
+        }
+        return false
+    }
+
+    // "A build is running. Quit and stop it?" in the page's language (else the Mac's)
+    func confirmStop(quit: Bool, _ then: @escaping (Bool) -> Void) {
+        guard let what = busyText else { return then(true) }
+        let ja = busyLang.isEmpty ? japanese : busyLang.hasPrefix("ja")
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = quit
+            ? (ja ? "ビルド中です。終了して中止しますか？" : "A build is running. Quit and stop it?")
+            : (ja ? "ビルド中です。中止して別のプロジェクトを開きますか？" : "A build is running. Stop it and open another project?")
+        alert.informativeText = what
+        alert.addButton(withTitle: ja ? "キャンセル" : "Cancel")     // the first: Return
+        let stop = alert.addButton(withTitle: quit ? (ja ? "終了" : "Quit") : (ja ? "中止して開く" : "Stop and Open"))
+        stop.keyEquivalent = ""
+        stop.hasDestructiveAction = true
+        window.makeKeyAndOrderFront(nil)
+        alert.beginSheetModal(for: window) { resp in then(resp == .alertSecondButtonReturn) }
+    }
+
+    // While a job runs the Mac does not sleep when idle (the display may).
+    func setBusy(_ text: String?) {
+        busyText = text
+        if text != nil, awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
+                                                          reason: "oncemore is building a disc")
+        } else if text == nil, let a = awake {
+            ProcessInfo.processInfo.endActivity(a)
+            awake = nil
+        }
+    }
+
+    // A long job ended: when oncemore is not the app in front, a notification
+    // (permission asked the first time), a badge on the Dock icon and a bounce.
+    func notifyJobEnded(title: String, body: String) {
+        if NSApp.isActive { return }
+        NSApp.dockTile.badgeLabel = "1"
+        NSApp.requestUserAttention(.informationalRequest)
+        guard Bundle.main.bundleIdentifier != nil else { return }   // (a bare development build)
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        NSApp.dockTile.badgeLabel = nil
+    }
+
+    // A project folder, or its project.oncemore.json, dropped on the Dock icon
+    // or opened with "Open With" (the app is only an alternative handler for
+    // folders and JSON files: it never takes them over; §187).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first else { return }
+        var dir = url
+        if !url.hasDirectoryPath {
+            guard url.lastPathComponent == "project.oncemore.json" else { return refuseOpen(url) }
+            dir = url.deletingLastPathComponent()
+        }
+        guard FileManager.default.fileExists(atPath: dir.appendingPathComponent("project.oncemore.json").path) else {
+            return refuseOpen(url)
+        }
+        if window == nil { pendingProject = dir; return }
+        confirmStop(quit: false) { ok in if ok { self.open(project: dir) } }
+    }
+
+    func refuseOpen(_ url: URL) {
+        let alert = NSAlert()
+        alert.messageText = L("“\(url.lastPathComponent)” is not an oncemore project.",
+                              "「\(url.lastPathComponent)」は oncemore のプロジェクトではありません。")
+        alert.informativeText = L("Open a folder with project.oncemore.json, or that file.",
+                                  "project.oncemore.json のあるフォルダか、そのファイルを開いてください。")
+        if let w = window { alert.beginSheetModal(for: w) { _ in } } else { alert.runModal() }
     }
 
     // MARK: projects
@@ -146,21 +269,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     func open(project url: URL) {
         server?.onExit = nil
         server?.stop()
+        setBusy(nil)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         noteProject(url)
-        showMessage(url.lastPathComponent, "Starting the oncemore engine…")
+        showMessage(url.lastPathComponent, L("Starting the oncemore engine…", "oncemore のエンジンを起動しています…"))
         let s = ServerProcess(projectDir: url)
         s.onURL = { [weak self] link in
             self?.webView.load(URLRequest(url: link))
         }
         s.onExit = { [weak self] status, log in
-            self?.showError("The oncemore engine stopped (exit \(status)).", log)
+            self?.setBusy(nil)
+            self?.showError(L("The oncemore engine stopped (exit code \(status)).",
+                              "oncemore のエンジンが止まりました（終了コード \(status)）。"), log)
         }
         server = s
         do {
             try s.start()
         } catch {
-            showError("Could not start the oncemore engine.", "\(error)")
+            showError(L("Could not start the oncemore engine.", "oncemore のエンジンを起動できませんでした。"), "\(error)")
         }
     }
 
@@ -174,8 +300,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     @objc func openProject(_ sender: Any?) {
+        confirmStop(quit: false) { ok in if ok { self.chooseProject() } }
+    }
+
+    func chooseProject() {
         let panel = NSOpenPanel()
-        panel.message = "Choose a project folder (a folder with project.oncemore.json, or an empty one)"
+        panel.message = L("Choose a project folder (a folder with project.oncemore.json, or an empty one)",
+                          "プロジェクトのフォルダを選んでください（project.oncemore.json のあるフォルダか、空のフォルダ）")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
@@ -186,9 +317,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     @objc func newProject(_ sender: Any?) {
+        confirmStop(quit: false) { ok in if ok { self.nameNewProject() } }
+    }
+
+    func nameNewProject() {
         let panel = NSSavePanel()
-        panel.message = "Name the new DVD project folder"
-        panel.nameFieldStringValue = "My DVD"
+        panel.message = L("Name the new DVD project folder", "新しい DVD プロジェクトのフォルダ名を付けてください")
+        panel.nameFieldStringValue = L("My DVD", "マイ DVD")
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { [weak self] resp in
             if resp == .OK, let url = panel.url { self?.open(project: url) }
@@ -231,6 +366,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             buildMenu(from: spec)
         } else if message.name == "oncemoreProject", let path = message.body as? String, path.hasPrefix("/") {
             noteProject(URL(fileURLWithPath: path))
+        } else if message.name == "oncemoreBusy" || message.name == "oncemoreNotify",
+                  let text = message.body as? String, let data = text.data(using: .utf8),
+                  let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            if message.name == "oncemoreBusy" {
+                // {busy, text, lang}: a job started or ended
+                busyLang = info["lang"] as? String ?? ""
+                let what = info["text"] as? String ?? ""
+                setBusy((info["busy"] as? Bool ?? false) ? (what.isEmpty ? "oncemore" : what) : nil)
+            } else {
+                // {title, body}: a build, transcode or burn ended
+                notifyJobEnded(title: info["title"] as? String ?? "oncemore", body: info["body"] as? String ?? "")
+            }
         }
     }
 
@@ -247,15 +394,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.loadHTMLString(html, baseURL: nil)
     }
 
+    // the last lines the engine wrote: its own reason for stopping
+    static func reason(_ log: String) -> String {
+        let lines = log.split(whereSeparator: \.isNewline).map(String.init)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return lines.suffix(12).joined(separator: "\n")
+    }
+
+    // the ffmpeg advice only when the engine's words are about ffmpeg
+    static func aboutFfmpeg(_ log: String) -> Bool {
+        let l = log.lowercased()
+        return l.contains("ffmpeg") || l.contains("ffprobe") || l.contains("drawtext")
+    }
+
     func showError(_ message: String, _ detail: String) {
-        let html = """
-        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;padding:40px">
-        <h2 style="color:#ff5f6d">\(escape(message))</h2>
+        let reason = AppDelegate.reason(detail)
+        let ffmpeg = AppDelegate.aboutFfmpeg(detail) ? L("""
         <p>oncemore needs ffmpeg (with drawtext). The app carries its own; if it is
         missing or damaged, download the app again, or install ffmpeg with Homebrew:</p>
         <pre style="background:#000;padding:12px;border-radius:6px">brew install ffmpeg-full</pre>
-        <p>Then choose File › Open Project… again.</p>
-        <pre style="white-space:pre-wrap;color:#98a0b3;font-size:11px">\(escape(String(detail.suffix(4000))))</pre>
+        """, """
+        <p>oncemore には ffmpeg（drawtext 付き）が必要です。アプリに同梱していますが、見つからないか
+        壊れているときは、アプリをダウンロードし直すか、Homebrew で ffmpeg を入れてください：</p>
+        <pre style="background:#000;padding:12px;border-radius:6px">brew install ffmpeg-full</pre>
+        """) : ""
+        let html = """
+        <html><body style="background:#15171c;color:#e6e8ee;font-family:-apple-system,sans-serif;padding:40px">
+        <h2 style="color:#ff5f6d">\(escape(message))</h2>
+        <h3>\(L("What the engine said", "エンジンからのメッセージ"))</h3>
+        <pre style="white-space:pre-wrap;background:#000;padding:12px;border-radius:6px" id="reason">\(escape(reason.isEmpty ? L("(nothing)", "（なし）") : reason))</pre>
+        \(ffmpeg)
+        <p>\(L("Then choose File › Open Project… again.", "そのあと、ファイル › プロジェクトを開く… をもう一度選んでください。"))</p>
+        <details><summary>\(L("Full log", "ログ全体"))</summary>
+        <pre style="white-space:pre-wrap;color:#98a0b3;font-size:11px">\(escape(String(detail.suffix(4000))))</pre></details>
         </body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
@@ -332,8 +503,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = NSAlert()
         alert.messageText = message
-        alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("OK", "OK"))
+        alert.addButton(withTitle: L("Cancel", "キャンセル"))
         alert.beginSheetModal(for: window) { resp in completionHandler(resp == .alertFirstButtonReturn) }
     }
 
@@ -344,17 +515,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     // they are made again here. Until the page is there: the few items that
     // need no page.
     static let startMenus: [[String: Any]] = [
-        ["title": "File", "role": "file", "items": [
-            ["id": "new_project", "label": "New Project…", "key": "mod+n"],
-            ["id": "open_project", "label": "Open Project…", "key": "mod+o"], "-",
-            ["id": "close_window", "label": "Close Window", "key": "mod+w"]] as [Any]],
-        ["title": "Edit", "role": "edit", "items": [
-            ["id": "undo", "label": "Undo", "key": "mod+z"], ["id": "redo", "label": "Redo", "key": "mod+shift+z"], "-",
-            ["id": "cut", "label": "Cut", "key": "mod+x"], ["id": "copy", "label": "Copy", "key": "mod+c"],
-            ["id": "paste", "label": "Paste", "key": "mod+v"], ["id": "select_all", "label": "Select All", "key": "mod+a"]] as [Any]],
-        ["title": "Window", "role": "window", "items": [
-            ["id": "reload", "label": "Reload", "key": "mod+r"], ["id": "full_screen", "label": "Enter Full Screen", "key": "mod+ctrl+f"], "-",
-            ["id": "minimize", "label": "Minimize", "key": "mod+m"], ["id": "zoom_window", "label": "Zoom"]] as [Any]],
+        ["title": L("File", "ファイル"), "role": "file", "items": [
+            ["id": "new_project", "label": L("New Project…", "新規プロジェクト…"), "key": "mod+n"],
+            ["id": "open_project", "label": L("Open Project…", "プロジェクトを開く…"), "key": "mod+o"], "-",
+            ["id": "close_window", "label": L("Close Window", "ウインドウを閉じる"), "key": "mod+w"]] as [Any]],
+        ["title": L("Edit", "編集"), "role": "edit", "items": [
+            ["id": "undo", "label": L("Undo", "取り消す"), "key": "mod+z"], ["id": "redo", "label": L("Redo", "やり直す"), "key": "mod+shift+z"], "-",
+            ["id": "cut", "label": L("Cut", "カット"), "key": "mod+x"], ["id": "copy", "label": L("Copy", "コピー"), "key": "mod+c"],
+            ["id": "paste", "label": L("Paste", "ペースト"), "key": "mod+v"], ["id": "select_all", "label": L("Select All", "すべてを選択"), "key": "mod+a"]] as [Any]],
+        ["title": L("Window", "ウインドウ"), "role": "window", "items": [
+            ["id": "reload", "label": L("Reload", "再読み込み"), "key": "mod+r"], ["id": "full_screen", "label": L("Enter Full Screen", "フルスクリーンにする"), "key": "mod+ctrl+f"], "-",
+            ["id": "minimize", "label": L("Minimize", "しまう"), "key": "mod+m"], ["id": "zoom_window", "label": L("Zoom", "拡大／縮小")]] as [Any]],
     ]
 
     // items the app does itself (the rest run the page's commands); the
@@ -430,13 +601,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             return item
         }
         let appMenu = NSMenu(title: "oncemore")
-        let appItems: [NSMenuItem] = [mi("About oncemore", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+        let appItems: [NSMenuItem] = [mi(L("About oncemore", "oncemore について"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
          .separator(),
-         mi("Hide oncemore", #selector(NSApplication.hide(_:)), "h"),
-         mi("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
-         mi("Show All", #selector(NSApplication.unhideAllApplications(_:)), ""),
+         mi(L("Hide oncemore", "oncemore を隠す"), #selector(NSApplication.hide(_:)), "h"),
+         mi(L("Hide Others", "ほかを隠す"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+         mi(L("Show All", "すべてを表示"), #selector(NSApplication.unhideAllApplications(_:)), ""),
          .separator(),
-         mi("Quit oncemore", #selector(NSApplication.terminate(_:)), "q")]
+         mi(L("Quit oncemore", "oncemore を終了"), #selector(NSApplication.terminate(_:)), "q")]
         appItems.forEach { appMenu.addItem($0) }
         let appItem = NSMenuItem()
         appItem.submenu = appMenu
