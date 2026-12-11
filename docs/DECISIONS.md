@@ -4213,3 +4213,13 @@ Three things a tester of the Japanese app ran into; the tests are in
 
 1.6.3 carries §174; `docs/release-notes/v1.6.3.md` says it for the person
 using it.
+
+## 177. Thumbnails up to 120 s into a chapter
+
+A user's stage is often still dark 10 s into an act, and asked for the
+thumbnail at 30 or 45 s. `thumbnail_offset` (disc and
+`auto_chapter_menu`, §158) went up to 10 s; it now goes up to 120 s, in
+the schema and in the app's field (a number typed above it is brought to
+120). The rule that a thumbnail is never later than half way through its
+chapter stays, so a short chapter still gets a frame inside it; a chapter's
+own poster frame (the timeline's *Poster*) still wins over the offset.

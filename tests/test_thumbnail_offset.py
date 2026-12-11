@@ -47,6 +47,17 @@ class TestThumbnailOffset(unittest.TestCase):
         self.assertEqual(times(build(project(thumbnail_offset=0))),
                          ([0.0, 10.0, 13.0, 20.0], 10.0))
 
+    def test_well_into_long_acts(self):
+        # (a stage that is still dark 10 s in: 30 or 45 s, up to 120 s;
+        # a short chapter still gets half way at most, DECISIONS §177)
+        data = project(thumbnail_offset=45)
+        data["titles"][0]["chapters"] = ["0", "120", "300", "330"]
+        self.assertEqual(times(build(data))[0], [45.0, 165.0, 315.0, 375.0])
+        data = project(thumbnail_offset=120)
+        data["titles"][0]["auto_chapter_menu"]["thumbnail_offset"] = 30
+        data["titles"][0]["chapters"] = ["0", "100", "300"]
+        self.assertEqual(times(build(data))[0], [30.0, 130.0, 330.0])
+
     def test_menu_overrides_disc(self):
         data = project(thumbnail_offset=3)
         data["titles"][0]["auto_chapter_menu"]["thumbnail_offset"] = 0.5
@@ -90,7 +101,7 @@ class TestThumbnailOffset(unittest.TestCase):
 
     def test_out_of_range(self):
         # (NaN and infinity pass "at least" and "at most": DECISIONS §171)
-        for bad in (-0.5, 10.5, "1", float("nan"), float("inf")):
+        for bad in (-0.5, 120.5, "1", float("nan"), float("inf")):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(project(thumbnail_offset=bad))
             data = project()

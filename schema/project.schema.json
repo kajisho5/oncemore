@@ -238,7 +238,7 @@
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 10,
+          "maximum": 120,
           "default": 1,
           "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
         },
@@ -350,7 +350,7 @@
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 10,
+          "maximum": 120,
           "description": "Seconds after a chapter's start that its thumbnail is grabbed (DECISIONS §158). Default: disc.thumbnail_offset."
         },
         "chapters_per_page": {

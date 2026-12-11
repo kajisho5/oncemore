@@ -469,7 +469,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`。最初に再生するタイトルやプレイリスト（オープニング映像など）の `end_action` が `stop` だと、再生後にディスクが止まります。メニューのあるディスクでは `"end_action": "menu:<id>"` にすると続けてメニューを表示します（チェックで警告し、アプリでは「ディスク挿入時に再生」を選んだときに知らせます） | 最初のメニュー、無ければ最初のタイトル |
 | `title_key` | リモコンのタイトル／トップメニューキーで開くもの：`menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | 最初のメニュー |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`：すべてのメニュー（自動生成のチャプターメニューと、新しく作る名前のメニューも）とタイトルのボタンが、自分で指定しないときに使う値。メニュー自身の指定、さらに要素の指定が優先します。`font_size` は自分で作るメニュー用（自動生成のメニューは独自のサイズのまま）。`menu_duration`（1〜600 秒）は音楽も動画もない静止メニューの長さ。アプリのメニューエディタの表示にも使います | なし（既定の色、32、5 秒） |
-| `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0〜10（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
+| `thumbnail_offset` | チャプターの始まりから何秒後の絵をサムネイルにするか。0〜120（チャプターの半分より後にはしません）。チャプターメニューと、チャプターに付いて動くサムネイルに効きます。`auto_chapter_menu.thumbnail_offset` でタイトルごとに変えられます | `1` |
 | `subtitles_off` | `true`：プレーヤーの言語設定に任せず、字幕オフでディスクを始めます（`default` の字幕トラックがあればそちらが優先）。最初の再生で 1 回だけ設定 | `false` |
 | `font` | パス または `null` | 自動：ヒラギノ（macOS）→ Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` かビットレート（`"6M"`、`5500000`）、1〜8 Mbps | `auto` |
