@@ -498,7 +498,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   project's own; what the write leaves out of reach from the start of the
   disc is said as a warning). Before `--write` as well as with it, a
   `note:` says what else the list changes: the chapters the title has now
-  are replaced (those set by hand and their names go), the disc starts on
+  are replaced (those set by hand and their names go; a poster frame
+  chosen for a chapter stays with the new chapter it falls in), the disc starts on
   the menu of names and the title ends on it where nothing else was set,
   buttons and playlists that play a chapter of the title by its number now
   play another act, and pages of an earlier, longer list go. The app's

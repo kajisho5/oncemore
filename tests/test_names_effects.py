@@ -179,6 +179,17 @@ class TestSaid(unittest.TestCase):
                          "メニュー「main」のボタン「op」、プレイリスト「best」"):
                 self.assertIn(text, said)
             self.assertFalse(page.is_disabled("#nl-ok"))
+            # OK keeps a poster frame set by hand (DECISIONS §179)
+            page.evaluate("closeModal()")
+            page.evaluate("commit((p) => { p.titles[0].chapters = [{time: '00:00:00', poster: '00:00:03'}, '00:00:30']; })")
+            page.evaluate("window.oncemoreCommand('chapters_list')")
+            page.fill("#nl-names", "Opening\nTeam 1\nTeam 2")
+            page.click("#nl-find")
+            page.wait_for_selector("#nl-ok:not([disabled])", timeout=120000)
+            page.click("#nl-ok")
+            chs = page.evaluate("P().titles[0].chapters")
+            self.assertEqual(chs[0], {"time": "00:00:00", "name": "Opening", "poster": "00:00:03.000"})
+            self.assertTrue(all("poster" not in c for c in chs[1:] if isinstance(c, dict)))
             # a title without chapters: nothing said when the dialog opens
             page.evaluate("closeModal()")
             page.evaluate("commit((p) => { p.titles[0].chapters = ['00:00:00']; })")
@@ -187,6 +198,31 @@ class TestSaid(unittest.TestCase):
             self.assertEqual(page.locator("#nl-has-chapters").count(), 0)
             self.assertEqual(errors, [])
             browser.close()
+
+
+class TestPostersKept(unittest.TestCase):
+    """A poster frame chosen by hand stays with the chapter it falls in when
+    a list is written again (DECISIONS §179)."""
+
+    def test_kept_where_it_falls(self):
+        data = project()
+        data["titles"][0]["chapters"] = [
+            {"time": "00:00:00", "poster": "00:00:05"}, {"time": 30, "poster": 50},
+            {"time": 60, "poster": 70.5}, {"time": 80, "poster": "00:01:30"}]
+        sc.apply(data, "show", plan(["A", "B", "C"]))       # (0, 36, 72)
+        got = data["titles"][0]["chapters"]
+        self.assertEqual([c.get("poster") for c in got], ["00:00:05", 50, "00:01:30"])
+        self.assertEqual([c["name"] for c in got], ["A", "B", "C"])
+        # (two in one chapter: the first; 70.5 fell in B with 50)
+        from oncemore.project import build_project
+        p = build_project(dict(data, menus=data["menus"]), "/v/project.oncemore.json",
+                          check_files=False)
+        self.assertEqual(p.titles[0].chapter_posters, [5.0, 50.0, 90.0])
+
+    def test_none_chosen(self):
+        data = project()
+        sc.apply(data, "show", plan(["A", "B"]))
+        self.assertTrue(all("poster" not in c for c in data["titles"][0]["chapters"]))
 
 
 class TestSampleUntouched(unittest.TestCase):
