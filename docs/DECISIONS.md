@@ -4847,6 +4847,70 @@ rotation metadata is stretched, `build --format web --keep-work` fails on
 its font link, and the chapter-menu fields of a title with subtitles raise
 a script error.
 
+## 192. A save that cannot lose or overwrite the person's work
+
+A robustness audit of 1.6.5 reproduced five ways to lose work without a
+word. Each has a test in `tests/test_save_safety.py` that fails without the
+change.
+
+* **Opening a project is all or nothing.** `/api/switch` moved the app to
+  the new folder and then read it; a project file that was not JSON failed
+  after the move, the page stayed on the first project and its next
+  autosave wrote that project into the second one's file. The folder is now
+  read and checked as a candidate (`App.candidate`, `_state_of`) and the app
+  moves only when that answer is ready. Save as does the same: the copy is
+  written and read first.
+* **A save says what it is for.** `/api/state` gives the project file's
+  revision (`rev`, a hash of its bytes, so a change by another window, the
+  command line, an agent or a text editor is a new revision). `PUT
+  /api/project` takes `dir` and `rev`: a save for a folder that is not the
+  one open is answered 409 `save_other_project`, one made from another
+  revision 409 `save_conflict`, and nothing is written. The check and the
+  write are one step under a lock, through a temporary file of the save's
+  own (`project.oncemore.json.<pid>-<random>.tmp`, fsync, `os.replace`),
+  removed if the write fails. A save without `dir` and `rev` is
+  unconditional as before, so scripts against the API, the command line and
+  the MCP server (which write the file themselves) work unchanged; the page
+  always sends both. `force: true` is the person's choice to replace what
+  is there: the version on disk is kept as a backup first, whatever its age.
+* **The page.** One save is under way at a time and each carries the
+  revision the last returned. An edit made while a save is under way leaves
+  the state "unsaved" when that save is answered (it said "saved", and Open
+  recent then skipped the save). A failed save shows `#save-banner`, in the
+  page's language, until a save succeeds: a disk error offers Try again
+  (and is tried again every five seconds); a conflict offers Reload (the
+  project from disk; what the window had is one Undo away) and Save this
+  window's version; another project open offers Reload only. While a
+  conflict stands nothing is saved by timer. Build (and so a burn from it),
+  Check, Transcode and Remove from project first wait for everything to be
+  saved (`flushSave`) and stop with the reason if it cannot be; opening
+  another project asks first.
+* **Leaving.** On `pagehide` and `beforeunload` what is not saved is sent
+  with `fetch(..., {keepalive: true})`: it carries the token header (a
+  beacon cannot) and same-origin requests are within the page's CSP. If an
+  older save is still under way, the last one names it (`tag` / `follows`)
+  and the server accepts it after that one, in either order of arrival; the
+  older one arriving last is refused. A browser keeps such a request only
+  up to 64 KiB: a larger project, or a save that has failed, makes the
+  browser ask before the page goes. `window.oncemoreFlush()` returns a
+  promise of true (all saved) or false: the hook for the Mac app to call
+  (`callAsyncJavaScript`) before it quits or closes its window. The Swift
+  side is not changed here; until it calls the hook the Mac app relies on
+  the `pagehide` save.
+* **An error from the disk is an answer.** An `OSError` in a request was a
+  dropped connection; it is 500 with code `io_error`, which the page says.
+* **A link in `media/` to a file that is gone** made `/api/state` fail on
+  its size, so the project could not be opened. It is left out of the media
+  list: a use of it is then a missing file, as any other, with Locate asset.
+* **The subtitle editor** writes cues its own way (numbers, comments and
+  what it does not show are not kept). Before it first rewrites a file in a
+  session it copies the file to `name.srt.bak`; a `.bak` already there is
+  never replaced, and a file the editor made itself gets none. It also
+  writes through a temporary file of its own.
+
+Not done: the page does not watch for a change on disk between saves (it
+learns of one at its next save), and two windows are not merged.
+
 ## 193. What a first-time user ran into
 
 A walk through the app in Japanese on a 13-inch window, as a person making

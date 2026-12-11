@@ -8,6 +8,14 @@ const I18N = {
     disc: "Disc", titles: "Titles", menus: "Menus", media: "Media", generated: "generated",
     add: "+ Add", add_files: "Drop files here or click to add",
     saved: "Saved", saving: "Saving…", unsaved: "Unsaved", save_error: "Save failed",
+    save_failed: "The project could not be saved ({why}). Your changes are only in this window until a save succeeds.",
+    save_conflict: "The project was changed elsewhere (another window, the command line or an agent) since this window read it. Nothing was saved from here.",
+    save_other_project: "Another project was opened in another window, so this window can no longer save. Its changes were not saved.",
+    save_retry: "Try again", save_reload: "Reload", save_mine: "Save this window's version",
+    save_mine_confirm: "Replace the project on disk with this window's version? The version on disk is kept as a backup (File > Revert to a saved version).",
+    save_failed_stop: "Not started, because the project could not be saved.", save_failed_leave: "Open the other project anyway? The changes not saved are lost.",
+    err_save_conflict: "The project was changed elsewhere since this window read it.", err_save_other_project: "This window shows another project than the one open now.",
+    err_io_error: "The disk could not be read or written ({detail}).",
     issues: "{n} issue(s)", no_issues: "No issues", tools_missing: "Missing tools: {t}",
     new_project: "New project", new_hint: "No project in {dir} yet.",
     label: "Disc label", standard: "TV standard", aspect: "Aspect ratio", target: "Disc size",
@@ -467,6 +475,14 @@ const I18N = {
     disc: "ディスク", titles: "タイトル", menus: "メニュー", media: "素材", generated: "自動生成",
     add: "＋追加", add_files: "ここにファイルをドロップ、またはクリックして追加",
     saved: "保存済み", saving: "保存中…", unsaved: "未保存", save_error: "保存に失敗",
+    save_failed: "プロジェクトを保存できませんでした（{why}）。保存できるまで、変更はこのウインドウの中にしかありません。",
+    save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所（別のウインドウ、コマンドライン、エージェント）で変更されました。ここからは何も保存していません。",
+    save_other_project: "別のウインドウでほかのプロジェクトが開かれたため、このウインドウからは保存できません。変更は保存されていません。",
+    save_retry: "もう一度保存", save_reload: "読み込み直す", save_mine: "このウインドウの内容で保存",
+    save_mine_confirm: "ディスク上のプロジェクトを、このウインドウの内容で置き換えますか？ ディスク上の内容はバックアップに残ります（ファイル > 保存済みの版に戻す）。",
+    save_failed_stop: "プロジェクトを保存できなかったため、開始していません。", save_failed_leave: "このままほかのプロジェクトを開きますか？ 保存されていない変更は失われます。",
+    err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトは、いま開かれているものと違います。",
+    err_io_error: "ディスクの読み書きができませんでした（{detail}）。",
     issues: "問題 {n} 件", no_issues: "問題なし", tools_missing: "不足ツール：{t}",
     new_project: "新規プロジェクト", new_hint: "{dir} にはまだプロジェクトがありません。",
     label: "ディスクラベル", standard: "テレビ方式", aspect: "アスペクト比", target: "ディスク容量",
@@ -1024,12 +1040,12 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-async function api(path, { method = "GET", body, raw } = {}) {
+async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   const headers = { "X-Oncemore-Token": S.token };
   let payload;
   if (raw !== undefined) payload = raw;
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
-  const res = await fetch(path, { method, headers, body: payload });
+  const res = await fetch(path, { method, headers, body: payload, ...(keepalive ? { keepalive: true } : {}) });
   const data = res.headers.get("Content-Type")?.includes("json") ? await res.json() : null;
   if (!res.ok) { const e = new Error((data && data.error) || res.statusText); e.data = data; e.status = res.status; throw e; }
   return data;
@@ -1454,20 +1470,143 @@ function redo() {
   S.project = JSON.parse(S.redo.pop());
   S.preview = null; scheduleSave(); renderAll();
 }
+// Saving (DECISIONS §192). Each save says which project it is (the folder)
+// and the revision of the file the page read; the server refuses one meant
+// for another project or made from an older revision. One save is under way
+// at a time, so each carries the revision the one before it returned.
 function scheduleSave() {
-  S.saveState = "unsaved"; renderTopbar();
+  S.edits = (S.edits || 0) + 1;
+  // (a failed save stays said, in the banner too, until one succeeds)
+  if (!S.saveProblem) S.saveState = "unsaved";
+  renderTopbar();
   clearTimeout(S.saveTimer);
-  S.saveTimer = setTimeout(save, 500);
+  // (a project changed elsewhere waits for the person's choice, not a timer)
+  if (!S.saveProblem?.conflict) S.saveTimer = setTimeout(save, 500);
 }
-async function save() {
-  S.saveState = "saving"; renderTopbar();
-  try {
-    const r = await api("/api/project", { method: "PUT", body: { project: S.project } });
-    S.check = r.check; S.saveState = "saved";
-  } catch (e) { S.saveState = "error"; console.error(e); }
+// a browser keeps a request alive past the page (keepalive) only up to 64 KiB
+const KEEPALIVE_BYTES = 60000;
+const saveTag = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+function saveRequest(extra) {
+  const body = JSON.stringify({ project: S.project, dir: S.dir, ...extra });
+  return { body, small: new Blob([body]).size <= KEEPALIVE_BYTES };
+}
+// one save sent: the request leaves before this returns (so it can be sent
+// as the page goes), the answer is taken when it comes. A save sent after
+// it (`follows`, on leaving the page) makes its answer of no account.
+function sendSave({ force = false, follows } = {}) {
+  const edits = S.edits || 0, tag = saveTag(), dir = S.dir, id = (S.saveSeq = (S.saveSeq || 0) + 1);
+  const req = saveRequest(force ? { force: true, tag } : { rev: S.rev ?? undefined, tag, follows });
+  S.saveState = "saving"; S.savingTag = tag; S.savingEdits = edits; S.savingSmall = req.small;
+  const mine = (async () => {
+    let ok = false;
+    try {
+      const r = await api("/api/project", { method: "PUT", raw: req.body, keepalive: req.small });
+      if (S.saveSeq !== id) return true;
+      if (dir === S.dir) {         // (else: answered after another project was opened)
+        S.check = r.check; S.rev = r.rev; S.saveProblem = null;
+        S.saveState = (S.edits || 0) === edits ? "saved" : "unsaved";
+      }
+      ok = true;
+    } catch (e) {
+      if (S.saveSeq !== id) return false;
+      console.error(e);
+      if (dir === S.dir) {
+        const code = e.data?.code;
+        S.saveState = "error";
+        S.saveProblem = { text: errText(e), conflict: code === "save_conflict" || code === "save_other_project", code };
+        // (a disk that said no may say yes later: tried again, the banner staying)
+        if (!S.saveProblem.conflict) { clearTimeout(S.saveTimer); S.saveTimer = setTimeout(save, 5000); }
+      }
+    }
+    S.saving = null;
+    return ok;
+  })();
+  S.saving = mine;
+  renderTopbar();
+  return mine;
+}
+// true when the project is on disk as the page had it when the save was
+// sent (an edit made meanwhile is saved by its own timer; see flushSave);
+// false when it could not be saved, which the banner then says
+async function save({ force = false } = {}) {
+  clearTimeout(S.saveTimer); S.saveTimer = null;
+  while (S.saving) await S.saving;
+  if (!P()) return true;
+  if (S.saveProblem?.conflict && !force) return false;
+  const ok = await sendSave({ force });
   renderTopbar(); renderStatus();
   refreshEncodeStatus();
+  return ok;
 }
+// everything the page has, on disk: what Build, Check and leaving the
+// project wait for. Resolves false when it cannot be saved.
+async function flushSave() {
+  if (!P()) return true;
+  for (let i = 0; i < 20; i++) {
+    if (!S.saving && S.saveState === "saved") return true;
+    if (!(await save())) return false;
+  }
+  return S.saveState === "saved";
+}
+// the Mac app calls this before it quits or closes the window, and waits
+window.oncemoreFlush = () => flushSave();
+// before something that reads the saved project (Build, Check, Transcode):
+// false, and said, when the project cannot be saved; nothing then runs on
+// the older file
+async function savedOrSay() {
+  if (await flushSave()) return true;
+  alert(`${t("save_failed_stop")}\n${saveProblemText()}`);
+  return false;
+}
+function saveProblemText() {
+  const sp = S.saveProblem;
+  if (!sp) return "";
+  return sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
+}
+// a failed save: a banner that stays until a save succeeds
+function renderSaveBanner() {
+  const el = $("#save-banner");
+  if (!el) return;
+  const sp = P() ? S.saveProblem : null;
+  el.hidden = !sp;
+  if (!sp) { el.innerHTML = ""; return; }
+  el.innerHTML = `<span class="save-banner-text">${esc(saveProblemText())}</span><span class="spacer"></span>` +
+    (sp.conflict ? `<button class="small" id="save-reload">${t("save_reload")}</button>${sp.code === "save_conflict" ? `<button class="small" id="save-mine">${t("save_mine")}</button>` : ""}`
+      : `<button class="small" id="save-retry">${t("save_retry")}</button>`);
+  if ($("#save-retry")) $("#save-retry").onclick = () => save();
+  if ($("#save-mine")) $("#save-mine").onclick = () => { if (confirm(t("save_mine_confirm"))) save({ force: true }); };
+  if ($("#save-reload")) $("#save-reload").onclick = reloadProject;
+}
+// the project as it is on disk now (changed elsewhere, or another project
+// opened in another window). The same project: what this window had stays
+// one Undo away.
+async function reloadProject() {
+  let r;
+  try { r = await api("/api/state"); } catch (e) { alert(errText(e)); return; }
+  clearTimeout(S.saveTimer); S.saveTimer = null;
+  if (r.dir !== S.dir || !r.project || !P()) { S.saveProblem = null; S.saveState = "saved"; projectSwitched(r); return; }
+  S.undo.push(JSON.stringify(S.project)); S.redo = [];
+  applyState(r);
+  S.saveProblem = null; S.saveState = "saved"; S.preview = null; S.probes = {};
+  const sel = S.sel || {};
+  if (sel.id && !(P()[{ menu: "menus", title: "titles", playlist: "playlists" }[sel.view]] || []).some((x) => x.id === sel.id)) S.sel = { view: "disc" };
+  S.element = null; S.sels = [];
+  renderAll(); refreshEncodeStatus();
+}
+// leaving the page (the window closed, the tab reloaded): what is not saved
+// yet is sent in a request the browser finishes after the page is gone
+// (fetch keepalive: it carries the token header, which a beacon cannot). It
+// follows the save under way, if any: the server takes it after that one.
+// false when what there was to save is too large to be sent this way.
+function saveOnLeave() {
+  if (!P() || S.saveProblem?.conflict) return true;
+  const edits = S.edits || 0;
+  if (S.saving ? S.savingEdits === edits : S.saveState === "saved") return S.saving ? S.savingSmall : true;
+  clearTimeout(S.saveTimer); S.saveTimer = null;
+  sendSave({ follows: S.saving ? S.savingTag : undefined });
+  return S.savingSmall;
+}
+window.addEventListener("pagehide", () => { saveOnLeave(); });
 // which titles are already transcoded (encoded into the cache ahead of the build)
 function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
@@ -1481,7 +1620,7 @@ function refreshEncodeStatus() {
 }
 async function transcode(ids) {
   askToNotify();
-  clearTimeout(S.saveTimer); await save();
+  if (!(await savedOrSay())) return;
   let r;
   try { r = await api("/api/transcode", { method: "POST", body: { titles: ids || null } }); }
   catch (e) { alert(errText(e)); return; }
@@ -1538,6 +1677,7 @@ function renderTopbar() {
   const st = $("#save-state");
   st.textContent = P() ? t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[S.saveState]) : "";
   st.className = "save-state" + (S.saveState === "error" ? " err" : "");
+  renderSaveBanner();
   // the window title names the project, with * while it has unsaved changes
   document.title = P() ? `${label}${S.saveState === "saved" ? "" : " *"} - oncemore` : "oncemore";
 }
@@ -4613,6 +4753,8 @@ function scanOptions(ti) {
 // the project is made for a Blu-ray (its authoring mode): DVD-only settings say so
 function isBD() { return P()?.disc?.format === "bluray"; }
 async function runCheck() {
+  // (the server checks the project saved: never an older file than the page shows)
+  if (!(await savedOrSay())) return;
   openModal(`<h2>${t("check")}</h2><p class="muted">…</p>`);
   const fmt = buildFormat();       // (checked as it is built: DVD, Blu-ray or the web version)
   try {
@@ -4747,7 +4889,8 @@ function renderBuild(m) {
 const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
   askToNotify();
-  clearTimeout(S.saveTimer); await save();
+  // (built, and burned, from the project saved: a save that fails stops it)
+  if (!(await savedOrSay())) return;
   try {
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined } });
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
@@ -5296,7 +5439,7 @@ function applyTheme() {
 
 // ---------------------------------------------------------------- boot
 function applyState(r) {
-  S.project = r.project; S.dir = r.dir; S.media = r.media; S.check = r.check;
+  S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
   S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job;
 }
 async function boot() {
@@ -6039,7 +6182,10 @@ function syncBusy() {
 }
 setInterval(syncBusy, 1000);
 window.addEventListener("beforeunload", (e) => {
-  if (!window.oncemoreBusy() || IN_APP) return;      // (the app asks itself, in its own words)
+  // what is not saved goes out now; a project too large to send past the
+  // page's end, or one whose save failed, asks before the page goes
+  const unsaved = !saveOnLeave() || (!!S.saveProblem && !!P());
+  if (!(window.oncemoreBusy() && !IN_APP) && !unsaved) return;      // (a job: the app asks itself, in its own words)
   e.preventDefault();
   e.returnValue = "";
 });
@@ -6065,7 +6211,9 @@ async function loadRecent() {
 }
 // after File > Open / New / Save as: another project folder, a fresh start
 function projectSwitched(r) {
+  clearTimeout(S.saveTimer); S.saveTimer = null;     // (nothing of the project left behind is saved into this one)
   applyState(r);
+  S.saveState = "saved"; S.saveProblem = null;
   S.undo = []; S.redo = []; S.probes = {}; S.preview = null; S.encStatus = null; S.job = null; S.jobEvents = [];
   S.buildFormat = null;      // (Build starts on the project's authoring mode)
   S.element = null; S.sels = []; S.clip = null; S.clipItem = null; S.psdWatch = null; S.routing = {};
@@ -6080,11 +6228,16 @@ function projectSwitched(r) {
 async function openRecent(i) {
   const r = S.recent?.[i];
   if (!r) return;
-  clearTimeout(S.saveTimer); if (S.saveState !== "saved") await save();
+  if (!(await leaveProjectOk())) return;
   try { projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.path } })); } catch (e) { alert(errText(e)); }
 }
+// before another project is opened: this one saved, or the person says
+// its unsaved changes may go
+async function leaveProjectOk() {
+  if (!P() || await flushSave()) return true;
+  return confirm(`${saveProblemText()}\n${t("save_failed_leave")}`);
+}
 async function saveNow() {
-  clearTimeout(S.saveTimer);
   await save();
 }
 // File > New project / Open project / Save as: a folder chooser (the page
@@ -6124,7 +6277,8 @@ async function folderBox(mode) {
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   const go = async (path) => {
-    clearTimeout(S.saveTimer); if (P() && S.saveState !== "saved") await save();
+    // (Save as writes the project as the page has it into the copy)
+    if (mode === "save_as") { if (P()) await flushSave(); } else if (!(await leaveProjectOk())) return;
     try {
       const r = mode === "save_as" ? await api("/api/save_as", { method: "POST", body: { path, project: S.project } })
         : await api("/api/switch", { method: "POST", body: { path, create: mode === "new" } });
@@ -7606,7 +7760,7 @@ async function removeMedia(path) {
   const name = path.replace(/^media\//, ""), n = assetRefs().get(path) || 0;
   if (n) { alert(t("remove_media_used", { x: name, n })); return; }
   if (!confirm(t("remove_media_confirm", { x: name }))) return;
-  clearTimeout(S.saveTimer); await save();       // (the server checks the project saved)
+  if (!(await savedOrSay())) return;       // (the server checks the project saved)
   let r;
   try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
   catch (e) { alert(errText(e)); return; }

@@ -9,6 +9,8 @@ read or written inside the project directory.
 API (all JSON unless noted):
   GET  /api/state                    project JSON, paths, media list, tools
   PUT  /api/project                  save the project; returns validation issues
+                                     (dir + rev as /api/state gave them: 409 when the
+                                     file is another project's or was changed since)
   POST /api/new                      create a project (empty, sample or player test)
   POST /api/validate                 full check incl. media probe and size plan
   POST /api/upload?name=FILE         raw body -> media/FILE
@@ -246,6 +248,11 @@ SAVE_AS_SKIP = {"output", ".work", ".oncemore-cache", ".oncemore-backup", "__pyc
 EXPORT_DIR = "exports"
 
 
+class SaveConflict(OncemoreError):
+    """A save that would replace a project file the writer did not read
+    (another project, or a newer revision): answered 409, nothing written."""
+
+
 class App:
     """State shared by request handlers."""
 
@@ -264,11 +271,30 @@ class App:
         self.update_asset = None
         self.update_state = {"state": "idle"}
         self.update_lock = threading.Lock()
+        # one save at a time: its revision is checked and the file replaced
+        # as one step (DECISIONS §192)
+        self.save_lock = threading.Lock()
+        self.last_save = None      # (tag, revision) of the save written last
+        # subtitle files the editor has already written in this session: the
+        # first rewrite of each keeps a copy beside it
+        self.subtitles_kept = set()
         self.open(project_dir)
+
+    def candidate(self, project_dir):
+        """This folder as a project, without working on it yet: what a switch
+        reads and checks first, so that a folder that cannot be opened leaves
+        the app on the project it has (DECISIONS §192)."""
+        other = App.__new__(App)
+        other.save_lock = threading.Lock()
+        other.last_save = None
+        other._drawtext = None
+        other.open(project_dir)
+        return other
 
     def open(self, project_dir):
         """Work on the project in this folder (File > Open project, Save as):
         everything kept about the last one is dropped."""
+        self.last_save = None
         self.dir = os.path.realpath(project_dir)
         self.path = os.path.join(self.dir, PROJECT_FILENAME)
         self.probe_cache = {}
@@ -317,8 +343,14 @@ class App:
                 kind = media_kind(f)
                 if kind:
                     full = os.path.join(root, f)
-                    out.append({"path": self.rel(full), "kind": kind,
-                                "bytes": os.path.getsize(full)})
+                    try:
+                        size = os.path.getsize(full)
+                    except OSError:
+                        # a link to a file that is gone (a drive not
+                        # connected): not there, so a use of it is listed as
+                        # missing; the project opens all the same (§192)
+                        continue
+                    out.append({"path": self.rel(full), "kind": kind, "bytes": size})
         return out
 
     # -- project -----------------------------------------------------------------
@@ -326,6 +358,25 @@ class App:
         if not os.path.isfile(self.path):
             return None
         return read_json(self.path)
+
+    def rev(self):
+        """The project file's revision: a hash of its bytes ("" without a
+        file), so a change by anything (another window, the command line, an
+        agent, a text editor) is a new revision."""
+        try:
+            with open(self.path, "rb") as f:
+                return hashlib.sha256(f.read()).hexdigest()[:20]
+        except OSError:
+            return ""
+
+    def load_rev(self):
+        """The project and the revision of the bytes it was read from."""
+        for _ in range(3):
+            before = self.rev()
+            data = self.load()
+            if self.rev() == before:
+                break
+        return data, before
 
     BACKUP_DIR = ".oncemore-backup"
     BACKUP_EVERY = 300          # seconds between kept versions
@@ -374,16 +425,46 @@ class App:
                         "titles": len(data.get("titles") or []), "menus": len(data.get("menus") or [])})
         return out
 
-    def save(self, data):
-        try:
-            self.backup()
-        except OSError:
-            pass                    # a backup that cannot be written never stops a save
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-            f.write("\n")
-        os.replace(tmp, self.path)
+    def save(self, data, rev=None, tag=None, follows=None, force=False):
+        """Write the project file and return its new revision.
+
+        `rev` is the revision the writer read (None: not said, as the
+        engine's own writes); a file that is at another revision is not
+        replaced (SaveConflict), unless this save `follows` the save written
+        last (the page's last save on closing, sent before the answer to the
+        one before it). `force` replaces whatever is there, a backup of it
+        kept first. Written to a temporary file of its own and moved into
+        place, so two saves never share a half-written file."""
+        with self.save_lock:
+            now = self.rev()
+            if force:
+                rev = None
+            if rev is not None and rev != now and not (
+                    follows and self.last_save == (follows, now)):
+                raise SaveConflict(
+                    "the project was changed elsewhere since this window read it",
+                    code="save_conflict")
+            try:
+                self.backup(force=bool(force and now))
+            except OSError:
+                pass                # a backup that cannot be written never stops a save
+            text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+            tmp = f"{self.path}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
+            try:
+                with open(tmp, "x", encoding="utf-8") as f:
+                    f.write(text)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self.path)
+            except BaseException:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                raise
+            new = hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
+            self.last_save = (tag, new) if tag else None
+            return new
 
     def check(self, data):
         """Schema + reference + file checks, never raises."""
@@ -771,11 +852,19 @@ class Handler(BaseHTTPRequestHandler):
         except FileNotFoundError as e:
             self.fail(HTTPStatus.NOT_FOUND, f"not found: {e.filename or e}", code="not_found",
                       params={"file": str(e.filename or e)})
+        except SaveConflict as e:
+            self.fail(HTTPStatus.CONFLICT, e.message, **coded(e))
         except ProjectError as e:
             self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, issues=e.issues, **coded(e))
         except OncemoreError as e:
             self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, hint=e.hint,
                       **dict(e.details, **coded(e)))
+        except OSError as e:
+            # the disk said no (full, read-only, gone): an answer the page can
+            # say, never a dropped connection (§192)
+            detail = e.strerror or str(e)
+            self.fail(HTTPStatus.INTERNAL_SERVER_ERROR, f"cannot read or write: {detail}",
+                      code="io_error", params={"detail": detail})
         except (TypeError, AttributeError, IndexError) as e:
             # a field of the wrong kind in the request (or a slip here): an
             # answer all the same, never a dropped connection
@@ -812,22 +901,28 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- endpoints -----------------------------------------------------------------
     def api_get_state(self, q):
-        data = self.app.load()
+        self.json(self._state_of(self.app))
+
+    def _state_of(self, at):
+        """What the page reads of a project: the one open, or a folder not
+        opened yet (see App.candidate), as it would be answered once it is."""
+        data, rev = at.load_rev()
         if self.app._drawtext is None and tools.find("ffmpeg"):
             from ..menu import drawtext_probe
             self.app._drawtext = drawtext_probe()["ok"]
         dr = self.app._drawtext
-        self.json({
-            "version": __version__, "dir": self.app.dir, "path": self.app.path,
-            "project": data, "media": self.app.media(),
-            "check": self.app.check(data) if data is not None else None,
+        return {
+            "version": __version__, "dir": at.dir, "path": at.path,
+            # (the revision the page hands back with each save)
+            "project": data, "rev": rev, "media": at.media(),
+            "check": at.check(data) if data is not None else None,
             "tools": {"ffmpeg": bool(tools.find("ffmpeg")), "drawtext": dr,
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
             # (a page opened again while a build runs picks it up)
             "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
                     if j else None)(self.app.running_job()),
-        })
+        }
 
     def api_get_font_faces(self, q):
         """Which faces the family of a font has (none given: the disc's
@@ -882,11 +977,25 @@ class Handler(BaseHTTPRequestHandler):
         self.json(settings.update_prefs(self.body_json()))
 
     def api_put_project(self, q):
-        data = self.body_json().get("project")
+        """Save the project. The page says which project it is saving
+        (`dir`) and the revision it read (`rev`): a save meant for another
+        project, or made from an older revision, is refused with 409 and
+        nothing is written (§192). Without them the save is unconditional,
+        as before."""
+        body = self.body_json()
+        data = body.get("project")
         if not isinstance(data, dict):
             raise ValueError("project must be an object")
-        self.app.save(data)
-        self.json({"saved": True, "check": self.app.check(data)})
+        for key in ("dir", "rev", "tag", "follows"):
+            if body.get(key) is not None and not isinstance(body[key], str):
+                raise ValueError(f"{key} must be a string")
+        if body.get("dir") is not None and \
+                os.path.realpath(body["dir"]) != self.app.dir:
+            raise SaveConflict("this window shows another project than the one open now",
+                               code="save_other_project", params={"dir": self.app.dir})
+        rev = self.app.save(data, rev=body.get("rev"), tag=body.get("tag"),
+                            follows=body.get("follows"), force=bool(body.get("force")))
+        self.json({"saved": True, "rev": rev, "check": self.app.check(data)})
 
     def api_post_new(self, q):
         body = self.body_json()
@@ -1174,11 +1283,29 @@ class Handler(BaseHTTPRequestHandler):
                                           c.get("color") or None))
         cues.sort(key=lambda c: c.start)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        tmp = full + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(subtitles.to_srt(cues))
-        os.replace(tmp, full)
-        self.json({"saved": True, "cues": len(cues), "media": self.app.media()})
+        # The editor writes the cues its own way (comments, formatting it
+        # does not know and cue numbers are not kept), so the first time it
+        # rewrites a file in a session the file as it was is kept beside it
+        # (name.srt.bak); a .bak already there is never replaced (§192).
+        kept = None
+        if full not in self.app.subtitles_kept:
+            if os.path.isfile(full) and not os.path.lexists(full + ".bak"):
+                shutil.copy2(full, full + ".bak")
+                kept = self.app.rel(full + ".bak")
+            self.app.subtitles_kept.add(full)
+        tmp = f"{full}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
+        try:
+            with open(tmp, "x", encoding="utf-8") as f:
+                f.write(subtitles.to_srt(cues))
+            os.replace(tmp, full)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+        self.json({"saved": True, "cues": len(cues), "media": self.app.media(),
+                   **({"backup": kept} if kept else {})})
 
     # -- slideshows --------------------------------------------------------------
     def api_post_slideshow(self, q):
@@ -1837,9 +1964,17 @@ class Handler(BaseHTTPRequestHandler):
             if not body.get("create"):
                 raise FileNotFoundError(path)
             os.makedirs(path)
+        # all or nothing: the folder is read and checked before the app
+        # works on it, so one that cannot be opened (a project file that is
+        # not JSON, a folder that cannot be read) leaves the app, like the
+        # page, on the project it has (§192)
+        state = self._state_of(self.app.candidate(path))
+        if self.app.busy():
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         self.app.open(path)
         note_recent(self.app.dir)
-        self.api_get_state(q)
+        self.json(state)
 
     def api_post_save_as(self, q):
         """File > Save as: the project folder (the project and its media, not
@@ -1857,11 +1992,14 @@ class Handler(BaseHTTPRequestHandler):
         src = self.app.dir
         skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP]  # noqa: E731
         shutil.copytree(src, dest, ignore=skip, symlinks=True, dirs_exist_ok=True)
-        self.app.open(dest)
+        # (as a switch: the copy is written and read before the app moves to it)
+        copy_ = self.app.candidate(dest)
         if isinstance(body.get("project"), dict):      # the project as it is in the page
-            self.app.save(body["project"])
+            copy_.save(body["project"])
+        state = self._state_of(copy_)
+        self.app.open(dest)
         note_recent(self.app.dir)
-        self.api_get_state(q)
+        self.json(state)
 
     # -- exports: frames, menus and subtitles as files -----------------------------
     def _export_path(self, name):

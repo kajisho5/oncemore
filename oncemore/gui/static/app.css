@@ -497,6 +497,11 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .menubar button:hover, .menubar button.open { background: var(--c-ui); color: var(--c-text-on-ui); }
 .disc-name { font-size: var(--fs-xs); color: var(--c-text-2); margin: 0 var(--sp-2) 0 0; }
 .save-state { font-size: var(--fs-xs); min-width: 0; color: var(--c-text-2); }
+/* a save that failed: said until one succeeds (DECISIONS §192) */
+.save-banner { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); background: var(--c-danger); color: var(--c-text-on-danger); font-size: var(--fs-md); }
+.save-banner[hidden] { display: none; }
+.save-banner .save-banner-text { min-width: 0; }
+.save-banner button { flex: none; }
 .toolbar { display: flex; align-items: center; gap: var(--sp-2); height: 30px; margin: var(--sp-1) var(--sp-1) 0; padding: 0 var(--sp-3) 0 2px;
            background: var(--c-bg-1); border: 1px solid var(--c-bg-0); border-radius: var(--r-md); }
 .toolbar .grip, .tabbar .grip { display: none; }

@@ -168,7 +168,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
-  formats can be saved as a new `.srt` to edit.
+  formats can be saved as a new `.srt` to edit. The editor writes the cues
+  its own way (cue numbers, comments and anything else it does not show are
+  not kept), so the first time it rewrites a file it keeps the file as it
+  was beside it (`name.srt.bak`; one already there is never replaced).
 * **+ Slideshow** turns the pictures in *Media* into a title: set each picture's
   duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
@@ -199,6 +202,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   replaces is kept in `.oncemore-backup/` next to it (at most every five
   minutes, the last 30). **File > Revert to a saved version** goes back to one
   of them; Undo returns to where you were.
+* **Saving**: every edit is saved by itself, also when the window is closed
+  straight after it. A save that fails (a full disk, a drive that is gone)
+  is said in a red bar that stays until a save succeeds, and Build, Check
+  and Transcode do not start meanwhile. When the project was changed
+  elsewhere since the window read it (a second window, the command line, an
+  agent), the window saves nothing over it: the bar offers **Reload** (what
+  this window had is one Undo away) or **Save this window's version** (the
+  other is kept as a backup). A project that cannot be opened leaves the
+  one you have open, and a link in `media/` to a file that is not there (a
+  drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
   not on the disc (a button's routes to it go too).
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
