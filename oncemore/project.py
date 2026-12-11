@@ -676,6 +676,8 @@ class Menu:
     images: list = field(default_factory=list)    # Picture, over the shapes
     normal_color: str = None   # the buttons' shapes while not selected (None: not shown)
     fade_in: float = 0.0       # seconds of fade from black when the menu starts (played once)
+    fade_out: float = 0.0      # seconds of fade to black (and silence) at the end of its length
+    highlight_width: int = 3   # pixels: the frames' and underlines' thickness (DECISIONS §181)
     buttons_at_loop: bool = False  # buttons only from the loop point on (the intro plays out)
     loop_pgc: int = 0          # menu PGC with the buttons (number + 1 when the intro is apart)
     prohibit: list = field(default_factory=list)   # remote keys the menu does not allow (uops.NAMES)
@@ -856,20 +858,51 @@ def load_project(path, check_files=True):
 _LABEL_FONTS = {}
 
 
-def _fit_label(text, width, size, disc):
-    """`text` cut with "..." to `width` (the menu's own grid) at `size`, as
-    the menu font draws it (a chapter's name under its picture, which ran
-    into the next column's)."""
+# the page number after a chapter menu's heading, on a title with more than one page
+PAGE_FORMAT = "  ({p}/{pages})"
+
+
+def _page_format_ok(fmt):
+    """auto_chapter_menu.page_format: text with {p} and {pages} (a format
+    spec such as {p:02d} too), and no other field."""
+    import string
+    try:
+        fields = [f for _, f, _, _ in string.Formatter().parse(fmt) if f is not None]
+        if any(f not in ("p", "pages") for f in fields):
+            return False
+        fmt.format(p=1, pages=2)
+    except (ValueError, KeyError, IndexError, TypeError):
+        return False
+    return True
+
+
+def _label_width(text, size, disc):
+    """The width (the menu's own grid) of `text` at `size` in the menu font,
+    as _fit_label measures it."""
+    from . import menu
+    from .silencechapters import _width
+    return _width(text, size, disc.width / menu.display_width(disc), _label_font(disc))
+
+
+def _label_font(disc):
+    """The menu font the generated labels are measured with (None: none read)."""
     from . import fontfaces, menu
     from .errors import OncemoreError
-    from .silencechapters import _fit
     if disc.font not in _LABEL_FONTS:
         try:
             _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))
         except (OncemoreError, OSError, fontfaces.FontError):
             _LABEL_FONTS[disc.font] = None
-    return _fit(text, width, size, disc.width / menu.display_width(disc),
-                _LABEL_FONTS[disc.font])
+    return _LABEL_FONTS[disc.font]
+
+
+def _fit_label(text, width, size, disc):
+    """`text` cut with "..." to `width` (the menu's own grid) at `size`, as
+    the menu font draws it (a chapter's name under its picture, which ran
+    into the next column's)."""
+    from . import menu
+    from .silencechapters import _fit
+    return _fit(text, width, size, disc.width / menu.display_width(disc), _label_font(disc))
 
 
 def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
@@ -1364,7 +1397,7 @@ class _Builder:
 
     _BUILT_IN = {"highlight_color": DEFAULT_HIGHLIGHT, "select_color": DEFAULT_SELECT,
                  "text_color": DEFAULT_TEXT, "background_color": "#000000",
-                 "font_size": DEFAULT_FONT_SIZE}
+                 "font_size": DEFAULT_FONT_SIZE, "highlight_width": 3}
 
     def themed(self, key, built_in=None):
         """The disc theme's `key`, else the built-in default (`built_in`
@@ -1468,6 +1501,14 @@ class _Builder:
                 self.err(f"{where}.fade_in", "a fade-in is at most 10 s")
         # the fade plays once: repeats start after it at the earliest
         loop_point = max(loop_point, fade_in)
+        fade_out = 0.0
+        if "fade_out" in m:
+            try:
+                fade_out = parse_time(m["fade_out"])
+            except ValueError as e:
+                self.err(f"{where}.fade_out", str(e))
+            if fade_out > 10:
+                self.err(f"{where}.fade_out", "a fade-out is at most 10 s")
         if "end_action" in m and loop is None:
             self.warnings.append(f"{where}.end_action is only used with a loop count")
         if m.get("buttons_at_loop") and not loop_point:
@@ -1491,7 +1532,8 @@ class _Builder:
                      "a remote's number keys go to 99")
         return Menu(
             id=m["id"], pages=pages,
-            loop=loop, loop_point=loop_point, fade_in=fade_in, end_action=m.get("end_action", "stop"),
+            loop=loop, loop_point=loop_point, fade_in=fade_in, fade_out=fade_out,
+            end_action=m.get("end_action", "stop"),
             default_button=m.get("default_button"),
             remember_button=m.get("remember_button", True),
             buttons_at_loop=bool(m.get("buttons_at_loop")) and loop_point > 0,
@@ -1515,6 +1557,7 @@ class _Builder:
             highlight_color=m.get("highlight_color", self.themed("highlight_color")),
             select_color=m.get("select_color", self.themed("select_color")),
             normal_color=m.get("normal_color"),
+            highlight_width=m.get("highlight_width", self.themed("highlight_width")),
             texts=texts, buttons=buttons,
         )
 
@@ -1710,6 +1753,17 @@ class _Builder:
         nav_size = spec.get("nav_size", 26)
         heading_size = spec.get("heading_size", 32)
         offset = float(spec.get("thumbnail_offset", disc.thumbnail_offset))
+        # (where the heading and the labels go, the page number after the
+        # heading and the pictures' shape; DECISIONS §181)
+        heading_align = spec.get("heading_align", "left")
+        label_align = spec.get("label_align", "left")
+        page_format = spec.get("page_format", PAGE_FORMAT)
+        if not _page_format_ok(page_format):
+            self.err(f"{where}.page_format", "takes {p} (the page) and {pages} (how many), "
+                                             "and no other {...}")
+            page_format = PAGE_FORMAT
+        mask = spec.get("thumbnail_mask")
+        mask = None if mask == "rectangle" else mask
         try:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size)
         except ValueError as e:
@@ -1737,10 +1791,15 @@ class _Builder:
                 # black frames at cuts); clamped to the media length later
                 poster = title.chapter_posters[ci] if ci < len(title.chapter_posters) else None
                 name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
+                label = _fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
+                                   label_size, disc)
+                lx = x
+                if label_align == "center":
+                    w = _label_width(label, label_size, disc)
+                    lx = max(0, min(disc.width - math.ceil(w), round(x + (thumb_w - w) / 2)))
                 buttons.append(Button(
                     id=f"ch{ci + 1}",
-                    label=_fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
-                                     label_size, disc), x=x,
+                    label=label, x=lx,
                     y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
                     color=color,
                     thumb=Thumb(title.id,
@@ -1748,7 +1807,8 @@ class _Builder:
                                 else thumb_time(title.chapters, ci, offset),
                                 x, y, thumb_w, thumb_h,
                                 animated=bool(spec.get("animated_thumbnails")),
-                                chapter=None if poster is not None else ci, offset=offset)))
+                                chapter=None if poster is not None else ci, offset=offset,
+                                mask=mask)))
             nav_x = margin
             if back:
                 buttons.append(Button(id="back", label=spec.get("back_label", "BACK"), x=nav_x,
@@ -1768,7 +1828,12 @@ class _Builder:
             if len(row) > 1:
                 for i, b in enumerate(row):
                     b.nav.update(left=row[i - 1].id, right=row[(i + 1) % len(row)].id)
-            page_label = f"  ({p + 1}/{len(pages)})" if len(pages) > 1 else ""
+            page_label = page_format.format(p=p + 1, pages=len(pages)) if len(pages) > 1 else ""
+            hx = margin
+            if heading_align == "center":
+                # (between the margins; a heading wider than that starts at the margin)
+                w = _label_width(heading + page_label, heading_size, disc)
+                hx = max(margin, round(margin + (disc.width - 2 * margin - w) / 2))
             out.append(Menu(
                 id=ids[p],
                 background_video=self.file(f"{where}.background_video",
@@ -1781,7 +1846,8 @@ class _Builder:
                 highlight_color=spec.get("highlight_color", self.themed("highlight_color")),
                 select_color=spec.get("select_color", self.themed("select_color")),
                 normal_color=spec.get("normal_color"),
-                texts=[Text(heading + page_label, margin, round(30 * k), heading_size, color)],
+                highlight_width=self.themed("highlight_width"),
+                texts=[Text(heading + page_label, hx, round(30 * k), heading_size, color)],
                 buttons=buttons, generated=True,
             ))
         return out
