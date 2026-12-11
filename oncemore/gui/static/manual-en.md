@@ -69,6 +69,12 @@ menus and subtitles you save as files).
   replaces is kept in `.oncemore-backup/` (at most every five minutes, the
   last 30). **File > Revert to a saved version…** goes back to one of them;
   Undo returns to where you were.
+* **When a save fails** (a full disk, a folder that went away), a red bar
+  at the top says so and stays until a save succeeds; Build, Check and
+  Transcode wait for it. When the project was changed somewhere else since
+  this window read it (another window, another tool), the bar offers
+  *Reload* or *Save this window's version*; the version on disk is backed up
+  before it is replaced.
 * **File > Project settings…** shows the disc's settings: its name, the TV
   standard (NTSC or PAL), the aspect ratio, the authoring mode (DVD or
   Blu-ray), the disc size and the video bitrate (on a Blu-ray: BD-25 / BD-50
@@ -186,6 +192,11 @@ together, or a slideshow.
   language setting.
 * **Timeline > Export subtitles** saves a track as SubRip or a text script
   in `exports/`.
+* The first time the editor rewrites a subtitle file you imported, the file
+  as it was is kept beside it (`name.srt.bak`).
+* A video shot upright on a phone (one that carries a rotation) is shown
+  the right way up, with bars at the sides, or filling the frame when the
+  title's fit is *Fill*.
 
 ### Titles made of clips {#clips}
 
@@ -448,6 +459,26 @@ The **Build** panel (next to Project) checks and builds the disc.
   computers.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
+* **Cancel** (beside Build while it runs, and beside a transcode in the
+  status bar) stops a build, a transcode or a burn after asking. The titles
+  already encoded stay in the cache and are used next time; the image or
+  folder being written is removed, and the one made before stays as it was.
+  A burn stopped half way leaves a disc that is probably unusable.
+* While a job runs, the time gone by is shown and, once the encoding has
+  got far enough to tell (about 5 % or 20 seconds), *about N min left*. The
+  estimate follows the encoding of the titles; writing the image and
+  burning come after it. A burn shows how far it has got when the writer
+  says so, else *Burning…* and the time gone by.
+* Before a build or a transcode starts, the free space is checked: the
+  titles still to encode (in the media cache) and the folder and image
+  (in `output/`), as the bit budget estimates them. When a disk has less
+  than that, the build stops at once and says how much is needed and how
+  much is free; with less than 10 % to spare it warns. Importing a file
+  checks the space for it too.
+* While a job runs the Mac does not go to sleep by itself, and quitting or
+  closing the window asks first. When the job ends in the background, a
+  notification says so (allow notifications for Oncemore in System Settings)
+  and the Dock icon shows a badge.
 
 ### Many copies of one disc {#copies}
 

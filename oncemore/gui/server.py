@@ -9,6 +9,8 @@ read or written inside the project directory.
 API (all JSON unless noted):
   GET  /api/state                    project JSON, paths, media list, tools
   PUT  /api/project                  save the project; returns validation issues
+                                     (dir + rev as /api/state gave them: 409 when the
+                                     file is another project's or was changed since)
   POST /api/new                      create a project (empty, sample or player test)
   POST /api/validate                 full check incl. media probe and size plan
   POST /api/upload?name=FILE         raw body -> media/FILE
@@ -17,7 +19,9 @@ API (all JSON unless noted):
   GET  /api/file?path=REL            raw file (backgrounds in the menu editor)
   POST /api/preview                  exact menu render (PNG, data URL) + hit areas
   POST /api/build                    start iso/folder build -> job id
-  GET  /api/jobs/ID?since=N          job events (same objects as --json)
+  GET  /api/jobs/ID?since=N          job events (same objects as --json), the time
+                                     gone by and the estimate of the time left
+  POST /api/job/cancel               stop the job running (its programs too)
                                      (/api/state names the job running, if any)
   POST /api/reveal                   show a file in Finder / the file manager
   POST /api/media_remove             move an unused media file to removed/ in the project
@@ -43,6 +47,8 @@ API (all JSON unless noted):
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
   PUT  /api/settings                 choose the media cache folder (null: in the project)
+  GET  /api/prefs                    the app's preferences (language, theme, panel sizes)
+  POST /api/prefs                    change some of them ({name: value}; null removes)
   POST /api/save_as                  copy the project folder elsewhere and open it
   POST /api/export                   a frame, a menu or subtitles as a file in exports/
   GET  /api/project_templates        the project templates (File > Save project as template)
@@ -74,11 +80,11 @@ from importlib import resources
 
 from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
                projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
-               subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
-from ..errors import OncemoreError, ProjectError
-from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
-                       read_json, source_at)
-from ..report import Reporter
+               space, subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
+from ..errors import Cancelled, OncemoreError, ProjectError, coded
+from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, output_name,
+                       parse_time, read_json, source_at)
+from ..report import Eta, Reporter
 
 MEDIA_EXT = {
     "video": {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts",
@@ -118,17 +124,47 @@ def safe_name(name):
 
 
 class JobReporter(Reporter):
-    """Collects the same event objects `--json` prints."""
+    """Collects the same event objects `--json` prints, and estimates the
+    time the job has left (DECISIONS §188): the encoding's progress, each
+    item weighted by its length (the "work" event says what is encoded), or
+    a burn's own progress when nothing is encoded."""
 
     def __init__(self):
         super().__init__(json_mode=True, verbose=True)
         self.events = []
         self.lock = threading.Lock()
+        self.eta = Eta()
+        self.weights = None            # (step, {item: seconds})
+        self.fractions = {}
 
     def _emit(self, obj):
         obj = dict(obj, time=round(time.time(), 3))
         with self.lock:
             self.events.append(obj)
+            self._estimate(obj, time.monotonic())
+
+    def _estimate(self, obj, now):
+        if obj["event"] == "work":
+            self.weights = (obj["step"], dict(obj["items"]))
+            return
+        if obj["event"] != "progress":
+            return
+        if self.weights:
+            step, w = self.weights
+            total = sum(w.values())
+            if obj["step"] != step or obj.get("item") not in w or total <= 0:
+                return
+            self.fractions[obj["item"]] = obj["fraction"]
+            done = sum(n * self.fractions.get(k, 0.0) for k, n in w.items()) / total
+        elif obj["step"] == "burn":
+            done = obj["fraction"]
+        else:
+            return
+        self.eta.update(now, done)
+
+    def remaining(self):
+        with self.lock:
+            return self.eta.remaining(time.monotonic())
 
 
 class Job:
@@ -140,9 +176,41 @@ class Job:
         self.ok = None
         self.thread = None
         self.path = None           # (File > Burn disc image: the image)
+        self.token = tools.CancelToken()     # (Cancel: DECISIONS §188)
+        self.cancelled = False
+        self.started = time.monotonic()
+        self.ended = None
 
 
 config_dir = settings.config_dir
+
+MAC = sys.platform == "darwin"
+
+
+def keep_awake():
+    """macOS: keep the Mac from sleeping when idle while a job runs
+    (`caffeinate -i -w <this process>`, which also ends if the server does);
+    the Popen to stop at the job's end, or None (DECISIONS §187)."""
+    if not MAC:
+        return None
+    exe = shutil.which("caffeinate") or "/usr/bin/caffeinate"
+    try:
+        return subprocess.Popen([exe, "-i", "-w", str(os.getpid())], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None             # (no caffeinate: the job runs all the same)
+
+
+def awake_while(fn):
+    """fn, run with keep_awake() held around it."""
+    def run():
+        awake = keep_awake()
+        try:
+            fn()
+        finally:
+            if awake is not None:
+                awake.terminate()
+    return run
 
 
 RECENT_KEEP = 10
@@ -180,6 +248,11 @@ SAVE_AS_SKIP = {"output", ".work", ".oncemore-cache", ".oncemore-backup", "__pyc
 EXPORT_DIR = "exports"
 
 
+class SaveConflict(OncemoreError):
+    """A save that would replace a project file the writer did not read
+    (another project, or a newer revision): answered 409, nothing written."""
+
+
 class App:
     """State shared by request handlers."""
 
@@ -198,11 +271,30 @@ class App:
         self.update_asset = None
         self.update_state = {"state": "idle"}
         self.update_lock = threading.Lock()
+        # one save at a time: its revision is checked and the file replaced
+        # as one step (DECISIONS §192)
+        self.save_lock = threading.Lock()
+        self.last_save = None      # (tag, revision) of the save written last
+        # subtitle files the editor has already written in this session: the
+        # first rewrite of each keeps a copy beside it
+        self.subtitles_kept = set()
         self.open(project_dir)
+
+    def candidate(self, project_dir):
+        """This folder as a project, without working on it yet: what a switch
+        reads and checks first, so that a folder that cannot be opened leaves
+        the app on the project it has (DECISIONS §192)."""
+        other = App.__new__(App)
+        other.save_lock = threading.Lock()
+        other.last_save = None
+        other._drawtext = None
+        other.open(project_dir)
+        return other
 
     def open(self, project_dir):
         """Work on the project in this folder (File > Open project, Save as):
         everything kept about the last one is dropped."""
+        self.last_save = None
         self.dir = os.path.realpath(project_dir)
         self.path = os.path.join(self.dir, PROJECT_FILENAME)
         self.probe_cache = {}
@@ -251,8 +343,14 @@ class App:
                 kind = media_kind(f)
                 if kind:
                     full = os.path.join(root, f)
-                    out.append({"path": self.rel(full), "kind": kind,
-                                "bytes": os.path.getsize(full)})
+                    try:
+                        size = os.path.getsize(full)
+                    except OSError:
+                        # a link to a file that is gone (a drive not
+                        # connected): not there, so a use of it is listed as
+                        # missing; the project opens all the same (§192)
+                        continue
+                    out.append({"path": self.rel(full), "kind": kind, "bytes": size})
         return out
 
     # -- project -----------------------------------------------------------------
@@ -260,6 +358,25 @@ class App:
         if not os.path.isfile(self.path):
             return None
         return read_json(self.path)
+
+    def rev(self):
+        """The project file's revision: a hash of its bytes ("" without a
+        file), so a change by anything (another window, the command line, an
+        agent, a text editor) is a new revision."""
+        try:
+            with open(self.path, "rb") as f:
+                return hashlib.sha256(f.read()).hexdigest()[:20]
+        except OSError:
+            return ""
+
+    def load_rev(self):
+        """The project and the revision of the bytes it was read from."""
+        for _ in range(3):
+            before = self.rev()
+            data = self.load()
+            if self.rev() == before:
+                break
+        return data, before
 
     BACKUP_DIR = ".oncemore-backup"
     BACKUP_EVERY = 300          # seconds between kept versions
@@ -308,27 +425,58 @@ class App:
                         "titles": len(data.get("titles") or []), "menus": len(data.get("menus") or [])})
         return out
 
-    def save(self, data):
-        try:
-            self.backup()
-        except OSError:
-            pass                    # a backup that cannot be written never stops a save
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-            f.write("\n")
-        os.replace(tmp, self.path)
+    def save(self, data, rev=None, tag=None, follows=None, force=False):
+        """Write the project file and return its new revision.
+
+        `rev` is the revision the writer read (None: not said, as the
+        engine's own writes); a file that is at another revision is not
+        replaced (SaveConflict), unless this save `follows` the save written
+        last (the page's last save on closing, sent before the answer to the
+        one before it). `force` replaces whatever is there, a backup of it
+        kept first. Written to a temporary file of its own and moved into
+        place, so two saves never share a half-written file."""
+        with self.save_lock:
+            now = self.rev()
+            if force:
+                rev = None
+            if rev is not None and rev != now and not (
+                    follows and self.last_save == (follows, now)):
+                raise SaveConflict(
+                    "the project was changed elsewhere since this window read it",
+                    code="save_conflict")
+            try:
+                self.backup(force=bool(force and now))
+            except OSError:
+                pass                # a backup that cannot be written never stops a save
+            text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+            tmp = f"{self.path}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
+            try:
+                with open(tmp, "x", encoding="utf-8") as f:
+                    f.write(text)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, self.path)
+            except BaseException:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                raise
+            new = hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]
+            self.last_save = (tag, new) if tag else None
+            return new
 
     def check(self, data):
         """Schema + reference + file checks, never raises."""
         try:
             p = build_project(data, self.path, check_files=True)
-            nav = graph.check(p)
+            nav = graph.check(p, codes=True)
             return {"valid": True, "issues": [], "navigation": nav,
                     "warnings": p.warnings + [f"{n['path']}: {n['message']}" for n in nav
                                               if n["level"] == "warning"]}
         except ProjectError as e:
-            return {"valid": False, "issues": e.issues or [{"path": "", "message": e.message}],
+            return {"valid": False,
+                    "issues": e.issues or [dict({"path": "", "message": e.message}, **coded(e))],
                     "warnings": []}
 
     def probe(self, full):
@@ -358,15 +506,42 @@ class App:
         if (hit := self._cached(key)) is not None:
             return hit
         vf = (f"scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2")
-        cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error",
-               "-ss", f"{max(0.0, t):.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
-               "-f", "image2", "-c:v", "mjpeg", "-q:v", "4", "pipe:1"]
-        p = subprocess.run(cmd, capture_output=True, timeout=60)
-        if p.returncode != 0 or not p.stdout:
-            raise OncemoreError("cannot read a frame",
-                                details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
-        self._remember(key, p.stdout)
-        return p.stdout
+        data, err = self._grab(full, t, vf, ["-c:v", "mjpeg", "-q:v", "4"])
+        if not data:
+            raise OncemoreError("cannot read a frame", details={"output": tools.tail(err)})
+        self._remember(key, data)
+        return data
+
+    def _grab(self, full, t, vf, codec):
+        """(one picture of `full` at `t` through the filters `vf`, ffmpeg's
+        last words). A time at or after the last picture (the end of the
+        timeline's strip of pictures: the sound often runs a little longer
+        than the picture, and the file's length is the longer) gives the
+        last picture there is, not nothing (DECISIONS §193)."""
+        head = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error"]
+        t = max(0.0, t)
+        p = subprocess.run(head + ["-ss", f"{t:.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
+                                   "-f", "image2"] + codec + ["pipe:1"],
+                           capture_output=True, timeout=60)
+        err = p.stderr.decode("utf-8", "replace")
+        if (p.returncode == 0 and p.stdout) or t <= 0:
+            return (p.stdout if p.returncode == 0 else b""), err
+        # nothing there: the pictures of the three seconds before the end,
+        # each written over the one before, so the last is kept
+        try:
+            end = self.probe(full).get("duration") or t
+        except OncemoreError:
+            end = t
+        with tempfile.TemporaryDirectory(prefix="oncemore-frame-") as d:
+            out = os.path.join(d, "last.img")
+            p = subprocess.run(head + ["-ss", f"{max(0.0, min(t, end) - 3):.3f}", "-i", full,
+                                       "-an", "-vf", vf, "-f", "image2", "-update", "1"]
+                               + codec + [out], capture_output=True, timeout=60)
+            err = p.stderr.decode("utf-8", "replace") or err
+            if p.returncode == 0 and os.path.isfile(out):
+                with open(out, "rb") as f:
+                    return f.read(), err
+        return b"", err
 
     def adjusted(self, full, t, a, width):
         """A picture (or a video's frame at `t`) with its menu adjustments
@@ -376,15 +551,11 @@ class App:
             return hit
         from ..menu import adjust_filter
         vf = f"{adjust_filter(a, ',')}scale={width}:-2,format=rgba"
-        cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error",
-               "-ss", f"{max(0.0, t):.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
-               "-f", "image2", "-c:v", "png", "pipe:1"]
-        p = subprocess.run(cmd, capture_output=True, timeout=60)
-        if p.returncode != 0 or not p.stdout:
-            raise OncemoreError("cannot adjust the picture",
-                                details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
-        self._remember(key, p.stdout)
-        return p.stdout
+        data, err = self._grab(full, t, vf, ["-c:v", "png"])
+        if not data:
+            raise OncemoreError("cannot adjust the picture", details={"output": tools.tail(err)})
+        self._remember(key, data)
+        return data
 
     def picture(self, full):
         """A still the browser cannot draw (TIFF, TGA), as PNG."""
@@ -498,29 +669,31 @@ class App:
         def work(project, rep):
             outdir = os.path.join(self.dir, "output")
             fmt_ = fmt or project.disc.format
+            # (named after the disc as written when its label is Japanese; §193)
+            name = output_name(project.disc)
             if fmt_ == "web":
-                return web.build_web(project, os.path.join(outdir, f"{project.disc.label}_web"),
+                return web.build_web(project, os.path.join(outdir, f"{name}_web"),
                                      rep, fast=fast)
             if fmt_ == "bluray" and kind == "folder":
-                return build.build_bluray(project, os.path.join(outdir, f"{project.disc.label}_BD"),
+                return build.build_bluray(project, os.path.join(outdir, f"{name}_BD"),
                                           rep, fast=fast, cache=cache)
             if fmt_ == "bluray":
                 res = build.build_bluray_iso(
-                    project, os.path.join(outdir, f"{project.disc.label}_BD.iso"), rep,
+                    project, os.path.join(outdir, f"{name}_BD.iso"), rep,
                     fast=fast, cache=cache)
                 if kind == "disc":
                     res.update(burn.burn(res["iso"], rep, device=device,
                                          log=os.path.join(outdir, "burn.log"), layer_break=None))
                 return res
             if kind in ("iso", "disc"):
-                res = build.build_iso(project, os.path.join(outdir, f"{project.disc.label}.iso"),
+                res = build.build_iso(project, os.path.join(outdir, f"{name}.iso"),
                                       rep, fast=fast, cache=cache)
                 if kind == "disc":
                     lb = (res.get("layer_break") or {}).get("sector")
                     res.update(burn.burn(res["iso"], rep, device=device,
                                          log=os.path.join(outdir, "burn.log"), layer_break=lb))
                 return res
-            return build.build(project, os.path.join(outdir, project.disc.label), rep,
+            return build.build(project, os.path.join(outdir, name), rep,
                                fast=fast, cache=cache)
         return self.start_job(kind, work)
 
@@ -540,12 +713,21 @@ class App:
                              layer_break=None if kind == "bluray" else "auto")
         return self.start_job("burn_image", work, project=False, path=iso)
 
+    def cancel_job(self):
+        """Stop the job running (DECISIONS §188): its programs are stopped
+        now, and the job ends at its next step or progress report."""
+        job = self.running_job()
+        if job is None:
+            raise OncemoreError("nothing is running")
+        job.token.cancel()
+        return job
+
     def start_job(self, kind, work, project=True, path=None):
         """Run work(project, reporter) in the background; one job at a time.
         project=False: work(None, reporter), whatever state the project is in."""
         with self.jobs_lock:
             if any(not j.done for j in self.jobs.values()):
-                raise OncemoreError("a build is already running")
+                raise OncemoreError("a build is already running", code="busy")
             for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
@@ -555,23 +737,31 @@ class App:
         def run():
             rep = job.reporter
             try:
-                res = work(build_project(self.load(), self.path, check_files=True)
-                           if project else None, rep)
+                with tools.cancellable(job.token):
+                    res = work(build_project(self.load(), self.path, check_files=True)
+                               if project else None, rep)
                 rep.result(res)
                 job.ok = True
+            except Cancelled as e:
+                job.cancelled = True
+                rep.error("Stopped" if e.message == "stopped" else e.message, e.hint,
+                          cancelled=True, **e.details)
+                job.ok = False
             except ProjectError as e:
-                rep.error(e.message, e.hint, issues=e.issues)
+                rep.error(e.message, e.hint, issues=e.issues, **coded(e))
                 job.ok = False
             except OncemoreError as e:
-                rep.error(e.message, e.hint, **e.details)
+                rep.error(e.message, e.hint, **e.details, **coded(e))
                 job.ok = False
             except Exception as e:  # keep the server alive, report the bug
-                rep.error(f"internal error: {e}", output=traceback.format_exc())
+                rep.error(f"internal error: {e}", output=traceback.format_exc(),
+                          code="internal", params={"detail": str(e)})
                 job.ok = False
             finally:
+                job.ended = time.monotonic()
                 job.done = True
 
-        job.thread = threading.Thread(target=run, daemon=True)
+        job.thread = threading.Thread(target=awake_while(run), daemon=True)
         job.thread.start()
         return job
 
@@ -646,27 +836,41 @@ class Handler(BaseHTTPRequestHandler):
         name = url.path[len("/api/"):]
         if name.startswith("jobs/"):
             fn = lambda q: self.api_job(name[5:], q)       # noqa: E731
+        elif name == "job/cancel" and method == "POST":
+            fn = self.api_post_job_cancel
         else:
             fn = getattr(self, f"api_{method.lower()}_{name}", None)
         if fn is None:
-            return self.fail(HTTPStatus.NOT_FOUND, "no such endpoint")
+            return self.fail(HTTPStatus.NOT_FOUND, "no such endpoint", code="no_endpoint")
         try:
             fn(query)
         except PermissionError as e:
-            self.fail(HTTPStatus.FORBIDDEN, str(e))
+            self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
         except (ValueError, KeyError, json.JSONDecodeError) as e:
-            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}")
+            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
+                      params={"detail": str(e)})
         except FileNotFoundError as e:
-            self.fail(HTTPStatus.NOT_FOUND, f"not found: {e.filename or e}")
+            self.fail(HTTPStatus.NOT_FOUND, f"not found: {e.filename or e}", code="not_found",
+                      params={"file": str(e.filename or e)})
+        except SaveConflict as e:
+            self.fail(HTTPStatus.CONFLICT, e.message, **coded(e))
         except ProjectError as e:
-            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, issues=e.issues)
+            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, issues=e.issues, **coded(e))
         except OncemoreError as e:
-            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, hint=e.hint, **e.details)
+            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, hint=e.hint,
+                      **dict(e.details, **coded(e)))
+        except OSError as e:
+            # the disk said no (full, read-only, gone): an answer the page can
+            # say, never a dropped connection (§192)
+            detail = e.strerror or str(e)
+            self.fail(HTTPStatus.INTERNAL_SERVER_ERROR, f"cannot read or write: {detail}",
+                      code="io_error", params={"detail": detail})
         except (TypeError, AttributeError, IndexError) as e:
             # a field of the wrong kind in the request (or a slip here): an
             # answer all the same, never a dropped connection
             traceback.print_exc()
-            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}")
+            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
+                      params={"detail": str(e)})
 
     def do_GET(self):
         self.route("GET")
@@ -697,22 +901,28 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- endpoints -----------------------------------------------------------------
     def api_get_state(self, q):
-        data = self.app.load()
+        self.json(self._state_of(self.app))
+
+    def _state_of(self, at):
+        """What the page reads of a project: the one open, or a folder not
+        opened yet (see App.candidate), as it would be answered once it is."""
+        data, rev = at.load_rev()
         if self.app._drawtext is None and tools.find("ffmpeg"):
             from ..menu import drawtext_probe
             self.app._drawtext = drawtext_probe()["ok"]
         dr = self.app._drawtext
-        self.json({
-            "version": __version__, "dir": self.app.dir, "path": self.app.path,
-            "project": data, "media": self.app.media(),
-            "check": self.app.check(data) if data is not None else None,
+        return {
+            "version": __version__, "dir": at.dir, "path": at.path,
+            # (the revision the page hands back with each save)
+            "project": data, "rev": rev, "media": at.media(),
+            "check": at.check(data) if data is not None else None,
             "tools": {"ffmpeg": bool(tools.find("ffmpeg")), "drawtext": dr,
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
             # (a page opened again while a build runs picks it up)
             "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
                     if j else None)(self.app.running_job()),
-        })
+        }
 
     def api_get_font_faces(self, q):
         """Which faces the family of a font has (none given: the disc's
@@ -760,17 +970,37 @@ class Handler(BaseHTTPRequestHandler):
             settings.set_cache_folder(path)
         self.api_get_settings(q)
 
+    def api_get_prefs(self, q):
+        self.json(settings.load_prefs())
+
+    def api_post_prefs(self, q):
+        self.json(settings.update_prefs(self.body_json()))
+
     def api_put_project(self, q):
-        data = self.body_json().get("project")
+        """Save the project. The page says which project it is saving
+        (`dir`) and the revision it read (`rev`): a save meant for another
+        project, or made from an older revision, is refused with 409 and
+        nothing is written (§192). Without them the save is unconditional,
+        as before."""
+        body = self.body_json()
+        data = body.get("project")
         if not isinstance(data, dict):
             raise ValueError("project must be an object")
-        self.app.save(data)
-        self.json({"saved": True, "check": self.app.check(data)})
+        for key in ("dir", "rev", "tag", "follows"):
+            if body.get(key) is not None and not isinstance(body[key], str):
+                raise ValueError(f"{key} must be a string")
+        if body.get("dir") is not None and \
+                os.path.realpath(body["dir"]) != self.app.dir:
+            raise SaveConflict("this window shows another project than the one open now",
+                               code="save_other_project", params={"dir": self.app.dir})
+        rev = self.app.save(data, rev=body.get("rev"), tag=body.get("tag"),
+                            follows=body.get("follows"), force=bool(body.get("force")))
+        self.json({"saved": True, "rev": rev, "check": self.app.check(data)})
 
     def api_post_new(self, q):
         body = self.body_json()
         if os.path.exists(self.app.path) and not body.get("force"):
-            raise OncemoreError("a project already exists in this folder")
+            raise OncemoreError("a project already exists in this folder", code="project_exists")
         standard = body.get("standard", "NTSC")
         aspect = body.get("aspect", "16:9")
         fmt = body.get("format", "dvd")                 # (the authoring mode)
@@ -834,6 +1064,15 @@ class Handler(BaseHTTPRequestHandler):
         while os.path.exists(dest):
             dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
         remaining = int(self.headers.get("Content-Length") or 0)
+        try:
+            space.check([(target_dir, remaining, "the imported file")])      # (§188)
+        except OncemoreError:
+            while remaining > 0:        # (read, not kept: the page then gets the answer)
+                chunk = self.rfile.read(min(remaining, 1 << 20))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+            raise
         with open(dest + ".part", "wb") as f:
             while remaining > 0:
                 chunk = self.rfile.read(min(remaining, 1 << 20))
@@ -1044,11 +1283,29 @@ class Handler(BaseHTTPRequestHandler):
                                           c.get("color") or None))
         cues.sort(key=lambda c: c.start)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        tmp = full + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(subtitles.to_srt(cues))
-        os.replace(tmp, full)
-        self.json({"saved": True, "cues": len(cues), "media": self.app.media()})
+        # The editor writes the cues its own way (comments, formatting it
+        # does not know and cue numbers are not kept), so the first time it
+        # rewrites a file in a session the file as it was is kept beside it
+        # (name.srt.bak); a .bak already there is never replaced (§192).
+        kept = None
+        if full not in self.app.subtitles_kept:
+            if os.path.isfile(full) and not os.path.lexists(full + ".bak"):
+                shutil.copy2(full, full + ".bak")
+                kept = self.app.rel(full + ".bak")
+            self.app.subtitles_kept.add(full)
+        tmp = f"{full}.{os.getpid()}-{secrets.token_hex(6)}.tmp"
+        try:
+            with open(tmp, "x", encoding="utf-8") as f:
+                f.write(subtitles.to_srt(cues))
+            os.replace(tmp, full)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+        self.json({"saved": True, "cues": len(cues), "media": self.app.media(),
+                   **({"backup": kept} if kept else {})})
 
     # -- slideshows --------------------------------------------------------------
     def api_post_slideshow(self, q):
@@ -1104,7 +1361,7 @@ class Handler(BaseHTTPRequestHandler):
         # (unused elements go to the bottom of the flowchart)
         unused = [n["id"] for n in g["nodes"] if n["kind"] in ("menu", "title", "playlist")
                   and n["id"] not in seen]
-        self.json({"graph": g, "notes": graph.check(project), "unused": unused})
+        self.json({"graph": g, "notes": graph.check(project, codes=True), "unused": unused})
 
     def _sim_menu(self, project, menu, images=False):
         """Layout (and with `images`, the picture without highlights plus one
@@ -1462,8 +1719,20 @@ class Handler(BaseHTTPRequestHandler):
         with job.reporter.lock:
             events = job.reporter.events[since:]
             total = len(job.reporter.events)
+        left = None if job.done else job.reporter.remaining()
         self.json({"job": job.id, "kind": job.kind, "done": job.done, "ok": job.ok,
-                   "events": events, "next": total})
+                   "events": events, "next": total,
+                   # (the time gone by and the estimate of the time left, in
+                   # seconds; left is null until it can be trusted: §188)
+                   "elapsed": round((job.ended or time.monotonic()) - job.started, 1),
+                   "remaining": None if left is None else round(left),
+                   "cancelling": job.token.cancelled and not job.done,
+                   "cancelled": job.cancelled})
+
+    def api_post_job_cancel(self, q):
+        """The app's Cancel: stop the build, transcode or burn running."""
+        job = self.app.cancel_job()
+        self.json({"job": job.id, "cancelling": True})
 
     def api_post_reveal(self, q):
         full = self.app.resolve(self.body_json().get("path"))
@@ -1689,14 +1958,23 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body_json()
         path = self._folder_arg(body.get("path"))
         if self.app.busy():
-            raise OncemoreError("wait for the build or transcode to finish first")
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         if not os.path.isdir(path):
             if not body.get("create"):
                 raise FileNotFoundError(path)
             os.makedirs(path)
+        # all or nothing: the folder is read and checked before the app
+        # works on it, so one that cannot be opened (a project file that is
+        # not JSON, a folder that cannot be read) leaves the app, like the
+        # page, on the project it has (§192)
+        state = self._state_of(self.app.candidate(path))
+        if self.app.busy():
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         self.app.open(path)
         note_recent(self.app.dir)
-        self.api_get_state(q)
+        self.json(state)
 
     def api_post_save_as(self, q):
         """File > Save as: the project folder (the project and its media, not
@@ -1705,7 +1983,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body_json()
         dest = self._folder_arg(body.get("path"))
         if self.app.busy():
-            raise OncemoreError("wait for the build or transcode to finish first")
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         if dest == self.app.dir or dest.startswith(self.app.dir + os.sep):
             raise ValueError("choose a folder outside this project")
         if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)):
@@ -1713,11 +1992,14 @@ class Handler(BaseHTTPRequestHandler):
         src = self.app.dir
         skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP]  # noqa: E731
         shutil.copytree(src, dest, ignore=skip, symlinks=True, dirs_exist_ok=True)
-        self.app.open(dest)
+        # (as a switch: the copy is written and read before the app moves to it)
+        copy_ = self.app.candidate(dest)
         if isinstance(body.get("project"), dict):      # the project as it is in the page
-            self.app.save(body["project"])
+            copy_.save(body["project"])
+        state = self._state_of(copy_)
+        self.app.open(dest)
         note_recent(self.app.dir)
-        self.api_get_state(q)
+        self.json(state)
 
     # -- exports: frames, menus and subtitles as files -----------------------------
     def _export_path(self, name):

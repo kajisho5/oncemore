@@ -17,7 +17,7 @@ from importlib import resources
 
 from . import navscript, schemalite
 from . import slideshow
-from .errors import ProjectError
+from .errors import ProjectError, issue
 
 PROJECT_FILENAME = "project.oncemore.json"
 
@@ -263,6 +263,20 @@ def disc_name(label):
             and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
         return name
     return None
+
+
+def output_name(disc):
+    """The file or folder name of a disc's image under output/: the disc's
+    name as written ("さくら幼稚園 2026", Disc.name) when the label has
+    letters the volume label cannot hold, with the characters a file name on
+    macOS cannot hold (/ and :) made "_" and no dot first; else the volume
+    label, as before (a Japanese label gave "2026.iso"; DECISIONS §193).
+    The volume label itself is not changed."""
+    name = disc.name
+    if not name or name.isascii():
+        return disc.label
+    name = re.sub(r"[/:\\]", "_", unicodedata.normalize("NFC", name)).lstrip(". ").rstrip(". ")
+    return name or disc.label
 
 
 def parse_action(s):
@@ -852,9 +866,11 @@ def read_json(path):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
-        raise ProjectError(f"Project file not found: {path}")
+        raise ProjectError(f"Project file not found: {path}", code="project_not_found",
+                           params={"file": path})
     except json.JSONDecodeError as e:
-        raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}")
+        raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}",
+                           code="bad_json", params={"line": e.lineno, "column": e.colno})
 
 
 def load_project(path, check_files=True, slots=False):
@@ -915,6 +931,57 @@ def _fit_label(text, width, size, disc):
     return _fit(text, width, size, disc.width / menu.display_width(disc), _label_font(disc))
 
 
+def _fit_apart(texts, width, size, disc):
+    """The labels of one page of a chapter menu: each of `texts` as
+    _fit_label cuts it; where that makes two different names the same label
+    ("第12回 さくら幼稚園 発表会 ひよ..." for every class), those are cut in
+    the middle instead, the end that tells them apart kept ("第12回 さく...
+    ひよこ組"). A label that fits, or is cut to a label no other has, is as
+    before (DECISIONS §193)."""
+    labels = [_fit_label(t, width, size, disc) for t in texts]
+    same = {}
+    for i, (t, lab) in enumerate(zip(texts, labels)):
+        if lab != t:
+            same.setdefault(lab, {}).setdefault(t, []).append(i)
+    for group in same.values():
+        if len(group) < 2:
+            continue
+        full = list(group)
+        # where the names part: the words from there on are the end kept
+        # (back to the start of the word, when that is near)
+        at = min(len(os.path.commonprefix(full)), min(len(t) for t in full) - 1)
+        space = max(full[0].rfind(c, 0, at) for c in " \u3000")
+        if space >= 0 and at - space <= 8:
+            at = space + 1
+        made = []
+        for t in full:
+            start = max(0, min(at, len(t) - 1))
+            lab = _cut_middle(t, start, width, size, disc)
+            if lab is None:
+                # (an end too long for the label loses its own start, not
+                # its end; a few characters of the name's start stay)
+                lab = next((x for keep in (min(4, start), 1)
+                            for x in (_cut_middle(t, i, width, size, disc, keep)
+                                      for i in range(start + 1, len(t))) if x), None)
+            made.append(lab)
+        if None not in made and len(set(made)) > 1:
+            for t, lab in zip(full, made):
+                for i in group[t]:
+                    labels[i] = lab
+    return labels
+
+
+def _cut_middle(text, at, width, size, disc, keep=1):
+    """`text` as its start, "..." and its end from `at`, in `width`: the
+    most of the start that fits (at least `keep` characters), or None when
+    the end is too long for that."""
+    tail = text[at:].strip()
+    head = text[:at].rstrip()
+    while head and _label_width(f"{head}...{tail}", size, disc) > width:
+        head = head[:-1].rstrip()
+    return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
+
+
 def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
     """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
     "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
@@ -967,11 +1034,12 @@ def build_project(data, path, check_files=True, slots=False):
     base = os.path.dirname(os.path.abspath(path))
     issues = [{"path": p, "message": m} for p, m in schemalite.validate(data, load_schema())]
     if issues:
-        raise ProjectError(f"{path}: does not match the project schema", issues)
+        raise ProjectError(f"{path}: does not match the project schema", issues,
+                           code="schema_invalid")
     b = _Builder(data, path, base, check_files, slots)
     project = b.build()
     if b.issues:
-        raise ProjectError(f"{path}: invalid project", b.issues)
+        raise ProjectError(f"{path}: invalid project", b.issues, code="project_invalid")
     return project
 
 
@@ -995,8 +1063,8 @@ class _Builder:
                                               f"({', '.join(NAMES)})")
         return [n for n in NAMES if n in names]
 
-    def err(self, where, msg):
-        self.issues.append({"path": where, "message": msg})
+    def err(self, where, msg, code=None, **params):
+        self.issues.append(issue(where, msg, code, **params))
 
     def file(self, where, rel, kind="file"):
         if rel is None:
@@ -1004,7 +1072,7 @@ class _Builder:
         p = os.path.normpath(os.path.join(self.base, os.path.expanduser(rel)))
         exists = os.path.exists(p) if kind == "any" else os.path.isfile(p)
         if self.check_files and not exists:
-            self.err(where, f"file not found: {rel}")
+            self.err(where, f"file not found: {rel}", code="file_not_found", file=rel)
         return p
 
     def build(self):
@@ -1071,9 +1139,10 @@ class _Builder:
             style.pop("font", None)
         disc.subtitle_style = style
         if disc.video_bitrate is not None and not 1_000_000 <= disc.video_bitrate <= 8_000_000:
-            self.err("disc.video_bitrate", "must be between 1M and 8M")
+            self.err("disc.video_bitrate", "must be between 1M and 8M", code="video_bitrate_range")
         if not 64_000 <= disc.web_audio_bitrate <= 320_000:
-            self.err("disc.web.audio_bitrate", "must be between 64k and 320k")
+            self.err("disc.web.audio_bitrate", "must be between 64k and 320k",
+                     code="web_audio_bitrate_range")
 
         titles = []
         self._disc = disc
@@ -1191,7 +1260,7 @@ class _Builder:
                     b = dataclasses.replace(b, action=f"menu:{page_id(menu.id, to)}")
                 buttons.append(b)
             if not buttons:
-                self.err(f"{where}.pages", f"page {n} has no buttons")
+                self.err(f"{where}.pages", f"page {n} has no buttons", code="page_no_buttons", n=n)
             ids = {b.id for b in buttons}
             out.append(dataclasses.replace(
                 menu, id=page_id(menu.id, n), page_of=menu.id, page=n, buttons=buttons,
@@ -1203,7 +1272,7 @@ class _Builder:
         seen = set()
         for i in ids:
             if i in seen:
-                self.err(where, f"duplicate id {i!r}")
+                self.err(where, f"duplicate id {i!r}", code="duplicate_id", id=i)
             seen.add(i)
 
     def title(self, i, t):
@@ -1226,7 +1295,8 @@ class _Builder:
             elif not chapters:
                 chapters, names, posters = [0.0], [None], [None]
         if any(b <= a for a, b in zip(chapters, chapters[1:])):
-            self.err(f"{where}.chapters", "chapter times must be strictly increasing")
+            self.err(f"{where}.chapters", "chapter times must be strictly increasing",
+                     code="chapters_order")
         audio = t.get("audio", {})
         codec = audio.get("codec", "ac3")
         if codec not in ("ac3", "lpcm", "dts"):
@@ -1246,7 +1316,8 @@ class _Builder:
         else:
             bitrate = parse_bitrate(audio.get("bitrate", "448k" if channels == 6 else "192k"))
         if codec == "ac3" and not 64_000 <= bitrate <= 448_000:
-            self.err(f"{where}.audio.bitrate", "AC-3 bitrate must be between 64k and 448k")
+            self.err(f"{where}.audio.bitrate", "AC-3 bitrate must be between 64k and 448k",
+                     code="ac3_bitrate_range")
         if codec == "lpcm" and channels != 2:
             self.err(f"{where}.audio.channels", "5.1 needs AC-3; LPCM is stereo only")
         elif channels == 6 and bitrate < 384_000:
@@ -1257,7 +1328,7 @@ class _Builder:
         show = None
         clips = []
         if sum(k in t for k in ("source", "slideshow", "clips")) > 1:
-            self.err(where, "give one of source, slideshow or clips")
+            self.err(where, "give one of source, slideshow or clips", code="title_no_source")
         if "clips" in t:
             for j, c in enumerate(t["clips"]):
                 cw = f"{where}.clips[{j}]"
@@ -1268,7 +1339,7 @@ class _Builder:
                     self.err(cw, str(e))
                     start, end = 0.0, None
                 if end is not None and end <= start:
-                    self.err(f"{cw}.out", "must be after in")
+                    self.err(f"{cw}.out", "must be after in", code="out_before_in")
                 clip = Clip(self.file(f"{cw}.source", c["source"]), start, end)
                 if is_image(c["source"]):
                     if "in" in c or "out" in c:
@@ -1312,7 +1383,7 @@ class _Builder:
             source = None
             msg = f"title {t['id']!r} has no recording yet: add its video"
             if self.check_files and not self.slots:
-                self.err(f"{where}.source", msg)
+                self.err(f"{where}.source", msg, code="no_recording", title=t["id"])
             else:
                 self.warnings.append(msg)
         if clips and "chapters" not in t:
@@ -1327,7 +1398,8 @@ class _Builder:
                 stream=a.get("stream", 0), lang=a.get("lang"), default=bool(a.get("default")))
                 for j, a in enumerate(t["audio_tracks"])]
             if sum(1 for a in tracks if a.default) > 1:
-                self.err(f"{where}.audio_tracks", "only one audio track can be the default")
+                self.err(f"{where}.audio_tracks", "only one audio track can be the default",
+                         code="one_default_audio")
         else:
             tracks = [AudioTrack(source=source, stream=0, lang=audio.get("lang"))]
         subs = [SubtitleTrack(file=self.file(f"{where}.subtitles[{j}].file", sub["file"]),
@@ -1337,7 +1409,8 @@ class _Builder:
                                                           sub.get("offset", 0)))
                 for j, sub in enumerate(t.get("subtitles", []))]
         if sum(1 for sub in subs if sub.default) > 1:
-            self.err(f"{where}.subtitles", "only one subtitle track can be the default")
+            self.err(f"{where}.subtitles", "only one subtitle track can be the default",
+                     code="one_default_subtitle")
         title = Title(
             id=t["id"], name=t.get("name", t["id"]), source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
@@ -1372,7 +1445,8 @@ class _Builder:
             title.captions_offset = self.subtitle_offset(f"{where}.captions.offset",
                                                          cap.get("offset", 0))
             if self._disc.standard != "NTSC":
-                self.err(f"{where}.captions", "line-21 closed captions are for NTSC discs")
+                self.err(f"{where}.captions", "line-21 closed captions are for NTSC discs",
+                         code="captions_ntsc")
         if title.picture and (clips or show):
             self.err(f"{where}.picture", "a picture is for a title from a sound file")
         if not title.transcode:
@@ -1383,9 +1457,11 @@ class _Builder:
                 if key in t:
                     self.err(f"{where}.{key}", "the picture is not encoded (transcode: false)")
         if title.scan in ("pulldown", "ivtc") and self._disc.standard != "NTSC":
-            self.err(f"{where}.scan", "3:2 pulldown is for NTSC discs (PAL plays film at 25 fps)")
+            self.err(f"{where}.scan", "3:2 pulldown is for NTSC discs (PAL plays film at 25 fps)",
+                     code="pulldown_ntsc")
         if title.video_bitrate is not None and not 1_000_000 <= title.video_bitrate <= 8_000_000:
-            self.err(f"{where}.video_bitrate", "must be between 1M and 8M")
+            self.err(f"{where}.video_bitrate", "must be between 1M and 8M",
+                     code="video_bitrate_range")
         if title.audio_passthrough and codec == "lpcm":
             self.err(f"{where}.audio.passthrough", "only AC-3 or DTS audio can be copied "
                                                    "unchanged")
@@ -1411,7 +1487,7 @@ class _Builder:
                 self.err(bw, str(e))
                 continue
             if end is not None and end <= start:
-                self.err(f"{bw}.end", "must be after start")
+                self.err(f"{bw}.end", "must be after start", code="end_before_start")
             if b["id"] in ids:
                 self.err(f"{bw}.id", f"another button of the title is {b['id']!r}")
             ids.add(b["id"])
@@ -1478,7 +1554,8 @@ class _Builder:
             if m.get("default_button") in hidden:
                 m = dict(m, default_button=None)
             if not m["buttons"]:
-                self.err(f"{where}.buttons", "every button is hidden: a menu needs at least one")
+                self.err(f"{where}.buttons", "every button is hidden: a menu needs at least one",
+                         code="all_buttons_hidden")
         buttons = [Button(id=b["id"], label=b.get("label", ""), x=b["x"], y=b["y"],
                           action=b["action"], size=b.get("size", size),
                           color=b.get("color", tcolor), nav=dict(b.get("nav", {})),
@@ -1512,17 +1589,20 @@ class _Builder:
                  for j, t in enumerate(m.get("texts", []))]
         for j, b in enumerate(buttons):
             if b.y >= disc.height:
-                self.err(f"{where}.buttons[{j}].y", f"must be < {disc.height} for {disc.standard}")
+                self.err(f"{where}.buttons[{j}].y", f"must be < {disc.height} for {disc.standard}",
+                         code="y_too_low", max=disc.height, standard=disc.standard)
         for j, t in enumerate(texts):
             if t.y >= disc.height:
-                self.err(f"{where}.texts[{j}].y", f"must be < {disc.height} for {disc.standard}")
+                self.err(f"{where}.texts[{j}].y", f"must be < {disc.height} for {disc.standard}",
+                         code="y_too_low", max=disc.height, standard=disc.standard)
         self.unique([b.id for b in buttons], f"{where}.buttons")
         ids = {b.id for b in buttons}
         page_of = {b.id: b.page for b in buttons}
         for j, b in enumerate(buttons):
             for k, v in b.nav.items():
                 if v not in ids:
-                    self.err(f"{where}.buttons[{j}].nav.{k}", f"no button {v!r} in this menu")
+                    self.err(f"{where}.buttons[{j}].nav.{k}", f"no button {v!r} in this menu",
+                             code="no_button_here", id=v)
                 elif page_of[v] and page_of[v] != b.page:
                     self.err(f"{where}.buttons[{j}].nav.{k}", f"button {v!r} is on page "
                              f"{page_of[v]} only")
@@ -1541,7 +1621,7 @@ class _Builder:
             except ValueError as e:
                 self.err(f"{where}.fade_in", str(e))
             if fade_in > 10:
-                self.err(f"{where}.fade_in", "a fade-in is at most 10 s")
+                self.err(f"{where}.fade_in", "a fade-in is at most 10 s", code="fade_max")
         # the fade plays once: repeats start after it at the earliest
         loop_point = max(loop_point, fade_in)
         fade_out = 0.0
@@ -1551,13 +1631,14 @@ class _Builder:
             except ValueError as e:
                 self.err(f"{where}.fade_out", str(e))
             if fade_out > 10:
-                self.err(f"{where}.fade_out", "a fade-out is at most 10 s")
+                self.err(f"{where}.fade_out", "a fade-out is at most 10 s", code="fade_max")
         if "end_action" in m and loop is None:
             self.warnings.append(f"{where}.end_action is only used with a loop count")
         if m.get("buttons_at_loop") and not loop_point:
             self.err(f"{where}.buttons_at_loop", "needs a loop point (or a fade-in) to wait for")
         if m.get("default_button") and m["default_button"] not in ids:
-            self.err(f"{where}.default_button", f"no button {m['default_button']!r} in this menu")
+            self.err(f"{where}.default_button", f"no button {m['default_button']!r} in this menu",
+                     code="no_button_here", id=m["default_button"])
         pages = m.get("pages", 1)
         for kind, items in (("buttons", buttons), ("texts", texts),
                             ("shapes", m.get("shapes", [])), ("images", m.get("images", []))):
@@ -1827,6 +1908,11 @@ class _Builder:
         out = []
         for p, chaps in enumerate(pages):
             buttons = []
+            # (two names cut to the same label keep their ends; §193)
+            labels = _fit_apart(
+                [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
+                 or _chapter_label(fmt, ci + 1) for ci in chaps],
+                grid["label_w"], label_size, disc)
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
                 x = grid["xs"][col]
@@ -1834,9 +1920,7 @@ class _Builder:
                 # grab the thumbnail a little after the chapter start (avoids
                 # black frames at cuts); clamped to the media length later
                 poster = title.chapter_posters[ci] if ci < len(title.chapter_posters) else None
-                name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
-                label = _fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
-                                   label_size, disc)
+                label = labels[slot]
                 lx = x
                 if label_align == "center":
                     w = _label_width(label, label_size, disc)
@@ -1909,7 +1993,8 @@ class _Builder:
                                     "time-out or the end of a title or playlist")
                 elif target not in project.scripts:
                     if f"scripts.{target}" not in [i["path"] for i in self.issues]:
-                        self.err(where, f"no script with id {target!r}")
+                        self.err(where, f"no script with id {target!r}", code="no_script",
+                                 id=target)
                 else:
                     used.add(target)
                     for a in project.plays(action):
@@ -1918,33 +2003,37 @@ class _Builder:
             elif kind == "page":
                 self.err(where, "page:... is for the buttons of a menu with pages")
             elif kind == "resume" and not allow_resume:
-                self.err(where, "resume is only for menu buttons")
+                self.err(where, "resume is only for menu buttons", code="resume_menu_only")
             elif kind == "lastmenu" and not allow_last:
                 self.err(where, "lastmenu is only for the end of titles and playlists "
                                 "(and overrides)")
             elif kind == "lastmenu" and not project.menus:
-                self.err(where, "lastmenu needs a menu")
+                self.err(where, "lastmenu needs a menu", code="lastmenu_no_menu")
             elif kind == "menu" and project.menu(target) is None:
-                self.err(where, f"no menu with id {target!r}")
+                self.err(where, f"no menu with id {target!r}", code="no_menu", id=target)
             elif kind == "menu" and num and num not in [b.id for b in project.menu(target).buttons]:
-                self.err(where, f"menu {target!r} has no button {num!r}")
+                self.err(where, f"menu {target!r} has no button {num!r}", code="menu_no_button",
+                         menu=target, button=num)
             elif kind == "audio" and num > len(project.audio_langs):
                 self.err(where, f"no audio stream {num} (titles have "
-                                f"{len(project.audio_langs)})")
+                                f"{len(project.audio_langs)})", code="no_audio_stream",
+                         n=num, have=len(project.audio_langs))
             elif kind == "subtitle" and num > len(project.subtitle_langs):
                 self.err(where, f"no subtitle stream {num} (titles have "
-                                f"{len(project.subtitle_langs)})")
+                                f"{len(project.subtitle_langs)})", code="no_subtitle_stream",
+                         n=num, have=len(project.subtitle_langs))
             elif kind == "playlist" and project.playlist(target) is None:
-                self.err(where, f"no playlist with id {target!r}")
+                self.err(where, f"no playlist with id {target!r}", code="no_playlist", id=target)
             elif kind in ("title", "chapter"):
                 t = project.title(target)
                 if t is None:
-                    self.err(where, f"no title with id {target!r}")
+                    self.err(where, f"no title with id {target!r}", code="no_title", id=target)
                 elif kind == "chapter":
                     if not allow_chapter:
                         self.err(where, "chapter actions are not allowed here")
                     elif num > len(t.chapters):
-                        self.err(where, f"title {target!r} has only {len(t.chapters)} chapters")
+                        self.err(where, f"title {target!r} has only {len(t.chapters)} chapters",
+                                 code="few_chapters", title=target, n=len(t.chapters))
 
         used = set()
         check("disc.first_play", project.disc.first_play)
@@ -1963,7 +2052,7 @@ class _Builder:
             if project.disc.target != "DVD9":
                 self.warnings.append("disc.layer_break is for a dual-layer disc (DVD9); ignored")
             elif t is None:
-                self.err("disc.layer_break", f"no title with id {tid!r}")
+                self.err("disc.layer_break", f"no title with id {tid!r}", code="no_title", id=tid)
             elif not 1 <= ch <= len(t.chapters):
                 self.err("disc.layer_break", f"title {tid!r} has {len(t.chapters)} chapters")
         if project.disc.title_key:
@@ -1973,7 +2062,8 @@ class _Builder:
         for i, t in enumerate(project.titles):
             check(f"titles[{i}].end_action", t.end_action, allow_last=True, domain="title")
             if t.remote_menu and project.menu(t.remote_menu) is None:
-                self.err(f"titles[{i}].remote_menu", f"no menu with id {t.remote_menu!r}")
+                self.err(f"titles[{i}].remote_menu", f"no menu with id {t.remote_menu!r}",
+                         code="no_menu", id=t.remote_menu)
             for j, b in enumerate(t.buttons):
                 check(f"titles[{i}].buttons[{j}].action", b.action, allow_last=True,
                       domain="title")
@@ -2010,11 +2100,13 @@ class _Builder:
         for i, pl in enumerate(project.playlists):
             check(f"playlists[{i}].end_action", pl.end_action, allow_last=True, domain="title")
             if not pl.items:
-                self.err(f"playlists[{i}].items", "a playlist needs at least one item")
+                self.err(f"playlists[{i}].items", "a playlist needs at least one item",
+                         code="playlist_empty")
             for j, it in enumerate(pl.items):
                 t = project.title(it.title_id)
                 if t is None:
-                    self.err(f"playlists[{i}].items[{j}]", f"no title with id {it.title_id!r}")
+                    self.err(f"playlists[{i}].items[{j}]", f"no title with id {it.title_id!r}",
+                             code="no_title", id=it.title_id)
                     continue
                 n = len(t.chapters)
                 last = it.last or n

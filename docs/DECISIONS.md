@@ -4615,11 +4615,182 @@ only burn as the last step of a build.
 * The manual's *Checking and building* says how, with `hdiutil burn` as the
   Terminal way.
 
+## 187. What a Mac user expects: a running build kept, a Mac awake, told when done
+
+An audit of the Mac app (1.6.4) found it behaved unlike a Mac app.
+
+* **Quitting during a job.** ⌘Q, the window's close button (closing it quits
+  the app) and File > New / Open Project killed a running build. The page now
+  has `window.oncemoreBusy()`: a few words for the job running (a build, a
+  transcode, a burn of a disc image), or null. It posts the change to the
+  wrapper's `oncemoreBusy` message handler as `{busy, text, lang}` (at once
+  when a job ends, else within a second). The wrapper keeps the last one, and
+  `applicationShouldTerminate` (`.terminateLater` and a sheet),
+  `windowShouldClose` and the open / new panels ask *A build is running. Quit
+  and stop it?* (or *Stop it and open another project?*), in the page's
+  language, Cancel first and the default. It decides from the posted state,
+  not by calling into the page then: a reply to `evaluateJavaScript` inside
+  `.terminateLater` is not something to rely on. The browser version asks
+  through `beforeunload` (not in the app, which asks in its own words).
+* **Sleep.** While the page says a job runs, the wrapper holds
+  `ProcessInfo.beginActivity([.userInitiated, .idleSystemSleepDisabled])`;
+  it ends when the job does, the engine stops or another project opens. The
+  engine itself, on macOS, runs `caffeinate -i -w <its pid>` around every
+  job's thread (`awake_while`), so `oncemore gui` in a browser keeps the Mac
+  awake too, and a caffeinate left behind ends with the engine. In the app
+  both hold; that is harmless.
+* **Told when done.** When a build, transcode or burn ends the page posts
+  `{title, body}` to `oncemoreNotify` (success: the disc's label or the
+  folder's name; failure: the error). When oncemore is not the active app the
+  wrapper badges its Dock icon (cleared when it is activated), bounces it once
+  (`.informationalRequest`) and posts a `UNUserNotification` (permission
+  asked the first time; a bare development build without a bundle id skips
+  it). The browser shows a web `Notification` when it is allowed (asked when
+  a build, transcode or burn is started, a click) and the page is not in
+  front. No sound otherwise.
+* **Preferences.** The web view's data store was `.nonPersistent()`, and the
+  page's address has a new port each launch, so its storage was lost twice
+  over. The store is `.default()` now, and the preferences the page kept in
+  `localStorage` (`lang`, `theme`, `brightness`, `skin`, `left-w`,
+  `right-w`, `timeline-h`) are kept by the engine: `GET /api/prefs`, `POST
+  /api/prefs` (`{name: value}`, null removes), in `prefs.json` in the config
+  folder (`settings.config_dir()`: `ONCEMORE_CONFIG`, on macOS
+  `~/Library/Application Support/oncemore`, else the XDG config folder).
+  Names are short lower-case words, values a string of at most 200
+  characters, a number or true/false, at most 64 of them. The page reads them
+  before it renders (the engine's win; what only the browser had is handed
+  over) and writes both. The test server now has a config folder of its own,
+  so a test's theme never reaches the next.
+* **Japanese in the wrapper.** Its own words (the app menu, the menus shown
+  before the page is there, *Starting…*, the engine's error page, the panels'
+  prompts, *My DVD*, OK / Cancel) are Japanese when the Mac's first preferred
+  language is; `CFBundleLocalizations` (en, ja) and
+  `CFBundleDevelopmentRegion` let the system's panels follow the Mac.
+* **The engine's error page** said to install ffmpeg whatever went wrong. It
+  shows the exit code and the last twelve lines the engine wrote, the full log
+  folded away, and the ffmpeg advice only when the log names ffmpeg, ffprobe
+  or drawtext.
+* **Opening from the Finder.** A `.json` cannot be claimed safely (every
+  JSON file would look like a project), so there is no exported type: the app
+  is an `Alternate` handler of `public.folder` and `public.json`, offered in
+  *Open With* and for a drop on its Dock icon, never the default.
+  `application(_:open:)` takes a folder with `project.oncemore.json` or that
+  file; anything else is refused with a sheet. Opened before launch ends, it
+  is the project opened first.
+* **The smallest window.** At 960 px the columns (34 vw, 360 px or more, 280
+  px) did not fit, and the Properties panel lost 16 px on the right. The side
+  columns are `minmax(170px, left)` and `minmax(240px, right)`: they give way
+  before anything is cut, and are as wide as before wherever they fitted.
+* **Theme.** Unset is now *Auto*: light or dark as `prefers-color-scheme`
+  says, following it when the Mac's appearance changes. Dark and Light stay
+  as chosen; the theme toggle chooses the opposite of what is shown.
+
+The other branches of 1.6.6 (the jobs' server side, the Japanese messages)
+use the same `oncemoreBusy()` and the `jobEnded` calls in app.js; a new kind
+of long job adds its case to `busyKind()`.
+
+## 188. Long jobs: Cancel, the time left, a burn's progress, free space
+
+A build of an hour could not be stopped but by quitting the app (ffmpeg
+went on), showed a percentage per step and nothing for the whole job, a
+burn showed nothing at all, and a disk that filled up stopped the build
+after the encoding with ffmpeg's error.
+
+* **Cancel.** `tools.CancelToken`: a job runs with one as the current token
+  (a context variable, `tools.cancellable`; `tools.carry` takes it into a
+  thread pool's workers). Every program started through `tools.popen`
+  (`tools.run`, whose arguments are as they were plus `on_output`, and
+  `encode.run_ffmpeg`) is registered with it; `cancel()` sends them SIGTERM
+  and kills what is left after 2 s. `Reporter.step` and `progress` check
+  the token, so the job ends at its next report (`Cancelled`, an
+  `OncemoreError`, exit code 130), also during the built-in image writer,
+  which reports progress. `POST /api/job/cancel` cancels the running job;
+  its error event carries `cancelled: true`. The app asks first (a burn: the
+  disc will probably be unusable) and then says *Stopped*. On the command
+  line Ctrl-C does the same: a program is killed when its wait is left by
+  an exception, and the token stops any left over.
+* **No half-written output.** An image is written as `.NAME.part.iso` beside
+  it (hidden; still `.iso` for the tools that add the extension) and renamed
+  when it is complete, after the layer break is found; the part is removed
+  whatever happens, so a stopped or failed build leaves the image made
+  before. (A failed build used to leave the image it had written; the
+  image too big for its disc still replaces the old one, as before.) A
+  stopped build removes its work folder. The web version is made in
+  `.NAME.part` beside its folder and takes its place when complete. A
+  VIDEO_TS or BDMV folder is replaced only at the authoring step, which runs
+  to the end once started. Encoded titles are put in the cache by rename as
+  each finishes, so they are kept.
+* **The time left.** `report.Eta`: from the fraction done and the time it
+  took since work began, shown only once 5 % is done or 20 s have gone by
+  (with some progress), then each reading moves the estimate a quarter of
+  the way and never more than 20 % of it, and between readings it counts
+  down. The fraction is the encoding's: a new `work` event (JSON Lines)
+  says which titles will be encoded and their lengths (the weights; cached
+  titles are not in it), and the progress of each is added up. With nothing
+  encoded (a burn of an image), the burn's own progress. `/api/jobs/ID`
+  gives `elapsed` and `remaining` (null until it can be trusted); the app
+  shows "12:34 elapsed · about 6 min left". Menus, the image and the burn
+  after the encoding are not in the estimate: it is about the long part.
+* **A burn's progress.** The burner's output (stdout and stderr together)
+  goes to the log as it comes and each line is read: "PERCENT:<n>" (the
+  form hdiutil's manual gives for `-puppetstrings`, which oncemore does not
+  pass) or the first "<n>%" in a line (growisofs's "(26.3%)"); 0..100 only.
+  Nothing else is assumed of hdiutil's output; without a percentage the app
+  shows *Burning…* with the time gone by.
+* **Free space** (`space.check`). Before a build encodes anything: the
+  titles not in the cache (the bit budget's bytes, with their angles) on
+  the cache's disk, the folder (the estimated size) in `output/`, and for an
+  image the image as well (the folder is there until the image is done).
+  Folders on the same disk are added up. Less free space than needed is
+  refused with both numbers (`problem: "no_space"`, `needed`, `free`), less
+  than 10 % more is a warning. A transcode checks the cache's disk, and the
+  temporary folder for the largest title. A Blu-ray's titles all count
+  (its cache key includes the subtitles' pictures, made later); the web
+  version is not checked (it has no bit budget). An upload into `media/`
+  (and MCP's import_media) checks the file's size first; the upload's body
+  is read and dropped so the page gets the answer.
+
+## 189. Errors in the app's language: a code and params beside the message
+
+In Japanese the app still showed the server's English: a build's error and
+hint, the check's issues ("file not found: media/gone.mp4" at
+`titles[0].source`), the flowchart's notes and the API's "bad request: …" in
+alerts. Matching the English with patterns, as the names dialog does
+(`nlError`), does not scale to some 180 messages.
+
+* An `OncemoreError` (and `ProjectError`) takes an optional `code` and
+  `params`; an issue is made with `errors.issue(path, message, code,
+  **params)` (`_Builder.err` passes them on). The English `message` is
+  exactly as before: the command line prints it unchanged, and its `--json`
+  issues only gain the two keys.
+* The server carries them through: API errors (`fail`), a job's error event,
+  the check's issues and the flowchart's notes (`graph.check(codes=True)`;
+  the command line's notes keep their keys). The plumbing's own errors have
+  codes too: `bad_request`, `not_found`, `forbidden`, `internal`,
+  `busy`, `wait_job`, `project_exists`, `no_endpoint`.
+* Codes go to the messages people meet: missing media and empty slots,
+  links to nothing, ranges, fonts lacking characters, overlapping buttons,
+  a disc too full or content that does not fit, missing or failing tools,
+  media without a picture or sound, and the flowchart's notes (76 in all).
+* app.js: `errText(e)` says an error, issue, event or note: in English the
+  server's message as it is; otherwise its `err_<code>` string with the
+  params filled in, else the common shapes of the schema's messages (wrong
+  type, one of, minimum/maximum, length, required, unknown property, pattern)
+  said generically, else the English. `hintText(e)` uses `err_<code>_hint`
+  where there is one. `pathText(path)` names the place
+  (`titles[0].source` → タイトル「show」の映像, a button by its label, a menu by
+  its id); the path itself stays in the tooltip. Every place that shows an
+  error, hint, issue, job error or alert goes through them; `api()` keeps the
+  English in `e.message`, so the names and scene dialogs' own patterns still
+  work.
+* A test reads every `code="…"` in the package (and the notes' codes in
+  graph.py) and requires an `err_<code>` string in both languages.
+
 ## 190. NTSC chapters at the recording's time, not 0.1 % late
 
 Found by measuring a built disc: on an NTSC DVD every chapter started 0.1 %
 of its time late (540 s: one GOP; 1200 s: 1.1 s; two hours: 7 s), on PAL
-exactly. (§187 to §189 are the next release's.)
+exactly. (§187 to §189, written earlier, went out later: 1.6.6.)
 
 * vtskit places a chapter at the VOBU nearest `t × 30 × 3003` ticks: it
   counts a second as 30 frames, as its `titleset.py` says ("times are
@@ -4675,3 +4846,139 @@ already running" is said of a burn; and, as in 1.6.4, a recording with
 rotation metadata is stretched, `build --format web --keep-work` fails on
 its font link, and the chapter-menu fields of a title with subtitles raise
 a script error.
+
+## 192. A save that cannot lose or overwrite the person's work
+
+A robustness audit of 1.6.5 reproduced five ways to lose work without a
+word. Each has a test in `tests/test_save_safety.py` that fails without the
+change.
+
+* **Opening a project is all or nothing.** `/api/switch` moved the app to
+  the new folder and then read it; a project file that was not JSON failed
+  after the move, the page stayed on the first project and its next
+  autosave wrote that project into the second one's file. The folder is now
+  read and checked as a candidate (`App.candidate`, `_state_of`) and the app
+  moves only when that answer is ready. Save as does the same: the copy is
+  written and read first.
+* **A save says what it is for.** `/api/state` gives the project file's
+  revision (`rev`, a hash of its bytes, so a change by another window, the
+  command line, an agent or a text editor is a new revision). `PUT
+  /api/project` takes `dir` and `rev`: a save for a folder that is not the
+  one open is answered 409 `save_other_project`, one made from another
+  revision 409 `save_conflict`, and nothing is written. The check and the
+  write are one step under a lock, through a temporary file of the save's
+  own (`project.oncemore.json.<pid>-<random>.tmp`, fsync, `os.replace`),
+  removed if the write fails. A save without `dir` and `rev` is
+  unconditional as before, so scripts against the API, the command line and
+  the MCP server (which write the file themselves) work unchanged; the page
+  always sends both. `force: true` is the person's choice to replace what
+  is there: the version on disk is kept as a backup first, whatever its age.
+* **The page.** One save is under way at a time and each carries the
+  revision the last returned. An edit made while a save is under way leaves
+  the state "unsaved" when that save is answered (it said "saved", and Open
+  recent then skipped the save). A failed save shows `#save-banner`, in the
+  page's language, until a save succeeds: a disk error offers Try again
+  (and is tried again every five seconds); a conflict offers Reload (the
+  project from disk; what the window had is one Undo away) and Save this
+  window's version; another project open offers Reload only. While a
+  conflict stands nothing is saved by timer. Build (and so a burn from it),
+  Check, Transcode and Remove from project first wait for everything to be
+  saved (`flushSave`) and stop with the reason if it cannot be; opening
+  another project asks first.
+* **Leaving.** On `pagehide` and `beforeunload` what is not saved is sent
+  with `fetch(..., {keepalive: true})`: it carries the token header (a
+  beacon cannot) and same-origin requests are within the page's CSP. If an
+  older save is still under way, the last one names it (`tag` / `follows`)
+  and the server accepts it after that one, in either order of arrival; the
+  older one arriving last is refused. A browser keeps such a request only
+  up to 64 KiB: a larger project, or a save that has failed, makes the
+  browser ask before the page goes. `window.oncemoreFlush()` returns a
+  promise of true (all saved) or false: the hook for the Mac app to call
+  (`callAsyncJavaScript`) before it quits or closes its window. The Swift
+  side is not changed here; until it calls the hook the Mac app relies on
+  the `pagehide` save.
+* **An error from the disk is an answer.** An `OSError` in a request was a
+  dropped connection; it is 500 with code `io_error`, which the page says.
+* **A link in `media/` to a file that is gone** made `/api/state` fail on
+  its size, so the project could not be opened. It is left out of the media
+  list: a use of it is then a missing file, as any other, with Locate asset.
+* **The subtitle editor** writes cues its own way (numbers, comments and
+  what it does not show are not kept). Before it first rewrites a file in a
+  session it copies the file to `name.srt.bak`; a `.bak` already there is
+  never replaced, and a file the editor made itself gets none. It also
+  writes through a temporary file of its own.
+
+Not done: the page does not watch for a change on disk between saves (it
+learns of one at its next save), and two windows are not merged.
+
+## 193. What a first-time user ran into
+
+A walk through the app in Japanese on a 13-inch window, as a person making
+a recital disc for the first time; each item reproduced, then fixed.
+
+* **The names dialog's Detect and OK were below the fold** at 1280 x 720:
+  the whole card scrolled. The dialog's fields scroll (`.dlg-scroll`) and
+  its button row stays (`openModal(html, "fixed-buttons")`); other dialogs
+  are as they were.
+* **A Japanese disc name gave `2026.iso`**: the app named the image after
+  the volume label, which holds only A-Z, 0-9 and _. `project.output_name`
+  gives the disc's name as written (`Disc.name`, §168) when it has letters
+  outside ASCII, with `/`, `:` and `\` made `_` and no dot or space at
+  either end; else the label, as before ("Sakura 2026" is still
+  `SAKURA_2026.iso`; a name too long or with an emoji still falls back).
+  The app's five outputs use it (`start_build`). The volume label and the
+  command line (`-o` names the file) are unchanged.
+* **Chapter-menu labels cut to the same text**
+  ("第12回 さくら幼稚園 発表会 ひよ..." for every class).
+  `project._fit_apart` cuts a page's labels as before; different names that
+  come out the same are cut in the middle, from where they part (back to
+  the start of that word when near), the end kept: "第12回 さ...ひよこ組".
+  An end too long for the label loses its own start. Only those labels
+  change: a label that fits, or is cut to a text no other on the page has,
+  is the same, and so are the menus of a project without such names (the
+  test compares the menu objects with the cut as it was). The menu of names
+  (§144) is not changed: its labels start with their number.
+* **A recording with rotation metadata was stretched.** ffmpeg turns such a
+  picture when it decodes (its default, which every command here uses), and
+  the probe gave the size as stored, so 1920 x 1080 turned to 1080 x 1920
+  was scaled to the whole frame. `encode.probe` now reads the rotation
+  (the display matrix's `rotation`, or the older `rotate` tag), and for a
+  quarter turn gives the width, height and pixel shape as shown, with
+  `rotation` (90, 180 or 270); everything that fits a picture (the DVD and
+  Blu-ray encodes, `fit: fill`, thumbnails, the web version) then works on
+  the picture ffmpeg hands it. A turned picture is never copied as it is
+  (`dvd_compliance`, `copy_compliance`): a copy would lose the turn. A
+  recording without the metadata has no `rotation` and the same commands.
+* **Greyed chapter commands gave no reason.** A command may have `why`, the
+  key of what to say when it cannot be used (`whyChapter`: no timeline
+  open, a slideshow, no recording yet, clips, the length not read, no
+  chapters to clear); the menu shows it as the item's tooltip, and the Mac
+  app's menu bar is sent it (`why` in the menu spec, `NSMenuItem.toolTip`).
+* **The last picture of the timeline's strip was broken**: the strip asks
+  for a frame just before the file's end, and the sound is often longer
+  than the picture, so there was none (422). `/api/frame` (and a menu's
+  adjusted video frame) then gives the last picture there is: the three
+  seconds before the end are read, each picture written over the one
+  before. A file with no picture at all is still refused.
+
+## 194. 1.6.6: long jobs, the Mac's manners, errors in Japanese, safe saves
+
+1.6.6 carries §187 to §189, §192 and §193; `docs/release-notes/v1.6.6.md`
+says it for the person using it. The manual (both languages) gains the
+failed-save bar, the Mac staying awake and telling when a job is done, the
+subtitle file's copy and upright phone videos. The Mac wrapper does not yet
+call `window.oncemoreFlush()` before quitting (§192): the page's own save on
+leaving covers a quit, and the call waits for a build of the wrapper that
+can be tried on a Mac.
+
+The save on leaving the page is the browser's to deliver (a keepalive
+request). Its test failed on CI and passed here: CI's Playwright runs
+Chromium 141's headless shell, which drops a request sent as its page is
+closed with its unload handlers run. Measured with a bare page there: a
+keepalive fetch or a beacon sent from `beforeunload` or `pagehide` arrived
+4 to 7 times in 8; in the full Chromium of the same version, 10 in 10. The
+page was not at fault, and waiting longer could not help. That one test now
+runs in the full browser (`channel="chromium"`), where it passed 12 in 12
+with CI's version (1 in 10 in the shell). What is promised is the bar and
+Build waiting for a save (§192); in the Mac app the save on leaving is the
+web view's to deliver until the wrapper waits for `oncemoreFlush()`.

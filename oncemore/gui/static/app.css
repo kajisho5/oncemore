@@ -63,7 +63,7 @@ h3 { font-size: 12px; margin: 18px 0 8px; color: var(--muted); text-transform: u
 /* workspace: Project | editor (+ Timeline) | Properties (+ Layers) */
 #layout {
   flex: 1; display: grid; min-height: 0;
-  grid-template-columns: var(--left-w) var(--splitter) minmax(360px, 1fr) var(--splitter) var(--right-w);
+  grid-template-columns: minmax(170px, var(--left-w)) var(--splitter) minmax(360px, 1fr) var(--splitter) minmax(240px, var(--right-w));
   background: var(--c-bg-0);
 }
 .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
@@ -497,6 +497,11 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .menubar button:hover, .menubar button.open { background: var(--c-ui); color: var(--c-text-on-ui); }
 .disc-name { font-size: var(--fs-xs); color: var(--c-text-2); margin: 0 var(--sp-2) 0 0; }
 .save-state { font-size: var(--fs-xs); min-width: 0; color: var(--c-text-2); }
+/* a save that failed: said until one succeeds (DECISIONS §192) */
+.save-banner { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); background: var(--c-danger); color: var(--c-text-on-danger); font-size: var(--fs-md); }
+.save-banner[hidden] { display: none; }
+.save-banner .save-banner-text { min-width: 0; }
+.save-banner button { flex: none; }
 .toolbar { display: flex; align-items: center; gap: var(--sp-2); height: 30px; margin: var(--sp-1) var(--sp-1) 0; padding: 0 var(--sp-3) 0 2px;
            background: var(--c-bg-1); border: 1px solid var(--c-bg-0); border-radius: var(--r-md); }
 .toolbar .grip, .tabbar .grip { display: none; }
@@ -511,8 +516,10 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .ws-select { width: 170px; }
 .search { width: 180px; border-radius: var(--r-pill); padding: 1px 10px; }
 
-/* frames: a timeline across the bottom of the left two, a column on the right */
-#layout { grid-template-columns: var(--left-w) var(--splitter) minmax(360px, 1fr) var(--splitter) var(--right-w);
+/* frames: a timeline across the bottom of the left two, a column on the right;
+   the side columns give way (to 170 and 240 px) before a narrow window cuts
+   the right one off (the Mac app's smallest window is 960 px wide; §187) */
+#layout { grid-template-columns: minmax(170px, var(--left-w)) var(--splitter) minmax(360px, 1fr) var(--splitter) minmax(240px, var(--right-w));
           grid-template-rows: minmax(120px, 1fr) var(--splitter) var(--timeline-h);
           grid-template-areas: "left sl center sr right" "th th th sr right" "tl tl tl sr right";
           padding: var(--sp-1); background: var(--c-bg-0); min-height: 0; }
@@ -733,6 +740,11 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .np-info .i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c-ui); color: var(--c-text-on-ui); display: flex; align-items: center; justify-content: center; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
 .dlg-buttons { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); }
 .dlg-buttons button { min-width: 80px; }
+/* a long dialog on a small window: its fields scroll, its buttons stay in view */
+.modal-card.fixed-buttons { display: flex; flex-direction: column; overflow: hidden; }
+.fixed-buttons #modal-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.fixed-buttons .dlg-scroll { flex: 1; min-height: 0; overflow: auto; }
+.fixed-buttons .dlg-buttons { flex: none; }
 .float-window { position: fixed; z-index: 45; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(1040px, 92vw); max-height: 88vh;
                 display: flex; flex-direction: column; background: var(--c-bg-1); border: 1px solid var(--c-bg-0); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
 .float-window[hidden] { display: none; }

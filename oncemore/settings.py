@@ -83,3 +83,63 @@ def cache_dir(base_dir):
     full = os.path.abspath(base_dir)
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(full)).strip("._") or "project"
     return os.path.join(root, f"{name[:40]}-{hashlib.sha256(full.encode('utf-8')).hexdigest()[:10]}")
+
+
+# The app's own preferences (language, theme, brightness, skin, panel sizes):
+# kept here as well as in the browser's storage, because the Mac app's page
+# has a new address (port) each launch and a browser forgets per address
+# (DECISIONS §187). Small and flat: a name and a plain value each.
+PREFS_FILE = "prefs.json"
+PREF_KEY_RE = re.compile(r"^[a-z][a-z0-9_.-]{0,39}$")
+PREFS_MAX = 64
+PREF_TEXT_MAX = 200
+
+
+def _prefs_path():
+    return os.path.join(config_dir(), PREFS_FILE)
+
+
+def load_prefs():
+    try:
+        with open(_prefs_path(), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(k, str) and PREF_KEY_RE.match(k)
+            and _pref_value_ok(v)}
+
+
+def _pref_value_ok(v):
+    if isinstance(v, bool) or v is None:
+        return True
+    if isinstance(v, (int, float)):
+        return v == v and abs(v) < 1e9               # (not NaN, not huge)
+    return isinstance(v, str) and len(v) <= PREF_TEXT_MAX
+
+
+def update_prefs(changes):
+    """Merge `changes` ({name: value}; a null value removes the name) into the
+    preferences and return them all. Names are short lower-case words, values
+    a string of at most 200 characters, a number or true/false."""
+    if not isinstance(changes, dict):
+        raise ValueError("preferences must be an object")
+    prefs = load_prefs()
+    for k, v in changes.items():
+        if not isinstance(k, str) or not PREF_KEY_RE.match(k):
+            raise ValueError(f"bad preference name: {str(k)[:40]!r}")
+        if not _pref_value_ok(v):
+            raise ValueError(f"bad value for preference {k!r}")
+        if v is None:
+            prefs.pop(k, None)
+        else:
+            prefs[k] = v
+    if len(prefs) > PREFS_MAX:
+        raise ValueError(f"at most {PREFS_MAX} preferences")
+    os.makedirs(config_dir(), exist_ok=True)
+    tmp = _prefs_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(prefs, f, indent=1, ensure_ascii=False, sort_keys=True)
+    os.replace(tmp, _prefs_path())
+    return prefs

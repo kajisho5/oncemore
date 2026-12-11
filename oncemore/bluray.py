@@ -119,12 +119,14 @@ def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None):
     if usable <= 0:
         raise ProjectError("content does not fit: the sound, the files beside BDMV and the "
                            "titles whose picture is used as it is already take the whole "
-                           f"disc. {use}")
+                           f"disc. {use}", code="not_fit_full")
     fit = usable / shared if shared else MAX_VIDEO_BPS
     if fit < MIN_VIDEO_BPS:
         raise ProjectError(f"content does not fit: {shared / 60:.1f} min would need a video "
                            f"bitrate of {fit / 1e6:.2f} Mbit/s (minimum "
-                           f"{MIN_VIDEO_BPS / 1e6:.0f}). {use}")
+                           f"{MIN_VIDEO_BPS / 1e6:.0f}). {use}", code="not_fit",
+                           params={"minutes": f"{shared / 60:.1f}", "rate": f"{fit / 1e6:.2f}",
+                                   "min": f"{MIN_VIDEO_BPS / 1e6:.0f}"})
     peak = int(min(MAX_VIDEO_BPS, fit))
     # the bit budget: each title at most (pictures are encoded at a constant
     # quality, up to the peak rate), the menus, the files beside BDMV
@@ -252,6 +254,8 @@ def copy_compliance(info, fps, disc=None):
         out.append(f"the H.264 level is {info['level'] / 10:.1f} (at most 4.1)")
     if info.get("pix_fmt") and info["pix_fmt"] != "yuv420p":
         out.append(f"the picture is {info['pix_fmt']}, not 4:2:0 (yuv420p)")
+    if info.get("rotation"):
+        out.append(f"the picture is turned {info['rotation']} degrees by its metadata")
     w, h = frame_size(disc)
     size, sar = (info.get("width"), info.get("height")), float(info.get("sar") or 1)
     if not ((size == (w, h) and sar == 1) or (h == 1080 and size == (1440, 1080) and
@@ -341,7 +345,8 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     `popup` its pop-up menu as an IG stream (bdmenu.popup_stream; the caller
     marks it Interactive Graphics in the PMT, bdmenu.patch_ig_stream_type)."""
     if not info.get("has_video"):
-        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream")
+        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
+                            code="title_no_video", params={"title": title.id})
     duration = info["duration"]
     hd = hd_frame(disc)
     # film stays at 23.976; everything else becomes progressive frames (one

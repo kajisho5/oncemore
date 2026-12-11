@@ -47,7 +47,8 @@ def probe(path):
     except subprocess.TimeoutExpired:
         raise ToolFailedError(f"ffprobe timed out on {path}")
     if p.returncode != 0:
-        raise ToolFailedError(f"ffprobe cannot read {path}", details={"output": tools.tail(p.stderr)})
+        raise ToolFailedError(f"ffprobe cannot read {path}", details={"output": tools.tail(p.stderr)},
+                              code="cannot_read", params={"file": os.path.basename(path)})
     info = json.loads(p.stdout or "{}")
     streams = info.get("streams", [])
     v = next((s for s in streams if s.get("codec_type") == "video"
@@ -79,6 +80,15 @@ def probe(path):
             "interlaced": v.get("field_order") in ("tt", "bb", "tb", "bt"),
             "field_order": v.get("field_order"),
         })
+        turn = _rotation(v)
+        if turn:
+            # a recording with rotation metadata (a phone held upright):
+            # ffmpeg turns it when it decodes, so the picture every filter
+            # gets, and the one fitted to the frame, is the one shown, not
+            # the one stored (it was stretched to the frame; DECISIONS §193)
+            out["rotation"] = turn
+            if turn in (90, 270):
+                out.update(width=out["height"], height=out["width"], sar=1 / sar)
     if a:
         out.update({"audio_codec": a.get("codec_name"),
                     "audio_rate": int(a.get("sample_rate", 0) or 0),
@@ -86,6 +96,27 @@ def probe(path):
     if out["duration"] is None and (v or a):
         out["duration"] = _stream_length(path, "v:0" if v else "a:0")
     return out
+
+
+def _rotation(stream):
+    """How far a video stream's rotation metadata turns its picture when it
+    is shown: 90, 180 or 270 degrees clockwise, else 0 (ffprobe's display
+    matrix side data, `rotation`, counter-clockwise; the older `rotate` tag,
+    clockwise). Only the quarter turns ffmpeg makes by itself on decoding."""
+    turn = None
+    for sd in stream.get("side_data_list") or []:
+        if "rotation" in sd:
+            try:
+                turn = -float(sd["rotation"])
+            except (TypeError, ValueError):
+                pass
+    if turn is None:
+        try:
+            turn = float((stream.get("tags") or {}).get("rotate"))
+        except (TypeError, ValueError):
+            return 0
+    turn %= 360
+    return next((q for q in (90, 180, 270) if abs(turn - q) < 1), 0)
 
 
 def _stream_length(path, stream):
@@ -321,17 +352,20 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
         raise ProjectError(
             "content does not fit: the sound, the menus and the titles with their own video "
             "bitrate (or their picture used as it is) already take the whole disc. "
-            f"{use} or AC-3 instead of LPCM.")
+            f"{use} or AC-3 instead of LPCM.", code="not_fit_full")
     if not fixed and fit < MIN_VIDEO_BPS:
         raise ProjectError(
             f"content does not fit: {shared / 60:.1f} min would need a video bitrate of "
             f"{max(fit, 0) / 1e6:.2f} Mbit/s (minimum {MIN_VIDEO_BPS / 1e6:.1f}). "
-            f"{use} or AC-3 instead of LPCM.")
+            f"{use} or AC-3 instead of LPCM.", code="not_fit",
+            params={"minutes": f"{shared / 60:.1f}", "rate": f"{max(fit, 0) / 1e6:.2f}",
+                    "min": f"{MIN_VIDEO_BPS / 1e6:.1f}"})
     if (fixed or not shared) and est > capacity:
         how = "the fixed video bitrate" if fixed else \
             "every title's own video bitrate (or its picture used as it is)"
         raise ProjectError(f"estimated size {est / 2**30:.2f} GiB exceeds the "
-                           f"{capacity / 2**30:.2f} GiB disc with {how}")
+                           f"{capacity / 2**30:.2f} GiB disc with {how}", code="estimate_too_big",
+                           params={"gib": f"{est / 2**30:.2f}", "max": f"{capacity / 2**30:.2f}"})
     if video < LOW_QUALITY_BPS:
         warnings.append(f"average video bitrate is only {video / 1e6:.2f} Mbit/s; "
                         "expect visible compression artefacts")
@@ -367,8 +401,8 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
         lf.write("$ " + " ".join(tools._q(c) for c in cmd) + "\n")
         lf.flush()
         try:
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=lf, cwd=cwd, text=True,
-                                    stdin=subprocess.DEVNULL)
+            proc = tools.popen(cmd, stdout=subprocess.PIPE, stderr=lf, cwd=cwd, text=True,
+                               stdin=subprocess.DEVNULL)
         except FileNotFoundError as e:
             raise tools.MissingToolsError(f"Cannot execute ffmpeg: {e}", hint=tools.install_hint())
         last = [time.monotonic()]
@@ -382,17 +416,23 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
                     return
                 time.sleep(1)
         threading.Thread(target=watchdog, daemon=True).start()
-        for line in proc.stdout:
-            last[0] = time.monotonic()
-            key, _, val = line.strip().partition("=")
-            if key in ("out_time_us", "out_time_ms") and on_progress and duration:
-                try:
-                    t = int(val) / 1e6
-                except ValueError:
-                    continue
-                on_progress(min(1.0, t / duration))
-        proc.stdout.close()
-        rc = proc.wait()
+        try:
+            for line in proc.stdout:
+                last[0] = time.monotonic()
+                key, _, val = line.strip().partition("=")
+                if key in ("out_time_us", "out_time_ms") and on_progress and duration:
+                    try:
+                        t = int(val) / 1e6
+                    except ValueError:
+                        continue
+                    on_progress(min(1.0, t / duration))
+            proc.stdout.close()
+            rc = proc.wait()
+        except BaseException:
+            # (stopped: the job's Cancel, Ctrl-C; ffmpeg must not go on writing)
+            tools._kill(proc)
+            raise
+        tools.finished(proc)
     if rc != 0:
         with open(log, encoding="utf-8", errors="replace") as lf:
             out = lf.read()
@@ -658,6 +698,8 @@ def dvd_compliance(info, disc, audio_bps=0):
     out = []
     if info.get("codec") != "mpeg2video":
         out.append(f"the video is {info.get('codec')}, not MPEG-2")
+    if info.get("rotation"):
+        out.append(f"the picture is turned {info['rotation']} degrees by its metadata")
     if info.get("pix_fmt") and info["pix_fmt"] != "yuv420p":
         out.append(f"the picture is {info['pix_fmt']}, not 4:2:0 (yuv420p)")
     if (info.get("width"), info.get("height")) not in ((disc.width, disc.height),
@@ -708,7 +750,8 @@ def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
     """Encode one title to a DVD-compliant MPEG-2 program stream. `frames`:
     exactly this many pictures (an angle, as many as its title's)."""
     if not info.get("has_video"):
-        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream")
+        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
+                            code="title_no_video", params={"title": title.id})
     duration = info["duration"]
     target = "ntsc-dvd" if disc.standard == "NTSC" else "pal-dvd"
     probes = dict(probes or {})

@@ -478,6 +478,7 @@ class SubtitleRenderer:
     def render_rgba(self, cue, base, position="bottom"):
         """The cue drawn white with a black outline on a transparent frame
         (RGBA bytes, disc width x height)."""
+        tools.check_cancelled()        # (a stopped job renders no more: §188)
         W, H = self.disc.width, self.disc.height
         cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
                f"color=c=black@0.0:s={self.dw}x{H}:r=1:d=1,format=rgba",
@@ -497,6 +498,7 @@ class SubtitleRenderer:
         the frame, and a smaller one keeps its size (in square pixels) and
         is centred at the bottom (or top) margin. One with no transparency has the colour of its top
         left corner keyed out, as subtitle pictures usually do."""
+        tools.check_cancelled()        # (a stopped job renders no more: §188)
         W, H = self.disc.width, self.disc.height
         w, h, rgba = read_picture(cue.image)
         alpha = rgba[3::4]
@@ -544,8 +546,8 @@ class SubtitleRenderer:
         workers = min(8, os.cpu_count() or 2)
         with concurrent.futures.ThreadPoolExecutor(workers) as pool:
             for n, cue in enumerate(cues):
-                jobs[n] = pool.submit(self.render_picture if cue.image else self.render, cue,
-                                      f"{base}_{n:05d}", position)
+                draw = self.render_picture if cue.image else self.render
+                jobs[n] = pool.submit(tools.carry(draw), cue, f"{base}_{n:05d}", position)
             results = {n: f.result() for n, f in jobs.items()}
 
         def palette(fill):

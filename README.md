@@ -104,6 +104,18 @@ are inside the app (FFmpeg 9 with x264, FreeType and HarfBuzz, built by
 each release). The command line and the browser app still use the ffmpeg you
 install (below).
 
+While a build, a transcode or a burn runs, the app keeps the Mac from
+sleeping when idle, and ⌘Q, closing the window or opening another project
+first asks *A build is running. Quit and stop it?* (Cancel is the default).
+When such a job ends while oncemore is not the app in front, it says so in a
+notification (macOS asks for permission the first time) and on its Dock icon.
+The app follows the Mac's language (English or Japanese) and keeps its
+preferences between launches. A project folder, or its
+`project.oncemore.json`, dropped on the Dock icon or opened with *Open With*
+opens in it (oncemore is only offered for folders and JSON files: it never
+becomes what opens them). When the engine stops, the window shows what it
+said and its exit code; the ffmpeg advice only when that is about ffmpeg.
+
 Download `Oncemore-<version>-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or
 later chip) or `Oncemore-<version>-Intel.zip` (a Mac with an Intel processor)
 from the [Releases](https://github.com/kajisho5/oncemore/releases) page (or the
@@ -156,7 +168,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
-  formats can be saved as a new `.srt` to edit.
+  formats can be saved as a new `.srt` to edit. The editor writes the cues
+  its own way (cue numbers, comments and anything else it does not show are
+  not kept), so the first time it rewrites a file it keeps the file as it
+  was beside it (`name.srt.bak`; one already there is never replaced).
 * **+ Slideshow** turns the pictures in *Media* into a title: set each picture's
   duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
@@ -187,6 +202,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   replaces is kept in `.oncemore-backup/` next to it (at most every five
   minutes, the last 30). **File > Revert to a saved version** goes back to one
   of them; Undo returns to where you were.
+* **Saving**: every edit is saved by itself, also when the window is closed
+  straight after it. A save that fails (a full disk, a drive that is gone)
+  is said in a red bar that stays until a save succeeds, and Build, Check
+  and Transcode do not start meanwhile. When the project was changed
+  elsewhere since the window read it (a second window, the command line, an
+  agent), the window saves nothing over it: the bar offers **Reload** (what
+  this window had is one Undo away) or **Save this window's version** (the
+  other is kept as a backup). A project that cannot be opened leaves the
+  one you have open, and a link in `media/` to a file that is not there (a
+  drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
   not on the disc (a button's routes to it go too).
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
@@ -371,7 +396,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   each title, its length, video and audio rates and the space it takes (and
   the menus' and what is left), before anything is encoded (`oncemore
   validate` prints it too); **Build** writes the `.iso` (or a VIDEO_TS folder) into
-  `my-disc/output/`, with progress.
+  `my-disc/output/`, with progress. The image is named after the disc's
+  label; a label in Japanese or other letters gives the name as written
+  (`さくら幼稚園 2026.iso`, with `/` and `:` made `_`), not only its A–Z and 0–9.
+  A greyed chapter command in the Timeline menu says why in its tooltip.
 * **Help > oncemore help** (F1) opens the app's manual in a window of its
   own, without a connection: its contents, a search field, and a reference
   of every menu command made from the menu bar itself. F1 opens it at the
@@ -380,7 +408,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `manual-ja.md`.
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language (English/日本語;
-  Edit > Preferences switches it, sets the brightness and a light theme).
+  Edit > Preferences switches it, sets the brightness and the theme: Auto,
+  the default, follows the system's light or dark appearance). Preferences
+  are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
+  stay whatever address the page has. On macOS the Mac does not sleep when
+  idle while a job runs (`caffeinate`); leaving the page while one runs asks
+  first, and the end of a build, transcode or burn is a browser notification
+  when you allow them and are in another tab or app. In Japanese, errors, the check's issues and the build's failures are said
+  in Japanese too, with the place named (the video of title "show"); the
+  command line keeps its English messages.
 
 ![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/gui-title-en.png)
 
@@ -782,6 +818,9 @@ follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 54); a combination that leaves the pictures too small is an error.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
+A chapter's name too wide for its picture is cut short with "..."; names on
+one page that would be cut to the same label are cut in the middle instead,
+so their ends tell them apart ("第12回 さ...ひよこ組").
 `heading_align` and `label_align` (`left`, the default, or `center`: the
 heading between the margins, each label under the middle of its picture),
 `page_format` (put after the heading on a title with more than one page:
@@ -1253,7 +1292,10 @@ navigation (dvdauthor's command language) + menus + titles ─vtskit─▶ VIDEO
 * **Bitrate**: from the total title length, the audio bitrates, a menu
   allowance and 2 % safety margin, capped at 8 Mbit/s video and 9.8 Mbit/s total.
 * **Picture**: scaled and letter-/pillarboxed into 720×480/576, converted to
-  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour.
+  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour. A recording
+  with rotation metadata (a phone held upright) is turned as it is shown and
+  pillarboxed (or fills the frame with the title's `fit`: `fill`), on a DVD
+  and a Blu-ray; it is not stretched.
 * **Chapters** are frame-accurate: key frames are forced at chapter points and
   the GOPs before them are planned so each chapter starts its own VOBU (DVD
   requires VOBUs of at least 0.4 s; a short GOP would otherwise be merged with
@@ -1318,6 +1360,22 @@ By hand:
   and adds a plain hint (no writer, no blank disc, disc too small,
   verification failed, writer busy). In the Terminal:
   `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
+* **Long jobs** — a build, a transcode or a burn can be stopped: **Cancel**
+  in the app (after asking), Ctrl-C on the command line. Its programs
+  (ffmpeg, hdiutil, …) are stopped, the titles already encoded stay in the
+  cache, and the image or folder being written is removed: the one made
+  before stays (an image is written as a hidden `.NAME.part.iso` and renamed
+  when it is complete; the web version is made beside its folder and takes
+  its place). A burn stopped half way says the disc may be unusable. The app
+  shows the time gone by and, once the encoding has got 5 % or 20 seconds
+  in, *about N min left*, from the encoding's progress (each title weighted
+  by its length), smoothed so it does not jump. A burn's progress is read
+  from the writer's output when it gives a percentage; otherwise the app
+  shows *Burning…* with the time gone by. Before a build or a transcode
+  encodes anything, the free space is checked against the bit budget (the
+  titles not in the cache yet, the folder and the image): too little stops
+  it with both numbers, less than 10 % to spare is a warning. Importing a
+  file into `media/` checks its size the same way.
 
 ## Rebuilding is fast
 

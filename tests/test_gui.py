@@ -34,6 +34,13 @@ except ImportError:  # pragma: no cover - optional dev dependency
 
 class GuiServer:
     def __init__(self, directory):
+        # the app's preferences (/api/prefs) and recent projects go to a config
+        # folder of this server's own (unless the test chose one), not the
+        # person's, and one test's theme or language never reaches the next
+        # (DECISIONS §187)
+        self._config_was = os.environ.get("ONCEMORE_CONFIG")
+        self.config = self._config_was or tempfile.mkdtemp(prefix="oncemore-config-")
+        os.environ["ONCEMORE_CONFIG"] = self.config
         self.server, self.app = make_server(directory)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -42,6 +49,10 @@ class GuiServer:
     def close(self):
         self.server.shutdown()
         self.server.server_close()
+        if self._config_was is None:
+            if os.environ.get("ONCEMORE_CONFIG") == self.config:
+                os.environ.pop("ONCEMORE_CONFIG", None)
+            shutil.rmtree(self.config, ignore_errors=True)
 
     def call(self, path, method="GET", body=None, raw=None, token=True, headers=None):
         h = dict(headers or {})

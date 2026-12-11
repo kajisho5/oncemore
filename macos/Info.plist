@@ -15,6 +15,29 @@
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- the system's open and save panels and alerts follow the Mac's language -->
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array><string>en</string><string>ja</string></array>
+  <!-- a project folder, or its project.oncemore.json, dropped on the Dock icon
+       or opened with "Open With"; only an alternative for folders and JSON
+       files, so it never becomes what opens them (no type of its own: a .json
+       cannot be claimed safely; DECISIONS §187) -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>oncemore project folder</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.folder</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key><string>oncemore project file</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key><array><string>public.json</string></array>
+    </dict>
+  </array>
   <key>NSHumanReadableCopyright</key><string>GPL-3.0-or-later. DVD-Video authoring — menus, chapters, ISO, once more.</string>
   <key>NSAppTransportSecurity</key>
   <dict>

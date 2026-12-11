@@ -11,14 +11,14 @@ import tempfile
 import threading
 
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
-               lpcmfix, settings, slideshow, subtitles, titlebuttons, tools, videots)
+               lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
-from .errors import OncemoreError, ProjectError
+from .errors import Cancelled, OncemoreError, ProjectError, issue
 from .project import button_times, parse_action, retime_thumbs, title_fps
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
@@ -246,7 +246,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                 warnings.append(f"{where}.angles: angles are for DVD and are left out here")
                 break
             if not a.get("has_video") or not a.get("duration"):
-                issues.append({"path": f"{where}.angles[{j}]", "message": "no video stream"})
+                issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
             elif info.get("duration") and a["duration"] < info["duration"] - 0.05:
                 issues.append({"path": f"{where}.angles[{j}]",
                                "message": f"{os.path.basename(path)} is {a['duration']:.2f}s, shorter "
@@ -262,14 +262,16 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                            for j, sub in enumerate(t.subtitles)],
                                           project.disc.subtitle_style)
             if need > 16:
-                issues.append({"path": f"{where}.subtitles",
-                               "message": f"the subtitles use too many text colours ({need} "
-                                          "subpicture colours; a DVD title has 16): use fewer"})
+                issues.append(issue(f"{where}.subtitles",
+                                    f"the subtitles use too many text colours ({need} "
+                                    "subpicture colours; a DVD title has 16): use fewer",
+                                    code="subtitle_colours", n=need))
         if not info.get("has_video"):
-            issues.append({"path": f"{where}.source", "message": "no video stream"})
+            issues.append(issue(f"{where}.source", "no video stream", code="no_video"))
             continue
         if not info.get("duration"):
-            issues.append({"path": f"{where}.source", "message": "cannot determine duration"})
+            issues.append(issue(f"{where}.source", "cannot determine duration",
+                                code="no_duration"))
             continue
         if not t.transcode and bd:
             # a Blu-ray H.264 picture is copied; any other is encoded anyway
@@ -307,9 +309,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                 "end of the video and will not show")
         for j, c in enumerate(t.chapters):
             if c >= info["duration"]:
-                issues.append({"path": f"{where}.chapters[{j}]",
-                               "message": f"chapter at {c:.3f}s is beyond the end "
-                                          f"({info['duration']:.3f}s)"})
+                issues.append(issue(f"{where}.chapters[{j}]",
+                                    f"chapter at {c:.3f}s is beyond the end "
+                                    f"({info['duration']:.3f}s)", code="chapter_past_end",
+                                    at=round(c, 3), end=round(info["duration"], 3)))
         for j, b in enumerate(t.buttons):
             if bd:
                 # (the web version plays the title without them: web.build_web warns)
@@ -319,9 +322,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                               "title has none yet"})
                 break
             if b.start >= info["duration"]:
-                issues.append({"path": f"{where}.buttons[{j}].start",
-                               "message": f"the button starts at {b.start:.3f}s, after the end "
-                                          f"({info['duration']:.3f}s)"})
+                issues.append(issue(f"{where}.buttons[{j}].start",
+                                    f"the button starts at {b.start:.3f}s, after the end "
+                                    f"({info['duration']:.3f}s)", code="button_past_end",
+                                    at=round(b.start, 3), end=round(info["duration"], 3)))
             elif b.end is not None and b.end > info["duration"]:
                 warnings.append(f"{where}.buttons[{j}]: ends at {b.end:.3f}s, after the title "
                                 f"({info['duration']:.3f}s); shown to its end")
@@ -332,15 +336,16 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                 continue
             info = probe(path)
             if what == "audio" and not info.get("has_audio"):
-                issues.append({"path": f"menu {m.id!r}.audio", "message": "no audio stream"})
+                issues.append(issue(f"menu {m.id!r}.audio", "no audio stream", code="no_audio"))
             if what == "background_video" and not (info.get("has_video") and info.get("duration")):
-                issues.append({"path": f"menu {m.id!r}.background_video",
-                               "message": "not a video with a known duration"})
+                issues.append(issue(f"menu {m.id!r}.background_video",
+                                    "not a video with a known duration", code="not_video"))
     for path in sorted({key[0] for key in project.link_transitions}):
         info = probe(path)
         if not (info.get("has_video") and info.get("duration")):
-            issues.append({"path": f"transition {os.path.basename(path)!r}",
-                           "message": "a link transition must be a video with a known duration"})
+            issues.append(issue(f"transition {os.path.basename(path)!r}",
+                                "a link transition must be a video with a known duration",
+                                code="not_video"))
     for m in project.menus:
         if m.loop_point and m.loop_point >= menu_seconds(m, probe) - 0.5:
             what = "fade_in" if m.fade_in == m.loop_point else "loop_point"
@@ -355,7 +360,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                       f"loop point {m.loop_point:.2f}s: the menu is "
                                       f"{menu_seconds(m, probe):.2f}s long"})
     if issues:
-        raise ProjectError("media check failed", issues)
+        raise ProjectError("media check failed", issues, code="media_check")
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions)  # one each
     menu_total = sum(menu_seconds(m, probe) for m in project.menus) + transitions
     # (motion menus and transitions are encoded at a higher rate than still menus)
@@ -376,12 +381,13 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
         except OncemoreError as e:
             raise OncemoreError(f"disc.subtitle_style.font: {e.message}",
                                 hint=e.hint and "drawtext would draw them as empty boxes. Choose "
-                                                "a font that covers these characters.") from None
+                                                "a font that covers these characters.",
+                                code=e.code, params=e.params) from None
     check_element_fonts(project, font)
     if prepare:
         overlapping = button_overlaps(project, font)
         if overlapping:
-            raise ProjectError("menu check failed", overlapping)
+            raise ProjectError("menu check failed", overlapping, code="menu_check")
     if bd:
         # (a picture used as it is keeps its own rate; the web version is a
         # folder, so nothing has to fit on a disc)
@@ -460,9 +466,10 @@ def button_overlaps(project, font=None):
             pairs = []
             mb.layout(m, pairs)
             for a, b in pairs:
-                issues.append({"path": f"menus[{i}].buttons",
-                               "message": f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
-                                          "move them apart"})
+                issues.append(issue(f"menus[{i}].buttons",
+                                    f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
+                                    "move them apart", code="buttons_overlap",
+                                    menu=m.id, a=a, b=b))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return issues
@@ -682,6 +689,12 @@ def transcode(project, reporter, title_ids=None, fast=False):
     unknown = set(title_ids or []) - {t.id for t in project.titles}
     if unknown:
         raise OncemoreError(f"no title {sorted(unknown)[0]!r}")
+    todo = _to_encode(project, infos, title_bps, fast, cache, wanted)
+    reporter.work("encode", {t.id: infos[t.id]["duration"] for t in todo})
+    sizes = _title_bytes(project, infos, plan)
+    space.check([(cache, sum(sizes[t.id] for t in todo), "the encoded titles"),
+                 (tempfile.gettempdir(), max([sizes[t.id] for t in todo], default=0),
+                  "the title being encoded")], reporter)
     done = {}
     work = tempfile.mkdtemp(prefix="oncemore-transcode-")
     try:
@@ -742,10 +755,59 @@ def menu_vob_fits(project, menu_files, transition_files):
                             f"keeps them in one file of at most {limit / 2**20:.0f} MiB",
                             hint="Make the motion menus (a background video, or objects that "
                                  "come in) shorter, or give a long piece of music to a still "
-                                 "menu.")
+                                 "menu.", code="menus_too_big",
+                            params={"mib": round(size / 2**20), "max": round(limit / 2**20)})
 
 
-def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
+# -- before a job: what it will encode, and the space it needs (DECISIONS §188) --
+
+def _title_bytes(project, infos, plan):
+    """{title id: its bytes on the disc}, the bit budget's, or else the
+    estimate shared by length."""
+    b = (plan.get("budget") or {}).get("titles")
+    if b and len(b) == len(project.titles):
+        return {t.id: n for t, n in zip(project.titles, b)}
+    total = sum(infos[t.id]["duration"] for t in project.titles) or 1.0
+    return {t.id: int(plan["estimated_bytes"] * infos[t.id]["duration"] / total)
+            for t in project.titles}
+
+
+def _to_encode(project, infos, title_bps, fast, cache, titles=None):
+    """The titles whose encoded stream is not in the cache (all of them
+    without one): [title]. (A Blu-ray's cache key also holds its subtitles'
+    pictures, made during the build: its titles all count.)"""
+    out = []
+    for t in titles if titles is not None else project.titles:
+        if cache and title_bps is not None:
+            key = title_cache_key(project, t, infos[t.id], title_bps[t.id], fast)
+            if os.path.isfile(os.path.join(cache, key + ".mpg")):
+                continue
+        out.append(t)
+    return out
+
+
+def _plan_job(project, infos, plan, reporter, todo, store, out_dir=None, image_dir=None):
+    """Say what is to be encoded (the weights of the app's estimate of the
+    time left) and check the free space: the encoded titles in the cache,
+    the disc folder, and the image when one is written (beside the folder,
+    which is removed after it)."""
+    sizes = _title_bytes(project, infos, plan)
+    reporter.work("encode", {t.id: infos[t.id]["duration"] * (1 + len(t.angles)) for t in todo})
+    needs = [(store, sum(sizes[t.id] * (1 + len(t.angles)) for t in todo), "the encoded titles")]
+    if out_dir:
+        needs.append((out_dir, plan["estimated_bytes"], "the disc folder"))
+    if image_dir:
+        needs.append((image_dir, plan["estimated_bytes"], "the disc image"))
+    space.check(needs, reporter)
+
+
+def _remove_on_stop(path):
+    """Remove `path` (a build's work folder) when the job was stopped."""
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
+          image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
     encoded titles and menus are reused from <project>/.oncemore-cache."""
     tools.require(list(tools.REQUIRED),
@@ -753,6 +815,14 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     out_dir = os.path.abspath(out_dir)
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(work, exist_ok=True)
+    try:
+        return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(work)           # (the cache keeps every title finished)
+        raise
+
+
+def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
     logs = os.path.join(work, "logs")
 
     reporter.step("probe", "Checking sources")
@@ -766,6 +836,8 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     cache = store if cache else None
     reporter.info(f"    video {vbps / 1e6:.2f} Mbit/s average, estimated "
                   f"{plan['estimated_bytes'] / 2**30:.2f} of {plan['capacity'] / 2**30:.2f} GiB")
+    _plan_job(project, infos, plan, reporter, _to_encode(project, infos, title_bps, fast, cache),
+              store, out_dir, image_dir)
 
     menu_files = {}
     layouts = {}                  # menu id -> (its buttons' geometry, the canvas of their shapes)
@@ -880,7 +952,10 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
         raise OncemoreError(f"VIDEO_TS and the DVD-ROM files are {size / 2**30:.2f} GiB, larger than "
                             f"{project.disc.target} ({project.disc.capacity / 2**30:.2f} GiB)",
                             hint="Set disc.video_bitrate lower" +
-                            (" or use DVD9." if project.disc.target != "DVD9" else "."))
+                            (" or use DVD9." if project.disc.target != "DVD9" else "."),
+                            code="disc_too_full",
+                            params={"gib": f"{size / 2**30:.2f}", "target": project.disc.target,
+                                    "max": f"{project.disc.capacity / 2**30:.2f}"})
     result = summary(project, infos, plan)
     result.update({"video_ts": os.path.join(out_dir, "VIDEO_TS"), "bytes": size,
                    "files": sorted(os.listdir(os.path.join(out_dir, "VIDEO_TS")))})
@@ -893,7 +968,8 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     return result
 
 
-def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
+def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
+                 image_dir=None):
     """Write a Blu-ray BDMV folder (and CERTIFICATE) into out_dir: every title
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
@@ -903,6 +979,14 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     out_dir = os.path.abspath(out_dir)
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
+    try:
+        return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(work)
+        raise
+
+
+def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
     reporter.step("probe", "Checking sources")
     infos, plan = inspect(project, reporter, bd=True)
     warnings = project.warnings + plan["warnings"] + bdmenu.unsupported(project)
@@ -916,6 +1000,8 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     # --no-cache encodes everything again and keeps that (a stale entry is replaced)
     store = encode_cache_dir(project)
     cache = store if cache else None
+    _plan_job(project, infos, plan, reporter, _to_encode(project, infos, None, fast, cache),
+              store, out_dir, image_dir)
     os.makedirs(os.path.join(work, "titles"), exist_ok=True)
     nav = bluray.Nav(project) if project.menus else None
     hd = bdmenu.hd_project(project, lambda path: plan["_probes"].get(path)
@@ -996,7 +1082,10 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     if size > capacity:
         raise OncemoreError(f"BDMV and the files beside it are {size / 2**30:.2f} GiB, larger than "
                             f"{project.disc.bluray_target} ({capacity / 2**30:.2f} GiB)",
-                            hint=_bd_hint(project))
+                            hint=_bd_hint(project), code="disc_too_full",
+                            params={"gib": f"{size / 2**30:.2f}",
+                                    "target": project.disc.bluray_target,
+                                    "max": f"{capacity / 2**30:.2f}"})
     result = summary(project, infos, plan)
     result["disc"]["format"] = "bluray"
     result["disc"]["target"] = project.disc.bluray_target
@@ -1050,7 +1139,7 @@ def bluray_subtitles(project, title, plan, work, reporter):
             return (pgs.indexed(renderer.render_rgba(cue, f"pg{j}_{n:05d}", sub.position),
                                 hd.width, hd.height), pgs.palette(fill, style["outline"]))
         with concurrent.futures.ThreadPoolExecutor(workers) as pool:
-            frames = list(pool.map(draw, enumerate(cues)))
+            frames = list(pool.map(tools.carry(draw), enumerate(cues)))
         pictures = []
         for span, (pic, entries) in zip(times, frames):
             if span is None:
@@ -1072,19 +1161,31 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
-    result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
-                          cache=cache)
-    reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
-    info = discimage.write_bluray(disc_dir, out_iso, project.disc.label,
-                                  udf_label=project.disc.name,
-                                  on_progress=lambda f: reporter.progress("iso", f))
-    result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": "builtin",
+    part = partial_image(out_iso)
+    try:
+        result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
+                              cache=cache, image_dir=os.path.dirname(out_iso))
+        reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+        info = discimage.write_bluray(disc_dir, part, project.disc.label,
+                                      udf_label=project.disc.name,
+                                      on_progress=lambda f: reporter.progress("iso", f))
+        os.replace(part, out_iso)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(build_dir)
+        raise
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+    result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": "builtin",
                    "iso_udf": info["udf_revision"]})
     result.pop("work_dir", None)
     capacity = bluray.CAPACITY[project.disc.bluray_target]
     if info["bytes"] > capacity:
         raise OncemoreError(f"the image is {info['bytes'] / 2**30:.2f} GiB, larger than "
-                            f"{project.disc.bluray_target}", hint=_bd_hint(project))
+                            f"{project.disc.bluray_target}", hint=_bd_hint(project),
+                            code="image_too_big",
+                            params={"gib": f"{info['bytes'] / 2**30:.2f}",
+                                    "target": project.disc.bluray_target})
     if keep_work:
         result["build_dir"] = build_dir
     else:
@@ -1180,6 +1281,15 @@ def layer_break(project, image, reporter, warnings):
             "layer0_sectors": sector, "layer1_sectors": total - sector}
 
 
+def partial_image(out_iso):
+    """Where an image is written before it takes the place of `out_iso`
+    (hidden, beside it, still ending in .iso for the ISO tools that add the
+    extension themselves): a stopped or failed build never leaves a cut-off
+    image in place of a finished one (DECISIONS §188)."""
+    d, name = os.path.split(out_iso)
+    return os.path.join(d, f".{os.path.splitext(name)[0]}.part.iso")
+
+
 def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
               build_dir=None, cache=True):
     tools.require([], need_iso=True, iso_preference=iso_tool)
@@ -1190,22 +1300,36 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
-    result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work, cache=cache)
-    reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+    part = partial_image(out_iso)
     dual = project.disc.target == "DVD9"
-    shift = _layer_break_shift(project, disc_dir, iso_tool) if dual else 0
-    info = iso.make_iso(disc_dir, out_iso, project.disc.label, iso_tool,
-                        log=os.path.join(work, "logs", "iso.log"), reporter=reporter, shift=shift,
-                        udf_name=project.disc.name)
-    result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": info["tool"],
+    try:
+        result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
+                       cache=cache, image_dir=os.path.dirname(out_iso))
+        reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+        shift = _layer_break_shift(project, disc_dir, iso_tool) if dual else 0
+        info = iso.make_iso(disc_dir, part, project.disc.label, iso_tool,
+                            log=os.path.join(work, "logs", "iso.log"), reporter=reporter,
+                            shift=shift, udf_name=project.disc.name)
+        if dual:
+            lb = layer_break(project, part, reporter, info["warnings"])
+        os.replace(part, out_iso)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(build_dir)
+        raise
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+    result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": info["tool"],
                    "iso_udf": info["udf"], "volume_names": info["volume_names"]})
     result["warnings"] = result["warnings"] + info["warnings"]
     if dual:
-        result["layer_break"] = layer_break(project, out_iso, reporter, result["warnings"])
+        result["layer_break"] = lb
     result.pop("work_dir", None)
     if info["bytes"] > project.disc.capacity:
         raise OncemoreError(f"ISO is {info['bytes'] / 2**30:.2f} GiB, larger than "
-                            f"{project.disc.target}")
+                            f"{project.disc.target}", code="image_too_big",
+                            params={"gib": f"{info['bytes'] / 2**30:.2f}",
+                                    "target": project.disc.target})
     if keep_work:
         result["build_dir"] = build_dir
     else:

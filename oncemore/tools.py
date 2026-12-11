@@ -7,14 +7,19 @@ oncemore never links against media libraries; it drives these programs:
                      the UDF file system DVD players need; xorriso as a last resort
 """
 
+import contextlib
+import contextvars
+import io
 import os
 import platform
 import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 
-from .errors import MissingToolsError, ToolFailedError
+from .errors import Cancelled, MissingToolsError, ToolFailedError
 
 # Homebrew's plain `ffmpeg` formula is built without libfreetype, so it has no
 # `drawtext` filter. `ffmpeg-full` has it but is keg-only (not on PATH), so we
@@ -200,7 +205,9 @@ def require(names, need_drawtext=False, need_iso=False, iso_preference="auto"):
             hint += ("\n(Homebrew's plain 'ffmpeg' lacks drawtext; oncemore finds the keg-only "
                      "'ffmpeg-full' automatically, or set ONCEMORE_FFMPEG / ONCEMORE_FFPROBE.)")
         raise MissingToolsError("Missing external tools: " + "; ".join(problems), hint=hint,
-                                details={"missing": missing})
+                                details={"missing": missing}, code="tools_missing",
+                                params={"tools": ", ".join(missing),
+                                        "install": install_hint(missing)})
 
 
 def doctor():
@@ -238,12 +245,166 @@ def tail(text, lines=25):
     return "\n".join(parts[-lines:])
 
 
+# -- stopping a job (DECISIONS §188) ---------------------------------------------
+# A job (a build, a transcode, a burn) runs with a CancelToken as the current
+# one (`cancellable`). Every program started through `popen` (tools.run and
+# encode.run_ffmpeg) is registered with it; `cancel()` stops them all at once
+# and the job's next check (`check_cancelled`, called on each step and
+# progress report) raises Cancelled, so the job ends within a second or two.
+
+class CancelToken:
+    # (a program asked to stop that is still running after this long is killed)
+    TERM_GRACE = 2.0
+
+    def __init__(self):
+        self.cancelled = False
+        self._procs = set()
+        self._lock = threading.Lock()
+
+    def cancel(self):
+        with self._lock:
+            self.cancelled = True
+            procs = list(self._procs)
+        for p in procs:
+            stop(p, self.TERM_GRACE)
+
+    def register(self, proc):
+        with self._lock:
+            self._procs.add(proc)
+            late = self.cancelled
+        if late:
+            stop(proc, self.TERM_GRACE)
+
+    def unregister(self, proc):
+        with self._lock:
+            self._procs.discard(proc)
+
+    def check(self):
+        if self.cancelled:
+            raise Cancelled("stopped")
+
+
+_token = contextvars.ContextVar("oncemore_cancel_token", default=None)
+
+
+def current_token():
+    return _token.get()
+
+
+@contextlib.contextmanager
+def cancellable(token):
+    """Run the block with `token` as the current CancelToken."""
+    reset = _token.set(token)
+    try:
+        yield token
+    finally:
+        _token.reset(reset)
+
+
+def check_cancelled():
+    """Raise Cancelled when the current job was stopped."""
+    tok = _token.get()
+    if tok is not None:
+        tok.check()
+
+
+def carry(fn):
+    """`fn` for a worker thread (a ThreadPoolExecutor's), run with the
+    caller's CancelToken (threads do not take the caller's context)."""
+    ctx = contextvars.copy_context()
+    return lambda *a, **k: ctx.copy().run(fn, *a, **k)
+
+
+def stop(proc, grace=2.0):
+    """Ask a program to stop (SIGTERM), then kill it after `grace` seconds."""
+    if proc.poll() is not None:
+        return
+    try:
+        proc.terminate()
+    except OSError:
+        return
+
+    def later():
+        try:
+            proc.wait(grace)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+    threading.Thread(target=later, daemon=True).start()
+
+
+def popen(cmd, **kw):
+    """subprocess.Popen, registered with the current CancelToken (refused
+    when the job was already stopped)."""
+    tok = _token.get()
+    if tok is not None:
+        tok.check()
+    proc = subprocess.Popen(cmd, **kw)
+    if tok is not None:
+        tok.register(proc)
+    return proc
+
+
+def finished(proc):
+    """A program started with `popen` is over: forget it, and raise
+    Cancelled when it ended because the job was stopped."""
+    tok = _token.get()
+    if tok is not None:
+        tok.unregister(proc)
+        tok.check()
+
+
+def _wait(proc, timeout):
+    """proc.wait; the program is killed when the wait is left by an
+    exception (Ctrl-C on the command line, a timeout)."""
+    try:
+        return proc.wait(timeout)
+    except BaseException:
+        _kill(proc)
+        raise
+
+
+def _kill(proc):
+    try:
+        proc.kill()
+    except OSError:
+        pass
+    try:
+        proc.wait(5)
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+
+
+def _pieces(stream):
+    """The output of a program as it comes, in lines ended by a newline or
+    a carriage return (progress lines often rewrite themselves with one)."""
+    buf = b""
+    while True:
+        chunk = stream.read1(4096) if hasattr(stream, "read1") else stream.read(4096)
+        if not chunk:
+            break
+        buf += chunk
+        while True:
+            cut = min([i for i in (buf.find(b"\n"), buf.find(b"\r")) if i >= 0], default=-1)
+            if cut < 0:
+                break
+            yield buf[:cut + 1].decode("utf-8", "replace")
+            buf = buf[cut + 1:]
+    if buf:
+        yield buf.decode("utf-8", "replace")
+
+
 def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None,
-        timeout=None):
+        timeout=None, on_output=None):
     """Run a command; raise ToolFailedError with the tail of its output on failure
-    (or when it runs longer than `timeout` seconds).
+    (or when it runs longer than `timeout` seconds), Cancelled when the job
+    was stopped meanwhile (the program is then stopped too).
 
     `log` is a file path that receives stderr (and stdout unless redirected).
+    `on_output(text)` is given the program's output, stdout and
+    stderr together, a line at a time as it comes; the log still gets all of it.
     """
     full_env = None
     if env:
@@ -251,16 +412,38 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
         full_env.update(env)
     label = what or os.path.basename(cmd[0])
     try:
+        if on_output is not None and not log:
+            # (no log file: the output is kept in memory for the error's tail)
+            buf = io.StringIO()
+            p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
+                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            rc = _stream(p, buf, on_output, timeout)
+            finished(p)
+            if rc is None:
+                raise ToolFailedError(f"{label} did not finish within {timeout} s",
+                                      details={"output": tail(buf.getvalue())})
+            if rc != 0:
+                raise ToolFailedError(f"{label} failed (exit {rc})",
+                                      details={"output": tail(buf.getvalue())})
+            return p
         if log:
             os.makedirs(os.path.dirname(log), exist_ok=True)
             with open(log, "w", encoding="utf-8", errors="replace") as lf:
                 lf.write("$ " + " ".join(_q(c) for c in cmd) + "\n")
                 lf.flush()
-                try:
-                    p = subprocess.run(cmd, cwd=cwd, env=full_env, stdin=stdin,
-                                       stdout=stdout if stdout is not None else lf, stderr=lf,
-                                       timeout=timeout)
-                except subprocess.TimeoutExpired:
+                if on_output is not None:
+                    p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    rc = _stream(p, lf, on_output, timeout)
+                else:
+                    p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
+                              stdout=stdout if stdout is not None else lf, stderr=lf)
+                    try:
+                        rc = _wait(p, timeout)
+                    except subprocess.TimeoutExpired:
+                        rc = None
+                finished(p)
+                if rc is None:
                     lf.flush()
                     with open(log, encoding="utf-8", errors="replace") as rf:
                         out = rf.read()
@@ -270,20 +453,61 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
                 with open(log, encoding="utf-8", errors="replace") as lf:
                     out = lf.read()
                 raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                                      details={"log": log, "output": tail(out)})
+                                      details={"log": log, "output": tail(out)},
+                                      code="tool_failed", params={"tool": label})
             return p
-        p = subprocess.run(cmd, cwd=cwd, env=full_env, stdin=stdin,
-                           stdout=stdout if stdout is not None else subprocess.PIPE,
-                           stderr=subprocess.PIPE, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise ToolFailedError(f"{label} did not finish within {timeout} s")
+        p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
+                  stdout=stdout if stdout is not None else subprocess.PIPE,
+                  stderr=subprocess.PIPE)
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill(p)
+            finished(p)
+            raise ToolFailedError(f"{label} did not finish within {timeout} s")
+        except BaseException:
+            _kill(p)
+            raise
+        finished(p)
+        p = subprocess.CompletedProcess(cmd, p.returncode, out, err)
     except FileNotFoundError as e:
-        raise MissingToolsError(f"Cannot execute {cmd[0]}: {e}", hint=install_hint())
+        raise MissingToolsError(f"Cannot execute {cmd[0]}: {e}", hint=install_hint(),
+                                code="tool_cannot_run", params={"tool": os.path.basename(cmd[0])})
     if p.returncode != 0:
         err = p.stderr.decode("utf-8", "replace") if isinstance(p.stderr, bytes) else p.stderr
         raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                              details={"output": tail(err)})
+                              details={"output": tail(err)}, code="tool_failed",
+                              params={"tool": label})
     return p
+
+
+def _stream(p, lf, on_output, timeout):
+    """Copy a program's output to the log and to on_output as it comes;
+    its exit code, or None when it ran longer than `timeout` (then killed)."""
+    deadline = time.monotonic() + timeout if timeout else None
+    timer = None
+    late = threading.Event()
+    if deadline:
+        def too_long():
+            late.set()
+            _kill(p)
+        timer = threading.Timer(timeout, too_long)
+        timer.daemon = True
+        timer.start()
+    try:
+        for piece in _pieces(p.stdout):
+            lf.write(piece)
+            lf.flush()
+            on_output(piece)
+        p.stdout.close()
+        rc = _wait(p, None)
+    except BaseException:
+        _kill(p)
+        raise
+    finally:
+        if timer:
+            timer.cancel()
+    return None if late.is_set() else rc
 
 
 def _q(s):

@@ -46,7 +46,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 echo "==> compiling the app shell"
 swiftc -O -target "$ARCH-apple-macos12.0" \
   -o "$APP/Contents/MacOS/Oncemore" "$ROOT/macos/Oncemore/main.swift" \
-  -framework Cocoa -framework WebKit
+  -framework Cocoa -framework WebKit -framework UserNotifications
 
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@BUILD@/$BUILD/g" "$ROOT/macos/Info.plist" \
   > "$APP/Contents/Info.plist"

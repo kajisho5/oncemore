@@ -163,9 +163,11 @@ def _layout(nodes, edges):
         rows[c] = n["row"] + 1
 
 
-def check(project):
+def check(project, codes=False):
     """Notes about the navigation: [{"level", "path", "message"}], where
     path is the flowchart node ("menu:<id>", "title:<id>", "playlist:<id>").
+    With `codes`, each note also has its `code` and `params`, from which the
+    app says it in its own language (DECISIONS §189).
 
     level "warning": something a viewer cannot reach or cannot leave;
     level "info": playback simply stops somewhere (often intended)."""
@@ -178,31 +180,39 @@ def check(project):
             notes.append({"level": "warning", "path": where,
                           "message": f"menu {m.id!r} cannot be reached from the start of "
                                      "the disc (no button, end action or remote key leads "
-                                     "to it)"})
+                                     "to it)", "code": "nav_menu_unreached",
+                          "params": {"menu": m.id}})
         leaves = [b for b in m.buttons if parse_action(b.action)[0] not in ("audio",
                                                                              "subtitle")]
         if not leaves and m.loop is None:
             notes.append({"level": "warning", "path": where,
                           "message": f"menu {m.id!r} has no button that leaves it and no "
                                      "time-out: viewers are stuck unless they use the "
-                                     "remote's Title key"})
+                                     "remote's Title key", "code": "nav_menu_stuck",
+                          "params": {"menu": m.id}})
         if m.loop is None and m.end_action != "stop":
             notes.append({"level": "info", "path": where,
                           "message": f"menu {m.id!r} loops forever, so its end action "
-                                     "is never used (set a loop count)"})
+                                     "is never used (set a loop count)",
+                          "code": "nav_menu_loops", "params": {"menu": m.id}})
     for t in project.titles:
         where = node_id("title", t.id)
         if where not in seen:
             notes.append({"level": "warning", "path": where,
                           "message": f"title {t.id!r} cannot be reached: no button, "
-                                     "playlist or end action plays it"})
+                                     "playlist or end action plays it",
+                          "code": "nav_title_unreached", "params": {"title": t.id}})
         if parse_action(t.end_action)[0] == "stop" and project.menus:
             notes.append({"level": "info", "path": where,
                           "message": f"playback stops after title {t.id!r} (choose a menu "
-                                     "to return to it instead)"})
+                                     "to return to it instead)",
+                          "code": "nav_stops_after", "params": {"title": t.id}})
     for pl in project.playlists:
         if node_id("playlist", pl.id) not in seen:
             notes.append({"level": "warning", "path": node_id("playlist", pl.id),
                           "message": f"playlist {pl.id!r} is not started by any button, "
-                                     "end action or remote key"})
+                                     "end action or remote key",
+                          "code": "nav_playlist_unreached", "params": {"playlist": pl.id}})
+    if not codes:
+        notes = [{k: v for k, v in n.items() if k not in ("code", "params")} for n in notes]
     return notes
