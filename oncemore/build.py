@@ -18,7 +18,7 @@ from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
-from .errors import Cancelled, OncemoreError, ProjectError
+from .errors import Cancelled, OncemoreError, ProjectError, issue
 from .project import button_times, parse_action, retime_thumbs, title_fps
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
@@ -246,7 +246,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                 warnings.append(f"{where}.angles: angles are for DVD and are left out here")
                 break
             if not a.get("has_video") or not a.get("duration"):
-                issues.append({"path": f"{where}.angles[{j}]", "message": "no video stream"})
+                issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
             elif info.get("duration") and a["duration"] < info["duration"] - 0.05:
                 issues.append({"path": f"{where}.angles[{j}]",
                                "message": f"{os.path.basename(path)} is {a['duration']:.2f}s, shorter "
@@ -262,14 +262,16 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                            for j, sub in enumerate(t.subtitles)],
                                           project.disc.subtitle_style)
             if need > 16:
-                issues.append({"path": f"{where}.subtitles",
-                               "message": f"the subtitles use too many text colours ({need} "
-                                          "subpicture colours; a DVD title has 16): use fewer"})
+                issues.append(issue(f"{where}.subtitles",
+                                    f"the subtitles use too many text colours ({need} "
+                                    "subpicture colours; a DVD title has 16): use fewer",
+                                    code="subtitle_colours", n=need))
         if not info.get("has_video"):
-            issues.append({"path": f"{where}.source", "message": "no video stream"})
+            issues.append(issue(f"{where}.source", "no video stream", code="no_video"))
             continue
         if not info.get("duration"):
-            issues.append({"path": f"{where}.source", "message": "cannot determine duration"})
+            issues.append(issue(f"{where}.source", "cannot determine duration",
+                                code="no_duration"))
             continue
         if not t.transcode and bd:
             # a Blu-ray H.264 picture is copied; any other is encoded anyway
@@ -307,9 +309,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                 "end of the video and will not show")
         for j, c in enumerate(t.chapters):
             if c >= info["duration"]:
-                issues.append({"path": f"{where}.chapters[{j}]",
-                               "message": f"chapter at {c:.3f}s is beyond the end "
-                                          f"({info['duration']:.3f}s)"})
+                issues.append(issue(f"{where}.chapters[{j}]",
+                                    f"chapter at {c:.3f}s is beyond the end "
+                                    f"({info['duration']:.3f}s)", code="chapter_past_end",
+                                    at=round(c, 3), end=round(info["duration"], 3)))
         for j, b in enumerate(t.buttons):
             if bd:
                 # (the web version plays the title without them: web.build_web warns)
@@ -319,9 +322,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                               "title has none yet"})
                 break
             if b.start >= info["duration"]:
-                issues.append({"path": f"{where}.buttons[{j}].start",
-                               "message": f"the button starts at {b.start:.3f}s, after the end "
-                                          f"({info['duration']:.3f}s)"})
+                issues.append(issue(f"{where}.buttons[{j}].start",
+                                    f"the button starts at {b.start:.3f}s, after the end "
+                                    f"({info['duration']:.3f}s)", code="button_past_end",
+                                    at=round(b.start, 3), end=round(info["duration"], 3)))
             elif b.end is not None and b.end > info["duration"]:
                 warnings.append(f"{where}.buttons[{j}]: ends at {b.end:.3f}s, after the title "
                                 f"({info['duration']:.3f}s); shown to its end")
@@ -332,15 +336,16 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                 continue
             info = probe(path)
             if what == "audio" and not info.get("has_audio"):
-                issues.append({"path": f"menu {m.id!r}.audio", "message": "no audio stream"})
+                issues.append(issue(f"menu {m.id!r}.audio", "no audio stream", code="no_audio"))
             if what == "background_video" and not (info.get("has_video") and info.get("duration")):
-                issues.append({"path": f"menu {m.id!r}.background_video",
-                               "message": "not a video with a known duration"})
+                issues.append(issue(f"menu {m.id!r}.background_video",
+                                    "not a video with a known duration", code="not_video"))
     for path in sorted({key[0] for key in project.link_transitions}):
         info = probe(path)
         if not (info.get("has_video") and info.get("duration")):
-            issues.append({"path": f"transition {os.path.basename(path)!r}",
-                           "message": "a link transition must be a video with a known duration"})
+            issues.append(issue(f"transition {os.path.basename(path)!r}",
+                                "a link transition must be a video with a known duration",
+                                code="not_video"))
     for m in project.menus:
         if m.loop_point and m.loop_point >= menu_seconds(m, probe) - 0.5:
             what = "fade_in" if m.fade_in == m.loop_point else "loop_point"
@@ -355,7 +360,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                       f"loop point {m.loop_point:.2f}s: the menu is "
                                       f"{menu_seconds(m, probe):.2f}s long"})
     if issues:
-        raise ProjectError("media check failed", issues)
+        raise ProjectError("media check failed", issues, code="media_check")
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions)  # one each
     menu_total = sum(menu_seconds(m, probe) for m in project.menus) + transitions
     # (motion menus and transitions are encoded at a higher rate than still menus)
@@ -376,12 +381,13 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
         except OncemoreError as e:
             raise OncemoreError(f"disc.subtitle_style.font: {e.message}",
                                 hint=e.hint and "drawtext would draw them as empty boxes. Choose "
-                                                "a font that covers these characters.") from None
+                                                "a font that covers these characters.",
+                                code=e.code, params=e.params) from None
     check_element_fonts(project, font)
     if prepare:
         overlapping = button_overlaps(project, font)
         if overlapping:
-            raise ProjectError("menu check failed", overlapping)
+            raise ProjectError("menu check failed", overlapping, code="menu_check")
     if bd:
         # (a picture used as it is keeps its own rate; the web version is a
         # folder, so nothing has to fit on a disc)
@@ -460,9 +466,10 @@ def button_overlaps(project, font=None):
             pairs = []
             mb.layout(m, pairs)
             for a, b in pairs:
-                issues.append({"path": f"menus[{i}].buttons",
-                               "message": f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
-                                          "move them apart"})
+                issues.append(issue(f"menus[{i}].buttons",
+                                    f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
+                                    "move them apart", code="buttons_overlap",
+                                    menu=m.id, a=a, b=b))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return issues
@@ -748,7 +755,8 @@ def menu_vob_fits(project, menu_files, transition_files):
                             f"keeps them in one file of at most {limit / 2**20:.0f} MiB",
                             hint="Make the motion menus (a background video, or objects that "
                                  "come in) shorter, or give a long piece of music to a still "
-                                 "menu.")
+                                 "menu.", code="menus_too_big",
+                            params={"mib": round(size / 2**20), "max": round(limit / 2**20)})
 
 
 # -- before a job: what it will encode, and the space it needs (DECISIONS §188) --
@@ -944,7 +952,10 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
         raise OncemoreError(f"VIDEO_TS and the DVD-ROM files are {size / 2**30:.2f} GiB, larger than "
                             f"{project.disc.target} ({project.disc.capacity / 2**30:.2f} GiB)",
                             hint="Set disc.video_bitrate lower" +
-                            (" or use DVD9." if project.disc.target != "DVD9" else "."))
+                            (" or use DVD9." if project.disc.target != "DVD9" else "."),
+                            code="disc_too_full",
+                            params={"gib": f"{size / 2**30:.2f}", "target": project.disc.target,
+                                    "max": f"{project.disc.capacity / 2**30:.2f}"})
     result = summary(project, infos, plan)
     result.update({"video_ts": os.path.join(out_dir, "VIDEO_TS"), "bytes": size,
                    "files": sorted(os.listdir(os.path.join(out_dir, "VIDEO_TS")))})
@@ -1071,7 +1082,10 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
     if size > capacity:
         raise OncemoreError(f"BDMV and the files beside it are {size / 2**30:.2f} GiB, larger than "
                             f"{project.disc.bluray_target} ({capacity / 2**30:.2f} GiB)",
-                            hint=_bd_hint(project))
+                            hint=_bd_hint(project), code="disc_too_full",
+                            params={"gib": f"{size / 2**30:.2f}",
+                                    "target": project.disc.bluray_target,
+                                    "max": f"{capacity / 2**30:.2f}"})
     result = summary(project, infos, plan)
     result["disc"]["format"] = "bluray"
     result["disc"]["target"] = project.disc.bluray_target
@@ -1168,7 +1182,10 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     capacity = bluray.CAPACITY[project.disc.bluray_target]
     if info["bytes"] > capacity:
         raise OncemoreError(f"the image is {info['bytes'] / 2**30:.2f} GiB, larger than "
-                            f"{project.disc.bluray_target}", hint=_bd_hint(project))
+                            f"{project.disc.bluray_target}", hint=_bd_hint(project),
+                            code="image_too_big",
+                            params={"gib": f"{info['bytes'] / 2**30:.2f}",
+                                    "target": project.disc.bluray_target})
     if keep_work:
         result["build_dir"] = build_dir
     else:
@@ -1310,7 +1327,9 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     result.pop("work_dir", None)
     if info["bytes"] > project.disc.capacity:
         raise OncemoreError(f"ISO is {info['bytes'] / 2**30:.2f} GiB, larger than "
-                            f"{project.disc.target}")
+                            f"{project.disc.target}", code="image_too_big",
+                            params={"gib": f"{info['bytes'] / 2**30:.2f}",
+                                    "target": project.disc.target})
     if keep_work:
         result["build_dir"] = build_dir
     else:

@@ -47,7 +47,8 @@ def probe(path):
     except subprocess.TimeoutExpired:
         raise ToolFailedError(f"ffprobe timed out on {path}")
     if p.returncode != 0:
-        raise ToolFailedError(f"ffprobe cannot read {path}", details={"output": tools.tail(p.stderr)})
+        raise ToolFailedError(f"ffprobe cannot read {path}", details={"output": tools.tail(p.stderr)},
+                              code="cannot_read", params={"file": os.path.basename(path)})
     info = json.loads(p.stdout or "{}")
     streams = info.get("streams", [])
     v = next((s for s in streams if s.get("codec_type") == "video"
@@ -321,17 +322,20 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
         raise ProjectError(
             "content does not fit: the sound, the menus and the titles with their own video "
             "bitrate (or their picture used as it is) already take the whole disc. "
-            f"{use} or AC-3 instead of LPCM.")
+            f"{use} or AC-3 instead of LPCM.", code="not_fit_full")
     if not fixed and fit < MIN_VIDEO_BPS:
         raise ProjectError(
             f"content does not fit: {shared / 60:.1f} min would need a video bitrate of "
             f"{max(fit, 0) / 1e6:.2f} Mbit/s (minimum {MIN_VIDEO_BPS / 1e6:.1f}). "
-            f"{use} or AC-3 instead of LPCM.")
+            f"{use} or AC-3 instead of LPCM.", code="not_fit",
+            params={"minutes": f"{shared / 60:.1f}", "rate": f"{max(fit, 0) / 1e6:.2f}",
+                    "min": f"{MIN_VIDEO_BPS / 1e6:.1f}"})
     if (fixed or not shared) and est > capacity:
         how = "the fixed video bitrate" if fixed else \
             "every title's own video bitrate (or its picture used as it is)"
         raise ProjectError(f"estimated size {est / 2**30:.2f} GiB exceeds the "
-                           f"{capacity / 2**30:.2f} GiB disc with {how}")
+                           f"{capacity / 2**30:.2f} GiB disc with {how}", code="estimate_too_big",
+                           params={"gib": f"{est / 2**30:.2f}", "max": f"{capacity / 2**30:.2f}"})
     if video < LOW_QUALITY_BPS:
         warnings.append(f"average video bitrate is only {video / 1e6:.2f} Mbit/s; "
                         "expect visible compression artefacts")
@@ -714,7 +718,8 @@ def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
     """Encode one title to a DVD-compliant MPEG-2 program stream. `frames`:
     exactly this many pictures (an angle, as many as its title's)."""
     if not info.get("has_video"):
-        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream")
+        raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
+                            code="title_no_video", params={"title": title.id})
     duration = info["duration"]
     target = "ntsc-dvd" if disc.standard == "NTSC" else "pal-dvd"
     probes = dict(probes or {})

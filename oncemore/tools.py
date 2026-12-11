@@ -205,7 +205,9 @@ def require(names, need_drawtext=False, need_iso=False, iso_preference="auto"):
             hint += ("\n(Homebrew's plain 'ffmpeg' lacks drawtext; oncemore finds the keg-only "
                      "'ffmpeg-full' automatically, or set ONCEMORE_FFMPEG / ONCEMORE_FFPROBE.)")
         raise MissingToolsError("Missing external tools: " + "; ".join(problems), hint=hint,
-                                details={"missing": missing})
+                                details={"missing": missing}, code="tools_missing",
+                                params={"tools": ", ".join(missing),
+                                        "install": install_hint(missing)})
 
 
 def doctor():
@@ -451,7 +453,8 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
                 with open(log, encoding="utf-8", errors="replace") as lf:
                     out = lf.read()
                 raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                                      details={"log": log, "output": tail(out)})
+                                      details={"log": log, "output": tail(out)},
+                                      code="tool_failed", params={"tool": label})
             return p
         p = popen(cmd, cwd=cwd, env=full_env, stdin=stdin,
                   stdout=stdout if stdout is not None else subprocess.PIPE,
@@ -468,11 +471,13 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
         finished(p)
         p = subprocess.CompletedProcess(cmd, p.returncode, out, err)
     except FileNotFoundError as e:
-        raise MissingToolsError(f"Cannot execute {cmd[0]}: {e}", hint=install_hint())
+        raise MissingToolsError(f"Cannot execute {cmd[0]}: {e}", hint=install_hint(),
+                                code="tool_cannot_run", params={"tool": os.path.basename(cmd[0])})
     if p.returncode != 0:
         err = p.stderr.decode("utf-8", "replace") if isinstance(p.stderr, bytes) else p.stderr
         raise ToolFailedError(f"{label} failed (exit {p.returncode})",
-                              details={"output": tail(err)})
+                              details={"output": tail(err)}, code="tool_failed",
+                              params={"tool": label})
     return p
 
 

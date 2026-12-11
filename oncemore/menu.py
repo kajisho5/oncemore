@@ -106,13 +106,15 @@ def find_font(explicit=None, text=""):
     explicit = explicit or (os.environ.get("ONCEMORE_FONT") or None)
     if explicit:
         if not os.path.isfile(explicit):
-            raise OncemoreError(f"font not found: {explicit}")
+            raise OncemoreError(f"font not found: {explicit}", code="font_not_found",
+                                params={"font": os.path.basename(explicit)})
         lack = _missing(explicit, text)
         if lack:
             raise OncemoreError(
                 f"font {explicit} has no glyphs for: {_quote_chars(lack)}",
                 hint="drawtext would draw them as empty boxes. Choose a font that covers "
-                     "these characters (disc.font or ONCEMORE_FONT).")
+                     "these characters (disc.font or ONCEMORE_FONT).", code="font_lacks",
+                params={"font": os.path.basename(explicit), "chars": _quote_chars(lack)})
         return explicit
     seen = set()
     best = None  # (number of missing chars, path)
@@ -128,12 +130,13 @@ def find_font(explicit=None, text=""):
     if best is None:
         raise OncemoreError("no usable font found for menu text",
                             hint="Set disc.font in the project, or ONCEMORE_FONT, to a "
-                                 ".ttf/.otf/.ttc file.")
+                                 ".ttf/.otf/.ttc file.", code="no_font")
     raise OncemoreError(
         f"no installed font can draw: {_quote_chars(best[0])} (closest: {best[1]})",
         hint="Install a font that covers them (for Japanese: Noto Sans CJK, e.g. "
              "'sudo apt-get install fonts-noto-cjk') or set disc.font. Emoji are not "
-             "supported by drawtext.")
+             "supported by drawtext.", code="no_font_draws",
+        params={"chars": _quote_chars(best[0])})
 
 
 def face_of(path, el):
@@ -165,12 +168,17 @@ def check_element_fonts(project, font=None):
             text = el.text if hasattr(el, "text") else el.label
             if el.font:
                 if not os.path.isfile(el.font):
-                    raise OncemoreError(f"menu {m.id!r}: font not found: {el.font}")
+                    raise OncemoreError(f"menu {m.id!r}: font not found: {el.font}",
+                                        code="font_not_found",
+                                        params={"font": os.path.basename(el.font)})
                 lack = _missing(el.font, text)
                 if lack:
                     raise OncemoreError(f"menu {m.id!r}: font {os.path.basename(el.font)} has "
                                         f"no glyphs for: {_quote_chars(lack)}",
-                                        hint="Pick a font that covers these characters.")
+                                        hint="Pick a font that covers these characters.",
+                                        code="font_lacks",
+                                        params={"font": os.path.basename(el.font),
+                                                "chars": _quote_chars(lack)})
             path = el.font or font
             if path and (el.bold or el.italic):
                 try:
@@ -181,7 +189,10 @@ def check_element_fonts(project, font=None):
                 if lack:
                     raise OncemoreError(f"menu {m.id!r}: font {os.path.basename(face)} has "
                                         f"no glyphs for: {_quote_chars(lack)}",
-                                        hint="Pick a font that covers these characters.")
+                                        hint="Pick a font that covers these characters.",
+                                        code="font_lacks",
+                                        params={"font": os.path.basename(face),
+                                                "chars": _quote_chars(lack)})
 
 
 def drawtext_probe():
@@ -669,7 +680,8 @@ class MenuBuilder:
         mask = self.glyphs(f"{menu_id}.{button.id}.label", button.label, button)
         if mask.bbox() is None:
             raise ProjectError(f"menu {menu_id!r}: label of button {button.id!r} is empty "
-                               "or entirely off-screen")
+                               "or entirely off-screen", code="label_off_menu",
+                               params={"menu": menu_id, "button": button.id})
         return mask
 
     def glyphs(self, name, text, el):
@@ -714,7 +726,8 @@ class MenuBuilder:
             raise ProjectError(f"menu {menu_id!r}: image of button {button.id!r} "
                                f"({sw}x{h} at {button.x},{button.y}) runs off the "
                                f"{self.disc.width}x{self.disc.height} menu; make it smaller "
-                               "or move it")
+                               "or move it", code="image_off_menu",
+                               params={"menu": menu_id, "button": button.id})
         return dwid, h, sw
 
     def image_mask(self, menu_id, button, path=None):
@@ -737,7 +750,8 @@ class MenuBuilder:
         mask = png4.Mask.from_gray(p.stdout[:W * H], W, H, threshold=128)
         if mask.bbox() is None:
             raise ProjectError(f"menu {menu_id!r}: image of button {button.id!r} is fully "
-                               "transparent; use highlight \"frame\"")
+                               "transparent; use highlight \"frame\"", code="image_transparent",
+                               params={"menu": menu_id, "button": button.id})
         return mask
 
     # -- turned / mirrored objects ------------------------------------------------
@@ -941,7 +955,8 @@ class MenuBuilder:
                         continue
                     raise ProjectError(
                         f"menu {menu.id!r}: buttons {a.id!r} and {b.id!r} overlap "
-                        f"({a.rect} vs {b.rect}); move them apart")
+                        f"({a.rect} vs {b.rect}); move them apart", code="buttons_overlap",
+                        params={"menu": menu.id, "a": a.id, "b": b.id})
         kx, ky = getattr(self.disc, "nav_scale", (1, 1))
         nav = navigation.compute([(g.id, (g.rect[0] / kx, g.rect[1] / ky, g.rect[2] / kx,
                                           g.rect[3] / ky), b.nav)

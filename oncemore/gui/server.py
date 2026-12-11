@@ -79,7 +79,7 @@ from importlib import resources
 from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
                projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
                space, subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
-from ..errors import Cancelled, OncemoreError, ProjectError
+from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
                        read_json, source_at)
 from ..report import Eta, Reporter
@@ -389,12 +389,13 @@ class App:
         """Schema + reference + file checks, never raises."""
         try:
             p = build_project(data, self.path, check_files=True)
-            nav = graph.check(p)
+            nav = graph.check(p, codes=True)
             return {"valid": True, "issues": [], "navigation": nav,
                     "warnings": p.warnings + [f"{n['path']}: {n['message']}" for n in nav
                                               if n["level"] == "warning"]}
         except ProjectError as e:
-            return {"valid": False, "issues": e.issues or [{"path": "", "message": e.message}],
+            return {"valid": False,
+                    "issues": e.issues or [dict({"path": "", "message": e.message}, **coded(e))],
                     "warnings": []}
 
     def probe(self, full):
@@ -620,7 +621,7 @@ class App:
         project=False: work(None, reporter), whatever state the project is in."""
         with self.jobs_lock:
             if any(not j.done for j in self.jobs.values()):
-                raise OncemoreError("a build is already running")
+                raise OncemoreError("a build is already running", code="busy")
             for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
@@ -641,13 +642,14 @@ class App:
                           cancelled=True, **e.details)
                 job.ok = False
             except ProjectError as e:
-                rep.error(e.message, e.hint, issues=e.issues)
+                rep.error(e.message, e.hint, issues=e.issues, **coded(e))
                 job.ok = False
             except OncemoreError as e:
-                rep.error(e.message, e.hint, **e.details)
+                rep.error(e.message, e.hint, **e.details, **coded(e))
                 job.ok = False
             except Exception as e:  # keep the server alive, report the bug
-                rep.error(f"internal error: {e}", output=traceback.format_exc())
+                rep.error(f"internal error: {e}", output=traceback.format_exc(),
+                          code="internal", params={"detail": str(e)})
                 job.ok = False
             finally:
                 job.ended = time.monotonic()
@@ -733,24 +735,28 @@ class Handler(BaseHTTPRequestHandler):
         else:
             fn = getattr(self, f"api_{method.lower()}_{name}", None)
         if fn is None:
-            return self.fail(HTTPStatus.NOT_FOUND, "no such endpoint")
+            return self.fail(HTTPStatus.NOT_FOUND, "no such endpoint", code="no_endpoint")
         try:
             fn(query)
         except PermissionError as e:
-            self.fail(HTTPStatus.FORBIDDEN, str(e))
+            self.fail(HTTPStatus.FORBIDDEN, str(e), code="forbidden", params={"detail": str(e)})
         except (ValueError, KeyError, json.JSONDecodeError) as e:
-            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}")
+            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
+                      params={"detail": str(e)})
         except FileNotFoundError as e:
-            self.fail(HTTPStatus.NOT_FOUND, f"not found: {e.filename or e}")
+            self.fail(HTTPStatus.NOT_FOUND, f"not found: {e.filename or e}", code="not_found",
+                      params={"file": str(e.filename or e)})
         except ProjectError as e:
-            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, issues=e.issues)
+            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, issues=e.issues, **coded(e))
         except OncemoreError as e:
-            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, hint=e.hint, **e.details)
+            self.fail(HTTPStatus.UNPROCESSABLE_ENTITY, e.message, hint=e.hint,
+                      **dict(e.details, **coded(e)))
         except (TypeError, AttributeError, IndexError) as e:
             # a field of the wrong kind in the request (or a slip here): an
             # answer all the same, never a dropped connection
             traceback.print_exc()
-            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}")
+            self.fail(HTTPStatus.BAD_REQUEST, f"bad request: {e}", code="bad_request",
+                      params={"detail": str(e)})
 
     def do_GET(self):
         self.route("GET")
@@ -860,7 +866,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_new(self, q):
         body = self.body_json()
         if os.path.exists(self.app.path) and not body.get("force"):
-            raise OncemoreError("a project already exists in this folder")
+            raise OncemoreError("a project already exists in this folder", code="project_exists")
         standard = body.get("standard", "NTSC")
         aspect = body.get("aspect", "16:9")
         fmt = body.get("format", "dvd")                 # (the authoring mode)
@@ -1203,7 +1209,7 @@ class Handler(BaseHTTPRequestHandler):
         # (unused elements go to the bottom of the flowchart)
         unused = [n["id"] for n in g["nodes"] if n["kind"] in ("menu", "title", "playlist")
                   and n["id"] not in seen]
-        self.json({"graph": g, "notes": graph.check(project), "unused": unused})
+        self.json({"graph": g, "notes": graph.check(project, codes=True), "unused": unused})
 
     def _sim_menu(self, project, menu, images=False):
         """Layout (and with `images`, the picture without highlights plus one
@@ -1800,7 +1806,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body_json()
         path = self._folder_arg(body.get("path"))
         if self.app.busy():
-            raise OncemoreError("wait for the build or transcode to finish first")
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         if not os.path.isdir(path):
             if not body.get("create"):
                 raise FileNotFoundError(path)
@@ -1816,7 +1823,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.body_json()
         dest = self._folder_arg(body.get("path"))
         if self.app.busy():
-            raise OncemoreError("wait for the build or transcode to finish first")
+            raise OncemoreError("wait for the build or transcode to finish first",
+                                code="wait_job")
         if dest == self.app.dir or dest.startswith(self.app.dir + os.sep):
             raise ValueError("choose a folder outside this project")
         if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)):

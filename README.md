@@ -398,7 +398,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stay whatever address the page has. On macOS the Mac does not sleep when
   idle while a job runs (`caffeinate`); leaving the page while one runs asks
   first, and the end of a build, transcode or burn is a browser notification
-  when you allow them and are in another tab or app.
+  when you allow them and are in another tab or app. In Japanese, errors, the check's issues and the build's failures are said
+  in Japanese too, with the place named (the video of title "show"); the
+  command line keeps its English messages.
 
 ![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/gui-title-en.png)
 

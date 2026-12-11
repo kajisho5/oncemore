@@ -392,6 +392,72 @@ const I18N = {
     uops_hint_menu: "What the viewer cannot do while this menu shows.",
     uop_next: "Next chapter", uop_prev: "Previous chapter", uop_fast_forward: "Fast forward", uop_rewind: "Rewind", uop_pause: "Pause", uop_stop: "Stop",
     uop_search: "Number keys (title, chapter, time search)", uop_menu: "Menu / Pop-up key", uop_title: "Title / Top Menu key", uop_audio: "Audio change", uop_subtitle: "Subtitle change",
+    // errors, check issues and navigation notes by their code (DECISIONS §189)
+    err_project_not_found: "The project file is not there ({file}).", err_bad_json: "The project file cannot be read (line {line}, column {column}).",
+    err_schema_invalid: "The project has settings oncemore cannot use.", err_project_invalid: "The project has problems.",
+    err_file_not_found: "File not found ({file}).", err_video_bitrate_range: "The video bitrate is from 1M to 8M.",
+    err_web_audio_bitrate_range: "The sound bitrate is from 64k to 320k.", err_page_no_buttons: "Page {n} has no buttons.",
+    err_duplicate_id: "The id \"{id}\" is used twice.", err_chapters_order: "Each chapter must come after the one before it.",
+    err_ac3_bitrate_range: "The AC-3 bitrate is from 64k to 448k.", err_title_no_source: "Give the title a video, a slideshow or clips.",
+    err_out_before_in: "The out point must be after the in point.", err_no_recording: "Title \"{title}\" has no recording yet. Add its video.",
+    err_one_default_audio: "Only one audio track can be the default.", err_one_default_subtitle: "Only one subtitle track can be the default.",
+    err_captions_ntsc: "Closed captions (line 21) are for NTSC discs.", err_pulldown_ntsc: "3:2 pulldown is for NTSC discs.",
+    err_end_before_start: "The end must be after the start.", err_all_buttons_hidden: "Every button is hidden. A menu needs at least one.",
+    err_y_too_low: "It must be higher than {max} (the bottom of a {standard} picture).", err_no_button_here: "There is no button \"{id}\" in this menu.",
+    err_fade_max: "A fade is at most 10 seconds.", err_playlist_empty: "A playlist needs at least one item.",
+    err_no_title: "There is no title \"{id}\".", err_no_menu: "There is no menu \"{id}\".", err_no_playlist: "There is no playlist \"{id}\".",
+    err_no_script: "There is no script \"{id}\".", err_menu_no_button: "Menu \"{menu}\" has no button \"{button}\".",
+    err_few_chapters: "Title \"{title}\" has only {n} chapters.", err_no_audio_stream: "There is no audio track {n} (the titles have {have}).",
+    err_no_subtitle_stream: "There is no subtitle track {n} (the titles have {have}).", err_resume_menu_only: "Resume is only for menu buttons.",
+    err_lastmenu_no_menu: "Going back to the last menu needs a menu.",
+    err_no_video: "There is no picture in this file.", err_no_duration: "The length of this file cannot be read.",
+    err_chapter_past_end: "The chapter at {at} s is after the end ({end} s).", err_button_past_end: "The button starts at {at} s, after the end ({end} s).",
+    err_no_audio: "There is no sound in this file.", err_not_video: "This must be a video whose length can be read.",
+    err_subtitle_colours: "The subtitles use {n} colours; a DVD title has 16. Use fewer.",
+    err_media_check: "Some media files have problems.", err_menu_check: "Some menus have problems.",
+    err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
+    err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
+    err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
+    err_disc_too_full: "The disc is {gib} GB, more than a {target} holds ({max} GB).", err_disc_too_full_hint: "Lower the video bitrate, use shorter titles or a larger disc.",
+    err_image_too_big: "The disc image is {gib} GB, more than a {target} holds.",
+    err_not_fit_full: "It does not fit on the disc: the sound, the menus and the titles with their own bitrate already take all of it.",
+    err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
+    err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
+    err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
+    err_font_not_found: "The font {font} is not there.", err_font_lacks: "The font {font} has no characters for {chars}",
+    err_font_lacks_hint: "They would be drawn as empty boxes. Choose a font that has them.",
+    err_no_font: "No font for the menu text was found.", err_no_font_hint: "Choose a font file (.ttf, .otf or .ttc) for the disc.",
+    err_no_font_draws: "No installed font can draw {chars}", err_no_font_draws_hint: "Install a font that has them, or choose one for the disc. Emoji cannot be drawn.",
+    err_image_transparent: "The picture of button \"{button}\" in menu \"{menu}\" is fully transparent. Use a frame highlight.",
+    err_image_off_menu: "The picture of button \"{button}\" in menu \"{menu}\" runs off the menu. Make it smaller or move it.",
+    err_label_off_menu: "The label of button \"{button}\" in menu \"{menu}\" is empty or off the screen.",
+    err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
+    err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
+    err_busy: "A build is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
+    err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
+    err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
+    err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
+    err_nav_menu_unreached: "Menu \"{menu}\" cannot be reached: no button, end action or remote key leads to it.",
+    err_nav_menu_stuck: "Menu \"{menu}\" has no button that leaves it and no time-out.",
+    err_nav_menu_loops: "Menu \"{menu}\" loops forever, so its end action is never used.",
+    err_nav_title_unreached: "Title \"{title}\" cannot be reached: no button, playlist or end action plays it.",
+    err_nav_stops_after: "Playback stops after title \"{title}\" (choose a menu to return to).",
+    err_nav_playlist_unreached: "Playlist \"{playlist}\" is not started by any button, end action or remote key.",
+    err_schema_type: "This must be {want}, not {got}.", err_schema_enum: "This must be one of {list}.",
+    err_schema_min: "This must be {n} or more.", err_schema_max: "This must be {n} or less.",
+    err_schema_min_len: "This needs at least {n} characters.", err_schema_max_len: "This can have at most {n} characters.",
+    err_schema_min_items: "This needs at least {n} items.", err_schema_max_items: "This can have at most {n} items.",
+    err_schema_required: "\"{key}\" is missing.", err_schema_unknown: "oncemore does not know this setting.",
+    err_schema_pattern: "{value} is not written the way this needs.", err_schema_nan: "This must be a number.",
+    err_type_string: "text", err_type_integer: "a whole number", err_type_number: "a number", err_type_boolean: "on or off",
+    err_type_array: "a list", err_type_object: "a group of settings", err_type_null: "empty",
+    err_path_sep: " › ", err_at_title: "Title \"{x}\"", err_at_menu: "Menu \"{x}\"", err_at_playlist: "Playlist \"{x}\"", err_at_disc: "Disc",
+    err_f_source: "video", err_f_chapters: "chapter {n}", err_f_buttons: "button \"{n}\"", err_f_audio_tracks: "audio track {n}",
+    err_f_subtitles: "subtitle track {n}", err_f_clips: "clip {n}", err_f_angles: "angle {n}", err_f_audio: "sound",
+    err_f_background: "background", err_f_background_video: "background video", err_f_video_bitrate: "video bitrate",
+    err_f_texts: "text {n}", err_f_items: "item {n}", err_f_font: "font", err_f_fade_in: "fade-in", err_f_fade_out: "fade-out",
+    err_f_loop_point: "loop point", err_f_default_button: "first selected button", err_f_end_action: "end action",
+    err_f_action: "link", err_f_layer_break: "layer break", err_f_first_play: "first play",
   },
   ja: {
     check: "チェック", build: "ビルド", drop_here: "ファイルをドロップしてプロジェクトに追加",
@@ -782,6 +848,72 @@ const I18N = {
     uops_hint_menu: "このメニューの表示中に視聴者ができない操作。",
     uop_next: "次のチャプター", uop_prev: "前のチャプター", uop_fast_forward: "早送り", uop_rewind: "巻き戻し", uop_pause: "一時停止", uop_stop: "停止",
     uop_search: "数字キー（タイトル・チャプター・時間の検索）", uop_menu: "メニュー／ポップアップキー", uop_title: "タイトル／トップメニューキー", uop_audio: "音声の切り替え", uop_subtitle: "字幕の切り替え",
+    // errors, check issues and navigation notes by their code (DECISIONS §189)
+    err_project_not_found: "プロジェクトファイルがありません（{file}）。", err_bad_json: "プロジェクトファイルを読めません（{line} 行目 {column} 文字目）。",
+    err_schema_invalid: "プロジェクトに oncemore が使えない設定があります。", err_project_invalid: "プロジェクトに問題があります。",
+    err_file_not_found: "ファイルが見つかりません（{file}）。", err_video_bitrate_range: "映像のビットレートは 1M から 8M までです。",
+    err_web_audio_bitrate_range: "音声のビットレートは 64k から 320k までです。", err_page_no_buttons: "{n} ページ目にボタンがありません。",
+    err_duplicate_id: "ID「{id}」が 2 か所で使われています。", err_chapters_order: "チャプターは前のチャプターより後ろに置いてください。",
+    err_ac3_bitrate_range: "AC-3 のビットレートは 64k から 448k までです。", err_title_no_source: "タイトルに映像、スライドショー、クリップのどれかを入れてください。",
+    err_out_before_in: "アウト点はイン点より後ろにしてください。", err_no_recording: "タイトル「{title}」にはまだ映像がありません。映像を追加してください。",
+    err_one_default_audio: "最初に流れる音声トラックは 1 つだけです。", err_one_default_subtitle: "最初に出る字幕トラックは 1 つだけです。",
+    err_captions_ntsc: "クローズドキャプション（ライン 21）は NTSC のディスク用です。", err_pulldown_ntsc: "3:2 プルダウンは NTSC のディスク用です。",
+    err_end_before_start: "終わりは始まりより後ろにしてください。", err_all_buttons_hidden: "ボタンがすべて隠れています。メニューには 1 つ以上のボタンが必要です。",
+    err_y_too_low: "位置が下すぎます。{max} より上にしてください（{standard} の画面の下端）。", err_no_button_here: "このメニューにボタン「{id}」はありません。",
+    err_fade_max: "フェードは 10 秒までです。", err_playlist_empty: "プレイリストには 1 つ以上の項目が必要です。",
+    err_no_title: "タイトル「{id}」はありません。", err_no_menu: "メニュー「{id}」はありません。", err_no_playlist: "プレイリスト「{id}」はありません。",
+    err_no_script: "スクリプト「{id}」はありません。", err_menu_no_button: "メニュー「{menu}」にボタン「{button}」はありません。",
+    err_few_chapters: "タイトル「{title}」のチャプターは {n} 個だけです。", err_no_audio_stream: "音声トラック {n} はありません（タイトルの音声は {have} 本です）。",
+    err_no_subtitle_stream: "字幕トラック {n} はありません（タイトルの字幕は {have} 本です）。", err_resume_menu_only: "「続きから再生」はメニューのボタンでだけ使えます。",
+    err_lastmenu_no_menu: "「前のメニューに戻る」にはメニューが必要です。",
+    err_no_video: "このファイルには映像がありません。", err_no_duration: "このファイルの長さを読み取れません。",
+    err_chapter_past_end: "{at} 秒のチャプターが映像の終わり（{end} 秒）より後ろにあります。", err_button_past_end: "ボタンが映像の終わり（{end} 秒）より後の {at} 秒に出ます。",
+    err_no_audio: "このファイルには音声がありません。", err_not_video: "長さを読み取れる動画を選んでください。",
+    err_subtitle_colours: "字幕の色が {n} 色あります。DVD のタイトルで使えるのは 16 色までです。色を減らしてください。",
+    err_media_check: "素材のファイルに問題があります。", err_menu_check: "メニューに問題があります。",
+    err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
+    err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
+    err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
+    err_disc_too_full: "ディスクの中身が {gib} GB あり、{target}（{max} GB）に入りません。", err_disc_too_full_hint: "映像のビットレートを下げるか、タイトルを短くするか、容量の大きいディスクにしてください。",
+    err_image_too_big: "ディスクイメージが {gib} GB あり、{target} に入りません。",
+    err_not_fit_full: "ディスクに入りません。音声、メニュー、ビットレートを決めたタイトルだけでディスクがいっぱいです。タイトルを短くするか、容量の大きいディスクにしてください。",
+    err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
+    err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
+    err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
+    err_font_not_found: "フォント {font} が見つかりません。", err_font_lacks: "フォント {font} には次の文字がありません（{chars}）。",
+    err_font_lacks_hint: "このままでは空の四角で表示されます。これらの文字があるフォントを選んでください。",
+    err_no_font: "メニューの文字に使えるフォントが見つかりません。", err_no_font_hint: "ディスクのフォントにフォントファイル（.ttf / .otf / .ttc）を選んでください。",
+    err_no_font_draws: "次の文字を描けるフォントがありません（{chars}）。", err_no_font_draws_hint: "これらの文字があるフォントを入れるか、ディスクのフォントを選んでください。絵文字は使えません。",
+    err_image_transparent: "メニュー「{menu}」のボタン「{button}」の画像が全部透明です。ハイライトを枠にしてください。",
+    err_image_off_menu: "メニュー「{menu}」のボタン「{button}」の画像が画面からはみ出しています。小さくするか動かしてください。",
+    err_label_off_menu: "メニュー「{menu}」のボタン「{button}」の文字が空か、画面の外にあります。",
+    err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
+    err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
+    err_busy: "ほかのビルドが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
+    err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
+    err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
+    err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
+    err_nav_menu_unreached: "メニュー「{menu}」に行く方法がありません。ボタン、終了時の動作、リモコンのキーのどれもここに来ません。",
+    err_nav_menu_stuck: "メニュー「{menu}」には出ていくボタンも時間切れもありません。",
+    err_nav_menu_loops: "メニュー「{menu}」はずっと繰り返すので、終了時の動作は使われません（繰り返す回数を決めてください）。",
+    err_nav_title_unreached: "タイトル「{title}」を再生する方法がありません。ボタン、プレイリスト、終了時の動作のどれも再生しません。",
+    err_nav_stops_after: "タイトル「{title}」の後で再生が止まります（戻るメニューを選べます）。",
+    err_nav_playlist_unreached: "プレイリスト「{playlist}」を始めるボタン、終了時の動作、リモコンのキーがありません。",
+    err_schema_type: "{want}にしてください（今は{got}です）。", err_schema_enum: "{list} のどれかにしてください。",
+    err_schema_min: "{n} 以上にしてください。", err_schema_max: "{n} 以下にしてください。",
+    err_schema_min_len: "{n} 文字以上にしてください。", err_schema_max_len: "{n} 文字以内にしてください。",
+    err_schema_min_items: "{n} 個以上必要です。", err_schema_max_items: "{n} 個までです。",
+    err_schema_required: "「{key}」がありません。", err_schema_unknown: "oncemore が知らない設定です。",
+    err_schema_pattern: "{value} は書き方が違います。", err_schema_nan: "数にしてください。",
+    err_type_string: "文字", err_type_integer: "整数", err_type_number: "数", err_type_boolean: "オンかオフ",
+    err_type_array: "リスト", err_type_object: "設定のまとまり", err_type_null: "空",
+    err_path_sep: "の", err_at_title: "タイトル「{x}」", err_at_menu: "メニュー「{x}」", err_at_playlist: "プレイリスト「{x}」", err_at_disc: "ディスク",
+    err_f_source: "映像", err_f_chapters: "チャプター {n}", err_f_buttons: "ボタン「{n}」", err_f_audio_tracks: "音声トラック {n}",
+    err_f_subtitles: "字幕トラック {n}", err_f_clips: "クリップ {n}", err_f_angles: "アングル {n}", err_f_audio: "音声",
+    err_f_background: "背景", err_f_background_video: "背景の動画", err_f_video_bitrate: "映像のビットレート",
+    err_f_texts: "テキスト {n}", err_f_items: "項目 {n}", err_f_font: "フォント", err_f_fade_in: "フェードイン", err_f_fade_out: "フェードアウト",
+    err_f_loop_point: "ループ位置", err_f_default_button: "最初に選ばれるボタン", err_f_end_action: "終了時の動作",
+    err_f_action: "リンク先", err_f_layer_break: "レイヤーブレイク", err_f_first_play: "最初の再生",
   },
 };
 let LANG = (() => {
@@ -795,6 +927,82 @@ function t(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
   for (const [k, v] of Object.entries(vars || {})) s = s.split(`{${k}}`).join(v);
   return s;
+}
+// An error, a check issue, a job's error event or a navigation note in the
+// app's language: the server gives each a stable `code` and its `params`
+// beside the English message (DECISIONS §189). English shows the server's own
+// message; another language its `err_<code>` string, or for a message
+// without a known code the common shapes of the schema's messages, or else
+// the English as it is.
+function errParams(p) {
+  const out = {};
+  for (const [k, v] of Object.entries(p || {})) out[k] = v === null || v === undefined ? "" : String(v);
+  return out;
+}
+function errFields(e) {
+  if (e === null || e === undefined) return { message: "" };
+  if (typeof e !== "object") return { message: String(e) };
+  const d = e.data && typeof e.data === "object" && !Array.isArray(e.data) ? e.data : e;
+  return { message: String((e instanceof Error ? e.message : d.message ?? d.error) ?? ""), code: d.code, params: d.params, hint: d.hint };
+}
+function errText(e) {
+  const f = errFields(e);
+  if (LANG === "en") return f.message;
+  if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
+  return schemaText(f.message) ?? f.message;
+}
+function hintText(e) {
+  const f = errFields(e);
+  if (LANG !== "en" && f.code && I18N.en["err_" + f.code + "_hint"]) return t("err_" + f.code + "_hint", errParams(f.params));
+  return f.hint || "";
+}
+// the messages of the schema check (schemalite.py), said generically
+function schemaText(m) {
+  const type = (x) => x.split(" or ").map((y) => I18N.en["err_type_" + y] ? t("err_type_" + y) : y).join(" / ");
+  const shapes = [
+    [/^expected (.+), got (\w+)$/, (h) => t("err_schema_type", { want: type(h[1]), got: type(h[2]) })],
+    [/^must be one of (.+)$/, (h) => t("err_schema_enum", { list: h[1] })],
+    [/^must be >= (\S+)$/, (h) => t("err_schema_min", { n: h[1] })],
+    [/^must be <= (\S+)$/, (h) => t("err_schema_max", { n: h[1] })],
+    [/^must have at least (\d+) characters$/, (h) => t("err_schema_min_len", { n: h[1] })],
+    [/^must have at most (\d+) characters$/, (h) => t("err_schema_max_len", { n: h[1] })],
+    [/^must have at least (\d+) items$/, (h) => t("err_schema_min_items", { n: h[1] })],
+    [/^must have at most (\d+) items$/, (h) => t("err_schema_max_items", { n: h[1] })],
+    [/^missing required property '(.+)'$/, (h) => t("err_schema_required", { key: h[1] })],
+    [/^unknown property$/, () => t("err_schema_unknown")],
+    [/^('.*') does not match /, (h) => t("err_schema_pattern", { value: h[1] })],
+    [/^must be a number \(not NaN/, () => t("err_schema_nan")]];
+  for (const [re, say] of shapes) { const h = re.exec(m || ""); if (h) return say(h); }
+  return null;
+}
+// A place in the project as people name it: titles[0].source is the video of
+// the title "show" (the path itself stays in the tooltip). English shows the
+// path as it is.
+const ERR_FIELDS = ["source", "chapters", "buttons", "audio_tracks", "subtitles", "clips", "angles", "audio", "background",
+  "background_video", "video_bitrate", "texts", "items", "font", "fade_in", "fade_out", "loop_point", "default_button",
+  "end_action", "action", "layer_break", "first_play"];
+function pathText(path) {
+  if (!path || LANG === "en") return path || "";
+  const p = P() || {}, parts = [];
+  const byId = (list, id) => (list || []).find((x) => x.id === id);
+  let s = String(path), m, owner = null;
+  if ((m = /^titles\[(\d+)\]/.exec(s))) { owner = p.titles?.[+m[1]]; parts.push(t("err_at_title", { x: owner?.name || owner?.id || +m[1] + 1 })); }
+  else if ((m = /^title:(.+)$/.exec(s))) { const x = byId(p.titles, m[1]); parts.push(t("err_at_title", { x: x?.name || m[1] })); }
+  else if ((m = /^menus\[(\d+)\]/.exec(s))) { owner = p.menus?.[+m[1]]; parts.push(t("err_at_menu", { x: owner?.id || +m[1] + 1 })); }
+  else if ((m = /^menu '([^']*)'/.exec(s)) || (m = /^menu:(.+)$/.exec(s))) { owner = byId(p.menus, m[1]); parts.push(t("err_at_menu", { x: m[1] })); }
+  else if ((m = /^playlists\[(\d+)\]/.exec(s))) parts.push(t("err_at_playlist", { x: p.playlists?.[+m[1]]?.id || +m[1] + 1 }));
+  else if ((m = /^playlist:(.+)$/.exec(s))) parts.push(t("err_at_playlist", { x: m[1] }));
+  else if ((m = /^disc(?=\.|$)/.exec(s))) parts.push(t("err_at_disc"));
+  else return s;
+  s = s.slice(m[0].length);
+  for (let f; (f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(s)) && ERR_FIELDS.includes(f[1]); s = s.slice(f[0].length)) {
+    const j = f[2] === undefined ? null : +f[2];
+    const b = f[1] === "buttons" && j !== null ? owner?.buttons?.[j] : null;
+    const n = b ? b.label || b.id : j === null ? "" : j + 1;
+    parts.push(t("err_f_" + f[1], { n }).replace(/「」|""|\s+$/g, ""));
+    owner = null;
+  }
+  return parts.join(t("err_path_sep")) + (s ? ` (${s.replace(/^\./, "")})` : "");
 }
 
 // ---------------------------------------------------------------- state
@@ -1270,7 +1478,7 @@ async function transcode(ids) {
   clearTimeout(S.saveTimer); await save();
   let r;
   try { r = await api("/api/transcode", { method: "POST", body: { titles: ids || null } }); }
-  catch (e) { alert(e.message); return; }
+  catch (e) { alert(errText(e)); return; }
   followTranscode(r.job);
 }
 // (also after the page is opened again while one runs)
@@ -1282,7 +1490,7 @@ async function followTranscode(id) {
     try { j = await api(`/api/jobs/${id}?since=${S.transcoding.next}`); misses = 0; }
     catch (e) {
       // gone (the app restarted): stop; not answering: try again for a while
-      if (e.status === 404 || ++misses > JOB_MISSES) { S.transcoding.error = e.message; break; }
+      if (e.status === 404 || ++misses > JOB_MISSES) { S.transcoding.error = errText(e); break; }
       await new Promise((res) => setTimeout(res, 1000));
       continue;
     }
@@ -1415,7 +1623,7 @@ function renderStatus() {
 function showIssues(issues, title) {
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
   openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${issues.map((i) =>
-    `<li>${i.path ? `<span class="path">${esc(i.path)}</span><br>` : ""}${esc(i.message)}</li>`).join("")}</ul>
+    `<li>${i.path ? `<span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span><br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons"><span class="spacer"></span><button id="issues-replace">${t("cmd_replace_asset")}</button></div>` : ""}`);
   const b = $("#issues-replace");
   if (b) b.onclick = () => replaceAssetBox(missing[0]);
@@ -1792,7 +2000,7 @@ function renderWelcome(m) {
   const go = async (sample) => {
     let r;
     try { r = await api("/api/new", { method: "POST", body: { sample, label: $("#np-label").value, standard: $("#np-std").value, aspect: $("#np-aspect").value, format: mode() } }); }
-    catch (e) { alert(e.message); return; }
+    catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
   };
@@ -1806,7 +2014,7 @@ function renderWelcome(m) {
   $("#np-from-template").onclick = async () => {
     let r;
     try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value, label: $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value } }); }
-    catch (e) { alert(e.message); return; }
+    catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
   $("#np-empty").onclick = () => go(false);
@@ -1936,7 +2144,7 @@ async function checkScript(row) {
     if (row.querySelector("[data-stext]").value !== text) return;          // (typed on since)
     out.className = r.ok ? "hint" : "hint warn";
     out.textContent = r.ok ? t("script_ok", { v: r.variables.map((v) => "$" + v).join(", ") || t("script_none"), a: r.actions.join(", ") }) : r.error;
-  } catch (e) { out.className = "hint warn"; out.textContent = e.message; }
+  } catch (e) { out.className = "hint warn"; out.textContent = errText(e); }
 }
 function bindScripts(el) {
   const box = el.querySelector("#scripts");
@@ -1973,7 +2181,7 @@ async function probe(path) {
   if (!path) return null;
   if (!S.probes[path]) {
     try { S.probes[path] = await api("/api/probe?" + new URLSearchParams({ path })); }
-    catch (e) { S.probes[path] = { error: e.message }; }
+    catch (e) { S.probes[path] = { error: errText(e) }; }
   }
   return S.probes[path];
 }
@@ -2027,7 +2235,7 @@ function renderTitle(m) {
       m.innerHTML = `<div class="card"><h2>${esc(ti.name || ti.id)}</h2><div class="muted" id="clip-wait">${esc(t("joining"))}</div><div id="clip-box">${clipEditorHtml(ti, null)}</div></div>`;
       bindClipEditor(m, ti);
       clipJoin(ti).then(() => S.sel.view === "title" && S.sel.id === ti.id && renderMainLater(),
-        (e) => { const w = $("#clip-wait"); if (w) { w.className = "hint"; w.textContent = e.message; } });
+        (e) => { const w = $("#clip-wait"); if (w) { w.className = "hint"; w.textContent = errText(e); } });
       return;
     }
     src = join.path;
@@ -2135,7 +2343,7 @@ function renderTitle(m) {
         await new Promise((r) => setTimeout(r, 500));
         if (S.sel.view !== "title" || S.sel.id !== ti.id || !document.body.contains(video)) return;
       }
-    } catch (e) { msg.hidden = false; msg.textContent = e.message; return; }
+    } catch (e) { msg.hidden = false; msg.textContent = errText(e); return; }
     finally { playBtn.disabled = false; playBtn.title = `${t("play")} (Space)`; }
     msg.hidden = true;
     const url = imgUrl("proxy", { path: src, format });
@@ -2143,7 +2351,7 @@ function renderTitle(m) {
     video.currentTime = Number(scrub.value) >= dur - 0.05 ? 0 : Number(scrub.value);
     playing = true; video.hidden = false; img.hidden = true;
     playBtn.innerHTML = `${ICONS.pause}<span class="sr">${t("pause")}</span>`;
-    video.play().catch((e) => { if (playing) { msg.hidden = false; msg.textContent = e.message; toFrames(null); } });
+    video.play().catch((e) => { if (playing) { msg.hidden = false; msg.textContent = errText(e); toFrames(null); } });
   };
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
   m.querySelectorAll("[data-seek]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.seek))));
@@ -2213,7 +2421,7 @@ async function renderSubEditor(ti, playhead, seek) {
   const path = tracks[S.subTrack].file, offset = tracks[S.subTrack].offset ?? "";
   let data;
   try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
-  catch (e) { box.innerHTML = head + `<div class="hint">${esc(e.message)}</div>`; bindNew(); return; }
+  catch (e) { box.innerHTML = head + `<div class="hint">${esc(errText(e))}</div>`; bindNew(); return; }
   const cues = data.cues;
   box.innerHTML = head + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
     `<table class="cues"><tbody>${cues.map((c, i) => `<tr data-cue="${i}">
@@ -2229,7 +2437,7 @@ async function renderSubEditor(ti, playhead, seek) {
     if (bad >= 0) alert(t("cue_bad_time", { n: bad + 1 }));
     else {
       try { await api("/api/subtitles?" + new URLSearchParams({ path }), { method: "PUT", body: { cues: list } }); }
-      catch (e) { alert(e.message); }
+      catch (e) { alert(errText(e)); }
     }
     renderSubEditor(ti, playhead, seek);
   };
@@ -2378,7 +2586,7 @@ function renderSlideshow(m, ti) {
       msg.hidden = true; $("#ss-hint").hidden = true;
       video.src = imgUrl("proxy", { path: r.path, format }); video.hidden = false;
       video.play().catch(() => {});
-    } catch (e) { msg.textContent = e.message; }
+    } catch (e) { msg.textContent = errText(e); }
     finally { btn.disabled = false; btn.removeAttribute("title"); }
   };
 }
@@ -2388,7 +2596,7 @@ async function renderFlow(m) {
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   let r;
   try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
-  catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+  catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
   if (S.sel.view !== "flow") return;
   const { nodes, edges } = r.graph;
   // each item is a card: its picture, its name under it; a menu also lists
@@ -2464,7 +2672,7 @@ async function renderFlow(m) {
       ${card(n)}</g>`).join("")}
   </svg>`;
   $("#flow").innerHTML = svg;
-  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}">${esc(x.path)}</span> ${esc(x.message)}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
+  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}" title="${esc(x.path)}">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
   const open = (node) => {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
@@ -2553,7 +2761,7 @@ async function simSend(key) {
   if (key && S.sim) { body.state = S.sim.state; body.key = key; }
   else if (S.simFrom) { body.from_menu = S.simFrom; S.simFrom = null; }
   try { S.sim = await api("/api/sim", { method: "POST", body }); S.simError = null; }
-  catch (e) { S.simError = e.message; }
+  catch (e) { S.simError = errText(e); }
   if (S.sel.view === "sim") renderSimScreen();
 }
 async function renderSim(m) {
@@ -2613,7 +2821,7 @@ async function renderSimScreen() {
     let mm;
     st.innerHTML = `<b>${t("now")}:</b> ${t("menu")} <span class="mono">${esc(s.menu)}</span> · ${esc(flags)}<div class="hint">${esc((s.log || []).join(" → "))}</div>`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) scr.innerHTML = `<div class="sim-msg">…</div>`;
-    try { mm = await simMenu(s.menu); } catch (e) { scr.innerHTML = `<div class="sim-msg">${esc(e.message)}</div>`; return; }
+    try { mm = await simMenu(s.menu); } catch (e) { scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
     if (S.sim !== sim) return;
     const b = mm.buttons[s.button - 1];
     const [sw, sh] = mm.storage;
@@ -3012,7 +3220,7 @@ async function addMenu() {
     const first = (P().menus || [])[0];
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.template, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
-    catch (e) { alert(e.message); return; }
+    catch (e) { alert(errText(e)); return; }
     commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
   }));
@@ -3021,7 +3229,7 @@ async function importPsd(path, id) {
   openModal(`<h2>${t("import_psd")}</h2><p class="hint">${esc(t("importing"))}</p>`);
   let r;
   try { r = await api("/api/import_psd", { method: "POST", body: { path, menu: id, project: S.project } }); }
-  catch (e) { openModal(`<h2>${t("import_psd")}</h2><p>${esc(e.message)}</p>`); return; }
+  catch (e) { openModal(`<h2>${t("import_psd")}</h2><p>${esc(errText(e))}</p>`); return; }
   S.media = r.media;
   commit((p) => {
     p.menus = p.menus || [];
@@ -3931,7 +4139,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
   } catch (e) {
-    if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(e.message + "\n" + (e.data?.output || ""))}</pre>`);
+    if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
   } finally { if ($("#stage")) $("#stage").style.opacity = 1; }
 }
 function drawPreview() {
@@ -4357,7 +4565,7 @@ function uploadFiles(files) {
           if (S.psdAfterUpload?.has(f.name)) { S.psdAfterUpload.delete(f.name); mediaAction("psd", r.path); }
           resolve(r.path);
         }
-        else { alert(r.error); resolve(null); }
+        else { alert(errText(r)); resolve(null); }
       } catch (e) { alert(xhr.statusText); resolve(null); }
       renderSidebar(); renderInspector();
     };
@@ -4410,7 +4618,7 @@ async function runCheck() {
       ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`);
   } catch (e) {
     if (e.data?.issues) showIssues(e.data.issues);
-    else openModal(`<h2>${esc(e.message)}</h2>${e.data?.hint ? `<p class="hint">${esc(e.data.hint)}</p>` : ""}`);
+    else openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}`);
   }
 }
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
@@ -4491,9 +4699,9 @@ function renderBuild(m) {
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2>✕ ${t(error.cancelled ? "build_cancelled" : "build_failed")}</h2><p>${esc(jobError(error))}</p>
-      ${error.hint ? `<p class="hint">${esc(error.hint)}</p>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path">${esc(i.path)}</span> ${esc(i.message)}</li>`).join("")}</ul>` : ""}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2>✕ ${t(error.cancelled ? "build_cancelled" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
+      ${hintText(error) ? `<p class="hint">${esc(hintText(error))}</p>` : ""}
+      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
@@ -4527,7 +4735,7 @@ function renderBuild(m) {
   };
   $("#btn-check").onclick = runCheck;
   const rv = $("#reveal");
-  if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(e.message));
+  if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
 }
 const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
@@ -4537,7 +4745,7 @@ async function startBuild() {
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined } });
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
-  } catch (e) { alert(e.message); }
+  } catch (e) { alert(errText(e)); }
   if (S.leftTab === "build") renderSidebar();
 }
 // a job the server cannot be reached about this many times in a row is given up
@@ -4565,7 +4773,7 @@ async function cancelJob(burning) {
 function jobError(e) {
   if (e.problem === "no_space") return t("no_space", { need: fmtBytes(e.needed), free: fmtBytes(e.free), folder: e.folder });
   if (e.problem === "burn_stopped") return t("bp_burn_stopped");
-  return e.message;
+  return errText(e);
 }
 async function pollJob() {
   if (!S.job) return;
@@ -4578,7 +4786,7 @@ async function pollJob() {
   } catch (e) {
     console.error(e);
     if (e.status === 404 || (S.job.misses = (S.job.misses || 0) + 1) > JOB_MISSES) {
-      S.jobEvents.push({ event: "error", message: e.message });
+      S.jobEvents.push({ event: "error", message: errText(e) });
       S.job.done = true; S.job.ok = false;
       jobEnded("build", false, e.message);
     }
@@ -4720,7 +4928,7 @@ async function renderLibrary() {
     const id = uniqueId(b.dataset.tpl, allMenuIds()), first = (P().menus || [])[0];
     let r;
     try { r = await api("/api/template", { method: "POST", body: { template: b.dataset.tpl, id, project: S.project, back: first ? `menu:${first.id}` : null } }); }
-    catch (e) { alert(e.message); return; }
+    catch (e) { alert(errText(e)); return; }
     commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
   }));
@@ -4729,26 +4937,26 @@ async function renderLibrary() {
   el.querySelectorAll("[data-utpl-del]").forEach((b) => (b.onclick = async () => {
     const x = S.userTemplates.find((y) => y.id === b.dataset.utplDel);
     if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
-    try { S.userTemplates = (await api("/api/delete_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
+    try { S.userTemplates = (await api("/api/delete_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(errText(err)); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-ptpl-ren]").forEach((b) => (b.onclick = async () => {
     const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
     const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
     if (!name || !name.trim()) return;
-    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(err.message); }
+    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(errText(err)); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-ptpl-del]").forEach((b) => (b.onclick = async () => {
     const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplDel);
     if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
-    try { S.projectTemplates = (await api("/api/delete_project_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
+    try { S.projectTemplates = (await api("/api/delete_project_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(errText(err)); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-psd]").forEach((b) => (b.onclick = () => mediaAction("psd", b.dataset.psd)));
   el.querySelectorAll("[data-ustyle]").forEach((b) => (b.onclick = async () => {
     let r;
-    try { r = await api("/api/apply_style", { method: "POST", body: { style: b.dataset.ustyle } }); } catch (err) { alert(err.message); return; }
+    try { r = await api("/api/apply_style", { method: "POST", body: { style: b.dataset.ustyle } }); } catch (err) { alert(errText(err)); return; }
     S.media = r.media;
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
@@ -4764,7 +4972,7 @@ async function renderLibrary() {
   el.querySelectorAll("[data-ustyle-del]").forEach((b) => (b.onclick = async () => {
     const x = S.userStyles.find((y) => y.id === b.dataset.ustyleDel);
     if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
-    try { S.userStyles = (await api("/api/delete_style", { method: "POST", body: { style: x.id } })).styles; } catch (err) { alert(err.message); }
+    try { S.userStyles = (await api("/api/delete_style", { method: "POST", body: { style: x.id } })).styles; } catch (err) { alert(errText(err)); }
     renderLibrary();
   }));
   const save = el.querySelector("#save-style");
@@ -4772,7 +4980,7 @@ async function renderLibrary() {
     const k = anyEl[0], it = menu[KIND_LIST[k.kind]][k.i];
     const name = prompt(t("ustyle_name"), it.label || it.text || t("ustyle_default_name"));
     if (!name) return;
-    try { S.userStyles = (await api("/api/save_style", { method: "POST", body: { name, props: it } })).styles; } catch (err) { alert(err.message); }
+    try { S.userStyles = (await api("/api/save_style", { method: "POST", body: { name, props: it } })).styles; } catch (err) { alert(errText(err)); }
     renderLibrary();
   };
   el.querySelectorAll("[data-style]").forEach((b) => (b.onclick = () => {
@@ -5054,7 +5262,7 @@ function preferencesBox() {
     $("#pref-cache").value = r.cache_dir || "";
     $("#pref-cache-hint").textContent = `${t("cache_hint")} ${t("cache_now", { p: r.project_cache })}`;
   };
-  const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(e.message));
+  const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(errText(e)));
   api("/api/settings").then(showCache).catch(() => {});
   $("#pref-cache-set").onclick = () => putCache($("#pref-cache").value.trim() || null);
   $("#pref-cache-def").onclick = () => putCache(null);
@@ -5090,7 +5298,7 @@ async function boot() {
   else S.token = sessionStorage.getItem("oncemore.token") || "";
   await loadPrefs();
   try { applyState(await api("/api/state")); refreshEncodeStatus(); loadRecent(); }
-  catch (e) { document.body.innerHTML = `<div class="empty"><h2>oncemore</h2><p>${esc(e.message)}</p><p class="hint">Open the URL printed by <code>oncemore gui</code>.</p></div>`; return; }
+  catch (e) { document.body.innerHTML = `<div class="empty"><h2>oncemore</h2><p>${esc(errText(e))}</p><p class="hint">Open the URL printed by <code>oncemore gui</code>.</p></div>`; return; }
   const first = P()?.menus?.[0];
   S.sel = first ? { view: "menu", id: first.id } : { view: "disc" };
   renderAll();
@@ -5534,7 +5742,7 @@ function pickPsd() {
   inp.click();
 }
 function revealProject() {
-  api("/api/reveal", { method: "POST", body: { path: "project.oncemore.json" } }).catch((e) => alert(e.message));
+  api("/api/reveal", { method: "POST", body: { path: "project.oncemore.json" } }).catch((e) => alert(errText(e)));
 }
 function aboutBox() {
   openModal(`<h2>oncemore</h2><p>${esc(t("about_text"))}</p><p class="hint">${esc(S.version || "")} · GPL-3.0</p>
@@ -5848,7 +6056,7 @@ async function openRecent(i) {
   const r = S.recent?.[i];
   if (!r) return;
   clearTimeout(S.saveTimer); if (S.saveState !== "saved") await save();
-  try { projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.path } })); } catch (e) { alert(e.message); }
+  try { projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.path } })); } catch (e) { alert(errText(e)); }
 }
 async function saveNow() {
   clearTimeout(S.saveTimer);
@@ -5886,7 +6094,7 @@ async function folderBox(mode) {
         b.onclick = () => show(full);
         b.ondblclick = () => { if (mode === "open") go(full); };
       });
-    } catch (e) { if (mine === asked) $("#fb-err").textContent = e.message; }
+    } catch (e) { if (mine === asked) $("#fb-err").textContent = errText(e); }
   };
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
@@ -5896,7 +6104,7 @@ async function folderBox(mode) {
       const r = mode === "save_as" ? await api("/api/save_as", { method: "POST", body: { path, project: S.project } })
         : await api("/api/switch", { method: "POST", body: { path, create: mode === "new" } });
       closeModal(); projectSwitched(r);
-    } catch (e) { $("#fb-err").textContent = e.message; }
+    } catch (e) { $("#fb-err").textContent = errText(e); }
   };
   $("#fb-ok").onclick = () => {
     const base = ($("#fb-path").value.trim() || cur?.path || "").replace(/[\\/]$/, "");
@@ -5924,7 +6132,7 @@ async function burnImageBox() {
       const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
       chosen = info; $("#fb-ok").disabled = false;
       $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
-    } catch (e) { $("#fb-err").textContent = e.message; }
+    } catch (e) { $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
     const mine = ++asked;
@@ -5949,7 +6157,7 @@ async function burnImageBox() {
     } catch (e) {
       if (mine !== asked) return;
       if (fallback) return show(fallback);
-      $("#fb-err").textContent = e.message;
+      $("#fb-err").textContent = errText(e);
     }
   };
   $("#fb-path").onchange = () => {
@@ -5981,7 +6189,7 @@ function burnImageRun(info, copies = 0, job = null) {
       <div class="hint">${esc(t("bi_hint"))}</div>
       ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
       ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
-      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(error.message)}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
       <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
         ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
@@ -6074,7 +6282,7 @@ async function renderSlideshows() {
   for (const [i, ti] of list.entries()) {
     openModal(`<h2>${t("cmd_render_slideshows")}</h2><p>${esc(t("rendering_n", { i: i + 1, n: list.length, t: ti.name || ti.id }))}</p>`);
     try { await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } }); }
-    catch (e) { errors.push(`${ti.name || ti.id}: ${e.message}`); }
+    catch (e) { errors.push(`${ti.name || ti.id}: ${errText(e)}`); }
   }
   S.rendering = false;
   openModal(`<h2>${t("cmd_render_slideshows")}</h2>${errors.length ? `<ul class="issues">${errors.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>✓ ${esc(t("rendered_n", { n: list.length }))}</p>`}`);
@@ -6183,7 +6391,7 @@ function originalFile() {
 }
 function editOriginal() {
   api("/api/open", { method: "POST", body: { path: originalFile() } })
-    .then((r) => { if (!r.opened) alert(t("open_failed")); }).catch((e) => alert(e.message));
+    .then((r) => { if (!r.opened) alert(t("open_failed")); }).catch((e) => alert(errText(e)));
 }
 
 // ---------------------------------------------------------------- Object
@@ -6247,10 +6455,10 @@ async function exportFile(body) {
     S.media = r.media; renderSidebar();
     openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p><p class="mono">${esc(r.path)}</p>
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
-    $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(e.message));
+    $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {
     if (e.data?.issues) showIssues(e.data.issues, t("export"));
-    else openModal(`<h2>${t("export")}</h2><p>${esc(e.message)}</p>${e.data?.output ? `<pre class="log">${esc(e.data.output)}</pre>` : ""}`);
+    else openModal(`<h2>${t("export")}</h2><p>${esc(errText(e))}</p>${e.data?.output ? `<pre class="log">${esc(e.data.output)}</pre>` : ""}`);
   }
 }
 
@@ -6406,7 +6614,7 @@ function checkUpdates() {
         (r.notes ? `<details><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(r.notes)}</pre></details>` : "") +
         (r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`));
       if (r.asset) { $("#up-download").hidden = false; $("#up-download").classList.add("primary"); $("#up-check").classList.remove("primary"); }
-    } catch (e) { out(esc(e.message + (e.data?.hint ? " " + e.data.hint : ""))); }
+    } catch (e) { out(esc(errText(e) + (hintText(e) ? " " + hintText(e) : ""))); }
     finally { if ($("#up-check")) $("#up-check").disabled = false; }
   };
   $("#up-download").onclick = async () => {
@@ -6421,14 +6629,14 @@ function checkUpdates() {
           out(esc(t("up_downloading", { name: st.name, pct })));
         } else if (st.state === "done") {
           out(`${esc(t("up_done", { path: st.path }))} <button class="small" id="up-reveal">${esc(t("up_reveal"))}</button>`);
-          $("#up-reveal").onclick = () => api("/api/update_reveal", { method: "POST", body: {} }).catch((e) => alert(e.message));
+          $("#up-reveal").onclick = () => api("/api/update_reveal", { method: "POST", body: {} }).catch((e) => alert(errText(e)));
           return;
         } else if (st.state === "error") {
-          out(esc(st.error + (st.hint ? " " + st.hint : ""))); $("#up-download").disabled = false; return;
+          out(esc(errText(st.error) + (st.hint ? " " + st.hint : ""))); $("#up-download").disabled = false; return;
         }
         await new Promise((res) => setTimeout(res, 400));
       }
-    } catch (e) { out(esc(e.message)); if ($("#up-download")) $("#up-download").disabled = false; }
+    } catch (e) { out(esc(errText(e))); if ($("#up-download")) $("#up-download").disabled = false; }
   };
 }
 function openLink(url) {
@@ -6504,7 +6712,7 @@ async function openHelp(topic) {
       if (!r.ok) throw new Error(`manual-${lang}.md: ${r.status}`);
       HELP_CACHE[lang] = await r.text();
     }
-  } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(e.message)}</p>`); return; }
+  } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(errText(e))}</p>`); return; }
   const secs = helpSections(HELP_CACHE[lang]);
   const intro = secs[0], body = secs.slice(1);
   openModal(`<div class="help" id="help">
@@ -6555,7 +6763,7 @@ for (const type of ["copy", "cut", "paste"]) {
 // more edit, so Undo returns to where you were
 async function backupsBox() {
   let r;
-  try { r = await api("/api/backups"); } catch (e) { alert(e.message); return; }
+  try { r = await api("/api/backups"); } catch (e) { alert(errText(e)); return; }
   const when = (s) => new Date(s * 1000).toLocaleString(LANG === "ja" ? "ja-JP" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
     ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td>${esc(when(b.time))}</td>
@@ -6572,7 +6780,7 @@ async function backupsBox() {
       const first = P().menus?.[0];
       select(first ? "menu" : "disc", first?.id);
       refreshEncodeStatus();
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(errText(err)); }
   }));
 }
 // Menu > Save menu as template: the menu and copies of its files go to the
@@ -6591,7 +6799,7 @@ function saveTemplateBox() {
       S.userTemplates = r.templates;
       openModal(`<h2>${t("cmd_save_template")}</h2><p>${esc(t("utpl_saved", { n: $("#tpl-name")?.value || menu.id }))}</p>`);
       S.rightTab = "library"; renderLayers();
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(errText(err)); }
   };
 }
 // File > Save project as template (§184): the project's shape, without its
@@ -6609,14 +6817,14 @@ function saveProjectTemplateBox() {
       S.projectTemplates = r.templates;
       openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2><p>${esc(t("ptpl_saved", { n: name.trim() || P().disc.label }))}</p>`);
       if ((S.rightTab || "layers") === "library") renderLibrary();
-    } catch (err) { alert(err.message); }
+    } catch (err) { alert(errText(err)); }
   };
 }
 // File > Import from template (§184): parts of a project template into this
 // project; what it adds and renames is shown before OK, and it is one undo step
 async function importTemplateBox() {
   let list = [];
-  try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(e.message); return; }
+  try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(errText(e)); return; }
   if (!list.length) return alert(t("imp_none"));
   openModal(`<h2>${t("cmd_import_template").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("imp_template")}</span><select id="imp-tpl">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
@@ -6635,7 +6843,7 @@ async function importTemplateBox() {
     $("#imp-ok").disabled = true;
     let r;
     try { r = await api("/api/import_template", { method: "POST", body: body(false) }); }
-    catch (e) { if (mine === asked) $("#imp-what").textContent = e.message; return; }
+    catch (e) { if (mine === asked) $("#imp-what").textContent = errText(e); return; }
     if (mine !== asked) return;
     const rp = r.report, lines = [];
     if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
@@ -6651,7 +6859,7 @@ async function importTemplateBox() {
   for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
   $("#imp-ok").onclick = async () => {
     let r;
-    try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(e.message); return; }
+    try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(errText(e)); return; }
     S.media = r.media;
     // (one undo step: the project as the import made it)
     commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
@@ -6666,7 +6874,7 @@ async function applyUserTemplate(tid) {
     S.media = r.media;
     commit((p) => { (p.menus = p.menus || []).push(r.menu); });
     select("menu", id);
-  } catch (err) { alert(`${x ? x.name : tid}: ${err.message}`); }
+  } catch (err) { alert(`${x ? x.name : tid}: ${errText(err)}`); }
 }
 // Menu > Create chapter index: a chapter menu for a title (the generated
 // chapter menus, one page per six chapters), opened in the Menu Viewer
@@ -6806,11 +7014,11 @@ function chaptersAtScenes() {
 // A message of the scene detection dialog in its own language (the server's
 // are English; one not known here keeps its hint)
 function scError(e) {
-  const m = e.message || "", d = e.data || {};
+  const m = e.message || "";
   const known = [[/the least gap (\S+) s is not from/, "sc_err_gap"], [/threshold (\S+) is not from/, "sc_err_threshold"],
     [/the threshold and the gap are numbers/, "sc_err_number"], [/cannot read (.+) for scene changes/, "sc_err_read"], [/^not found: (.+)$/, "sc_err_missing"]];
   for (const [re, k] of known) { const hit = re.exec(m); if (hit) return t(k, { v: hit[1] || "" }); }
-  return m + (d.hint ? " " + d.hint : "");
+  return errText(e) + (hintText(e) ? " " + hintText(e) : "");
 }
 // Names pasted from a sheet: two columns copied from Excel (No. and チーム名)
 // come with a tab between; the heading row and a column of numbers are left
@@ -6856,7 +7064,7 @@ function pastedNames(text) {
 }
 // A message of the names dialog in its own language (the server's are English)
 function nlError(e) {
-  const m = e.message || "", d = e.data || {};
+  const m = e.message || "";
   const ja = [[/no names found/, "nl_err_none"], [/names: a title holds at most 99/, "nl_err_99"],
     [/less than a second of sound at/, "nl_err_end"], [/invalid time/, "nl_err_time"],
     [/has a character\s+no menu font draws/, "nl_err_glyph"], [/a date or a time in Excel/, "nl_err_date"],
@@ -6867,7 +7075,7 @@ function nlError(e) {
     [/larger than 10 MB/, "nl_err_big"], [/^menu option per_page: [0-9]+ names in|names at [0-9]+ a page are/, "nl_err_grid"], [/^menu option /, "nl_err_look"], [/^the (start |end )?edge /, "nl_err_edge"],
     [/^the preroll /, "nl_err_preroll"], [/^name [0-9]+ \(.*\) is longer than 120 characters/, "nl_err_long"]];
   const hit = ja.find(([re]) => re.test(m));
-  if (!hit) return m + (d.hint ? " " + d.hint : "");
+  if (!hit) return errText(e) + (hintText(e) ? " " + hintText(e) : "");
   const lead = (m.match(/^name ([0-9]+) \(.*\) is longer than|^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date|^chapter ([0-9]+) has a name button/) || []).slice(1).find(Boolean) || "";
   return t(hit[1], { what: lead });
 }
@@ -7161,7 +7369,7 @@ function editPsd() {
   api("/api/stat?" + new URLSearchParams({ path: menu.psd })).then((st) => { S.psdWatch = { menu: menu.id, path: menu.psd, mtime: st.mtime }; watchPsd(); }).catch(() => {});
   api("/api/open", { method: "POST", body: { path: menu.psd } })
     .then((r) => { if (!r.opened) alert(t("open_failed")); })
-    .catch((e) => alert(e.message));
+    .catch((e) => alert(errText(e)));
 }
 function watchPsd() {
   clearTimeout(S.psdTimer);
@@ -7359,7 +7567,7 @@ function mediaMenu(path) {
   if (item.kind === "design") out.push({ label: t("make_menu_from_psd"), run: () => mediaAction("psd", path) });
   if (out.length) out.push("-");
   out.push({ label: t("cmd_replace_asset"), disabled: !assetRefs().has(path), run: () => replaceAssetBox(path) });
-  out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(e.message)) });
+  out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(errText(e))) });
   out.push("-", { label: t("remove_media"), danger: true, run: () => removeMedia(path) });
   return out;
 }
@@ -7373,7 +7581,7 @@ async function removeMedia(path) {
   clearTimeout(S.saveTimer); await save();       // (the server checks the project saved)
   let r;
   try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
-  catch (e) { alert(e.message); return; }
+  catch (e) { alert(errText(e)); return; }
   S.media = r.media; delete S.probes[path];
   if (S.selectedMedia === path) S.selectedMedia = null;
   renderSidebar(); renderInspector();

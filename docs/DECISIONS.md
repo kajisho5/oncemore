@@ -4615,126 +4615,6 @@ only burn as the last step of a build.
 * The manual's *Checking and building* says how, with `hdiutil burn` as the
   Terminal way.
 
-## 190. NTSC chapters at the recording's time, not 0.1 % late
-
-Found by measuring a built disc: on an NTSC DVD every chapter started 0.1 %
-of its time late (540 s: one GOP; 1200 s: 1.1 s; two hours: 7 s), on PAL
-exactly. (§187 to §189 are the next release's.)
-
-* vtskit places a chapter at the VOBU nearest `t × 30 × 3003` ticks: it
-  counts a second as 30 frames, as its `titleset.py` says ("times are
-  counted in frames at the nominal rate"). oncemore gave it the recording's
-  seconds, where 30 frames are 1.001 s.
-* `videots.clock(seconds, disc fps)` converts (× 1000/1001 on NTSC, nothing
-  on PAL) every time handed to vtskit that it reads this way: a title's
-  chapters and a menu's loop point. Buttons over a title are given in
-  90 kHz seconds by vtskit's own contract and stay.
-* vtskit is not changed (its repository is another session's): this is its
-  stated unit, so the conversion belongs here. If vtskit ever takes real
-  seconds, `clock` goes and `tests/test_chapter_clock.py` says so: it puts a
-  chapter every five minutes for two hours through vtskit's own
-  `cell_starts` and wants each on its own GOP.
-* Checked on built discs: chapters at 60 s steps to 540 s land within a
-  frame (were up to a GOP late); a 20-minute title's last chapter at
-  1199.93 s (was 1201.13 s; its stream has no key frame at the chapter).
-* The dvdauthor path (`author.py`) gives dvdauthor the same times as before;
-  dvdauthor placed them correctly in the same measurement.
-* No README change: nothing a person sets or reads there changes.
-
-## 191. What the bug hunt on 1.6.5 found, before it was released
-
-A hunt over the six branches together (§180 to §186), each finding
-reproduced. Fixed before the release:
-
-* **A theme's highlight width of 6 or more made chapter menus and names
-  menus unbuildable** ("buttons overlap"): a frame round a label grows with
-  the width (§181), and nobody placed those buttons, so nobody could move
-  them. `Menu.themed_width` says the width is the theme's (a generated menu,
-  or a menu that sets none); `MenuBuilder.layout` then takes the widest
-  width from the theme's down to 3 whose buttons stay apart. A menu's own
-  `highlight_width` is still an error when it makes buttons overlap: its
-  buttons were placed by a person, who is told.
-* **A project fresh from a template could preview no menu**: the preview
-  checks files, and an empty title slot is then an error (§184).
-  `build_project(..., slots=True)` keeps the slot a warning; the app's
-  preview and `oncemore preview-menu` use it. Check and Build still refuse.
-* **A template dropped a menu's picture that a title also shows** (a still
-  clip, a slide): only recordings are left out now, never a picture.
-* **Import from template beside a generated chapter menu's later page**
-  (`chapters_2`): every page id such a menu could have is taken, so the
-  template's menu is renamed as §184 says.
-* **A burn's hint was chosen from the image's own path** ("Busy Bees" gave
-  "the writer is busy"): the command's words are taken out of the log before
-  the hint is chosen.
-
-Left for later, each reproduced: `subtitle_style.line_spacing` above about
-2 can put a three-line cue's first line off the picture; `validate` does not
-say a 30-minute motion menu will not fit (the build does, before the titles);
-a refused import from the CLI leaves the files it copied; "a build is
-already running" is said of a burn; and, as in 1.6.4, a recording with
-rotation metadata is stretched, `build --format web --keep-work` fails on
-its font link, and the chapter-menu fields of a title with subtitles raise
-a script error.
-## 188. Long jobs: Cancel, the time left, a burn's progress, free space
-
-A build of an hour could not be stopped but by quitting the app (ffmpeg
-went on), showed a percentage per step and nothing for the whole job, a
-burn showed nothing at all, and a disk that filled up stopped the build
-after the encoding with ffmpeg's error.
-
-* **Cancel.** `tools.CancelToken`: a job runs with one as the current token
-  (a context variable, `tools.cancellable`; `tools.carry` takes it into a
-  thread pool's workers). Every program started through `tools.popen`
-  (`tools.run`, whose arguments are as they were plus `on_output`, and
-  `encode.run_ffmpeg`) is registered with it; `cancel()` sends them SIGTERM
-  and kills what is left after 2 s. `Reporter.step` and `progress` check
-  the token, so the job ends at its next report (`Cancelled`, an
-  `OncemoreError`, exit code 130), also during the built-in image writer,
-  which reports progress. `POST /api/job/cancel` cancels the running job;
-  its error event carries `cancelled: true`. The app asks first (a burn: the
-  disc will probably be unusable) and then says *Stopped*. On the command
-  line Ctrl-C does the same: a program is killed when its wait is left by
-  an exception, and the token stops any left over.
-* **No half-written output.** An image is written as `.NAME.part.iso` beside
-  it (hidden; still `.iso` for the tools that add the extension) and renamed
-  when it is complete, after the layer break is found; the part is removed
-  whatever happens, so a stopped or failed build leaves the image made
-  before. (A failed build used to leave the image it had written; the
-  image too big for its disc still replaces the old one, as before.) A
-  stopped build removes its work folder. The web version is made in
-  `.NAME.part` beside its folder and takes its place when complete. A
-  VIDEO_TS or BDMV folder is replaced only at the authoring step, which runs
-  to the end once started. Encoded titles are put in the cache by rename as
-  each finishes, so they are kept.
-* **The time left.** `report.Eta`: from the fraction done and the time it
-  took since work began, shown only once 5 % is done or 20 s have gone by
-  (with some progress), then each reading moves the estimate a quarter of
-  the way and never more than 20 % of it, and between readings it counts
-  down. The fraction is the encoding's: a new `work` event (JSON Lines)
-  says which titles will be encoded and their lengths (the weights; cached
-  titles are not in it), and the progress of each is added up. With nothing
-  encoded (a burn of an image), the burn's own progress. `/api/jobs/ID`
-  gives `elapsed` and `remaining` (null until it can be trusted); the app
-  shows "12:34 elapsed · about 6 min left". Menus, the image and the burn
-  after the encoding are not in the estimate: it is about the long part.
-* **A burn's progress.** The burner's output (stdout and stderr together)
-  goes to the log as it comes and each line is read: "PERCENT:<n>" (the
-  form hdiutil's manual gives for `-puppetstrings`, which oncemore does not
-  pass) or the first "<n>%" in a line (growisofs's "(26.3%)"); 0..100 only.
-  Nothing else is assumed of hdiutil's output; without a percentage the app
-  shows *Burning…* with the time gone by.
-* **Free space** (`space.check`). Before a build encodes anything: the
-  titles not in the cache (the bit budget's bytes, with their angles) on
-  the cache's disk, the folder (the estimated size) in `output/`, and for an
-  image the image as well (the folder is there until the image is done).
-  Folders on the same disk are added up. Less free space than needed is
-  refused with both numbers (`problem: "no_space"`, `needed`, `free`), less
-  than 10 % more is a warning. A transcode checks the cache's disk, and the
-  temporary folder for the largest title. A Blu-ray's titles all count
-  (its cache key includes the subtitles' pictures, made later); the web
-  version is not checked (it has no bit budget). An upload into `media/`
-  (and MCP's import_media) checks the file's size first; the upload's body
-  is read and dropped so the page gets the answer.
 ## 187. What a Mac user expects: a running build kept, a Mac awake, told when done
 
 An audit of the Mac app (1.6.4) found it behaved unlike a Mac app.
@@ -4808,3 +4688,161 @@ An audit of the Mac app (1.6.4) found it behaved unlike a Mac app.
 The other branches of 1.6.6 (the jobs' server side, the Japanese messages)
 use the same `oncemoreBusy()` and the `jobEnded` calls in app.js; a new kind
 of long job adds its case to `busyKind()`.
+
+## 188. Long jobs: Cancel, the time left, a burn's progress, free space
+
+A build of an hour could not be stopped but by quitting the app (ffmpeg
+went on), showed a percentage per step and nothing for the whole job, a
+burn showed nothing at all, and a disk that filled up stopped the build
+after the encoding with ffmpeg's error.
+
+* **Cancel.** `tools.CancelToken`: a job runs with one as the current token
+  (a context variable, `tools.cancellable`; `tools.carry` takes it into a
+  thread pool's workers). Every program started through `tools.popen`
+  (`tools.run`, whose arguments are as they were plus `on_output`, and
+  `encode.run_ffmpeg`) is registered with it; `cancel()` sends them SIGTERM
+  and kills what is left after 2 s. `Reporter.step` and `progress` check
+  the token, so the job ends at its next report (`Cancelled`, an
+  `OncemoreError`, exit code 130), also during the built-in image writer,
+  which reports progress. `POST /api/job/cancel` cancels the running job;
+  its error event carries `cancelled: true`. The app asks first (a burn: the
+  disc will probably be unusable) and then says *Stopped*. On the command
+  line Ctrl-C does the same: a program is killed when its wait is left by
+  an exception, and the token stops any left over.
+* **No half-written output.** An image is written as `.NAME.part.iso` beside
+  it (hidden; still `.iso` for the tools that add the extension) and renamed
+  when it is complete, after the layer break is found; the part is removed
+  whatever happens, so a stopped or failed build leaves the image made
+  before. (A failed build used to leave the image it had written; the
+  image too big for its disc still replaces the old one, as before.) A
+  stopped build removes its work folder. The web version is made in
+  `.NAME.part` beside its folder and takes its place when complete. A
+  VIDEO_TS or BDMV folder is replaced only at the authoring step, which runs
+  to the end once started. Encoded titles are put in the cache by rename as
+  each finishes, so they are kept.
+* **The time left.** `report.Eta`: from the fraction done and the time it
+  took since work began, shown only once 5 % is done or 20 s have gone by
+  (with some progress), then each reading moves the estimate a quarter of
+  the way and never more than 20 % of it, and between readings it counts
+  down. The fraction is the encoding's: a new `work` event (JSON Lines)
+  says which titles will be encoded and their lengths (the weights; cached
+  titles are not in it), and the progress of each is added up. With nothing
+  encoded (a burn of an image), the burn's own progress. `/api/jobs/ID`
+  gives `elapsed` and `remaining` (null until it can be trusted); the app
+  shows "12:34 elapsed · about 6 min left". Menus, the image and the burn
+  after the encoding are not in the estimate: it is about the long part.
+* **A burn's progress.** The burner's output (stdout and stderr together)
+  goes to the log as it comes and each line is read: "PERCENT:<n>" (the
+  form hdiutil's manual gives for `-puppetstrings`, which oncemore does not
+  pass) or the first "<n>%" in a line (growisofs's "(26.3%)"); 0..100 only.
+  Nothing else is assumed of hdiutil's output; without a percentage the app
+  shows *Burning…* with the time gone by.
+* **Free space** (`space.check`). Before a build encodes anything: the
+  titles not in the cache (the bit budget's bytes, with their angles) on
+  the cache's disk, the folder (the estimated size) in `output/`, and for an
+  image the image as well (the folder is there until the image is done).
+  Folders on the same disk are added up. Less free space than needed is
+  refused with both numbers (`problem: "no_space"`, `needed`, `free`), less
+  than 10 % more is a warning. A transcode checks the cache's disk, and the
+  temporary folder for the largest title. A Blu-ray's titles all count
+  (its cache key includes the subtitles' pictures, made later); the web
+  version is not checked (it has no bit budget). An upload into `media/`
+  (and MCP's import_media) checks the file's size first; the upload's body
+  is read and dropped so the page gets the answer.
+
+## 189. Errors in the app's language: a code and params beside the message
+
+In Japanese the app still showed the server's English: a build's error and
+hint, the check's issues ("file not found: media/gone.mp4" at
+`titles[0].source`), the flowchart's notes and the API's "bad request: …" in
+alerts. Matching the English with patterns, as the names dialog does
+(`nlError`), does not scale to some 180 messages.
+
+* An `OncemoreError` (and `ProjectError`) takes an optional `code` and
+  `params`; an issue is made with `errors.issue(path, message, code,
+  **params)` (`_Builder.err` passes them on). The English `message` is
+  exactly as before: the command line prints it unchanged, and its `--json`
+  issues only gain the two keys.
+* The server carries them through: API errors (`fail`), a job's error event,
+  the check's issues and the flowchart's notes (`graph.check(codes=True)`;
+  the command line's notes keep their keys). The plumbing's own errors have
+  codes too: `bad_request`, `not_found`, `forbidden`, `internal`,
+  `busy`, `wait_job`, `project_exists`, `no_endpoint`.
+* Codes go to the messages people meet: missing media and empty slots,
+  links to nothing, ranges, fonts lacking characters, overlapping buttons,
+  a disc too full or content that does not fit, missing or failing tools,
+  media without a picture or sound, and the flowchart's notes (76 in all).
+* app.js: `errText(e)` says an error, issue, event or note: in English the
+  server's message as it is; otherwise its `err_<code>` string with the
+  params filled in, else the common shapes of the schema's messages (wrong
+  type, one of, minimum/maximum, length, required, unknown property, pattern)
+  said generically, else the English. `hintText(e)` uses `err_<code>_hint`
+  where there is one. `pathText(path)` names the place
+  (`titles[0].source` → タイトル「show」の映像, a button by its label, a menu by
+  its id); the path itself stays in the tooltip. Every place that shows an
+  error, hint, issue, job error or alert goes through them; `api()` keeps the
+  English in `e.message`, so the names and scene dialogs' own patterns still
+  work.
+* A test reads every `code="…"` in the package (and the notes' codes in
+  graph.py) and requires an `err_<code>` string in both languages.
+
+## 190. NTSC chapters at the recording's time, not 0.1 % late
+
+Found by measuring a built disc: on an NTSC DVD every chapter started 0.1 %
+of its time late (540 s: one GOP; 1200 s: 1.1 s; two hours: 7 s), on PAL
+exactly. (§187 to §189, written earlier, went out later: 1.6.6.)
+
+* vtskit places a chapter at the VOBU nearest `t × 30 × 3003` ticks: it
+  counts a second as 30 frames, as its `titleset.py` says ("times are
+  counted in frames at the nominal rate"). oncemore gave it the recording's
+  seconds, where 30 frames are 1.001 s.
+* `videots.clock(seconds, disc fps)` converts (× 1000/1001 on NTSC, nothing
+  on PAL) every time handed to vtskit that it reads this way: a title's
+  chapters and a menu's loop point. Buttons over a title are given in
+  90 kHz seconds by vtskit's own contract and stay.
+* vtskit is not changed (its repository is another session's): this is its
+  stated unit, so the conversion belongs here. If vtskit ever takes real
+  seconds, `clock` goes and `tests/test_chapter_clock.py` says so: it puts a
+  chapter every five minutes for two hours through vtskit's own
+  `cell_starts` and wants each on its own GOP.
+* Checked on built discs: chapters at 60 s steps to 540 s land within a
+  frame (were up to a GOP late); a 20-minute title's last chapter at
+  1199.93 s (was 1201.13 s; its stream has no key frame at the chapter).
+* The dvdauthor path (`author.py`) gives dvdauthor the same times as before;
+  dvdauthor placed them correctly in the same measurement.
+* No README change: nothing a person sets or reads there changes.
+
+## 191. What the bug hunt on 1.6.5 found, before it was released
+
+A hunt over the six branches together (§180 to §186), each finding
+reproduced. Fixed before the release:
+
+* **A theme's highlight width of 6 or more made chapter menus and names
+  menus unbuildable** ("buttons overlap"): a frame round a label grows with
+  the width (§181), and nobody placed those buttons, so nobody could move
+  them. `Menu.themed_width` says the width is the theme's (a generated menu,
+  or a menu that sets none); `MenuBuilder.layout` then takes the widest
+  width from the theme's down to 3 whose buttons stay apart. A menu's own
+  `highlight_width` is still an error when it makes buttons overlap: its
+  buttons were placed by a person, who is told.
+* **A project fresh from a template could preview no menu**: the preview
+  checks files, and an empty title slot is then an error (§184).
+  `build_project(..., slots=True)` keeps the slot a warning; the app's
+  preview and `oncemore preview-menu` use it. Check and Build still refuse.
+* **A template dropped a menu's picture that a title also shows** (a still
+  clip, a slide): only recordings are left out now, never a picture.
+* **Import from template beside a generated chapter menu's later page**
+  (`chapters_2`): every page id such a menu could have is taken, so the
+  template's menu is renamed as §184 says.
+* **A burn's hint was chosen from the image's own path** ("Busy Bees" gave
+  "the writer is busy"): the command's words are taken out of the log before
+  the hint is chosen.
+
+Left for later, each reproduced: `subtitle_style.line_spacing` above about
+2 can put a three-line cue's first line off the picture; `validate` does not
+say a 30-minute motion menu will not fit (the build does, before the titles);
+a refused import from the CLI leaves the files it copied; "a build is
+already running" is said of a burn; and, as in 1.6.4, a recording with
+rotation metadata is stretched, `build --format web --keep-work` fails on
+its font link, and the chapter-menu fields of a title with subtitles raise
+a script error.
