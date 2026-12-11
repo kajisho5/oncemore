@@ -274,7 +274,7 @@ oncemore transcode <project> [--title ID] [--fast] [--status]  # DVD のタイ�
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # CSV の 1 行ごとに検証済みの DVD イメージ＋マニフェスト
 oncemore request request.json                  # ビルド依頼（タイトル・チャプター・メニューの文字・字幕）を確認し、確認トークンを出す
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）
+oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05〜0.95] [--min-gap 1〜300]   # シーンチェンジ（チャプター候補）
 oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40] [--write]   # 無音の区切りにチャプター、名前はリストから
@@ -902,6 +902,12 @@ DVD ナビゲーションライブラリ）でメニューのボタンを実際�
 * **書き込み** — `oncemore burn demo.iso`（またはビルド > 出力：DVD ディスク）で、macOS は `hdiutil burn`、
   Linux は `growisofs -dvd-compat` を使って書き込みます。ISO は他の書き込みツールでも焼けます。
   2 層のイメージにはレイヤーブレーク（`-use-the-force-luke=break:N`）を指定します。`hdiutil burn` にはこの指定が無く、位置は hdiutil が決めます。
+* **何枚も作る** — イメージを 1 回ビルドしたら、アプリの**ファイル > ディスクイメージを書き込む…**で何度でも書き込めます。
+  `.iso` を選び（最初は `output/` を開き、大きさと DVD か Blu-ray かを表示）、書き込んだら 1 枚ごとに**もう 1 枚書き込む**を押します。
+  ビルドはやり直しません。その種類で最大のディスク（DVD9、BD50）より大きいイメージは、書き込む前に断ります。
+  書き込みに失敗したときは記録（`output/burn.log`）を残し、わかりやすいヒント（ドライブが無い、空のディスクが無い、
+  ディスクが小さい、検証に失敗、ドライブが使用中）を添えます。ターミナルでは `oncemore burn x.iso --copies 10`、
+  または 1 枚ごとに `hdiutil burn x.iso` です。
 
 ## 再ビルドは速い
 

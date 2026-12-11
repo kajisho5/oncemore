@@ -410,7 +410,7 @@ oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's 
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs)
+oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
@@ -1231,6 +1231,15 @@ By hand:
   burning tool works on the ISO as well. A dual-layer image gets its layer
   break (`-use-the-force-luke=break:N`); `hdiutil burn` has no such option
   and chooses the place itself.
+* **Many copies** — build the image once, then **File > Burn disc image…**
+  in the app burns it again and again: choose the `.iso` (the chooser opens
+  on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
+  burn, then **Burn another copy** after each disc. Nothing is built again.
+  An image bigger than the largest disc of its kind (DVD9, BD50) is refused
+  before anything is written; a failed burn keeps its log (`output/burn.log`)
+  and adds a plain hint (no writer, no blank disc, disc too small,
+  verification failed, writer busy). In the Terminal:
+  `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
 
 ## Rebuilding is fast
 

@@ -426,6 +426,26 @@ The **Build** panel (next to Project) checks and builds the disc.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
 
+### Many copies of one disc {#copies}
+
+Build the disc image once (Output: Disc image), then burn it as many times
+as you need:
+
+1. **File > Burn disc image…** and choose the `.iso` (the chooser opens on
+   `output/`). It shows the image's size and whether it is a DVD or a
+   Blu-ray.
+2. Insert a blank disc and press **Burn**. The writer ejects the disc when
+   it is done.
+3. Press **Burn another copy**, insert the next blank disc and press OK.
+   The dialog counts the copies; if one fails it says why and offers
+   **Try again** with a new blank disc. An image too big for its kind of
+   disc is refused before anything is written.
+
+Nothing is built again. In the Terminal the same is
+`hdiutil burn <path>.iso` on a Mac (once per disc), or
+`oncemore burn <path>.iso --copies 10`, which waits for the next blank disc
+between copies.
+
 ## Blu-ray {#bluray}
 
 A project is made for a Blu-ray when its *Authoring mode* is Blu-ray (New

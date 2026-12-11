@@ -455,11 +455,32 @@ def _layer_break_arg(v):
     raise argparse.ArgumentTypeError("a sector number, auto or none")
 
 
+def _copies_arg(v):
+    if v.isdigit() and 1 <= int(v) <= 999:
+        return int(v)
+    raise argparse.ArgumentTypeError("a number of discs, 1 to 999")
+
+
 def cmd_burn(args, rep):
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
-    res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
-    rep.result(res, f"{res['burned']} written to the disc")
+    copies = args.copies
+    if copies > 1 and not sys.stdin.isatty():
+        raise OncemoreError("--copies needs a terminal, to wait while you change the disc")
+    for n in range(1, copies + 1):
+        if n > 1:
+            sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc and press "
+                             f"Return (q and Return to stop): ")
+            sys.stderr.flush()
+            try:
+                if input().strip().lower() in ("q", "quit"):
+                    break
+            except EOFError:
+                break
+        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
+        res["copies"] = n
+    rep.result(res, f"{res['burned']} written to the disc"
+                    + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
     return 0
 
 
@@ -651,6 +672,9 @@ def make_parser():
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
+    s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
+                   help="burn N discs of the image, one after another; between them it waits "
+                        "for you to put in a blank disc and press Return (needs a terminal)")
     s.set_defaults(func=cmd_burn)
 
     s = sub.add_parser("clean", parents=[common],

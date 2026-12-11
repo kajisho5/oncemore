@@ -4276,3 +4276,40 @@ to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
 
+
+## 186. Burn a disc image again: many copies without building
+
+People who hand out many copies of one disc built the image once and then
+burned each copy with `hdiutil burn x.iso` in the Terminal: the app could
+only burn as the last step of a build.
+
+* **File > Burn disc image…** (the Mac menu bar too, made from the same
+  list) chooses an `.iso` in the folder chooser of File > Open project,
+  opened on `output/`, which now also lists disc images (`/api/dirs?files=iso`).
+  `POST /api/burn_image` takes a path in the project (confined as every
+  other path) or a full path from that chooser, as `/api/switch` takes a
+  folder; only an existing `.iso` file. It runs `burn.burn` as a job that
+  needs no valid project; one job at a time, as builds. After each disc the
+  dialog offers *Burn another copy* (after a blank disc is in) and counts
+  the copies; a failure shows the error and *Try again*.
+* The kind is told cheaply (`burn.image_kind`): VIDEO_TS or BDMV in the
+  ISO 9660 root, else the UDF revision of the Logical Volume Descriptor's
+  domain identifier (2.50 or later: Blu-ray, as oncemore's UDF-only BD
+  images). A Blu-ray image is burned without a layer break, as the build does.
+* Before burning (`burn.check_size`, every burn, the CLI's and the build's
+  too): an image bigger than the largest disc of its kind (DVD9, BD50: the
+  project's own capacities; an image of no known kind, BD50) is refused with
+  its size; one over a single layer is burned with a warning that it needs a
+  dual-layer blank.
+* After a failed burn the log and its tail stay, and a hint is chosen from
+  the log's words (`burn.PROBLEMS`): no writer, no blank or writable disc,
+  disc too small, verification failed, writer busy; anything else: try
+  another blank disc at a lower speed, and where the log is. hdiutil's and
+  growisofs's exact messages are not documented anywhere relied on, so the
+  patterns are plain words any burner uses, not copied messages, and no exit
+  codes are read. The app shows the hint in its language (`problem`).
+  hdiutil's own verification stays on (no `-noverifyburn`).
+* `oncemore burn --copies N` burns N discs, asking for Return between them
+  on a terminal (q stops); without a terminal more than one is refused.
+* The manual's *Checking and building* says how, with `hdiutil burn` as the
+  Terminal way.
