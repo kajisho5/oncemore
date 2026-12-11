@@ -100,7 +100,7 @@ class TestTheme(unittest.TestCase):
 
     def test_refused(self):
         for bad in ({"highlight_color": "green"}, {"font_size": 7}, {"font_size": 201},
-                    {"menu_duration": 0.5}, {"menu_duration": 601}, {"shadow": True}):
+                    {"menu_duration": 0.5}, {"menu_duration": 1801}, {"shadow": True}):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(project(bad))
 

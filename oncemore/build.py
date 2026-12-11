@@ -15,6 +15,7 @@ from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, 
 from . import menu as menu_module
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
+from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import OncemoreError, ProjectError
@@ -347,6 +348,12 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             issues.append({"path": f"menu {m.id!r}.{what}",
                            "message": f"{name} {m.loop_point:.2f}s must be at least 0.5 s "
                                       f"before the end of the menu ({menu_seconds(m, probe):.2f}s)"})
+        if m.fade_out and menu_seconds(m, probe) - m.fade_out < m.loop_point:
+            # (the fade-out is in the part that repeats; DECISIONS §181)
+            issues.append({"path": f"menu {m.id!r}.fade_out",
+                           "message": f"the fade-out of {m.fade_out:.2f}s starts before the "
+                                      f"loop point {m.loop_point:.2f}s: the menu is "
+                                      f"{menu_seconds(m, probe):.2f}s long"})
     if issues:
         raise ProjectError("media check failed", issues)
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions)  # one each
@@ -706,6 +713,23 @@ def menu_cache_key(project, menu, font):
         "titles": {t.id: [t.aspect, t.titleset] for t in project.titles}})
 
 
+def menu_vob_fits(project, menu_files, transition_files):
+    """The menus and link transitions go in one file, VTS_01_0.VOB, which a
+    DVD keeps under 1 GiB: said once they are encoded, before the titles
+    are (a long motion menu reaches it: about 22 minutes at the motion
+    menus' rate; DECISIONS §181)."""
+    paths = [p for f in menu_files.values() for p in (f if isinstance(f, tuple) else (f,))]
+    size = sum(os.path.getsize(p) for p in paths + list(transition_files.values())
+               if os.path.exists(p))
+    limit = VOB_FILE_SECTORS * 2048
+    if size > limit:
+        raise OncemoreError(f"the menus and link transitions are {size / 2**20:.0f} MiB; a DVD "
+                            f"keeps them in one file of at most {limit / 2**20:.0f} MiB",
+                            hint="Make the motion menus (a background video, or objects that "
+                                 "come in) shorter, or give a long piece of music to a still "
+                                 "menu.")
+
+
 def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
     encoded titles and menus are reused from <project>/.oncemore-cache."""
@@ -771,6 +795,7 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
             mb.encode_transition(path, out, lambda f, n=name: reporter.progress("menu", f, n))
             _cache_put(store, key, out)
         transition_files[path] = out
+    menu_vob_fits(project, menu_files, transition_files)
 
     title_files = {}
     angle_files = {}              # title id -> the streams of its angles 2, 3, ...

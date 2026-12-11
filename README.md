@@ -678,7 +678,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video; the app's menu editor shows it too | none (the built-in colours, 32, 5 s) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
@@ -731,6 +731,14 @@ follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 54); a combination that leaves the pictures too small is an error.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
+`heading_align` and `label_align` (`left`, the default, or `center`: the
+heading between the margins, each label under the middle of its picture),
+`page_format` (put after the heading on a title with more than one page:
+`{p}` is the page, `{pages}` how many, no other `{...}`; default
+`"  ({p}/{pages})"`) and `thumbnail_mask` (`rectangle`, `rounded` or
+`ellipse`, as a button's `thumbnail.mask`). In the app, the title's
+Properties > Chapter menu has every one of these, the thumbnail offset and
+the menu's length too.
 
 **menus[]** (≤ 99)
 
@@ -742,10 +750,11 @@ PREV/NEXT buttons appear when there are more chapters than a page holds.
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
 | `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` and `saturation` 0 to 3 (1: as it is; saturation 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds | video / music length (≤ 600), else 5 |
+| `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which the build says once the menus are encoded | video / music length (≤ 1800), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro | `0` |
 | `fade_in` | seconds the menu fades in from black (picture and sound), at most 10; played once, repeats start after it | `0` |
+| `fade_out` | seconds the menu fades out to black and silence at the end of its length, at most 10; it starts at the loop point or later, and plays at the end of every repeat | `0` |
 | `buttons_at_loop` | the buttons appear (and work) only from the loop point (or the end of the fade-in) on, so the intro plays out | `false` |
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
 | `default_button` | button id highlighted when the menu opens | the first |
@@ -754,6 +763,7 @@ PREV/NEXT buttons appear when there are more chapters than a page holds.
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
+| `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
 | `guides` | `{horizontal: [y…], vertical: [x…]}` guides for placing objects (View > New Guide; dragged in the editor; read from a Photoshop file's guides). Kept with the menu, never on the disc | none |

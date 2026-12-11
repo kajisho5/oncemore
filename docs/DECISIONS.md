@@ -4276,3 +4276,58 @@ to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
 
+## 181. Menu settings that were fixed
+
+Users ran into values the menus kept to without a word. Each is now a
+setting; a project that sets none of them gets the menus and encode
+commands of 1.6.4.
+
+* **The chapter menu's offset and length in the app.** A title's
+  `auto_chapter_menu.thumbnail_offset` (0 to 120 s) and `duration` were in
+  the format but not in the title's Properties > Chapter menu. They are
+  there now, with fractions, empty for the disc's offset and the theme's
+  length (or the music's or the video's).
+* **Menus up to 30 minutes.** A 12-minute medley used as a menu's music was
+  cut at 600 s. `menus[].duration`, `disc.theme.menu_duration` and
+  `auto_chapter_menu.duration` go to 1800 s, and so does the length taken
+  from the music or the video (`menu.MAX_MENU_SECONDS`); the menu's length
+  field in the app takes fractions and brings a number above 1800 down to
+  it. Nothing in the DVD's program chains limits this (a cell's time is
+  hours, minutes, seconds and frames), but every menu and link transition
+  goes in one file, VTS_01_0.VOB, which vtskit keeps under 1 GiB. A still
+  menu of 1800 s is about 200 MB (13.6 MB for 120 s of a still picture
+  measured here); a motion menu at its rate (6 Mbit/s, about 6.3 measured)
+  fills the file in about 22 minutes, a limit three 600 s motion menus
+  already reached. So 1800 s stays the limit, and the build now says when
+  the menus are too large for the file as soon as they are encoded, before
+  the titles are (it was said by vtskit after them). The Blu-ray menus
+  have no such file and no cap of their own.
+* **A fade-out.** `menus[].fade_out` (seconds, at most 10, default none)
+  fades the menu to black and silence at the end of its length, as
+  `fade_in` fades both in: `fade=t=out` on the picture and `afade=t=out` on
+  the sound, before the silence after the music, on DVD and Blu-ray (where
+  a menu that fades is a clip of its length, not a still). A menu that
+  repeats fades at the end of each repeat; the fade-out starts at the loop
+  point or later, or the build says so. The app's field is next to *Fade
+  in*.
+* **The generated chapter menu's layout.** `heading_align` and
+  `label_align` (`left`, the default, or `center`), `page_format` (default
+  `"  ({p}/{pages})"`, which is what 1.6.4 wrote; `{p}` and `{pages}`, with
+  a format such as `{p:02d}`, and no other field, or the project is
+  refused) and `thumbnail_mask` (`rectangle`, `rounded`, `ellipse`, given
+  to the thumbnails as a hand-made button's `thumbnail.mask`). Centring is
+  done when the project is read, with the menu font's widths that already
+  fit the labels (§171): the heading between the margins (one wider than
+  them stays at the margin), each label under the middle of its picture,
+  kept on the menu. All four are in the title's Chapter menu panel.
+* **The highlight's width.** `highlight_width` (1 to 12 px, default 3) on
+  the theme and on each menu (the menu's wins; the generated menus take the
+  theme's) sets the thickness of a frame, of the line under a label and of
+  a drawn highlight's outline. A frame round letters stays a pixel clear of
+  them, so a thicker one reaches further out (and a button's area with it).
+  A frame round a picture (a thumbnail, an image button) keeps its outer
+  edge where it was, at most 4 px out, and a thicker one goes over the
+  picture's edge: its button's area does not grow, so a chapter menu's
+  grid, whose pictures are 24 px apart, never comes to overlap. Blu-ray
+  menus are laid out by the same code and get it too. The app's field is
+  next to the highlight colour in the theme and in the menu's Properties.

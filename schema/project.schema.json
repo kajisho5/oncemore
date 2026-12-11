@@ -232,7 +232,8 @@
             "text_color": {"$ref": "#/$defs/color"},
             "background_color": {"$ref": "#/$defs/color"},
             "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
-            "menu_duration": {"type": "number", "minimum": 1, "maximum": 600, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."}
+            "menu_duration": {"type": "number", "minimum": 1, "maximum": 1800, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."},
+            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
           }
         },
         "thumbnail_offset": {
@@ -336,7 +337,7 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 600
+          "maximum": 1800
         },
         "background_video": {
           "type": "string",
@@ -382,6 +383,26 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Left and right margin of the heading, the thumbnails and BACK (storage pixels). Default 54."
+        },
+        "heading_align": {
+          "enum": ["left", "center"],
+          "default": "left",
+          "description": "The heading at the left margin, or centred between the margins (DECISIONS §181)."
+        },
+        "label_align": {
+          "enum": ["left", "center"],
+          "default": "left",
+          "description": "Each label under its thumbnail at the thumbnail's left edge, or centred under it."
+        },
+        "page_format": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Put after the heading on a title with more than one page: {p} is the page, {pages} how many; no other {...}. Default \"  ({p}/{pages})\"."
+        },
+        "thumbnail_mask": {
+          "enum": ["rectangle", "rounded", "ellipse"],
+          "default": "rectangle",
+          "description": "The shape the thumbnails are cut to, as a button's thumbnail.mask."
         }
       }
     },
@@ -1123,8 +1144,8 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 600,
-          "description": "Loop length in seconds. Default 5, or the music length."
+          "maximum": 1800,
+          "description": "Loop length in seconds (up to 30 minutes). Default 5, or the music length (up to 1800 s)."
         },
         "loop": {
           "description": "How many times the menu plays before its end_action: \"forever\" (default) or a count.",
@@ -1178,6 +1199,10 @@
           "$ref": "#/$defs/time",
           "description": "Seconds the menu fades in from black (picture and sound) when it starts, at most 10. It plays once: repeats start at the end of the fade, or at loop_point if that is later. Default 0 (none)."
         },
+        "fade_out": {
+          "$ref": "#/$defs/time",
+          "description": "Seconds the menu fades out to black (picture and sound) at the end of its length, at most 10; it starts no earlier than the loop point. Default 0 (none; DECISIONS §181)."
+        },
         "end_action": {
           "type": "string",
           "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|commands:[A-Za-z0-9_-]{1,40}|stop)$",
@@ -1208,6 +1233,12 @@
         },
         "normal_color": {
           "$ref": "#/$defs/color"
+        },
+        "highlight_width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
         },
         "texts": {
           "type": "array",
