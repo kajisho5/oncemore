@@ -422,8 +422,10 @@ class TestServer(Base):
         b = os.path.join(self.tmp, "b")
         code, r = self.s.call("/api/switch", "POST", {"path": b, "create": True})
         self.assertEqual(code, 200, r)
-        code, r = self.s.call("/api/new", "POST", {"template": "recital"})
+        code, r = self.s.call("/api/new", "POST", {"template": "recital", "label": "秋の発表会"})
         self.assertEqual(code, 200, r)
+        # the name typed in the dialog, not the template's
+        self.assertEqual(r["project"]["disc"]["label"], "秋の発表会")
         self.assertEqual([t.get("source") for t in r["project"]["titles"]], [None, None])
         self.assertFalse(r["check"]["valid"])
         self.assertIn("title 'show' has no recording yet: add its video",

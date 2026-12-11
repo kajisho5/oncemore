@@ -1781,7 +1781,7 @@ function renderWelcome(m) {
   }, () => {});
   $("#np-from-template").onclick = async () => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value } }); }
+    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value, label: $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value } }); }
     catch (e) { alert(e.message); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };

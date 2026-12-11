@@ -781,6 +781,12 @@ class Handler(BaseHTTPRequestHandler):
             # File > New project, from a project template (§184): its titles
             # are empty slots until their recordings are added
             projecttemplates.new(body["template"], self.app.dir, force=True)
+            if str(body.get("label") or "").strip():
+                # the name typed in the dialog is this disc's, not the
+                # template's (the name of last year's show)
+                data = self.app.load()
+                data["disc"]["label"] = str(body["label"]).strip()
+                self.app.save(data)
         elif body.get("sample") == "testdisc":
             # the player test disc (its checklist beside the project)
             testdisc.init(self.app.dir, fmt=fmt, standard=standard, aspect=aspect, force=True)
