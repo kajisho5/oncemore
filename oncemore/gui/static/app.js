@@ -481,7 +481,7 @@ const I18N = {
     save_retry: "もう一度保存", save_reload: "読み込み直す", save_mine: "このウインドウの内容で保存",
     save_mine_confirm: "ディスク上のプロジェクトを、このウインドウの内容で置き換えますか？ ディスク上の内容はバックアップに残ります（ファイル > 保存済みの版に戻す）。",
     save_failed_stop: "プロジェクトを保存できなかったため、開始していません。", save_failed_leave: "このままほかのプロジェクトを開きますか？ 保存されていない変更は失われます。",
-    err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトは、いま開かれているものと違います。",
+    err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトはいま開かれているものと違います。",
     err_io_error: "ディスクの読み書きができませんでした（{detail}）。",
     issues: "問題 {n} 件", no_issues: "問題なし", tools_missing: "不足ツール：{t}",
     new_project: "新規プロジェクト", new_hint: "{dir} にはまだプロジェクトがありません。",
@@ -965,7 +965,7 @@ function errFields(e) {
   if (e === null || e === undefined) return { message: "" };
   if (typeof e !== "object") return { message: String(e) };
   const d = e.data && typeof e.data === "object" && !Array.isArray(e.data) ? e.data : e;
-  return { message: String((e instanceof Error ? e.message : d.message ?? d.error) ?? ""), code: d.code, params: d.params, hint: d.hint };
+  return { message: String((e instanceof Error ? e.message : d.message ?? d.error ?? e.message) ?? ""), code: d.code, params: d.params, hint: d.hint };
 }
 function errText(e) {
   const f = errFields(e);

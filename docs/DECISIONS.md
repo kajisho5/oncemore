@@ -4960,3 +4960,13 @@ a recital disc for the first time; each item reproduced, then fixed.
   adjusted video frame) then gives the last picture there is: the three
   seconds before the end are read, each picture written over the one
   before. A file with no picture at all is still refused.
+
+## 194. 1.6.6: long jobs, the Mac's manners, errors in Japanese, safe saves
+
+1.6.6 carries §187 to §189, §192 and §193; `docs/release-notes/v1.6.6.md`
+says it for the person using it. The manual (both languages) gains the
+failed-save bar, the Mac staying awake and telling when a job is done, the
+subtitle file's copy and upright phone videos. The Mac wrapper does not yet
+call `window.oncemoreFlush()` before quitting (§192): the page's own save on
+leaving covers a quit, and the call waits for a build of the wrapper that
+can be tried on a Mac.
