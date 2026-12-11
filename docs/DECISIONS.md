@@ -4276,3 +4276,81 @@ to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
 
+
+## 180. A list of names: the limits that were fixed
+
+Users of chapters from a list of names ran into six fixed settings.
+
+* **The ends of the recording.** A recording often starts five to ten
+  minutes before the curtain (announcements, pauses) and runs on after the
+  last act, and `edge` (§162) took 0 to 30 s for both ends. `edge_start`
+  and `edge_end` (CLI `--edge-start`, `--edge-end`; the server's body; MCP)
+  set the two apart, each 0 to 900 s (a quarter hour); either left out is
+  `edge`, which stays (default 1, now also up to 900). The result has
+  `edge_start` and `edge_end`, and `edge` when they are the same (else
+  null); a mismatch says "within A s of the start and B s of the end none
+  counts" when they differ, as before when they are the same. The dialog has
+  two fields, *Skip at the start* and *Skip at the end*, in place of *Ends*.
+* **Pages and names a page.** A list was at most 9 pages (`<id>-2` to
+  `<id>-9`), so 99 names needed 12 a page. It is now up to 50 pages, as
+  many as 99 names take at 2 a page, so no `per_page` is refused for the
+  number of pages any more. `is_page(mid, id, pages)` takes `<id>-n` for n
+  from 2 to `pages` (and to 9 whatever `pages` is, as 1.6.4 did), with no
+  leading zero, so "program-2025" and "program-05" are never pages. Where a
+  page is looked for, the bound is the pages the list makes: a person's own
+  menu "program-12" stops a list only when that list has 12 pages or more,
+  and the server's `menus` are the pages that are also pages of names of
+  the title. The menu id chosen leaves room for `-50` (37 characters, 38 as
+  before with nine pages or fewer), and a page id over 40 characters is
+  refused. `per_page` takes any number from 2 to 24 (odd ones too: nine in
+  three columns is three rows); a column still holds at most 11 names. The
+  dialog's select lists 2 to 24.
+* **Chapter names.** A list's name was cut at 60 characters without a word,
+  and the schema's `name` was at most 60, so a longer name typed in the app
+  failed validation. Both schemas (and the build request's chapter names)
+  take 120; `check_names` and `apply()` refuse a longer name by its number
+  ("name 3 (...) is longer than 120 characters"; the app says it in its
+  language), and the app's chapter name field has `maxlength="120"`.
+* **The heading.** The pages' heading was the disc's label. The menu
+  options `heading` (1 to 60 characters) and `heading_size` (16 to 48,
+  default 36; 48 still ends above the first row) set it, from the CLI's
+  `--menu-option`, the dialog's *The menu's look* and MCP's `menu`. Written
+  again with no `heading`, the list keeps the heading the first page has
+  when it is not the label (changed by hand, or by `heading` before), and
+  its size when it is not 36; a list written with the label as its heading
+  is made as before. The made heading is now told from a person's text by
+  where it is (x 60, the heading's y), whatever its size, so a heading of
+  another size is not kept twice. Label measuring (`label_font`) already
+  takes the heading, so a Japanese heading picks a font that draws it. One
+  case it cannot tell: a disc label changed after the list was written
+  leaves the old label as the heading; `heading` (or editing the text)
+  sets it again.
+* **Preroll.** The app and MCP always started a chapter 1 s before the
+  act's sound. The dialog has *Start before the sound* (0 to 10 s, step
+  0.5, default 1) with the silence settings, sent as `preroll` and kept in
+  `S.nlLast`; the server refuses a value outside 0 to 10; MCP takes
+  `preroll` (0 to 10).
+* **Chapters only.** A user with a top menu of their own and the chapter
+  menu made from the chapters' names (`auto_chapter_menu`, which pages
+  itself) wanted the list to set the chapters and their names and nothing
+  else. `apply(..., names_menu=False)` (CLI `--no-menu`, the server's
+  `no_menu`, MCP `no_menu`, the dialog's *No menu of names*) writes the
+  chapters with their names and kept poster frames only: no page is made
+  or changed, `first_play` and `end_action` are left, and `menu_id` is
+  null. `effects(..., menu_id=None)` says what still applies (chapters
+  replaced, buttons of one's own menus by number) and, when the title has a
+  menu of names from before, `names_menu_kept`: it is left as it is and its
+  buttons now play the new acts by number. The checkbox is ticked when the
+  dialog opens on a title with `auto_chapter_menu` and no list's menu, else
+  not.
+
+A project that sets none of these gets what 1.6.4 made. `tests/test_names_fixed.py`:
+the ends apart (silences and markers, the mismatch, the limits), 99 names
+at 2 a page in 50 valid pages, `is_page`, a person's menu named like a
+page, long title ids, a longer list written shorter, odd names a page, names
+of 120 and 121 characters (schema and refusal), the heading as an option,
+in Japanese and kept, chapters only (with and without an earlier menu of
+names), and the CLI, the server, MCP and the dialog on an
+ffmpeg-made recording. `tests/test_names_grid.py` and
+`tests/test_names_edge.py` pinned the old limits (per_page 3 refused, 9
+pages, edge 30.5 refused); they now pin the new ones.

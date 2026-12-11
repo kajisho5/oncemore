@@ -49,7 +49,8 @@ class TestEdge(unittest.TestCase):
             self.assertEqual((r["chapters"], r["edge"]), ([0.0, 30.0], 3.0))
 
     def test_refused(self):
-        for bad in (-1, 30.5, "x", None):
+        # (the most is 900 s since §180, 30 before)
+        for bad in (-1, 900.5, "x", None):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
                 planned(["A"], edge=bad)
 

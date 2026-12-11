@@ -469,16 +469,17 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   concert), where each act starts after a pause. It finds the stretches
   quieter than `--noise` dB (default -40) for at least `--silence` seconds
   (default 5) in the title's recording (the first title, or `--title`), puts
-  a chapter at the start and one a second (`--preroll`) before the sound
-  comes back after each pause, and names them from `--names`: an Excel
+  a chapter at the start and one a second (`--preroll`; in the app *Start
+  before the sound*, 0 to 10) before the sound comes back after each pause, and names them from `--names`: an Excel
   workbook (.xlsx or .xlsm, the sheet it opens on; the app says which) or a CSV or tab-separated text
   file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
   チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
   name a row in the order of the show. A Japanese Excel's readings of the
   names (furigana) are left out, a line break in a cell is a space, and a
   row hidden in Excel is passed over; a name Excel turned into a date (a
-  class "3-1") or with a character the menu font lacks (an emoji) is
-  refused with where it is. The sound is the title's, or its first audio
+  class "3-1"), with a character the menu font lacks (an emoji) or longer
+  than 120 characters (the most a chapter's name is) is refused with where
+  it is, not cut. The sound is the title's, or its first audio
   track's file and stream when that is a separate recorder's or a second
   stream. Put a name
   first for the part before the first act (an MC) if it should be a
@@ -537,20 +538,36 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
-  A pause or a play of the jingle within `--edge` seconds (0 to 30, default
-  1) of the start or the end of the recording starts no act; the value is in
-  the result and, when not 1, in what a mismatch says.
+  A pause or a play of the jingle within `--edge` seconds (0 to 900, default
+  1) of the start or the end of the recording starts no act;
+  `--edge-start` and `--edge-end` set the two ends apart (a recording that
+  starts ten minutes before the curtain, announcements and all:
+  `--edge-start 600`; in the app *Skip at the start* and *Skip at the
+  end*). The values are in the result and, when not 1, in what a mismatch
+  says.
   `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
   `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
-  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
-  even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
-  the rows and the label size follow, smaller from 10 rows on so names
-  with "l" and "y" stay apart, and a column holds at most 11 names; a
-  list is at most 9 pages); in the app, **The menu's look** in the dialog. A
-  colour given again wins over the one the page had.
+  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page,
+  2 to 24, default 12; nine in three columns is three rows) and `columns`
+  (1 to 3, default 2; the rows and the label size follow, smaller from 10
+  rows on so names with "l" and "y" stay apart, and a column holds at most
+  11 names; a list is up to 50 pages, `program-2` to `program-50`, so 99
+  names fit even at 2 a page), `heading` (the pages' heading, 1 to 60
+  characters, Japanese too; default the disc's label) and `heading_size`
+  (16 to 48, default 36); in the app, **The menu's look** in the dialog. A
+  colour given again wins over the one the page had; a heading changed on
+  the first page (in the menu editor, or by `heading` before) stays when
+  the list is written again without `heading`.
+  `--no-menu` (MCP `no_menu`; in the app *No menu of names*, ticked at
+  first on a title with a chapter menu, `auto_chapter_menu`, and no list's
+  menu yet) writes the chapters and their names only: no menu of names is
+  made or changed, and the disc's first play and the title's end action
+  stay as they are, for a top menu of one's own and the chapter menu made
+  from the chapters' names. A menu of names written before is left as it
+  is, and a `note:` says its buttons now play the new acts by number.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,

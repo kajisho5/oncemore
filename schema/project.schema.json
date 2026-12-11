@@ -455,7 +455,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 60,
+                    "maxLength": 120,
                     "description": "Shown on the chapter menu instead of \"Chapter n\"."
                   },
                   "poster": {

@@ -72,6 +72,17 @@ class ToolError(Exception):
     tool result with isError, so it can correct the call."""
 
 
+def _preroll(v):
+    """The preroll of chapters_from_names: 0 to 10 seconds (DECISIONS §180)."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        v = None
+    if v is None or not 0 <= v <= 10:
+        raise ToolError("preroll is 0 to 10 seconds")
+    return v
+
+
 def _obj(props, required=()):
     return {"type": "object", "properties": props, "required": list(required),
             "additionalProperties": False}
@@ -348,17 +359,32 @@ class Server:
                     "marker_length": {"type": "number", "default": 8},
                     "match": {"type": "number", "default": 0.6},
                     "marker_at": {"enum": ["start", "end"], "default": "start"},
+                    "preroll": {"type": "number", "default": 1,
+                                "description": "Seconds: each chapter starts this long before "
+                                               "the act's sound (0 to 10)."},
                     "edge": {"type": "number", "default": 1,
                              "description": "Seconds: a pause or a jingle this close to the "
                                             "start or the end of the recording starts no act "
-                                            "(0 to 30)."},
+                                            "(0 to 900)."},
+                    "edge_start": {"type": "number",
+                                   "description": "As edge, for the start only (the "
+                                                  "announcements before the curtain; default "
+                                                  "edge)."},
+                    "edge_end": {"type": "number",
+                                 "description": "As edge, for the end only (default edge)."},
                     "menu": {"type": "object",
                              "description": "The menu of names: playall_label, prev_label, "
                                             "next_label, label_format ({n} the number, {name} "
                                             "the name), background_color, highlight_color, "
                                             "select_color, text_color (#RRGGBB), per_page "
-                                            "(even, 2-24, default 12), columns (1-3, "
-                                            "default 2)."},
+                                            "(2-24, default 12), columns (1-3, "
+                                            "default 2), heading (default the disc's "
+                                            "label), heading_size (16-48, default 36)."},
+                    "no_menu": {"type": "boolean", "default": False,
+                                "description": "The chapters and their names only: no menu of "
+                                               "names, the disc's first play and the title's "
+                                               "end action left (for a chapter menu made from "
+                                               "the names, auto_chapter_menu)."},
                     "write": {"type": "boolean", "default": False}},
                    ["folder"]))
         def chapters_from_names(args):
@@ -382,12 +408,16 @@ class Server:
                 return self.run_cli(
                     cmd_chapters, project=d, names=names, title=args.get("title"),
                     silence=float(args.get("silence", 5)), noise=float(args.get("noise", -40)),
-                    preroll=1.0, marker=inside(args["marker"]) if args.get("marker") else None,
+                    preroll=_preroll(args.get("preroll", 1)), marker=inside(args["marker"]) if args.get("marker") else None,
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
                     marker_from=args.get("marker_from"),
                     marker_length=float(args.get("marker_length", 8)),
                     menu_id=None, write=bool(args.get("write")), template=None,
+                    no_menu=bool(args.get("no_menu")),
                     edge=float(args.get("edge", 1)),
+                    edge_start=(None if args.get("edge_start") is None
+                                else float(args["edge_start"])),
+                    edge_end=None if args.get("edge_end") is None else float(args["edge_end"]),
                     menu_option=[f"{k}={v}" for k, v in (args.get("menu") or {}).items()])
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)

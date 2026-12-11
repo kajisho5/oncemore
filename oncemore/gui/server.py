@@ -878,9 +878,17 @@ class Handler(BaseHTTPRequestHandler):
         names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
         if not names:
             raise ValueError("no names")
-        silencechapters.check_names(data, names)
         menu_options = silencechapters.menu_options(body.get("menu_options"))
-        edge = silencechapters.check_edge(body.get("edge", silencechapters.EDGE))
+        silencechapters.check_names(data, names, menu_options.get("heading"))
+        # (`edge` both ends, or `edge_start` / `edge_end` apart: §180)
+        edge_start, edge_end = silencechapters.edges(body.get("edge", silencechapters.EDGE),
+                                                     body.get("edge_start"), body.get("edge_end"))
+        preroll = body.get("preroll", 1)
+        if isinstance(preroll, bool) or not isinstance(preroll, (int, float)) \
+                or not 0 <= preroll <= 10:
+            raise OncemoreError("the preroll is 0 to 10 seconds",
+                                hint="How long before the act's sound its chapter starts "
+                                     "(default 1).")
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))
@@ -898,27 +906,33 @@ class Handler(BaseHTTPRequestHandler):
                                 hint="Play the recording to the jingle, then press Playhead.")
         result = silencechapters.plan(video, names, float(body.get("silence", 5)),
                                       float(body.get("noise", -40)),
-                                      float(body.get("preroll", 1)), marker=marker,
+                                      float(preroll), marker=marker,
                                       match=float(body.get("match", 0.6)), marker_at=at,
                                       marker_from=(parse_time(marker_from)
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
-                                      stream=silencechapters.stream_of(title), edge=edge)
+                                      stream=silencechapters.stream_of(title),
+                                      edge_start=edge_start, edge_end=edge_end)
         before = copy.deepcopy(data)
+        # (`no_menu`: the chapters and their names only; §180)
         silencechapters.apply(data, title["id"], result, body.get("menu_id"),
-                              options=menu_options)
+                              options=menu_options, names_menu=not body.get("no_menu"))
         menu_id = result["menu_id"]
         # (what OK changes besides the menu of names, shown before it: §176)
         effects = silencechapters.effects(before, data, title["id"], menu_id)
         # (the whole project as it would be: the menus in their places, links
         # to a page a longer list had moved to the first)
         self.json({"project": data, "menu_id": menu_id,"chapters": title["chapters"], "end_action": title.get("end_action"),
-                   "menu": next(m for m in data["menus"] if m["id"] == menu_id),
-                   "menus": [m for m in data["menus"]
-                             if silencechapters.is_page(m.get("id", ""), menu_id)],
-                   "first_play": data["disc"].get("first_play"),
+                   "menu": next((m for m in data.get("menus") or [] if m["id"] == menu_id),
+                                 None),
+                   "menus": [m for m in data.get("menus") or [] if menu_id
+                             and silencechapters.is_page(m.get("id", ""), menu_id,
+                                                         silencechapters.MAX_PAGES)
+                             and silencechapters.names_of(m, title["id"])],
+                   "first_play": (data.get("disc") or {}).get("first_play"),
                    "found": result.get("silences") or result.get("markers") or [],
-                   "edge": result["edge"], "effects": effects})
+                   "edge": result["edge"], "edge_start": result["edge_start"],
+                   "edge_end": result["edge_end"], "effects": effects})
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))
