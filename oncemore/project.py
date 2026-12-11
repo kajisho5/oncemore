@@ -1044,6 +1044,13 @@ class _Builder:
         style = {"size": round(30 * k), "color": "#FFFFFF", "outline": "#000000",
                  "outline_width": 3, "margin": round(36 * k)}
         style.update(dd.get("subtitle_style", {}))
+        # (a font of their own, else the disc's; the line pitch and the
+        # alignment are only in the style when set, so a style without
+        # them draws as before; DECISIONS §183)
+        if style.get("font"):
+            style["font"] = self.file("disc.subtitle_style.font", style["font"])
+        else:
+            style.pop("font", None)
         disc.subtitle_style = style
         if disc.video_bitrate is not None and not 1_000_000 <= disc.video_bitrate <= 8_000_000:
             self.err("disc.video_bitrate", "must be between 1M and 8M")

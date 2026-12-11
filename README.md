@@ -699,11 +699,11 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
-| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s | `auto` |
+| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
 | `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
-| `subtitle_style` | `{size, color, outline, outline_width, margin}` for all subtitles | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom |
+| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `line_spacing`: from one line to the next, in font sizes (0.8–3.0). `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
 
 **titles[]** (1–99)
 
@@ -721,7 +721,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match) | `false` |
-| `video_bitrate` | this title's own video bitrate; the other titles share the rest | shared |
+| `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 coded for fields as 1080i; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
@@ -987,8 +987,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // (0.02-0.30, default 0.10 = to 110 %) and which
                                       // way (alternate, the default; in; out)
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
-    "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list,
-                                      // played one after another
+    "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
+                                      // (up to 99), played one after another
     "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
                                       // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
@@ -1073,8 +1073,8 @@ differs from the frame; `fill` fills the frame and crops the edges.
   drop frame, `hh:mm:ss:ff` counts the disc standard's frames), UTF-8,
   UTF-16 or Shift_JIS. A track's `"offset"` (seconds, `"HH:MM:SS"` or a timecode such as
   `"01;00;00;00"`) is taken off every subtitle's time, for a file timed
-  against a source's own timecode. Each cue is drawn with the menu font (white with an
-  outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
+  against a source's own timecode. Each cue is drawn with the menu font, or
+  `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
   muxed into the title by vtskit; overlapping cues are shortened.
 * Closed captions (`captions`): line-21 captions (CEA-608, CC1) for TVs and
   players with a caption decoder, written into the DVD's MPEG-2 video (user

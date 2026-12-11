@@ -4410,3 +4410,38 @@ commands of 1.6.4.
   grid, whose pictures are 24 px apart, never comes to overlap. Blu-ray
   menus are laid out by the same code and get it too. The app's field is
   next to the highlight colour in the theme and in the menu's Properties.
+
+## 183. Settings that were fixed: the subtitles' font, pitch and alignment, 99 songs, 2 Mbit/s
+
+Users hit four values that could not be changed.
+
+* **The subtitles' font.** Subtitles were always drawn with the disc's
+  (menu) font. `disc.subtitle_style.font` is a font file of their own, a
+  path in the project as `disc.font` is; a file that is not there is the
+  same error at its key (`file not found`). It must have every character
+  of the cues (checked as the disc font is, the error naming
+  `disc.subtitle_style.font`); the disc font then only has to cover the
+  menus. DVD subpictures and Blu-ray PGS both use it. Not set: the disc
+  font, as before.
+* **Line pitch and alignment.** Lines were `int(size * 1.25)` apart and
+  always centred. `subtitle_style.line_spacing` (0.8 to 3.0 font sizes,
+  default 1.25) sets the pitch, `subtitle_style.align` (`center`, `left`,
+  `right`) where the lines stand. The renderer has no side margin of its
+  own, so left and right lines are `margin` pixels from the edge, measured
+  on the square-pixel canvas the text is drawn on (as the size is) before
+  it is scaled to the disc's width.
+* **A slideshow's music.** `slideshow.audio` took at most 20 files; it now
+  takes 99 (nothing else capped it: the music is joined with one `concat`
+  of all the files, and the app's list has no limit).
+* **DVD video bitrate in the app.** The project allows 1 to 8 Mbit/s, but
+  the disc's menu offered auto or 4 to 8 and a title's 3 to 8, so a
+  three-hour show could not be set by hand. Both now offer 2 to 8. The
+  8 Mbit/s maximum (9 Mbit/s peak) stays: it is kept for burned discs.
+
+A project that sets none of these renders the same: the style holds
+`font`, `line_spacing` and `align` only when they are set, and the filter
+for a default style is the one 1.6.4 wrote (a test pins its text and its
+bitmap byte for byte). The encode commands are not touched. In the app the
+subtitle look has *Line pitch* (brought into 0.8 to 3), *Lines* (centre is
+left out of the project) and *Subtitle font* (Auto, or a font in the
+project, as the disc font is chosen).

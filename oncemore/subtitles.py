@@ -434,7 +434,11 @@ class SubtitleRenderer:
 
     def _filter(self, cue, base, position="bottom"):
         st = self.style
-        size, gap = st["size"], int(st["size"] * 1.25)
+        # (line pitch and alignment: subtitle_style.line_spacing and .align,
+        # 1.25 and centred when not set; DECISIONS §183)
+        size, gap = st["size"], int(st["size"] * st.get("line_spacing", 1.25))
+        x = {"left": f"{st['margin']}",
+             "right": f"w-text_w-{st['margin']}"}.get(st.get("align"), "(w-text_w)/2")
         H = self.disc.height
         n = len(cue.lines)
         parts = []
@@ -451,7 +455,7 @@ class SubtitleRenderer:
             parts.append(
                 f"drawtext=fontfile={self.font}:textfile={tf}:expansion=none:fontsize={size}:"
                 f"fontcolor=white:borderw={st['outline_width']}:"
-                f"bordercolor=black:x=(w-text_w)/2:y={y}")
+                f"bordercolor=black:x={x}:y={y}")
         parts.append(f"scale={self.disc.width}:{H}:flags=lanczos,format=rgba")
         return ",".join(parts)
 
