@@ -4276,3 +4276,70 @@ to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
 
+
+## 184. Project templates: the disc made again every year
+
+A user makes the same recital disc every year: a making-of video plays
+first, then their own top menu; the show returns to the top menu; a
+thumbnail chapter menu, 8 a page, 30 s in; theme colours and a font. Each
+year only the recordings, the chapters and the list of names change, and
+the menu templates (Menu > Save menu as template) carry one menu, not the
+disc.
+
+**Save project as template** (File menu, `oncemore template save`) writes
+`<library>/projects/<id>/` next to the menu templates: `project.oncemore.json`
+(the structure), `manifest.json` (name, created, oncemore version, the title
+slots, the files) and `assets/` (the files, at their project paths).
+`projecttemplates.structure()` keeps the disc settings but `rom_files` and
+`layer_break` (one year's files and chapter), the menus, the playlists as
+they are, and each title's id, name and settings, without `source`,
+`clips`, `slideshow`, `chapters`, `subtitles`, `captions`, `angles` or an
+audio track's own file. The menus a list of names made (`names_of`) are
+left out; a link to them goes to its default, as a menu template's missing
+links: a button's to stop (its override and transition go), an end action,
+a first play, a title key and a title's Menu key are unset (the project's
+own default applies), a script's goes to the first menu. Chapter links
+(`chapter:<title>:<n>`, playlist items) stay as written: next year's
+recording has its acts again, and validation names any that it lacks.
+Every file a kept setting names is copied (menus, chapter menus, the disc
+font, a theme's, `subtitle_style.font` where present), a file outside the
+project (a system font) too, as `media/<name>`, so a template made on one
+Mac builds on another; a recording is never copied, even when a menu names
+it. The menu templates' `projects` id is refused, so deleting a menu
+template can never remove the project templates.
+
+**New project from a template** (File > New project, *Create from
+template*; `oncemore template new`) copies the files in and writes the
+project; a folder with a project, or a different file at a path the
+template uses, is refused. Its titles are *slots*: the schema no longer
+needs one of `source`, `slideshow` or `clips` (more than one is still an
+error), and the builder says, at `titles[i].source`, "title 'show' has no
+recording yet: add its video". It is an error when files are checked
+(Check, Build, `validate`, the app's issues), so a build with a slot is
+refused with that message, and a warning when they are not (the flowchart,
+the simulator, `validate --no-media`), so the previews still work. The app
+shows a slot in the monitor (a dashed box: choose a file, or drop one on
+it; it then gets a chapter at the start and the file's chapter markers), in
+the inspector (*— No recording yet —*), and in the Project and Timelines
+panels (*No recording*). **Project templates** in the Library lists them
+with rename and delete (asked first); `oncemore template list | rename |
+delete` the same.
+
+**Import from template** (File menu; `oncemore template import`, MCP
+`import_from_template` with `project_templates` to list them) brings parts
+of one into the open project: its menus (the default), its disc settings
+(`first_play`, `title_key`, `theme`, `font`, `thumbnail_offset`,
+`subtitle_style`, `subtitles_off`), and its titles' `end_action`,
+`remote_menu`, `auto_chapter_menu` and `prohibit` on the project's titles of
+the same id. A menu id the project has (its own, a page or a chapter menu)
+is added as `<id>-2` (`-3` ...), never overwritten, and the links inside the
+imported menus and settings follow it; their files go to `media/`, beside
+a different file of the same name as `<name>_2`. A link the result does not
+have is not taken: a button's becomes stop, a first play or end action is
+left as the project had it and listed as not taken. The project's media,
+chapters, menus of names and subtitles are never changed. The app asks the
+server first without `write` (nothing copied) and shows what is added,
+renamed and not taken before OK; OK is one commit, so one Undo.
+
+`oncemore template` is not a contract capability (like `clean`): the
+contract stays as it is.

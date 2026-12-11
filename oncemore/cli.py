@@ -518,6 +518,76 @@ def cmd_contract(args, rep):
     return 0
 
 
+def cmd_template(args, rep):
+    """Project templates (DECISIONS §184): save a project's structure, make a
+    new project from one, list, rename, delete, or bring parts of one into a
+    project."""
+    from . import projecttemplates as PT
+    from .project import read_json, resolve_project_path
+    act = args.template_command
+    if act == "list":
+        items = PT.list_templates()
+        lines = [f"{x['id']:<24} {x['name']}  ({len(x['titles'])} title(s): "
+                 + ", ".join(t["id"] for t in x["titles"]) + ")" for x in items]
+        rep.result({"templates": items, "folder": PT.library()},
+                   "\n".join(lines) or f"No project templates in {PT.library()}.")
+        return 0
+    try:
+        if act == "save":
+            path = resolve_project_path(args.project)
+            tid = PT.save(read_json(path), args.name, os.path.dirname(path))
+            rep.result({"id": tid, "folder": os.path.join(PT.library(), tid)},
+                       f"Saved project template {tid!r} in {PT.library()}")
+            return 0
+        if act == "new":
+            res = PT.new(args.name, args.folder, force=args.force)
+            empty = ", ".join(repr(x) for x in res["slots"])
+            rep.result(res, f"Created {res['project']}"
+                       + (f"\n\nAdd the recording of title(s) {empty} (their source) before "
+                          "building." if res["slots"] else ""))
+            return 0
+        if act == "rename":
+            PT.rename(args.name, args.new_name)
+            rep.result({"id": args.name, "name": args.new_name},
+                       f"Renamed {args.name!r} to {args.new_name!r}")
+            return 0
+        if act == "delete":
+            PT.delete(args.name)
+            rep.result({"deleted": args.name}, f"Deleted project template {args.name!r}")
+            return 0
+        if act == "import":
+            path = resolve_project_path(args.project)
+            menus, disc, titles = args.menus, args.disc, args.titles
+            if not (menus or disc or titles):
+                menus = True                    # (the default: its menus only)
+            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
+                                           menus=menus, disc=disc, titles=titles)
+            from .project import build_project
+            build_project(data, path, check_files=False)     # (never written invalid)
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            os.replace(path + ".tmp", path)
+            lines = [f"Added menu(s): {', '.join(report['menus']) or 'none'}"]
+            lines += [f"  {a} is now {b} (the project has a menu {a})"
+                      for a, b in report["renamed"].items()]
+            if report["disc"]:
+                lines.append("Disc settings: " + ", ".join(report["disc"]))
+            if report["titles"]:
+                lines.append("Title settings on: " + ", ".join(report["titles"]))
+            for x in report["skipped"]:
+                lines.append("Not taken: " + json.dumps(x, ensure_ascii=False))
+            rep.result({"project": path, **report}, "\n".join(lines))
+            return 0
+    except FileNotFoundError as e:
+        raise OncemoreError(f"no project template {args.name!r}" if act != "save"
+                            else f"not found: {e.filename or e}",
+                            hint="oncemore template list shows them.")
+    except ValueError as e:
+        raise OncemoreError(str(e))
+    raise OncemoreError("give save, new, list, rename, delete or import")
+
+
 def cmd_mcp(args, rep):
     from .mcp import serve
     return serve(args.root)
@@ -746,6 +816,38 @@ def make_parser():
     s = sub.add_parser("contract", parents=[common],
                        help="print the machine-readable contract (JSON)")
     s.set_defaults(func=cmd_contract)
+
+    s = sub.add_parser("template", parents=[common],
+                       help="project templates: a project's menus, settings and title slots "
+                            "without its recordings")
+    tsub = s.add_subparsers(dest="template_command", metavar="<action>")
+    tsub.required = True
+    t = tsub.add_parser("save", parents=[common], help="save a project as a template")
+    t.add_argument("project", help=proj_help)
+    t.add_argument("name", help="the template's name")
+    t = tsub.add_parser("new", parents=[common], help="a new project from a template")
+    t.add_argument("name", help="the template (its id, as `template list` shows)")
+    t.add_argument("folder", help="the new project's folder (created if missing)")
+    t.add_argument("--force", action="store_true", help="overwrite a project in the folder")
+    tsub.add_parser("list", parents=[common], help="the project templates")
+    t = tsub.add_parser("rename", parents=[common], help="rename a template")
+    t.add_argument("name", help="the template's id")
+    t.add_argument("new_name")
+    t = tsub.add_parser("delete", parents=[common], help="delete a template")
+    t.add_argument("name", help="the template's id")
+    t = tsub.add_parser("import", parents=[common],
+                        help="bring parts of a template into a project (default: its menus)")
+    t.add_argument("project", help=proj_help)
+    t.add_argument("name", help="the template's id")
+    t.add_argument("--menus", action="store_true",
+                   help="its menus, with their files (an id the project has is renamed <id>-2)")
+    t.add_argument("--disc", action="store_true",
+                   help="its disc settings: first play, theme, font, thumbnail offset, "
+                        "subtitle style")
+    t.add_argument("--titles", action="store_true",
+                   help="its titles' end action, Menu key and chapter menu, on the project's "
+                        "titles of the same id")
+    s.set_defaults(func=cmd_template)
 
     s = sub.add_parser("mcp", parents=[common],
                        help="serve oncemore's tools to AI assistants (MCP over stdio)")

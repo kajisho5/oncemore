@@ -1242,8 +1242,17 @@ class _Builder:
             if "chapters" not in t:
                 chapters = show.starts()
                 names, posters = [None] * len(chapters), [None] * len(chapters)
-        else:
+        elif "source" in t:
             source = self.file(f"{where}.source", t["source"])
+        else:
+            # an empty slot (a project made from a project template, §184):
+            # nothing to build from yet; said, never a crash
+            source = None
+            msg = f"title {t['id']!r} has no recording yet: add its video"
+            if self.check_files:
+                self.err(f"{where}.source", msg)
+            else:
+                self.warnings.append(msg)
         if clips and "chapters" not in t:
             # a chapter at every clip; their times are known once the clips
             # are measured (clips.apply), their number now

@@ -827,3 +827,9 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .sim-screen .tbtn-sim { border: 1px dashed var(--c-hit); opacity: .6; }
 .sim-seek { margin: 6px 0; }
 .hint.warn { color: var(--c-warning); }
+/* an empty slot of a project template (§184): obvious, and a place to drop the recording */
+.empty-slot { border: 2px dashed var(--c-warning); }
+.empty-slot.drop-on { outline: 2px dashed var(--c-kind-remote); outline-offset: 2px; }
+.slot-tag { color: var(--c-warning); }
+select.slot-empty { border-color: var(--c-warning); }
+.imp-what p { margin: 4px 0; }

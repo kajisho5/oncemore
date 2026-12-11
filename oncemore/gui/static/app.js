@@ -270,6 +270,19 @@ const I18N = {
     cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
     cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Highlight (selected) and Activated (pressed).",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
+    cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
+    ptpl_hint: "Keeps this project's shape for next time: the disc settings, the menus with copies of their pictures, fonts and music, and the titles as empty slots with their settings. The recordings, chapters, subtitles and the menus a list of names made are not kept.",
+    ptpl_saved: "Saved “{n}” to your project templates. File > New project can start from it.", lib_project_templates: "Project templates",
+    ptpl_none: "File > Save project as template keeps this project's menus and settings, without its recordings, for the next disc like it.",
+    ptpl_titles: "{n} titles", ptpl_rename: "Rename", ptpl_new_name: "New name for “{x}”",
+    np_template: "Template", np_from_template: "Create from template", np_template_hint: "The template's menus and settings, its titles waiting for this disc's recordings.",
+    slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
+    slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
+    imp_template: "Template", imp_bring: "Bring in", imp_menus: "Menus (with their pictures, fonts and music)",
+    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (end action, Menu key, chapter menu) on titles of the same id",
+    imp_hint: "This project's media, chapters, menus of names and subtitles are not changed. Undo takes it all back.",
+    imp_added: "Menus added", imp_renamed: "“{a}” is added as “{b}” (this project has a “{a}”)", imp_disc_set: "Disc settings", imp_titles_set: "Title settings on",
+    imp_skipped: "Not taken (this project has no such link)", imp_nothing: "Nothing to bring in.", imp_none: "No project templates yet: File > Save project as template makes one.",
     cmd_revert_backup: "Revert to a saved version…", revert: "Revert", no_backups: "No earlier versions yet.",
     backups_hint: "oncemore keeps the project as it was before your changes, at most every {m} minutes (the last 30, in .oncemore-backup next to the project). Reverting is one more edit: Undo brings you back.",
     backup_counts: "{t} titles, {m} menus", confirm_revert: "Replace the project with this version? (Undo brings the current one back.)",
@@ -614,6 +627,19 @@ const I18N = {
     cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
     cs_hint: "ボタンのハイライト形状の色：通常時（選択されていないとき・任意）、選択中、決定時。",
     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
+    cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
+    ptpl_hint: "このプロジェクトの形を次回のために残します。ディスクの設定、メニューとその画像・フォント・BGM のコピー、タイトルの設定（素材なしの空き枠として）を保存します。録画・チャプター・字幕と、名前のリストで作ったメニューは保存しません。",
+    ptpl_saved: "「{n}」をプロジェクトテンプレートに保存しました。ファイル > 新規プロジェクトから使えます。", lib_project_templates: "プロジェクトテンプレート",
+    ptpl_none: "ファイル > プロジェクトをテンプレートとして保存 で、このプロジェクトのメニューと設定を録画なしで残し、同じようなディスクに使えます。",
+    ptpl_titles: "タイトル {n}", ptpl_rename: "名前を変更", ptpl_new_name: "「{x}」の新しい名前",
+    np_template: "テンプレート", np_from_template: "テンプレートから作成", np_template_hint: "テンプレートのメニューと設定で作ります。タイトルは今回の録画を入れるまで空き枠です。",
+    slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。動画を追加してください。ファイルを選ぶか、ここにドロップします。",
+    slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
+    imp_template: "テンプレート", imp_bring: "読み込むもの", imp_menus: "メニュー（画像・フォント・BGM も）",
+    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー）、同じ ID のタイトルに",
+    imp_hint: "このプロジェクトの素材・チャプター・名前のメニュー・字幕は変わりません。取り消すですべて元に戻せます。",
+    imp_added: "追加するメニュー", imp_renamed: "「{a}」は「{b}」として追加します（このプロジェクトに「{a}」があるため）", imp_disc_set: "ディスクの設定", imp_titles_set: "設定するタイトル",
+    imp_skipped: "読み込まないもの（このプロジェクトにないリンク先）", imp_nothing: "読み込むものがありません。", imp_none: "プロジェクトテンプレートはまだありません。ファイル > プロジェクトをテンプレートとして保存 で作れます。",
     cmd_revert_backup: "保存済みの版に戻す…", revert: "戻す", no_backups: "まだ以前の版はありません。",
     backups_hint: "oncemore は変更前のプロジェクトを最大 {m} 分ごとに保存しています（直近 30 版、プロジェクトの隣の .oncemore-backup）。戻すのも 1 つの編集なので、「取り消す」で今の状態に戻れます。",
     backup_counts: "タイトル {t}・メニュー {m}", confirm_revert: "プロジェクトをこの版に置き換えますか？（「取り消す」で今の状態に戻せます）",
@@ -1336,7 +1362,7 @@ function renderSidebar() {
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}${esc(label)}</span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
   const len = (path) => { const pr = path && S.probes[path]; return pr && pr.duration ? fmtTime(pr.duration, false) : ""; };
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
-    t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), len(ti.source), enc(ti.id))).join("");
+    t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), isSlot(ti) ? t("status_slot") : len(ti.source), enc(ti.id))).join("");
   const menus = (P().menus || []).map((m) => row("menu", m.id, "menu", m.id, t("menu"), t("n_buttons", { n: (m.buttons || []).length }))).join("");
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", g.id, t("type_chapter_menu"), "")).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
@@ -1423,7 +1449,7 @@ function renderTimelinesPanel(sb) {
       <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_chapters")}</span><span class="c-len">${t("col_transcode")}</span></div>
       ${ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join("")}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join("")}
     </div>
     ${cur ? `<div class="sub-head">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -1663,6 +1689,10 @@ function renderWelcome(m) {
           <label class="frow"><span class="fl">${t("aspect")}:</span><select id="np-aspect" class="shrink"><option>16:9</option><option>4:3</option></select></label>
           <div class="frow top"><span class="fl">${t("transcode_settings")}:</span><span class="np-tx" id="np-tx"></span></div>
         </fieldset>
+        <fieldset class="group" id="np-tpl" hidden><legend>${t("np_template")}</legend>
+          <div class="frow"><span class="fl">${t("np_template")}:</span><select id="np-template" class="shrink"></select> <button id="np-from-template">${t("np_from_template")}</button></div>
+          <div class="hint">${esc(t("np_template_hint"))}</div>
+        </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
       <div class="dlg-buttons"><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary">OK</button></div>
@@ -1676,6 +1706,19 @@ function renderWelcome(m) {
     catch (e) { alert(e.message); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
+  };
+  // (a project template: its menus and settings, its titles empty slots; §184)
+  api("/api/project_templates").then((r) => {
+    const sel = $("#np-template");
+    if (!sel || !r.templates.length) return;
+    sel.innerHTML = r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    $("#np-tpl").hidden = false;
+  }, () => {});
+  $("#np-from-template").onclick = async () => {
+    let r;
+    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value } }); }
+    catch (e) { alert(e.message); return; }
+    applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
   $("#np-empty").onclick = () => go(false);
   $("#np-sample").onclick = () => go(true);
@@ -1834,12 +1877,48 @@ async function probe(path) {
   return S.probes[path];
 }
 const curTitle = () => (P().titles || []).find((x) => x.id === S.sel.id);
+// a title with nothing to build from yet (a slot of a project template, §184)
+const isSlot = (ti) => !!ti && !ti.source && !ti.clips && !ti.slideshow;
+function fillSlot(id, path) {
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === id);
+    x.source = path;
+    if (!x.chapters) x.chapters = ["00:00:00"];
+  });
+  takeSourceChapters(id);
+}
+function renderSlot(m, ti) {
+  const files = [...mediaOf("video"), ...mediaOf("audio")];
+  m.innerHTML = `<div class="card empty-slot" id="slot-drop">
+    <h2>${esc(ti.name || ti.id)}</h2>
+    <p><b>${esc(t("slot_empty"))}</b></p>
+    <div class="hint">${esc(t("slot_hint"))}</div>
+    <div class="row" style="margin-top:10px">
+      ${files.length ? `<select id="slot-file" class="shrink"><option value="">${esc(t("slot_none"))}</option>${files.map((f) => `<option value="${esc(f)}">${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select>` : ""}
+      <button id="slot-choose" class="primary">${esc(t("slot_choose"))}</button>
+    </div></div>`;
+  const id = ti.id;
+  if ($("#slot-file")) $("#slot-file").onchange = (e) => e.target.value && fillSlot(id, e.target.value);
+  $("#slot-choose").onclick = () => pickUpload("video/*,audio/*,.mts,.m2ts,.vob,.m2v,.mkv", false, (paths) => fillSlot(id, paths[0]));
+  const box = $("#slot-drop");
+  box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("drop-on"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drop-on"));
+  box.addEventListener("drop", async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    dragDepth = 0; $("#drop-overlay").hidden = true; box.classList.remove("drop-on");
+    const f = [...(e.dataTransfer?.files || [])][0];
+    if (!f) return;
+    const paths = await uploadFiles([f]);
+    if (paths.length) fillSlot(id, paths[0]);
+  });
+}
 
 function renderTitle(m) {
   S.titleSeek = null;      // (set again below for a title with a timeline: never another title's)
   const ti = curTitle();
   if (!ti) return select("disc");
   if (ti.slideshow) return renderSlideshow(m, ti);
+  if (isSlot(ti)) return renderSlot(m, ti);
   let src = ti.source, join = null;
   if (ti.clips) {
     join = clipJoinNow(ti);
@@ -2624,6 +2703,7 @@ function renderTitleInspector(el) {
     <label class="field"><span>${t("name")}</span><input data-k="name" value="${esc(ti.name || "")}"></label>
     <label class="field"><span>${t("id")}</span><input id="ti-id" value="${esc(ti.id)}"><div class="hint">${esc(t("rename_hint"))}</div></label>
     ${ti.slideshow || ti.clips ? `<label class="field"><span>${t("source")}</span><div class="hint">${esc(ti.clips ? t("clips_n", { n: ti.clips.length }) : t("slideshow"))}</div></label>`
+      : isSlot(ti) ? `<label class="field"><span>${t("source")}</span>${selectHtml("source", [["__none__", t("slot_none")], ...[...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v])], "__none__", 'class="slot-empty"')}<div class="hint warn">${esc(t("slot_empty"))}: ${esc(t("slot_hint"))}</div></label>`
       : `<label class="field"><span>${t("source")}</span>${selectHtml("source", [...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v]), ti.source)}</label>`}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
@@ -4378,6 +4458,7 @@ async function renderLibrary() {
   if (!S.templates) { try { S.templates = (await api("/api/templates")).templates; } catch (e) { S.templates = []; } }
   if (!S.userTemplates) { try { S.userTemplates = (await api("/api/user_templates")).templates; } catch (e) { S.userTemplates = []; } }
   if (!S.userStyles) { try { S.userStyles = (await api("/api/user_styles")).styles; } catch (e) { S.userStyles = []; } }
+  if (!S.projectTemplates) { try { S.projectTemplates = (await api("/api/project_templates")).templates; } catch (e) { S.projectTemplates = []; } }
   if ((S.rightTab || "layers") !== "library") return;
   const menu = S.sel.view === "menu" ? curMenu() : null;
   const sels = menu ? (S.sels || []).filter((x) => x.kind !== "shape" && x.kind !== "image") : [];
@@ -4390,6 +4471,9 @@ async function renderLibrary() {
     <div class="lib-section"><h4>${t("lib_my_templates")}</h4>${S.userTemplates.length ? `<div class="lib-grid">
       ${S.userTemplates.map((x) => `<div class="lib-item utpl"><button class="lib-use" data-utpl="${esc(x.id)}" title="${esc(t("utpl_use"))}"><b>${esc(x.name)}</b><span class="hint">${esc(t("n_buttons", { n: x.buttons }))}</span></button><button class="small danger" data-utpl-del="${esc(x.id)}" title="${esc(t("delete"))}">✕</button></div>`).join("")}</div>`
       : `<div class="hint">${esc(t("utpl_none"))}</div>`}</div>
+    <div class="lib-section"><h4>${t("lib_project_templates")}</h4>${S.projectTemplates.length ? `<div class="lib-grid">
+      ${S.projectTemplates.map((x) => `<div class="lib-item utpl"><span class="lib-use" title="${esc(x.titles.map((y) => y.name).join(", "))}"><b>${esc(x.name)}</b><span class="hint">${esc(t("ptpl_titles", { n: x.titles.length }))}</span></span><button class="small" data-ptpl-ren="${esc(x.id)}" title="${esc(t("ptpl_rename"))}">✎</button><button class="small danger" data-ptpl-del="${esc(x.id)}" title="${esc(t("delete"))}">✕</button></div>`).join("")}</div>`
+      : `<div class="hint">${esc(t("ptpl_none"))}</div>`}</div>
     <div class="lib-section"><h4>${t("lib_backgrounds")}</h4>${mediaOf("image").length ? `<div class="lib-grid">
       ${mediaOf("image").map((x) => `<button class="lib-item" data-bg="${esc(x)}" title="${esc(menu ? t("use_as_bg") : t("new_menu_with_bg"))}"><img src="${imgUrl("file", { path: x })}" alt=""><span>${esc(x.replace(/^media\//, ""))}</span></button>`).join("")}</div>`
       : `<div class="hint">${esc(t("add_files"))}</div>`}</div>
@@ -4415,6 +4499,19 @@ async function renderLibrary() {
     const x = S.userTemplates.find((y) => y.id === b.dataset.utplDel);
     if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
     try { S.userTemplates = (await api("/api/delete_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
+    renderLibrary();
+  }));
+  el.querySelectorAll("[data-ptpl-ren]").forEach((b) => (b.onclick = async () => {
+    const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
+    const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
+    if (!name || !name.trim()) return;
+    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(err.message); }
+    renderLibrary();
+  }));
+  el.querySelectorAll("[data-ptpl-del]").forEach((b) => (b.onclick = async () => {
+    const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplDel);
+    if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
+    try { S.projectTemplates = (await api("/api/delete_project_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-psd]").forEach((b) => (b.onclick = () => mediaAction("psd", b.dataset.psd)));
@@ -5225,6 +5322,8 @@ const COMMANDS = {
   save: { key: "mod+s", run: saveNow, when: hasProject },
   save_as: { key: "mod+shift+s", run: () => folderBox("save_as"), when: hasProject },
   revert_backup: { run: backupsBox, when: hasProject },
+  save_project_template: { run: saveProjectTemplateBox, when: hasProject },
+  import_template: { run: importTemplateBox, when: hasProject },
   import_files: { key: "mod+i", run: pickFiles, when: hasProject },
   import_menu: { run: () => pickUpload(".psd,.psb,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp,.gif,.tga", false, ([path]) => importAsMenu(path)), when: hasProject },
   import_psd: { run: pickPsd, when: hasProject },
@@ -5381,7 +5480,7 @@ const COMMANDS = {
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
-  ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-",
+  ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
     ["m_import_as", ["import_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
@@ -6094,6 +6193,71 @@ function saveTemplateBox() {
       S.rightTab = "library"; renderLayers();
     } catch (err) { alert(err.message); }
   };
+}
+// File > Save project as template (§184): the project's shape, without its
+// recordings, in the template library; File > New project starts from it
+function saveProjectTemplateBox() {
+  openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("name")}</span><input id="ptpl-name" value="${esc(P().disc.label || "")}"></label>
+    <div class="hint">${esc(t("ptpl_hint"))}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="ptpl-ok" class="primary">OK</button></div>`);
+  $("#ptpl-name").select();
+  $("#ptpl-ok").onclick = async () => {
+    const name = $("#ptpl-name").value;
+    try {
+      const r = await api("/api/save_project_template", { method: "POST", body: { name, project: S.project } });
+      S.projectTemplates = r.templates;
+      openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2><p>${esc(t("ptpl_saved", { n: name.trim() || P().disc.label }))}</p>`);
+      if ((S.rightTab || "layers") === "library") renderLibrary();
+    } catch (err) { alert(err.message); }
+  };
+}
+// File > Import from template (§184): parts of a project template into this
+// project; what it adds and renames is shown before OK, and it is one undo step
+async function importTemplateBox() {
+  let list = [];
+  try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(e.message); return; }
+  if (!list.length) return alert(t("imp_none"));
+  openModal(`<h2>${t("cmd_import_template").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("imp_template")}</span><select id="imp-tpl">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
+    <div class="field"><span>${t("imp_bring")}</span><div>
+      <label><input type="checkbox" id="imp-menus" checked> ${esc(t("imp_menus"))}</label><br>
+      <label><input type="checkbox" id="imp-disc"> ${esc(t("imp_disc"))}</label><br>
+      <label><input type="checkbox" id="imp-titles"> ${esc(t("imp_titles"))}</label></div></div>
+    <div id="imp-what" class="imp-what"></div>
+    <div class="hint">${esc(t("imp_hint"))}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled>OK</button></div>`);
+  const body = (write) => ({ template: $("#imp-tpl").value, project: S.project, menus: $("#imp-menus").checked,
+    disc: $("#imp-disc").checked, titles: $("#imp-titles").checked, write });
+  let asked = 0;
+  const show = async () => {
+    const mine = ++asked;
+    $("#imp-ok").disabled = true;
+    let r;
+    try { r = await api("/api/import_template", { method: "POST", body: body(false) }); }
+    catch (e) { if (mine === asked) $("#imp-what").textContent = e.message; return; }
+    if (mine !== asked) return;
+    const rp = r.report, lines = [];
+    if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
+    for (const [a, b] of Object.entries(rp.renamed)) lines.push(`<p class="imp-renamed">${esc(t("imp_renamed", { a, b }))}</p>`);
+    if (rp.disc.length) lines.push(`<p><b>${esc(t("imp_disc_set"))}</b>: ${rp.disc.map(esc).join(", ")}</p>`);
+    if (rp.titles.length) lines.push(`<p><b>${esc(t("imp_titles_set"))}</b>: ${rp.titles.map(esc).join(", ")}</p>`);
+    const skipped = rp.skipped.filter((x) => x.value !== undefined);
+    if (skipped.length) lines.push(`<p><b>${esc(t("imp_skipped"))}</b>: ${skipped.map((x) => esc(`${x.disc || x.title}${x.key ? "." + x.key : ""} → ${x.value}`)).join(", ")}</p>`);
+    const any = rp.menus.length || rp.disc.length || rp.titles.length;
+    $("#imp-what").innerHTML = any ? lines.join("") : `<p class="hint">${esc(t("imp_nothing"))}</p>`;
+    $("#imp-ok").disabled = !any;
+  };
+  for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
+  $("#imp-ok").onclick = async () => {
+    let r;
+    try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(e.message); return; }
+    S.media = r.media;
+    // (one undo step: the project as the import made it)
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    closeModal();
+  };
+  await show();
 }
 async function applyUserTemplate(tid) {
   const x = S.userTemplates.find((y) => y.id === tid), ids = allMenuIds(), id = ids.includes(tid) ? uniqueId(`${tid}_`, ids) : tid;
