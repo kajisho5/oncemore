@@ -1837,6 +1837,15 @@ class _Builder:
 
         used = set()
         check("disc.first_play", project.disc.first_play)
+        # a title (or playlist) played first that ends in stop leaves the disc
+        # stopped after it, with its menus never shown (DECISIONS §174)
+        kind, _, fid = project.disc.first_play.partition(":")
+        first = (project.title(fid) if kind == "title" else
+                 project.playlist(fid) if kind == "playlist" else None)
+        if first is not None and first.end_action == "stop" and project.menus:
+            self.warnings.append(
+                f"disc.first_play: {kind} {fid!r} ends with stop, so the disc stops after it; "
+                f"set its end action to a menu (end_action: \"menu:{project.menus[0].id}\")")
         if project.disc.layer_break:
             tid, ch = project.disc.layer_break
             t = project.title(tid)

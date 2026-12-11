@@ -4169,3 +4169,42 @@ that fails without it.
 
 1.6.2 carries §171 and §172; `docs/release-notes/v1.6.2.md` says them for
 the person using it.
+
+## 174. A tester's report: removing a file, the greyed play button, an opening video that stops
+
+Three things a tester of the Japanese app ran into; the tests are in
+`tests/test_app_round6.py`.
+
+* **Remove from project.** The media list had no way to take out a file
+  (the trash button did nothing for it); the tester deleted it in the
+  Finder. A file's shortcut menu now has *Remove from project*, and the
+  trash button and Delete do the same for a chosen file (a title, menu or
+  playlist and a menu's objects are deleted as before; clicking an object
+  on the menu clears the chosen file, so Delete is for the object). A file
+  the project still uses is not removed: the app says how many times it is
+  used and points to *Replace asset…*, rather than leaving links to a file
+  that is gone. An unused one, after a confirmation, goes through
+  `POST /api/media_remove`, which moves it to `removed/` at the top of the
+  project folder (its name kept, `name 2.ext`, `name 3.ext` … when taken)
+  so it can be put back by hand; nothing is deleted. The server takes only
+  a path of the media list (inside the project folder, not the cache,
+  `removed/` or a skipped folder) and checks the saved project again (the
+  app saves first), so a stale page cannot remove a file in use. The
+  media list leaves out `removed/` at the project's top only (a `removed`
+  folder inside `media/` is still listed). One file at a time: the media
+  list chooses one.
+* **The greyed play button.** While a playable copy of the title (or a
+  slideshow) is prepared, the play button is disabled and Space does
+  nothing; the progress was only in a small message under the picture. The
+  button's tooltip now says the same (*Preparing preview… 42%*), and goes
+  back to *Play (Space)* when it is done.
+* **An opening video that stops.** Playing a title first and then the menu
+  is `first_play: title:x` with the title's `end_action` a menu. A title
+  without `end_action` already goes to the first menu; one set to `stop`
+  (or a playlist, whose default is `stop`) leaves the disc stopped after
+  it. The check now warns when the first play is such a title or playlist
+  and the disc has a menu, naming the end action to set. Warnings are shown
+  as the core writes them (English), as the others are. In the app,
+  *Play first when the disc starts* on such a title or playlist says that
+  its *When it ends* is Stop and should be a menu; the value is not changed
+  for the person.

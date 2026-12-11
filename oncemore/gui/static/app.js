@@ -292,6 +292,10 @@ const I18N = {
     cmd_add_button: "Add button", cmd_add_text: "Add text", cmd_add_rectangle: "Add rectangle", cmd_add_picture: "Add picture…",
     cmd_default_button: "Set as default button", cmd_colour_set: "Edit menu colour set…", cmd_save_menu_file: "Save menu as file",
     cmd_set_first_play: "Set as first play",
+    remove_media: "Remove from project",
+    remove_media_used: "{x} is used {n} time(s) in the project, so it cannot be removed. Point those uses at another file first with File > Replace asset…, then remove it.",
+    remove_media_confirm: "Remove {x} from the project?\n\nThe file is moved to the \"removed\" folder in the project folder; you can put it back from there.",
+    fp_stops: "{x} is played when the disc starts, but its \"When it ends\" is Stop, so the disc stops after it. To go to a menu next, set \"When it ends\" to a menu in its properties.",
     cmd_chapter_playlist: "New chapter playlist…", cmd_add_audio_track: "Add audio track…", cmd_add_subtitle_track: "Add subtitle track…",
     cmd_import_subtitles: "Import subtitles…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "Text script…", cmd_clear_chapters: "Clear all chapter points",
     cmd_set_poster: "Set poster frame at playhead", cmd_save_frame: "Save frame as file",
@@ -625,6 +629,10 @@ const I18N = {
     cmd_add_button: "ボタンを追加", cmd_add_text: "テキストを追加", cmd_add_rectangle: "長方形を追加", cmd_add_picture: "画像を追加…",
     cmd_default_button: "デフォルトのボタンに設定", cmd_colour_set: "メニューカラーセットを編集…", cmd_save_menu_file: "メニューをファイルとして保存",
     cmd_set_first_play: "ディスク挿入時に再生",
+    remove_media: "プロジェクトから削除",
+    remove_media_used: "{x} はプロジェクト内で {n} か所で使われているため、削除できません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてから削除してください。",
+    remove_media_confirm: "{x} をプロジェクトから削除しますか？\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。戻すときはそこから元の場所に移してください。",
+    fp_stops: "{x} はディスク挿入時に再生されますが、「再生終了後」が「停止」のため、再生後にディスクが止まります。続けてメニューを表示するには、プロパティの「再生終了後」でメニューを選んでください。",
     cmd_chapter_playlist: "新規チャプタープレイリスト…", cmd_add_audio_track: "音声トラックを追加…", cmd_add_subtitle_track: "字幕トラックを追加…",
     cmd_import_subtitles: "字幕を読み込み…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "テキストスクリプト…", cmd_clear_chapters: "すべてのチャプターポイントを消去",
     cmd_set_poster: "再生ヘッドの位置をポスターフレームに設定", cmd_save_frame: "フレームをファイルとして保存",
@@ -1351,7 +1359,7 @@ function renderSidebar() {
       <button class="ficon" id="add-menu" title="${esc(t("add_menu_short"))}">${ICONS.menu}</button>
       <button class="ficon" id="add-playlist" title="${esc(t("add_playlist_short"))}">${ICONS.playlist}</button>
       <span class="spacer"></span>
-      <button class="ficon" id="trash" title="${esc(t("delete_item"))}" ${LISTS[v.view] && v.id && editing() ? "" : "disabled"}>${ICONS.trash}</button>
+      <button class="ficon" id="trash" title="${esc(t(prev ? "remove_media" : "delete_item"))}" ${prev || (LISTS[v.view] && v.id && editing()) ? "" : "disabled"}>${ICONS.trash}</button>
     </div>`;
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select(el.dataset.view, el.dataset.id)));
   bindLinkSources(sb);
@@ -1928,12 +1936,13 @@ function renderTitle(m) {
         const st = await api("/api/proxy?" + new URLSearchParams({ path: src, format }), { method: "POST" });
         if (st.state === "ready") break;
         if (st.state === "error") throw new Error(st.error || t("play_err"));
-        msg.hidden = false; msg.textContent = t("preparing", { p: Math.round(st.fraction * 100) });
+        // (the button greyed meanwhile says why where the person looks: §174)
+        msg.hidden = false; msg.textContent = playBtn.title = t("preparing", { p: Math.round(st.fraction * 100) });
         await new Promise((r) => setTimeout(r, 500));
         if (S.sel.view !== "title" || S.sel.id !== ti.id || !document.body.contains(video)) return;
       }
     } catch (e) { msg.hidden = false; msg.textContent = e.message; return; }
-    finally { playBtn.disabled = false; }
+    finally { playBtn.disabled = false; playBtn.title = `${t("play")} (Space)`; }
     msg.hidden = true;
     const url = imgUrl("proxy", { path: src, format });
     if (video.getAttribute("src") !== url) video.src = url;
@@ -2155,7 +2164,7 @@ function renderSlideshow(m, ti) {
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   $("#ss-play").onclick = async () => {
     const btn = $("#ss-play"), msg = $("#proxy-msg"), video = $("#player");
-    btn.disabled = true; msg.hidden = false; msg.textContent = t("rendering");
+    btn.disabled = true; msg.hidden = false; msg.textContent = btn.title = t("rendering");
     try {
       await save();
       const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
@@ -2169,14 +2178,14 @@ function renderSlideshow(m, ti) {
         const st = await api("/api/proxy?" + new URLSearchParams({ path: r.path, format }), { method: "POST" });
         if (st.state === "ready") break;
         if (st.state === "error") throw new Error(st.error || t("play_err"));
-        msg.textContent = t("preparing", { p: Math.round(st.fraction * 100) });
+        msg.textContent = btn.title = t("preparing", { p: Math.round(st.fraction * 100) });
         await new Promise((res) => setTimeout(res, 500));
       }
       msg.hidden = true; $("#ss-hint").hidden = true;
       video.src = imgUrl("proxy", { path: r.path, format }); video.hidden = false;
       video.play().catch(() => {});
     } catch (e) { msg.textContent = e.message; }
-    finally { btn.disabled = false; }
+    finally { btn.disabled = false; btn.removeAttribute("title"); }
   };
 }
 
@@ -3073,6 +3082,7 @@ function renderMenu(m) {
       const changedSel = !isSel(k);          // (the align bar and the resize handles follow the selection)
       if (!isSel(k)) S.sels = add ? [...S.sels, k] : [k];
       S.element = k;
+      if (S.selectedMedia) { S.selectedMedia = null; renderSidebar(); }   // (Delete is for the element now)
       stage.querySelectorAll(".el.selected").forEach((n) => n.classList.remove("selected"));
       S.sels.forEach((x) => nodeOf(x)?.classList.add("selected"));
       renderInspector();
@@ -5099,6 +5109,7 @@ function modKey(ev) { return IS_MAC ? ev.metaKey : ev.ctrlKey || ev.metaKey; }
 const IN_APP = /OncemoreApp/.test(navigator.userAgent);
 const LISTS = { title: "titles", menu: "menus", playlist: "playlists" };
 const hasProject = () => !!P();
+const mediaChosen = () => !!S.selectedMedia && S.media.some((m) => m.path === S.selectedMedia);
 const editing = () => (["title", "menu", "playlist"].includes(S.sel.view) && (P()[LISTS[S.sel.view]] || []).some((x) => x.id === S.sel.id));
 function deleteItem(kind, id) {
   const x = (P()[LISTS[kind]] || []).find((y) => y.id === id);
@@ -5153,7 +5164,14 @@ function moveItem(kind, id, delta) {
   if (i < 0 || j < 0 || j >= list.length) return;
   commit((p) => { const l = p[LISTS[kind]]; [l[i], l[j]] = [l[j], l[i]]; });
 }
-function setFirstPlay(kind, id) { commit((p) => { p.disc.first_play = `${kind}:${id}`; }); }
+// (a title or playlist that ends in Stop, on a disc with a menu: the disc stops after it,
+// which is seldom what is wanted; said, the value left as it is: §174)
+function setFirstPlay(kind, id) {
+  commit((p) => { p.disc.first_play = `${kind}:${id}`; });
+  const x = (P()[LISTS[kind]] || []).find((y) => y.id === id);
+  const end = x && (kind === "playlist" ? x.end_action || "stop" : x.end_action);
+  if (end === "stop" && ((P().menus || []).length || generatedMenus().length)) alert(t("fp_stops", { x: x.name || x.id }));
+}
 function pickPsd() {
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = ".psd,.psb";
@@ -5226,8 +5244,9 @@ const COMMANDS = {
   cut: { key: "mod+x", run: () => { copySelection(); deleteSelection(); }, when: () => hasElements() || (!!curItem() && S.sel.view !== "playlist") },
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
-  delete: { key: "delete", run: (via) => (hasElements() ? deleteElements() : via !== "key" && deleteItem(S.sel.view, S.sel.id)),
-    when: () => hasElements() || editing() },
+  // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
+  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(S.selectedMedia) : hasElements() ? deleteElements() : via !== "key" && deleteItem(S.sel.view, S.sel.id)),
+    when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
   select_all: { key: "mod+a", run: selectAllElements, when: () => inMenu() && menuElements().length > 0 },
@@ -6731,7 +6750,23 @@ function mediaMenu(path) {
   if (out.length) out.push("-");
   out.push({ label: t("cmd_replace_asset"), disabled: !assetRefs().has(path), run: () => replaceAssetBox(path) });
   out.push({ label: t("reveal_file"), run: () => api("/api/reveal", { method: "POST", body: { path } }).catch((e) => alert(e.message)) });
+  out.push("-", { label: t("remove_media"), danger: true, run: () => removeMedia(path) });
   return out;
+}
+// Remove from project (the media list's shortcut menu, its trash button, Delete): a file
+// nothing uses is moved to removed/ in the project folder, where it can be put back from;
+// one in use is refused, with the way to point its uses elsewhere first (§174)
+async function removeMedia(path) {
+  const name = path.replace(/^media\//, ""), n = assetRefs().get(path) || 0;
+  if (n) { alert(t("remove_media_used", { x: name, n })); return; }
+  if (!confirm(t("remove_media_confirm", { x: name }))) return;
+  clearTimeout(S.saveTimer); await save();       // (the server checks the project saved)
+  let r;
+  try { r = await api("/api/media_remove", { method: "POST", body: { path } }); }
+  catch (e) { alert(e.message); return; }
+  S.media = r.media; delete S.probes[path];
+  if (S.selectedMedia === path) S.selectedMedia = null;
+  renderSidebar(); renderInspector();
 }
 function stageMenu(el) {
   const k = { kind: el.dataset.kind, i: Number(el.dataset.i) };
