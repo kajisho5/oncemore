@@ -1053,7 +1053,8 @@ class MenuBuilder:
                     pic = self._probe(title.picture)
                     encode.extract_thumbnail(title.picture, pic, self.project.disc_for(title),
                                              0.0, size, path,
-                                             os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"))
+                                             os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
+                                             fit=encode.title_fit(title))
                 else:
                     png4.write_indexed_png(path, png4.Canvas(*size), [(0, 0, 0, 255)])
                 out.append(self._masked(menu, b, path, size))
@@ -1066,7 +1067,8 @@ class MenuBuilder:
                 dur = self.menu_duration(menu)
                 # every input finite: the clip is read for the menu's length only
                 # and held on its last frame if the chapter is shorter
-                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False)
+                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False,
+                                        **encode.title_fit(title))
                       + f",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio="
                         f"decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},"
                         f"tpad=stop_mode=clone:stop_duration={dur:.3f}")
@@ -1077,7 +1079,8 @@ class MenuBuilder:
                 continue
             encode.extract_thumbnail(source, info, self.project.disc_for(title), at,
                                      size, path,
-                                     os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"))
+                                     os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
+                                     fit=encode.title_fit(title))
             out.append(self._masked(menu, b, path, size))
         return out
 

@@ -113,7 +113,11 @@ const I18N = {
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
-    clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling",
+    clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
+    pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
+    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
+    bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
+    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
@@ -490,7 +494,11 @@ const I18N = {
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
-    clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う",
+    clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
+    pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は、個別に指定しなければこの設定に従います。", bars_color: "帯の色",
+    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
+    bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
+    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
@@ -893,9 +901,11 @@ function clipEditorHtml(ti, join) {
       return `<tr data-clip="${i}"><td class="n">${i + 1}</td>
         <td class="src" ${j ? `data-cseek="${j.start}"` : ""}>${esc(c.source.replace(/^media\//, ""))}${j ? ` <span class="muted mono">${fmtTime(j.start)} · ${j.duration.toFixed(2)}s</span>` : ""}</td>
         ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" max="3600" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s</td>
-        <td>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "fit", `data-cfit title="${esc(t("fit"))}"`)}</td>`
+        <td>${selectHtml("fit", [["", t("fit_title_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "", `data-cfit title="${esc(t("fit"))}"`)}</td>`
         : `<td><input class="mono" data-cf="in" value="${c.in != null ? fmtTime(parseTime(c.in)) : ""}" placeholder="00:00:00.000" title="${esc(t("clip_in"))}"></td>
         <td><input class="mono" data-cf="out" value="${c.out != null ? fmtTime(parseTime(c.out)) : ""}" placeholder="${esc(t("clip_end"))}" title="${esc(t("clip_out"))}"></td>`}
+        <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
+          ? ` <input type="number" class="mono" data-ctd min="0.1" max="2" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}` : ""}</td>
         <td class="act"><button class="small" data-cmv="-1" ${i ? "" : "disabled"}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : "disabled"}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : "disabled"}>✕</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
@@ -933,7 +943,19 @@ function bindClipEditor(m, ti, seek) {
       if (v !== 5) x.clips[i].duration = v; else delete x.clips[i].duration;
     });
     const cf = row.querySelector("[data-cfit]");
-    if (cf) cf.onchange = () => edit((x) => { if (cf.value === "fill") x.clips[i].fit = "fill"; else delete x.clips[i].fit; });
+    // (none: the title's scaling; DECISIONS §182)
+    if (cf) cf.onchange = () => edit((x) => { if (cf.value) x.clips[i].fit = cf.value; else delete x.clips[i].fit; });
+    // the join to the next clip: a cut, or a fade through black of 0.1 to 2 s (0.5 if empty)
+    const ctr = row.querySelector("[data-ctr]");
+    if (ctr) ctr.onchange = () => edit((x) => {
+      if (ctr.value === "fade") x.clips[i].transition = "fade";
+      else { delete x.clips[i].transition; delete x.clips[i].transition_duration; }
+    });
+    const ctd = row.querySelector("[data-ctd]");
+    if (ctd) ctd.onchange = () => edit((x) => {
+      const v = Number(ctd.value), n = ctd.value.trim() === "" || !Number.isFinite(v) ? 0.5 : Math.min(2, Math.max(0.1, Math.round(v * 10) / 10));
+      if (n !== 0.5) x.clips[i].transition_duration = n; else delete x.clips[i].transition_duration;
+    });
     row.querySelectorAll("[data-cmv]").forEach((b) => (b.onclick = () => edit((x) => {
       const j = i + Number(b.dataset.cmv); [x.clips[i], x.clips[j]] = [x.clips[j], x.clips[i]];
     })));
@@ -1792,7 +1814,8 @@ function renderDisc(m) {
       <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["16:9", "16:9"], ["4:3", "4:3"]], d.aspect)}</label>
       <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
-      <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>` :
+      <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
+      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
@@ -1828,7 +1851,7 @@ function renderDisc(m) {
   renderToolsInfo(m);
   bindScripts(m);
   bindFields(m, (p) => p.disc, {
-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width"],
+    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality"],
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
@@ -1858,6 +1881,8 @@ function renderDisc(m) {
       if (key === "format" && val === "dvd") delete p.disc.format;          // (the default)
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
+      // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
+      if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 14, 28, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
@@ -2761,6 +2786,8 @@ function renderTitleInspector(el) {
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
     ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
+    ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
+    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>`}
     <label class="field"><span>${t("end_action")} ${whipHtml("end_action")}</span>${selectHtml("end_action", [["__none__", t("auto")], ...ends], ti.end_action || "__none__")}</label>
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: id })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
@@ -2834,6 +2861,8 @@ function renderTitleInspector(el) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      // (the bars' colour: #RRGGBB, black is the default and leaves no key; §182)
+      if (key === "background_color") { const x = find(p); if (/^#000000$/i.test(val)) delete x.background_color; else x.background_color = val.toUpperCase(); }
     },
   });
   // the picture used as it is: nothing about its encoding applies
@@ -4396,7 +4425,13 @@ function renderBuild(m) {
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
         <option value="bluray" ${fmt === "bluray" ? "selected" : ""}>${t("format_bluray")}</option>
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option></select></label>
-      ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>` : ""}
+      ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>
+      <label class="frow"><span class="fl">${t("web_height")}</span><select id="webheight">
+        ${[480, 720, 1080].map((v) => `<option value="${v}" ${(d.web?.height || 720) === v ? "selected" : ""}>${v}p</option>`).join("")}</select></label>
+      <label class="frow"><span class="fl">${t("web_quality")}</span><input type="number" id="webquality" min="14" max="28" step="1" style="width:90px" value="${d.web?.quality ?? ""}" placeholder="21"></label>
+      <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
+        ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
         ${["BD25", "BD50"].map((v) => `<option ${(d.bluray?.target || "BD25") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="frow"><span class="fl">${t("bd_picture")}</span><select id="bdvideo">
@@ -4444,6 +4479,18 @@ function renderBuild(m) {
   });
   if ($("#bdsize")) $("#bdsize").onchange = (e) => setBluray("target", e.target.value, "BD25");
   if ($("#bdvideo")) $("#bdvideo").onchange = (e) => setBluray("video", e.target.value, "1080");
+  // the web version's settings, kept apart in the same way (720, 21 and 160k leave no key; §182)
+  const setWeb = (key, value, dflt) => commit(() => {
+    const w = { ...(d.web || {}) };
+    if (value === dflt || value === undefined) delete w[key]; else w[key] = value;
+    if (Object.keys(w).length) d.web = w; else delete d.web;
+  });
+  if ($("#webheight")) $("#webheight").onchange = (e) => setWeb("height", Number(e.target.value), 720);
+  if ($("#webquality")) $("#webquality").onchange = (e) => {
+    const v = Number(e.target.value);
+    setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(28, Math.max(14, Math.round(v))), 21);
+  };
+  if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
   if ($("#recorder")) $("#recorder").onchange = (e) => (S.recorder = e.target.value.trim());
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);

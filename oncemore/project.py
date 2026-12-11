@@ -353,6 +353,10 @@ class Disc:
     rom_files: list = field(default_factory=list)   # DVD-ROM content next to VIDEO_TS
     bluray_target: str = "BD25"   # disc size when building a Blu-ray
     bluray_video: str = "1080"    # the Blu-ray's picture: "1080" or "720" (50 / 59.94p)
+    bluray_quality: int = 19      # the Blu-ray titles' x264 CRF (lower: better, bigger)
+    web_height: int = 720         # the web version's titles: lines (480, 720, 1080)
+    web_quality: int = 21         # ... their x264 CRF
+    web_audio_bitrate: int = 160_000   # ... their AAC sound
     subtitles_off: bool = False   # subtitles off from the start (unless a track is the default)
     format: str = "dvd"           # the authoring mode: what a build makes unless told otherwise
     layer_break: tuple = None     # DVD9: (title id, chapter); None = the first that works
@@ -405,7 +409,10 @@ class Clip:
     end: float = None        # "out" inside the file (None = its end)
     duration: float = None   # resolved from the file by build.inspect
     hold: float = None       # a still picture: seconds it is shown (None = a video)
-    fit: str = "fit"         # a still picture: "fit" (whole, bars around) or "fill" (cropped)
+    fit: str = None          # a still picture: "fit" (whole, bars around) or "fill" (cropped);
+                             # None: the title's
+    transition: str = "cut"  # to the next clip: "cut" or "fade" (through black)
+    transition_duration: float = 0.5   # a fade: seconds, half out and half in
 
     @property
     def still(self):
@@ -476,6 +483,8 @@ class Title:
     buttons: list = field(default_factory=list)    # DVD: TitleButton over the picture
     button_highlight: str = DEFAULT_HIGHLIGHT       # their area when selected
     button_select: str = DEFAULT_SELECT             # ... and when pressed
+    fit: str = "fit"         # a picture of another shape: "fit" (bars around) or "fill" (cropped)
+    background_color: str = None   # the bars' colour, #RRGGBB (None: black)
 
     @property
     def track_bps(self):
@@ -1026,6 +1035,10 @@ class _Builder:
             video_bitrate=None if vb == "auto" else parse_bitrate(vb),
             bluray_target=dd.get("bluray", {}).get("target", "BD25"),
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
+            bluray_quality=int(dd.get("bluray", {}).get("quality", 19)),
+            web_height=int(dd.get("web", {}).get("height", 720)),
+            web_quality=int(dd.get("web", {}).get("quality", 21)),
+            web_audio_bitrate=parse_bitrate(dd.get("web", {}).get("audio_bitrate", "160k")),
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
             thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
@@ -1054,6 +1067,8 @@ class _Builder:
         disc.subtitle_style = style
         if disc.video_bitrate is not None and not 1_000_000 <= disc.video_bitrate <= 8_000_000:
             self.err("disc.video_bitrate", "must be between 1M and 8M")
+        if not 64_000 <= disc.web_audio_bitrate <= 320_000:
+            self.err("disc.web.audio_bitrate", "must be between 64k and 320k")
 
         titles = []
         self._disc = disc
@@ -1260,10 +1275,12 @@ class _Builder:
                         clip.hold = STILL_DEFAULT
                     if not 0.5 <= clip.hold <= 3600:
                         self.err(f"{cw}.duration", "must be from 0.5 s to 1 hour")
-                    clip.start, clip.end, clip.fit = 0.0, None, c.get("fit", "fit")
+                    clip.start, clip.end, clip.fit = 0.0, None, c.get("fit")
                 elif "duration" in c or "fit" in c:
                     self.err(cw, "duration and fit are for still pictures; a video is "
                                  "trimmed with in and out")
+                clip.transition = c.get("transition", "cut")
+                clip.transition_duration = float(c.get("transition_duration", 0.5))
                 clips.append(clip)
             source = clips[0].source
             if "audio_tracks" in t:
@@ -1329,7 +1346,12 @@ class _Builder:
             transcode=t.get("transcode", True),
             picture=self.file(f"{where}.picture", t.get("picture")),
             prohibit=self.prohibit(where, t),
+            fit=t.get("fit", "fit"),
+            background_color=t.get("background_color"),
         )
+        if show and ("fit" in t or "background_color" in t):
+            self.err(f"{where}.fit" if "fit" in t else f"{where}.background_color",
+                     "a slideshow has its own fit and background_color")
         if "angles" in t:
             title.angles = [self.file(f"{where}.angles[{j}]", a) for j, a in enumerate(t["angles"])]
             if clips or show:

@@ -287,7 +287,38 @@
           "enum": ["1080", "720"],
           "default": "1080",
           "description": "The picture: 1920x1080 (1080i at 25 / 29.97, film at 1080p 23.976) or 1280x720 progressive at twice the disc's rate (720p 50 / 59.94, so 50 or 60 frames a second are kept; film at 720p 23.976)."
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 28,
+          "default": 19,
+          "description": "The titles' picture quality (x264 CRF): lower is better and bigger. The disc's size still caps the rate (a long show gets less than the quality asks for); a fast build uses 24."
         }
+          }
+        },
+        "web": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Settings used when the project is built as the web version.",
+          "properties": {
+            "height": {
+              "enum": [480, 720, 1080],
+              "default": 720,
+              "description": "The titles' lines (the width follows the aspect). 1080 is made only from a source of 1080 lines or more; a smaller one gets 720."
+            },
+            "quality": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 28,
+              "default": 21,
+              "description": "The picture quality (x264 CRF): lower is better and bigger. A fast build uses 26."
+            },
+            "audio_bitrate": {
+              "$ref": "#/$defs/bitrate",
+              "default": "160k",
+              "description": "The AAC sound, 64k to 320k."
+            }
           }
         }
       }
@@ -466,7 +497,9 @@
               "in": {"$ref": "#/$defs/time", "description": "Start inside the video file (default: its beginning). Not for pictures."},
               "out": {"$ref": "#/$defs/time", "description": "End inside the video file (default: its end). Not for pictures."},
               "duration": {"$ref": "#/$defs/time", "description": "A still picture: how long it is shown, 0.5 s to 1 hour (default 5 s)."},
-              "fit": {"enum": ["fit", "fill"], "default": "fit", "description": "A still picture of another shape than the frame: fit shows all of it with black bars around; fill fills the frame and crops what is outside."}
+              "fit": {"enum": ["fit", "fill"], "description": "A still picture of another shape than the frame: fit shows all of it with bars around (in the title's background_color); fill fills the frame and crops what is outside. Default: the title's fit."},
+              "transition": {"enum": ["cut", "fade"], "default": "cut", "description": "How this clip goes to the next: cut, or fade through black (picture and sound fade out at the end of this clip and in at the start of the next; no clip gets longer or shorter, so the chapters stay where they are). Nothing for the last clip."},
+              "transition_duration": {"type": "number", "minimum": 0.1, "maximum": 2, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in."}
             }
           }
         },
@@ -720,6 +753,16 @@
           "type": "boolean",
           "default": true,
           "description": "false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
+        },
+        "fit": {
+          "enum": ["fit", "fill"],
+          "default": "fit",
+          "description": "A picture of another shape than the title's frame (a 4:3 recording on a 16:9 title, a phone's video): fit shows all of it with bars around in background_color; fill scales it up to fill the frame and crops what is outside. Picture clips without a fit of their own take it. Not for a slideshow (it has its own)."
+        },
+        "background_color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "The colour of the bars around a fitted picture, #RRGGBB (default black). Not for a slideshow (it has its own)."
         },
         "scan": {
           "enum": ["auto", "progressive", "interlaced", "pulldown", "ivtc"],

@@ -4411,6 +4411,65 @@ commands of 1.6.4.
   menus are laid out by the same code and get it too. The app's field is
   next to the highlight colour in the theme and in the menu's Properties.
 
+## 182. Settings that were fixed: a title's fit, the Blu-ray's and the web version's quality, a fade between clips
+
+People making recital and dance-show discs ran into values they could not
+change. Each is now a setting; a project that sets none of them gets the
+encode commands 1.6.4 wrote, word for word (`tests/test_video_fixed.py`
+compares every command of a DVD, Blu-ray and web scenario, the thumbnail and
+the clips' preview file with what 1.6.4 gave).
+
+* **A picture of another shape.** A 4:3 camcorder recording on a 16:9 disc,
+  or a phone's video, always got black bars; only a still clip could be
+  cropped to fill (§36). A title has `fit` (`fit`, the default, or `fill`)
+  and `background_color` (`#RRGGBB`, black when unset), the names a
+  slideshow and a still clip already use. `fill` is `fill_crop` inside
+  `fit_filter`, after the deinterlacing (an interlaced source is cropped as
+  whole pictures, so no field is swapped) and before the scale. It applies
+  to the DVD, the Blu-ray, the web version and the title's menu thumbnails.
+  A still clip's `fit` now defaults to none, which takes the title's (unset
+  on both: `fit`, as before); a video clip still has no `fit` of its own (the
+  title's is for all of them). A slideshow title refuses both: it has its
+  own. A picture used as it is (`transcode: false`) already has the disc's
+  shape, so nothing changes there. Unset, `fit_filter` is called as before
+  (`color=black`); a colour is given to ffmpeg as `0xRRGGBB`.
+* **The Blu-ray's quality.** Titles were x264 CRF 19, capped by the rate
+  the disc's size allows. `disc.bluray.quality` (14 to 28, default 19)
+  sets the CRF of the titles; the cap stays, so a long show may get less
+  than asked. A fast build stays 24, and menus and link transitions keep 19.
+* **The web version.** Titles were 720 lines, CRF 21 and AAC 160k.
+  `disc.web` (next to `disc.bluray`) has `height` (480, 720 or 1080),
+  `quality` (CRF 14 to 28) and `audio_bitrate` (64k to 320k), for every
+  title, menu video and link transition of the web version. "Never bigger
+  than the source" is kept with the default unchanged: 1080 is made only
+  from a source of 1080 lines or more (a clip title: its tallest clip), a
+  smaller one gets 720 as before; 720 from a DVD-size source is still made
+  as in 1.6.4. In the app they are in the Build panel when its format is Web.
+* **Clips joined with a hard cut.** A clip has `transition` (`cut`, the
+  default, or `fade`) and `transition_duration` (0.1 to 2 s, default 0.5),
+  the slideshow's names; as a slide's, it is the way to the next one, so
+  the last clip's does nothing. A fade is through black: the clip's picture
+  (`fade`) and sound (`afade`) fade out over half of the duration at its
+  end, after its frames are trimmed, and the next clip's fade in over the
+  other half at its start. No clip changes length and the concat is the same, so
+  the chapters at the clips' starts (§36) land on the same times; the sound
+  going to silence at the join takes away the click a cut often makes. A
+  clip shorter than its two fades shares its length between them. It is in
+  `clip_graph`, so the DVD (its three graphs), the Blu-ray, the web version
+  and the app's joined preview all have it. The cross-fades of slideshows
+  (overlapping pictures, `xfade`) were not used: they shorten the join and
+  would move every later chapter.
+
+Cache keys take the new settings only when they are set (`picture_key`; a
+clip's transition only when it is a fade; the Blu-ray quality only when it
+is not 19), so the caches of existing projects stay valid. The app has
+*Another shape* and *Bar colour* in the title's properties (not for a
+slideshow or a picture used as it is), *Title's scaling* among a still
+clip's choices, *To the next clip* (and the fade's seconds) in the clip
+list, *Quality* in the disc's Blu-ray settings, and *Picture*, *Quality*
+and *Sound* under Build, Format: Web; a default leaves no key, and numbers
+are brought into their ranges as the other fields' are.
+
 ## 183. Settings that were fixed: the subtitles' font, pitch and alignment, 99 songs, 2 Mbit/s
 
 Users hit four values that could not be changed.

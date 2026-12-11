@@ -203,7 +203,21 @@ def fill_crop(info, dar):
     return f"crop={cw}:{ch}," if (cw, ch) != (w, h) else "", dict(info, width=cw, height=ch)
 
 
-def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc=False):
+def pad_color(color):
+    """fit_filter's pad colour for a title's background_color (#RRGGBB;
+    None: black, as before DECISIONS §182)."""
+    return f"0x{color[1:7]}" if color else "black"
+
+
+def title_fit(title):
+    """fit_filter's fill and pad_color for a title's own `fit` and
+    `background_color` (DECISIONS §182)."""
+    return {"fill": getattr(title, "fit", "fit") == "fill",
+            "pad_color": pad_color(getattr(title, "background_color", None))}
+
+
+def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc=False,
+               fill=False):
     """ffmpeg -vf chain that converts `info` (from probe) to the disc format.
 
     mode "interlaced" works on fields: the source is split into one picture
@@ -214,7 +228,12 @@ def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc
     50 / 59.94, which keeps the fields' motion). ivtc: the
     source is film that was telecined to 29.97i; its film frames are put
     back together (field matching, then the duplicate in every five frames
-    dropped) instead of being deinterlaced."""
+    dropped) instead of being deinterlaced. fill: a picture of another shape
+    fills the frame, its edges cropped (fill_crop, after the deinterlacing)
+    instead of being fitted with bars of `pad_color` around it."""
+    crop = ""
+    if fill:
+        crop, info = fill_crop(info, disc.dar)
     w, h, px, py = fit_geometry(info["width"], info["height"], info.get("sar", 1),
                                 disc.width, disc.height, disc.dar)
     num, den = disc.fps
@@ -233,6 +252,8 @@ def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc
         if fps:
             n, d = FILM_FPS if mode == "pulldown" else (num, den)
             parts.append(f"fps={n}/{d}")
+    if crop:
+        parts.append(crop.rstrip(","))
     parts.append(f"scale={w}:{h}:flags=bicubic:out_color_matrix={getattr(disc, 'matrix', 'bt601')}:out_range=tv")
     if (w, h) != (disc.width, disc.height):
         parts.append(f"pad={disc.width}:{disc.height}:{px}:{py}:color={pad_color}")
@@ -451,13 +472,35 @@ def audio_graph(title, probes):
     return extra, ";".join(chains), labels
 
 
+def clip_fades(title):
+    """(fade in, fade out) seconds of each clip of a title: a clip with
+    transition "fade" goes to the next through black, half of its
+    transition_duration fading out at its end and half fading in at the
+    next one's start (picture and sound), so no clip changes length and the
+    chapters at the clips' starts stay where they are (DECISIONS §182). A
+    clip too short for both is given what it has, shared in proportion."""
+    clips = title.clips
+    out = [[0.0, 0.0] for _ in clips]
+    for k, c in enumerate(clips[:-1]):
+        if getattr(c, "transition", "cut") == "fade":
+            half = c.transition_duration / 2
+            out[k][1] = half
+            out[k + 1][0] = half
+    for c, f in zip(clips, out):
+        total, dur = f[0] + f[1], c.duration or 0.0
+        if total > dur:
+            f[0], f[1] = (f[0] * dur / total, f[1] * dur / total) if total else (0.0, 0.0)
+    return [tuple(f) for f in out]
+
+
 def clip_graph(title, probes, disc, mode, video=True, audio=True):
     """Inputs and filter_complex joining a title's clips (see DECISIONS §36).
 
     Every clip is cut from its file (-ss / -t before -i), converted to the
     disc format on its own (sizes and rates may differ between clips), and
     the pieces are joined with concat. A clip without sound gets silence of
-    its length, so picture and sound stay together across the joins.
+    its length, so picture and sound stay together across the joins. A join
+    is a cut, or a fade through black (clip_fades).
     A still picture is read as a video of its length (-loop 1) and fitted
     or cropped to the frame (fill_crop); it has no sound, so it gets silence.
     Returns (inputs, filter_complex, [output labels]): "[v]" for the
@@ -466,9 +509,12 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
     layout = "5.1" if title.audio_channels == 6 and title.audio_codec != "lpcm" else "stereo"
     fmt = f"aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts={layout}"
     num, den = title_fps(title, disc)
+    tf = title_fit(title)
+    fades = clip_fades(title)
     for k, c in enumerate(title.clips):
         info = probes[c.source]
         dur = c.duration
+        fin, fout = fades[k]
         if c.still:
             inputs += tools.still_input(c.source) + [
                 "-loop", "1", "-framerate", f"{num}/{den}", "-t", f"{dur:.6f}", "-i", c.source]
@@ -478,20 +524,26 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
             # exactly the clip's frames: a short file is held on its last one
             frames = round(dur * num / den)
             if c.still:
-                crop, pic = fill_crop(info, disc.dar) if c.fit == "fill" else ("", info)
-                fit = crop + fit_filter(pic, disc, mode=mode)
+                # (a picture's own fit, else the title's)
+                fill = (c.fit or getattr(title, "fit", "fit")) == "fill"
+                crop, pic = fill_crop(info, disc.dar) if fill else ("", info)
+                fit = crop + fit_filter(pic, disc, mode=mode, pad_color=tf["pad_color"])
             else:
-                fit = fit_filter(info, disc, mode=mode, ivtc=is_ivtc(title))
+                fit = fit_filter(info, disc, mode=mode, ivtc=is_ivtc(title), **tf)
+            fade = (f"fade=t=in:st=0:d={fin:.6f}," if fin else "") + \
+                (f"fade=t=out:st={dur - fout:.6f}:d={fout:.6f}," if fout else "")
             chains.append(f"[{k}:v:0]setpts=PTS-STARTPTS,{fit},"
                           f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={frames},"
-                          f"setpts=PTS-STARTPTS,format=yuv420p[v{k}]")
+                          f"setpts=PTS-STARTPTS,{fade}format=yuv420p[v{k}]")
             pieces.append(f"[v{k}]")
         if audio:
             if info.get("audio_streams", 0) > 0:
                 chain = f"[{k}:a:0]aresample=48000,asetpts=PTS-STARTPTS,{fmt},apad"
             else:
                 chain = f"anullsrc=channel_layout={layout}:sample_rate=48000,{fmt}"
-            chains.append(f"{chain},atrim=end={dur:.6f},asetpts=PTS-STARTPTS[s{k}]")
+            afade = (f",afade=t=in:st=0:d={fin:.6f}" if fin else "") + \
+                (f",afade=t=out:st={dur - fout:.6f}:d={fout:.6f}" if fout else "")
+            chains.append(f"{chain},atrim=end={dur:.6f},asetpts=PTS-STARTPTS{afade}[s{k}]")
             pieces.append(f"[s{k}]")
     outs = (["[v]"] if video else []) + (["[cat]"] if audio else [])
     chains.append(f"{''.join(pieces)}concat=n={len(title.clips)}:v={int(video)}:a={int(audio)}"
@@ -701,7 +753,8 @@ def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
         # sound only: the picture comes from its own input, after the sound's
         inputs += still_input(info, disc.fps, duration, (disc.width, disc.height))
         vin = f"{inputs.count('-i') - 1}:v:0"
-    video = ["-map", vin, "-vf", fit_filter(info, disc, mode=mode, ivtc=is_ivtc(title))] + \
+    video = ["-map", vin, "-vf", fit_filter(info, disc, mode=mode, ivtc=is_ivtc(title),
+                                            **title_fit(title))] + \
         _video_args(title, disc, video_bps, target, mode)
     if frames:
         video += ["-frames:v", str(frames)]
@@ -812,12 +865,13 @@ def _pulldown_mux(title, inputs, video, amap, acodec, duration, out_path, work, 
     os.remove(m2v)
 
 
-def extract_thumbnail(source, info, disc, time, size, out_path, log):
+def extract_thumbnail(source, info, disc, time, size, out_path, log, fit=None):
     """Grab one frame at `time`, formatted like the encoded title (`disc` =
-    the title's settings), and fit it into a `size` box of square pixels."""
+    the title's settings, `fit` its title_fit), and fit it into a `size` box
+    of square pixels."""
     t = max(0.0, min(time, (info.get("duration") or time + 1) - 0.2))
     w, h = size
-    vf = (fit_filter(info, disc, fps=False) +
+    vf = (fit_filter(info, disc, fps=False, **(fit or {})) +
           f",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio=decrease,"
           f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1")
     tools.run([tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-ss", f"{t:.3f}",
