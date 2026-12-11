@@ -31,7 +31,7 @@ from ._vendor.bdmvkit import igs
 from ._vendor.bdmvkit.errors import BdmvError
 from ._vendor.bdmvkit.igs import patch_ig_stream_type
 from .errors import OncemoreError
-from .menu import MenuBuilder, animated
+from .menu import MenuBuilder, animated, fade_out_filters
 from .project import Disc
 
 STILL_SECONDS = 1.0            # a still menu's clip; the playlist holds its last picture
@@ -280,12 +280,17 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
                           follow_selection=menu.id in project.entry_buttons))
     music = menu.audio or (menu.background_video if menu.background_video and
                            mb._probe(menu.background_video).get("has_audio") else None)
-    still = not (menu.background_video or music or menu.fade_in or animated(menu))
+    still = not (menu.background_video or music or menu.fade_in or menu.fade_out
+                 or animated(menu))
     dur = STILL_SECONDS if still else mb.menu_duration(menu)
     num, den = bluray.bd_fps(fps, disc)
     finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1"
     if menu.fade_in and not still:
         finish = f"fade=t=in:st=0:d={menu.fade_in:.3f}," + finish
+    if menu.fade_out and not still:
+        # (to black and silence at the end of its length; DECISIONS §181)
+        vout, aout = fade_out_filters(menu, dur)
+        finish = vout + finish
     if menu.background_video or animated(menu):
         inputs, graph = mb.compose(menu, animate=True)
         graph = graph.replace("[out]", "[menu]") + f";[menu]{finish}[v]"
@@ -304,6 +309,8 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
         else:
             src = "[0:a:0]"
         afade = f",afade=t=in:st=0:d={menu.fade_in:.3f}" if menu.fade_in else ""
+        if menu.fade_out:
+            afade += aout
         graph += f";{src}aresample=48000{afade},apad[a]"
         maps += ["-map", "[a]"]
         audio = ["-c:a", "ac3", "-b:a", "192000", "-ac", "2", "-streamid", f"1:{bluray.AUDIO_PID}"]

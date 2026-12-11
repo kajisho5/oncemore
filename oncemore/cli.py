@@ -268,7 +268,6 @@ def cmd_chapters(args, rep):
     video = os.path.normpath(os.path.join(os.path.dirname(path),
                                           os.path.expanduser(silencechapters.sound_of(title))))
     names = namelist.read(args.names)
-    silencechapters.check_names(data, names)
     options = {}
     for kv in getattr(args, "menu_option", None) or []:
         key, eq, value = kv.partition("=")
@@ -277,7 +276,11 @@ def cmd_chapters(args, rep):
                                 hint="Such as --menu-option playall_label=ALL.")
         options[key.strip()] = value
     options = silencechapters.menu_options(options)
-    edge = silencechapters.check_edge(getattr(args, "edge", silencechapters.EDGE))
+    silencechapters.check_names(data, names, options.get("heading"))
+    # (one --edge for both ends, or --edge-start / --edge-end apart: §180)
+    edge_start, edge_end = silencechapters.edges(
+        getattr(args, "edge", silencechapters.EDGE), getattr(args, "edge_start", None),
+        getattr(args, "edge_end", None))
     if args.silence <= 0 or args.preroll < 0 or args.marker_length < 1:
         raise OncemoreError("--silence is more than 0 s, --preroll 0 s or more, "
                             "--marker-length 1 s or more")
@@ -301,15 +304,17 @@ def cmd_chapters(args, rep):
                                   marker=args.marker, match=args.match,
                                   marker_at=args.marker_at, marker_from=marker_from,
                                   marker_length=args.marker_length,
-                                  stream=silencechapters.stream_of(title), edge=edge)
+                                  stream=silencechapters.stream_of(title),
+                                  edge_start=edge_start, edge_end=edge_end)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
     import copy
     # (what the write changes besides the menu of names, said before it is
     # written as well as after: DECISIONS §176)
     trial = dict(result)
+    names_menu = not getattr(args, "no_menu", False)
     after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
-                                  options=options)
+                                  options=options, names_menu=names_menu)
     result["effects"] = silencechapters.effects(data, after, title["id"], trial["menu_id"])
     said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
     if args.write:
@@ -318,7 +323,8 @@ def cmd_chapters(args, rep):
         app.path = path                 # (the project file named, whatever its name)
         was = {w if isinstance(w, str) else json.dumps(w, sort_keys=True)
                for w in app.check(copy.deepcopy(data)).get("warnings", [])}
-        silencechapters.apply(data, title["id"], result, args.menu_id, options=options)
+        silencechapters.apply(data, title["id"], result, args.menu_id, options=options,
+                              names_menu=names_menu)
         check = app.check(data)
         if not check["valid"]:
             raise ProjectError("not written: the project would not be valid", check["issues"])
@@ -329,7 +335,8 @@ def cmd_chapters(args, rep):
         kept = app.backup(force=True)   # (every write keeps the version before it)
         app.save(data)
         how = (f"Written to {path}" + (f" (the version before is {app.BACKUP_DIR}/{kept})" if kept else "")
-               + f"; menu {result['menu_id']!r}.")
+               + (f"; menu {result['menu_id']!r}." if result["menu_id"]
+                  else "; chapters only, no menu of names."))
         if new:
             result["warnings"] = [w if isinstance(w, str) else w.get("message", str(w))
                                   for w in new]
@@ -339,8 +346,10 @@ def cmd_chapters(args, rep):
     how = said.lstrip("\n") + "\n" + how if said else how
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
                f"{len(names)} chapter(s) in {title['id']!r}"
-               + (f" (none within {edge:g} s of either end)" if edge != silencechapters.EDGE
-                  else "") + ":\n" + "\n".join(lines) + "\n" + how)
+               + ((f" (none within {edge_start:g} s of either end)" if edge_start == edge_end
+                   else f" (none within {edge_start:g} s of the start or {edge_end:g} s of "
+                        "the end)")
+                  if (edge_start, edge_end) != (silencechapters.EDGE,) * 2 else "") + ":\n" + "\n".join(lines) + "\n" + how)
     return 0
 
 
@@ -455,11 +464,32 @@ def _layer_break_arg(v):
     raise argparse.ArgumentTypeError("a sector number, auto or none")
 
 
+def _copies_arg(v):
+    if v.isdigit() and 1 <= int(v) <= 999:
+        return int(v)
+    raise argparse.ArgumentTypeError("a number of discs, 1 to 999")
+
+
 def cmd_burn(args, rep):
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
-    res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
-    rep.result(res, f"{res['burned']} written to the disc")
+    copies = args.copies
+    if copies > 1 and not sys.stdin.isatty():
+        raise OncemoreError("--copies needs a terminal, to wait while you change the disc")
+    for n in range(1, copies + 1):
+        if n > 1:
+            sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc and press "
+                             f"Return (q and Return to stop): ")
+            sys.stderr.flush()
+            try:
+                if input().strip().lower() in ("q", "quit"):
+                    break
+            except EOFError:
+                break
+        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
+        res["copies"] = n
+    rep.result(res, f"{res['burned']} written to the disc"
+                    + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
     return 0
 
 
@@ -479,7 +509,7 @@ def cmd_transcode(args, rep):
 def cmd_preview(args, rep):
     from .menu import MenuBuilder
 
-    project = load_project(args.project)
+    project = load_project(args.project, slots=True)   # (a menu needs no title's recording: §191)
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
     menu_id = args.menu or (project.root_menu.id if project.root_menu else None)
     menu = project.menu(menu_id) if menu_id else None
@@ -516,6 +546,76 @@ def cmd_contract(args, rep):
     doc = contract()
     rep.result(doc, json.dumps(doc, indent=2, ensure_ascii=False))
     return 0
+
+
+def cmd_template(args, rep):
+    """Project templates (DECISIONS §184): save a project's structure, make a
+    new project from one, list, rename, delete, or bring parts of one into a
+    project."""
+    from . import projecttemplates as PT
+    from .project import read_json, resolve_project_path
+    act = args.template_command
+    if act == "list":
+        items = PT.list_templates()
+        lines = [f"{x['id']:<24} {x['name']}  ({len(x['titles'])} title(s): "
+                 + ", ".join(t["id"] for t in x["titles"]) + ")" for x in items]
+        rep.result({"templates": items, "folder": PT.library()},
+                   "\n".join(lines) or f"No project templates in {PT.library()}.")
+        return 0
+    try:
+        if act == "save":
+            path = resolve_project_path(args.project)
+            tid = PT.save(read_json(path), args.name, os.path.dirname(path))
+            rep.result({"id": tid, "folder": os.path.join(PT.library(), tid)},
+                       f"Saved project template {tid!r} in {PT.library()}")
+            return 0
+        if act == "new":
+            res = PT.new(args.name, args.folder, force=args.force)
+            empty = ", ".join(repr(x) for x in res["slots"])
+            rep.result(res, f"Created {res['project']}"
+                       + (f"\n\nAdd the recording of title(s) {empty} (their source) before "
+                          "building." if res["slots"] else ""))
+            return 0
+        if act == "rename":
+            PT.rename(args.name, args.new_name)
+            rep.result({"id": args.name, "name": args.new_name},
+                       f"Renamed {args.name!r} to {args.new_name!r}")
+            return 0
+        if act == "delete":
+            PT.delete(args.name)
+            rep.result({"deleted": args.name}, f"Deleted project template {args.name!r}")
+            return 0
+        if act == "import":
+            path = resolve_project_path(args.project)
+            menus, disc, titles = args.menus, args.disc, args.titles
+            if not (menus or disc or titles):
+                menus = True                    # (the default: its menus only)
+            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
+                                           menus=menus, disc=disc, titles=titles)
+            from .project import build_project
+            build_project(data, path, check_files=False)     # (never written invalid)
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            os.replace(path + ".tmp", path)
+            lines = [f"Added menu(s): {', '.join(report['menus']) or 'none'}"]
+            lines += [f"  {a} is now {b} (the project has a menu {a})"
+                      for a, b in report["renamed"].items()]
+            if report["disc"]:
+                lines.append("Disc settings: " + ", ".join(report["disc"]))
+            if report["titles"]:
+                lines.append("Title settings on: " + ", ".join(report["titles"]))
+            for x in report["skipped"]:
+                lines.append("Not taken: " + json.dumps(x, ensure_ascii=False))
+            rep.result({"project": path, **report}, "\n".join(lines))
+            return 0
+    except FileNotFoundError as e:
+        raise OncemoreError(f"no project template {args.name!r}" if act != "save"
+                            else f"not found: {e.filename or e}",
+                            hint="oncemore template list shows them.")
+    except ValueError as e:
+        raise OncemoreError(str(e))
+    raise OncemoreError("give save, new, list, rename, delete or import")
 
 
 def cmd_mcp(args, rep):
@@ -651,6 +751,9 @@ def make_parser():
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
+    s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
+                   help="burn N discs of the image, one after another; between them it waits "
+                        "for you to put in a blank disc and press Return (needs a terminal)")
     s.set_defaults(func=cmd_burn)
 
     s = sub.add_parser("clean", parents=[common],
@@ -699,13 +802,23 @@ def make_parser():
                                     "when program is another title's)")
     s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",
                    help="a pause or a jingle this close to the start or the end of the "
-                        "recording starts no act, 0 to 30 (default 1)")
+                        "recording starts no act, 0 to 900 (default 1)")
+    s.add_argument("--edge-start", type=float, metavar="SECONDS",
+                   help="as --edge, for the start only (the announcements before the "
+                        "curtain), 0 to 900 (default --edge)")
+    s.add_argument("--edge-end", type=float, metavar="SECONDS",
+                   help="as --edge, for the end only, 0 to 900 (default --edge)")
     s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
                    help="the menu of names: playall_label, prev_label, next_label, "
                         "label_format ({n} the number, {name} the name; default "
                         "\"{n:02d}  {name}\"), background_color, highlight_color, "
-                        "select_color, text_color (#RRGGBB), per_page (an even number from "
-                        "2 to 24, default 12), columns (1 to 3, default 2); again for each")
+                        "select_color, text_color (#RRGGBB), per_page (2 to 24, default "
+                        "12), columns (1 to 3, default 2), heading (default the disc's "
+                        "label), heading_size (16 to 48, default 36); again for each")
+    s.add_argument("--no-menu", action="store_true",
+                   help="the chapters and their names only: no menu of names, the disc's "
+                        "first play and the title's end action left (a chapter menu made "
+                        "from the names, auto_chapter_menu, and a top menu of one's own)")
     s.add_argument("--write", action="store_true",
                    help="write the chapters and the menu into the project (else only show them)")
     s.add_argument("--template", metavar="FILE.xlsx",
@@ -746,6 +859,38 @@ def make_parser():
     s = sub.add_parser("contract", parents=[common],
                        help="print the machine-readable contract (JSON)")
     s.set_defaults(func=cmd_contract)
+
+    s = sub.add_parser("template", parents=[common],
+                       help="project templates: a project's menus, settings and title slots "
+                            "without its recordings")
+    tsub = s.add_subparsers(dest="template_command", metavar="<action>")
+    tsub.required = True
+    t = tsub.add_parser("save", parents=[common], help="save a project as a template")
+    t.add_argument("project", help=proj_help)
+    t.add_argument("name", help="the template's name")
+    t = tsub.add_parser("new", parents=[common], help="a new project from a template")
+    t.add_argument("name", help="the template (its id, as `template list` shows)")
+    t.add_argument("folder", help="the new project's folder (created if missing)")
+    t.add_argument("--force", action="store_true", help="overwrite a project in the folder")
+    tsub.add_parser("list", parents=[common], help="the project templates")
+    t = tsub.add_parser("rename", parents=[common], help="rename a template")
+    t.add_argument("name", help="the template's id")
+    t.add_argument("new_name")
+    t = tsub.add_parser("delete", parents=[common], help="delete a template")
+    t.add_argument("name", help="the template's id")
+    t = tsub.add_parser("import", parents=[common],
+                        help="bring parts of a template into a project (default: its menus)")
+    t.add_argument("project", help=proj_help)
+    t.add_argument("name", help="the template's id")
+    t.add_argument("--menus", action="store_true",
+                   help="its menus, with their files (an id the project has is renamed <id>-2)")
+    t.add_argument("--disc", action="store_true",
+                   help="its disc settings: first play, theme, font, thumbnail offset, "
+                        "subtitle style")
+    t.add_argument("--titles", action="store_true",
+                   help="its titles' end action, Menu key and chapter menu, on the project's "
+                        "titles of the same id")
+    s.set_defaults(func=cmd_template)
 
     s = sub.add_parser("mcp", parents=[common],
                        help="serve oncemore's tools to AI assistants (MCP over stdio)")

@@ -231,17 +231,30 @@ def link_font(src, directory):
     return os.path.basename(link)
 
 
+# the longest a menu plays before it repeats (30 minutes: a medley as its
+# music; DECISIONS §181)
+MAX_MENU_SECONDS = 1800.0
+
+
 def menu_seconds(menu, probe):
-    """Loop length of a menu: explicit, else the video / music length (1-600 s),
-    else 5 s. `probe` is a callable path -> probe dict."""
+    """Loop length of a menu: explicit, else the video / music length
+    (1-MAX_MENU_SECONDS), else 5 s. `probe` is a callable path -> probe dict."""
     if menu.duration:
         return float(menu.duration)
     for path in (menu.background_video, menu.audio):
         if path:
             d = probe(path).get("duration")
             if d:
-                return min(max(d, 1.0), 600.0)
+                return min(max(d, 1.0), MAX_MENU_SECONDS)
     return 5.0
+
+
+def fade_out_filters(menu, dur):
+    """The picture's and the sound's fade-out at the end of a menu `dur`
+    seconds long: (video filter + ",", "," + audio filter)."""
+    d = min(menu.fade_out, dur)
+    st = max(0.0, dur - d)
+    return (f"fade=t=out:st={st:.3f}:d={d:.3f},", f",afade=t=out:st={st:.3f}:d={d:.3f}")
 
 
 def menu_text(project):
@@ -263,6 +276,7 @@ class ButtonGeom:
     action: str
     nav: dict = field(default_factory=dict)
     auto: bool = False     # auto-activate: runs as soon as it is selected
+    stroke: int = 3        # pixels: how thick its frames are (menu.highlight_width)
 
 
 @dataclass
@@ -779,7 +793,7 @@ class MenuBuilder:
                  f"color=0x00000000,crop={2 * r}:{2 * r}:{cx}:{cy},{self._turn(el, '0x00000000')}")
         return chain, cx - r, cy - r
 
-    def turned_mask(self, name, el, shapes, pivot):
+    def turned_mask(self, name, el, shapes, pivot, stroke=3):
         """Highlight shapes (storage pixels) turned like their button."""
         W, H = self.disc.width, self.disc.height
         c = png4.Canvas(W, H)
@@ -789,7 +803,7 @@ class MenuBuilder:
             elif sh[0] == "fill":
                 c.fill_rect(*sh[1], 1)
             elif sh[0] == "frame":
-                c.stroke_rect(*sh[1], 1, width=3)
+                c.stroke_rect(*sh[1], 1, width=stroke)
         src = os.path.join(self.work, f"{name}.turn.png")
         png4.write_indexed_png(src, c, [(0, 0, 0, 255), (255, 255, 255, 255)])
         cx, cy, r = pivot
@@ -811,13 +825,35 @@ class MenuBuilder:
     def layout(self, menu, overlaps=None):
         """Button areas, highlight shapes and routing. Overlapping buttons are
         an error, unless `overlaps` (a list) is given to collect them (the
-        app outlines them)."""
+        app outlines them).
+
+        A width that is the theme's, not the menu's own (a chapter menu, a
+        names menu, any menu that sets none), is taken only as far as the
+        buttons stay apart: a frame round a label grows with it, and a theme
+        must not make a menu nobody laid out by hand unbuildable (§191)."""
+        hw = getattr(menu, "highlight_width", 3)
+        if getattr(menu, "themed_width", False):
+            for width in range(hw, 3, -1):
+                found = []
+                geoms = self._layout(menu, found, width)
+                if not found:
+                    return geoms
+            hw = min(hw, 3)
+        return self._layout(menu, overlaps, hw)
+
+    def _layout(self, menu, overlaps, hw):
         W, H = self.disc.width, self.disc.height
+        # frames and underlines this thick (3 unless the menu says otherwise;
+        # DECISIONS §181): a frame round letters a pixel clear of them, so a
+        # thicker one reaches further out; a frame round a picture at most 4
+        # out, as before, so a thicker one goes over the picture's edge and
+        # the button's area stays where it was (none comes to overlap another)
+        out, pic = hw + 1, min(4, hw + 1)
         geoms = []
         for b in menu.buttons:
             if b.highlight == "drawn":
                 a = b.area
-                shape = self.area_shape(a)
+                shape = self.area_shape(a, hw)
                 x0, y0 = max(0, a.x - 2), max(0, a.y - 2)
                 x1, y1 = min(W - 1, a.x + a.w + 1), min(H - 2, a.y + a.h + 1)
                 y0 -= y0 % 2
@@ -856,7 +892,7 @@ class MenuBuilder:
                     shapes = [mask]
                     x0, y0, x1, y1 = mask.bbox()
                 else:
-                    frame = (b.x - 4, b.y - 4, b.x + sw + 3, b.y + h + 3)
+                    frame = (b.x - pic, b.y - pic, b.x + sw + pic - 1, b.y + h + pic - 1)
                     shapes = [("frame", frame)]
                     x0, y0, x1, y1 = frame
                 x0, y0 = max(0, x0 - 2), max(0, y0 - 2)
@@ -872,17 +908,17 @@ class MenuBuilder:
             # a frame around them ("frame")
             shapes = [mask] if b.highlight != "frame" else []
             if b.highlight == "frame":
-                x0, y0, x1, y1 = x0 - 4, y0 - 4, x1 + 4, y1 + 4
+                x0, y0, x1, y1 = x0 - out, y0 - out, x1 + out, y1 + out
                 shapes.append(("frame", (x0, y0, x1, y1)))
             if b.thumb:
                 t = b.thumb
-                frame = (t.x - 4, t.y - 4, t.x + t.w + 4, t.y + t.h + 4)
+                frame = (t.x - pic, t.y - pic, t.x + t.w + pic, t.y + t.h + pic)
                 if b.highlight != "shape":
                     shapes.append(("frame", frame))
                 x0, y0 = min(x0, frame[0]), min(y0, frame[1])
                 x1, y1 = max(x1, frame[2]), max(y1, frame[3])
             elif b.highlight == "underline":
-                ul = (x0, y1 + 3, x1, y1 + 6)
+                ul = (x0, y1 + 3, x1, y1 + 3 + hw)
                 shapes.append(("fill", ul))
                 y1 = ul[3]
             x0, y0 = max(0, x0 - 6), max(0, y0 - 4)
@@ -891,6 +927,8 @@ class MenuBuilder:
             y1 += y1 % 2
             geoms.append(ButtonGeom(b.id, (x0, y0, x1, y1), shapes, b.action,
                                     auto=b.auto_activate))
+        for g in geoms:
+            g.stroke = hw
         for g, b in zip(geoms, menu.buttons):
             if self.turned(b) and b.highlight != "drawn":     # (a drawn one stays as drawn)
                 self._turn_geom(menu, g, b)
@@ -913,9 +951,9 @@ class MenuBuilder:
         return geoms
 
     @staticmethod
-    def area_shape(a):
+    def area_shape(a, stroke=3):
         """The shape of a drawn highlight (storage pixels): a rectangle, or an
-        ellipse as a mask; filled, or its outline 3 pixels thick."""
+        ellipse as a mask; filled, or its outline `stroke` pixels thick."""
         if a.form == "rectangle":
             return ("fill" if a.filled else "frame", (a.x, a.y, a.x + a.w, a.y + a.h))
         cx, cy = a.x + a.w / 2, a.y + a.h / 2
@@ -933,7 +971,7 @@ class MenuBuilder:
             outer = span(a.w / 2, a.h / 2, y)
             if outer is None:
                 continue
-            inner = None if a.filled else span(a.w / 2 - 3, a.h / 2 - 3, y)
+            inner = None if a.filled else span(a.w / 2 - stroke, a.h / 2 - stroke, y)
             if inner is None:
                 runs.append((y, *outer))
             else:
@@ -945,13 +983,14 @@ class MenuBuilder:
         frame, which stays where the thumbnail is)."""
         W, H = self.disc.width, self.disc.height
         frame = None
+        pic = min(4, g.stroke + 1)
         if b.thumb:
             t = b.thumb
-            frame = ("frame", (t.x - 4, t.y - 4, t.x + t.w + 4, t.y + t.h + 4))
+            frame = ("frame", (t.x - pic, t.y - pic, t.x + t.w + pic, t.y + t.h + pic))
         body = [sh for sh in g.shape if not (frame and not isinstance(sh, png4.Mask)
                                               and tuple(sh) == frame)]
         mask = self.turned_mask(f"{menu.id}.{b.id}", b, body,
-                                self.pivot(menu.id, b, "button"))
+                                self.pivot(menu.id, b, "button"), g.stroke)
         box = mask.bbox()
         if box is None:
             raise ProjectError(f"menu {menu.id!r}: button {b.id!r} is turned entirely "
@@ -982,7 +1021,7 @@ class MenuBuilder:
                 elif s[0] == "fill":
                     c.fill_rect(*s[1], idx)
                 elif s[0] == "frame":
-                    c.stroke_rect(*s[1], idx, width=3)
+                    c.stroke_rect(*s[1], idx, width=g.stroke)
             if outline:
                 c.stroke_rect(g.rect[0], g.rect[1], g.rect[2] + 1, g.rect[3] + 1, 2, width=1)
         return c
@@ -1029,7 +1068,8 @@ class MenuBuilder:
                     pic = self._probe(title.picture)
                     encode.extract_thumbnail(title.picture, pic, self.project.disc_for(title),
                                              0.0, size, path,
-                                             os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"))
+                                             os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
+                                             fit=encode.title_fit(title))
                 else:
                     png4.write_indexed_png(path, png4.Canvas(*size), [(0, 0, 0, 255)])
                 out.append(self._masked(menu, b, path, size))
@@ -1042,7 +1082,8 @@ class MenuBuilder:
                 dur = self.menu_duration(menu)
                 # every input finite: the clip is read for the menu's length only
                 # and held on its last frame if the chapter is shorter
-                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False)
+                vf = (encode.fit_filter(info, self.project.disc_for(title), fps=False,
+                                        **encode.title_fit(title))
                       + f",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio="
                         f"decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},"
                         f"tpad=stop_mode=clone:stop_duration={dur:.3f}")
@@ -1053,7 +1094,8 @@ class MenuBuilder:
                 continue
             encode.extract_thumbnail(source, info, self.project.disc_for(title), at,
                                      size, path,
-                                     os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"))
+                                     os.path.join(self.logs, f"thumb-{menu.id}-{b.id}.log"),
+                                     fit=encode.title_fit(title))
             out.append(self._masked(menu, b, path, size))
         return out
 
@@ -1277,6 +1319,11 @@ class MenuBuilder:
             # from black, once: the loop point is at the end of the fade or later
             finish = f"fade=t=in:st=0:d={menu.fade_in:.3f}," + finish
         afade = f",afade=t=in:st=0:d={menu.fade_in:.3f}" if menu.fade_in else ""
+        if menu.fade_out:
+            # to black and silence at the end of its length (DECISIONS §181)
+            vout, aout = fade_out_filters(menu, dur)
+            finish = vout + finish
+            afade += aout
         if menu.background_video or animated(menu):
             # motion menu: draw the menu onto every frame of the video (or of
             # the still background, objects coming in)

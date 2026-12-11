@@ -211,6 +211,20 @@
               "minimum": 0,
               "maximum": 200,
               "description": "Distance of the last line from the bottom."
+            },
+            "font": {
+              "type": "string",
+              "description": "Font file for the subtitles (default: the disc font). It must contain every character of the cues."
+            },
+            "line_spacing": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 3.0,
+              "description": "Distance from one line to the next, in font sizes. Default 1.25."
+            },
+            "align": {
+              "enum": ["center", "left", "right"],
+              "description": "Where the lines stand: centred (the default), or at the left or right margin (the same distance as margin)."
             }
           }
         },
@@ -232,7 +246,8 @@
             "text_color": {"$ref": "#/$defs/color"},
             "background_color": {"$ref": "#/$defs/color"},
             "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
-            "menu_duration": {"type": "number", "minimum": 1, "maximum": 600, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."}
+            "menu_duration": {"type": "number", "minimum": 1, "maximum": 1800, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."},
+            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
           }
         },
         "thumbnail_offset": {
@@ -272,7 +287,38 @@
           "enum": ["1080", "720"],
           "default": "1080",
           "description": "The picture: 1920x1080 (1080i at 25 / 29.97, film at 1080p 23.976) or 1280x720 progressive at twice the disc's rate (720p 50 / 59.94, so 50 or 60 frames a second are kept; film at 720p 23.976)."
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 28,
+          "default": 19,
+          "description": "The titles' picture quality (x264 CRF): lower is better and bigger. The disc's size still caps the rate (a long show gets less than the quality asks for); a fast build uses 24."
         }
+          }
+        },
+        "web": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Settings used when the project is built as the web version.",
+          "properties": {
+            "height": {
+              "enum": [480, 720, 1080],
+              "default": 720,
+              "description": "The titles' lines (the width follows the aspect). 1080 is made only from a source of 1080 lines or more; a smaller one gets 720."
+            },
+            "quality": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 28,
+              "default": 21,
+              "description": "The picture quality (x264 CRF): lower is better and bigger. A fast build uses 26."
+            },
+            "audio_bitrate": {
+              "$ref": "#/$defs/bitrate",
+              "default": "160k",
+              "description": "The AAC sound, 64k to 320k."
+            }
           }
         }
       }
@@ -336,7 +382,7 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 600
+          "maximum": 1800
         },
         "background_video": {
           "type": "string",
@@ -382,6 +428,26 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Left and right margin of the heading, the thumbnails and BACK (storage pixels). Default 54."
+        },
+        "heading_align": {
+          "enum": ["left", "center"],
+          "default": "left",
+          "description": "The heading at the left margin, or centred between the margins (DECISIONS §181)."
+        },
+        "label_align": {
+          "enum": ["left", "center"],
+          "default": "left",
+          "description": "Each label under its thumbnail at the thumbnail's left edge, or centred under it."
+        },
+        "page_format": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Put after the heading on a title with more than one page: {p} is the page, {pages} how many; no other {...}. Default \"  ({p}/{pages})\"."
+        },
+        "thumbnail_mask": {
+          "enum": ["rectangle", "rounded", "ellipse"],
+          "default": "rectangle",
+          "description": "The shape the thumbnails are cut to, as a button's thumbnail.mask."
         }
       }
     },
@@ -401,7 +467,7 @@
         },
         "source": {
           "type": "string",
-          "description": "Video or sound file (an MPEG-2 .m2v too), relative to the project file."
+          "description": "Video or sound file (an MPEG-2 .m2v too), relative to the project file. A title needs one of source, slideshow or clips to be built; one with none is an empty slot (a project made from a project template) that validation names."
         },
         "slideshow": {
           "$ref": "#/$defs/slideshow",
@@ -431,7 +497,9 @@
               "in": {"$ref": "#/$defs/time", "description": "Start inside the video file (default: its beginning). Not for pictures."},
               "out": {"$ref": "#/$defs/time", "description": "End inside the video file (default: its end). Not for pictures."},
               "duration": {"$ref": "#/$defs/time", "description": "A still picture: how long it is shown, 0.5 s to 1 hour (default 5 s)."},
-              "fit": {"enum": ["fit", "fill"], "default": "fit", "description": "A still picture of another shape than the frame: fit shows all of it with black bars around; fill fills the frame and crops what is outside."}
+              "fit": {"enum": ["fit", "fill"], "description": "A still picture of another shape than the frame: fit shows all of it with bars around (in the title's background_color); fill fills the frame and crops what is outside. Default: the title's fit."},
+              "transition": {"enum": ["cut", "fade"], "default": "cut", "description": "How this clip goes to the next: cut, or fade through black (picture and sound fade out at the end of this clip and in at the start of the next; no clip gets longer or shorter, so the chapters stay where they are). Nothing for the last clip."},
+              "transition_duration": {"type": "number", "minimum": 0.1, "maximum": 2, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in."}
             }
           }
         },
@@ -455,7 +523,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 60,
+                    "maxLength": 120,
                     "description": "Shown on the chapter menu instead of \"Chapter n\"."
                   },
                   "poster": {
@@ -686,29 +754,22 @@
           "default": true,
           "description": "false: the picture goes on the disc as it is when it already is disc video: on a DVD, MPEG-2 at the disc's frame size and rate (or NTSC 23.976 film), at most 9.8 Mbit/s; on a Blu-ray, H.264 that already is Blu-ray video. Otherwise it is encoded anyway, with a warning. The sound is still made to the title's audio settings."
         },
+        "fit": {
+          "enum": ["fit", "fill"],
+          "default": "fit",
+          "description": "A picture of another shape than the title's frame (a 4:3 recording on a 16:9 title, a phone's video): fit shows all of it with bars around in background_color; fill scales it up to fill the frame and crops what is outside. Picture clips without a fit of their own take it. Not for a slideshow (it has its own)."
+        },
+        "background_color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "The colour of the bars around a fitted picture, #RRGGBB (default black). Not for a slideshow (it has its own)."
+        },
         "scan": {
           "enum": ["auto", "progressive", "interlaced", "pulldown", "ivtc"],
           "default": "auto",
           "description": "How the picture is stored. auto: interlaced sources at the disc's frame rate and 50p / 59.94p sources stay interlaced (every field kept), 23.976p film on NTSC gets soft 3:2 pulldown, everything else is progressive. progressive: deinterlace and convert the frame rate. interlaced / pulldown force that mode. ivtc: film that was telecined to 29.97i (NTSC); its film frames are recovered (inverse telecine) and stored with soft 3:2 pulldown."
         }
-      },
-      "anyOf": [
-        {
-          "required": [
-            "source"
-          ]
-        },
-        {
-          "required": [
-            "slideshow"
-          ]
-        },
-        {
-          "required": [
-            "clips"
-          ]
-        }
-      ]
+      }
     },
     "text": {
       "type": "object",
@@ -1123,8 +1184,8 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 600,
-          "description": "Loop length in seconds. Default 5, or the music length."
+          "maximum": 1800,
+          "description": "Loop length in seconds (up to 30 minutes). Default 5, or the music length (up to 1800 s)."
         },
         "loop": {
           "description": "How many times the menu plays before its end_action: \"forever\" (default) or a count.",
@@ -1178,6 +1239,10 @@
           "$ref": "#/$defs/time",
           "description": "Seconds the menu fades in from black (picture and sound) when it starts, at most 10. It plays once: repeats start at the end of the fade, or at loop_point if that is later. Default 0 (none)."
         },
+        "fade_out": {
+          "$ref": "#/$defs/time",
+          "description": "Seconds the menu fades out to black (picture and sound) at the end of its length, at most 10; it starts no earlier than the loop point. Default 0 (none; DECISIONS §181)."
+        },
         "end_action": {
           "type": "string",
           "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|commands:[A-Za-z0-9_-]{1,40}|stop)$",
@@ -1208,6 +1273,12 @@
         },
         "normal_color": {
           "$ref": "#/$defs/color"
+        },
+        "highlight_width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
         },
         "texts": {
           "type": "array",
@@ -1605,7 +1676,7 @@
         "audio": {
           "anyOf": [
             {"type": "string"},
-            {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string"}}
+            {"type": "array", "minItems": 1, "maxItems": 99, "items": {"type": "string"}}
           ],
           "description": "Music: one file, or several played one after another; cut to the slideshow's length and faded out."
         },

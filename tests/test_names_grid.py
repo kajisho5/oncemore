@@ -112,20 +112,20 @@ class TestGrid(unittest.TestCase):
         build_project(d, "/v/p.json", check_files=False)
 
     def test_refused(self):
-        for bad in ({"per_page": 3}, {"per_page": 0}, {"per_page": 26}, {"per_page": "x"},
+        # (an odd number is one since §180: 1 is the least it is not)
+        for bad in ({"per_page": 1}, {"per_page": 0}, {"per_page": 26}, {"per_page": "x"},
                     {"columns": 0}, {"columns": 4}, {"columns": True},
                     {"per_page": 24, "columns": 1}, {"per_page": 12, "columns": 1}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
                 sc.menu_options(bad)
-        # (99 names at 10 a page are 10 pages: a list has 9)
+        # (a list has at most 50 pages since §180, 99 names at 2 a page:
+        # 101 names at 2 are 51)
         with self.assertRaises(OncemoreError) as cm:
-            sc.menu("p", "t1", names(99), "S", options={"per_page": 10})
-        self.assertIn("at most 9", cm.exception.message)
-        # (the least it could take is even, as per_page must be: DECISIONS §171)
-        self.assertIn("At least 12 a page", cm.exception.hint)
-        with self.assertRaises(OncemoreError) as cm:
-            sc.menu("p", "t1", names(37), "S", options={"per_page": 2})
-        self.assertIn("At least 6 a page", cm.exception.hint)
+            sc.menu("p", "t1", names(101), "S", options={"per_page": 2})
+        self.assertIn("at most 50", cm.exception.message)
+        self.assertIn("At least 3 a page", cm.exception.hint)
+        self.assertEqual(len(sc.menu("p", "t1", names(37), "S", options={"per_page": 2})), 19)
+        self.assertEqual(len(sc.menu("p", "t1", names(99), "S", options={"per_page": 10})), 10)
         self.assertEqual(len(sc.menu("p", "t1", names(99), "S", options={"per_page": 12})), 9)
 
 

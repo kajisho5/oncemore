@@ -4276,3 +4276,402 @@ to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
 
+
+## 180. A list of names: the limits that were fixed
+
+Users of chapters from a list of names ran into six fixed settings.
+
+* **The ends of the recording.** A recording often starts five to ten
+  minutes before the curtain (announcements, pauses) and runs on after the
+  last act, and `edge` (§162) took 0 to 30 s for both ends. `edge_start`
+  and `edge_end` (CLI `--edge-start`, `--edge-end`; the server's body; MCP)
+  set the two apart, each 0 to 900 s (a quarter hour); either left out is
+  `edge`, which stays (default 1, now also up to 900). The result has
+  `edge_start` and `edge_end`, and `edge` when they are the same (else
+  null); a mismatch says "within A s of the start and B s of the end none
+  counts" when they differ, as before when they are the same. The dialog has
+  two fields, *Skip at the start* and *Skip at the end*, in place of *Ends*.
+* **Pages and names a page.** A list was at most 9 pages (`<id>-2` to
+  `<id>-9`), so 99 names needed 12 a page. It is now up to 50 pages, as
+  many as 99 names take at 2 a page, so no `per_page` is refused for the
+  number of pages any more. `is_page(mid, id, pages)` takes `<id>-n` for n
+  from 2 to `pages` (and to 9 whatever `pages` is, as 1.6.4 did), with no
+  leading zero, so "program-2025" and "program-05" are never pages. Where a
+  page is looked for, the bound is the pages the list makes: a person's own
+  menu "program-12" stops a list only when that list has 12 pages or more,
+  and the server's `menus` are the pages that are also pages of names of
+  the title. The menu id chosen leaves room for `-50` (37 characters, 38 as
+  before with nine pages or fewer), and a page id over 40 characters is
+  refused. `per_page` takes any number from 2 to 24 (odd ones too: nine in
+  three columns is three rows); a column still holds at most 11 names. The
+  dialog's select lists 2 to 24.
+* **Chapter names.** A list's name was cut at 60 characters without a word,
+  and the schema's `name` was at most 60, so a longer name typed in the app
+  failed validation. Both schemas (and the build request's chapter names)
+  take 120; `check_names` and `apply()` refuse a longer name by its number
+  ("name 3 (...) is longer than 120 characters"; the app says it in its
+  language), and the app's chapter name field has `maxlength="120"`.
+* **The heading.** The pages' heading was the disc's label. The menu
+  options `heading` (1 to 60 characters) and `heading_size` (16 to 48,
+  default 36; 48 still ends above the first row) set it, from the CLI's
+  `--menu-option`, the dialog's *The menu's look* and MCP's `menu`. Written
+  again with no `heading`, the list keeps the heading the first page has
+  when it is not the label (changed by hand, or by `heading` before), and
+  its size when it is not 36; a list written with the label as its heading
+  is made as before. The made heading is now told from a person's text by
+  where it is (x 60, the heading's y), whatever its size, so a heading of
+  another size is not kept twice. Label measuring (`label_font`) already
+  takes the heading, so a Japanese heading picks a font that draws it. One
+  case it cannot tell: a disc label changed after the list was written
+  leaves the old label as the heading; `heading` (or editing the text)
+  sets it again.
+* **Preroll.** The app and MCP always started a chapter 1 s before the
+  act's sound. The dialog has *Start before the sound* (0 to 10 s, step
+  0.5, default 1) with the silence settings, sent as `preroll` and kept in
+  `S.nlLast`; the server refuses a value outside 0 to 10; MCP takes
+  `preroll` (0 to 10).
+* **Chapters only.** A user with a top menu of their own and the chapter
+  menu made from the chapters' names (`auto_chapter_menu`, which pages
+  itself) wanted the list to set the chapters and their names and nothing
+  else. `apply(..., names_menu=False)` (CLI `--no-menu`, the server's
+  `no_menu`, MCP `no_menu`, the dialog's *No menu of names*) writes the
+  chapters with their names and kept poster frames only: no page is made
+  or changed, `first_play` and `end_action` are left, and `menu_id` is
+  null. `effects(..., menu_id=None)` says what still applies (chapters
+  replaced, buttons of one's own menus by number) and, when the title has a
+  menu of names from before, `names_menu_kept`: it is left as it is and its
+  buttons now play the new acts by number. The checkbox is ticked when the
+  dialog opens on a title with `auto_chapter_menu` and no list's menu, else
+  not.
+
+A project that sets none of these gets what 1.6.4 made. `tests/test_names_fixed.py`:
+the ends apart (silences and markers, the mismatch, the limits), 99 names
+at 2 a page in 50 valid pages, `is_page`, a person's menu named like a
+page, long title ids, a longer list written shorter, odd names a page, names
+of 120 and 121 characters (schema and refusal), the heading as an option,
+in Japanese and kept, chapters only (with and without an earlier menu of
+names), and the CLI, the server, MCP and the dialog on an
+ffmpeg-made recording. `tests/test_names_grid.py` and
+`tests/test_names_edge.py` pinned the old limits (per_page 3 refused, 9
+pages, edge 30.5 refused); they now pin the new ones.
+
+## 181. Menu settings that were fixed
+
+Users ran into values the menus kept to without a word. Each is now a
+setting; a project that sets none of them gets the menus and encode
+commands of 1.6.4.
+
+* **The chapter menu's offset and length in the app.** A title's
+  `auto_chapter_menu.thumbnail_offset` (0 to 120 s) and `duration` were in
+  the format but not in the title's Properties > Chapter menu. They are
+  there now, with fractions, empty for the disc's offset and the theme's
+  length (or the music's or the video's).
+* **Menus up to 30 minutes.** A 12-minute medley used as a menu's music was
+  cut at 600 s. `menus[].duration`, `disc.theme.menu_duration` and
+  `auto_chapter_menu.duration` go to 1800 s, and so does the length taken
+  from the music or the video (`menu.MAX_MENU_SECONDS`); the menu's length
+  field in the app takes fractions and brings a number above 1800 down to
+  it. Nothing in the DVD's program chains limits this (a cell's time is
+  hours, minutes, seconds and frames), but every menu and link transition
+  goes in one file, VTS_01_0.VOB, which vtskit keeps under 1 GiB. A still
+  menu of 1800 s is about 200 MB (13.6 MB for 120 s of a still picture
+  measured here); a motion menu at its rate (6 Mbit/s, about 6.3 measured)
+  fills the file in about 22 minutes, a limit three 600 s motion menus
+  already reached. So 1800 s stays the limit, and the build now says when
+  the menus are too large for the file as soon as they are encoded, before
+  the titles are (it was said by vtskit after them). The Blu-ray menus
+  have no such file and no cap of their own.
+* **A fade-out.** `menus[].fade_out` (seconds, at most 10, default none)
+  fades the menu to black and silence at the end of its length, as
+  `fade_in` fades both in: `fade=t=out` on the picture and `afade=t=out` on
+  the sound, before the silence after the music, on DVD and Blu-ray (where
+  a menu that fades is a clip of its length, not a still). A menu that
+  repeats fades at the end of each repeat; the fade-out starts at the loop
+  point or later, or the build says so. The app's field is next to *Fade
+  in*.
+* **The generated chapter menu's layout.** `heading_align` and
+  `label_align` (`left`, the default, or `center`), `page_format` (default
+  `"  ({p}/{pages})"`, which is what 1.6.4 wrote; `{p}` and `{pages}`, with
+  a format such as `{p:02d}`, and no other field, or the project is
+  refused) and `thumbnail_mask` (`rectangle`, `rounded`, `ellipse`, given
+  to the thumbnails as a hand-made button's `thumbnail.mask`). Centring is
+  done when the project is read, with the menu font's widths that already
+  fit the labels (§171): the heading between the margins (one wider than
+  them stays at the margin), each label under the middle of its picture,
+  kept on the menu. All four are in the title's Chapter menu panel.
+* **The highlight's width.** `highlight_width` (1 to 12 px, default 3) on
+  the theme and on each menu (the menu's wins; the generated menus take the
+  theme's) sets the thickness of a frame, of the line under a label and of
+  a drawn highlight's outline. A frame round letters stays a pixel clear of
+  them, so a thicker one reaches further out (and a button's area with it).
+  A frame round a picture (a thumbnail, an image button) keeps its outer
+  edge where it was, at most 4 px out, and a thicker one goes over the
+  picture's edge: its button's area does not grow, so a chapter menu's
+  grid, whose pictures are 24 px apart, never comes to overlap. Blu-ray
+  menus are laid out by the same code and get it too. The app's field is
+  next to the highlight colour in the theme and in the menu's Properties.
+
+## 182. Settings that were fixed: a title's fit, the Blu-ray's and the web version's quality, a fade between clips
+
+People making recital and dance-show discs ran into values they could not
+change. Each is now a setting; a project that sets none of them gets the
+encode commands 1.6.4 wrote, word for word (`tests/test_video_fixed.py`
+compares every command of a DVD, Blu-ray and web scenario, the thumbnail and
+the clips' preview file with what 1.6.4 gave).
+
+* **A picture of another shape.** A 4:3 camcorder recording on a 16:9 disc,
+  or a phone's video, always got black bars; only a still clip could be
+  cropped to fill (§36). A title has `fit` (`fit`, the default, or `fill`)
+  and `background_color` (`#RRGGBB`, black when unset), the names a
+  slideshow and a still clip already use. `fill` is `fill_crop` inside
+  `fit_filter`, after the deinterlacing (an interlaced source is cropped as
+  whole pictures, so no field is swapped) and before the scale. It applies
+  to the DVD, the Blu-ray, the web version and the title's menu thumbnails.
+  A still clip's `fit` now defaults to none, which takes the title's (unset
+  on both: `fit`, as before); a video clip still has no `fit` of its own (the
+  title's is for all of them). A slideshow title refuses both: it has its
+  own. A picture used as it is (`transcode: false`) already has the disc's
+  shape, so nothing changes there. Unset, `fit_filter` is called as before
+  (`color=black`); a colour is given to ffmpeg as `0xRRGGBB`.
+* **The Blu-ray's quality.** Titles were x264 CRF 19, capped by the rate
+  the disc's size allows. `disc.bluray.quality` (14 to 28, default 19)
+  sets the CRF of the titles; the cap stays, so a long show may get less
+  than asked. A fast build stays 24, and menus and link transitions keep 19.
+* **The web version.** Titles were 720 lines, CRF 21 and AAC 160k.
+  `disc.web` (next to `disc.bluray`) has `height` (480, 720 or 1080),
+  `quality` (CRF 14 to 28) and `audio_bitrate` (64k to 320k), for every
+  title, menu video and link transition of the web version. "Never bigger
+  than the source" is kept with the default unchanged: 1080 is made only
+  from a source of 1080 lines or more (a clip title: its tallest clip), a
+  smaller one gets 720 as before; 720 from a DVD-size source is still made
+  as in 1.6.4. In the app they are in the Build panel when its format is Web.
+* **Clips joined with a hard cut.** A clip has `transition` (`cut`, the
+  default, or `fade`) and `transition_duration` (0.1 to 2 s, default 0.5),
+  the slideshow's names; as a slide's, it is the way to the next one, so
+  the last clip's does nothing. A fade is through black: the clip's picture
+  (`fade`) and sound (`afade`) fade out over half of the duration at its
+  end, after its frames are trimmed, and the next clip's fade in over the
+  other half at its start. No clip changes length and the concat is the same, so
+  the chapters at the clips' starts (§36) land on the same times; the sound
+  going to silence at the join takes away the click a cut often makes. A
+  clip shorter than its two fades shares its length between them. It is in
+  `clip_graph`, so the DVD (its three graphs), the Blu-ray, the web version
+  and the app's joined preview all have it. The cross-fades of slideshows
+  (overlapping pictures, `xfade`) were not used: they shorten the join and
+  would move every later chapter.
+
+Cache keys take the new settings only when they are set (`picture_key`; a
+clip's transition only when it is a fade; the Blu-ray quality only when it
+is not 19), so the caches of existing projects stay valid. The app has
+*Another shape* and *Bar colour* in the title's properties (not for a
+slideshow or a picture used as it is), *Title's scaling* among a still
+clip's choices, *To the next clip* (and the fade's seconds) in the clip
+list, *Quality* in the disc's Blu-ray settings, and *Picture*, *Quality*
+and *Sound* under Build, Format: Web; a default leaves no key, and numbers
+are brought into their ranges as the other fields' are.
+
+## 183. Settings that were fixed: the subtitles' font, pitch and alignment, 99 songs, 2 Mbit/s
+
+Users hit four values that could not be changed.
+
+* **The subtitles' font.** Subtitles were always drawn with the disc's
+  (menu) font. `disc.subtitle_style.font` is a font file of their own, a
+  path in the project as `disc.font` is; a file that is not there is the
+  same error at its key (`file not found`). It must have every character
+  of the cues (checked as the disc font is, the error naming
+  `disc.subtitle_style.font`); the disc font then only has to cover the
+  menus. DVD subpictures and Blu-ray PGS both use it. Not set: the disc
+  font, as before.
+* **Line pitch and alignment.** Lines were `int(size * 1.25)` apart and
+  always centred. `subtitle_style.line_spacing` (0.8 to 3.0 font sizes,
+  default 1.25) sets the pitch, `subtitle_style.align` (`center`, `left`,
+  `right`) where the lines stand. The renderer has no side margin of its
+  own, so left and right lines are `margin` pixels from the edge, measured
+  on the square-pixel canvas the text is drawn on (as the size is) before
+  it is scaled to the disc's width.
+* **A slideshow's music.** `slideshow.audio` took at most 20 files; it now
+  takes 99 (nothing else capped it: the music is joined with one `concat`
+  of all the files, and the app's list has no limit).
+* **DVD video bitrate in the app.** The project allows 1 to 8 Mbit/s, but
+  the disc's menu offered auto or 4 to 8 and a title's 3 to 8, so a
+  three-hour show could not be set by hand. Both now offer 2 to 8. The
+  8 Mbit/s maximum (9 Mbit/s peak) stays: it is kept for burned discs.
+
+A project that sets none of these renders the same: the style holds
+`font`, `line_spacing` and `align` only when they are set, and the filter
+for a default style is the one 1.6.4 wrote (a test pins its text and its
+bitmap byte for byte). The encode commands are not touched. In the app the
+subtitle look has *Line pitch* (brought into 0.8 to 3), *Lines* (centre is
+left out of the project) and *Subtitle font* (Auto, or a font in the
+project, as the disc font is chosen).
+
+## 184. Project templates: the disc made again every year
+
+A user makes the same recital disc every year: a making-of video plays
+first, then their own top menu; the show returns to the top menu; a
+thumbnail chapter menu, 8 a page, 30 s in; theme colours and a font. Each
+year only the recordings, the chapters and the list of names change, and
+the menu templates (Menu > Save menu as template) carry one menu, not the
+disc.
+
+**Save project as template** (File menu, `oncemore template save`) writes
+`<library>/projects/<id>/` next to the menu templates: `project.oncemore.json`
+(the structure), `manifest.json` (name, created, oncemore version, the title
+slots, the files) and `assets/` (the files, at their project paths).
+`projecttemplates.structure()` keeps the disc settings but `rom_files` and
+`layer_break` (one year's files and chapter), the menus, the playlists as
+they are, and each title's id, name and settings, without `source`,
+`clips`, `slideshow`, `chapters`, `subtitles`, `captions`, `angles` or an
+audio track's own file. The menus a list of names made (`names_of`) are
+left out; a link to them goes to its default, as a menu template's missing
+links: a button's to stop (its override and transition go), an end action,
+a first play, a title key and a title's Menu key are unset (the project's
+own default applies), a script's goes to the first menu. Chapter links
+(`chapter:<title>:<n>`, playlist items) stay as written: next year's
+recording has its acts again, and validation names any that it lacks.
+Every file a kept setting names is copied (menus, chapter menus, the disc
+font, a theme's, `subtitle_style.font` where present), a file outside the
+project (a system font) too, as `media/<name>`, so a template made on one
+Mac builds on another; a recording is never copied, even when a menu names
+it. The menu templates' `projects` id is refused, so deleting a menu
+template can never remove the project templates.
+
+**New project from a template** (File > New project, *Create from
+template*; `oncemore template new`) copies the files in and writes the
+project; a folder with a project, or a different file at a path the
+template uses, is refused. Its titles are *slots*: the schema no longer
+needs one of `source`, `slideshow` or `clips` (more than one is still an
+error), and the builder says, at `titles[i].source`, "title 'show' has no
+recording yet: add its video". It is an error when files are checked
+(Check, Build, `validate`, the app's issues), so a build with a slot is
+refused with that message, and a warning when they are not (the flowchart,
+the simulator, `validate --no-media`), so the previews still work. The app
+shows a slot in the monitor (a dashed box: choose a file, or drop one on
+it; it then gets a chapter at the start and the file's chapter markers), in
+the inspector (*— No recording yet —*), and in the Project and Timelines
+panels (*No recording*). **Project templates** in the Library lists them
+with rename and delete (asked first); `oncemore template list | rename |
+delete` the same.
+
+**Import from template** (File menu; `oncemore template import`, MCP
+`import_from_template` with `project_templates` to list them) brings parts
+of one into the open project: its menus (the default), its disc settings
+(`first_play`, `title_key`, `theme`, `font`, `thumbnail_offset`,
+`subtitle_style`, `subtitles_off`), and its titles' `end_action`,
+`remote_menu`, `auto_chapter_menu` and `prohibit` on the project's titles of
+the same id. A menu id the project has (its own, a page or a chapter menu)
+is added as `<id>-2` (`-3` ...), never overwritten, and the links inside the
+imported menus and settings follow it; their files go to `media/`, beside
+a different file of the same name as `<name>_2`. A link the result does not
+have is not taken: a button's becomes stop, a first play or end action is
+left as the project had it and listed as not taken. The project's media,
+chapters, menus of names and subtitles are never changed. The app asks the
+server first without `write` (nothing copied) and shows what is added,
+renamed and not taken before OK; OK is one commit, so one Undo.
+
+`oncemore template` is not a contract capability (like `clean`): the
+contract stays as it is.
+
+## 185. 1.6.5: the fixed settings opened, project templates, copies of a disc
+
+1.6.5 carries §180 to §184, §186, §190 and §191; `docs/release-notes/v1.6.5.md` says it
+for the person using it. The manual (both languages) gains the list of
+names' new choices, project templates and burning many copies.
+
+## 186. Burn a disc image again: many copies without building
+
+People who hand out many copies of one disc built the image once and then
+burned each copy with `hdiutil burn x.iso` in the Terminal: the app could
+only burn as the last step of a build.
+
+* **File > Burn disc image…** (the Mac menu bar too, made from the same
+  list) chooses an `.iso` in the folder chooser of File > Open project,
+  opened on `output/`, which now also lists disc images (`/api/dirs?files=iso`).
+  `POST /api/burn_image` takes a path in the project (confined as every
+  other path) or a full path from that chooser, as `/api/switch` takes a
+  folder; only an existing `.iso` file. It runs `burn.burn` as a job that
+  needs no valid project; one job at a time, as builds. After each disc the
+  dialog offers *Burn another copy* (after a blank disc is in) and counts
+  the copies; a failure shows the error and *Try again*.
+* The kind is told cheaply (`burn.image_kind`): VIDEO_TS or BDMV in the
+  ISO 9660 root, else the UDF revision of the Logical Volume Descriptor's
+  domain identifier (2.50 or later: Blu-ray, as oncemore's UDF-only BD
+  images). A Blu-ray image is burned without a layer break, as the build does.
+* Before burning (`burn.check_size`, every burn, the CLI's and the build's
+  too): an image bigger than the largest disc of its kind (DVD9, BD50: the
+  project's own capacities; an image of no known kind, BD50) is refused with
+  its size; one over a single layer is burned with a warning that it needs a
+  dual-layer blank.
+* After a failed burn the log and its tail stay, and a hint is chosen from
+  the log's words (`burn.PROBLEMS`): no writer, no blank or writable disc,
+  disc too small, verification failed, writer busy; anything else: try
+  another blank disc at a lower speed, and where the log is. hdiutil's and
+  growisofs's exact messages are not documented anywhere relied on, so the
+  patterns are plain words any burner uses, not copied messages, and no exit
+  codes are read. The app shows the hint in its language (`problem`).
+  hdiutil's own verification stays on (no `-noverifyburn`).
+* `oncemore burn --copies N` burns N discs, asking for Return between them
+  on a terminal (q stops); without a terminal more than one is refused.
+* The manual's *Checking and building* says how, with `hdiutil burn` as the
+  Terminal way.
+
+## 190. NTSC chapters at the recording's time, not 0.1 % late
+
+Found by measuring a built disc: on an NTSC DVD every chapter started 0.1 %
+of its time late (540 s: one GOP; 1200 s: 1.1 s; two hours: 7 s), on PAL
+exactly. (§187 to §189 are the next release's.)
+
+* vtskit places a chapter at the VOBU nearest `t × 30 × 3003` ticks: it
+  counts a second as 30 frames, as its `titleset.py` says ("times are
+  counted in frames at the nominal rate"). oncemore gave it the recording's
+  seconds, where 30 frames are 1.001 s.
+* `videots.clock(seconds, disc fps)` converts (× 1000/1001 on NTSC, nothing
+  on PAL) every time handed to vtskit that it reads this way: a title's
+  chapters and a menu's loop point. Buttons over a title are given in
+  90 kHz seconds by vtskit's own contract and stay.
+* vtskit is not changed (its repository is another session's): this is its
+  stated unit, so the conversion belongs here. If vtskit ever takes real
+  seconds, `clock` goes and `tests/test_chapter_clock.py` says so: it puts a
+  chapter every five minutes for two hours through vtskit's own
+  `cell_starts` and wants each on its own GOP.
+* Checked on built discs: chapters at 60 s steps to 540 s land within a
+  frame (were up to a GOP late); a 20-minute title's last chapter at
+  1199.93 s (was 1201.13 s; its stream has no key frame at the chapter).
+* The dvdauthor path (`author.py`) gives dvdauthor the same times as before;
+  dvdauthor placed them correctly in the same measurement.
+* No README change: nothing a person sets or reads there changes.
+
+## 191. What the bug hunt on 1.6.5 found, before it was released
+
+A hunt over the six branches together (§180 to §186), each finding
+reproduced. Fixed before the release:
+
+* **A theme's highlight width of 6 or more made chapter menus and names
+  menus unbuildable** ("buttons overlap"): a frame round a label grows with
+  the width (§181), and nobody placed those buttons, so nobody could move
+  them. `Menu.themed_width` says the width is the theme's (a generated menu,
+  or a menu that sets none); `MenuBuilder.layout` then takes the widest
+  width from the theme's down to 3 whose buttons stay apart. A menu's own
+  `highlight_width` is still an error when it makes buttons overlap: its
+  buttons were placed by a person, who is told.
+* **A project fresh from a template could preview no menu**: the preview
+  checks files, and an empty title slot is then an error (§184).
+  `build_project(..., slots=True)` keeps the slot a warning; the app's
+  preview and `oncemore preview-menu` use it. Check and Build still refuse.
+* **A template dropped a menu's picture that a title also shows** (a still
+  clip, a slide): only recordings are left out now, never a picture.
+* **Import from template beside a generated chapter menu's later page**
+  (`chapters_2`): every page id such a menu could have is taken, so the
+  template's menu is renamed as §184 says.
+* **A burn's hint was chosen from the image's own path** ("Busy Bees" gave
+  "the writer is busy"): the command's words are taken out of the log before
+  the hint is chosen.
+
+Left for later, each reproduced: `subtitle_style.line_spacing` above about
+2 can put a three-line cue's first line off the picture; `validate` does not
+say a 30-minute motion menu will not fit (the build does, before the titles);
+a refused import from the CLI leaves the files it copied; "a build is
+already running" is said of a burn; and, as in 1.6.4, a recording with
+rotation metadata is stretched, `build --format web --keep-work` fails on
+its font link, and the chapter-menu fields of a title with subtitles raise
+a script error.

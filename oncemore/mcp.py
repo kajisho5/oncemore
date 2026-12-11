@@ -72,6 +72,17 @@ class ToolError(Exception):
     tool result with isError, so it can correct the call."""
 
 
+def _preroll(v):
+    """The preroll of chapters_from_names: 0 to 10 seconds (DECISIONS §180)."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        v = None
+    if v is None or not 0 <= v <= 10:
+        raise ToolError("preroll is 0 to 10 seconds")
+    return v
+
+
 def _obj(props, required=()):
     return {"type": "object", "properties": props, "required": list(required),
             "additionalProperties": False}
@@ -348,17 +359,32 @@ class Server:
                     "marker_length": {"type": "number", "default": 8},
                     "match": {"type": "number", "default": 0.6},
                     "marker_at": {"enum": ["start", "end"], "default": "start"},
+                    "preroll": {"type": "number", "default": 1,
+                                "description": "Seconds: each chapter starts this long before "
+                                               "the act's sound (0 to 10)."},
                     "edge": {"type": "number", "default": 1,
                              "description": "Seconds: a pause or a jingle this close to the "
                                             "start or the end of the recording starts no act "
-                                            "(0 to 30)."},
+                                            "(0 to 900)."},
+                    "edge_start": {"type": "number",
+                                   "description": "As edge, for the start only (the "
+                                                  "announcements before the curtain; default "
+                                                  "edge)."},
+                    "edge_end": {"type": "number",
+                                 "description": "As edge, for the end only (default edge)."},
                     "menu": {"type": "object",
                              "description": "The menu of names: playall_label, prev_label, "
                                             "next_label, label_format ({n} the number, {name} "
                                             "the name), background_color, highlight_color, "
                                             "select_color, text_color (#RRGGBB), per_page "
-                                            "(even, 2-24, default 12), columns (1-3, "
-                                            "default 2)."},
+                                            "(2-24, default 12), columns (1-3, "
+                                            "default 2), heading (default the disc's "
+                                            "label), heading_size (16-48, default 36)."},
+                    "no_menu": {"type": "boolean", "default": False,
+                                "description": "The chapters and their names only: no menu of "
+                                               "names, the disc's first play and the title's "
+                                               "end action left (for a chapter menu made from "
+                                               "the names, auto_chapter_menu)."},
                     "write": {"type": "boolean", "default": False}},
                    ["folder"]))
         def chapters_from_names(args):
@@ -382,12 +408,16 @@ class Server:
                 return self.run_cli(
                     cmd_chapters, project=d, names=names, title=args.get("title"),
                     silence=float(args.get("silence", 5)), noise=float(args.get("noise", -40)),
-                    preroll=1.0, marker=inside(args["marker"]) if args.get("marker") else None,
+                    preroll=_preroll(args.get("preroll", 1)), marker=inside(args["marker"]) if args.get("marker") else None,
                     match=float(args.get("match", 0.6)), marker_at=args.get("marker_at", "start"),
                     marker_from=args.get("marker_from"),
                     marker_length=float(args.get("marker_length", 8)),
                     menu_id=None, write=bool(args.get("write")), template=None,
+                    no_menu=bool(args.get("no_menu")),
                     edge=float(args.get("edge", 1)),
+                    edge_start=(None if args.get("edge_start") is None
+                                else float(args["edge_start"])),
+                    edge_end=None if args.get("edge_end") is None else float(args["edge_end"]),
                     menu_option=[f"{k}={v}" for k, v in (args.get("menu") or {}).items()])
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
@@ -407,6 +437,35 @@ class Server:
                 self.path(os.path.join(d, psd), "psd")
             return self.run_cli(cmd_import_psd, project=d, psd=psd, menu=args["menu"],
                                 first_play=bool(args.get("first_play")))
+
+        @tool("project_templates", "Project templates",
+              "The project templates (File > Save project as template, or `oncemore template "
+              "save`): a project's menus, disc settings and title slots without its "
+              "recordings. Their ids are what import_from_template takes.",
+              _obj({}), readonly=True)
+        def project_templates(args):
+            from . import projecttemplates
+            return {"templates": projecttemplates.list_templates(),
+                    "folder": projecttemplates.library()}
+
+        @tool("import_from_template", "Import from a project template",
+              "Bring parts of a project template into the project: its menus (default; with "
+              "their files, an id the project has renamed <id>-2 and the links inside them "
+              "following), its disc settings (first play, theme, font, thumbnail offset, "
+              "subtitle style), its titles' end action, Menu key and chapter menu (on the "
+              "project's titles of the same id). The project's media, chapters, menus of "
+              "names and subtitles are never changed.",
+              _obj({"folder": FOLDER, "template": {"type": "string"},
+                    "menus": {"type": "boolean", "default": True},
+                    "disc": {"type": "boolean", "default": False},
+                    "titles": {"type": "boolean", "default": False}},
+                   ["folder", "template"]))
+        def import_from_template(args):
+            from .cli import cmd_template
+            d = self.project_dir(args)
+            return self.run_cli(cmd_template, template_command="import", project=d,
+                                name=args.get("template"), menus=bool(args.get("menus", True)),
+                                disc=bool(args.get("disc")), titles=bool(args.get("titles")))
 
         @tool("build", "Build the disc",
               "Encode and author the disc in the background (minutes): a DVD or Blu-ray "

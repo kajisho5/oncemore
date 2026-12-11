@@ -9,13 +9,20 @@ A dual-layer image is given its layer break (growisofs
 -use-the-force-luke=break:N): the one the build chose, or else the first
 chapter that can be one (layerbreak.py). hdiutil has no such option and
 chooses the place itself.
+
+Before burning, an image bigger than the largest disc of its kind is
+refused; after a failed burn the log stays and a hint is chosen from its
+words (PROBLEMS; DECISIONS §186).
 """
 
 import os
+import re
+import struct
 import sys
 
 from . import layerbreak, tools
-from .errors import MissingToolsError, OncemoreError
+from .errors import MissingToolsError, OncemoreError, ToolFailedError
+from .project import CAPACITY as DVD_CAPACITY
 
 DEVICES = ("/dev/dvd", "/dev/sr0")   # where Linux usually has the first DVD writer
 
@@ -44,6 +51,126 @@ def command(iso, device=None, layer_break=None):
     return [exe, "-dvd-compat", *lb, "-Z", f"{device}={iso}"]
 
 
+def image_kind(iso):
+    """"dvd" or "bluray" for a disc image whose kind can be told cheaply,
+    else None. An ISO 9660 root with VIDEO_TS or BDMV says it; an image with
+    UDF only (oncemore's Blu-ray images) says it by its UDF revision: 2.50
+    or later is a BD-ROM's (a DVD-Video's is 1.02)."""
+    S = layerbreak.SECTOR
+    try:
+        with open(iso, "rb") as f:
+            f.seek(16 * S)
+            pvd = f.read(S)
+            if pvd[:6] == b"\x01CD001":
+                root = pvd[156:190]
+                names = {n for n, _, _, d in layerbreak._records(
+                    f, layerbreak._u32(root, 6), min(layerbreak._u32(root, 14), 64 * S)) if d}
+                if "VIDEO_TS" in names:
+                    return "dvd"
+                if "BDMV" in names:
+                    return "bluray"
+            # the UDF Logical Volume Descriptor (tag 6): its domain identifier
+            # (ECMA-167 3/10.6.5, at byte 216) ends in the UDF revision
+            f.seek(256 * S)
+            avdp = f.read(S)
+            if len(avdp) < 24 or struct.unpack_from("<H", avdp, 0)[0] != 2:
+                return None
+            length, loc = struct.unpack_from("<II", avdp, 16)
+            for i in range(min(max(1, length // S), 64)):
+                f.seek((loc + i) * S)
+                d = f.read(S)
+                if len(d) < 248:
+                    return None
+                tag = struct.unpack_from("<H", d, 0)[0]
+                if tag == 6 and d[217:236].rstrip(b"\0") == b"*OSTA UDF Compliant":
+                    rev = struct.unpack_from("<H", d, 240)[0]
+                    return "bluray" if rev >= 0x0250 else "dvd" if rev else None
+                if tag == 8:
+                    break
+    except (OSError, struct.error, IndexError):
+        return None
+    return None
+
+
+def image_info(iso):
+    """What the app shows before burning an image: its size and kind."""
+    return {"path": iso, "bytes": os.path.getsize(iso), "kind": image_kind(iso)}
+
+
+def _gb(n):
+    return f"{n / 1e9:.1f} GB"
+
+
+def check_size(iso, kind, rep=None):
+    """Refuse an image bigger than the largest disc of its kind (DVD9,
+    BD50: the project's own targets); warn when it needs the dual-layer one."""
+    from .bluray import CAPACITY as BD_CAPACITY
+    size = os.path.getsize(iso)
+    if kind == "bluray":
+        one, two, names = BD_CAPACITY["BD25"], BD_CAPACITY["BD50"], ("BD25", "BD50")
+    elif kind == "dvd":
+        one, two, names = DVD_CAPACITY["DVD5"], DVD_CAPACITY["DVD9"], ("DVD5", "DVD9")
+    else:                        # (not told: bigger than any disc oncemore burns)
+        one = two = BD_CAPACITY["BD50"]
+        names = ("BD50", "BD50")
+    disc = {"DVD9": "a dual-layer DVD (DVD9)", "BD50": "a dual-layer Blu-ray (BD50)"}[names[1]]
+    if size > two:
+        raise OncemoreError(
+            f"{os.path.basename(iso)} is {_gb(size)}, more than {disc} holds ({_gb(two)})",
+            hint="Build the disc smaller: shorter titles or a lower bitrate.",
+            details={"problem": "too_big", "bytes": size, "capacity": two})
+    if size > one and rep:
+        rep.warn(f"{os.path.basename(iso)} is {_gb(size)}: it needs a dual-layer blank "
+                 f"({names[1]}); a single-layer one ({names[0]}) holds {_gb(one)}")
+    return size
+
+
+# What a failed burn's log says, matched loosely. Apple's and growisofs's
+# exact wording is not documented anywhere we rely on, so these are plain
+# words any burner uses, not messages copied from one; a log that matches
+# none gets the general hint. Checked in this order (the first match wins).
+PROBLEMS = [
+    # no writer: "no device", "no burner", "no drive", "could not find ... device"
+    ("no_writer", r"\bno (?:device|burner|drive|writer|recorder)s?\b|"
+                  r"(?:could not|couldn't|unable to) find (?:a |the |any )?"
+                  r"(?:device|burner|drive|writer|recorder)",
+     "No disc writer was found. Connect the writer (and switch it on), or name it as the "
+     "Recorder."),
+    # no disc, or one that cannot be written: "no media", "no disc", "not blank",
+    # "not writable", "not appendable", "read-only"
+    ("no_blank", r"\bno (?:media|medium|disc|disk)\b|\bnot (?:blank|empty|writ(?:e)?able|"
+                 r"appendable|recordable)\b|read-only|\bwrite.?protect",
+     "There is no blank disc in the writer, or the disc cannot be written. Insert a new "
+     "blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image)."),
+    # the disc is too small: "not enough space", "insufficient space", "too large", "capacity"
+    ("too_small", r"not enough (?:space|room|capacity)|insufficient (?:space|capacity)|"
+                  r"\btoo (?:big|large|small)\b|exceeds? (?:the )?(?:\w+ )?capacity",
+     "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer "
+     "blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL."),
+    # the written disc did not read back the same: "verify", "verification"
+    # (hdiutil burn checks the disc after writing unless told -noverifyburn,
+    # which oncemore never passes; a failure before that stage matches one of
+    # the problems above first)
+    ("verify", r"\bverif(?:y|ying|ication|ied)\b",
+     "The disc was written but did not read back correctly. Throw it away and try another "
+     "blank disc, if you can of another brand, and at a lower speed."),
+    # another program has the writer: "busy", "in use"
+    ("busy", r"\bbusy\b|\bin use\b",
+     "The writer is busy. Close any other program that uses it (a disc burning app, the "
+     "Finder burning a folder) and try again."),
+]
+
+
+def failure_hint(text, log=None):
+    """(problem, hint) for the output of a failed burn."""
+    low = (text or "").lower()
+    for problem, pattern, hint in PROBLEMS:
+        if re.search(pattern, low):
+            return problem, hint
+    where = f"; the full log is at {log}" if log else "; the writer's output is below"
+    return "other", f"Try another blank disc, at a lower speed{where}."
+
+
 def find_layer_break(iso, rep=None):
     """The first chapter of a dual-layer DVD image that can be its layer
     break (its sector), or None for an image that fits on one layer or is
@@ -68,11 +195,31 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
     iso = os.path.abspath(iso)
     if not os.path.isfile(iso):
         raise OncemoreError(f"no disc image at {iso}")
+    check_size(iso, image_kind(iso), rep)
     if layer_break == "auto":
         layer_break = find_layer_break(iso, rep)
     if layer_break and tools.is_macos():
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself")
     cmd = command(iso, device, layer_break)
     rep.step("burn", "Burning the disc")
-    tools.run(cmd, log=log, what="burning the disc")
+    try:
+        tools.run(cmd, log=log, what="burning the disc")
+    except ToolFailedError as e:
+        # (the raw output stays: the log file and its tail; a hint is added)
+        text = e.details.get("output") or ""
+        if e.details.get("log"):
+            try:
+                with open(e.details["log"], encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+                # (not the command the log starts with: the image's own
+                # name can hold a word a hint is chosen by, "Busy Bees"; §191)
+                # (only the paths: on a Mac the command's own words, "burn",
+                # are in the writer's messages too)
+                for arg in filter(None, (iso, os.path.dirname(iso), device)):
+                    text = text.replace(str(arg), " ")
+            except OSError:
+                pass
+        problem, hint = failure_hint(text, e.details.get("log"))
+        raise ToolFailedError(e.message, hint=hint,
+                              details=dict(e.details, problem=problem)) from e
     return {"burned": iso, "device": device, "burn_layer_break": layer_break}

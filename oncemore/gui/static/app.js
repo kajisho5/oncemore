@@ -36,7 +36,7 @@ const I18N = {
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
     paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
-    text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles. Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
+    text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
     font_hint: "Add .ttf / .otf files to Media to use them here.",
     bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", kerning: "Kerning",
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
@@ -54,8 +54,13 @@ const I18N = {
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
+    sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
+    sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.8 to 3; empty: 1.25).", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
+    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.",
+    cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
+    highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 12). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 12). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
     scan: "Picture", scan_auto: "Automatic", scan_progressive: "Progressive",
     scan_interlaced: "Interlaced (keep fields)", scan_pulldown: "Film, 3:2 pulldown (23.976)",
@@ -108,7 +113,11 @@ const I18N = {
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
-    clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling",
+    clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
+    pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
+    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
+    bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
+    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
@@ -224,8 +233,8 @@ const I18N = {
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
     nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
-    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge: "Ends (s)", nl_edge_hint: "A pause or a jingle this close to the start or the end of the recording starts no act (0 to 30).", nl_err_edge: "The ends are 0 to 30 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns, or more than 9 pages: choose more columns or more names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
-    nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 to 900).", nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 to 10).", nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
+    nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.", nl_found_only: "{n} chapters with their names (no menu of names).",
     nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
     nl_mismatch: "{names} names, but the recording splits into {parts} parts.",
@@ -239,6 +248,8 @@ const I18N = {
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
     nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
     nl_fx_pages_removed: "Pages of the earlier list go: {pages}. Links to them go to “{menu}”.",
+    nl_fx_names_menu_kept: "The menu of names {pages} is left as it is: its buttons play the chapters by number, now the new acts.",
+    nl_no_menu: "No menu of names (the chapters and their names only)", nl_no_menu_hint: "For a chapter menu made from the chapters' names (the title's chapter menu) and a top menu of your own: the disc's first play and the title's end action are left as they are.",
     nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
@@ -270,6 +281,19 @@ const I18N = {
     cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
     cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Highlight (selected) and Activated (pressed).",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
+    cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
+    ptpl_hint: "Keeps this project's shape for next time: the disc settings, the menus with copies of their pictures, fonts and music, and the titles as empty slots with their settings. The recordings, chapters, subtitles and the menus a list of names made are not kept.",
+    ptpl_saved: "Saved “{n}” to your project templates. File > New project can start from it.", lib_project_templates: "Project templates",
+    ptpl_none: "File > Save project as template keeps this project's menus and settings, without its recordings, for the next disc like it.",
+    ptpl_titles: "{n} titles", ptpl_rename: "Rename", ptpl_new_name: "New name for “{x}”",
+    np_template: "Template", np_from_template: "Create from template", np_template_hint: "The template's menus and settings, its titles waiting for this disc's recordings.",
+    slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
+    slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
+    imp_template: "Template", imp_bring: "Bring in", imp_menus: "Menus (with their pictures, fonts and music)",
+    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (end action, Menu key, chapter menu) on titles of the same id",
+    imp_hint: "This project's media, chapters, menus of names and subtitles are not changed. Undo takes it all back.",
+    imp_added: "Menus added", imp_renamed: "“{a}” is added as “{b}” (this project has a “{a}”)", imp_disc_set: "Disc settings", imp_titles_set: "Title settings on",
+    imp_skipped: "Not taken (this project has no such link)", imp_nothing: "Nothing to bring in.", imp_none: "No project templates yet: File > Save project as template makes one.",
     cmd_revert_backup: "Revert to a saved version…", revert: "Revert", no_backups: "No earlier versions yet.",
     backups_hint: "oncemore keeps the project as it was before your changes, at most every {m} minutes (the last 30, in .oncemore-backup next to the project). Reverting is one more edit: Undo brings you back.",
     backup_counts: "{t} titles, {m} menus", confirm_revert: "Replace the project with this version? (Undo brings the current one back.)",
@@ -328,6 +352,19 @@ const I18N = {
     fb_hint_open: "Choose the project's folder (◉ marks folders with a project). A folder without one starts a new project.",
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
+    cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
+    fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    bi_go: "Burn", bi_choose: "Choose another image", bi_burning: "Burning… (the writer ejects the disc when it is done)",
+    bi_done_1: "1 copy burned", bi_done_n: "{n} copies burned", bi_failed: "Burning failed", bi_again: "Try again", bi_another: "Burn another copy",
+    bi_insert: "Insert a blank disc in the writer, then press OK to burn the next copy.",
+    bp_no_writer: "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
+    bp_no_blank: "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
+    bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
+    bp_verify: "The disc was written but did not read back correctly. Throw it away and try another blank disc, if you can of another brand, and at a lower speed.",
+    bp_busy: "The writer is busy. Close any other program that uses it and try again.",
+    bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
+    bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
+    bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
     id_taken: "That id is empty or already used.", export: "Export", exported_to: "Saved in the project folder:",
     rendering_n: "Rendering {i} of {n}: {t}…", rendered_n: "{n} slideshows rendered.", this_title: "this title",
     chapter_playlist_hint: "A playlist that plays the title's chapters one after another (each is an item you can reorder or remove).",
@@ -380,7 +417,7 @@ const I18N = {
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
     paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
-    text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
+    text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
     font_hint: ".ttf / .otf ファイルを素材に追加するとここで選べます。",
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", kerning: "カーニング",
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
@@ -398,8 +435,13 @@ const I18N = {
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
+    sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
+    sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.8〜3、空欄は 1.25）。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
+    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（最長 1800 秒）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。",
+    cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
+    highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜12）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜12）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
     scan: "走査方式", scan_auto: "自動", scan_progressive: "プログレッシブ",
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
@@ -452,7 +494,11 @@ const I18N = {
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
-    clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う",
+    clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
+    pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
+    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
+    bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
+    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
@@ -568,8 +614,8 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge: "前後の除外（秒）", nl_edge_hint: "録画の始まりと終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜30）。", nl_err_edge: "前後の除外は 0〜30 秒です。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎるか、9 ページを超えます。列を増やすか、1 ページの数を増やしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
-    nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜900）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0〜10）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
+    nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
     nl_mismatch: "名前は {names} 個ですが、録画は {parts} 個に分かれました。",
@@ -583,6 +629,8 @@ const I18N = {
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
     nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
     nl_fx_pages_removed: "前のリストのページ {pages} はなくなります。そこへのリンクは「{menu}」に付け替えます。",
+    nl_fx_names_menu_kept: "名前のメニュー{pages}は残ります。ボタンはチャプターを番号で再生するので、押すと新しい演目が再生されます。",
+    nl_no_menu: "名前のメニューを作らない（チャプターと名前だけ入れる）", nl_no_menu_hint: "タイトルのチャプターメニュー（チャプター名から作るメニュー）と自分のトップメニューを使うときに選びます。ディスク挿入時の動作とタイトル終了時の動作は変えません。",
     nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
@@ -614,6 +662,19 @@ const I18N = {
     cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
     cs_hint: "ボタンのハイライト形状の色：通常時（選択されていないとき・任意）、選択中、決定時。",
     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
+    cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
+    ptpl_hint: "このプロジェクトの形を次回のために残します。ディスクの設定、メニューとその画像・フォント・BGM のコピー、タイトルの設定（素材なしの空き枠として）を保存します。録画・チャプター・字幕と、名前のリストで作ったメニューは保存しません。",
+    ptpl_saved: "「{n}」をプロジェクトテンプレートに保存しました。ファイル > 新規プロジェクトから使えます。", lib_project_templates: "プロジェクトテンプレート",
+    ptpl_none: "ファイル > プロジェクトをテンプレートとして保存 で、このプロジェクトのメニューと設定を録画なしで残し、同じようなディスクに使えます。",
+    ptpl_titles: "タイトル {n}", ptpl_rename: "名前を変更", ptpl_new_name: "「{x}」の新しい名前",
+    np_template: "テンプレート", np_from_template: "テンプレートから作成", np_template_hint: "テンプレートのメニューと設定で作ります。タイトルは今回の録画を入れるまで空き枠です。",
+    slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。ファイルを選ぶか、ここに動画をドロップしてください。",
+    slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
+    imp_template: "テンプレート", imp_bring: "読み込むもの", imp_menus: "メニュー（画像・フォント・BGM も）",
+    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー。同じ ID のタイトルに入れます）",
+    imp_hint: "このプロジェクトの素材・チャプター・名前のメニュー・字幕は変わりません。「取り消す」を 1 回押すと、すべて元に戻せます。",
+    imp_added: "追加するメニュー", imp_renamed: "「{a}」は「{b}」として追加します（このプロジェクトに「{a}」があるため）", imp_disc_set: "ディスクの設定", imp_titles_set: "設定するタイトル",
+    imp_skipped: "読み込まないもの（このプロジェクトにないリンク先）", imp_nothing: "読み込むものがありません。", imp_none: "プロジェクトテンプレートはまだありません。ファイル > プロジェクトをテンプレートとして保存 で作れます。",
     cmd_revert_backup: "保存済みの版に戻す…", revert: "戻す", no_backups: "まだ以前の版はありません。",
     backups_hint: "oncemore は変更前のプロジェクトを最大 {m} 分ごとに保存しています（直近 30 版、プロジェクトの隣の .oncemore-backup）。戻すのも 1 つの編集なので、「取り消す」で今の状態に戻れます。",
     backup_counts: "タイトル {t}・メニュー {m}", confirm_revert: "プロジェクトをこの版に置き換えますか？（「取り消す」で今の状態に戻せます）",
@@ -672,6 +733,19 @@ const I18N = {
     fb_hint_open: "プロジェクトのフォルダーを選びます（◉ はプロジェクトのあるフォルダー）。プロジェクトのないフォルダーでは新しいプロジェクトを始めます。",
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
+    cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
+    fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    bi_go: "書き込む", bi_choose: "別のイメージを選ぶ", bi_burning: "書き込み中…（終わるとドライブがディスクを出します）",
+    bi_done_1: "1 枚書き込みました", bi_done_n: "{n} 枚書き込みました", bi_failed: "書き込みに失敗しました", bi_again: "もう一度試す", bi_another: "もう 1 枚書き込む",
+    bi_insert: "空のディスクをドライブに入れてから OK を押すと、次の 1 枚を書き込みます。",
+    bp_no_writer: "ドライブが見つかりません。ドライブをつないで電源を入れるか、「ドライブ」に名前を入れてください。",
+    bp_no_blank: "ドライブに空のディスクが入っていないか、書き込めないディスクです。新しい空のディスク（DVD-R／DVD+R、Blu-ray のイメージなら BD-R）を入れてください。",
+    bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
+    bp_verify: "書き込みはしましたが、読み返すと内容が合いませんでした。そのディスクは使わず、別の空のディスク（できれば別のメーカー）で、速度を落として試してください。",
+    bp_busy: "ドライブが使用中です。ドライブを使っているほかのアプリを閉じてから、もう一度試してください。",
+    bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
+    bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
+    bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
     id_taken: "ID が空か、すでに使われています。", export: "書き出し", exported_to: "プロジェクトのフォルダーに保存しました：",
     rendering_n: "{n} 件中 {i} 件目をレンダリング中：{t}…", rendered_n: "{n} 件のスライドショーをレンダリングしました。", this_title: "このタイトル",
     chapter_playlist_hint: "タイトルのチャプターを順に再生するプレイリストです（各チャプターが項目になり、並べ替えや削除ができます）。",
@@ -827,9 +901,11 @@ function clipEditorHtml(ti, join) {
       return `<tr data-clip="${i}"><td class="n">${i + 1}</td>
         <td class="src" ${j ? `data-cseek="${j.start}"` : ""}>${esc(c.source.replace(/^media\//, ""))}${j ? ` <span class="muted mono">${fmtTime(j.start)} · ${j.duration.toFixed(2)}s</span>` : ""}</td>
         ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" max="3600" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s</td>
-        <td>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "fit", `data-cfit title="${esc(t("fit"))}"`)}</td>`
+        <td>${selectHtml("fit", [["", t("fit_title_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "", `data-cfit title="${esc(t("fit"))}"`)}</td>`
         : `<td><input class="mono" data-cf="in" value="${c.in != null ? fmtTime(parseTime(c.in)) : ""}" placeholder="00:00:00.000" title="${esc(t("clip_in"))}"></td>
         <td><input class="mono" data-cf="out" value="${c.out != null ? fmtTime(parseTime(c.out)) : ""}" placeholder="${esc(t("clip_end"))}" title="${esc(t("clip_out"))}"></td>`}
+        <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
+          ? ` <input type="number" class="mono" data-ctd min="0.1" max="2" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}` : ""}</td>
         <td class="act"><button class="small" data-cmv="-1" ${i ? "" : "disabled"}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : "disabled"}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : "disabled"}>✕</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
@@ -867,7 +943,19 @@ function bindClipEditor(m, ti, seek) {
       if (v !== 5) x.clips[i].duration = v; else delete x.clips[i].duration;
     });
     const cf = row.querySelector("[data-cfit]");
-    if (cf) cf.onchange = () => edit((x) => { if (cf.value === "fill") x.clips[i].fit = "fill"; else delete x.clips[i].fit; });
+    // (none: the title's scaling; DECISIONS §182)
+    if (cf) cf.onchange = () => edit((x) => { if (cf.value) x.clips[i].fit = cf.value; else delete x.clips[i].fit; });
+    // the join to the next clip: a cut, or a fade through black of 0.1 to 2 s (0.5 if empty)
+    const ctr = row.querySelector("[data-ctr]");
+    if (ctr) ctr.onchange = () => edit((x) => {
+      if (ctr.value === "fade") x.clips[i].transition = "fade";
+      else { delete x.clips[i].transition; delete x.clips[i].transition_duration; }
+    });
+    const ctd = row.querySelector("[data-ctd]");
+    if (ctd) ctd.onchange = () => edit((x) => {
+      const v = Number(ctd.value), n = ctd.value.trim() === "" || !Number.isFinite(v) ? 0.5 : Math.min(2, Math.max(0.1, Math.round(v * 10) / 10));
+      if (n !== 0.5) x.clips[i].transition_duration = n; else delete x.clips[i].transition_duration;
+    });
     row.querySelectorAll("[data-cmv]").forEach((b) => (b.onclick = () => edit((x) => {
       const j = i + Number(b.dataset.cmv); [x.clips[i], x.clips[j]] = [x.clips[j], x.clips[i]];
     })));
@@ -1040,6 +1128,9 @@ function setHighlight(o, kind, i) {
   o.highlight_area = { x: x0, y: y0, w: Math.max(4, Math.min(720 - x0, Math.round(w + 16))), h: Math.max(4, Math.min(H - y0, Math.round(h + 12))) };
 }
 
+// a chapter menu's page number: {p} and {pages} (with a format such as
+// {p:02d}), braces doubled to be kept, and no other {...} (project.py)
+const pageFormatOk = (v) => !/[{}]/.test(String(v).replace(/\{\{|\}\}/g, "").replace(/\{(p|pages)(:[^{}]*)?\}/g, ""));
 function selectHtml(name, opts, value, attrs = "") {
   const has = opts.some(([v]) => v === value);
   const extra = !has && value ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : "";
@@ -1336,7 +1427,7 @@ function renderSidebar() {
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}${esc(label)}</span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
   const len = (path) => { const pr = path && S.probes[path]; return pr && pr.duration ? fmtTime(pr.duration, false) : ""; };
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
-    t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), len(ti.source), enc(ti.id))).join("");
+    t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), isSlot(ti) ? t("status_slot") : len(ti.source), enc(ti.id))).join("");
   const menus = (P().menus || []).map((m) => row("menu", m.id, "menu", m.id, t("menu"), t("n_buttons", { n: (m.buttons || []).length }))).join("");
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", g.id, t("type_chapter_menu"), "")).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
@@ -1423,7 +1514,7 @@ function renderTimelinesPanel(sb) {
       <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_chapters")}</span><span class="c-len">${t("col_transcode")}</span></div>
       ${ts.map((ti) => `<div class="nav-item prow ${v.view === "title" && v.id === ti.id ? "active" : ""}" data-view="title" data-id="${esc(ti.id)}">
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
-        <span class="c-len">${ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join("")}
+        <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join("")}
     </div>
     ${cur ? `<div class="sub-head">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
@@ -1663,6 +1754,10 @@ function renderWelcome(m) {
           <label class="frow"><span class="fl">${t("aspect")}:</span><select id="np-aspect" class="shrink"><option>16:9</option><option>4:3</option></select></label>
           <div class="frow top"><span class="fl">${t("transcode_settings")}:</span><span class="np-tx" id="np-tx"></span></div>
         </fieldset>
+        <fieldset class="group" id="np-tpl" hidden><legend>${t("np_template")}</legend>
+          <div class="frow"><span class="fl">${t("np_template")}:</span><select id="np-template" class="shrink"></select> <button id="np-from-template">${t("np_from_template")}</button></div>
+          <div class="hint">${esc(t("np_template_hint"))}</div>
+        </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
       <div class="dlg-buttons"><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary">OK</button></div>
@@ -1676,6 +1771,19 @@ function renderWelcome(m) {
     catch (e) { alert(e.message); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
+  };
+  // (a project template: its menus and settings, its titles empty slots; §184)
+  api("/api/project_templates").then((r) => {
+    const sel = $("#np-template");
+    if (!sel || !r.templates.length) return;
+    sel.innerHTML = r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    $("#np-tpl").hidden = false;
+  }, () => {});
+  $("#np-from-template").onclick = async () => {
+    let r;
+    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value, label: $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value } }); }
+    catch (e) { alert(e.message); return; }
+    applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
   $("#np-empty").onclick = () => go(false);
   $("#np-sample").onclick = () => go(true);
@@ -1706,9 +1814,10 @@ function renderDisc(m) {
       <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["16:9", "16:9"], ["4:3", "4:3"]], d.aspect)}</label>
       <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
-      <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>` :
+      <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
+      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
-      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ["4M", "4 Mbit/s"], ["5M", "5 Mbit/s"], ["6M", "6 Mbit/s"], ["7M", "7 Mbit/s"], ["8M", "8 Mbit/s"]], d.video_bitrate || "auto")}</label>`}
+      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
     ${bd ? `<div class="hint">${esc(t("bd_note"))}</div>` : ""}
     ${!bd && d.target === "DVD9" ? `<label class="field"><span>${t("layer_break")}</span>${selectHtml("layer_break", [["__none__", t("auto")], ...(P().titles || []).flatMap((ti) => chaptersOf(ti).map((_, k) => [`${ti.id}:${k + 1}`, t("layer_break_at", { t: ti.name || ti.id, n: k + 1 })]))], d.layer_break || "__none__")}<div class="hint">${esc(t("layer_break_hint"))}</div></label>` : ""}
@@ -1722,8 +1831,9 @@ function renderDisc(m) {
     <div class="grid2">
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></label>`).join("")}
+      <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="12" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="8" max="200" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"></label>
-      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" max="600" step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"></label>
+      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" max="1800" step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"></label>
     </div>
     <h3>${t("sub_style")}</h3>
     <div class="grid2">
@@ -1732,16 +1842,22 @@ function renderDisc(m) {
       <label class="field"><span>${t("color")}</span><input type="color" data-k="subtitle_style.color" value="${esc((ss.color || "#FFFFFF").slice(0, 7))}"></label>
       <label class="field"><span>${t("outline")}</span><input type="color" data-k="subtitle_style.outline" value="${esc((ss.outline || "#000000").slice(0, 7))}"></label>
       <label class="field"><span>${t("outline_w")}</span><input type="number" data-k="subtitle_style.outline_width" min="0" max="8" value="${ss.outline_width ?? ""}" placeholder="3"></label>
+      <label class="field"><span>${t("sub_pitch")}</span><input type="number" data-k="subtitle_style.line_spacing" min="0.8" max="3" step="0.05" value="${ss.line_spacing ?? ""}" placeholder="1.25"><div class="hint">${esc(t("sub_pitch_hint"))}</div></label>
+      <label class="field"><span>${t("para_align")}</span>${selectHtml("subtitle_style.align", [["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], ss.align || "center")}<div class="hint">${esc(t("sub_align_hint"))}</div></label>
     </div>
+    <label class="field"><span>${t("sub_font")}</span>${selectHtml("subtitle_style.font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], ss.font || "__none__")}<div class="hint">${esc(t("sub_font_hint"))}</div></label>
   </div>
   ${scriptsHtml()}`;
   renderToolsInfo(m);
   bindScripts(m);
   bindFields(m, (p) => p.disc, {
-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "thumbnail_offset", "theme.font_size", "theme.menu_duration"],
+    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality"],
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
+      // (the line pitch 0.8 to 3 font sizes; centred is the default; §183)
+      if (st && key === "subtitle_style.line_spacing") { const v = Number.isFinite(val) ? Math.min(3, Math.max(0.8, val)) : undefined; if (v === undefined) delete st.line_spacing; else st.line_spacing = v; }
+      if (st && key === "subtitle_style.align" && val === "center") delete st.align;
       if (st && !Object.keys(st).length) delete p.disc.subtitle_style;
       if (key === "subtitles_off" && !val) delete p.disc.subtitles_off;
       // (the disc's label is never left out: emptied, it stays as it was)
@@ -1751,18 +1867,22 @@ function renderDisc(m) {
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
       // (0 to 10 s; DECISIONS §158)
       if (key === "thumbnail_offset") { const v = inRange(val, 0, 120); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
-      // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 600 s; §163)
+      // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 1800 s,
+      // a highlight 1 to 12 px; §163, §181)
       const th = p.disc.theme;
       if (th && key.startsWith("theme.")) {
         const k = key.slice(6), v = th[k];
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
         if (k === "font_size") { const n = inRange(v, 8, 200, true); if (n === undefined) delete th[k]; else th[k] = n; }
-        if (k === "menu_duration") { const n = inRange(v, 1, 600); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "menu_duration") { const n = inRange(v, 1, 1800); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "highlight_width") { const n = inRange(v, 1, 12, true); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
       if (key === "format" && val === "dvd") delete p.disc.format;          // (the default)
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
+      // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
+      if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 14, 28, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
@@ -1834,12 +1954,48 @@ async function probe(path) {
   return S.probes[path];
 }
 const curTitle = () => (P().titles || []).find((x) => x.id === S.sel.id);
+// a title with nothing to build from yet (a slot of a project template, §184)
+const isSlot = (ti) => !!ti && !ti.source && !ti.clips && !ti.slideshow;
+function fillSlot(id, path) {
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === id);
+    x.source = path;
+    if (!x.chapters) x.chapters = ["00:00:00"];
+  });
+  takeSourceChapters(id);
+}
+function renderSlot(m, ti) {
+  const files = [...mediaOf("video"), ...mediaOf("audio")];
+  m.innerHTML = `<div class="card empty-slot" id="slot-drop">
+    <h2>${esc(ti.name || ti.id)}</h2>
+    <p><b>${esc(t("slot_empty"))}</b></p>
+    <div class="hint">${esc(t("slot_hint"))}</div>
+    <div class="row" style="margin-top:10px">
+      ${files.length ? `<select id="slot-file" class="shrink"><option value="">${esc(t("slot_none"))}</option>${files.map((f) => `<option value="${esc(f)}">${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select>` : ""}
+      <button id="slot-choose" class="primary">${esc(t("slot_choose"))}</button>
+    </div></div>`;
+  const id = ti.id;
+  if ($("#slot-file")) $("#slot-file").onchange = (e) => e.target.value && fillSlot(id, e.target.value);
+  $("#slot-choose").onclick = () => pickUpload("video/*,audio/*,.mts,.m2ts,.vob,.m2v,.mkv", false, (paths) => fillSlot(id, paths[0]));
+  const box = $("#slot-drop");
+  box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("drop-on"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drop-on"));
+  box.addEventListener("drop", async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    dragDepth = 0; $("#drop-overlay").hidden = true; box.classList.remove("drop-on");
+    const f = [...(e.dataTransfer?.files || [])][0];
+    if (!f) return;
+    const paths = await uploadFiles([f]);
+    if (paths.length) fillSlot(id, paths[0]);
+  });
+}
 
 function renderTitle(m) {
   S.titleSeek = null;      // (set again below for a title with a timeline: never another title's)
   const ti = curTitle();
   if (!ti) return select("disc");
   if (ti.slideshow) return renderSlideshow(m, ti);
+  if (isSlot(ti)) return renderSlot(m, ti);
   let src = ti.source, join = null;
   if (ti.clips) {
     join = clipJoinNow(ti);
@@ -1894,7 +2050,7 @@ function renderTitle(m) {
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})</h3>
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
-      <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
+      <input class="ch-name" data-ch-name="${i}" maxlength="120" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
       ${i ? `<button class="small danger" data-del="${i}">✕</button>` : ""}</li>`).join("")}</ul>
     <div id="sub-editor"></div>
@@ -2624,11 +2780,14 @@ function renderTitleInspector(el) {
     <label class="field"><span>${t("name")}</span><input data-k="name" value="${esc(ti.name || "")}"></label>
     <label class="field"><span>${t("id")}</span><input id="ti-id" value="${esc(ti.id)}"><div class="hint">${esc(t("rename_hint"))}</div></label>
     ${ti.slideshow || ti.clips ? `<label class="field"><span>${t("source")}</span><div class="hint">${esc(ti.clips ? t("clips_n", { n: ti.clips.length }) : t("slideshow"))}</div></label>`
+      : isSlot(ti) ? `<label class="field"><span>${t("source")}</span>${selectHtml("source", [["__none__", t("slot_none")], ...[...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v])], "__none__", 'class="slot-empty"')}<div class="hint warn">${esc(t("slot_empty"))}: ${esc(t("slot_hint"))}</div></label>`
       : `<label class="field"><span>${t("source")}</span>${selectHtml("source", [...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v]), ti.source)}</label>`}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
     ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
+    ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
+    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>`}
     <label class="field"><span>${t("end_action")} ${whipHtml("end_action")}</span>${selectHtml("end_action", [["__none__", t("auto")], ...ends], ti.end_action || "__none__")}</label>
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: id })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
@@ -2636,7 +2795,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
@@ -2682,7 +2841,15 @@ function renderTitleInspector(el) {
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cm === true ? "" : cm[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
       ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", 22, 10, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
         ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 54, 0, 100]].map(([k, l, ph, lo, hi]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cm === true || cm[k] == null ? "" : cm[k]}" placeholder="${ph}"></label>`).join("")}</div>` : ""}
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cm === true || cm[k] == null ? "" : cm[k]}" placeholder="${ph}"></label>`).join("")}
+      ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, 120, 0.5],
+        ["duration", "cm_duration", "cm_duration_hint", !(cm !== true && (cm.background_video || cm.audio)) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" max="${hi}" step="${st}" style="width:90px" value="${cm === true || cm[k] == null ? "" : cm[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
+      ${[["heading_align", "cm_heading_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
+        ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
+        ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"]].map(([k, l, opts, d0]) =>
+        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, (cm === true ? null : cm[k]) || d0, `data-cms="${k}" data-default="${d0}"`)}</label>`).join("")}
+      <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" maxlength="40" value="${esc(cm === true ? "" : cm.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label></div>` : ""}
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
     <h3></h3><button class="danger" id="del-title">${t("delete")}</button>`;
@@ -2694,6 +2861,8 @@ function renderTitleInspector(el) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      // (the bars' colour: #RRGGBB, black is the default and leaves no key; §182)
+      if (key === "background_color") { const x = find(p); if (/^#000000$/i.test(val)) delete x.background_color; else x.background_color = val.toUpperCase(); }
     },
   });
   // the picture used as it is: nothing about its encoding applies
@@ -2762,6 +2931,19 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-cmn]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value.trim() === "" ? undefined : Math.round(Number(inp.value.normalize("NFKC")));
     cmSet(inp.dataset.cmn, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+  }));
+  // (a number with fractions in its range, or empty for the disc's or
+  // the theme's; the layout's choices, the default left out; DECISIONS §181)
+  el.querySelectorAll("[data-cmf]").forEach((inp) => (inp.onchange = () => {
+    const v = inp.value.trim() === "" ? undefined : Number(inp.value.normalize("NFKC"));
+    cmSet(inp.dataset.cmf, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+  }));
+  el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
+  // (the page number: spaces kept; {p} and {pages} and no other {...})
+  el.querySelectorAll("[data-cmp]").forEach((inp) => (inp.onchange = () => {
+    const v = inp.value;
+    if (!pageFormatOk(v)) { inp.value = cm === true ? "" : cm.page_format ?? ""; return; }
+    cmSet("page_format", v === "" ? undefined : v);
   }));
   const back = $("#cm-back");
   if (back) back.addEventListener("change", () => {
@@ -3998,15 +4180,17 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
       <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="8" max="200" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"></label>
-      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="600" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"></label>
+      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="1800" step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"></label>
     </div>
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
+    <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="12" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <div class="grid2">
       <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0"></label>
       <label class="field"><span>${t("fade_in")}</span><input type="number" data-k="fade_in" min="0" max="10" step="0.1" value="${menu.fade_in ?? ""}" placeholder="0"></label>
+      <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" max="10" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0"></label>
     </div>
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}</label>` : ""}
@@ -4018,9 +4202,17 @@ function renderMenuInspector(el) {
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
   bindFields(el, find, {
-    numeric: ["font_size", "duration", "loop_point", "fade_in", "button_offset"],
+    numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
     onAfter: (p, key, val) => {
       const mm = find(p);
+      // (a number in its range, emptied for the default: a length 1 to
+      // 1800 s, a fade-out 0 to 10 s, a highlight 1 to 12 px; DECISIONS §181)
+      const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
+      for (const [k, lo, hi, whole] of [["duration", 1, 1800], ["fade_out", 0, 10], ["highlight_width", 1, 12, true]]) {
+        if (key !== k) continue;
+        const n = inRange(val, lo, hi, whole);
+        if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
+      }
       if (key === "button_offset" && !val) delete mm.button_offset;
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
       if (key === "loop_point" && !val) { delete mm.loop_point; if (!mm.fade_in) delete mm.buttons_at_loop; }
@@ -4233,7 +4425,13 @@ function renderBuild(m) {
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
         <option value="bluray" ${fmt === "bluray" ? "selected" : ""}>${t("format_bluray")}</option>
         <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option></select></label>
-      ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>` : ""}
+      ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>
+      <label class="frow"><span class="fl">${t("web_height")}</span><select id="webheight">
+        ${[480, 720, 1080].map((v) => `<option value="${v}" ${(d.web?.height || 720) === v ? "selected" : ""}>${v}p</option>`).join("")}</select></label>
+      <label class="frow"><span class="fl">${t("web_quality")}</span><input type="number" id="webquality" min="14" max="28" step="1" style="width:90px" value="${d.web?.quality ?? ""}" placeholder="21"></label>
+      <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
+        ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
         ${["BD25", "BD50"].map((v) => `<option ${(d.bluray?.target || "BD25") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="frow"><span class="fl">${t("bd_picture")}</span><select id="bdvideo">
@@ -4281,6 +4479,18 @@ function renderBuild(m) {
   });
   if ($("#bdsize")) $("#bdsize").onchange = (e) => setBluray("target", e.target.value, "BD25");
   if ($("#bdvideo")) $("#bdvideo").onchange = (e) => setBluray("video", e.target.value, "1080");
+  // the web version's settings, kept apart in the same way (720, 21 and 160k leave no key; §182)
+  const setWeb = (key, value, dflt) => commit(() => {
+    const w = { ...(d.web || {}) };
+    if (value === dflt || value === undefined) delete w[key]; else w[key] = value;
+    if (Object.keys(w).length) d.web = w; else delete d.web;
+  });
+  if ($("#webheight")) $("#webheight").onchange = (e) => setWeb("height", Number(e.target.value), 720);
+  if ($("#webquality")) $("#webquality").onchange = (e) => {
+    const v = Number(e.target.value);
+    setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(28, Math.max(14, Math.round(v))), 21);
+  };
+  if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
   if ($("#recorder")) $("#recorder").onchange = (e) => (S.recorder = e.target.value.trim());
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
@@ -4378,6 +4588,7 @@ async function renderLibrary() {
   if (!S.templates) { try { S.templates = (await api("/api/templates")).templates; } catch (e) { S.templates = []; } }
   if (!S.userTemplates) { try { S.userTemplates = (await api("/api/user_templates")).templates; } catch (e) { S.userTemplates = []; } }
   if (!S.userStyles) { try { S.userStyles = (await api("/api/user_styles")).styles; } catch (e) { S.userStyles = []; } }
+  if (!S.projectTemplates) { try { S.projectTemplates = (await api("/api/project_templates")).templates; } catch (e) { S.projectTemplates = []; } }
   if ((S.rightTab || "layers") !== "library") return;
   const menu = S.sel.view === "menu" ? curMenu() : null;
   const sels = menu ? (S.sels || []).filter((x) => x.kind !== "shape" && x.kind !== "image") : [];
@@ -4390,6 +4601,9 @@ async function renderLibrary() {
     <div class="lib-section"><h4>${t("lib_my_templates")}</h4>${S.userTemplates.length ? `<div class="lib-grid">
       ${S.userTemplates.map((x) => `<div class="lib-item utpl"><button class="lib-use" data-utpl="${esc(x.id)}" title="${esc(t("utpl_use"))}"><b>${esc(x.name)}</b><span class="hint">${esc(t("n_buttons", { n: x.buttons }))}</span></button><button class="small danger" data-utpl-del="${esc(x.id)}" title="${esc(t("delete"))}">✕</button></div>`).join("")}</div>`
       : `<div class="hint">${esc(t("utpl_none"))}</div>`}</div>
+    <div class="lib-section"><h4>${t("lib_project_templates")}</h4>${S.projectTemplates.length ? `<div class="lib-grid">
+      ${S.projectTemplates.map((x) => `<div class="lib-item utpl"><span class="lib-use" title="${esc(x.titles.map((y) => y.name).join(", "))}"><b>${esc(x.name)}</b><span class="hint">${esc(t("ptpl_titles", { n: x.titles.length }))}</span></span><button class="small" data-ptpl-ren="${esc(x.id)}" title="${esc(t("ptpl_rename"))}">✎</button><button class="small danger" data-ptpl-del="${esc(x.id)}" title="${esc(t("delete"))}">✕</button></div>`).join("")}</div>`
+      : `<div class="hint">${esc(t("ptpl_none"))}</div>`}</div>
     <div class="lib-section"><h4>${t("lib_backgrounds")}</h4>${mediaOf("image").length ? `<div class="lib-grid">
       ${mediaOf("image").map((x) => `<button class="lib-item" data-bg="${esc(x)}" title="${esc(menu ? t("use_as_bg") : t("new_menu_with_bg"))}"><img src="${imgUrl("file", { path: x })}" alt=""><span>${esc(x.replace(/^media\//, ""))}</span></button>`).join("")}</div>`
       : `<div class="hint">${esc(t("add_files"))}</div>`}</div>
@@ -4415,6 +4629,19 @@ async function renderLibrary() {
     const x = S.userTemplates.find((y) => y.id === b.dataset.utplDel);
     if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
     try { S.userTemplates = (await api("/api/delete_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
+    renderLibrary();
+  }));
+  el.querySelectorAll("[data-ptpl-ren]").forEach((b) => (b.onclick = async () => {
+    const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplRen);
+    const name = x && prompt(t("ptpl_new_name", { x: x.name }), x.name);
+    if (!name || !name.trim()) return;
+    try { S.projectTemplates = (await api("/api/rename_project_template", { method: "POST", body: { template: x.id, name } })).templates; } catch (err) { alert(err.message); }
+    renderLibrary();
+  }));
+  el.querySelectorAll("[data-ptpl-del]").forEach((b) => (b.onclick = async () => {
+    const x = S.projectTemplates.find((y) => y.id === b.dataset.ptplDel);
+    if (!x || !confirm(t("confirm_delete", { x: x.name }))) return;
+    try { S.projectTemplates = (await api("/api/delete_project_template", { method: "POST", body: { template: x.id } })).templates; } catch (err) { alert(err.message); }
     renderLibrary();
   }));
   el.querySelectorAll("[data-psd]").forEach((b) => (b.onclick = () => mediaAction("psd", b.dataset.psd)));
@@ -4764,6 +4991,11 @@ async function boot() {
 function resumeJob(job) {
   if (!job) return;
   if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
+  if (job.kind === "burn_image") {
+    api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
+      .then((info) => burnImageRun(info, 0, { id: job.id, done: false }));
+    return;
+  }
   if (S.job && S.job.id === job.id) return;
   S.job = { id: job.id, done: false }; S.jobEvents = []; S.jobNext = 0;
   pollJob();
@@ -5225,6 +5457,8 @@ const COMMANDS = {
   save: { key: "mod+s", run: saveNow, when: hasProject },
   save_as: { key: "mod+shift+s", run: () => folderBox("save_as"), when: hasProject },
   revert_backup: { run: backupsBox, when: hasProject },
+  save_project_template: { run: saveProjectTemplateBox, when: hasProject },
+  import_template: { run: importTemplateBox, when: hasProject },
   import_files: { key: "mod+i", run: pickFiles, when: hasProject },
   import_menu: { run: () => pickUpload(".psd,.psb,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp,.gif,.tga", false, ([path]) => importAsMenu(path)), when: hasProject },
   import_psd: { run: pickPsd, when: hasProject },
@@ -5251,6 +5485,7 @@ const COMMANDS = {
   build_bd_disc: { run: () => buildAs("bluray", "disc"), when: hasProject },
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
+  burn_image: { run: () => burnImageBox(), when: () => !!S.dir },
   close_window: { app: true, key: "mod+w" },
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
@@ -5381,13 +5616,13 @@ const COMMANDS = {
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
-  ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-",
+  ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
     ["m_import_as", ["import_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
     "project_settings", "rom_folder", "-", "preview", "check",
     ["m_build", ["build", "-", "build_dvd_iso", "build_dvd_folder", "build_dvd_disc", "-", "build_bd_iso", "build_bd_folder", "build_bd_disc", "-", "build_web"]],
-    "-", "reveal", "close_window"]],
+    "burn_image", "-", "reveal", "close_window"]],
   ["m_edit", ["undo", "redo", "-", "cut", "copy", "paste", "delete", "duplicate", "-", "select_all", "deselect_all", "-",
     "rename", "edit_original", "edit_psd", "-", "preferences"]],
   ["m_object", [["m_align", ["align_left", "align_hcenter", "align_right", "-", "align_top", "align_vcenter", "align_bottom"]],
@@ -5523,6 +5758,113 @@ async function folderBox(mode) {
   };
   await show(start);
 }
+// File > Burn disc image: an image made before, burned again and again
+// (one copy after another) without building it again. The image is chosen
+// as File > Open chooses a folder; output/ first.
+async function burnImageBox() {
+  const out = `${S.dir}/output`;
+  openModal(`<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="hint" id="bi-info"></div>
+    <div class="hint">${esc(t("fb_hint_burn"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("ok")}</button></div>`);
+  let cur = null, asked = 0, chosen = null;
+  const choose = async (path) => {
+    chosen = null; $("#fb-ok").disabled = true;
+    try {
+      const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
+      chosen = info; $("#fb-ok").disabled = false;
+      $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
+    } catch (e) { $("#fb-err").textContent = e.message; }
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
+      if (mine !== asked) return;
+      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/";
+      $("#fb-list").innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
+      $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
+        b.onclick = () => {
+          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          choose(base + b.dataset.iso);
+        };
+        b.ondblclick = async () => { await choose(base + b.dataset.iso); if (chosen) burnImageRun(chosen); };
+      });
+    } catch (e) {
+      if (mine !== asked) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = e.message;
+    }
+  };
+  $("#fb-path").onchange = () => {
+    const v = $("#fb-path").value.trim();
+    if (/\.iso$/i.test(v)) choose(v); else show(v);
+  };
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#fb-ok").onclick = () => chosen && burnImageRun(chosen);
+  await show(out, S.dir);
+}
+// the image chosen: the writer, then Burn; after each disc, Burn another copy
+function burnImageRun(info, copies = 0, job = null) {
+  const B = S.burnImage = { info, copies, job, events: [], next: 0 };
+  const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
+  // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
+  const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const render = () => {
+    if (S.burnImage !== B || $("#modal").hidden) return;
+    const busy = B.job && !B.job.done;
+    const error = B.events.find((e) => e.event === "error");
+    const logs = B.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
+    $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
+      <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
+      <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
+      <label class="field"><span>${t("recorder")}</span><input id="bi-device" class="mono" value="${esc(S.recorder || "")}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" ${busy ? "disabled" : ""}></label>
+      <div class="hint">${esc(t("bi_hint"))}</div>
+      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}</p><div class="progress"><div style="width:100%"></div></div>` : ""}
+      ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
+      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t("bi_failed")}</h3><p>${esc(error.message)}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
+      <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
+        <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
+    $("#bi-device").onchange = (e) => (S.recorder = e.target.value.trim());
+    $("#bi-choose").onclick = () => burnImageBox();
+    // (another copy, or a try again after a failure: with a new blank disc)
+    $("#bi-go").onclick = () => { if (!(B.copies || error) || confirm(t("bi_insert"))) start(); };
+  };
+  const poll = async () => {
+    if (S.burnImage !== B || !B.job) return;
+    try {
+      const r = await api(`/api/jobs/${B.job.id}?since=${B.next}`);
+      B.events.push(...r.events); B.next = r.next; B.job.done = r.done; B.job.ok = r.ok;
+    } catch (e) {
+      B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
+    }
+    if (B.job.done && B.job.ok) B.copies += 1;
+    render();
+    if (!B.job.done) setTimeout(poll, 700);
+  };
+  const start = async () => {
+    const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
+    try {
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined } });
+      B.job = { id: r.job, done: false }; B.events = []; B.next = 0;
+      render(); poll();
+    } catch (e) {
+      B.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    }
+  };
+  openModal("");
+  render();
+  if (job) poll();
+}
 function importAsMenu(path, popupFor) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
   const id = uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase().slice(0, 30) || "menu", allMenuIds());
@@ -5545,7 +5887,7 @@ function titleFieldsBox(which) {
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
     : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>`;
@@ -6095,6 +6437,71 @@ function saveTemplateBox() {
     } catch (err) { alert(err.message); }
   };
 }
+// File > Save project as template (§184): the project's shape, without its
+// recordings, in the template library; File > New project starts from it
+function saveProjectTemplateBox() {
+  openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("name")}</span><input id="ptpl-name" value="${esc(P().disc.label || "")}"></label>
+    <div class="hint">${esc(t("ptpl_hint"))}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="ptpl-ok" class="primary">OK</button></div>`);
+  $("#ptpl-name").select();
+  $("#ptpl-ok").onclick = async () => {
+    const name = $("#ptpl-name").value;
+    try {
+      const r = await api("/api/save_project_template", { method: "POST", body: { name, project: S.project } });
+      S.projectTemplates = r.templates;
+      openModal(`<h2>${t("cmd_save_project_template").replace(/…$/, "")}</h2><p>${esc(t("ptpl_saved", { n: name.trim() || P().disc.label }))}</p>`);
+      if ((S.rightTab || "layers") === "library") renderLibrary();
+    } catch (err) { alert(err.message); }
+  };
+}
+// File > Import from template (§184): parts of a project template into this
+// project; what it adds and renames is shown before OK, and it is one undo step
+async function importTemplateBox() {
+  let list = [];
+  try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(e.message); return; }
+  if (!list.length) return alert(t("imp_none"));
+  openModal(`<h2>${t("cmd_import_template").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("imp_template")}</span><select id="imp-tpl">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
+    <div class="field"><span>${t("imp_bring")}</span><div>
+      <label><input type="checkbox" id="imp-menus" checked> ${esc(t("imp_menus"))}</label><br>
+      <label><input type="checkbox" id="imp-disc"> ${esc(t("imp_disc"))}</label><br>
+      <label><input type="checkbox" id="imp-titles"> ${esc(t("imp_titles"))}</label></div></div>
+    <div id="imp-what" class="imp-what"></div>
+    <div class="hint">${esc(t("imp_hint"))}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled>OK</button></div>`);
+  const body = (write) => ({ template: $("#imp-tpl").value, project: S.project, menus: $("#imp-menus").checked,
+    disc: $("#imp-disc").checked, titles: $("#imp-titles").checked, write });
+  let asked = 0;
+  const show = async () => {
+    const mine = ++asked;
+    $("#imp-ok").disabled = true;
+    let r;
+    try { r = await api("/api/import_template", { method: "POST", body: body(false) }); }
+    catch (e) { if (mine === asked) $("#imp-what").textContent = e.message; return; }
+    if (mine !== asked) return;
+    const rp = r.report, lines = [];
+    if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
+    for (const [a, b] of Object.entries(rp.renamed)) lines.push(`<p class="imp-renamed">${esc(t("imp_renamed", { a, b }))}</p>`);
+    if (rp.disc.length) lines.push(`<p><b>${esc(t("imp_disc_set"))}</b>: ${rp.disc.map(esc).join(", ")}</p>`);
+    if (rp.titles.length) lines.push(`<p><b>${esc(t("imp_titles_set"))}</b>: ${rp.titles.map(esc).join(", ")}</p>`);
+    const skipped = rp.skipped.filter((x) => x.value !== undefined);
+    if (skipped.length) lines.push(`<p><b>${esc(t("imp_skipped"))}</b>: ${skipped.map((x) => esc(`${x.disc || x.title}${x.key ? "." + x.key : ""} → ${x.value}`)).join(", ")}</p>`);
+    const any = rp.menus.length || rp.disc.length || rp.titles.length;
+    $("#imp-what").innerHTML = any ? lines.join("") : `<p class="hint">${esc(t("imp_nothing"))}</p>`;
+    $("#imp-ok").disabled = !any;
+  };
+  for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
+  $("#imp-ok").onclick = async () => {
+    let r;
+    try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(e.message); return; }
+    S.media = r.media;
+    // (one undo step: the project as the import made it)
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    closeModal();
+  };
+  await show();
+}
 async function applyUserTemplate(tid) {
   const x = S.userTemplates.find((y) => y.id === tid), ids = allMenuIds(), id = ids.includes(tid) ? uniqueId(`${tid}_`, ids) : tid;
   try {
@@ -6300,10 +6707,11 @@ function nlError(e) {
     [/the marker has less than a second of sound/, "nl_err_short"],
     [/the silence lasts more than 0 seconds/, "nl_err_silence"], [/the jingle lasts a second or more/, "nl_err_length"],
     [/^chapter [0-9]+ has a name button; its name cannot be empty/, "nl_err_noname"],
-    [/larger than 10 MB/, "nl_err_big"], [/^menu option per_page: [0-9]+ names in|names at [0-9]+ a page are/, "nl_err_grid"], [/^menu option /, "nl_err_look"], [/^the edge /, "nl_err_edge"]];
+    [/larger than 10 MB/, "nl_err_big"], [/^menu option per_page: [0-9]+ names in|names at [0-9]+ a page are/, "nl_err_grid"], [/^menu option /, "nl_err_look"], [/^the (start |end )?edge /, "nl_err_edge"],
+    [/^the preroll /, "nl_err_preroll"], [/^name [0-9]+ \(.*\) is longer than 120 characters/, "nl_err_long"]];
   const hit = ja.find(([re]) => re.test(m));
   if (!hit) return m + (d.hint ? " " + d.hint : "");
-  const lead = (m.match(/^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date|^chapter ([0-9]+) has a name button/) || []).slice(1).find(Boolean) || "";
+  const lead = (m.match(/^name ([0-9]+) \(.*\) is longer than|^name ([^ ].*?) has a character|^([A-Z]+[0-9]+(?:, [A-Z]+[0-9]+)*): a date|^chapter ([0-9]+) has a name button/) || []).slice(1).find(Boolean) || "";
   return t(hit[1], { what: lead });
 }
 // Timeline > Add chapters from a list of names: a stage show in one take, an
@@ -6321,8 +6729,11 @@ function nlMenuOptions() {
     if (k.endsWith("_color")) { if (document.querySelector(`[data-nlc="${k}"]`).checked) out[k] = inp.value.toUpperCase(); }
     else if (inp.value.trim()) out[k] = inp.value.trim();
   }
-  // (names a page and columns; empty: twelve in two; §164)
-  for (const k of ["per_page", "columns"]) {
+  // (the heading: empty, the disc's label; §180)
+  const hd = document.querySelector('[data-nl="heading"]')?.value.trim();
+  if (hd) out.heading = hd;
+  // (names a page and columns; empty: twelve in two; §164; the heading's size)
+  for (const k of ["per_page", "columns", "heading_size"]) {
     const v = document.querySelector(`[data-nl="${k}"]`)?.value;
     if (v) out[k] = Number(v);
   }
@@ -6366,6 +6777,14 @@ function nlLookOf(ti) {
     const f = around(one.b.label.slice(0, i)) + "{name}" + around(one.b.label.slice(i + nm.length));
     if (acts.every((x) => fill(f, x.n, names[x.n - 1]) === x.b.label) && f !== "{n:02d}  {name}" && f.length <= 40) out.label_format = f;
   }
+  // the heading, where a person or an option changed it from the disc's label (§180)
+  const k0 = (P().disc?.standard === "PAL" ? 576 : 480) / 480, label = String(P().disc?.label ?? "PROGRAM").replaceAll("_", " ");
+  const head = (first.texts || []).find((x) => x && x.x === 60 && x.y === Math.round(40 * k0) && Object.keys(x).every((y) => ["text", "x", "y", "size"].includes(y)));
+  if (head) {
+    const v = head.text;
+    if (whole(v) && v.trim() && v !== label && v.length <= 60) out.heading = v;
+    if (Number.isInteger(head.size) && head.size !== 36 && head.size >= 16 && head.size <= 48) out.heading_size = head.size;
+  }
   // names a page and columns, from where the first page's names are
   const fa = first.buttons.filter(isAct), xs = [...new Set(fa.map((b) => b.x))].sort((a, b) => a - b);
   let columns = 2, rows = null;
@@ -6386,7 +6805,7 @@ function nlLookOf(ti) {
     perPage += perPage % 2;
     if (Math.ceil(perPage / columns) !== rows) perPage = null;
   }
-  if (perPage && perPage >= 2 && perPage <= 24 && perPage % 2 === 0 && Math.ceil(perPage / columns) <= 11) {
+  if (perPage && perPage >= 2 && perPage <= 24 && Math.ceil(perPage / columns) <= 11) {
     if (perPage !== 12) out.per_page = perPage;
     if (columns !== 2) out.columns = columns;
   } else if (columns !== 2 && xs.length > 1) out.columns = columns;
@@ -6398,9 +6817,12 @@ function chaptersFromList() {
   const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8, menu: nlLookOf(ti) };
   S.nlNames = S.nlNames || {};
   const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
+  // (chapters only, no menu of names: ticked when the title has a chapter
+  // menu made from the names and no list's menu yet; §180)
+  const hasNames = (P().menus || []).some((m) => (m.buttons || []).some((b) => /^act[0-9]+$/.test(b.id) && (b.action || "").startsWith(`chapter:${ti.id}:`)));
   openModal(`<h2>${t("cmd_chapters_list")}</h2>
     <div class="hint">${esc(t("nl_hint"))}</div>
-    ${(P().menus || []).some((m) => (m.buttons || []).some((b) => /^act[0-9]+$/.test(b.id) && (b.action || "").startsWith(`chapter:${ti.id}:`)))
+    ${hasNames
       ? `<div class="hint warn" id="nl-remake">${esc(t("nl_remake"))}</div>` : ""}
     ${chapterEntries(ti).length > 1 || chapterEntries(ti).some((e) => e.time > 0 || e.name) ? `<div class="hint warn" id="nl-has-chapters">${esc(t("nl_has_chapters", { n: chapterEntries(ti).length }))}</div>` : ""}
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
@@ -6408,7 +6830,8 @@ function chaptersFromList() {
       <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
-      <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label></div>
+      <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label>
+      <label class="field"><span>${t("nl_preroll")}</span><input id="nl-preroll" type="number" min="0" max="10" step="0.5" value="${last.preroll ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_preroll_hint"))}</div></label></div>
     <div id="nl-here"><div class="hint">${esc(t("nl_here_hint"))}</div>
       <label class="field"><span>${t("nl_from")}</span><span><input id="nl-from" class="mono" value="${esc(S.playhead[ti.id] ? fmtTime(S.playhead[ti.id]) : last.from || fmtTime(0))}" style="width:110px"> <button class="small" id="nl-playhead">${t("nl_from_playhead")}</button></span></label>
       <label class="field"><span>${t("nl_length")}</span><input id="nl-length" type="number" min="1" max="60" step="1" value="${last.length}" style="width:90px"></label></div>
@@ -6416,12 +6839,16 @@ function chaptersFromList() {
       : `<div class="hint">${esc(t("nl_no_sound"))}</div>`}</div>
     <div id="nl-matching"><label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
       <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
-    <label class="field"><span>${t("nl_edge")}</span><input id="nl-edge" type="number" min="0" max="30" step="0.5" value="${last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
+    <label class="field"><span>${t("nl_edge_start")}</span><input id="nl-edge-start" type="number" min="0" max="900" step="0.5" value="${last.edge_start ?? last.edge ?? 1}" style="width:90px"></label>
+    <label class="field"><span>${t("nl_edge_end")}</span><input id="nl-edge-end" type="number" min="0" max="900" step="0.5" value="${last.edge_end ?? last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
+    <label class="field"><span></span><span><label><input type="checkbox" id="nl-no-menu" ${ti.auto_chapter_menu && !hasNames ? "checked" : ""}> ${esc(t("nl_no_menu"))}</label><div class="hint">${esc(t("nl_no_menu_hint"))}</div></span></label>
     <details id="nl-look"><summary>${t("nl_look")}</summary><div class="hint">${esc(t("nl_look_hint"))}</div>
+      <label class="field"><span>${t("nl_heading")}</span><input data-nl="heading" maxlength="60" value="${esc((last.menu || {}).heading || "")}" placeholder="${esc(String(P().disc?.label ?? "PROGRAM").replaceAll("_", " "))}"></label>
+      <label class="field"><span>${t("nl_heading_size")}</span><input data-nl="heading_size" type="number" min="16" max="48" step="1" value="${esc(String((last.menu || {}).heading_size || ""))}" placeholder="36" style="width:90px"></label>
       ${NL_LOOK.map(([k, l, ph]) => k.endsWith("_color")
         ? `<label class="field"><span>${t(l)}</span><span><input type="checkbox" data-nlc="${k}" ${(last.menu || {})[k] ? "checked" : ""}> <input type="color" data-nl="${k}" value="${esc((last.menu || {})[k] || ph)}"></span></label>`
         : `<label class="field"><span>${t(l)}</span><input data-nl="${k}" maxlength="40" value="${esc((last.menu || {})[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
-      <label class="field"><span>${t("nl_per_page")}</span>${selectHtml("nlpp", [["", "12"], ...[2, 4, 6, 8, 10, 14, 16, 18, 20, 22, 24].map((n) => [String(n), String(n)])], String((last.menu || {}).per_page || ""), 'data-nl="per_page"')}</label>
+      <label class="field"><span>${t("nl_per_page")}</span>${selectHtml("nlpp", [["", "12"], ...Array.from({ length: 23 }, (_, i) => i + 2).filter((n) => n !== 12).map((n) => [String(n), String(n)])], String((last.menu || {}).per_page || ""), 'data-nl="per_page"')}</label>
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label></details>
     <div class="hint" id="nl-preview"></div>
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
@@ -6429,6 +6856,8 @@ function chaptersFromList() {
   const names = () => pastedNames($("#nl-names").value);
   // (a field left empty is its default; 0 is 0, not the default; §155)
   const num = (sel, d) => { const v = $(sel).value.trim(); return v === "" ? d : Number(v.normalize("NFKC")); };
+  // (a number brought into its range, as the disc's fields are; §180)
+  const inRange = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : v);
   const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; };
   // (a change while the recording is read: what comes back is for the old
   // names or way, so it is dropped; §155)
@@ -6436,7 +6865,7 @@ function chaptersFromList() {
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
-  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length", "#nl-edge"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
+  ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-preroll", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length", "#nl-edge-start", "#nl-edge-end", "#nl-no-menu"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
   document.querySelectorAll("[data-nl], [data-nlc]").forEach((inp) => (inp.oninput = inp.onchange = () => {
     // (choosing a colour turns it on)
     if (inp.dataset.nl?.endsWith("_color")) document.querySelector(`[data-nlc="${inp.dataset.nl}"]`).checked = true;
@@ -6468,12 +6897,15 @@ function chaptersFromList() {
       silence: num("#nl-seconds", 5), noise: num("#nl-noise", -40),
       marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? num("#nl-match", 0.6) : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
-      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8), edge: num("#nl-edge", 1), menu_options: nlMenuOptions() };
+      marker_from: byHere ? from : null, marker_length: num("#nl-length", 8),
+      preroll: inRange(num("#nl-preroll", 1), 0, 10),
+      edge_start: inRange(num("#nl-edge-start", 1), 0, 900), edge_end: inRange(num("#nl-edge-end", 1), 0, 900), menu_options: nlMenuOptions() };
+    if ($("#nl-no-menu").checked) body.no_menu = true;
     const sent = JSON.stringify(body.project), mine = ++asked;
     S.nlNames[ti.id] = $("#nl-names").value;
-    S.nlLast = { by, silence: body.silence, noise: body.noise,
+    S.nlLast = { by, silence: body.silence, noise: body.noise, preroll: body.preroll,
       marker: body.marker || last.marker, match: body.match, at: body.marker_at,
-      from: byHere ? body.marker_from : last.from, length: body.marker_length, edge: body.edge, menu: body.menu_options };
+      from: byHere ? body.marker_from : last.from, length: body.marker_length, edge_start: body.edge_start, edge_end: body.edge_end, menu: body.menu_options };
     const box = $("#nl-preview");
     $("#nl-find").disabled = true; box.textContent = t("nl_looking");
     try {
@@ -6485,7 +6917,7 @@ function chaptersFromList() {
       const fx = (found.effects || []).map((x) => t("nl_fx_" + x.code, { ...x,
         where: (x.where || []).map((w) => w.playlist != null ? t("nl_fx_playlist", { id: w.playlist }) : t("nl_fx_button", { menu: w.menu, button: w.button })).join(t("nl_fx_sep")),
         pages: (x.pages || []).map((g) => t("nl_fx_page", { id: g })).join(t("nl_fx_sep")) }));
-      $("#nl-preview").innerHTML = `${esc(t("nl_found", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
+      $("#nl-preview").innerHTML = `${esc(t(found.menu_id ? "nl_found" : "nl_found_only", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
         `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
       $("#nl-ok").disabled = false;
@@ -6497,7 +6929,8 @@ function chaptersFromList() {
       box.textContent = Array.isArray(d.parts) && typeof d.names === "number"
         ? t("nl_mismatch", { names: d.names, parts: d.parts.length }) + " "
           + t(d.parts.length > d.names ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
-          + (typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
+          + (typeof d.edge_start === "number" && d.edge_start !== d.edge_end ? " " + t("nl_edge_said2", { a: d.edge_start, b: d.edge_end })
+            : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
         : nlError(e);
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };

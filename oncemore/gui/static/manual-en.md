@@ -76,6 +76,21 @@ menus and subtitles you save as files).
   subtitles look.
 * **File > Show project folder** opens the folder in the Finder or the file
   manager.
+* **File > Save project as template…** keeps the project's shape for the
+  next disc like it (next year's show, the same venue): the menus with
+  copies of their pictures, fonts and music, the disc settings and the
+  titles' settings. Recordings, chapters, subtitles and the menus a list of
+  names made are not kept.
+* **File > New project…** > **Create from template** starts a project from
+  one. Its titles are empty slots: drop the recording on the dashed frame in
+  the monitor. A project with an empty slot is not built.
+* **File > Import from template…** brings parts of a template into the open
+  project: its menus (ticked at first), its disc settings, its titles'
+  settings. A menu whose name is taken is added as `top-2` and so on; the
+  project's recordings, chapters and subtitles are not touched. The dialog
+  lists what it adds and renames before OK, and Undo takes it all back.
+* Rename and delete project templates under **Project templates** in the
+  Library.
 
 ## Assets {#assets}
 
@@ -140,6 +155,14 @@ together, or a slideshow.
   name and its button go with it); adding or removing chapters in between
   shifts the buttons after it, so find again with another list or setting
   instead.
+  Tick **No menu of names** to put in only the chapters and their names: no
+  menu `program` is made, and first play and the title's end action stay as
+  they are (it starts ticked on a title with a chapter menu of its own).
+  **Skip at the start** and **Skip at the end** (0 to 900 s each) keep the
+  announcements before the curtain from counting as acts, and **Start before
+  the sound** (0 to 10 s) says how long before the act's sound each chapter
+  starts. Before **OK** the dialog lists what else changes, such as the
+  chapters it replaces.
 * **Timeline > Import chapter markers from the source**: the chapter markers
   an MP4, MOV or MKV file carries, with their names.
 * **Timeline > Clear all chapter points** removes them.
@@ -425,6 +448,26 @@ The **Build** panel (next to Project) checks and builds the disc.
   computers.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
+
+### Many copies of one disc {#copies}
+
+Build the disc image once (Output: Disc image), then burn it as many times
+as you need:
+
+1. **File > Burn disc image…** and choose the `.iso` (the chooser opens on
+   `output/`). It shows the image's size and whether it is a DVD or a
+   Blu-ray.
+2. Insert a blank disc and press **Burn**. The writer ejects the disc when
+   it is done.
+3. Press **Burn another copy**, insert the next blank disc and press OK.
+   The dialog counts the copies; if one fails it says why and offers
+   **Try again** with a new blank disc. An image too big for its kind of
+   disc is refused before anything is written.
+
+Nothing is built again. In the Terminal the same is
+`hdiutil burn <path>.iso` on a Mac (once per disc), or
+`oncemore burn <path>.iso --copies 10`, which waits for the next blank disc
+between copies.
 
 ## Blu-ray {#bluray}
 

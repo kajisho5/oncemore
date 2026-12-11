@@ -15,6 +15,7 @@ from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, 
 from . import menu as menu_module
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
+from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import OncemoreError, ProjectError
@@ -347,6 +348,12 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             issues.append({"path": f"menu {m.id!r}.{what}",
                            "message": f"{name} {m.loop_point:.2f}s must be at least 0.5 s "
                                       f"before the end of the menu ({menu_seconds(m, probe):.2f}s)"})
+        if m.fade_out and menu_seconds(m, probe) - m.fade_out < m.loop_point:
+            # (the fade-out is in the part that repeats; DECISIONS §181)
+            issues.append({"path": f"menu {m.id!r}.fade_out",
+                           "message": f"the fade-out of {m.fade_out:.2f}s starts before the "
+                                      f"loop point {m.loop_point:.2f}s: the menu is "
+                                      f"{menu_seconds(m, probe):.2f}s long"})
     if issues:
         raise ProjectError("media check failed", issues)
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions)  # one each
@@ -355,11 +362,21 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     motion_total = sum(menu_seconds(m, probe) for m in project.menus
                        if m.background_video or menu_module.animated(m)) + transitions
     rom = rom_bytes(project)
-    font = None
-    text = menu_text(project) + "".join("".join(line for c in cs for line in c.lines)
-                                        for cs in cues.values())
+    font = sub_font = None
+    cue_text = "".join("".join(line for c in cs for line in c.lines) for cs in cues.values())
+    # the subtitles' own font (disc.subtitle_style.font) must cover the cues,
+    # and the disc's font then only the menus (DECISIONS §183)
+    own = (project.disc.subtitle_style or {}).get("font")
+    text = menu_text(project) + ("" if own else cue_text)
     if project.menus or cues:
         font = find_font(project.disc.font, text)
+    if own and cues:
+        try:
+            sub_font = find_font(own, cue_text)
+        except OncemoreError as e:
+            raise OncemoreError(f"disc.subtitle_style.font: {e.message}",
+                                hint=e.hint and "drawtext would draw them as empty boxes. Choose "
+                                                "a font that covers these characters.") from None
     check_element_fonts(project, font)
     if prepare:
         overlapping = button_overlaps(project, font)
@@ -392,6 +409,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                    motion_seconds=motion_total, other_bytes=rom,
                                    bigger=None if project.disc.target == "DVD9" else "DVD9")
     plan["font"] = font
+    plan["subtitle_font"] = sub_font or font
     plan["warnings"] = warnings + plan["warnings"]
     plan["_probes"] = probes
     plan["_cues"] = cues
@@ -509,7 +527,9 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
     cues_id = cues_id or title.id
     subdir = os.path.join(work, "subs", title.id)
     os.makedirs(subdir, exist_ok=True)
-    renderer = subtitles.SubtitleRenderer(project.disc, subdir, link_font(plan["font"], subdir),
+    renderer = subtitles.SubtitleRenderer(project.disc, subdir,
+                                          link_font(plan.get("subtitle_font") or plan["font"],
+                                                    subdir),
                                           display_width(project.disc),
                                           project.disc.subtitle_style)
     xmls = []
@@ -611,6 +631,7 @@ def title_cache_key(project, title, info, vbps, fast):
     return _cache_key("title", {
         "source": _file_sig(title.source),
         "clips": [clips.clip_key(c, _file_sig(c.source)) for c in title.clips],
+        **clips.picture_key(title),
         "info": {k: info.get(k) for k in (
             "width", "height", "sar", "fps", "duration", "interlaced", "field_order", "frames")},
         "tracks": [(_file_sig(tr.source), tr.stream) for tr in title.audio_tracks],
@@ -697,13 +718,31 @@ def menu_cache_key(project, menu, font):
         [b.thumb.mask_image for b in menu.buttons if b.thumb and b.thumb.mask_image]
     # a thumbnail shows the clip playing at its time, or a sound title's picture
     thumbs = [[[clips.clip_key(c, _file_sig(c.source)) for c in t.clips],
-               _file_sig(t.picture) if t.picture else None]
+               _file_sig(t.picture) if t.picture else None] + (
+                   [clips.picture_key(t)] if clips.picture_key(t) else [])
               for t in (project.title(b.thumb.title_id) for b in menu.buttons if b.thumb)]
     return _cache_key("menu", {
         "thumbs": thumbs,
         "menu": dataclasses.asdict(menu), "files": [_file_sig(f) for f in files if f],
         "disc": [project.disc.standard, project.disc.aspect],
         "titles": {t.id: [t.aspect, t.titleset] for t in project.titles}})
+
+
+def menu_vob_fits(project, menu_files, transition_files):
+    """The menus and link transitions go in one file, VTS_01_0.VOB, which a
+    DVD keeps under 1 GiB: said once they are encoded, before the titles
+    are (a long motion menu reaches it: about 22 minutes at the motion
+    menus' rate; DECISIONS §181)."""
+    paths = [p for f in menu_files.values() for p in (f if isinstance(f, tuple) else (f,))]
+    size = sum(os.path.getsize(p) for p in paths + list(transition_files.values())
+               if os.path.exists(p))
+    limit = VOB_FILE_SECTORS * 2048
+    if size > limit:
+        raise OncemoreError(f"the menus and link transitions are {size / 2**20:.0f} MiB; a DVD "
+                            f"keeps them in one file of at most {limit / 2**20:.0f} MiB",
+                            hint="Make the motion menus (a background video, or objects that "
+                                 "come in) shorter, or give a long piece of music to a still "
+                                 "menu.")
 
 
 def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
@@ -771,6 +810,7 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
             mb.encode_transition(path, out, lambda f, n=name: reporter.progress("menu", f, n))
             _cache_put(store, key, out)
         transition_files[path] = out
+    menu_vob_fits(project, menu_files, transition_files)
 
     title_files = {}
     angle_files = {}              # title id -> the streams of its angles 2, 3, ...
@@ -900,6 +940,8 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
         key = _cache_key("bluray-title", {
             "title": title_cache_key(project, t, infos[t.id], vbps, fast),
             "frame": project.disc.bluray_video,
+            **({"quality": project.disc.bluray_quality}
+               if project.disc.bluray_quality != bluray.CRF else {}),
             "subtitles": [_digest(p) for p in sups],
             **({"popup": _digest(popup)} if popup else {})})
         if _cache_get(cache, key, out):
@@ -928,6 +970,8 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
         name = os.path.basename(path)
         key = _cache_key("bluray-transition", {"file": _file_sig(path), "fps": project.disc.fps,
                                                "frame": project.disc.bluray_video,
+            **({"quality": project.disc.bluray_quality}
+               if project.disc.bluray_quality != bluray.CRF else {}),
                                                "max_bps": plan["max_bps"], "fast": fast})
         if _cache_get(cache, key, out):
             reporter.step("menu", f"Transition '{name}' unchanged (cached)", item=name)
@@ -983,7 +1027,9 @@ def bluray_subtitles(project, title, plan, work, reporter):
     style = dict(project.disc.subtitle_style)
     for key in ("size", "margin", "outline_width"):
         style[key] = round(style[key] * k)
-    renderer = subtitles.SubtitleRenderer(hd, subdir, link_font(plan["font"], subdir),
+    renderer = subtitles.SubtitleRenderer(hd, subdir,
+                                          link_font(plan.get("subtitle_font") or plan["font"],
+                                                    subdir),
                                           display_width(hd), style)
     sups = []
     for j, sub in enumerate(title.subtitles):

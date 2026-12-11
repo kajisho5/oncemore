@@ -34,13 +34,20 @@ API (all JSON unless noted):
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
   GET  /api/recent                   recently opened project folders
-  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser)
+  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
+                                     &files=iso: and the disc images in it
+  GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
+  POST /api/burn_image               burn a disc image already made (job; File >
+                                     Burn disc image), again for each copy
   POST /api/switch                   open another project folder (or make one)
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
   PUT  /api/settings                 choose the media cache folder (null: in the project)
   POST /api/save_as                  copy the project folder elsewhere and open it
   POST /api/export                   a frame, a menu or subtitles as a file in exports/
+  GET  /api/project_templates        the project templates (File > Save project as template)
+  POST /api/save_project_template    save the project as one; rename_ / delete_project_template
+  POST /api/import_template          parts of one into the project (write: false shows what)
 """
 
 import base64
@@ -66,8 +73,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
 from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
-               scaffold, silencechapters, simulate, slideshow, scenes, settings, subtitles,
-               templates, testdisc, tools, userstyles, usertemplates, web)
+               projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
+               subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
 from ..errors import OncemoreError, ProjectError
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
                        read_json, source_at)
@@ -132,6 +139,7 @@ class Job:
         self.done = False
         self.ok = None
         self.thread = None
+        self.path = None           # (File > Burn disc image: the image)
 
 
 config_dir = settings.config_dir
@@ -520,21 +528,35 @@ class App:
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
 
-    def start_job(self, kind, work):
-        """Run work(project, reporter) in the background; one job at a time."""
+    def start_burn(self, iso, device=None):
+        """File > Burn disc image: an image already made, written to a blank
+        disc (once per copy). It needs no project that builds."""
+        kind = burn.image_kind(iso)
+        burn.check_size(iso, kind)          # (refused now, before a job: too big)
+
+        def work(project, rep):
+            return burn.burn(iso, rep, device=device,
+                             log=os.path.join(self.dir, "output", "burn.log"),
+                             layer_break=None if kind == "bluray" else "auto")
+        return self.start_job("burn_image", work, project=False, path=iso)
+
+    def start_job(self, kind, work, project=True, path=None):
+        """Run work(project, reporter) in the background; one job at a time.
+        project=False: work(None, reporter), whatever state the project is in."""
         with self.jobs_lock:
             if any(not j.done for j in self.jobs.values()):
                 raise OncemoreError("a build is already running")
             for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
+            job.path = path
             self.jobs[job.id] = job
 
         def run():
             rep = job.reporter
             try:
-                project = build_project(self.load(), self.path, check_files=True)
-                res = work(project, rep)
+                res = work(build_project(self.load(), self.path, check_files=True)
+                           if project else None, rep)
                 rep.result(res)
                 job.ok = True
             except ProjectError as e:
@@ -688,7 +710,8 @@ class Handler(BaseHTTPRequestHandler):
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
             # (a page opened again while a build runs picks it up)
-            "job": (lambda j: {"id": j.id, "kind": j.kind} if j else None)(self.app.running_job()),
+            "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
+                    if j else None)(self.app.running_job()),
         })
 
     def api_get_font_faces(self, q):
@@ -754,7 +777,17 @@ class Handler(BaseHTTPRequestHandler):
         if standard not in ("NTSC", "PAL") or aspect not in ("4:3", "16:9") or \
                 fmt not in ("dvd", "bluray"):
             raise ValueError("bad standard/aspect/format")
-        if body.get("sample") == "testdisc":
+        if body.get("template"):
+            # File > New project, from a project template (§184): its titles
+            # are empty slots until their recordings are added
+            projecttemplates.new(body["template"], self.app.dir, force=True)
+            if str(body.get("label") or "").strip():
+                # the name typed in the dialog is this disc's, not the
+                # template's (the name of last year's show)
+                data = self.app.load()
+                data["disc"]["label"] = str(body["label"]).strip()
+                self.app.save(data)
+        elif body.get("sample") == "testdisc":
             # the player test disc (its checklist beside the project)
             testdisc.init(self.app.dir, fmt=fmt, standard=standard, aspect=aspect, force=True)
         elif body.get("sample"):
@@ -878,9 +911,17 @@ class Handler(BaseHTTPRequestHandler):
         names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
         if not names:
             raise ValueError("no names")
-        silencechapters.check_names(data, names)
         menu_options = silencechapters.menu_options(body.get("menu_options"))
-        edge = silencechapters.check_edge(body.get("edge", silencechapters.EDGE))
+        silencechapters.check_names(data, names, menu_options.get("heading"))
+        # (`edge` both ends, or `edge_start` / `edge_end` apart: §180)
+        edge_start, edge_end = silencechapters.edges(body.get("edge", silencechapters.EDGE),
+                                                     body.get("edge_start"), body.get("edge_end"))
+        preroll = body.get("preroll", 1)
+        if isinstance(preroll, bool) or not isinstance(preroll, (int, float)) \
+                or not 0 <= preroll <= 10:
+            raise OncemoreError("the preroll is 0 to 10 seconds",
+                                hint="How long before the act's sound its chapter starts "
+                                     "(default 1).")
         video = self.app.resolve(silencechapters.sound_of(title))
         if not os.path.isfile(video):
             raise FileNotFoundError(silencechapters.sound_of(title))
@@ -898,27 +939,33 @@ class Handler(BaseHTTPRequestHandler):
                                 hint="Play the recording to the jingle, then press Playhead.")
         result = silencechapters.plan(video, names, float(body.get("silence", 5)),
                                       float(body.get("noise", -40)),
-                                      float(body.get("preroll", 1)), marker=marker,
+                                      float(preroll), marker=marker,
                                       match=float(body.get("match", 0.6)), marker_at=at,
                                       marker_from=(parse_time(marker_from)
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
-                                      stream=silencechapters.stream_of(title), edge=edge)
+                                      stream=silencechapters.stream_of(title),
+                                      edge_start=edge_start, edge_end=edge_end)
         before = copy.deepcopy(data)
+        # (`no_menu`: the chapters and their names only; §180)
         silencechapters.apply(data, title["id"], result, body.get("menu_id"),
-                              options=menu_options)
+                              options=menu_options, names_menu=not body.get("no_menu"))
         menu_id = result["menu_id"]
         # (what OK changes besides the menu of names, shown before it: §176)
         effects = silencechapters.effects(before, data, title["id"], menu_id)
         # (the whole project as it would be: the menus in their places, links
         # to a page a longer list had moved to the first)
         self.json({"project": data, "menu_id": menu_id,"chapters": title["chapters"], "end_action": title.get("end_action"),
-                   "menu": next(m for m in data["menus"] if m["id"] == menu_id),
-                   "menus": [m for m in data["menus"]
-                             if silencechapters.is_page(m.get("id", ""), menu_id)],
-                   "first_play": data["disc"].get("first_play"),
+                   "menu": next((m for m in data.get("menus") or [] if m["id"] == menu_id),
+                                 None),
+                   "menus": [m for m in data.get("menus") or [] if menu_id
+                             and silencechapters.is_page(m.get("id", ""), menu_id,
+                                                         silencechapters.MAX_PAGES)
+                             and silencechapters.names_of(m, title["id"])],
+                   "first_play": (data.get("disc") or {}).get("first_play"),
                    "found": result.get("silences") or result.get("markers") or [],
-                   "edge": result["edge"], "effects": effects})
+                   "edge": result["edge"], "edge_start": result["edge_start"],
+                   "edge_end": result["edge_end"], "effects": effects})
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))
@@ -1228,6 +1275,38 @@ class Handler(BaseHTTPRequestHandler):
         usertemplates.delete(self.body_json().get("template"))
         self.json({"templates": usertemplates.list_templates()})
 
+    # -- projects saved as templates (File > Save project as template, §184) -------
+    def api_get_project_templates(self, q):
+        self.json({"templates": projecttemplates.list_templates(),
+                   "folder": projecttemplates.library()})
+
+    def api_post_save_project_template(self, q):
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        tid = projecttemplates.save(data, body.get("name"), self.app.dir)
+        self.json({"id": tid, "templates": projecttemplates.list_templates()})
+
+    def api_post_rename_project_template(self, q):
+        body = self.body_json()
+        projecttemplates.rename(body.get("template"), body.get("name"))
+        self.json({"templates": projecttemplates.list_templates()})
+
+    def api_post_delete_project_template(self, q):
+        projecttemplates.delete(self.body_json().get("template"))
+        self.json({"templates": projecttemplates.list_templates()})
+
+    def api_post_import_template(self, q):
+        """File > Import from template: parts of a project template into the
+        project the page is editing; without `write`, only what it would do
+        (nothing copied), for the person to read before OK."""
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        out, report = projecttemplates.import_parts(
+            body.get("template"), data, self.app.dir, menus=bool(body.get("menus", True)),
+            disc=bool(body.get("disc")), titles=bool(body.get("titles")),
+            write=bool(body.get("write")))
+        self.json({"project": out, "report": report, "media": self.app.media()})
+
     # -- the user's own styles (Library > My styles) ------------------------------
     def api_get_user_styles(self, q):
         self.json({"styles": userstyles.list_styles(), "folder": userstyles.library()})
@@ -1311,7 +1390,8 @@ class Handler(BaseHTTPRequestHandler):
         from ..menu import MenuBuilder
         body = self.body_json()
         data = body.get("project") or self.app.load()
-        project = build_project(data, self.app.path, check_files=True)
+        # (a title with no recording yet does not stop a menu's preview: §191)
+        project = build_project(data, self.app.path, check_files=True, slots=True)
         clips.thumbnail_times(project, self.app.probe)    # (as the disc's: §171)
         menu = project.menu(body.get("menu"))
         if menu is None:
@@ -1545,26 +1625,63 @@ class Handler(BaseHTTPRequestHandler):
         return os.path.realpath(path)
 
     def api_get_dirs(self, q):
-        """The folders in a folder (the page's folder chooser)."""
+        """The folders in a folder (the page's folder chooser); with
+        files=iso, also the disc images in it (File > Burn disc image)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
-        dirs = []
+        if q.get("files") not in (None, "", "iso"):
+            raise ValueError("files is iso")
+        dirs, files = [], []
         try:
             names = sorted(os.listdir(path), key=str.lower)
         except PermissionError:
             names = []
         for n in names:
             full = os.path.join(path, n)
+            if q.get("files") and not n.startswith(".") and n.lower().endswith(".iso") \
+                    and os.path.isfile(full) and len(files) < 500:
+                files.append({"name": n, "bytes": os.path.getsize(full)})
             if n.startswith(".") or not os.path.isdir(full):
                 continue
             dirs.append({"name": n, "project": os.path.isfile(os.path.join(full, PROJECT_FILENAME))})
             if len(dirs) >= 500:
                 break
         parent = os.path.dirname(path)
-        self.json({"path": path, "parent": parent if parent != path else None, "dirs": dirs,
-                   "project": os.path.isfile(os.path.join(path, PROJECT_FILENAME)),
-                   "home": os.path.expanduser("~")})
+        out = {"path": path, "parent": parent if parent != path else None, "dirs": dirs,
+               "project": os.path.isfile(os.path.join(path, PROJECT_FILENAME)),
+               "home": os.path.expanduser("~")}
+        if q.get("files"):
+            out["files"] = files
+        self.json(out)
+
+    # -- File > Burn disc image ---------------------------------------------------
+    def _image_arg(self, value):
+        """A disc image to burn: a path in the project (output/NAME.iso), or a
+        full path chosen in the page's chooser, as File > Open project takes
+        a folder (_folder_arg). Only an .iso file that is there."""
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("missing disc image")
+        value = value.strip()
+        full = self._folder_arg(value) if os.path.isabs(os.path.expanduser(value)) \
+            else self.app.resolve(value)
+        if os.path.splitext(full)[1].lower() != ".iso":
+            raise ValueError("choose a disc image (.iso)")
+        if not os.path.isfile(full):
+            raise FileNotFoundError(full)
+        return full
+
+    def api_get_disc_image(self, q):
+        self.json(burn.image_info(self._image_arg(q.get("path"))))
+
+    def api_post_burn_image(self, q):
+        body = self.body_json()
+        iso = self._image_arg(body.get("path"))
+        device = body.get("device") or None
+        if device is not None and not isinstance(device, str):
+            raise ValueError("device must be a string")
+        job = self.app.start_burn(iso, device)
+        self.json(dict(burn.image_info(iso), job=job.id))
 
     def api_post_switch(self, q):
         """File > Open project / New project / Open recent: work on another

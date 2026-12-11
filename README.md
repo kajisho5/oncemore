@@ -164,7 +164,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
   pictures into the same title — parts of files (in / out), in any order, of
   different sizes, frame rates and sound (or none); a picture is shown for the
-  seconds you set, whole (fit) or filling the frame (fill). The title then
+  seconds you set, whole (fit) or filling the frame (fill), and a clip goes to
+  the next with a cut or a fade through black. The title then
   shows and plays the joined result, the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself.
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
@@ -193,6 +194,28 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `~/Library/Application Support/oncemore/templates` on a Mac); **My templates**
   in the Library starts a menu from one in any project (links the project does
   not have become *stop*). **Create chapter index** makes a title's chapter menu.
+* **Save project as template** (File menu; `oncemore template save <project>
+  <name>`): for the disc you make again every year. The project's shape goes
+  to `projects/` in the same template library: the disc settings (label,
+  first play, theme, font, thumbnail offset …), the menus with copies of
+  every file they use (pictures, fonts, music, the chapter menus' too, a
+  font from outside the project as well), and the titles as *slots* with
+  their settings (sound, end action, Menu key, chapter menu) but no
+  recording, clips, slides, chapters or subtitles. The menus a list of names
+  made are left out, and links to them go to their default (a button: stop).
+  **File > New project > Create from template** (`oncemore template new
+  <name> <folder>`) makes a project from one: each slot says *No recording
+  yet* until you choose or drop its video, and Check and Build say which
+  title still needs one. **Project templates** in the Library renames and
+  deletes them (`oncemore template list | rename | delete`).
+  **File > Import from template** (`oncemore template import <project>
+  <template> [--menus] [--disc] [--titles]`, MCP `import_from_template`)
+  brings parts of one into the project that is open: its menus (the
+  default; an id the project has becomes `<id>-2`, and the links inside
+  follow), its disc settings, or its titles' settings on the titles of the
+  same id. What it adds and renames is shown before OK, and Undo takes it
+  back; the project's media, chapters, menus of names and subtitles are
+  never changed.
 * **Colour set** (menu Properties): Normal (buttons while not selected,
   optional), Highlight and Activated colours, each with an opacity; previews
   and the simulator show them as the player will.
@@ -410,13 +433,17 @@ oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's 
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs)
+oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
 oncemore chapters --template teams.xlsx           # the Excel list to fill in
+oncemore template save <project> "Recital"      # the project's shape as a project template (no recordings)
+oncemore template new recital next-year/        # a new project from it: its titles wait for their recordings
+oncemore template list | rename <id> <name> | delete <id>
+oncemore template import <project> recital [--menus] [--disc] [--titles]   # parts of it into a project
 oncemore doctor                                # external tools, versions, ISO backend
 oncemore mcp [--root DIR]                      # tools for AI assistants (MCP, below)
 oncemore contract [--json]                     # machine-readable contract (AI Video Production OS)
@@ -469,16 +496,17 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   concert), where each act starts after a pause. It finds the stretches
   quieter than `--noise` dB (default -40) for at least `--silence` seconds
   (default 5) in the title's recording (the first title, or `--title`), puts
-  a chapter at the start and one a second (`--preroll`) before the sound
-  comes back after each pause, and names them from `--names`: an Excel
+  a chapter at the start and one a second (`--preroll`; in the app *Start
+  before the sound*, 0 to 10) before the sound comes back after each pause, and names them from `--names`: an Excel
   workbook (.xlsx or .xlsm, the sheet it opens on; the app says which) or a CSV or tab-separated text
   file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
   チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
   name a row in the order of the show. A Japanese Excel's readings of the
   names (furigana) are left out, a line break in a cell is a space, and a
   row hidden in Excel is passed over; a name Excel turned into a date (a
-  class "3-1") or with a character the menu font lacks (an emoji) is
-  refused with where it is. The sound is the title's, or its first audio
+  class "3-1"), with a character the menu font lacks (an emoji) or longer
+  than 120 characters (the most a chapter's name is) is refused with where
+  it is, not cut. The sound is the title's, or its first audio
   track's file and stream when that is a separate recorder's or a second
   stream. Put a name
   first for the part before the first act (an MC) if it should be a
@@ -537,20 +565,36 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
-  A pause or a play of the jingle within `--edge` seconds (0 to 30, default
-  1) of the start or the end of the recording starts no act; the value is in
-  the result and, when not 1, in what a mismatch says.
+  A pause or a play of the jingle within `--edge` seconds (0 to 900, default
+  1) of the start or the end of the recording starts no act;
+  `--edge-start` and `--edge-end` set the two ends apart (a recording that
+  starts ten minutes before the curtain, announcements and all:
+  `--edge-start 600`; in the app *Skip at the start* and *Skip at the
+  end*). The values are in the result and, when not 1, in what a mismatch
+  says.
   `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
   `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
-  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page, an
-  even number from 2 to 24, default 12) and `columns` (1 to 3, default 2;
-  the rows and the label size follow, smaller from 10 rows on so names
-  with "l" and "y" stay apart, and a column holds at most 11 names; a
-  list is at most 9 pages); in the app, **The menu's look** in the dialog. A
-  colour given again wins over the one the page had.
+  `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page,
+  2 to 24, default 12; nine in three columns is three rows) and `columns`
+  (1 to 3, default 2; the rows and the label size follow, smaller from 10
+  rows on so names with "l" and "y" stay apart, and a column holds at most
+  11 names; a list is up to 50 pages, `program-2` to `program-50`, so 99
+  names fit even at 2 a page), `heading` (the pages' heading, 1 to 60
+  characters, Japanese too; default the disc's label) and `heading_size`
+  (16 to 48, default 36); in the app, **The menu's look** in the dialog. A
+  colour given again wins over the one the page had; a heading changed on
+  the first page (in the menu editor, or by `heading` before) stays when
+  the list is written again without `heading`.
+  `--no-menu` (MCP `no_menu`; in the app *No menu of names*, ticked at
+  first on a title with a chapter menu, `auto_chapter_menu`, and no list's
+  menu yet) writes the chapters and their names only: no menu of names is
+  made or changed, and the disc's first play and the title's end action
+  stay as they are, for a top menu of one's own and the chapter menu made
+  from the chapters' names. A menu of names written before is left as it
+  is, and a `note:` says its buttons now play the new acts by number.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
   for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,
@@ -580,7 +624,8 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 Tools: `project_format` (the JSON Schema), `create_project`, `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
-`oncemore chapters`), `import_psd`, `build` with
+`oncemore chapters`), `import_psd`, `project_templates` and
+`import_from_template` (as `oncemore template list` / `import`), `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder in
 `<project>/output`), `doctor`. A project that would be invalid is never
 written; the issues go back to the assistant to correct. Only folders inside
@@ -678,15 +723,19 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video; the app's menu editor shows it too | none (the built-in colours, 32, 5 s) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
-| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s | `auto` |
+| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
 | `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
-| `subtitle_style` | `{size, color, outline, outline_width, margin}` for all subtitles | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom |
+| `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
+| `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
+| `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
+| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `line_spacing`: from one line to the next, in font sizes (0.8–3.0). `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
 
 **titles[]** (1–99)
 
@@ -694,7 +743,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 |---|---|---|
 | `id` | `[A-Za-z0-9_-]{1,40}` | required |
 | `name` | string | the id |
-| `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required (or `slideshow` / `clips`) |
+| `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required to build (or `slideshow` / `clips`); a title with none is an empty slot of a project template, which validation names |
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8, each at least as long as the source, encoded with the title's settings and sound | `[]` |
@@ -704,9 +753,11 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match) | `false` |
-| `video_bitrate` | this title's own video bitrate; the other titles share the rest | shared |
+| `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
+| `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
+| `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 coded for fields as 1080i; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
@@ -731,6 +782,14 @@ follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 54); a combination that leaves the pictures too small is an error.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
+`heading_align` and `label_align` (`left`, the default, or `center`: the
+heading between the margins, each label under the middle of its picture),
+`page_format` (put after the heading on a title with more than one page:
+`{p}` is the page, `{pages}` how many, no other `{...}`; default
+`"  ({p}/{pages})"`) and `thumbnail_mask` (`rectangle`, `rounded` or
+`ellipse`, as a button's `thumbnail.mask`). In the app, the title's
+Properties > Chapter menu has every one of these, the thumbnail offset and
+the menu's length too.
 
 **menus[]** (≤ 99)
 
@@ -742,10 +801,11 @@ PREV/NEXT buttons appear when there are more chapters than a page holds.
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
 | `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` and `saturation` 0 to 3 (1: as it is; saturation 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds | video / music length (≤ 600), else 5 |
+| `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which the build says once the menus are encoded | video / music length (≤ 1800), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro | `0` |
 | `fade_in` | seconds the menu fades in from black (picture and sound), at most 10; played once, repeats start after it | `0` |
+| `fade_out` | seconds the menu fades out to black and silence at the end of its length, at most 10; it starts at the loop point or later, and plays at the end of every repeat | `0` |
 | `buttons_at_loop` | the buttons appear (and work) only from the loop point (or the end of the fade-in) on, so the intro plays out | `false` |
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
 | `default_button` | button id highlighted when the menu opens | the first |
@@ -754,6 +814,7 @@ PREV/NEXT buttons appear when there are more chapters than a page holds.
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
+| `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
 | `guides` | `{horizontal: [y…], vertical: [x…]}` guides for placing objects (View > New Guide; dragged in the editor; read from a Photoshop file's guides). Kept with the menu, never on the disc | none |
@@ -960,8 +1021,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
                                       // (0.02-0.30, default 0.10 = to 110 %) and which
                                       // way (alternate, the default; in; out)
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
-    "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list,
-                                      // played one after another
+    "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
+                                      // (up to 99), played one after another
     "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
                                       // at most a quarter of the show)
     "fit_to_audio": false,            // true: durations become proportions of the music's length
@@ -997,7 +1058,8 @@ music; the chapters move with them.
     { "source": "media/arrival.mov", "in": "00:01:10", "out": "00:03:00" },
     { "source": "media/speech.mp4" },                  // the whole file
     { "source": "media/phone.mp4", "out": 42.5 },      // seconds or HH:MM:SS(.mmm)
-    { "source": "media/group.jpg", "duration": 6, "fit": "fill" }  // a still picture
+    { "source": "media/group.jpg", "duration": 6, "fit": "fill",   // a still picture
+      "transition": "fade" }                                        // fades to the next
   ],
   "end_action": "menu:main"
 }]
@@ -1015,8 +1077,19 @@ Menu thumbnails and poster frames pick the clip that plays at that time.
 
 A still picture (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, `.webp`,
 `.gif` (its first picture), `.tga`) is shown for its `duration` (default 5 s, 0.5 s to 1 hour; no `in` / `out`) and
-is silent. `fit` (default) shows all of it with black bars where its shape
-differs from the frame; `fill` fills the frame and crops the edges.
+is silent. `fit` shows all of it with bars (the title's `background_color`,
+black by default) where its shape differs from the frame; `fill` fills the
+frame and crops the edges. Without a `fit` of its own it takes the title's
+(`fit` by default).
+
+A clip goes to the next with a cut, or with `"transition": "fade"` through
+black: its picture and sound fade out over half of `transition_duration`
+(0.1 to 2 s, default 0.5) at its end and the next clip's fade in over the
+other half at its start, which also takes away the click a cut can make in
+the sound. No clip gets longer or shorter, so the chapters at the clips'
+starts stay where they are. The last clip's `transition` does nothing; a
+clip shorter than its fades fades all the way. In the app: the clip list's
+*To the next clip*.
 
 ### Audio tracks and subtitles
 
@@ -1046,8 +1119,8 @@ differs from the frame; `fill` fills the frame and crops the edges.
   drop frame, `hh:mm:ss:ff` counts the disc standard's frames), UTF-8,
   UTF-16 or Shift_JIS. A track's `"offset"` (seconds, `"HH:MM:SS"` or a timecode such as
   `"01;00;00;00"`) is taken off every subtitle's time, for a file timed
-  against a source's own timecode. Each cue is drawn with the menu font (white with an
-  outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
+  against a source's own timecode. Each cue is drawn with the menu font, or
+  `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
   muxed into the title by vtskit; overlapping cues are shortened.
 * Closed captions (`captions`): line-21 captions (CEA-608, CC1) for TVs and
   players with a caption decoder, written into the DVD's MPEG-2 video (user
@@ -1135,7 +1208,9 @@ metadata file and its mirror):
   (from the loop point); with a loop count a menu plays that many times
   (a still one for its length each time) and then follows its end action;
 * `disc.bluray.target` (`BD25` or `BD50`) caps the video rate so the
-  titles always fit.
+  titles always fit; within it the titles are encoded at the quality of
+  `disc.bluray.quality` (x264 CRF 19 unless set; the disc's settings,
+  *Quality*).
 
 The tests read every Blu-ray back with libbluray, the library VLC, mpv and
 Kodi play Blu-ray with: titles, lengths, chapters, streams, first play
@@ -1154,7 +1229,10 @@ the folder, or put the folder on any web server; nothing else is needed.
   menu with sound), the buttons where they are, with their highlights;
   arrow keys and Enter, the mouse, and the number keys;
 * every title as an MP4 (H.264, 720 lines, square pixels; its first sound
-  track in AAC), with its chapters and its subtitles as WebVTT;
+  track in AAC at 160k), with its chapters and its subtitles as WebVTT.
+  `disc.web` changes them (Build, Format: Web): `height` 480, 720 or 1080
+  lines (1080 only from a source that has them), `quality` (x264 CRF, 21)
+  and `audio_bitrate`;
 * the disc's links: buttons, end actions, Play All, playlists, the Menu
   (M) and Title (T) keys, resume, last menu, menu time-outs, link
   transitions; PageUp / PageDown change chapters. The player follows the
@@ -1231,6 +1309,15 @@ By hand:
   burning tool works on the ISO as well. A dual-layer image gets its layer
   break (`-use-the-force-luke=break:N`); `hdiutil burn` has no such option
   and chooses the place itself.
+* **Many copies** — build the image once, then **File > Burn disc image…**
+  in the app burns it again and again: choose the `.iso` (the chooser opens
+  on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
+  burn, then **Burn another copy** after each disc. Nothing is built again.
+  An image bigger than the largest disc of its kind (DVD9, BD50) is refused
+  before anything is written; a failed burn keeps its log (`output/burn.log`)
+  and adds a plain hint (no writer, no blank disc, disc too small,
+  verification failed, writer busy). In the Terminal:
+  `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
 
 ## Rebuilding is fast
 
