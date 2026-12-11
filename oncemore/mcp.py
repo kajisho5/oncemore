@@ -329,6 +329,8 @@ class Server:
               "music), named from names in the show's order (the first name is the start of "
               "the recording), with a menu `program` of the names. Without write it only "
               "shows the chapters; with write: true it puts them and the menu in the project. "
+              "`effects` says what else it changes (chapters set by hand replaced, the disc's "
+              "first play, buttons that play a chapter by number); tell the person before writing. "
               "When the parts and the names are not as many it says what it found instead.",
               _obj({"folder": FOLDER,
                     "names": {"type": "array", "items": {"type": "string"},

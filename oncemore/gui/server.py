@@ -904,9 +904,12 @@ class Handler(BaseHTTPRequestHandler):
                                                    if marker_from is not None else None),
                                       marker_length=float(body.get("marker_length", 8)),
                                       stream=silencechapters.stream_of(title), edge=edge)
+        before = copy.deepcopy(data)
         silencechapters.apply(data, title["id"], result, body.get("menu_id"),
                               options=menu_options)
         menu_id = result["menu_id"]
+        # (what OK changes besides the menu of names, shown before it: §176)
+        effects = silencechapters.effects(before, data, title["id"], menu_id)
         # (the whole project as it would be: the menus in their places, links
         # to a page a longer list had moved to the first)
         self.json({"project": data, "menu_id": menu_id,"chapters": title["chapters"], "end_action": title.get("end_action"),
@@ -915,7 +918,7 @@ class Handler(BaseHTTPRequestHandler):
                              if silencechapters.is_page(m.get("id", ""), menu_id)],
                    "first_play": data["disc"].get("first_play"),
                    "found": result.get("silences") or result.get("markers") or [],
-                   "edge": result["edge"]})
+                   "edge": result["edge"], "effects": effects})
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))

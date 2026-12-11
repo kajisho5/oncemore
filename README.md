@@ -496,7 +496,14 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   makes the same menu again, renamed or not, with the buttons, texts and
   background a person added to it, and never takes a menu of the
   project's own; what the write leaves out of reach from the start of the
-  disc is said as a warning). Each page
+  disc is said as a warning). Before `--write` as well as with it, a
+  `note:` says what else the list changes: the chapters the title has now
+  are replaced (those set by hand and their names go), the disc starts on
+  the menu of names and the title ends on it where nothing else was set,
+  buttons and playlists that play a chapter of the title by its number now
+  play another act, and pages of an earlier, longer list go. The app's
+  dialog says the same before OK, and says the chapters go when it opens on
+  a title that has some. Each page
   is a menu of its own (`program`, `program-2`, ...), so a list of up to 99
   names fits (99 is the most chapters a title holds; a longer list is
   refused, to be split across two titles). In the app the chapters can then
