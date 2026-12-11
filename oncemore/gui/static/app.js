@@ -232,6 +232,13 @@ const I18N = {
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
     nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
+    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go (Edit → Undo brings them back).",
+    nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
+    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced.",
+    nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
+    nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
+    nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
+    nl_fx_pages_removed: "Pages of the earlier list go: {pages}. Links to them go to “{menu}”.",
     nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
@@ -569,6 +576,13 @@ const I18N = {
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
+    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます（編集 › 取り消す で戻せます）。",
+    nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
+    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。",
+    nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
+    nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
+    nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
+    nl_fx_pages_removed: "前のリストのページ {pages} はなくなります。そこへのリンクは「{menu}」に付け替えます。",
     nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
@@ -687,7 +701,7 @@ const TRANSITION_RE = /^(menu|title|chapter|playlist):|^playall$/;
 
 function t(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
-  for (const [k, v] of Object.entries(vars || {})) s = s.replace(`{${k}}`, v);
+  for (const [k, v] of Object.entries(vars || {})) s = s.split(`{${k}}`).join(v);
   return s;
 }
 
@@ -6388,6 +6402,7 @@ function chaptersFromList() {
     <div class="hint">${esc(t("nl_hint"))}</div>
     ${(P().menus || []).some((m) => (m.buttons || []).some((b) => /^act[0-9]+$/.test(b.id) && (b.action || "").startsWith(`chapter:${ti.id}:`)))
       ? `<div class="hint warn" id="nl-remake">${esc(t("nl_remake"))}</div>` : ""}
+    ${chapterEntries(ti).length > 1 || chapterEntries(ti).some((e) => e.time > 0 || e.name) ? `<div class="hint warn" id="nl-has-chapters">${esc(t("nl_has_chapters", { n: chapterEntries(ti).length }))}</div>` : ""}
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
       <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden></span></div>
@@ -6466,8 +6481,13 @@ function chaptersFromList() {
       if (!box.isConnected || mine !== asked) return;     // (closed, or changed, meanwhile)
       found = { ...r, sent };
       const clock = (x) => { x = Math.round(x); return `${Math.floor(x / 3600)}:${String(Math.floor(x % 3600 / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+      // (what OK changes besides the menu of names, before it is pressed: §176)
+      const fx = (found.effects || []).map((x) => t("nl_fx_" + x.code, { ...x,
+        where: (x.where || []).map((w) => w.playlist != null ? t("nl_fx_playlist", { id: w.playlist }) : t("nl_fx_button", { menu: w.menu, button: w.button })).join(t("nl_fx_sep")),
+        pages: (x.pages || []).map((g) => t("nl_fx_page", { id: g })).join(t("nl_fx_sep")) }));
       $("#nl-preview").innerHTML = `${esc(t("nl_found", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
-        `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`;
+        `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name)}`).join("\n")}</pre>`
+        + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
       $("#nl-ok").disabled = false;
     } catch (e) {
       if (!box.isConnected || mine !== asked) return;

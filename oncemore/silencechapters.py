@@ -23,6 +23,7 @@ or the list can be put right.
 """
 
 import array
+import json
 import math
 import operator
 import os
@@ -793,6 +794,69 @@ def menu_id_for(data, title_id):
         if not any(is_page(i, cand) for i in ids):
             return cand
     raise OncemoreError("no free id for the menu of names")
+
+
+def effects(before, after, title_id, menu_id):
+    """What writing a list of names changes in a project besides the menu of
+    names, for the person to read before it is written (DECISIONS §176):
+    `before` and `after` are the project JSON without and with apply().
+    Each is a dict with a `code`, its facts, and `message` in English."""
+    out = []
+    t0 = next((t for t in before.get("titles") or [] if t.get("id") == title_id), {})
+    t1 = next((t for t in after.get("titles") or [] if t.get("id") == title_id), {})
+    was = [c if isinstance(c, dict) else {"time": c} for c in t0.get("chapters") or []]
+    now = [c if isinstance(c, dict) else {"time": c} for c in t1.get("chapters") or []]
+    from .project import parse_time
+
+    def secs(c):
+        try:
+            return round(parse_time(c.get("time")), 3)
+        except (TypeError, ValueError):
+            return c.get("time")
+    changed = [(secs(c), c.get("name")) for c in was] != [(secs(c), c.get("name")) for c in now]
+    if len(was) == 1 and secs(was[0]) == 0 and not was[0].get("name"):
+        was = []        # (a chapter at the start alone: a title without chapters)
+    if was and changed:
+        named = sum(1 for c in was if c.get("name"))
+        out.append({"code": "chapters_replaced", "count": len(was), "named": named,
+                    "message": f"the {len(was)} chapter(s) title {title_id!r} has now"
+                    + (f" ({named} with a name)" if named else "")
+                    + " are replaced by these; chapters set by hand go"})
+    own = [m for m in before.get("menus") or [] if not names_of(m, title_id)]
+    first = own[0]["id"] if own else None
+    if first and not (before.get("disc") or {}).get("first_play") \
+            and (after.get("disc") or {}).get("first_play") == f"menu:{menu_id}":
+        out.append({"code": "first_play", "menu": menu_id, "was": first,
+                    "message": f"the disc will start on menu {menu_id!r}, not on {first!r}; "
+                    "to keep it, set the disc's first play"})
+    if first and not t0.get("end_action") and t1.get("end_action") == f"menu:{menu_id}":
+        out.append({"code": "end_action", "menu": menu_id, "was": first,
+                    "message": f"when title {title_id!r} ends, menu {menu_id!r} shows, "
+                    f"not {first!r}"})
+    if was and changed:
+        where = []
+        for m in own:
+            for b in m.get("buttons") or []:
+                if re.search(rf"chapter:{re.escape(title_id)}:\d+", json.dumps(b)):
+                    where.append({"menu": m["id"], "button": b.get("id")})
+        for pl in before.get("playlists") or []:
+            # (an item <title>:<n> or <title>:<n>-<m>: chapters by number)
+            if any(re.fullmatch(rf"{re.escape(title_id)}:\d+(-\d+)?", str(x))
+                   for x in pl.get("items") or []):
+                where.append({"playlist": pl.get("id")})
+        if where:
+            out.append({"code": "chapter_links", "where": where,
+                        "message": f"these play a chapter of title {title_id!r} by its number, "
+                        "and the chapter at that number is now another act: "
+                        + ", ".join(f"menu {w['menu']!r} button {w['button']!r}" if "menu" in w
+                                    else f"playlist {w['playlist']!r}" for w in where)})
+    gone = sorted({m["id"] for m in before.get("menus") or [] if names_of(m, title_id)}
+                  - {m["id"] for m in after.get("menus") or []})
+    if gone:
+        out.append({"code": "pages_removed", "pages": gone, "menu": menu_id,
+                    "message": "page(s) " + ", ".join(repr(g) for g in gone)
+                    + f" of the earlier list go; links to them go to {menu_id!r}"})
+    return out
 
 
 def apply(data, title_id, result, menu_id=None, heading=None, options=None):
