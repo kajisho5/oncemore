@@ -36,7 +36,7 @@ const I18N = {
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
     paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
-    text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles. Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
+    text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
     font_hint: "Add .ttf / .otf files to Media to use them here.",
     bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", kerning: "Kerning",
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
@@ -54,6 +54,8 @@ const I18N = {
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
+    sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
+    sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.8 to 3; empty: 1.25).", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
@@ -380,7 +382,7 @@ const I18N = {
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
     paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
-    text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
+    text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
     font_hint: ".ttf / .otf ファイルを素材に追加するとここで選べます。",
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", kerning: "カーニング",
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
@@ -398,6 +400,8 @@ const I18N = {
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
+    sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
+    sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.8〜3、空欄は 1.25）。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
@@ -1708,7 +1712,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
-      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ["4M", "4 Mbit/s"], ["5M", "5 Mbit/s"], ["6M", "6 Mbit/s"], ["7M", "7 Mbit/s"], ["8M", "8 Mbit/s"]], d.video_bitrate || "auto")}</label>`}
+      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
     ${bd ? `<div class="hint">${esc(t("bd_note"))}</div>` : ""}
     ${!bd && d.target === "DVD9" ? `<label class="field"><span>${t("layer_break")}</span>${selectHtml("layer_break", [["__none__", t("auto")], ...(P().titles || []).flatMap((ti) => chaptersOf(ti).map((_, k) => [`${ti.id}:${k + 1}`, t("layer_break_at", { t: ti.name || ti.id, n: k + 1 })]))], d.layer_break || "__none__")}<div class="hint">${esc(t("layer_break_hint"))}</div></label>` : ""}
@@ -1732,16 +1736,22 @@ function renderDisc(m) {
       <label class="field"><span>${t("color")}</span><input type="color" data-k="subtitle_style.color" value="${esc((ss.color || "#FFFFFF").slice(0, 7))}"></label>
       <label class="field"><span>${t("outline")}</span><input type="color" data-k="subtitle_style.outline" value="${esc((ss.outline || "#000000").slice(0, 7))}"></label>
       <label class="field"><span>${t("outline_w")}</span><input type="number" data-k="subtitle_style.outline_width" min="0" max="8" value="${ss.outline_width ?? ""}" placeholder="3"></label>
+      <label class="field"><span>${t("sub_pitch")}</span><input type="number" data-k="subtitle_style.line_spacing" min="0.8" max="3" step="0.05" value="${ss.line_spacing ?? ""}" placeholder="1.25"><div class="hint">${esc(t("sub_pitch_hint"))}</div></label>
+      <label class="field"><span>${t("para_align")}</span>${selectHtml("subtitle_style.align", [["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], ss.align || "center")}<div class="hint">${esc(t("sub_align_hint"))}</div></label>
     </div>
+    <label class="field"><span>${t("sub_font")}</span>${selectHtml("subtitle_style.font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], ss.font || "__none__")}<div class="hint">${esc(t("sub_font_hint"))}</div></label>
   </div>
   ${scriptsHtml()}`;
   renderToolsInfo(m);
   bindScripts(m);
   bindFields(m, (p) => p.disc, {
-    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "thumbnail_offset", "theme.font_size", "theme.menu_duration"],
+    numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration"],
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
+      // (the line pitch 0.8 to 3 font sizes; centred is the default; §183)
+      if (st && key === "subtitle_style.line_spacing") { const v = Number.isFinite(val) ? Math.min(3, Math.max(0.8, val)) : undefined; if (v === undefined) delete st.line_spacing; else st.line_spacing = v; }
+      if (st && key === "subtitle_style.align" && val === "center") delete st.align;
       if (st && !Object.keys(st).length) delete p.disc.subtitle_style;
       if (key === "subtitles_off" && !val) delete p.disc.subtitles_off;
       // (the disc's label is never left out: emptied, it stays as it was)
@@ -2636,7 +2646,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
@@ -5545,7 +5555,7 @@ function titleFieldsBox(which) {
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
     : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>`;

@@ -355,11 +355,21 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     motion_total = sum(menu_seconds(m, probe) for m in project.menus
                        if m.background_video or menu_module.animated(m)) + transitions
     rom = rom_bytes(project)
-    font = None
-    text = menu_text(project) + "".join("".join(line for c in cs for line in c.lines)
-                                        for cs in cues.values())
+    font = sub_font = None
+    cue_text = "".join("".join(line for c in cs for line in c.lines) for cs in cues.values())
+    # the subtitles' own font (disc.subtitle_style.font) must cover the cues,
+    # and the disc's font then only the menus (DECISIONS §183)
+    own = (project.disc.subtitle_style or {}).get("font")
+    text = menu_text(project) + ("" if own else cue_text)
     if project.menus or cues:
         font = find_font(project.disc.font, text)
+    if own and cues:
+        try:
+            sub_font = find_font(own, cue_text)
+        except OncemoreError as e:
+            raise OncemoreError(f"disc.subtitle_style.font: {e.message}",
+                                hint=e.hint and "drawtext would draw them as empty boxes. Choose "
+                                                "a font that covers these characters.") from None
     check_element_fonts(project, font)
     if prepare:
         overlapping = button_overlaps(project, font)
@@ -392,6 +402,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                    motion_seconds=motion_total, other_bytes=rom,
                                    bigger=None if project.disc.target == "DVD9" else "DVD9")
     plan["font"] = font
+    plan["subtitle_font"] = sub_font or font
     plan["warnings"] = warnings + plan["warnings"]
     plan["_probes"] = probes
     plan["_cues"] = cues
@@ -509,7 +520,9 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
     cues_id = cues_id or title.id
     subdir = os.path.join(work, "subs", title.id)
     os.makedirs(subdir, exist_ok=True)
-    renderer = subtitles.SubtitleRenderer(project.disc, subdir, link_font(plan["font"], subdir),
+    renderer = subtitles.SubtitleRenderer(project.disc, subdir,
+                                          link_font(plan.get("subtitle_font") or plan["font"],
+                                                    subdir),
                                           display_width(project.disc),
                                           project.disc.subtitle_style)
     xmls = []
@@ -983,7 +996,9 @@ def bluray_subtitles(project, title, plan, work, reporter):
     style = dict(project.disc.subtitle_style)
     for key in ("size", "margin", "outline_width"):
         style[key] = round(style[key] * k)
-    renderer = subtitles.SubtitleRenderer(hd, subdir, link_font(plan["font"], subdir),
+    renderer = subtitles.SubtitleRenderer(hd, subdir,
+                                          link_font(plan.get("subtitle_font") or plan["font"],
+                                                    subdir),
                                           display_width(hd), style)
     sups = []
     for j, sub in enumerate(title.subtitles):

@@ -211,6 +211,20 @@
               "minimum": 0,
               "maximum": 200,
               "description": "Distance of the last line from the bottom."
+            },
+            "font": {
+              "type": "string",
+              "description": "Font file for the subtitles (default: the disc font). It must contain every character of the cues."
+            },
+            "line_spacing": {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 3.0,
+              "description": "Distance from one line to the next, in font sizes. Default 1.25."
+            },
+            "align": {
+              "enum": ["center", "left", "right"],
+              "description": "Where the lines stand: centred (the default), or at the left or right margin (the same distance as margin)."
             }
           }
         },
@@ -1605,7 +1619,7 @@
         "audio": {
           "anyOf": [
             {"type": "string"},
-            {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string"}}
+            {"type": "array", "minItems": 1, "maxItems": 99, "items": {"type": "string"}}
           ],
           "description": "Music: one file, or several played one after another; cut to the slideshow's length and faded out."
         },
