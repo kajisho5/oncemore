@@ -272,7 +272,11 @@ class TestProjectFields(unittest.TestCase):
         self.assertIn("slideshow.fit_to_audio: needs music", self.issues(self.data(fit_to_audio=True)))
         d = self.data()
         del d["titles"][-1]["slideshow"]
-        self.issues(d)                                       # neither source nor slideshow
+        # neither source nor slideshow: an empty slot (§184), an error where
+        # files are checked (Check, Build) and a warning in the previews
+        self.assertIn("titles[2].source: title 'pics' has no recording yet",
+                      self.issues(d, check_files=True))
+        self.assertTrue(any("has no recording yet" in w for w in self.build(d).warnings))
         d["titles"][-1]["source"] = "media/x.mp4"
         self.build(d)
         self.assertIn("slideshow.slides[0].image: file not found",
