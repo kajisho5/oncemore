@@ -4572,6 +4572,12 @@ renamed and not taken before OK; OK is one commit, so one Undo.
 `oncemore template` is not a contract capability (like `clean`): the
 contract stays as it is.
 
+## 185. 1.6.5: the fixed settings opened, project templates, copies of a disc
+
+1.6.5 carries §180 to §184 and §186; `docs/release-notes/v1.6.5.md` says it
+for the person using it. The manual (both languages) gains the list of
+names' new choices, project templates and burning many copies.
+
 ## 186. Burn a disc image again: many copies without building
 
 People who hand out many copies of one disc built the image once and then
