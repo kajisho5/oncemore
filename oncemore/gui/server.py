@@ -34,7 +34,11 @@ API (all JSON unless noted):
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
   GET  /api/recent                   recently opened project folders
-  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser)
+  GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
+                                     &files=iso: and the disc images in it
+  GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
+  POST /api/burn_image               burn a disc image already made (job; File >
+                                     Burn disc image), again for each copy
   POST /api/switch                   open another project folder (or make one)
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
@@ -135,6 +139,7 @@ class Job:
         self.done = False
         self.ok = None
         self.thread = None
+        self.path = None           # (File > Burn disc image: the image)
 
 
 config_dir = settings.config_dir
@@ -523,21 +528,35 @@ class App:
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
 
-    def start_job(self, kind, work):
-        """Run work(project, reporter) in the background; one job at a time."""
+    def start_burn(self, iso, device=None):
+        """File > Burn disc image: an image already made, written to a blank
+        disc (once per copy). It needs no project that builds."""
+        kind = burn.image_kind(iso)
+        burn.check_size(iso, kind)          # (refused now, before a job: too big)
+
+        def work(project, rep):
+            return burn.burn(iso, rep, device=device,
+                             log=os.path.join(self.dir, "output", "burn.log"),
+                             layer_break=None if kind == "bluray" else "auto")
+        return self.start_job("burn_image", work, project=False, path=iso)
+
+    def start_job(self, kind, work, project=True, path=None):
+        """Run work(project, reporter) in the background; one job at a time.
+        project=False: work(None, reporter), whatever state the project is in."""
         with self.jobs_lock:
             if any(not j.done for j in self.jobs.values()):
                 raise OncemoreError("a build is already running")
             for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
+            job.path = path
             self.jobs[job.id] = job
 
         def run():
             rep = job.reporter
             try:
-                project = build_project(self.load(), self.path, check_files=True)
-                res = work(project, rep)
+                res = work(build_project(self.load(), self.path, check_files=True)
+                           if project else None, rep)
                 rep.result(res)
                 job.ok = True
             except ProjectError as e:
@@ -691,7 +710,8 @@ class Handler(BaseHTTPRequestHandler):
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
             # (a page opened again while a build runs picks it up)
-            "job": (lambda j: {"id": j.id, "kind": j.kind} if j else None)(self.app.running_job()),
+            "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
+                    if j else None)(self.app.running_job()),
         })
 
     def api_get_font_faces(self, q):
@@ -1598,26 +1618,63 @@ class Handler(BaseHTTPRequestHandler):
         return os.path.realpath(path)
 
     def api_get_dirs(self, q):
-        """The folders in a folder (the page's folder chooser)."""
+        """The folders in a folder (the page's folder chooser); with
+        files=iso, also the disc images in it (File > Burn disc image)."""
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
-        dirs = []
+        if q.get("files") not in (None, "", "iso"):
+            raise ValueError("files is iso")
+        dirs, files = [], []
         try:
             names = sorted(os.listdir(path), key=str.lower)
         except PermissionError:
             names = []
         for n in names:
             full = os.path.join(path, n)
+            if q.get("files") and not n.startswith(".") and n.lower().endswith(".iso") \
+                    and os.path.isfile(full) and len(files) < 500:
+                files.append({"name": n, "bytes": os.path.getsize(full)})
             if n.startswith(".") or not os.path.isdir(full):
                 continue
             dirs.append({"name": n, "project": os.path.isfile(os.path.join(full, PROJECT_FILENAME))})
             if len(dirs) >= 500:
                 break
         parent = os.path.dirname(path)
-        self.json({"path": path, "parent": parent if parent != path else None, "dirs": dirs,
-                   "project": os.path.isfile(os.path.join(path, PROJECT_FILENAME)),
-                   "home": os.path.expanduser("~")})
+        out = {"path": path, "parent": parent if parent != path else None, "dirs": dirs,
+               "project": os.path.isfile(os.path.join(path, PROJECT_FILENAME)),
+               "home": os.path.expanduser("~")}
+        if q.get("files"):
+            out["files"] = files
+        self.json(out)
+
+    # -- File > Burn disc image ---------------------------------------------------
+    def _image_arg(self, value):
+        """A disc image to burn: a path in the project (output/NAME.iso), or a
+        full path chosen in the page's chooser, as File > Open project takes
+        a folder (_folder_arg). Only an .iso file that is there."""
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("missing disc image")
+        value = value.strip()
+        full = self._folder_arg(value) if os.path.isabs(os.path.expanduser(value)) \
+            else self.app.resolve(value)
+        if os.path.splitext(full)[1].lower() != ".iso":
+            raise ValueError("choose a disc image (.iso)")
+        if not os.path.isfile(full):
+            raise FileNotFoundError(full)
+        return full
+
+    def api_get_disc_image(self, q):
+        self.json(burn.image_info(self._image_arg(q.get("path"))))
+
+    def api_post_burn_image(self, q):
+        body = self.body_json()
+        iso = self._image_arg(body.get("path"))
+        device = body.get("device") or None
+        if device is not None and not isinstance(device, str):
+            raise ValueError("device must be a string")
+        job = self.app.start_burn(iso, device)
+        self.json(dict(burn.image_info(iso), job=job.id))
 
     def api_post_switch(self, q):
         """File > Open project / New project / Open recent: work on another

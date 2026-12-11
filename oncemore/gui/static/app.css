@@ -388,6 +388,7 @@ table.clips td.act { white-space: nowrap; }
 .fb-item { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 4px 10px; font-size: var(--fs-sm); color: var(--text); }
 button.fb-item:hover { background: var(--c-bg-3); }
 .fb-item.is-project { color: var(--c-accent-text); }
+.fb-item[aria-selected="true"] { background: var(--c-bg-3); }
 table.shortcuts { border-collapse: collapse; width: 100%; }
 table.shortcuts td { padding: 4px 8px; border-bottom: 1px solid var(--c-line); }
 table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; white-space: nowrap; }

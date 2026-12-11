@@ -348,6 +348,19 @@ const I18N = {
     fb_hint_open: "Choose the project's folder (◉ marks folders with a project). A folder without one starts a new project.",
     fb_hint_new: "The project gets a folder of its own here: the project file, and the media you bring in.",
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
+    cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
+    fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    bi_go: "Burn", bi_choose: "Choose another image", bi_burning: "Burning… (the writer ejects the disc when it is done)",
+    bi_done_1: "1 copy burned", bi_done_n: "{n} copies burned", bi_failed: "Burning failed", bi_again: "Try again", bi_another: "Burn another copy",
+    bi_insert: "Insert a blank disc in the writer, then press OK to burn the next copy.",
+    bp_no_writer: "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
+    bp_no_blank: "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
+    bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
+    bp_verify: "The disc was written but did not read back correctly. Throw it away and try another blank disc, if you can of another brand, and at a lower speed.",
+    bp_busy: "The writer is busy. Close any other program that uses it and try again.",
+    bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
+    bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
+    bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
     id_taken: "That id is empty or already used.", export: "Export", exported_to: "Saved in the project folder:",
     rendering_n: "Rendering {i} of {n}: {t}…", rendered_n: "{n} slideshows rendered.", this_title: "this title",
     chapter_playlist_hint: "A playlist that plays the title's chapters one after another (each is an item you can reorder or remove).",
@@ -712,6 +725,19 @@ const I18N = {
     fb_hint_open: "プロジェクトのフォルダーを選びます（◉ はプロジェクトのあるフォルダー）。プロジェクトのないフォルダーでは新しいプロジェクトを始めます。",
     fb_hint_new: "ここにプロジェクト専用のフォルダーを作ります（プロジェクトファイルと、読み込んだ素材が入ります）。",
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
+    cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
+    fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    bi_go: "書き込む", bi_choose: "別のイメージを選ぶ", bi_burning: "書き込み中…（終わるとドライブがディスクを出します）",
+    bi_done_1: "1 枚書き込みました", bi_done_n: "{n} 枚書き込みました", bi_failed: "書き込みに失敗しました", bi_again: "もう一度試す", bi_another: "もう 1 枚書き込む",
+    bi_insert: "空のディスクをドライブに入れてから OK を押すと、次の 1 枚を書き込みます。",
+    bp_no_writer: "ドライブが見つかりません。ドライブをつないで電源を入れるか、「ドライブ」に名前を入れてください。",
+    bp_no_blank: "ドライブに空のディスクが入っていないか、書き込めないディスクです。新しい空のディスク（DVD-R／DVD+R、Blu-ray のイメージなら BD-R）を入れてください。",
+    bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
+    bp_verify: "書き込みはしましたが、読み返すと内容が合いませんでした。そのディスクは使わず、別の空のディスク（できれば別のメーカー）で、速度を落として試してください。",
+    bp_busy: "ドライブが使用中です。ドライブを使っているほかのアプリを閉じてから、もう一度試してください。",
+    bp_too_big: "イメージが、その種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
+    bp_other: "別の空のディスクで、速度を落として試してください。記録の全文は burn.log にあります。",
+    bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
     id_taken: "ID が空か、すでに使われています。", export: "書き出し", exported_to: "プロジェクトのフォルダーに保存しました：",
     rendering_n: "{n} 件中 {i} 件目をレンダリング中：{t}…", rendered_n: "{n} 件のスライドショーをレンダリングしました。", this_title: "このタイトル",
     chapter_playlist_hint: "タイトルのチャプターを順に再生するプレイリストです（各チャプターが項目になり、並べ替えや削除ができます）。",
@@ -4918,6 +4944,11 @@ async function boot() {
 function resumeJob(job) {
   if (!job) return;
   if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
+  if (job.kind === "burn_image") {
+    api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
+      .then((info) => burnImageRun(info, 0, { id: job.id, done: false }));
+    return;
+  }
   if (S.job && S.job.id === job.id) return;
   S.job = { id: job.id, done: false }; S.jobEvents = []; S.jobNext = 0;
   pollJob();
@@ -5407,6 +5438,7 @@ const COMMANDS = {
   build_bd_disc: { run: () => buildAs("bluray", "disc"), when: hasProject },
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
+  burn_image: { run: () => burnImageBox(), when: () => !!S.dir },
   close_window: { app: true, key: "mod+w" },
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
@@ -5543,7 +5575,7 @@ const MENUBAR = [
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
     "project_settings", "rom_folder", "-", "preview", "check",
     ["m_build", ["build", "-", "build_dvd_iso", "build_dvd_folder", "build_dvd_disc", "-", "build_bd_iso", "build_bd_folder", "build_bd_disc", "-", "build_web"]],
-    "-", "reveal", "close_window"]],
+    "burn_image", "-", "reveal", "close_window"]],
   ["m_edit", ["undo", "redo", "-", "cut", "copy", "paste", "delete", "duplicate", "-", "select_all", "deselect_all", "-",
     "rename", "edit_original", "edit_psd", "-", "preferences"]],
   ["m_object", [["m_align", ["align_left", "align_hcenter", "align_right", "-", "align_top", "align_vcenter", "align_bottom"]],
@@ -5678,6 +5710,113 @@ async function folderBox(mode) {
     go(named ? `${base}/${name}` : base);
   };
   await show(start);
+}
+// File > Burn disc image: an image made before, burned again and again
+// (one copy after another) without building it again. The image is chosen
+// as File > Open chooses a folder; output/ first.
+async function burnImageBox() {
+  const out = `${S.dir}/output`;
+  openModal(`<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="hint" id="bi-info"></div>
+    <div class="hint">${esc(t("fb_hint_burn"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("ok")}</button></div>`);
+  let cur = null, asked = 0, chosen = null;
+  const choose = async (path) => {
+    chosen = null; $("#fb-ok").disabled = true;
+    try {
+      const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
+      chosen = info; $("#fb-ok").disabled = false;
+      $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
+    } catch (e) { $("#fb-err").textContent = e.message; }
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
+      if (mine !== asked) return;
+      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/";
+      $("#fb-list").innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
+      $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
+        b.onclick = () => {
+          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          choose(base + b.dataset.iso);
+        };
+        b.ondblclick = async () => { await choose(base + b.dataset.iso); if (chosen) burnImageRun(chosen); };
+      });
+    } catch (e) {
+      if (mine !== asked) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = e.message;
+    }
+  };
+  $("#fb-path").onchange = () => {
+    const v = $("#fb-path").value.trim();
+    if (/\.iso$/i.test(v)) choose(v); else show(v);
+  };
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#fb-ok").onclick = () => chosen && burnImageRun(chosen);
+  await show(out, S.dir);
+}
+// the image chosen: the writer, then Burn; after each disc, Burn another copy
+function burnImageRun(info, copies = 0, job = null) {
+  const B = S.burnImage = { info, copies, job, events: [], next: 0 };
+  const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
+  // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
+  const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const render = () => {
+    if (S.burnImage !== B || $("#modal").hidden) return;
+    const busy = B.job && !B.job.done;
+    const error = B.events.find((e) => e.event === "error");
+    const logs = B.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
+    $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
+      <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
+      <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
+      <label class="field"><span>${t("recorder")}</span><input id="bi-device" class="mono" value="${esc(S.recorder || "")}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" ${busy ? "disabled" : ""}></label>
+      <div class="hint">${esc(t("bi_hint"))}</div>
+      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}</p><div class="progress"><div style="width:100%"></div></div>` : ""}
+      ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
+      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t("bi_failed")}</h3><p>${esc(error.message)}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
+      <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
+        <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
+    $("#bi-device").onchange = (e) => (S.recorder = e.target.value.trim());
+    $("#bi-choose").onclick = () => burnImageBox();
+    // (another copy, or a try again after a failure: with a new blank disc)
+    $("#bi-go").onclick = () => { if (!(B.copies || error) || confirm(t("bi_insert"))) start(); };
+  };
+  const poll = async () => {
+    if (S.burnImage !== B || !B.job) return;
+    try {
+      const r = await api(`/api/jobs/${B.job.id}?since=${B.next}`);
+      B.events.push(...r.events); B.next = r.next; B.job.done = r.done; B.job.ok = r.ok;
+    } catch (e) {
+      B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
+    }
+    if (B.job.done && B.job.ok) B.copies += 1;
+    render();
+    if (!B.job.done) setTimeout(poll, 700);
+  };
+  const start = async () => {
+    const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
+    try {
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined } });
+      B.job = { id: r.job, done: false }; B.events = []; B.next = 0;
+      render(); poll();
+    } catch (e) {
+      B.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    }
+  };
+  openModal("");
+  render();
+  if (job) poll();
 }
 function importAsMenu(path, popupFor) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
