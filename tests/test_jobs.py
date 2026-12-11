@@ -502,7 +502,7 @@ class TestJobsInTheApp(unittest.TestCase):
                 page.click("[data-lt=build]", timeout=120000)
                 page.wait_for_selector("#cancel-job")
                 page.wait_for_function(
-                    "document.querySelector('#job-times')?.textContent.includes('min left')",
+                    "() => document.querySelector('#job-times')?.textContent.includes('min left')",
                     timeout=20000)
                 times = page.text_content("#job-times")
                 self.assertRegex(times, r"^\d+:\d\d elapsed · about \d+ min left$")
