@@ -4846,3 +4846,53 @@ already running" is said of a burn; and, as in 1.6.4, a recording with
 rotation metadata is stretched, `build --format web --keep-work` fails on
 its font link, and the chapter-menu fields of a title with subtitles raise
 a script error.
+
+## 193. What a first-time user ran into
+
+A walk through the app in Japanese on a 13-inch window, as a person making
+a recital disc for the first time; each item reproduced, then fixed.
+
+* **The names dialog's Detect and OK were below the fold** at 1280 x 720:
+  the whole card scrolled. The dialog's fields scroll (`.dlg-scroll`) and
+  its button row stays (`openModal(html, "fixed-buttons")`); other dialogs
+  are as they were.
+* **A Japanese disc name gave `2026.iso`**: the app named the image after
+  the volume label, which holds only A-Z, 0-9 and _. `project.output_name`
+  gives the disc's name as written (`Disc.name`, §168) when it has letters
+  outside ASCII, with `/`, `:` and `\` made `_` and no dot or space at
+  either end; else the label, as before ("Sakura 2026" is still
+  `SAKURA_2026.iso`; a name too long or with an emoji still falls back).
+  The app's five outputs use it (`start_build`). The volume label and the
+  command line (`-o` names the file) are unchanged.
+* **Chapter-menu labels cut to the same text**
+  ("第12回 さくら幼稚園 発表会 ひよ..." for every class).
+  `project._fit_apart` cuts a page's labels as before; different names that
+  come out the same are cut in the middle, from where they part (back to
+  the start of that word when near), the end kept: "第12回 さ...ひよこ組".
+  An end too long for the label loses its own start. Only those labels
+  change: a label that fits, or is cut to a text no other on the page has,
+  is the same, and so are the menus of a project without such names (the
+  test compares the menu objects with the cut as it was). The menu of names
+  (§144) is not changed: its labels start with their number.
+* **A recording with rotation metadata was stretched.** ffmpeg turns such a
+  picture when it decodes (its default, which every command here uses), and
+  the probe gave the size as stored, so 1920 x 1080 turned to 1080 x 1920
+  was scaled to the whole frame. `encode.probe` now reads the rotation
+  (the display matrix's `rotation`, or the older `rotate` tag), and for a
+  quarter turn gives the width, height and pixel shape as shown, with
+  `rotation` (90, 180 or 270); everything that fits a picture (the DVD and
+  Blu-ray encodes, `fit: fill`, thumbnails, the web version) then works on
+  the picture ffmpeg hands it. A turned picture is never copied as it is
+  (`dvd_compliance`, `copy_compliance`): a copy would lose the turn. A
+  recording without the metadata has no `rotation` and the same commands.
+* **Greyed chapter commands gave no reason.** A command may have `why`, the
+  key of what to say when it cannot be used (`whyChapter`: no timeline
+  open, a slideshow, no recording yet, clips, the length not read, no
+  chapters to clear); the menu shows it as the item's tooltip, and the Mac
+  app's menu bar is sent it (`why` in the menu spec, `NSMenuItem.toolTip`).
+* **The last picture of the timeline's strip was broken**: the strip asks
+  for a frame just before the file's end, and the sound is often longer
+  than the picture, so there was none (422). `/api/frame` (and a menu's
+  adjusted video frame) then gives the last picture there is: the three
+  seconds before the end are read, each picture written over the one
+  before. A file with no picture at all is still refused.

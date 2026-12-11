@@ -383,7 +383,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   each title, its length, video and audio rates and the space it takes (and
   the menus' and what is left), before anything is encoded (`oncemore
   validate` prints it too); **Build** writes the `.iso` (or a VIDEO_TS folder) into
-  `my-disc/output/`, with progress.
+  `my-disc/output/`, with progress. The image is named after the disc's
+  label; a label in Japanese or other letters gives the name as written
+  (`さくら幼稚園 2026.iso`, with `/` and `:` made `_`), not only its A–Z and 0–9.
+  A greyed chapter command in the Timeline menu says why in its tooltip.
 * **Help > oncemore help** (F1) opens the app's manual in a window of its
   own, without a connection: its contents, a search field, and a reference
   of every menu command made from the menu bar itself. F1 opens it at the
@@ -802,6 +805,9 @@ follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 54); a combination that leaves the pictures too small is an error.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
+A chapter's name too wide for its picture is cut short with "..."; names on
+one page that would be cut to the same label are cut in the middle instead,
+so their ends tell them apart ("第12回 さ...ひよこ組").
 `heading_align` and `label_align` (`left`, the default, or `center`: the
 heading between the margins, each label under the middle of its picture),
 `page_format` (put after the heading on a title with more than one page:
@@ -1273,7 +1279,10 @@ navigation (dvdauthor's command language) + menus + titles ─vtskit─▶ VIDEO
 * **Bitrate**: from the total title length, the audio bitrates, a menu
   allowance and 2 % safety margin, capped at 8 Mbit/s video and 9.8 Mbit/s total.
 * **Picture**: scaled and letter-/pillarboxed into 720×480/576, converted to
-  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour.
+  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour. A recording
+  with rotation metadata (a phone held upright) is turned as it is shown and
+  pillarboxed (or fills the frame with the title's `fit`: `fill`), on a DVD
+  and a Blu-ray; it is not stretched.
 * **Chapters** are frame-accurate: key frames are forced at chapter points and
   the GOPs before them are planned so each chapter starts its own VOBU (DVD
   requires VOBUs of at least 0.4 s; a short GOP would otherwise be merged with

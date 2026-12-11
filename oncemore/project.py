@@ -265,6 +265,20 @@ def disc_name(label):
     return None
 
 
+def output_name(disc):
+    """The file or folder name of a disc's image under output/: the disc's
+    name as written ("さくら幼稚園 2026", Disc.name) when the label has
+    letters the volume label cannot hold, with the characters a file name on
+    macOS cannot hold (/ and :) made "_" and no dot first; else the volume
+    label, as before (a Japanese label gave "2026.iso"; DECISIONS §193).
+    The volume label itself is not changed."""
+    name = disc.name
+    if not name or name.isascii():
+        return disc.label
+    name = re.sub(r"[/:\\]", "_", unicodedata.normalize("NFC", name)).lstrip(". ").rstrip(". ")
+    return name or disc.label
+
+
 def parse_action(s):
     """'menu:x' -> ('menu', 'x', None); 'menu:x:b' -> ('menu', 'x', 'b') (button b
     highlighted); 'chapter:t:2' -> ('chapter', 't', 2); 'stop';
@@ -915,6 +929,57 @@ def _fit_label(text, width, size, disc):
     from . import menu
     from .silencechapters import _fit
     return _fit(text, width, size, disc.width / menu.display_width(disc), _label_font(disc))
+
+
+def _fit_apart(texts, width, size, disc):
+    """The labels of one page of a chapter menu: each of `texts` as
+    _fit_label cuts it; where that makes two different names the same label
+    ("第12回 さくら幼稚園 発表会 ひよ..." for every class), those are cut in
+    the middle instead, the end that tells them apart kept ("第12回 さく...
+    ひよこ組"). A label that fits, or is cut to a label no other has, is as
+    before (DECISIONS §193)."""
+    labels = [_fit_label(t, width, size, disc) for t in texts]
+    same = {}
+    for i, (t, lab) in enumerate(zip(texts, labels)):
+        if lab != t:
+            same.setdefault(lab, {}).setdefault(t, []).append(i)
+    for group in same.values():
+        if len(group) < 2:
+            continue
+        full = list(group)
+        # where the names part: the words from there on are the end kept
+        # (back to the start of the word, when that is near)
+        at = min(len(os.path.commonprefix(full)), min(len(t) for t in full) - 1)
+        space = max(full[0].rfind(c, 0, at) for c in " \u3000")
+        if space >= 0 and at - space <= 8:
+            at = space + 1
+        made = []
+        for t in full:
+            start = max(0, min(at, len(t) - 1))
+            lab = _cut_middle(t, start, width, size, disc)
+            if lab is None:
+                # (an end too long for the label loses its own start, not
+                # its end; a few characters of the name's start stay)
+                lab = next((x for keep in (min(4, start), 1)
+                            for x in (_cut_middle(t, i, width, size, disc, keep)
+                                      for i in range(start + 1, len(t))) if x), None)
+            made.append(lab)
+        if None not in made and len(set(made)) > 1:
+            for t, lab in zip(full, made):
+                for i in group[t]:
+                    labels[i] = lab
+    return labels
+
+
+def _cut_middle(text, at, width, size, disc, keep=1):
+    """`text` as its start, "..." and its end from `at`, in `width`: the
+    most of the start that fits (at least `keep` characters), or None when
+    the end is too long for that."""
+    tail = text[at:].strip()
+    head = text[:at].rstrip()
+    while head and _label_width(f"{head}...{tail}", size, disc) > width:
+        head = head[:-1].rstrip()
+    return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
 
 
 def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
@@ -1843,6 +1908,11 @@ class _Builder:
         out = []
         for p, chaps in enumerate(pages):
             buttons = []
+            # (two names cut to the same label keep their ends; §193)
+            labels = _fit_apart(
+                [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
+                 or _chapter_label(fmt, ci + 1) for ci in chaps],
+                grid["label_w"], label_size, disc)
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
                 x = grid["xs"][col]
@@ -1850,9 +1920,7 @@ class _Builder:
                 # grab the thumbnail a little after the chapter start (avoids
                 # black frames at cuts); clamped to the media length later
                 poster = title.chapter_posters[ci] if ci < len(title.chapter_posters) else None
-                name = title.chapter_names[ci] if ci < len(title.chapter_names) else None
-                label = _fit_label(name or _chapter_label(fmt, ci + 1), grid["label_w"],
-                                   label_size, disc)
+                label = labels[slot]
                 lx = x
                 if label_align == "center":
                     w = _label_width(label, label_size, disc)

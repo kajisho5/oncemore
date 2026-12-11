@@ -254,6 +254,8 @@ def copy_compliance(info, fps, disc=None):
         out.append(f"the H.264 level is {info['level'] / 10:.1f} (at most 4.1)")
     if info.get("pix_fmt") and info["pix_fmt"] != "yuv420p":
         out.append(f"the picture is {info['pix_fmt']}, not 4:2:0 (yuv420p)")
+    if info.get("rotation"):
+        out.append(f"the picture is turned {info['rotation']} degrees by its metadata")
     w, h = frame_size(disc)
     size, sar = (info.get("width"), info.get("height")), float(info.get("sar") or 1)
     if not ((size == (w, h) and sar == 1) or (h == 1080 and size == (1440, 1080) and

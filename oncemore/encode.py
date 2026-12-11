@@ -80,6 +80,15 @@ def probe(path):
             "interlaced": v.get("field_order") in ("tt", "bb", "tb", "bt"),
             "field_order": v.get("field_order"),
         })
+        turn = _rotation(v)
+        if turn:
+            # a recording with rotation metadata (a phone held upright):
+            # ffmpeg turns it when it decodes, so the picture every filter
+            # gets, and the one fitted to the frame, is the one shown, not
+            # the one stored (it was stretched to the frame; DECISIONS §193)
+            out["rotation"] = turn
+            if turn in (90, 270):
+                out.update(width=out["height"], height=out["width"], sar=1 / sar)
     if a:
         out.update({"audio_codec": a.get("codec_name"),
                     "audio_rate": int(a.get("sample_rate", 0) or 0),
@@ -87,6 +96,27 @@ def probe(path):
     if out["duration"] is None and (v or a):
         out["duration"] = _stream_length(path, "v:0" if v else "a:0")
     return out
+
+
+def _rotation(stream):
+    """How far a video stream's rotation metadata turns its picture when it
+    is shown: 90, 180 or 270 degrees clockwise, else 0 (ffprobe's display
+    matrix side data, `rotation`, counter-clockwise; the older `rotate` tag,
+    clockwise). Only the quarter turns ffmpeg makes by itself on decoding."""
+    turn = None
+    for sd in stream.get("side_data_list") or []:
+        if "rotation" in sd:
+            try:
+                turn = -float(sd["rotation"])
+            except (TypeError, ValueError):
+                pass
+    if turn is None:
+        try:
+            turn = float((stream.get("tags") or {}).get("rotate"))
+        except (TypeError, ValueError):
+            return 0
+    turn %= 360
+    return next((q for q in (90, 180, 270) if abs(turn - q) < 1), 0)
 
 
 def _stream_length(path, stream):
@@ -668,6 +698,8 @@ def dvd_compliance(info, disc, audio_bps=0):
     out = []
     if info.get("codec") != "mpeg2video":
         out.append(f"the video is {info.get('codec')}, not MPEG-2")
+    if info.get("rotation"):
+        out.append(f"the picture is turned {info['rotation']} degrees by its metadata")
     if info.get("pix_fmt") and info["pix_fmt"] != "yuv420p":
         out.append(f"the picture is {info['pix_fmt']}, not 4:2:0 (yuv420p)")
     if (info.get("width"), info.get("height")) not in ((disc.width, disc.height),

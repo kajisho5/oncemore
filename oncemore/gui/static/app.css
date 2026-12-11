@@ -735,6 +735,11 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .np-info .i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c-ui); color: var(--c-text-on-ui); display: flex; align-items: center; justify-content: center; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
 .dlg-buttons { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); }
 .dlg-buttons button { min-width: 80px; }
+/* a long dialog on a small window: its fields scroll, its buttons stay in view */
+.modal-card.fixed-buttons { display: flex; flex-direction: column; overflow: hidden; }
+.fixed-buttons #modal-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.fixed-buttons .dlg-scroll { flex: 1; min-height: 0; overflow: auto; }
+.fixed-buttons .dlg-buttons { flex: none; }
 .float-window { position: fixed; z-index: 45; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(1040px, 92vw); max-height: 88vh;
                 display: flex; flex-direction: column; background: var(--c-bg-1); border: 1px solid var(--c-bg-0); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
 .float-window[hidden] { display: none; }

@@ -80,8 +80,8 @@ from .. import (__version__, build, burn, clips, encode, graph, namelist, navscr
                projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
                space, subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
-from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
-                       read_json, source_at)
+from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, output_name,
+                       parse_time, read_json, source_at)
 from ..report import Eta, Reporter
 
 MEDIA_EXT = {
@@ -425,15 +425,42 @@ class App:
         if (hit := self._cached(key)) is not None:
             return hit
         vf = (f"scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2")
-        cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error",
-               "-ss", f"{max(0.0, t):.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
-               "-f", "image2", "-c:v", "mjpeg", "-q:v", "4", "pipe:1"]
-        p = subprocess.run(cmd, capture_output=True, timeout=60)
-        if p.returncode != 0 or not p.stdout:
-            raise OncemoreError("cannot read a frame",
-                                details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
-        self._remember(key, p.stdout)
-        return p.stdout
+        data, err = self._grab(full, t, vf, ["-c:v", "mjpeg", "-q:v", "4"])
+        if not data:
+            raise OncemoreError("cannot read a frame", details={"output": tools.tail(err)})
+        self._remember(key, data)
+        return data
+
+    def _grab(self, full, t, vf, codec):
+        """(one picture of `full` at `t` through the filters `vf`, ffmpeg's
+        last words). A time at or after the last picture (the end of the
+        timeline's strip of pictures: the sound often runs a little longer
+        than the picture, and the file's length is the longer) gives the
+        last picture there is, not nothing (DECISIONS §193)."""
+        head = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error"]
+        t = max(0.0, t)
+        p = subprocess.run(head + ["-ss", f"{t:.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
+                                   "-f", "image2"] + codec + ["pipe:1"],
+                           capture_output=True, timeout=60)
+        err = p.stderr.decode("utf-8", "replace")
+        if (p.returncode == 0 and p.stdout) or t <= 0:
+            return (p.stdout if p.returncode == 0 else b""), err
+        # nothing there: the pictures of the three seconds before the end,
+        # each written over the one before, so the last is kept
+        try:
+            end = self.probe(full).get("duration") or t
+        except OncemoreError:
+            end = t
+        with tempfile.TemporaryDirectory(prefix="oncemore-frame-") as d:
+            out = os.path.join(d, "last.img")
+            p = subprocess.run(head + ["-ss", f"{max(0.0, min(t, end) - 3):.3f}", "-i", full,
+                                       "-an", "-vf", vf, "-f", "image2", "-update", "1"]
+                               + codec + [out], capture_output=True, timeout=60)
+            err = p.stderr.decode("utf-8", "replace") or err
+            if p.returncode == 0 and os.path.isfile(out):
+                with open(out, "rb") as f:
+                    return f.read(), err
+        return b"", err
 
     def adjusted(self, full, t, a, width):
         """A picture (or a video's frame at `t`) with its menu adjustments
@@ -443,15 +470,11 @@ class App:
             return hit
         from ..menu import adjust_filter
         vf = f"{adjust_filter(a, ',')}scale={width}:-2,format=rgba"
-        cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-v", "error",
-               "-ss", f"{max(0.0, t):.3f}", "-i", full, "-frames:v", "1", "-vf", vf,
-               "-f", "image2", "-c:v", "png", "pipe:1"]
-        p = subprocess.run(cmd, capture_output=True, timeout=60)
-        if p.returncode != 0 or not p.stdout:
-            raise OncemoreError("cannot adjust the picture",
-                                details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
-        self._remember(key, p.stdout)
-        return p.stdout
+        data, err = self._grab(full, t, vf, ["-c:v", "png"])
+        if not data:
+            raise OncemoreError("cannot adjust the picture", details={"output": tools.tail(err)})
+        self._remember(key, data)
+        return data
 
     def picture(self, full):
         """A still the browser cannot draw (TIFF, TGA), as PNG."""
@@ -565,29 +588,31 @@ class App:
         def work(project, rep):
             outdir = os.path.join(self.dir, "output")
             fmt_ = fmt or project.disc.format
+            # (named after the disc as written when its label is Japanese; §193)
+            name = output_name(project.disc)
             if fmt_ == "web":
-                return web.build_web(project, os.path.join(outdir, f"{project.disc.label}_web"),
+                return web.build_web(project, os.path.join(outdir, f"{name}_web"),
                                      rep, fast=fast)
             if fmt_ == "bluray" and kind == "folder":
-                return build.build_bluray(project, os.path.join(outdir, f"{project.disc.label}_BD"),
+                return build.build_bluray(project, os.path.join(outdir, f"{name}_BD"),
                                           rep, fast=fast, cache=cache)
             if fmt_ == "bluray":
                 res = build.build_bluray_iso(
-                    project, os.path.join(outdir, f"{project.disc.label}_BD.iso"), rep,
+                    project, os.path.join(outdir, f"{name}_BD.iso"), rep,
                     fast=fast, cache=cache)
                 if kind == "disc":
                     res.update(burn.burn(res["iso"], rep, device=device,
                                          log=os.path.join(outdir, "burn.log"), layer_break=None))
                 return res
             if kind in ("iso", "disc"):
-                res = build.build_iso(project, os.path.join(outdir, f"{project.disc.label}.iso"),
+                res = build.build_iso(project, os.path.join(outdir, f"{name}.iso"),
                                       rep, fast=fast, cache=cache)
                 if kind == "disc":
                     lb = (res.get("layer_break") or {}).get("sector")
                     res.update(burn.burn(res["iso"], rep, device=device,
                                          log=os.path.join(outdir, "burn.log"), layer_break=lb))
                 return res
-            return build.build(project, os.path.join(outdir, project.disc.label), rep,
+            return build.build(project, os.path.join(outdir, name), rep,
                                fast=fast, cache=cache)
         return self.start_job(kind, work)
 

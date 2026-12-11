@@ -590,6 +590,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         }
         item.keyEquivalentModifierMask = mods
         item.state = (d["checked"] as? Bool ?? false) ? .on : .off
+        // (a greyed command says why, when the page knows)
+        if disabled, let why = d["why"] as? String, !why.isEmpty { item.toolTip = why }
         return item
     }
 

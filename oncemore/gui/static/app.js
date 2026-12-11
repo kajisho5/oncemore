@@ -383,6 +383,9 @@ const I18N = {
     tc_absolute: "Absolute: the timecode is the title's", tc_relative: "Relative to", sub_offset: "Offset",
     captions: "Closed captions", cc_hint: "Line-21 captions for TVs and players with a caption decoder: an .scc caption file as it is, or a subtitle file sent as pop-on captions (32 characters a row, Latin letters). DVD only.", cc_pal: "Closed captions (line 21) are for NTSC discs.",
     sub_offset_hint: "Taken off every subtitle's time: the start of the source's own timecode (e.g. 01;00;00;00)",
+    why_no_project: "Open a project first.", why_no_timeline: "Open a timeline first (the Timelines tab).", why_slideshow: "Not for a slideshow, whose chapters are its slides.",
+    why_no_recording: "This timeline has no recording yet.", why_clips: "Only for a timeline of one recording, not one made of clips.", why_no_length: "The recording is still being read.",
+    why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.",
     cmd_chapter_names: "Show chapter names", chapter_label: "Chapter {n}",
     button_number: "Number", number_on_remote: "{n} (number key {k})",
     button_number_hint: "The button's number: the remote's number keys select it by this number. The other buttons are numbered again to close up.",
@@ -839,6 +842,9 @@ const I18N = {
     tc_absolute: "絶対：タイムコードがそのままタイトルの時間", tc_relative: "相対：基準", sub_offset: "オフセット",
     captions: "クローズドキャプション", cc_hint: "キャプションデコーダー付きのテレビやプレーヤー向けの Line 21 キャプション：.scc ファイルはそのまま、字幕ファイルはポップオン方式で送ります（1 行 32 文字、ラテン文字のみ）。DVD のみ。", cc_pal: "クローズドキャプション（Line 21）は NTSC のディスク用です。",
     sub_offset_hint: "各字幕の時間から引く値：素材自身のタイムコードの開始（例 01;00;00;00）",
+    why_no_project: "先にプロジェクトを開いてください。", why_no_timeline: "先にタイムラインを開いてください（「タイムライン」タブ）。", why_slideshow: "スライドショーでは使えません（スライドがそのままチャプターになります）。",
+    why_no_recording: "このタイムラインにはまだ動画がありません。", why_clips: "1 本の動画でできたタイムラインでのみ使えます（クリップをつないだものは対象外です）。", why_no_length: "動画を読み込んでいる途中です。",
+    why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。",
     cmd_chapter_names: "チャプター名を表示", chapter_label: "チャプター {n}",
     button_number: "番号", number_on_remote: "{n}（数字キー {k}）",
     button_number_hint: "ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
@@ -1628,8 +1634,9 @@ function showIssues(issues, title) {
   const b = $("#issues-replace");
   if (b) b.onclick = () => replaceAssetBox(missing[0]);
 }
-function openModal(html) {
-  $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card"); $("#modal").hidden = false;
+function openModal(html, cls) {
+  $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card", "fixed-buttons"); $("#modal").hidden = false;
+  if (cls) $("#modal .modal-card").classList.add(cls);
   // (focus in the dialog, not left on the app behind it, which Tab reached
   // and changed while a dialog was waiting to put its result in; §155)
   const first = modalFocusables()[0];
@@ -5761,6 +5768,22 @@ const WS = (k) => () => {
 // what a command acts on
 const inMenu = () => S.sel.view === "menu" && !!curMenu();
 const inTitle = () => S.sel.view === "title" && !!curTitle();
+// Why a chapter command is greyed (its tooltip in the menu, the key of what
+// is said, or null): no timeline open, a slideshow (its chapters are its
+// slides), no recording yet, and with `need`: "length" (the recording's length
+// not read yet), "one" (a timeline of clips), "some" (no chapters to clear);
+// DECISIONS §193
+function whyChapter(need) {
+  if (!hasProject()) return "why_no_project";
+  if (!inTitle()) return "why_no_timeline";
+  const ti = curTitle();
+  if (ti.slideshow) return "why_slideshow";
+  if (isSlot(ti)) return "why_no_recording";
+  if (need === "one" && ti.clips) return "why_clips";
+  if (need === "length" && !(titleLength(ti) > 0)) return "why_no_length";
+  if (need === "some" && chaptersOf(ti).length <= 1) return "why_no_chapters";
+  return null;
+}
 const oneElement = () => hasElements() && (S.sels?.length || 1) === 1;
 const selElements = () => (S.sels?.length ? S.sels : S.element ? [S.element] : []);
 const curItem = () => (editing() ? { kind: S.sel.view, id: S.sel.id } : null);
@@ -5841,7 +5864,7 @@ const COMMANDS = {
   flip_v: { run: () => flipElements("v"), when: hasElements },
   // -- Menu
   new_menu: { run: () => addMenu(), when: hasProject },
-  chapter_index: { run: chapterIndexBox, when: () => hasProject() && (P().titles || []).length > 0 },
+  chapter_index: { run: chapterIndexBox, when: () => hasProject() && (P().titles || []).length > 0, why: () => "why_no_titles" },
   add_page: { run: addPage, when: inMenu },
   delete_page: { run: deletePage, when: () => inMenu() && pagesOf(curMenu()) > 1 },
   add_button: { run: addMenuButton, when: inMenu },
@@ -5862,7 +5885,7 @@ const COMMANDS = {
   new_timeline: { run: () => newTitleFromMedia(), when: () => hasProject() && mediaOf("video").length > 0 },
   new_slideshow: { run: () => addSlideshow(), when: hasProject },
   new_playlist: { run: () => addPlaylist(), when: () => hasProject() && (P().titles || []).length > 0 },
-  chapter_playlist: { run: chapterPlaylistBox, when: () => hasProject() && (P().titles || []).some((x) => chaptersOf(x).length > 1) },
+  chapter_playlist: { run: chapterPlaylistBox, when: () => hasProject() && (P().titles || []).some((x) => chaptersOf(x).length > 1), why: () => ((P()?.titles || []).length ? "why_no_chaptered" : "why_no_titles") },
   add_audio_track: { run: addAudioTrackBox, when: () => inTitle() && !curTitle().clips && !curTitle().slideshow },
   add_subtitle_track: { run: addSubtitleTrackBox, when: () => inTitle() && mediaOf("subtitle").length > 0 },
   // (an image script comes with its pictures: choose them together)
@@ -5872,19 +5895,19 @@ const COMMANDS = {
   }), when: inTitle },
   export_subtitles: { run: () => exportSubtitlesBox("srt"), when: () => inTitle() && (curTitle().subtitles || []).length > 0 },
   export_subtitles_script: { run: () => exportSubtitlesBox("script"), when: () => inTitle() && (curTitle().subtitles || []).length > 0 },
-  add_chapter: { key: "*", run: () => $("#add-ch")?.click(), when: () => S.sel.view === "title" && !!$("#add-ch") },
-  chapters_interval: { run: chaptersAtIntervals, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0 },
-  chapters_scenes: { run: chaptersAtScenes, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0 },
-  chapters_list: { run: chaptersFromList, when: () => inTitle() && !!curTitle().source && !curTitle().clips && !curTitle().slideshow },
-  chapters_from_source: { run: chaptersFromSource, when: () => inTitle() && !curTitle().slideshow },
-  clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1 },
-  set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow },
+  add_chapter: { key: "*", run: () => $("#add-ch")?.click(), when: () => S.sel.view === "title" && !!$("#add-ch"), why: () => whyChapter() },
+  chapters_interval: { run: chaptersAtIntervals, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0, why: () => whyChapter("length") },
+  chapters_scenes: { run: chaptersAtScenes, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0, why: () => whyChapter("length") },
+  chapters_list: { run: chaptersFromList, when: () => inTitle() && !!curTitle().source && !curTitle().clips && !curTitle().slideshow, why: () => whyChapter("one") },
+  chapters_from_source: { run: chaptersFromSource, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
+  clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1, why: () => whyChapter("some") },
+  set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   save_frame: { run: saveFrame, when: () => inTitle() && !curTitle().slideshow && !!frameSource() },
-  prev_chapter: { key: "pageup", run: () => jumpChapter(-1), when: () => S.sel.view === "title" && !!S.titleSeek },
-  next_chapter: { key: "pagedown", run: () => jumpChapter(1), when: () => S.sel.view === "title" && !!S.titleSeek },
+  prev_chapter: { key: "pageup", run: () => jumpChapter(-1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
+  next_chapter: { key: "pagedown", run: () => jumpChapter(1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
   play: { key: "space", run: () => $("#play")?.click(), when: () => S.sel.view === "title" && !!$("#play") },
   chapter_names: { run: () => { const id = S.tl && (S.sel.view === "title" ? S.sel.id : S.lastTitle); S.chapterNames = { ...S.chapterNames, [id]: !(S.chapterNames || {})[id] }; renderTimeline(); },
-    when: () => !!S.tl, on: () => !!(S.chapterNames || {})[S.sel.view === "title" ? S.sel.id : S.lastTitle] },
+    when: () => !!S.tl, on: () => !!(S.chapterNames || {})[S.sel.view === "title" ? S.sel.id : S.lastTitle], why: () => whyChapter() },
   // -- View
   zoom_in: { key: "+", run: () => zoomMenu(1), when: inMenu },
   zoom_out: { key: "-", run: () => zoomMenu(-1), when: inMenu },
@@ -5971,7 +5994,9 @@ function menuItems(ids) {
       continue;
     }
     if (COMMANDS[id].app && !IN_APP) continue;
-    out.push(cmdItem(id));
+    const it = cmdItem(id);
+    it.why = cmdWhy(it);
+    out.push(it);
   }
   while (out[out.length - 1] === "-") out.pop();
   return out;
@@ -5982,7 +6007,7 @@ function recentItems() {
 }
 // -- the Mac app's menu bar is made from the same list (posted when it changes)
 window.oncemoreMenuSpec = () => MENUBAR.map(([label, ids]) => ({ title: t(label), role: MENU_ROLES[label] || "", items: specItems(menuItems(ids)) }));
-const specItems = (items) => items.map((x) => (x === "-" ? "-" : { id: x.id || "", label: x.label, key: x.spec || "", disabled: !!x.disabled, checked: !!x.checked, ...(x.sub ? { sub: specItems(x.sub) } : {}) }));
+const specItems = (items) => items.map((x) => (x === "-" ? "-" : { id: x.id || "", label: x.label, key: x.spec || "", disabled: !!x.disabled, checked: !!x.checked, ...(x.why ? { why: x.why } : {}), ...(x.sub ? { sub: specItems(x.sub) } : {}) }));
 let lastSpec = "";
 function postMenuSpec() {
   const h = window.webkit?.messageHandlers?.oncemoreMenu;
@@ -7185,7 +7210,8 @@ function chaptersFromList() {
   // (chapters only, no menu of names: ticked when the title has a chapter
   // menu made from the names and no list's menu yet; §180)
   const hasNames = (P().menus || []).some((m) => (m.buttons || []).some((b) => /^act[0-9]+$/.test(b.id) && (b.action || "").startsWith(`chapter:${ti.id}:`)));
-  openModal(`<h2>${t("cmd_chapters_list")}</h2>
+  // (the fields scroll, Detect and OK stay in view on a small window; §193)
+  openModal(`<h2>${t("cmd_chapters_list")}</h2><div class="dlg-scroll">
     <div class="hint">${esc(t("nl_hint"))}</div>
     ${hasNames
       ? `<div class="hint warn" id="nl-remake">${esc(t("nl_remake"))}</div>` : ""}
@@ -7215,8 +7241,8 @@ function chaptersFromList() {
         : `<label class="field"><span>${t(l)}</span><input data-nl="${k}" maxlength="40" value="${esc((last.menu || {})[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
       <label class="field"><span>${t("nl_per_page")}</span>${selectHtml("nlpp", [["", "12"], ...Array.from({ length: 23 }, (_, i) => i + 2).filter((n) => n !== 12).map((n) => [String(n), String(n)])], String((last.menu || {}).per_page || ""), 'data-nl="per_page"')}</label>
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label></details>
-    <div class="hint" id="nl-preview"></div>
-    <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`);
+    <div class="hint" id="nl-preview"></div></div>
+    <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`, "fixed-buttons");
   let found = null, asked = 0;
   const names = () => pastedNames($("#nl-names").value);
   // (a field left empty is its default; 0 is 0, not the default; §155)
@@ -7496,7 +7522,7 @@ function openPopup(x, y, items, parent = null) {
   pop.dataset.level = parent ? popupLevel(parent) + 1 : 0;
   const checks = items.some((it) => it !== "-" && it.checked !== undefined && it.checkable);
   pop.innerHTML = items.map((it, k) => it === "-" ? `<div class="sep"></div>`
-    : `<button role="${it.checkable ? "menuitemcheckbox" : "menuitem"}" data-k="${k}" class="${it.danger ? "danger" : ""} ${it.sub ? "has-sub" : ""}" ${it.disabled ? "disabled" : ""}
+    : `<button role="${it.checkable ? "menuitemcheckbox" : "menuitem"}" data-k="${k}" class="${it.danger ? "danger" : ""} ${it.sub ? "has-sub" : ""}" ${it.disabled ? "disabled" : ""} ${it.disabled && it.why ? `title="${esc(it.why)}"` : ""}
         ${it.sub ? 'aria-haspopup="true"' : ""} ${it.checkable ? `aria-checked="${!!it.checked}"` : ""}>${checks ? `<span class="check" aria-hidden="true">${it.checked ? "✓" : ""}</span>` : ""}<span class="lbl">${esc(it.label)}</span><span class="key">${it.sub ? "▸" : esc(it.key || "")}</span></button>`).join("");
   document.body.appendChild(pop);
   const r = pop.getBoundingClientRect();
@@ -7526,6 +7552,8 @@ const cmdItem = (id) => {
   return { id, label: c.label ? c.label() : t("cmd_" + id), key: c.key ? keyLabel(c.key) : "", spec: c.key || "",
     checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
 };
+// (a greyed command that can say why does, in its tooltip; §193)
+const cmdWhy = (it) => { const c = COMMANDS[it.id], k = it.disabled && c?.why ? c.why() : null; return k ? t(k) : ""; };
 function renderMenubar() {
   const bar = $("#menubar");
   bar.hidden = IN_APP;                        // the Mac app has its own menu bar
