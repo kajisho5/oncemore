@@ -4208,3 +4208,8 @@ Three things a tester of the Japanese app ran into; the tests are in
   *Play first when the disc starts* on such a title or playlist says that
   its *When it ends* is Stop and should be a menu; the value is not changed
   for the person.
+
+## 175. 1.6.3: removing a media file
+
+1.6.3 carries §174; `docs/release-notes/v1.6.3.md` says it for the person
+using it.
