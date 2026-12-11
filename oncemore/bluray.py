@@ -296,6 +296,45 @@ def audio_codec_args(title, k):
             f"-ac:a:{k}", str(title.audio_channels)]
 
 
+# The transport stream is muxed at a constant rate, the Blu-ray maximum the
+# clip information gives (TS_RATE), so that ffmpeg's arrival time stamps
+# (each packet's TP_extra_header) rise with the stream's clock and follow its
+# PCR; without a rate ffmpeg counts them at 1 bit/s. The null packets it pads
+# that rate with are left out as the file is written (drop_nulls): the time
+# they stood for stays in the stamps of the packets after them (DECISIONS §195).
+MUX_RATE = TS_RATE * 8
+NULL_PID = 0x1FFF
+
+
+def m2ts_args(out_path):
+    """ffmpeg's output options for a BDAV stream (with run_ffmpeg's
+    through=drop_nulls)."""
+    return ["-f", "mpegts", "-mpegts_m2ts_mode", "1", "-muxrate", str(MUX_RATE),
+            "-mpegts_pmt_start_pid", str(PMT_PID), out_path]
+
+
+def drop_nulls(src, dst, chunk=192 * 8192):
+    """Copy a BDAV stream from `src` to `dst` without its null packets."""
+    rest = b""
+    while True:
+        data = src.read(chunk)
+        if not data:
+            break
+        buf = rest + data
+        end = len(buf) - len(buf) % 192
+        keep, start = [], 0
+        for off in range(0, end, 192):
+            if buf[off + 5] & 0x1F == NULL_PID >> 8 and buf[off + 6] == NULL_PID & 0xFF:
+                if start < off:
+                    keep.append(buf[start:off])
+                start = off + 192
+        if start < end:
+            keep.append(buf[start:end])
+        dst.write(b"".join(keep))
+        rest = buf[end:]
+    dst.write(rest)
+
+
 def key_times(chapters, fps):
     """Chapter starts snapped to frames: the pictures to make key frames."""
     num, den = fps
@@ -311,21 +350,44 @@ def video_args(title, disc, max_bps, fast):
         raise OncemoreError(f"title {title.id!r}: {e}") from None
     rate = bd_fps(fps, disc)
     return stream_video_args(fps, max_bps, fast, key_times(title.chapters, rate), disc,
-                             crf=getattr(disc, "bluray_quality", CRF))
+                             crf=getattr(disc, "bluray_quality", CRF),
+                             fields=picture_mode(title, disc) == "interlaced")
 
 
-def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None):
+def picture_mode(title, disc):
+    """How a title's picture goes on the Blu-ray (fit_filter's mode): film
+    stays 23.976 frames ("pulldown", without flags); a 720 disc makes a
+    progressive picture of every field ("fields"); on a 1080 disc a source
+    with fields to keep (encode.video_mode "interlaced": 1080i, 480i, 576i,
+    and 50p / 59.94p made fields) stays 1080i, top field first
+    ("interlaced", DECISIONS §195); anything else is progressive frames in
+    the 1080i stream."""
+    if title.video_mode == "pulldown":
+        return "pulldown"
+    mode = "fields" if bd_fps(disc.fps, disc) != disc.fps else "progressive"
+    if mode == "progressive" and title.video_mode == "interlaced" and \
+            interlaced_format(disc.fps, disc):
+        return "interlaced"
+    return mode
+
+
+def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=False):
     """x264 options for a Blu-ray video stream of pictures at `fps` (the disc's
     or a film title's; a 720 disc doubles 25 and 29.97); `keys`: times to make
     key frames (chapters, a menu's loop point); `crf`: the quality (the
     titles': disc.bluray_quality; None: CRF). A fast build is always 24. The
-    peak rate (`max_bps`) still holds whatever the quality asks for."""
+    peak rate (`max_bps`) still holds whatever the quality asks for. fields:
+    the pictures are interlaced frames, top field first (picture_mode
+    "interlaced"), coded as such; otherwise a 1080i stream holds progressive
+    frames coded as fields."""
     interlaced = interlaced_format(fps, disc)
     fps = bd_fps(fps, disc)
     gop = round(fps[0] / fps[1])            # at most one second between key frames
     x264 = (f"bluray-compat=1:slices=4:aud=1:nal-hrd=vbr:keyint={gop}:min-keyint=1:"
             "force-cfr=1")
-    if interlaced:
+    if interlaced and fields:
+        x264 += ":interlaced=1:tff=1:pic-struct=1"
+    elif interlaced:
         x264 += ":fake-interlaced=1:pic-struct=1"
     args = ["-c:v", "libx264", "-preset", "ultrafast" if fast else "medium",
             "-crf", "24" if fast else str(CRF if crf is None else crf), "-profile:v", "high", "-level", "4.1",
@@ -349,10 +411,7 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
                             code="title_no_video", params={"title": title.id})
     duration = info["duration"]
     hd = hd_frame(disc)
-    # film stays at 23.976; everything else becomes progressive frames (one
-    # per field of an interlaced source when 720p doubles the rate)
-    mode = "pulldown" if title.video_mode == "pulldown" else \
-        "fields" if bd_fps(disc.fps, disc) != disc.fps else "progressive"
+    mode = picture_mode(title, disc)
     probes = dict(probes or {})
     probes.setdefault(title.source, info)
     # (the DVD LPCM framing does not apply: pcm_bluray frames itself)
@@ -410,10 +469,10 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     video = ["-c:v", "copy", "-bsf:v", COPY_BSF] if title.bd_copy else \
         video_args(title, disc, max_bps, fast)
     encode.run_ffmpeg(inputs + maps + video + acodec + pids +
-                      ["-t", f"{duration:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
-                       "-mpegts_pmt_start_pid", str(PMT_PID), out_path],
+                      ["-t", f"{duration:.3f}"] + m2ts_args(out_path),
                       duration, os.path.join(work, "logs", f"title-{title.id}-bd.log"),
-                      on_progress, cwd=work, what=f"ffmpeg (title {title.id})")
+                      on_progress, cwd=work, what=f"ffmpeg (title {title.id})",
+                      through=drop_nulls)
     return out_path
 
 
@@ -428,11 +487,11 @@ def encode_transition(path, info, disc, max_bps, out_path, work, fast=False, on_
                       stream_video_args(disc.fps, max_bps, fast, disc=disc) +
                       ["-c:a", "ac3", "-b:a", "192000", "-ar", "48000", "-ac", "2",
                        "-streamid", f"0:{VIDEO_PID}", "-streamid", f"1:{AUDIO_PID}",
-                       "-t", f"{duration:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
-                       "-mpegts_pmt_start_pid", str(PMT_PID), out_path],
+                       "-t", f"{duration:.3f}"] + m2ts_args(out_path),
                       duration, os.path.join(work, "logs",
                                              f"transition-{os.path.basename(out_path)}.log"),
-                      on_progress, cwd=work, what=f"ffmpeg (transition {os.path.basename(path)})")
+                      on_progress, cwd=work, what=f"ffmpeg (transition {os.path.basename(path)})",
+                      through=drop_nulls)
     return out_path
 
 

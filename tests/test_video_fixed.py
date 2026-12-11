@@ -196,7 +196,7 @@ GOLDEN_1_6_4 = [['-i', '/virtual/media/sample_a.mp4', '-map', '0:v:0', '-vf',
   '-color_trc', 'bt709', '-colorspace', 'bt709', '-forced-idr', '1', '-force_key_frames',
   '8.008000,16.016000', '-c:a:0', 'ac3', '-b:a:0', '192000', '-ar:a:0', '48000', '-ac:a:0', '2',
   '-streamid', '0:4113', '-streamid', '1:4352', '-t', '24.000', '-f', 'mpegts',
-  '-mpegts_m2ts_mode', '1', '-mpegts_pmt_start_pid', '256', '/w/t1.m2ts'],
+  '-mpegts_m2ts_mode', '1', '-muxrate', '48000000', '-mpegts_pmt_start_pid', '256', '/w/t1.m2ts'],
  ['-i', '/virtual/media/sample_a.mp4', '-filter_complex',
   '[0:v:0]fps=30000/1001,scale=1440:1080:flags=bicubic:out_color_matrix=bt709:out_range=tv,pad=1920:1080:240:0:color=black,setdar=16/9[v];[0:a:0]aresample=48000,apad[a0]',
   '-map', '[v]', '-map', '[a0]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19',
@@ -207,7 +207,7 @@ GOLDEN_1_6_4 = [['-i', '/virtual/media/sample_a.mp4', '-map', '0:v:0', '-vf',
   '-color_trc', 'bt709', '-colorspace', 'bt709', '-forced-idr', '1', '-force_key_frames',
   '8.008000,16.016000', '-c:a:0', 'ac3', '-b:a:0', '192000', '-ar:a:0', '48000', '-ac:a:0', '2',
   '-streamid', '0:4113', '-streamid', '1:4352', '-t', '24.000', '-f', 'mpegts',
-  '-mpegts_m2ts_mode', '1', '-mpegts_pmt_start_pid', '256', '/w/t1.m2ts'],
+  '-mpegts_m2ts_mode', '1', '-muxrate', '48000000', '-mpegts_pmt_start_pid', '256', '/w/t1.m2ts'],
  ['-ss', '2.000000', '-t', '3.003000', '-i', '/virtual/media/sample_a.mp4', '-loop', '1',
   '-framerate', '30000/1001', '-t', '2.002000', '-i', '/virtual/media/photo.jpg', '-ss',
   '0.000000', '-t', '6.406400', '-i', '/virtual/media/sample_b.mp4', '-filter_complex',
@@ -220,7 +220,7 @@ GOLDEN_1_6_4 = [['-i', '/virtual/media/sample_a.mp4', '-map', '0:v:0', '-vf',
   '-color_trc', 'bt709', '-colorspace', 'bt709', '-forced-idr', '1', '-force_key_frames',
   '3.003000,5.005000', '-c:a:0', 'ac3', '-b:a:0', '192000', '-ar:a:0', '48000', '-ac:a:0', '2',
   '-streamid', '0:4113', '-streamid', '1:4352', '-t', '11.411', '-f', 'mpegts',
-  '-mpegts_m2ts_mode', '1', '-mpegts_pmt_start_pid', '256', '/w/t2.m2ts'],
+  '-mpegts_m2ts_mode', '1', '-muxrate', '48000000', '-mpegts_pmt_start_pid', '256', '/w/t2.m2ts'],
  ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-profile:v', 'high', '-level', '4.1',
   '-maxrate', '20000000', '-bufsize', '30000000', '-x264-params',
   'bluray-compat=1:slices=4:aud=1:nal-hrd=vbr:keyint=30:min-keyint=1:force-cfr=1:fake-interlaced=1:pic-struct=1',
@@ -321,7 +321,9 @@ class self_raises:
 class TestDefaultsUnchanged(unittest.TestCase):
     def test_commands_as_in_1_6_4(self):
         # a project that sets none of the new keys: every command as 1.6.4
-        # wrote it, word for word (and the clips' preview file the same)
+        # wrote it, word for word (and the clips' preview file the same).
+        # One change since: a Blu-ray stream is muxed at -muxrate 48000000,
+        # so that its arrival time stamps follow its clock (DECISIONS §195)
         self.assertEqual(scenario(), GOLDEN_1_6_4)
 
     def test_defaults(self):

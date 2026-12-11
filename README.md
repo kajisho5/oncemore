@@ -766,7 +766,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
 | `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
-| `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
+| `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
@@ -1220,7 +1220,9 @@ metadata file and its mirror):
 
 * every title in HD (1920×1080, H.264 with x264's Blu-ray settings; film at
   23.976p, NTSC video as 29.97 and PAL as 25 frames per second in a 1080i
-  stream), with its audio tracks (AC-3, LPCM, or DTS copied from the source:
+  stream: an interlaced source (1080i, 480i, 576i, either field first) and a
+  59.94p or 50p one keep every field, top field first, so their motion is
+  not halved; a 29.97p or 25p source stays whole frames), with its audio tracks (AC-3, LPCM, or DTS copied from the source:
   DTS-HD Master Audio or High Resolution kept whole, 7.1 too) and their
   languages. With
   `disc.bluray.video: "720"` (Build > Picture) the whole disc is 1280×720
@@ -1228,6 +1230,9 @@ metadata file and its mirror):
   and 50p sources and the fields of 1080i ones keep their motion (film stays
   23.976p); menus and subtitles are drawn for the same frame;
 * chapters on frames made key frames, so they start exactly there;
+* every packet of a stream carries its arrival time at the stream's own
+  clock (never faster than the 48 Mbit/s the clip information gives), which
+  a player paces its reading by;
 * first play, each title's end action when it starts another title, the
   project's playlists (chapter ranges included) and Play All as Blu-ray
   playlists, and the Top Menu key starting `disc.title_key`;

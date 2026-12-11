@@ -4982,3 +4982,61 @@ runs in the full browser (`channel="chromium"`), where it passed 12 in 12
 with CI's version (1 in 10 in the shell). What is promised is the bar and
 Build waiting for a save (§192); in the Mac app the save on leaving is the
 web view's to deliver until the wrapper waits for `oncemoreFlush()`.
+
+## 195. A Blu-ray stream's arrival times, and 1080i that keeps its fields
+
+What an audit of the Blu-ray discs 1.6.6 writes found, measured on main
+before the change.
+
+* **The arrival time stamps counted at 1 bit/s.** Every packet of a .m2ts
+  starts with a 4-byte header whose low 30 bits are its arrival time (ATS,
+  27 MHz). ffmpeg's `-mpegts_m2ts_mode 1` derives it from the position in
+  the file at the mux rate, and without `-muxrate` that rate is 1 bit/s:
+  each packet's stamp was 879,552,549 ticks (188 × 8 × 27e6 mod 2^30)
+  after the one before, going backwards about every other packet, nowhere
+  near the PCR. libbluray reads such a disc (it reads the files, not the
+  stamps), but a player that paces its reading by the stamps cannot.
+  Now the titles, menus and link transitions are muxed at `-muxrate
+  48000000` (`bluray.MUX_RATE`: the 48 Mbit/s `TS_recording_rate` the clip
+  information already gave), so the stamps rise with the clock the PCR
+  carries (the PCR comes from the same position, every 20 ms). The null
+  packets ffmpeg pads that rate with are left out as the file is written
+  (`bluray.drop_nulls`): the time they stood for stays in the stamps of the
+  packets after them, and the file is as small as before. ffmpeg writes to
+  a named pipe that a thread reads into the file (`encode.run_ffmpeg`'s
+  `through`), so a two-hour title is never on disk at 48 Mbit/s; where a
+  pipe cannot be made, the output is written whole and passed through
+  after. Measured: the stamps rise on every packet, follow the PCR (0.00 ms
+  apart at the end of a title), and never go faster than 48 Mbit/s; the EP map is read
+  from the stream as written, so its packet numbers count without the
+  nulls.
+* **Left as they are.** The PCR is on the video PID 0x1011 (ffmpeg puts it
+  on the video stream; libbluray and bdmvkit's clip information read it
+  from there). ffmpeg writes an SDT on PID 0x11 and no SIT on 0x1F; it has
+  no option to leave the SDT out or to write a SIT, and libbluray plays the
+  streams as they are, so these stay.
+* **A 1080 Blu-ray halved the motion of fields.** A 1080i, 480i or 576i
+  source, and a 59.94p or 50p one (what `encode.video_mode` calls
+  "interlaced" and keeps as fields on a DVD), went on the disc as 29.97 /
+  25 progressive frames in the 1080i stream: both fields of each frame
+  showed the same moment. `bluray.picture_mode` now makes such a title
+  1080i with its fields: `fit_filter`'s "interlaced" chain (one picture per
+  field, bwdif following the source's field order, top field first after
+  `interlace`), and x264 `interlaced=1:tff=1` instead of
+  `fake-interlaced=1`; level 4.1, the VBV and the NAL HRD are as before.
+  Measured on a bar moving 8 pixels a field: a tff, a bff and a 59.94p
+  source now move 8 pixels every field (before: 0, 16, 0, 16), a 50p
+  source 9.6 (8 or 10) every field. The README's `bluray.video` row, which
+  already said 1080i, now matches what is written.
+* **What changes.** Every Blu-ray stream: the mux rate and no null packets
+  (the same pictures and sound). The encode of a title whose scan is
+  "interlaced" on a 1080 disc (from such a source, or `scan: interlaced`).
+  Nothing else: a 29.97p or 25p source is still progressive frames coded as
+  fields with the same x264 options, film still 23.976p, a 720 disc still
+  a picture per field, a picture copied as it is still copied, menus and
+  transitions still progressive frames. The golden commands of 1.6.4
+  (`tests/test_video_fixed.py`) gain `-muxrate 48000000` and nothing else.
+* `tests/test_bd_timing.py` builds an NTSC disc (tff, bff, 59.94p, 29.97p
+  and film titles, a menu) and a PAL one (50p), and checks every stream's
+  stamps against its PCR and the 48 Mbit/s, the fields of each title, and
+  that libbluray plays them through.

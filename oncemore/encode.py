@@ -1,8 +1,11 @@
 """ffmpeg/ffprobe: probing, geometry, bitrate planning and MPEG-2 encoding."""
 
+import contextlib
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from fractions import Fraction
@@ -392,8 +395,64 @@ def peak_bitrate(audio_bps):
 STALL_SECONDS = 300
 
 
-def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
-    """Run ffmpeg with -progress and report fraction via on_progress(f)."""
+@contextlib.contextmanager
+def _through(path, func):
+    """A path for ffmpeg to write to whose bytes go through func(reader,
+    writer) into the file `path` as they come (a named pipe read by a
+    thread), so the whole of ffmpeg's output is never on disk. Where there
+    are no named pipes, the output is written whole first, then passed
+    through."""
+    tmp = tempfile.mkdtemp(prefix="oncemore-pipe-")
+    fifo = os.path.join(tmp, os.path.basename(path))
+    try:
+        os.mkfifo(fifo)
+    except (AttributeError, OSError):
+        shutil.rmtree(tmp, ignore_errors=True)
+        part = path + ".part"
+        yield part
+        with open(part, "rb") as src, open(path, "wb") as dst:
+            func(src, dst)
+        os.remove(part)
+        return
+    # (our own writer is held until ffmpeg is done: the reader opens at once,
+    # and sees the end only then, even when ffmpeg never opened the pipe)
+    rfd = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+    wfd = os.open(fifo, os.O_WRONLY)
+    os.set_blocking(rfd, True)
+    errors = []
+
+    def pump():
+        try:
+            with os.fdopen(rfd, "rb") as src, open(path, "wb") as dst:
+                func(src, dst)
+        except BaseException as e:            # (ffmpeg then fails on the closed pipe)
+            errors.append(e)
+    thread = threading.Thread(target=pump, daemon=True)
+    thread.start()
+    failed = None
+    try:
+        yield fifo
+    except Exception as e:
+        failed = e
+    finally:
+        os.close(wfd)
+        thread.join()
+        shutil.rmtree(tmp, ignore_errors=True)
+    if errors:
+        raise errors[0]
+    if failed:
+        raise failed
+
+
+def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", through=None):
+    """Run ffmpeg with -progress and report fraction via on_progress(f).
+    through: a function (reader, writer) that ffmpeg's output (the last
+    argument) passes through on its way to its file (see _through)."""
+    if through:
+        out = args[-1] if os.path.isabs(args[-1]) or not cwd else os.path.join(cwd, args[-1])
+        with _through(out, through) as pipe:
+            run_ffmpeg(list(args[:-1]) + [pipe], duration, log, on_progress, cwd, what)
+        return
     cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1",
            "-nostats"] + list(args)
     os.makedirs(os.path.dirname(log), exist_ok=True)
