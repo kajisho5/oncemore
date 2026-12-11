@@ -330,7 +330,14 @@ class TestSubtitleBackup(Base):
 
 @unittest.skipUnless(PLAYWRIGHT, "playwright not installed")
 class TestSavingInThePage(Base):
-    def launch(self, p):
+    def launch(self, p, full=False):
+        # (full: the browser itself, not Playwright's headless shell, which
+        # drops a request sent as its page closes; DECISIONS 194)
+        if full:
+            try:
+                return p.chromium.launch(channel="chromium")
+            except Exception:
+                pass
         try:
             return p.chromium.launch()
         except Exception:
@@ -471,12 +478,11 @@ class TestSavingInThePage(Base):
 
     def test_an_edit_is_saved_when_the_window_closes_at_once(self):
         with sync_playwright() as p:
-            browser = self.launch(p)
+            browser = self.launch(p, full=True)
             page = self.open(browser)
             self.edit(page, "LAST_EDIT")
             page.close(run_before_unload=True)          # (well inside the half second)
-            # (the request outlives the page; how soon the browser sends it is
-            # the browser's: seen later than 5 s once on a loaded CI runner)
+            # (the request outlives the page)
             self.wait_label("LAST_EDIT", timeout=30)
             # ... also while an older save is still on its way
             page = self.open(browser)

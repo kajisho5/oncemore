@@ -4972,8 +4972,13 @@ leaving covers a quit, and the call waits for a build of the wrapper that
 can be tried on a Mac.
 
 The save on leaving the page is the browser's to deliver (a keepalive
-request): on CI it was once not on disk 5 s after the page closed, then
-passed unchanged, and it could not be made to fail here under load. The
-test now waits 30 s. What is promised is the bar and Build waiting for a
-save (§192); the save on leaving is best effort until the wrapper waits for
-`oncemoreFlush()`.
+request). Its test failed on CI and passed here: CI's Playwright runs
+Chromium 141's headless shell, which drops a request sent as its page is
+closed with its unload handlers run. Measured with a bare page there: a
+keepalive fetch or a beacon sent from `beforeunload` or `pagehide` arrived
+4 to 7 times in 8; in the full Chromium of the same version, 10 in 10. The
+page was not at fault, and waiting longer could not help. That one test now
+runs in the full browser (`channel="chromium"`), where it passed 12 in 12
+with CI's version (1 in 10 in the shell). What is promised is the bar and
+Build waiting for a save (§192); in the Mac app the save on leaving is the
+web view's to deliver until the wrapper waits for `oncemoreFlush()`.
