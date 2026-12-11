@@ -427,7 +427,7 @@ class TestFromTheRecording(unittest.TestCase):
             page.fill("#nl-names", "A\nB\nC")
             page.click("#nl-find")
             page.wait_for_selector("#nl-effects", timeout=120000)
-            self.assertIn("名前のメニュー「program」はそのまま残ります",
+            self.assertIn("名前のメニュー「program」は残ります",
                           page.inner_text("#nl-effects"))
             page.click("#nl-ok")
             self.assertEqual(page.evaluate("P().menus.map((m) => m.id)"), ["main", "program"])
