@@ -4982,3 +4982,68 @@ runs in the full browser (`channel="chromium"`), where it passed 12 in 12
 with CI's version (1 in 10 in the shell). What is promised is the bar and
 Build waiting for a save (§192); in the Mac app the save on leaving is the
 web view's to deliver until the wrapper waits for `oncemoreFlush()`.
+
+## 196. What the DVD audit of 1.6.6 found in the streams
+
+An audit of oncemore's DVDs, each finding checked on 1.6.6 with the audit's
+stream readers before anything changed. Tests: `tests/test_dvd_flags.py`
+(each fails on 1.6.6; its disc test builds an NTSC disc with a 29.97p title,
+chapters on four frames whose times rounded up, and a still menu).
+
+* **Progressive pictures said `progressive_sequence` 1.** ffmpeg writes it
+  for a picture encoded without the interlace flags: every 25p and 29.97p
+  title, every menu and link transition. DVD video is an interlaced
+  sequence (0), a progressive picture saying so with `progressive_frame`,
+  as film does after `pulldown.py`. The interlace flags are no answer:
+  measured, `-flags +ildct+ilme` writes `progressive_frame` 0 and
+  `frame_pred_frame_dct` 0, so the frames would be coded and shown as
+  fields. `pulldown.progressive_program_stream` edits the finished program
+  stream in place instead, as `pulldown.py` edits film: in each sequence
+  extension `progressive_sequence` 1 -> 0, in each picture coding extension
+  `top_field_first` 0 -> 1 (0 is required with `progressive_sequence` 1 for
+  a picture shown once; with 0 it orders the two fields).
+  `progressive_frame` stays 1, `repeat_first_field` 0; no byte is added,
+  and the decoded pictures are the same bit for bit (the test compares
+  ffmpeg's frame hashes). A stream whose first sequence extension says 0
+  (interlaced, film, most copied pictures) is left at once. `encode_title`
+  (every DVD title and angle), `MenuBuilder.encode` (the loop and its
+  intro) and `encode_transition` call it. The encode commands are unchanged.
+* **A chapter's key frame was a frame late on NTSC.** `-force_key_frames`
+  was written with `%.6f`; a third of the frame times at 29.97 round up
+  (frame 5395 is 180.0131666..., written 180.013167) and ffmpeg keys the
+  first picture at or after the time, the next one. The cell (vtskit takes
+  the nearest VOBU, §190) then started on that later picture. Measured on
+  1.6.6: chapters on frames 151, 211, 301, 391 started one frame late.
+  `encode.key_frame_list` writes each time to the microsecond and one that
+  would round up a microsecond lower; times that were right are written as
+  before (so 1.6.4's pinned commands are unchanged). The Blu-ray encoder's
+  key frames go through the same function (not measured there).
+* **A long show was not warned until under 3 Mbit/s.** On a DVD-5 with
+  192k AC-3, 2.5 hours gets 3.78 Mbit/s and 3 hours 3.12, and nothing was
+  said. When the titles share the disc's rate (`video_bitrate` not set)
+  and it is under 4.5 Mbit/s (`WATCHABLE_BPS`), the check now says that
+  fast movement can look blocky on a TV and suggests a DVD9 disc (when
+  there is a larger one) or two discs. 2 hours (4.77) is not warned. The
+  warning under 3 Mbit/s is as it was and the two never both show. The
+  plan gives `warning_codes` ({message: code and values}); `summary` passes
+  it on, and the app's Check says the warning in its language
+  (`warnText`, `warn_low_rate` / `warn_low_rate_bigger`). `oncemore
+  validate` says the English, as every warning.
+
+Found, not fixable from what oncemore gives vtskit 0.3.1 (nothing changed):
+
+* **Still menus loop a 5-second video** (`jump cell 1`), so a player seeks
+  back every loop. A still needs the menu's last cell to carry a still time
+  of 0xFF (until the viewer acts) and a short stream. vtskit has it for
+  titles (`Title.stills`, written by `titleset._pgc`) but `vtskit.menu.Menu`
+  has no such field and `titleset.py` builds a menu's program chain with
+  `_pgc((m.pre, m.post or (EXIT,), {}), ...)` and no `stills`. Needed: a
+  `Menu.still` (seconds or None) passed as `stills={last program: ...}`
+  there (and for the VMG's menus). oncemore would then encode one GOP of a
+  menu with no motion and no music and drop its loop command.
+* **Return does nothing in a menu** (GoUp 0): a menu's program chain gets
+  no `links`; `Title` has `up_pgc`, `Menu` does not.
+* **Audio language**: set when the project gives a track's `lang`; there is
+  no project-wide language to fall back on, so it stays unset otherwise.
+* **The default highlight `#FFD400`** is bright on a composite signal; a
+  legal default would change existing projects' menus, so it is left.

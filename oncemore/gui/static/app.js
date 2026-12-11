@@ -432,6 +432,8 @@ const I18N = {
     err_disc_too_full: "The disc is {gib} GB, more than a {target} holds ({max} GB).", err_disc_too_full_hint: "Lower the video bitrate, use shorter titles or a larger disc.",
     err_image_too_big: "The disc image is {gib} GB, more than a {target} holds.",
     err_not_fit_full: "It does not fit on the disc: the sound, the menus and the titles with their own bitrate already take all of it.",
+    warn_low_rate: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, split the show over two discs.",
+    warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
@@ -899,6 +901,8 @@ const I18N = {
     err_disc_too_full: "ディスクの中身が {gib} GB あり、{target}（{max} GB）に入りません。", err_disc_too_full_hint: "映像のビットレートを下げるか、タイトルを短くするか、容量の大きいディスクにしてください。",
     err_image_too_big: "ディスクイメージが {gib} GB あり、{target} に入りません。",
     err_not_fit_full: "ディスクに入りません。音声、メニュー、ビットレートを決めたタイトルだけでディスクがいっぱいです。タイトルを短くするか、容量の大きいディスクにしてください。",
+    warn_low_rate: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、2 枚のディスクに分けてください。",
+    warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
@@ -972,6 +976,13 @@ function errText(e) {
   if (LANG === "en") return f.message;
   if (f.code && I18N.en["err_" + f.code]) return t("err_" + f.code, errParams(f.params));
   return schemaText(f.message) ?? f.message;
+}
+// a check's warning in the app's language: the server gives the code and
+// values of the ones it can (summary.warning_codes, DECISIONS §196)
+function warnText(w, codes) {
+  const c = codes && codes[w];
+  if (LANG === "en" || !c || !I18N.en["warn_" + c.code]) return w;
+  return t("warn_" + c.code, errParams(c.params));
 }
 function hintText(e) {
   const f = errFields(e);
@@ -4764,7 +4775,7 @@ async function runCheck() {
       <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
-      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`);
+      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}`);
   } catch (e) {
     if (e.data?.issues) showIssues(e.data.issues);
     else openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}`);

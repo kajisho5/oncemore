@@ -23,7 +23,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from xml.sax.saxutils import quoteattr
 
-from . import clips, encode, fontcheck, fontfaces, navigation, png4, tools, typeset
+from . import clips, encode, fontcheck, fontfaces, navigation, png4, pulldown, tools, typeset
 from .errors import OncemoreError, ProjectError, ToolFailedError
 from .project import source_at
 
@@ -1376,6 +1376,7 @@ class MenuBuilder:
             encode.run_ffmpeg(args + ["-ss", f"{lp:.3f}", "-t", f"{dur - lp:.3f}",
                                       os.path.basename(raw)], dur, log, on_progress,
                               cwd=self.work, what=f"ffmpeg (menu {menu.id})")
+            pulldown.progressive_program_stream(intro)
             assets.intro_mpg = intro
         else:
             args += ["-t", f"{dur:.3f}"]
@@ -1384,6 +1385,8 @@ class MenuBuilder:
                 args += ["-force_key_frames", f"{menu.loop_point:.3f}"]
             encode.run_ffmpeg(args + [os.path.basename(raw)], dur, log, on_progress,
                               cwd=self.work, what=f"ffmpeg (menu {menu.id})")
+        # (progressive pictures in an interlaced sequence, as a title's: DECISIONS §196)
+        pulldown.progressive_program_stream(raw)
         out = os.path.join(self.work, f"{menu.id}.mpg")
         os.replace(raw, out)
         assets.buttons_json = self.buttons_json(assets)
@@ -1410,6 +1413,7 @@ class MenuBuilder:
                           os.path.join(self.logs, f"transition-{os.path.basename(out)}.log"),
                           on_progress, cwd=self.work,
                           what=f"ffmpeg (transition {os.path.basename(path)})")
+        pulldown.progressive_program_stream(out)
         return out
 
     # -- preview -----------------------------------------------------------------

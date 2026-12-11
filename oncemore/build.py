@@ -509,6 +509,8 @@ def summary(project, infos, plan):
         "capacity_bytes": plan["capacity"],
         "total_seconds": round(plan["total_seconds"], 3),
         "warnings": list(project.warnings) + plan["warnings"],
+        # (the code and values of a warning the app says in its own language)
+        "warning_codes": dict(plan.get("warning_codes") or {}),
         "budget": budget(project, infos, plan),
     }
 

@@ -334,7 +334,7 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None):
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
             "-forced-idr", "1"]
     if keys:
-        args += ["-force_key_frames", ",".join(f"{t:.6f}" for t in keys)]
+        args += ["-force_key_frames", encode.key_frame_list(keys)]
     return args
 
 

@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from oncemore import bdmenu, encode, png4, tools
+from oncemore import bdmenu, encode, png4, pulldown, tools
 from oncemore import menu as menu_mod
 from oncemore import project as P
 from oncemore.errors import OncemoreError, ProjectError
@@ -112,6 +112,7 @@ class TestFadeOut(unittest.TestCase):
         mb = menu_mod.MenuBuilder(p, d)
         calls = []
         with mock.patch.object(encode, "run_ffmpeg", lambda args, *a, **k: calls.append(args)), \
+                mock.patch.object(pulldown, "progressive_program_stream", lambda path: 0), \
                 mock.patch.object(menu_mod.os, "replace"):
             mb.encode(m, menu_mod.MenuAssets(m.id, os.path.join(mb.work, "main.base.png"),
                                              None, None, []))

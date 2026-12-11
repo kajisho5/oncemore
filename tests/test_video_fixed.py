@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from oncemore import bluray, clips, encode, tools, web
+from oncemore import bluray, clips, encode, pulldown, tools, web
 from oncemore import build as B
 from oncemore import project as P
 from oncemore.errors import ProjectError
@@ -68,7 +68,9 @@ class Capture:
                               lambda args, *a, **k: self.calls.append(list(args))),
             mock.patch.object(tools, "run",
                               lambda cmd, *a, **k: self.calls.append(["ffmpeg"] + list(cmd[1:]))),
-            mock.patch.object(encode, "probe", lambda path: PROBES[path])]
+            mock.patch.object(encode, "probe", lambda path: PROBES[path]),
+            # (no file is written, so none has its flags set: DECISIONS §196)
+            mock.patch.object(pulldown, "progressive_program_stream", lambda path: 0)]
         for p in self.patches:
             p.start()
         return self
