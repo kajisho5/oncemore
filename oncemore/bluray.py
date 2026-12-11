@@ -37,6 +37,7 @@ CAPACITY = {"BD25": 25_025_314_816, "BD50": 50_050_629_632}
 MIN_VIDEO_BPS = 4_000_000      # below this an HD picture falls apart
 MENU_AUDIO_BPS = 192_000       # a menu's or link transition's AC-3 sound
 DISC_SAFETY = 0.03             # transport-stream overhead and some free space
+CRF = 19                       # a title's quality unless disc.bluray.quality says (§182)
 
 
 # disc.bluray.video "720": 1280 x 720 progressive, at twice the disc's rate so
@@ -305,13 +306,16 @@ def video_args(title, disc, max_bps, fast):
     except OncemoreError as e:
         raise OncemoreError(f"title {title.id!r}: {e}") from None
     rate = bd_fps(fps, disc)
-    return stream_video_args(fps, max_bps, fast, key_times(title.chapters, rate), disc)
+    return stream_video_args(fps, max_bps, fast, key_times(title.chapters, rate), disc,
+                             crf=getattr(disc, "bluray_quality", CRF))
 
 
-def stream_video_args(fps, max_bps, fast, keys=(), disc=None):
+def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None):
     """x264 options for a Blu-ray video stream of pictures at `fps` (the disc's
     or a film title's; a 720 disc doubles 25 and 29.97); `keys`: times to make
-    key frames (chapters, a menu's loop point)."""
+    key frames (chapters, a menu's loop point); `crf`: the quality (the
+    titles': disc.bluray_quality; None: CRF). A fast build is always 24. The
+    peak rate (`max_bps`) still holds whatever the quality asks for."""
     interlaced = interlaced_format(fps, disc)
     fps = bd_fps(fps, disc)
     gop = round(fps[0] / fps[1])            # at most one second between key frames
@@ -320,7 +324,7 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None):
     if interlaced:
         x264 += ":fake-interlaced=1:pic-struct=1"
     args = ["-c:v", "libx264", "-preset", "ultrafast" if fast else "medium",
-            "-crf", "24" if fast else "19", "-profile:v", "high", "-level", "4.1",
+            "-crf", "24" if fast else str(CRF if crf is None else crf), "-profile:v", "high", "-level", "4.1",
             "-maxrate", str(max_bps), "-bufsize", str(VBV_BUFFER), "-x264-params", x264,
             "-r", f"{fps[0]}/{fps[1]}", "-pix_fmt", "yuv420p", "-aspect", "16:9",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
@@ -359,7 +363,8 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     else:
         extra, agraph, alabels = encode.audio_graph(plain, probes)
         inputs = ["-i", title.source] + extra
-        vf = encode.fit_filter(info, hd, mode=mode, ivtc=encode.is_ivtc(title))
+        vf = encode.fit_filter(info, hd, mode=mode, ivtc=encode.is_ivtc(title),
+                               **encode.title_fit(title))
         vin = "0:v:0"
         if "still" in info:
             # sound only: the picture comes from its own input, after the sound's

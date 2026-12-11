@@ -2,7 +2,8 @@
 
 The menus are pictures (or videos, for motion menus and menus with sound)
 with their buttons where they are on the disc and their highlights as
-drawn there; the titles are MP4 (H.264 and AAC, 720 lines) with their
+drawn there; the titles are MP4 (H.264 and AAC, 720 lines unless disc.web
+says otherwise) with their
 chapters and subtitles (WebVTT). A small player (webplayer/) follows the
 disc's links: buttons and their arrows, end actions, play all, playlists,
 the Menu and Title keys, menu time-outs and link transitions. It opens
@@ -24,8 +25,27 @@ from .project import FILM_FPS
 
 PLAYER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webplayer")
 PLAYER_FILES = ("index.html", "player.js", "player.css")
-HEIGHT = 720
+HEIGHT = 720             # the titles' lines unless disc.web.height says (DECISIONS §182)
+QUALITY = 21             # x264 CRF unless disc.web.quality says
+AUDIO_BPS = 160_000      # AAC unless disc.web.audio_bitrate says
 AUDIO = ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000"]
+
+
+def audio_args(disc=None):
+    """AAC options at the disc's web audio_bitrate (160k: AUDIO)."""
+    bps = getattr(disc, "web_audio_bitrate", AUDIO_BPS)
+    rate = f"{bps // 1000}k" if bps % 1000 == 0 else str(bps)
+    return ["-c:a", "aac", "-b:a", rate, "-ac", "2", "-ar", "48000"]
+
+
+def height_for(disc, source_height=None):
+    """The titles' lines: disc.web.height (720), but 1080 only from a source
+    of 1080 lines or more (it is never made bigger than that: a smaller one
+    gets 720, as before)."""
+    h = getattr(disc, "web_height", HEIGHT)
+    if h > HEIGHT and source_height and source_height < h:
+        h = HEIGHT
+    return h
 
 
 @dataclasses.dataclass
@@ -44,34 +64,42 @@ class WebFrame:
         return int(a) / int(b)
 
 
-def frame_for(disc, aspect=None):
+def frame_for(disc, aspect=None, height=HEIGHT):
     aspect = aspect or disc.aspect
     a, b = aspect.split(":")
-    return WebFrame(disc.standard, disc.fps, round(HEIGHT * int(a) / int(b) / 2) * 2, HEIGHT,
+    return WebFrame(disc.standard, disc.fps, round(height * int(a) / int(b) / 2) * 2, height,
                     aspect)
 
 
-def video_args(fast):
+def video_args(fast, crf=QUALITY):
+    """x264 options; `crf`: disc.web.quality (a fast build is always 26)."""
     return ["-c:v", "libx264", "-preset", "ultrafast" if fast else "medium",
-            "-crf", "26" if fast else "21", "-profile:v", "high", "-pix_fmt", "yuv420p",
+            "-crf", "26" if fast else str(crf), "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart"]
 
 
+def source_height(title, info, probes):
+    """The most lines of a title's pictures (its clips': the tallest)."""
+    if title.clips:
+        return max((probes[c.source].get("height") or 0) for c in title.clips) or None
+    return info.get("height")
+
+
 def encode_title(title, info, disc, out, work, fast=False, probes=None, on_progress=None):
-    """A title as an MP4: its picture in square pixels, 720 lines, and its
-    first sound track in stereo AAC."""
-    frame = frame_for(disc, title.aspect)
-    mode = "pulldown" if title.video_mode == "pulldown" else "progressive"
-    if mode == "pulldown":
-        frame = dataclasses.replace(frame, fps=FILM_FPS)
+    """A title as an MP4: its picture in square pixels, 720 lines (or
+    disc.web's height), and its first sound track in stereo AAC."""
     duration = info["duration"]
     probes = dict(probes or {})
     probes.setdefault(title.source, info)
+    for c in title.clips:
+        probes.setdefault(c.source, encode.probe(c.source))
+    frame = frame_for(disc, title.aspect, height_for(disc, source_height(title, info, probes)))
+    mode = "pulldown" if title.video_mode == "pulldown" else "progressive"
+    if mode == "pulldown":
+        frame = dataclasses.replace(frame, fps=FILM_FPS)
     plain = dataclasses.replace(title, audio_codec="ac3", audio_channels=2,
                                 audio_tracks=title.audio_tracks[:1])
     if title.clips:
-        for c in title.clips:
-            probes.setdefault(c.source, encode.probe(c.source))
         inputs, graph, labels = encode.clip_graph(plain, probes, frame, mode)
         maps = ["-filter_complex", graph] + [x for lab in labels for x in ("-map", lab)]
     else:
@@ -81,10 +109,12 @@ def encode_title(title, info, disc, out, work, fast=False, probes=None, on_progr
         if "still" in info:
             inputs += encode.still_input(info, frame.fps, duration, (frame.width, frame.height))
             vin = f"{inputs.count('-i') - 1}:v:0"
-        vf = encode.fit_filter(info, frame, mode=mode, ivtc=encode.is_ivtc(title))
+        vf = encode.fit_filter(info, frame, mode=mode, ivtc=encode.is_ivtc(title),
+                               **encode.title_fit(title))
         maps = ["-filter_complex", f"[{vin}]{vf},setsar=1,format=yuv420p[v];{agraph}",
                 "-map", "[v]", "-map", alabels[0]]
-    encode.run_ffmpeg(inputs + maps + video_args(fast) + AUDIO + ["-t", f"{duration:.3f}", out],
+    encode.run_ffmpeg(inputs + maps + video_args(fast, getattr(disc, "web_quality", QUALITY)) +
+                      audio_args(disc) + ["-t", f"{duration:.3f}", out],
                       duration, os.path.join(work, "logs", f"web-title-{title.id}.log"),
                       on_progress, cwd=work, what=f"ffmpeg (title {title.id} for the web)")
     return out
@@ -92,12 +122,13 @@ def encode_title(title, info, disc, out, work, fast=False, probes=None, on_progr
 
 def encode_clip(path, info, disc, out, work, fast=False):
     """A link transition: its picture and sound (or silence)."""
-    frame = frame_for(disc)
+    frame = frame_for(disc, height=height_for(disc, info.get("height")))
     vf = encode.fit_filter(info, frame)
     sound = "[0:a:0]aresample=48000,apad[a]" if info.get("has_audio") else \
         "anullsrc=channel_layout=stereo:sample_rate=48000[a]"
     encode.run_ffmpeg(["-i", path, "-filter_complex", f"[0:v:0]{vf},setsar=1,format=yuv420p[v];"
-                       f"{sound}", "-map", "[v]", "-map", "[a]"] + video_args(fast) + AUDIO +
+                       f"{sound}", "-map", "[v]", "-map", "[a]"] +
+                      video_args(fast, getattr(disc, "web_quality", QUALITY)) + audio_args(disc) +
                       ["-t", f"{info['duration']:.3f}", out], info["duration"],
                       os.path.join(work, "logs", f"web-{os.path.basename(out)}.log"), cwd=work,
                       what=f"ffmpeg (transition {os.path.basename(path)} for the web)")
@@ -185,7 +216,8 @@ class MenuRenderer:
         else:
             graph += ";anullsrc=channel_layout=stereo:sample_rate=48000[a]"
         encode.run_ffmpeg(inputs + ["-filter_complex", graph, "-map", "[v]", "-map", "[a]"] +
-                          video_args(self.fast) + AUDIO + ["-t", f"{dur:.3f}", out], dur,
+                          video_args(self.fast, self.p.disc.web_quality) +
+                          audio_args(self.p.disc) + ["-t", f"{dur:.3f}", out], dur,
                           os.path.join(self.work, "logs", f"web-menu-{menu.id}.log"),
                           cwd=self.mb.work, what=f"ffmpeg (menu {menu.id} for the web)")
         return out

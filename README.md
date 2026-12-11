@@ -164,7 +164,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
   pictures into the same title — parts of files (in / out), in any order, of
   different sizes, frame rates and sound (or none); a picture is shown for the
-  seconds you set, whole (fit) or filling the frame (fill). The title then
+  seconds you set, whole (fit) or filling the frame (fill), and a clip goes to
+  the next with a cut or a fade through black. The title then
   shows and plays the joined result, the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself.
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
@@ -686,6 +687,10 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
+| `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
+| `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
+| `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
 | `subtitle_style` | `{size, color, outline, outline_width, margin}` for all subtitles | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom |
 
 **titles[]** (1–99)
@@ -707,6 +712,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `video_bitrate` | this title's own video bitrate; the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
+| `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
+| `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 coded for fields as 1080i; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
@@ -997,7 +1004,8 @@ music; the chapters move with them.
     { "source": "media/arrival.mov", "in": "00:01:10", "out": "00:03:00" },
     { "source": "media/speech.mp4" },                  // the whole file
     { "source": "media/phone.mp4", "out": 42.5 },      // seconds or HH:MM:SS(.mmm)
-    { "source": "media/group.jpg", "duration": 6, "fit": "fill" }  // a still picture
+    { "source": "media/group.jpg", "duration": 6, "fit": "fill",   // a still picture
+      "transition": "fade" }                                        // fades to the next
   ],
   "end_action": "menu:main"
 }]
@@ -1015,8 +1023,19 @@ Menu thumbnails and poster frames pick the clip that plays at that time.
 
 A still picture (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, `.webp`,
 `.gif` (its first picture), `.tga`) is shown for its `duration` (default 5 s, 0.5 s to 1 hour; no `in` / `out`) and
-is silent. `fit` (default) shows all of it with black bars where its shape
-differs from the frame; `fill` fills the frame and crops the edges.
+is silent. `fit` shows all of it with bars (the title's `background_color`,
+black by default) where its shape differs from the frame; `fill` fills the
+frame and crops the edges. Without a `fit` of its own it takes the title's
+(`fit` by default).
+
+A clip goes to the next with a cut, or with `"transition": "fade"` through
+black: its picture and sound fade out over half of `transition_duration`
+(0.1 to 2 s, default 0.5) at its end and the next clip's fade in over the
+other half at its start, which also takes away the click a cut can make in
+the sound. No clip gets longer or shorter, so the chapters at the clips'
+starts stay where they are. The last clip's `transition` does nothing; a
+clip shorter than its fades fades all the way. In the app: the clip list's
+*To the next clip*.
 
 ### Audio tracks and subtitles
 
@@ -1135,7 +1154,9 @@ metadata file and its mirror):
   (from the loop point); with a loop count a menu plays that many times
   (a still one for its length each time) and then follows its end action;
 * `disc.bluray.target` (`BD25` or `BD50`) caps the video rate so the
-  titles always fit.
+  titles always fit; within it the titles are encoded at the quality of
+  `disc.bluray.quality` (x264 CRF 19 unless set; the disc's settings,
+  *Quality*).
 
 The tests read every Blu-ray back with libbluray, the library VLC, mpv and
 Kodi play Blu-ray with: titles, lengths, chapters, streams, first play
@@ -1154,7 +1175,10 @@ the folder, or put the folder on any web server; nothing else is needed.
   menu with sound), the buttons where they are, with their highlights;
   arrow keys and Enter, the mouse, and the number keys;
 * every title as an MP4 (H.264, 720 lines, square pixels; its first sound
-  track in AAC), with its chapters and its subtitles as WebVTT;
+  track in AAC at 160k), with its chapters and its subtitles as WebVTT.
+  `disc.web` changes them (Build, Format: Web): `height` 480, 720 or 1080
+  lines (1080 only from a source that has them), `quality` (x264 CRF, 21)
+  and `audio_bitrate`;
 * the disc's links: buttons, end actions, Play All, playlists, the Menu
   (M) and Title (T) keys, resume, last menu, menu time-outs, link
   transitions; PageUp / PageDown change chapters. The player follows the

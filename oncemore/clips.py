@@ -86,15 +86,30 @@ def _sig(path):
 
 
 def clip_key(c, sig):
-    """What a clip's picture depends on, for cache keys."""
-    return [sig, c.start, c.end] + ([c.hold, c.fit] if c.still else [])
+    """What a clip's picture depends on, for cache keys (a join faded through
+    black only when it is one, so other keys stay as they were)."""
+    return [sig, c.start, c.end] + ([c.hold, c.fit or "fit"] if c.still else []) + (
+        [c.transition, c.transition_duration] if c.transition != "cut" else [])
+
+
+def picture_key(title):
+    """A title's own fit and background colour, for cache keys ({} when it
+    has neither, DECISIONS §182). A picture clip without a fit of its own
+    takes the title's."""
+    out = {}
+    if getattr(title, "fit", "fit") != "fit":
+        out["fit"] = title.fit
+        out["own_fits"] = [c.fit for c in title.clips]   # (None: the title's)
+    if getattr(title, "background_color", None):
+        out["background_color"] = title.background_color
+    return out
 
 
 def preview_path(base_dir, title, disc):
     key = json.dumps({"v": CACHE_VERSION,
                       "clips": [clip_key(c, _sig(c.source)) for c in title.clips],
                       "disc": [disc.standard, disc.aspect, disc.width, disc.height, disc.fps],
-                      "mode": getattr(title, "video_mode", None)},
+                      "mode": getattr(title, "video_mode", None), **picture_key(title)},
                      sort_keys=True, default=str)
     name = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24] + ".mkv"
     return os.path.join(settings.cache_dir(base_dir), "clips", name)
