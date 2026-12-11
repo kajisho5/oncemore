@@ -4213,3 +4213,37 @@ Three things a tester of the Japanese app ran into; the tests are in
 
 1.6.3 carries §174; `docs/release-notes/v1.6.3.md` says it for the person
 using it.
+
+## 176. A list of names says what else it changes
+
+A user asked whether to set the first act's chapter by hand before adding
+chapters from a list of names. Writing the list replaces all of the title's
+chapters, so that chapter (and any name typed for it) would go, and nothing
+said so; the list also sets the disc's first play and the title's end
+action to the menu of names where they were not set, which a person with a
+main menu of their own does not expect.
+
+`silencechapters.effects(before, after, title, menu)` compares the project
+without and with the list and returns what else changes, each with a code,
+its facts and an English message:
+
+* `chapters_replaced`: the title had chapters (more than one at the start
+  without a name) and they differ from the list's.
+* `first_play` / `end_action`: unset before, the menu of names after, on a
+  project with a menu of its own (named as `was`).
+* `chapter_links`: when the chapters change, the buttons of the project's
+  own menus with `chapter:<title>:<n>` and the playlists with an item
+  `<title>:<n>` (or `<n>-<m>`): the number now plays another act. They are
+  not moved; the person checks them.
+* `pages_removed`: pages of an earlier, longer list that go (their links go
+  to the first page, as before).
+
+`oncemore chapters` prints them as `note:` lines before *Not written* and
+with *Written*, and puts them in the result (`effects`, so the MCP tool has
+them too). `/api/chapters_plan` returns them; the dialog lists them under
+the chapters found, in the app's language, before OK, and when it opens on
+a title with chapters says first that OK replaces them (Undo brings them
+back). Nothing is refused: these are what the person asked for, said before
+it is done. The app's `t()` now replaces every `{key}` in a text, not only
+the first.
+

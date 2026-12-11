@@ -304,8 +304,15 @@ def cmd_chapters(args, rep):
                                   stream=silencechapters.stream_of(title), edge=edge)
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
+    import copy
+    # (what the write changes besides the menu of names, said before it is
+    # written as well as after: DECISIONS §176)
+    trial = dict(result)
+    after = silencechapters.apply(copy.deepcopy(data), title["id"], trial, args.menu_id,
+                                  options=options)
+    result["effects"] = silencechapters.effects(data, after, title["id"], trial["menu_id"])
+    said = "".join(f"\nnote: {e['message']}" for e in result["effects"])
     if args.write:
-        import copy
         from .gui.server import App
         app = App(os.path.dirname(path))
         app.path = path                 # (the project file named, whatever its name)
@@ -329,6 +336,7 @@ def cmd_chapters(args, rep):
             how += "".join(f"\nwarning: {w}" for w in result["warnings"])
     else:
         how = "Not written: run again with --write to put these chapters and the menu in the project."
+    how = said.lstrip("\n") + "\n" + how if said else how
     rep.result(dict(result, title=title["id"], written=bool(args.write)),
                f"{len(names)} chapter(s) in {title['id']!r}"
                + (f" (none within {edge:g} s of either end)" if edge != silencechapters.EDGE
