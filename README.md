@@ -254,6 +254,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
+* **Remove from project** (right-click a file in the project panel, or choose
+  it and press the trash button or Delete): a file nothing in the project
+  uses is moved to the `removed` folder in the project folder (named
+  `name 2.ext`, `name 3.ext` … when the name is taken there), from where it
+  can be put back; that folder is not listed. A file still in use is not
+  removed: the app says how many times it is used and to point those uses at
+  another file with *Replace asset* first.
 * **Edit menu in Photoshop** (Edit menu, Tools panel or Properties): opens a
   menu's `.psd`; when it is saved there, the Menu Viewer offers to import it
   again. **File > Project settings** shows the disc's settings; the **Window**
@@ -297,7 +304,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   ⇧⌘] stacking order, ⌘0 fit, ⌘L link of the selected button, V / R / T / Z
   selection, rotate, text and zoom tools, ⌘; / ⌥⌘; / ⇧⌘; show / lock / snap to
   guides, + / − zoom, `*` (Shift+8) chapter at the
-  playhead, PgUp / PgDn previous / next chapter, Space play / pause, Home /
+  playhead, PgUp / PgDn previous / next chapter, Space play / pause (while a playable copy of the
+  title is being prepared the play button is grey, and its tooltip says how
+  far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in
   the ruler), ⇧* on the keypad or ⇧⌘8 poster frame (⌘⌥-drag from a chapter
   mark: that chapter's), ⌘. / keypad + − timeline zoom, ⇧Space
@@ -659,7 +668,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `format` | `dvd` \| `bluray`: the authoring mode, what a build, an image and a check make when `--format` (or the app's Build panel) does not say | `dvd` |
 | `target` | `DVD5` \| `DVD9` | `DVD5` |
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
-| `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu, else first title |
+| `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 600 s) is the loop of a still menu with no music or video; the app's menu editor shows it too | none (the built-in colours, 32, 5 s) |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 10 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |

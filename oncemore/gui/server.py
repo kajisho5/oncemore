@@ -20,6 +20,7 @@ API (all JSON unless noted):
   GET  /api/jobs/ID?since=N          job events (same objects as --json)
                                      (/api/state names the job running, if any)
   POST /api/reveal                   show a file in Finder / the file manager
+  POST /api/media_remove             move an unused media file to removed/ in the project
   POST /api/clips                    a title made of clips: lengths + joined preview
   POST /api/routing                  a menu's computed remote-control routing
   POST /api/transcode                encode titles now (job), ahead of the build
@@ -85,6 +86,7 @@ MEDIA_EXT = {
 # pictures a browser does not draw: sent to the editor as PNG
 UNDRAWN_IMAGES = {".tif", ".tiff", ".tga"}
 SKIP_DIRS = {"output", "exports", ".work", "__pycache__", "node_modules"}
+REMOVED_DIR = "removed"      # media taken out of the project (only at its top: §174)
 BACKUP_RE = re.compile(r"^project-\d{8}-\d{6}(-\d+)?\.json$")
 
 
@@ -233,7 +235,8 @@ class App:
     def media(self):
         out = []
         for root, dirs, files in os.walk(self.dir):
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")
+                             and not (root == self.dir and d == REMOVED_DIR))
             if root[len(self.dir):].count(os.sep) > 3:
                 dirs[:] = []
             for f in sorted(files):
@@ -1392,6 +1395,48 @@ class Handler(BaseHTTPRequestHandler):
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.json({"revealed": True, "path": full})
 
+    def api_post_media_remove(self, q):
+        """Take a media file out of the project: moved to removed/ in the
+        project folder (its name kept, " 2", " 3" ... when taken), where the
+        person can put it back from. Only a file of the media list, and only
+        one the saved project does not use (DECISIONS §174)."""
+        rel = self.body_json().get("path")
+        if not isinstance(rel, str):
+            raise ValueError("path must be a string")
+        full = self.app.resolve(rel)
+        rel = self.app.rel(full)
+        if not full.startswith(self.app.dir + os.sep) or \
+                rel not in {m["path"] for m in self.app.media()}:
+            raise PermissionError("not a media file of the project")
+        if not os.path.isfile(full):
+            raise FileNotFoundError(full)
+        uses = 0
+
+        def walk(v):
+            nonlocal uses
+            if isinstance(v, str):
+                uses += os.path.normpath(v).replace(os.sep, "/") == rel
+            elif isinstance(v, list):
+                for x in v:
+                    walk(x)
+            elif isinstance(v, dict):
+                for x in v.values():
+                    walk(x)
+        walk(self.app.load())
+        if uses:
+            raise ValueError(f"{rel} is used {uses} time(s) in the project; "
+                             "replace it first (File > Replace asset)")
+        if self.app.busy():
+            raise ValueError("a build or encode is running; remove it when it is done")
+        target_dir = os.path.join(self.app.dir, REMOVED_DIR)
+        os.makedirs(target_dir, exist_ok=True)
+        name = os.path.basename(full)
+        stem, ext = os.path.splitext(name)
+        dest, n = os.path.join(target_dir, name), 2
+        while os.path.exists(dest):
+            dest, n = os.path.join(target_dir, f"{stem} {n}{ext}"), n + 1
+        shutil.move(full, dest)
+        self.json({"removed": rel, "to": self.app.rel(dest), "media": self.app.media()})
 
     # -- Help > Check for Updates: the network only when asked (DECISIONS §145)
     def api_post_update_check(self, q):
