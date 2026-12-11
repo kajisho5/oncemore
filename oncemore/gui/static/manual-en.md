@@ -448,6 +448,22 @@ The **Build** panel (next to Project) checks and builds the disc.
   computers.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
+* **Cancel** (beside Build while it runs, and beside a transcode in the
+  status bar) stops a build, a transcode or a burn after asking. The titles
+  already encoded stay in the cache and are used next time; the image or
+  folder being written is removed, and the one made before stays as it was.
+  A burn stopped half way leaves a disc that is probably unusable.
+* While a job runs, the time gone by is shown and, once the encoding has
+  got far enough to tell (about 5 % or 20 seconds), *about N min left*. The
+  estimate follows the encoding of the titles; writing the image and
+  burning come after it. A burn shows how far it has got when the writer
+  says so, else *Burning…* and the time gone by.
+* Before a build or a transcode starts, the free space is checked: the
+  titles still to encode (in the media cache) and the folder and image
+  (in `output/`), as the bit budget estimates them. When a disk has less
+  than that, the build stops at once and says how much is needed and how
+  much is free; with less than 10 % to spare it warns. Importing a file
+  checks the space for it too.
 
 ### Many copies of one disc {#copies}
 

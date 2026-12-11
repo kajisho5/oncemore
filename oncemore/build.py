@@ -11,14 +11,14 @@ import tempfile
 import threading
 
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
-               lpcmfix, settings, slideshow, subtitles, titlebuttons, tools, videots)
+               lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
-from .errors import OncemoreError, ProjectError
+from .errors import Cancelled, OncemoreError, ProjectError
 from .project import button_times, parse_action, retime_thumbs, title_fps
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
@@ -682,6 +682,12 @@ def transcode(project, reporter, title_ids=None, fast=False):
     unknown = set(title_ids or []) - {t.id for t in project.titles}
     if unknown:
         raise OncemoreError(f"no title {sorted(unknown)[0]!r}")
+    todo = _to_encode(project, infos, title_bps, fast, cache, wanted)
+    reporter.work("encode", {t.id: infos[t.id]["duration"] for t in todo})
+    sizes = _title_bytes(project, infos, plan)
+    space.check([(cache, sum(sizes[t.id] for t in todo), "the encoded titles"),
+                 (tempfile.gettempdir(), max([sizes[t.id] for t in todo], default=0),
+                  "the title being encoded")], reporter)
     done = {}
     work = tempfile.mkdtemp(prefix="oncemore-transcode-")
     try:
@@ -745,7 +751,55 @@ def menu_vob_fits(project, menu_files, transition_files):
                                  "menu.")
 
 
-def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
+# -- before a job: what it will encode, and the space it needs (DECISIONS §188) --
+
+def _title_bytes(project, infos, plan):
+    """{title id: its bytes on the disc}, the bit budget's, or else the
+    estimate shared by length."""
+    b = (plan.get("budget") or {}).get("titles")
+    if b and len(b) == len(project.titles):
+        return {t.id: n for t, n in zip(project.titles, b)}
+    total = sum(infos[t.id]["duration"] for t in project.titles) or 1.0
+    return {t.id: int(plan["estimated_bytes"] * infos[t.id]["duration"] / total)
+            for t in project.titles}
+
+
+def _to_encode(project, infos, title_bps, fast, cache, titles=None):
+    """The titles whose encoded stream is not in the cache (all of them
+    without one): [title]. (A Blu-ray's cache key also holds its subtitles'
+    pictures, made during the build: its titles all count.)"""
+    out = []
+    for t in titles if titles is not None else project.titles:
+        if cache and title_bps is not None:
+            key = title_cache_key(project, t, infos[t.id], title_bps[t.id], fast)
+            if os.path.isfile(os.path.join(cache, key + ".mpg")):
+                continue
+        out.append(t)
+    return out
+
+
+def _plan_job(project, infos, plan, reporter, todo, store, out_dir=None, image_dir=None):
+    """Say what is to be encoded (the weights of the app's estimate of the
+    time left) and check the free space: the encoded titles in the cache,
+    the disc folder, and the image when one is written (beside the folder,
+    which is removed after it)."""
+    sizes = _title_bytes(project, infos, plan)
+    reporter.work("encode", {t.id: infos[t.id]["duration"] * (1 + len(t.angles)) for t in todo})
+    needs = [(store, sum(sizes[t.id] * (1 + len(t.angles)) for t in todo), "the encoded titles")]
+    if out_dir:
+        needs.append((out_dir, plan["estimated_bytes"], "the disc folder"))
+    if image_dir:
+        needs.append((image_dir, plan["estimated_bytes"], "the disc image"))
+    space.check(needs, reporter)
+
+
+def _remove_on_stop(path):
+    """Remove `path` (a build's work folder) when the job was stopped."""
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
+          image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
     encoded titles and menus are reused from <project>/.oncemore-cache."""
     tools.require(list(tools.REQUIRED),
@@ -753,6 +807,14 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     out_dir = os.path.abspath(out_dir)
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(work, exist_ok=True)
+    try:
+        return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(work)           # (the cache keeps every title finished)
+        raise
+
+
+def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
     logs = os.path.join(work, "logs")
 
     reporter.step("probe", "Checking sources")
@@ -766,6 +828,8 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     cache = store if cache else None
     reporter.info(f"    video {vbps / 1e6:.2f} Mbit/s average, estimated "
                   f"{plan['estimated_bytes'] / 2**30:.2f} of {plan['capacity'] / 2**30:.2f} GiB")
+    _plan_job(project, infos, plan, reporter, _to_encode(project, infos, title_bps, fast, cache),
+              store, out_dir, image_dir)
 
     menu_files = {}
     layouts = {}                  # menu id -> (its buttons' geometry, the canvas of their shapes)
@@ -893,7 +957,8 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     return result
 
 
-def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True):
+def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
+                 image_dir=None):
     """Write a Blu-ray BDMV folder (and CERTIFICATE) into out_dir: every title
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
@@ -903,6 +968,14 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     out_dir = os.path.abspath(out_dir)
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
+    try:
+        return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(work)
+        raise
+
+
+def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
     reporter.step("probe", "Checking sources")
     infos, plan = inspect(project, reporter, bd=True)
     warnings = project.warnings + plan["warnings"] + bdmenu.unsupported(project)
@@ -916,6 +989,8 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     # --no-cache encodes everything again and keeps that (a stale entry is replaced)
     store = encode_cache_dir(project)
     cache = store if cache else None
+    _plan_job(project, infos, plan, reporter, _to_encode(project, infos, None, fast, cache),
+              store, out_dir, image_dir)
     os.makedirs(os.path.join(work, "titles"), exist_ok=True)
     nav = bluray.Nav(project) if project.menus else None
     hd = bdmenu.hd_project(project, lambda path: plan["_probes"].get(path)
@@ -1050,7 +1125,7 @@ def bluray_subtitles(project, title, plan, work, reporter):
             return (pgs.indexed(renderer.render_rgba(cue, f"pg{j}_{n:05d}", sub.position),
                                 hd.width, hd.height), pgs.palette(fill, style["outline"]))
         with concurrent.futures.ThreadPoolExecutor(workers) as pool:
-            frames = list(pool.map(draw, enumerate(cues)))
+            frames = list(pool.map(tools.carry(draw), enumerate(cues)))
         pictures = []
         for span, (pic, entries) in zip(times, frames):
             if span is None:
@@ -1072,13 +1147,22 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
-    result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
-                          cache=cache)
-    reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
-    info = discimage.write_bluray(disc_dir, out_iso, project.disc.label,
-                                  udf_label=project.disc.name,
-                                  on_progress=lambda f: reporter.progress("iso", f))
-    result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": "builtin",
+    part = partial_image(out_iso)
+    try:
+        result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
+                              cache=cache, image_dir=os.path.dirname(out_iso))
+        reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+        info = discimage.write_bluray(disc_dir, part, project.disc.label,
+                                      udf_label=project.disc.name,
+                                      on_progress=lambda f: reporter.progress("iso", f))
+        os.replace(part, out_iso)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(build_dir)
+        raise
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+    result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": "builtin",
                    "iso_udf": info["udf_revision"]})
     result.pop("work_dir", None)
     capacity = bluray.CAPACITY[project.disc.bluray_target]
@@ -1180,6 +1264,15 @@ def layer_break(project, image, reporter, warnings):
             "layer0_sectors": sector, "layer1_sectors": total - sector}
 
 
+def partial_image(out_iso):
+    """Where an image is written before it takes the place of `out_iso`
+    (hidden, beside it, still ending in .iso for the ISO tools that add the
+    extension themselves): a stopped or failed build never leaves a cut-off
+    image in place of a finished one (DECISIONS §188)."""
+    d, name = os.path.split(out_iso)
+    return os.path.join(d, f".{os.path.splitext(name)[0]}.part.iso")
+
+
 def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
               build_dir=None, cache=True):
     tools.require([], need_iso=True, iso_preference=iso_tool)
@@ -1190,18 +1283,30 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
-    result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work, cache=cache)
-    reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+    part = partial_image(out_iso)
     dual = project.disc.target == "DVD9"
-    shift = _layer_break_shift(project, disc_dir, iso_tool) if dual else 0
-    info = iso.make_iso(disc_dir, out_iso, project.disc.label, iso_tool,
-                        log=os.path.join(work, "logs", "iso.log"), reporter=reporter, shift=shift,
-                        udf_name=project.disc.name)
-    result.update({"iso": info["path"], "iso_bytes": info["bytes"], "iso_tool": info["tool"],
+    try:
+        result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
+                       cache=cache, image_dir=os.path.dirname(out_iso))
+        reporter.step("iso", f"Writing {os.path.basename(out_iso)}")
+        shift = _layer_break_shift(project, disc_dir, iso_tool) if dual else 0
+        info = iso.make_iso(disc_dir, part, project.disc.label, iso_tool,
+                            log=os.path.join(work, "logs", "iso.log"), reporter=reporter,
+                            shift=shift, udf_name=project.disc.name)
+        if dual:
+            lb = layer_break(project, part, reporter, info["warnings"])
+        os.replace(part, out_iso)
+    except (Cancelled, KeyboardInterrupt):
+        _remove_on_stop(build_dir)
+        raise
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+    result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": info["tool"],
                    "iso_udf": info["udf"], "volume_names": info["volume_names"]})
     result["warnings"] = result["warnings"] + info["warnings"]
     if dual:
-        result["layer_break"] = layer_break(project, out_iso, reporter, result["warnings"])
+        result["layer_break"] = lb
     result.pop("work_dir", None)
     if info["bytes"] > project.disc.capacity:
         raise OncemoreError(f"ISO is {info['bytes'] / 2**30:.2f} GiB, larger than "

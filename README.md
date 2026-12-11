@@ -1318,6 +1318,22 @@ By hand:
   and adds a plain hint (no writer, no blank disc, disc too small,
   verification failed, writer busy). In the Terminal:
   `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
+* **Long jobs** — a build, a transcode or a burn can be stopped: **Cancel**
+  in the app (after asking), Ctrl-C on the command line. Its programs
+  (ffmpeg, hdiutil, …) are stopped, the titles already encoded stay in the
+  cache, and the image or folder being written is removed: the one made
+  before stays (an image is written as a hidden `.NAME.part.iso` and renamed
+  when it is complete; the web version is made beside its folder and takes
+  its place). A burn stopped half way says the disc may be unusable. The app
+  shows the time gone by and, once the encoding has got 5 % or 20 seconds
+  in, *about N min left*, from the encoding's progress (each title weighted
+  by its length), smoothed so it does not jump. A burn's progress is read
+  from the writer's output when it gives a percentage; otherwise the app
+  shows *Burning…* with the time gone by. Before a build or a transcode
+  encodes anything, the free space is checked against the bit budget (the
+  titles not in the cache yet, the folder and the image): too little stops
+  it with both numbers, less than 10 % to spare is a warning. Importing a
+  file into `media/` checks its size the same way.
 
 ## Rebuilding is fast
 

@@ -29,7 +29,7 @@ import threading
 import traceback
 import types
 
-from . import __version__
+from . import __version__, space
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, build_project, read_json
 from .report import Reporter
@@ -274,6 +274,7 @@ class Server:
                 dest, n = os.path.join(media, stem + ext), 2
                 while os.path.exists(dest):
                     dest, n = os.path.join(media, f"{stem}-{n}{ext}"), n + 1
+                space.check([(media, os.path.getsize(src), "the imported file")])
                 shutil.copy2(src, dest)
                 out.append(os.path.relpath(dest, d).replace(os.sep, "/"))
             return {"imported": out}

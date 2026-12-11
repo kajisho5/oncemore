@@ -30,3 +30,11 @@ class ToolFailedError(OncemoreError):
     """An external program exited with an error."""
 
     exit_code = 4
+
+
+class Cancelled(OncemoreError):
+    """The person stopped the job (the app's Cancel, Ctrl-C on the command
+    line). Its programs are stopped and no half-written output is left in
+    place of a finished one (DECISIONS §188)."""
+
+    exit_code = 130

@@ -362,6 +362,12 @@ const I18N = {
     bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
     bp_verify: "The disc was written but did not read back correctly. Throw it away and try another blank disc, if you can of another brand, and at a lower speed.",
     bp_busy: "The writer is busy. Close any other program that uses it and try again.",
+    bp_burn_stopped: "Burning was stopped before the end: the disc may be unusable. Try it in a player; if it does not play, burn the image again on a new blank disc.",
+    cancel_job: "Cancel", cancelling: "Stopping…", build_cancelled: "Stopped",
+    cancel_confirm: "Stop this job? Titles already encoded are kept and used next time; the output being written is removed.",
+    cancel_burn_confirm: "Stop burning? The disc being written will probably be unusable.",
+    job_elapsed: "{t} elapsed", job_left_min: "about {n} min left", job_left_less: "less than a minute left",
+    no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
     bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
     bi_hint: "Insert a blank disc (DVD, or BD for a Blu-ray image) before you burn. After each disc you can burn another copy of the same image.",
@@ -743,6 +749,12 @@ const I18N = {
     bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
     bp_verify: "書き込みはしましたが、読み返すと内容が合いませんでした。そのディスクは使わず、別の空のディスク（できれば別のメーカー）で、速度を落として試してください。",
     bp_busy: "ドライブが使用中です。ドライブを使っているほかのアプリを閉じてから、もう一度試してください。",
+    bp_burn_stopped: "書き込みを途中で止めました。このディスクは使えないかもしれません。プレーヤーで試して、再生できなければ新しい空のディスクにもう一度書き込んでください。",
+    cancel_job: "キャンセル", cancelling: "止めています…", build_cancelled: "中止しました",
+    cancel_confirm: "この処理を止めますか？ エンコードが済んだタイトルは残り、次に使われます。書きかけの出力は消します。",
+    cancel_burn_confirm: "書き込みを止めますか？ 書きかけのディスクはおそらく使えなくなります。",
+    job_elapsed: "経過 {t}", job_left_min: "残り約{n}分", job_left_less: "残り1分未満",
+    no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
     bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
     bi_hint: "書き込む前に空のディスク（Blu-ray のイメージなら BD）を入れてください。1 枚ごとに、同じイメージをもう 1 枚書き込めます。",
@@ -1268,10 +1280,11 @@ async function followTranscode(id) {
       continue;
     }
     S.transcoding.next = j.next;
+    Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling });
     for (const ev of j.events) {
       if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
       if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
-      if (ev.event === "error") S.transcoding.error = ev.message;
+      if (ev.event === "error" && !ev.cancelled) S.transcoding.error = jobError(ev);
     }
     renderStatus();
     if (j.done) break;
@@ -1384,9 +1397,12 @@ function renderStatus() {
   if (!tl.iso) miss.push("ISO");
   bar.innerHTML = `<span class="${issues.length ? "err" : "ok"}" id="st-issues">${issues.length ? "⚠ " + t("issues", { n: issues.length }) : "✓ " + t("no_issues")}</span>
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
-    ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}</span>` : ""}
+    ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
+      <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
+  const stop = $("#st-cancel");
+  if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
 }
 function showIssues(issues, title) {
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
@@ -4419,7 +4435,8 @@ function renderBuild(m) {
   const d = P().disc, fmt = buildFormat(), kind = S.buildKind || "iso";
   m.innerHTML = `<div class="build-panel">
     <div class="build-top"><button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
-      <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button></div>
+      <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
+      ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
@@ -4452,19 +4469,21 @@ function renderBuild(m) {
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : d.target || "DVD5")}</span></div></fieldset>
   </div>
-  ${steps.length ? `<div class="card" style="max-width:720px"><ul class="steps">${steps.map((s, i) => {
+  ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     const done = i < steps.length - 1 || (job && job.done);
-    const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : 0;
+    // (a burner that says nothing of its progress: "…" and the time gone by; §188)
+    const unknown = !done && f === undefined && s.step === "burn";
+    const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: s.item ?? "" }) : s.message;
-    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div></li>`;
+    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div></li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
       <p class="mono">${esc(result.index || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2>✕ ${t("build_failed")}</h2><p>${esc(error.message)}</p>
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2>✕ ${t(error.cancelled ? "build_cancelled" : "build_failed")}</h2><p>${esc(jobError(error))}</p>
       ${error.hint ? `<p class="hint">${esc(error.hint)}</p>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path">${esc(i.path)}</span> ${esc(i.message)}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
@@ -4495,6 +4514,9 @@ function renderBuild(m) {
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#start").onclick = startBuild;
+  if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
+    if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
+  };
   $("#btn-check").onclick = runCheck;
   const rv = $("#reveal");
   if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(e.message));
@@ -4511,11 +4533,37 @@ async function startBuild() {
 }
 // a job the server cannot be reached about this many times in a row is given up
 const JOB_MISSES = 30;
+// a long job's clock (§188): the time gone by, and the server's estimate of
+// the time left once it can be trusted (null before)
+function fmtClock(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), two = (n) => String(n).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(sec % 60)}` : `${m}:${two(sec % 60)}`;
+}
+function jobTimes(j) {
+  if (!j || j.elapsed == null) return "";
+  const parts = [t("job_elapsed", { t: fmtClock(j.elapsed) })];
+  if (j.remaining != null && !j.done) parts.push(j.remaining < 60 ? t("job_left_less") : t("job_left_min", { n: Math.ceil(j.remaining / 60) }));
+  return parts.join(" · ");
+}
+// Cancel (a build, a transcode, a burn), after asking
+async function cancelJob(burning) {
+  if (!confirm(t(burning ? "cancel_burn_confirm" : "cancel_confirm"))) return false;
+  try { await api("/api/job/cancel", { method: "POST", body: {} }); return true; }
+  catch (e) { alert(e.message); return false; }
+}
+// a job's error in the page's language where it has one
+function jobError(e) {
+  if (e.problem === "no_space") return t("no_space", { need: fmtBytes(e.needed), free: fmtBytes(e.free), folder: e.folder });
+  if (e.problem === "burn_stopped") return t("bp_burn_stopped");
+  return e.message;
+}
 async function pollJob() {
   if (!S.job) return;
   try {
     const r = await api(`/api/jobs/${S.job.id}?since=${S.jobNext}`);
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
+    Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
     S.job.misses = 0;
   } catch (e) {
     console.error(e);
@@ -5823,19 +5871,24 @@ function burnImageRun(info, copies = 0, job = null) {
     const busy = B.job && !B.job.done;
     const error = B.events.find((e) => e.event === "error");
     const logs = B.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
+    // (the burner's own progress when its output says it, else none: §188)
+    const last = B.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
+    const pct = last ? Math.round(last.fraction * 100) : null;
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
       <label class="field"><span>${t("recorder")}</span><input id="bi-device" class="mono" value="${esc(S.recorder || "")}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" ${busy ? "disabled" : ""}></label>
       <div class="hint">${esc(t("bi_hint"))}</div>
-      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}</p><div class="progress"><div style="width:100%"></div></div>` : ""}
+      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
       ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
-      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t("bi_failed")}</h3><p>${esc(error.message)}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(error.message)}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
       <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
+        ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
         <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
     $("#bi-device").onchange = (e) => (S.recorder = e.target.value.trim());
     $("#bi-choose").onclick = () => burnImageBox();
+    if ($("#cancel-job")) $("#cancel-job").onclick = async () => { if (await cancelJob(true)) { B.job.cancelling = true; render(); } };
     // (another copy, or a try again after a failure: with a new blank disc)
     $("#bi-go").onclick = () => { if (!(B.copies || error) || confirm(t("bi_insert"))) start(); };
   };
@@ -5844,6 +5897,7 @@ function burnImageRun(info, copies = 0, job = null) {
     try {
       const r = await api(`/api/jobs/${B.job.id}?since=${B.next}`);
       B.events.push(...r.events); B.next = r.next; B.job.done = r.done; B.job.ok = r.ok;
+      Object.assign(B.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
     } catch (e) {
       B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
     }

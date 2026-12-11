@@ -5,6 +5,9 @@ JSON mode emits one object per line. Every object has an "event" key:
   {"event": "log", "level": "info|warn", "message": "..."}
   {"event": "step", "step": "encode", "item": "t1", "message": "..."}
   {"event": "progress", "step": "encode", "item": "t1", "fraction": 0.42}
+  {"event": "work", "step": "encode", "items": {"t1": 120.0}}
+                                  (what is to be encoded, seconds per item: the
+                                  weights of the whole job's estimate)
   {"event": "result", "ok": true, ...}          (always the last line)
   {"event": "error", "ok": false, "message": ..., "hint": ..., ...}
 """
@@ -12,6 +15,8 @@ JSON mode emits one object per line. Every object has an "event" key:
 import json
 import sys
 import time
+
+from .tools import check_cancelled
 
 
 class Reporter:
@@ -47,6 +52,7 @@ class Reporter:
             print(f"warning: {message}", file=self.err, flush=True)
 
     def step(self, step, message, item=None):
+        check_cancelled()          # (a stopped job ends here: DECISIONS §188)
         if self.json_mode:
             d = {"event": "step", "step": step, "message": message}
             if item is not None:
@@ -55,7 +61,15 @@ class Reporter:
         else:
             print(f"==> {message}", file=self.err, flush=True)
 
+    def work(self, step, items):
+        """What the job is going to do in `step`: {item: seconds}, the
+        weights of its estimate of the time left (JSON only)."""
+        if self.json_mode and items:
+            self._emit({"event": "work", "step": step,
+                        "items": {k: round(float(v), 3) for k, v in items.items()}})
+
     def progress(self, step, fraction, item=None):
+        check_cancelled()
         fraction = max(0.0, min(1.0, fraction))
         key = (step, item)
         now = time.monotonic()
@@ -107,3 +121,49 @@ class Reporter:
                     print(f"full log: {v}", file=self.err)
             if hint:
                 print(hint, file=self.err, flush=True)
+
+
+class Eta:
+    """The time a job has left, from how far it has got (0..1) and how long
+    that took (DECISIONS §188). Nothing is said until the estimate can be
+    trusted: MIN_FRACTION of the work done or MIN_SECONDS of it gone by (and
+    some progress made). Then each new reading moves the estimate only part
+    of the way (SMOOTH) and never by more than MAX_STEP of it at once, while
+    between readings it counts down with the clock."""
+
+    MIN_FRACTION = 0.05
+    MIN_SECONDS = 20.0
+    SMOOTH = 0.25
+    MAX_STEP = 0.2
+
+    def __init__(self):
+        self.start = None         # (the time of the first reading: work began)
+        self.value = None         # (seconds left, at self.at)
+        self.at = None
+
+    def update(self, now, fraction):
+        if self.start is None:
+            self.start = now
+            return
+        spent = now - self.start
+        if fraction <= 0.0 or (fraction < self.MIN_FRACTION and spent < self.MIN_SECONDS):
+            return
+        if fraction >= 1.0:
+            self.value, self.at = 0.0, now
+            return
+        raw = spent * (1.0 - fraction) / fraction
+        if self.value is None:
+            self.value, self.at = raw, now
+            return
+        guess = max(0.0, self.value - (now - self.at))
+        new = guess + self.SMOOTH * (raw - guess)
+        room = self.MAX_STEP * max(guess, 30.0)
+        self.value = min(guess + room, max(guess - room, new))
+        self.at = now
+
+    def remaining(self, now):
+        """Seconds left, or None while there is no estimate to show."""
+        if self.value is None:
+            return None
+        return max(0.0, self.value - (now - self.at))
+

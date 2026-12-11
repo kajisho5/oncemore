@@ -21,7 +21,7 @@ import struct
 import sys
 
 from . import layerbreak, tools
-from .errors import MissingToolsError, OncemoreError, ToolFailedError
+from .errors import Cancelled, MissingToolsError, OncemoreError, ToolFailedError
 from .project import CAPACITY as DVD_CAPACITY
 
 DEVICES = ("/dev/dvd", "/dev/sr0")   # where Linux usually has the first DVD writer
@@ -171,6 +171,30 @@ def failure_hint(text, log=None):
     return "other", f"Try another blank disc, at a lower speed{where}."
 
 
+# How far a burn has got, read from the burner's output as it comes
+# (DECISIONS §188). Neither hdiutil's nor growisofs's progress lines are
+# documented anywhere relied on, so only two plain forms are read, the
+# first in a line: "PERCENT:<number>" (the form hdiutil's man page gives
+# for its -puppetstrings output; oncemore does not pass that option, so it
+# is read only if it appears) and a number followed by "%" (growisofs's
+# "(26.3%)"; a later percentage in the same line, such as its buffer fill,
+# is not read). A number outside 0..100 (hdiutil's -1: "not known") is no
+# progress. A burner that prints neither leaves the app showing "Burning…"
+# with the time gone by.
+BURN_PROGRESS = re.compile(r"PERCENT:\s*(-?\d+(?:\.\d+)?)|(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%")
+
+
+def progress_of(text):
+    """The fraction (0..1) a line of burner output says is done, or None."""
+    m = BURN_PROGRESS.search(text or "")
+    if not m:
+        return None
+    value = float(m.group(1) if m.group(1) is not None else m.group(2))
+    if not 0.0 <= value <= 100.0:
+        return None
+    return value / 100.0
+
+
 def find_layer_break(iso, rep=None):
     """The first chapter of a dual-layer DVD image that can be its layer
     break (its sector), or None for an image that fits on one layer or is
@@ -202,8 +226,19 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself")
     cmd = command(iso, device, layer_break)
     rep.step("burn", "Burning the disc")
+
+    def output(text):
+        f = progress_of(text)
+        if f is not None:
+            rep.progress("burn", f)
     try:
-        tools.run(cmd, log=log, what="burning the disc")
+        tools.run(cmd, log=log, what="burning the disc", on_output=output)
+    except Cancelled as e:
+        raise Cancelled(
+            "Burning was stopped before the end: the disc may be unusable",
+            hint="Try the disc in a player or a computer; if it does not play, throw it away "
+                 "and burn the image again on a new blank disc.",
+            details={"problem": "burn_stopped"}) from e
     except ToolFailedError as e:
         # (the raw output stays: the log file and its tail; a hint is added)
         text = e.details.get("output") or ""

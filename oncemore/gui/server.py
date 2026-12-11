@@ -17,7 +17,9 @@ API (all JSON unless noted):
   GET  /api/file?path=REL            raw file (backgrounds in the menu editor)
   POST /api/preview                  exact menu render (PNG, data URL) + hit areas
   POST /api/build                    start iso/folder build -> job id
-  GET  /api/jobs/ID?since=N          job events (same objects as --json)
+  GET  /api/jobs/ID?since=N          job events (same objects as --json), the time
+                                     gone by and the estimate of the time left
+  POST /api/job/cancel               stop the job running (its programs too)
                                      (/api/state names the job running, if any)
   POST /api/reveal                   show a file in Finder / the file manager
   POST /api/media_remove             move an unused media file to removed/ in the project
@@ -74,11 +76,11 @@ from importlib import resources
 
 from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
                projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
-               subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
-from ..errors import OncemoreError, ProjectError
+               space, subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
+from ..errors import Cancelled, OncemoreError, ProjectError
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, parse_time,
                        read_json, source_at)
-from ..report import Reporter
+from ..report import Eta, Reporter
 
 MEDIA_EXT = {
     "video": {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mpg", ".mpeg", ".mts", ".m2ts",
@@ -118,17 +120,47 @@ def safe_name(name):
 
 
 class JobReporter(Reporter):
-    """Collects the same event objects `--json` prints."""
+    """Collects the same event objects `--json` prints, and estimates the
+    time the job has left (DECISIONS §188): the encoding's progress, each
+    item weighted by its length (the "work" event says what is encoded), or
+    a burn's own progress when nothing is encoded."""
 
     def __init__(self):
         super().__init__(json_mode=True, verbose=True)
         self.events = []
         self.lock = threading.Lock()
+        self.eta = Eta()
+        self.weights = None            # (step, {item: seconds})
+        self.fractions = {}
 
     def _emit(self, obj):
         obj = dict(obj, time=round(time.time(), 3))
         with self.lock:
             self.events.append(obj)
+            self._estimate(obj, time.monotonic())
+
+    def _estimate(self, obj, now):
+        if obj["event"] == "work":
+            self.weights = (obj["step"], dict(obj["items"]))
+            return
+        if obj["event"] != "progress":
+            return
+        if self.weights:
+            step, w = self.weights
+            total = sum(w.values())
+            if obj["step"] != step or obj.get("item") not in w or total <= 0:
+                return
+            self.fractions[obj["item"]] = obj["fraction"]
+            done = sum(n * self.fractions.get(k, 0.0) for k, n in w.items()) / total
+        elif obj["step"] == "burn":
+            done = obj["fraction"]
+        else:
+            return
+        self.eta.update(now, done)
+
+    def remaining(self):
+        with self.lock:
+            return self.eta.remaining(time.monotonic())
 
 
 class Job:
@@ -140,6 +172,10 @@ class Job:
         self.ok = None
         self.thread = None
         self.path = None           # (File > Burn disc image: the image)
+        self.token = tools.CancelToken()     # (Cancel: DECISIONS §188)
+        self.cancelled = False
+        self.started = time.monotonic()
+        self.ended = None
 
 
 config_dir = settings.config_dir
@@ -540,6 +576,15 @@ class App:
                              layer_break=None if kind == "bluray" else "auto")
         return self.start_job("burn_image", work, project=False, path=iso)
 
+    def cancel_job(self):
+        """Stop the job running (DECISIONS §188): its programs are stopped
+        now, and the job ends at its next step or progress report."""
+        job = self.running_job()
+        if job is None:
+            raise OncemoreError("nothing is running")
+        job.token.cancel()
+        return job
+
     def start_job(self, kind, work, project=True, path=None):
         """Run work(project, reporter) in the background; one job at a time.
         project=False: work(None, reporter), whatever state the project is in."""
@@ -555,10 +600,16 @@ class App:
         def run():
             rep = job.reporter
             try:
-                res = work(build_project(self.load(), self.path, check_files=True)
-                           if project else None, rep)
+                with tools.cancellable(job.token):
+                    res = work(build_project(self.load(), self.path, check_files=True)
+                               if project else None, rep)
                 rep.result(res)
                 job.ok = True
+            except Cancelled as e:
+                job.cancelled = True
+                rep.error("Stopped" if e.message == "stopped" else e.message, e.hint,
+                          cancelled=True, **e.details)
+                job.ok = False
             except ProjectError as e:
                 rep.error(e.message, e.hint, issues=e.issues)
                 job.ok = False
@@ -569,6 +620,7 @@ class App:
                 rep.error(f"internal error: {e}", output=traceback.format_exc())
                 job.ok = False
             finally:
+                job.ended = time.monotonic()
                 job.done = True
 
         job.thread = threading.Thread(target=run, daemon=True)
@@ -646,6 +698,8 @@ class Handler(BaseHTTPRequestHandler):
         name = url.path[len("/api/"):]
         if name.startswith("jobs/"):
             fn = lambda q: self.api_job(name[5:], q)       # noqa: E731
+        elif name == "job/cancel" and method == "POST":
+            fn = self.api_post_job_cancel
         else:
             fn = getattr(self, f"api_{method.lower()}_{name}", None)
         if fn is None:
@@ -834,6 +888,15 @@ class Handler(BaseHTTPRequestHandler):
         while os.path.exists(dest):
             dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
         remaining = int(self.headers.get("Content-Length") or 0)
+        try:
+            space.check([(target_dir, remaining, "the imported file")])      # (§188)
+        except OncemoreError:
+            while remaining > 0:        # (read, not kept: the page then gets the answer)
+                chunk = self.rfile.read(min(remaining, 1 << 20))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+            raise
         with open(dest + ".part", "wb") as f:
             while remaining > 0:
                 chunk = self.rfile.read(min(remaining, 1 << 20))
@@ -1462,8 +1525,20 @@ class Handler(BaseHTTPRequestHandler):
         with job.reporter.lock:
             events = job.reporter.events[since:]
             total = len(job.reporter.events)
+        left = None if job.done else job.reporter.remaining()
         self.json({"job": job.id, "kind": job.kind, "done": job.done, "ok": job.ok,
-                   "events": events, "next": total})
+                   "events": events, "next": total,
+                   # (the time gone by and the estimate of the time left, in
+                   # seconds; left is null until it can be trusted: §188)
+                   "elapsed": round((job.ended or time.monotonic()) - job.started, 1),
+                   "remaining": None if left is None else round(left),
+                   "cancelling": job.token.cancelled and not job.done,
+                   "cancelled": job.cancelled})
+
+    def api_post_job_cancel(self, q):
+        """The app's Cancel: stop the build, transcode or burn running."""
+        job = self.app.cancel_job()
+        self.json({"job": job.id, "cancelling": True})
 
     def api_post_reveal(self, q):
         full = self.app.resolve(self.body_json().get("path"))

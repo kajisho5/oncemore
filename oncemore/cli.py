@@ -904,8 +904,12 @@ def make_parser():
 def main(argv=None):
     args = make_parser().parse_args(argv)
     rep = Reporter(json_mode=getattr(args, "json", False), verbose=getattr(args, "verbose", False))
+    # (Ctrl-C: the programs started are stopped, the build's partial output
+    # removed on the way out, and any program left is stopped here: §188)
+    token = tools.CancelToken()
     try:
-        return args.func(args, rep)
+        with tools.cancellable(token):
+            return args.func(args, rep)
     except ProjectError as e:
         rep.error(e.message, e.hint, issues=e.issues)
         return e.exit_code
@@ -913,6 +917,7 @@ def main(argv=None):
         rep.error(e.message, e.hint, **e.details)
         return e.exit_code
     except KeyboardInterrupt:
+        token.cancel()
         rep.error("interrupted")
         return 130
 

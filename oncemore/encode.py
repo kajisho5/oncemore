@@ -367,8 +367,8 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
         lf.write("$ " + " ".join(tools._q(c) for c in cmd) + "\n")
         lf.flush()
         try:
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=lf, cwd=cwd, text=True,
-                                    stdin=subprocess.DEVNULL)
+            proc = tools.popen(cmd, stdout=subprocess.PIPE, stderr=lf, cwd=cwd, text=True,
+                               stdin=subprocess.DEVNULL)
         except FileNotFoundError as e:
             raise tools.MissingToolsError(f"Cannot execute ffmpeg: {e}", hint=tools.install_hint())
         last = [time.monotonic()]
@@ -382,17 +382,23 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
                     return
                 time.sleep(1)
         threading.Thread(target=watchdog, daemon=True).start()
-        for line in proc.stdout:
-            last[0] = time.monotonic()
-            key, _, val = line.strip().partition("=")
-            if key in ("out_time_us", "out_time_ms") and on_progress and duration:
-                try:
-                    t = int(val) / 1e6
-                except ValueError:
-                    continue
-                on_progress(min(1.0, t / duration))
-        proc.stdout.close()
-        rc = proc.wait()
+        try:
+            for line in proc.stdout:
+                last[0] = time.monotonic()
+                key, _, val = line.strip().partition("=")
+                if key in ("out_time_us", "out_time_ms") and on_progress and duration:
+                    try:
+                        t = int(val) / 1e6
+                    except ValueError:
+                        continue
+                    on_progress(min(1.0, t / duration))
+            proc.stdout.close()
+            rc = proc.wait()
+        except BaseException:
+            # (stopped: the job's Cancel, Ctrl-C; ffmpeg must not go on writing)
+            tools._kill(proc)
+            raise
+        tools.finished(proc)
     if rc != 0:
         with open(log, encoding="utf-8", errors="replace") as lf:
             out = lf.read()

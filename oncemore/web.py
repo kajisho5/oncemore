@@ -20,6 +20,7 @@ import os
 import shutil
 
 from . import encode, tools
+from .errors import Cancelled
 from .menu import MenuBuilder, animated, display_width, link_font
 from .project import FILM_FPS
 
@@ -287,10 +288,32 @@ def disc_data(project, titles, menus, chapters):
 
 
 def build_web(project, out_dir, reporter, fast=False, keep_work=False):
-    """Write the web version of the disc into out_dir (see the module)."""
-    from . import build                       # (build imports this module's callers)
+    """Write the web version of the disc into out_dir (see the module).
+
+    It is made in a hidden folder beside out_dir that takes its place when
+    it is complete: a build stopped half way (the app's Cancel, Ctrl-C) or
+    failed leaves the web version made before as it was (DECISIONS §188)."""
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus))
     out_dir = os.path.abspath(out_dir)
+    parent, base = os.path.split(out_dir)
+    stage = os.path.join(parent, f".{base}.part")
+    shutil.rmtree(stage, ignore_errors=True)
+    try:
+        res = _build_web(project, stage, reporter, fast, keep_work)
+    except (Cancelled, KeyboardInterrupt):
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    old = os.path.join(parent, f".{base}.old")
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.exists(out_dir):
+        os.replace(out_dir, old)
+    os.replace(stage, out_dir)
+    shutil.rmtree(old, ignore_errors=True)
+    return dict(res, web=out_dir, index=os.path.join(out_dir, "index.html"))
+
+
+def _build_web(project, out_dir, reporter, fast, keep_work):
+    from . import build                       # (build imports this module's callers)
     work = os.path.join(out_dir, ".work")
     for d in ("menus", "titles", os.path.join(".work", "logs")):
         os.makedirs(os.path.join(out_dir, d), exist_ok=True)
@@ -299,6 +322,7 @@ def build_web(project, out_dir, reporter, fast=False, keep_work=False):
     for w in project.warnings + plan["warnings"]:
         reporter.warn(w)
     probes = plan["_probes"]
+    reporter.work("encode", {t.id: infos[t.id]["duration"] for t in project.titles})
     titles, chapters = {}, {}
     for t in project.titles:
         info = infos[t.id]

@@ -4675,3 +4675,63 @@ already running" is said of a burn; and, as in 1.6.4, a recording with
 rotation metadata is stretched, `build --format web --keep-work` fails on
 its font link, and the chapter-menu fields of a title with subtitles raise
 a script error.
+## 188. Long jobs: Cancel, the time left, a burn's progress, free space
+
+A build of an hour could not be stopped but by quitting the app (ffmpeg
+went on), showed a percentage per step and nothing for the whole job, a
+burn showed nothing at all, and a disk that filled up stopped the build
+after the encoding with ffmpeg's error.
+
+* **Cancel.** `tools.CancelToken`: a job runs with one as the current token
+  (a context variable, `tools.cancellable`; `tools.carry` takes it into a
+  thread pool's workers). Every program started through `tools.popen`
+  (`tools.run`, whose arguments are as they were plus `on_output`, and
+  `encode.run_ffmpeg`) is registered with it; `cancel()` sends them SIGTERM
+  and kills what is left after 2 s. `Reporter.step` and `progress` check
+  the token, so the job ends at its next report (`Cancelled`, an
+  `OncemoreError`, exit code 130), also during the built-in image writer,
+  which reports progress. `POST /api/job/cancel` cancels the running job;
+  its error event carries `cancelled: true`. The app asks first (a burn: the
+  disc will probably be unusable) and then says *Stopped*. On the command
+  line Ctrl-C does the same: a program is killed when its wait is left by
+  an exception, and the token stops any left over.
+* **No half-written output.** An image is written as `.NAME.part.iso` beside
+  it (hidden; still `.iso` for the tools that add the extension) and renamed
+  when it is complete, after the layer break is found; the part is removed
+  whatever happens, so a stopped or failed build leaves the image made
+  before. (A failed build used to leave the image it had written; the
+  image too big for its disc still replaces the old one, as before.) A
+  stopped build removes its work folder. The web version is made in
+  `.NAME.part` beside its folder and takes its place when complete. A
+  VIDEO_TS or BDMV folder is replaced only at the authoring step, which runs
+  to the end once started. Encoded titles are put in the cache by rename as
+  each finishes, so they are kept.
+* **The time left.** `report.Eta`: from the fraction done and the time it
+  took since work began, shown only once 5 % is done or 20 s have gone by
+  (with some progress), then each reading moves the estimate a quarter of
+  the way and never more than 20 % of it, and between readings it counts
+  down. The fraction is the encoding's: a new `work` event (JSON Lines)
+  says which titles will be encoded and their lengths (the weights; cached
+  titles are not in it), and the progress of each is added up. With nothing
+  encoded (a burn of an image), the burn's own progress. `/api/jobs/ID`
+  gives `elapsed` and `remaining` (null until it can be trusted); the app
+  shows "12:34 elapsed · about 6 min left". Menus, the image and the burn
+  after the encoding are not in the estimate: it is about the long part.
+* **A burn's progress.** The burner's output (stdout and stderr together)
+  goes to the log as it comes and each line is read: "PERCENT:<n>" (the
+  form hdiutil's manual gives for `-puppetstrings`, which oncemore does not
+  pass) or the first "<n>%" in a line (growisofs's "(26.3%)"); 0..100 only.
+  Nothing else is assumed of hdiutil's output; without a percentage the app
+  shows *Burning…* with the time gone by.
+* **Free space** (`space.check`). Before a build encodes anything: the
+  titles not in the cache (the bit budget's bytes, with their angles) on
+  the cache's disk, the folder (the estimated size) in `output/`, and for an
+  image the image as well (the folder is there until the image is done).
+  Folders on the same disk are added up. Less free space than needed is
+  refused with both numbers (`problem: "no_space"`, `needed`, `free`), less
+  than 10 % more is a warning. A transcode checks the cache's disk, and the
+  temporary folder for the largest title. A Blu-ray's titles all count
+  (its cache key includes the subtitles' pictures, made later); the web
+  version is not checked (it has no bit budget). An upload into `media/`
+  (and MCP's import_media) checks the file's size first; the upload's body
+  is read and dropped so the page gets the answer.

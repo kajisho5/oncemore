@@ -108,7 +108,7 @@ class TestBurnFailures(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def failing(self, output):
-        def run(cmd, log=None, what=None):
+        def run(cmd, log=None, what=None, **kw):
             with open(log, "w", encoding="utf-8") as f:
                 f.write("$ burner\n" + output)
             raise ToolFailedError("burning the disc failed (exit 1)",
