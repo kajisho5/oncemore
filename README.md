@@ -375,7 +375,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `media/`; **Import as > Link a recording…** instead keeps a large
   recording where it is, with a link to it in `media/`: the project then
   needs that file there, and a copy of the project folder does not carry
-  it), and builds DVD / Blu-ray images,
+  it; linking a moved file again replaces its broken link, never a file),
+  and builds DVD / Blu-ray images,
   folders or discs; Edit cuts, copies and pastes objects or whole titles and
   menus, renames, edits originals; Object aligns (one object: to the safe
   area), distributes, arranges and adds a drop shadow or stroke; Menu adds
@@ -847,8 +848,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
 | `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
-| `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
-| `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. Not with copied sound | `0` |
+| `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
+| `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. When oncemore raises the level (`loudness`, or a positive `gain_db`), a limiter at the end (ffmpeg's `alimiter`, its delay taken back, so the sound stays in step) holds the peaks at -2 dBFS (-2.5 for the AAC of the web version and MP4), so what is decoded stays under -1 dBFS; a lower level alone is encoded as before. A gain over 1.5 dB after `loudness` would take the peaks past full scale: the check says the limiter will hold them (raise `loudness` instead for a louder title without that). A sound setting on a title with no sound is warned about. Not with copied sound | `0` |
 | `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |

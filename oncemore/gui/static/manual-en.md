@@ -120,6 +120,8 @@ project's assets; they live in `media/`.
   link to it in `media/` (marked ⇢ in the Project panel). The project then
   needs the file there: a copy of the project folder, or the project on
   another Mac, does not carry it (find it again with **Locate asset…**).
+  Linking a file again after it was moved replaces its broken link (a file
+  in `media/` is never replaced).
 * **File > Replace asset…** points every use of one file to another. It is
   also how a missing file is found again: **Locate asset…** offers the
   missing ones first.
@@ -219,7 +221,10 @@ together, or a slideshow.
   delay* moves the sound against the picture (positive: later, -2000 to
   2000 ms; chapters and subtitles stay); *Loudness* brings the title to
   -23 LUFS (for a disc) or -16 LUFS (for the web), measured first; *Volume*
-  adds -20 to 20 dB. Not for sound copied as it is.
+  adds -20 to 20 dB. When either raises the sound, a limiter keeps its peaks
+  under -1 dBFS (in step with the picture); the check says when a volume
+  after the loudness would have passed full scale. A title without sound
+  is warned about if it has these settings. Not for sound copied as it is.
 
 ### Titles made of clips {#clips}
 

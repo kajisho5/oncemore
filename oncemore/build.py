@@ -84,6 +84,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     probes = {}
     cues = {}
     warnings = []
+    codes = {}           # (a warning's code and values, for the app: §196)
 
     def probe(path):
         if path not in probes:
@@ -260,6 +261,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                "message": f"{os.path.basename(path)} is {a['duration']:.2f}s, shorter "
                                           f"than the title ({info['duration']:.2f}s); every angle "
                                           "plays as long as the source"})
+        warnings += _sound_notes(t, where, probe, codes)
         for j, sub in enumerate(t.subtitles):
             cues[(t.id, j)] = subtitles.shifted(
                 subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
@@ -433,9 +435,39 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     plan["font"] = font
     plan["subtitle_font"] = sub_font or font
     plan["warnings"] = warnings + plan["warnings"]
+    plan["warning_codes"] = dict(codes, **(plan.get("warning_codes") or {}))
     plan["_probes"] = probes
     plan["_cues"] = cues
     return infos, plan
+
+
+def _sound_notes(t, where, probe, codes):
+    """Warnings about a title's sound settings (DECISIONS §208): settings on
+    a title with no sound do nothing, and a gain after the loudness that
+    takes the peaks past full scale is held by the limiter. `codes` gets each
+    one's code and values."""
+    out = []
+    keys = [k for k, on in (("delay_ms", t.audio_delay), ("loudness", t.loudness is not None),
+                            ("gain_db", t.audio_gain)) if on]
+    if not keys or t.audio_passthrough:
+        return out
+    if t.clips:
+        sound = any(probe(c.source).get("audio_streams", 0) > 0 for c in t.clips if not c.still)
+    else:
+        sound = any(tr.stream < probe(tr.source).get("audio_streams", 0) for tr in t.audio_tracks)
+    name = t.name or t.id
+    if not sound:
+        w = f"{where}.audio: the title has no sound, so {', '.join(keys)} do nothing"
+        codes[w] = {"code": "sound_none", "params": {"title": name, "keys": ", ".join(keys)}}
+        out.append(w)
+    elif t.loudness is not None and t.audio_gain > -encode.LOUDNESS_TP:
+        gain = f"{t.audio_gain:g}"
+        w = (f"{where}.audio.gain_db: {gain} dB after the loudness takes the peaks past full "
+             "scale, so a limiter holds them under -1 dBFS (the loudest moments come out a "
+             "little quieter); for a louder title without that, raise audio.loudness instead")
+        codes[w] = {"code": "sound_limited", "params": {"title": name, "gain": gain}}
+        out.append(w)
+    return out
 
 
 def _clip_info(project, t, probe, issues, where):

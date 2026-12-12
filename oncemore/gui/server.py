@@ -385,9 +385,24 @@ class App:
         os.makedirs(target_dir, exist_ok=True)
         stem, ext = os.path.splitext(safe_name(os.path.basename(full)))
         dest, n = os.path.join(target_dir, stem + ext), 2
-        while os.path.lexists(dest):
+        # a link of that name to this file is used again, and a link whose
+        # file has gone (moved or deleted) is replaced; a file is never
+        # replaced (DECISIONS §208)
+        while os.path.lexists(dest) and not (os.path.islink(dest) and (
+                not os.path.exists(dest) or os.path.realpath(dest) == full)):
             dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+        if os.path.islink(dest) and os.path.realpath(dest) == full:
+            return dest
         try:
+            if os.path.islink(dest):
+                tmp = f"{dest}.{secrets.token_hex(6)}.tmp"
+                os.symlink(full, tmp)
+                try:
+                    os.replace(tmp, dest)
+                except OSError:
+                    os.remove(tmp)
+                    raise
+                return dest
             os.symlink(full, dest)
         except OSError as e:
             raise OncemoreError(f"cannot link {os.path.basename(full)}: {e.strerror or e}",

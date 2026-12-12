@@ -217,8 +217,9 @@ class TestLoudness(Media):
         probes = {t.source: encode.probe(t.source)}
         encode._LOUDNESS.clear()
         _, graph, _ = encode.audio_graph(t, probes)
+        # (the limiter after it, DECISIONS §208)
         self.assertRegex(graph, r"loudnorm=I=-23:TP=-1\.5:LRA=20:measured_I=-4\d\.\d+:.*"
-                                r"linear=true,aresample=48000,apad")
+                                r"linear=true,alimiter=[^,]*:latency=1,aresample=48000,apad")
         with mock.patch.object(tools, "run", side_effect=AssertionError("measured again")):
             self.assertEqual(encode.audio_graph(t, probes)[1], graph)
 
@@ -422,11 +423,12 @@ class TestAppApi(unittest.TestCase):
         data = json.load(open(self.path, encoding="utf-8"))
         data["titles"][1]["source"] = rel
         self.assertTrue(self.s.app.check(data)["valid"])
-        # the file chooser shows the recordings; a second link gets a name of its own
+        # the file chooser shows the recordings; linking the file again uses
+        # its link (DECISIONS §208; it made a second link before)
         code, d = self.s.call("/api/dirs?path=" + urllib.parse.quote(self.elsewhere)
                               + "&files=media")
         self.assertEqual([f["name"] for f in d["files"]], ["Recital 2026.mp4"])
-        self.assertNotEqual(self.s.call("/api/link_media", "POST", {"path": big})[1]["path"], rel)
+        self.assertEqual(self.s.call("/api/link_media", "POST", {"path": big})[1]["path"], rel)
         for bad in ("relative.mp4", os.path.join(self.elsewhere, "none.mp4")):
             self.assertNotEqual(self.s.call("/api/link_media", "POST", {"path": bad})[0], 200)
         # a link elsewhere in the project to outside it is still refused

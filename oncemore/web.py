@@ -98,7 +98,8 @@ def encode_title(title, info, disc, out, work, fast=False, probes=None, on_progr
     mode = "pulldown" if title.video_mode == "pulldown" else "progressive"
     if mode == "pulldown":
         frame = dataclasses.replace(frame, fps=FILM_FPS)
-    plain = dataclasses.replace(title, audio_codec="ac3", audio_channels=2,
+    # (the sound is AAC here: its limiter leaves AAC's room, §208)
+    plain = dataclasses.replace(title, audio_codec="aac", audio_channels=2,
                                 audio_tracks=title.audio_tracks[:1])
     if title.clips:
         inputs, graph, labels = encode.clip_graph(plain, probes, frame, mode)

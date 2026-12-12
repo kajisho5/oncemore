@@ -598,13 +598,13 @@
               "minimum": -20,
               "maximum": 20,
               "default": 0,
-              "description": "Decibels the sound is raised (negative: lowered), after loudness when both are given. Not with sound that is copied (DECISIONS §200)."
+              "description": "Decibels the sound is raised (negative: lowered), after loudness when both are given. A raised level goes through a limiter that keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
             },
             "loudness": {
               "type": ["number", "null"],
               "minimum": -31,
               "maximum": -10,
-              "description": "Bring the sound to this loudness in LUFS (EBU R128): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. Not with sound that is copied (DECISIONS §200)."
+              "description": "Bring the sound to this loudness in LUFS (EBU R128): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. A limiter then keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
             }
           }
         },

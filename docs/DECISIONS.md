@@ -5694,3 +5694,59 @@ can take peaks past full scale (a limiter, with its delay counted, or a
 warning is a decision about the sound still to make), and a sound setting
 on a title without sound is accepted silently.
 
+
+## 208. A limiter on a raised level, sound settings without sound, a link made again
+
+Three things §206 left, decided by the owner; each was checked on 1.6.8
+first (`tests/test_sound_169.py`, each test failing there).
+
+* **A limiter when oncemore raises the level.** `gain_db` after `loudness`
+  took peaks past full scale (on 1.6.8, -10 LUFS and +20 dB: +18.9 dBFS in
+  the AC-3). Whenever a title's sound is raised (`audio.loudness`, or a
+  positive `audio.gain_db`) its chain now ends with ffmpeg's `alimiter`
+  (`encode.limited`, `encode.limiter`): `latency=1` takes its look-ahead
+  back, so the sound keeps its place (measured: the onset of a beep driven
+  into the limiter is on the same sample as without it, on DVD, Blu-ray, the
+  web version and the joined MP4; without `latency=1` it is 5 ms late), and
+  `level=0`, since its auto level would raise the sound to full scale again.
+  It works at 192 kHz (where loudnorm already is), so the peaks between the
+  48 kHz samples are held too. The ceiling leaves room for the encoder:
+  measured on pink noise pushed about 10 dB into it, AC-3 adds up to 0.9 dB
+  to the decoded peak and ffmpeg's AAC 1.3 dB, so it is -2 dBFS, and -2.5
+  for AAC (the web version's and MP4's title is given `audio_codec` "aac"
+  for this; the commands are otherwise the same). Measured afterwards with
+  astats and ebur128's true peak: at most -1.1 dBFS in every case of the
+  test (LPCM, AC-3, AAC; the repro of §206 at -3.5). The ceiling is below
+  loudnorm's -1.5 dBTP, so a loudness alone has its highest peaks lowered
+  by at most 0.5 dB. A title that sets none of the keys, or only a lower
+  level or a delay, gets the commands of 1.6.8. `test_media_basics`'s
+  two-pass test now expects the limiter after loudnorm.
+* **The check says so.** With `loudness`, a `gain_db` over 1.5 dB would
+  take loudnorm's -1.5 dBTP peaks past full scale; the check (validate, the
+  app's Check, the build's log) says the limiter will hold them and that
+  raising `loudness` instead makes the title louder without that (code
+  `sound_limited`). A positive gain alone is not warned about: whether it
+  clips depends on the recording's peaks, which the check does not measure.
+* **Sound settings on a title without sound.** `delay_ms`, `loudness` or
+  `gain_db` on a title whose recording (or every clip) has no sound did
+  nothing, without a word. The check now warns (`sound_none`, naming the
+  keys). Both warnings carry their code and values in `warning_codes`
+  (`build._sound_notes`), so the app says them in Japanese.
+* **A link made again.** Linking a recording again after the linked file was
+  moved or deleted made `NAME-2.ext` beside the dead link, which stayed in
+  `media/`. `link_media` now replaces a dead link of that name (through a
+  new link renamed over it) and uses a link to the same file as it is; a
+  file in `media/` is never replaced, and a live link to another file still
+  gives `-2`. Paste's linker (§205) replaces a dead link the same way.
+  `test_media_basics`'s link test, which expected a second link to the same
+  file, now expects the same link.
+
+
+## 209. 1.6.9: the sound limiter, and the vtskit request
+
+1.6.9 carries §208; `docs/release-notes/v1.6.9.md` says it for the person
+using it. The two items §207 left open about the sound are settled there:
+a limiter, with its delay compensated, when oncemore raises the level, and a
+warning for sound settings on a title without sound. The three menu items
+still waiting on vtskit (§203) were asked for on oncemore#75, where vtskit's
+plan is kept; the vtskit repository is not changed from here.
