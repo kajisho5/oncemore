@@ -292,11 +292,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     // A project folder, or its project.oncemore.json, dropped on the Dock icon
     // or opened with "Open With" (the app is only an alternative handler for
-    // folders and JSON files: it never takes them over; §187).
+    // folders and JSON files: it never takes them over; §187), and a project
+    // folder named *.oncemore, a package of the app's own type, double-clicked
+    // in the Finder (§212). (A package's URL need not end in a slash.)
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first else { return }
         var dir = url
-        if !url.hasDirectoryPath {
+        let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? url.hasDirectoryPath
+        if !isDir {
             guard url.lastPathComponent == "project.oncemore.json" else { return refuseOpen(url) }
             dir = url.deletingLastPathComponent()
         }
@@ -361,6 +364,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
                           "プロジェクトのフォルダを選んでください（project.oncemore.json のあるフォルダか、空のフォルダ）")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
+        // (a project folder named *.oncemore is a package, which the panel
+        // would otherwise show as a file that cannot be chosen; §212)
+        panel.treatsFilePackagesAsDirectories = true
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.beginSheetModal(for: window) { [weak self] resp in

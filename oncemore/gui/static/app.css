@@ -595,6 +595,8 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .prow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 72px; align-items: center; height: 19px; padding: 0 var(--sp-2) 0 var(--sp-3);
         border-bottom: 0; cursor: default; white-space: nowrap; }
 .prow > span { overflow: hidden; text-overflow: ellipsis; }
+/* the Project panel's row with focus (one Tab stop for the list; §212) */
+.prow:focus-visible, .proj-preview:focus-visible { outline: 1px solid var(--c-active-panel); outline-offset: -1px; }
 .prow .c-type, .prow .c-len { color: var(--c-text); padding-left: var(--sp-2); }
 .prow .c-len { text-align: left; font-variant-numeric: tabular-nums; }
 .prow .c-name { display: flex; align-items: center; gap: var(--sp-2); }

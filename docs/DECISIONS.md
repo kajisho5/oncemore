@@ -5817,3 +5817,60 @@ using it. The check found Blu-ray 1080i and the MP4 export of trimmed and
 joined titles right as they are. Left for later: the Project panel's rows
 are reached with ↑/↓ once the panel has focus, not one by one with Tab, and
 there is no key that opens a right-click menu.
+
+
+## 212. The right-click menu from the keyboard, the Project panel's rows, a double-click in the Finder
+
+What §211 left, and the Finder's double-click that §199 left for a
+decision. `tests/test_keys_171.py` fails on 1.6.10 (all seven tests).
+
+* **The right-click menu from the keyboard.** Shift+F10 and the ContextMenu
+  key (`contextKeys`) open the menu a right click opens (`contextItems`,
+  now shared with the `contextmenu` handler) for the row with focus, else
+  the chosen row of the Project panel when it is the panel in use, else the
+  chosen object of the menu being edited. It opens under the item (2 px
+  below it, 16 px in), its first enabled entry takes focus, and the menus'
+  keys of §210 work in it (↑ / ↓, Home / End, Enter, Esc giving focus back
+  to the row or the stage). Nothing to show: the key does nothing (the
+  browser's own context menu is kept away, as a right click on nothing is
+  in the app). The browser may follow the key with a `contextmenu` event of
+  its own; within a second of the key and with no pointer pressed since, it
+  is dropped, so it does not open a second menu where the focus is. On a Mac
+  the app's web view may not see a ContextMenu key (Mac keyboards have
+  none); Shift+F10 works there. Text fields keep the browser's own menu.
+* **The Project panel's rows, from the keyboard.** The list is one Tab stop
+  (a roving tabindex): the chosen row has tabindex 0, the others -1, so Tab
+  enters the list on what is chosen and the next Tab leaves it. ↑ / ↓ move
+  the choice (as they did, §210) and focus with it; Home / End go to the
+  first and last row when a row has focus (from the tabs they scroll, as
+  before); Enter opens the row; Delete or Backspace deletes it with the
+  confirmation of Edit > Delete (a file: *Remove from project*, as before).
+  Every row a Tab stop of its own was the other way; it is worse here: the
+  list holds every title, menu, playlist and file of the project, and the
+  panel's buttons, the Properties and the timeline would be dozens of Tabs
+  away, while ↑ / ↓ already chose rows. The list is a `listbox` of
+  `option`s with `aria-selected`; when it is drawn again (a choice, a
+  length probed) the row that had focus gives it to the row chosen now.
+  The Delete key outside a row keeps its meaning (§174: files and objects,
+  never a title or menu by surprise).
+* **A double-click in the Finder.** A plain folder cannot be opened by an
+  app from a double-click: the Finder opens folders itself, whatever the
+  app declares, and `project.oncemore.json` cannot be claimed (§187, §199).
+  What is possible without changing the project format: the app exports a
+  type of its own, `io.github.kajisho5.oncemore.project`, for the extension
+  `oncemore`, conforming to `com.apple.package`, and is its Owner
+  (`LSTypeIsPackage`). A project folder whose name ends in `.oncemore` is
+  then a package: the Finder shows it as one document with the app's name,
+  a double-click opens it in the app, *Show Package Contents* opens it as a
+  folder. It is the person's choice (renaming the folder); a project folder
+  without the extension stays a folder and is opened as before (Dock,
+  *Open With*, File > Open). `application(_:open:)` takes it as the folder
+  it is: whether a URL is a folder is now read from the file system
+  (`isDirectoryKey`), not from a trailing slash, which a package's URL need
+  not have. File > Open shows packages as folders
+  (`treatsFilePackagesAsDirectories`), so one can be chosen there too.
+  `build_app.sh` stops when the built Info.plist lacks the type. The engine
+  needs nothing: a folder's name is not the disc's. Not built or tried here
+  (no Swift toolchain); the macos-app CI job compiles it.
+  `test_mac_basics`'s Finder test, which expected no exported type, now
+  expects this one and still no claim on `.json`.

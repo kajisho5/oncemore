@@ -1987,6 +1987,7 @@ function renderSidebar() {
   if (tab === "build") return renderBuild(sb);
   if (tab === "menus") return renderMenusPanel(sb);
   if (tab === "timelines") return renderTimelinesPanel(sb);
+  const rowFocused = !!document.activeElement?.matches?.(PROJECT_ROWS) && sb.contains(document.activeElement);
   const v = S.sel;
   const enc = (id) => (S.encStatus && id in S.encStatus ? `<span class="enc ${S.encStatus[id] ? "ok" : ""}" title="${esc(t(S.encStatus[id] ? "transcoded" : "not_transcoded"))}"></span>` : `<span class="enc none"></span>`);
   const q = (S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
@@ -2022,8 +2023,8 @@ function renderSidebar() {
       <div class="thumb">${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}<span class="tplay" aria-hidden="true">${ICONS.play}</span></div>
       <div class="info"><b>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
-    <div class="proj-table" role="grid">
-      <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
+    <div class="proj-table" role="listbox" aria-label="${esc(t("project"))}">
+      <div class="prow phead" aria-hidden="true"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
       ${titles}${pls}${menus}${gen}${media}${ups}
       ${(P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
     </div>
@@ -2037,6 +2038,7 @@ function renderSidebar() {
       <button class="ficon" id="trash" title="${esc(t(prev ? "remove_media" : "delete_item"))}" ${prev || (LISTS[v.view] && v.id && editing()) ? "" : "disabled"}>${ICONS.trash}</button>
     </div>`;
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select(el.dataset.view, el.dataset.id)));
+  rovingRows(sb, rowFocused);
   bindLinkSources(sb);
   sb.querySelectorAll(".media-item[data-media]").forEach((el) => {
     el.onclick = (e) => {
@@ -2064,6 +2066,32 @@ function renderSidebar() {
     Promise.all(want.slice(0, 12).map(probe)).finally(() => { S.probing = false; if ((S.leftTab || "project") === "project") renderSidebar(); });
   }
 }
+// The Project panel's list is one Tab stop (§212): the chosen row has tabindex 0, the others
+// -1; ↑ / ↓ / Home / End (projectKeys) move the choice and focus goes with it, Enter opens
+// the row, Delete / Backspace deletes it (asking first). A row that had focus before the
+// list was drawn again gives it to the row chosen now.
+const PROJECT_ROWS = ".nav-item[data-view], .media-item[data-media]";
+function chosenRow(rows) {
+  return (S.selectedMedia && rows.find((r) => r.dataset.media === S.selectedMedia))
+    || rows.find((r) => r.classList.contains("active") && !S.selectedMedia) || null;
+}
+function rovingRows(sb, refocus) {
+  const rows = [...sb.querySelectorAll(PROJECT_ROWS)], cur = chosenRow(rows) || rows[0];
+  for (const r of rows) {
+    r.tabIndex = r === cur ? 0 : -1;
+    if (r.closest(".proj-table")) { r.setAttribute("role", "option"); r.setAttribute("aria-selected", String(r === cur)); }
+  }
+  if (refocus && cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "nearest" }); }
+}
+$("#sidebar").addEventListener("keydown", (e) => {
+  const row = e.target;
+  if (!row.matches?.(PROJECT_ROWS) || imeComposing(e) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (e.key !== "Enter" && e.key !== "Delete" && e.key !== "Backspace") return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Enter") row.click();
+  else if (row.dataset.media) removeMedia(row.dataset.media);
+  else if (LISTS[row.dataset.view]) deleteItem(row.dataset.view, row.dataset.id);
+});
 // The project with no title yet says where things are (DECISIONS §199): the
 // menu names are the menu bar's own, so the words cannot name a panel that
 // is not there.
@@ -8352,14 +8380,15 @@ function timelineKeys(e) {
 // item opens as it is chosen, an asset shows its properties), Home / End the top / bottom
 function projectKeys(e) {
   if (S.activeFrame !== "left" || (S.leftTab || "project") !== "project" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
-  const sb = $("#sidebar");
-  if (e.key === "Home" || e.key === "End") { e.preventDefault(); sb.scrollTop = e.key === "Home" ? 0 : sb.scrollHeight; return true; }
-  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return false;
-  const rows = [...sb.querySelectorAll(".nav-item[data-view], .media-item[data-media]")];
-  if (!rows.length) return false;
+  const sb = $("#sidebar"), onRow = !!document.activeElement?.matches?.(PROJECT_ROWS) && sb.contains(document.activeElement);
+  const rows = [...sb.querySelectorAll(PROJECT_ROWS)];
+  if ((e.key === "Home" || e.key === "End") && !(onRow && rows.length)) { e.preventDefault(); sb.scrollTop = e.key === "Home" ? 0 : sb.scrollHeight; return true; }
+  if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) || !rows.length) return false;
   e.preventDefault();
-  const at = rows.findIndex((r) => r.classList.contains("selected") || (r.classList.contains("active") && !S.selectedMedia));
-  const next = rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + (e.key === "ArrowDown" ? 1 : -1)))];
+  // (a row with focus: Home / End the first and last row, as a list has it; §212)
+  const at = rows.indexOf(chosenRow(rows));
+  const next = e.key === "Home" ? rows[0] : e.key === "End" ? rows[rows.length - 1]
+    : rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + (e.key === "ArrowDown" ? 1 : -1)))];
   next.click(); S.activeFrame = "left";
   $("#sidebar").querySelector(".nav-item.active, .media-item.selected")?.scrollIntoView({ block: "nearest" });
   return true;
@@ -8590,7 +8619,37 @@ function stageMenu(el) {
     { label: t("delete"), key: keyLabel("delete"), danger: true, run: deleteElements },
   ];
 }
+// the right-click menu of a row of the panels, a file or an object of the menu
+function contextItems(target) {
+  const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), el = target.closest(".stage .el[data-kind]");
+  return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el) : null;
+}
+// Shift+F10 and the ContextMenu key (§212): the right-click menu of what has focus or is
+// chosen (the row with focus, the panel in use's chosen row, the menu's chosen object),
+// placed under it, its first item taking focus; Esc gives focus back
+function contextKeys(e) {
+  const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+  if (!(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey && plain))) return false;
+  const a = document.activeElement;
+  if (a?.closest?.(".popup")) return false;
+  let target = a?.closest?.(PROJECT_ROWS) || null;
+  if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
+  if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
+  const items = target && contextItems(target);
+  e.preventDefault();             // (Shift+F10 is the browser's own context menu otherwise)
+  if (!items) return true;
+  target.scrollIntoView({ block: "nearest" });
+  const r = target.getBoundingClientRect();
+  const pop = openPopup(r.left + Math.min(16, r.width / 2), r.bottom + 2, items);
+  pop._from = a && a !== document.body ? a : target.closest("[tabindex]");
+  pop.querySelector("button:not(:disabled)")?.focus();
+  S.keyMenuAt = Date.now();
+  return true;
+}
+document.addEventListener("pointerdown", () => { S.keyMenuAt = 0; }, true);
 document.addEventListener("contextmenu", (ev) => {
+  // (the browser's own event after Shift+F10 or the ContextMenu key: the menu is open already)
+  if (S.keyMenuAt && Date.now() - S.keyMenuAt < 1000) { S.keyMenuAt = 0; ev.preventDefault(); return; }
   if (!P() || ev.target.closest("input, textarea, select")) return;
   // ⌘-Control-click on a Mac, Ctrl + right click elsewhere: the objects under the pointer, to
   // pick one that is covered (the classic apps' "Show menu layers")
@@ -8607,8 +8666,7 @@ document.addEventListener("contextmenu", (ev) => {
       return;
     }
   }
-  const nav = ev.target.closest(".nav-item[data-view]"), media = ev.target.closest(".media-item[data-media]"), el = ev.target.closest(".stage .el[data-kind]");
-  const items = nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el) : null;
+  const items = contextItems(ev.target);
   if (!items) {
     if (IN_APP) ev.preventDefault();      // (not the web view's Reload / Back menu in a Mac app)
     return;
@@ -8664,6 +8722,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeModal(); closePopups(); }
   if (inField || !$("#modal").hidden && e.key !== "?") return;
   if (document.activeElement?.closest?.("#sim-screen")) return;     // the simulator's remote keys
+  if (P() && contextKeys(e)) return;
   if (P() && projectKeys(e)) return;
   const tool0 = S.tool || "select";
   if (P() && commandKeys(e)) {

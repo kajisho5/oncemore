@@ -130,12 +130,15 @@ class TestMacWrapper(unittest.TestCase):
         self.assertIn("exit code \\(status)", self.swift)
 
     def test_a_project_opened_from_the_finder(self):
-        types = self.plist["CFBundleDocumentTypes"]
+        # (§212 adds the app's own type, a folder named *.oncemore, its Owner;
+        # folders and JSON files stay only offered, and no type claims .json)
+        types = [t for t in self.plist["CFBundleDocumentTypes"]
+                 if t["LSItemContentTypes"] != ["io.github.kajisho5.oncemore.project"]]
         self.assertEqual(sorted(c for t in types for c in t["LSItemContentTypes"]),
                          ["public.folder", "public.json"])
         self.assertEqual({t["LSHandlerRank"] for t in types}, {"Alternate"})
-        self.assertNotIn("UTExportedTypeDeclarations", self.plist)
-        self.assertNotIn("CFBundleTypeExtensions", json.dumps(types))
+        self.assertNotIn("json", json.dumps(self.plist.get("UTExportedTypeDeclarations", [])))
+        self.assertNotIn("CFBundleTypeExtensions", json.dumps(self.plist["CFBundleDocumentTypes"]))
         opened = swift_func(self.swift, "func application(_ application: NSApplication, open urls: [URL])")
         self.assertIn('url.lastPathComponent == "project.oncemore.json"', opened)
         self.assertIn('appendingPathComponent("project.oncemore.json")', opened)

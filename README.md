@@ -116,7 +116,11 @@ The app follows the Mac's language (English or Japanese) and keeps its
 preferences between launches. A project folder, or its
 `project.oncemore.json`, dropped on the Dock icon or opened with *Open With*
 opens in it (oncemore is only offered for folders and JSON files: it never
-becomes what opens them). When the engine stops, the window shows what it
+becomes what opens them). A project folder whose name ends in `.oncemore`
+(`Wedding.oncemore`) is shown by the Finder as one document, and a
+double-click opens it in oncemore; *Show Package Contents* opens it as a
+folder. A plain folder cannot be opened by a double-click: the Finder opens
+folders itself. When the engine stops, the window shows what it
 said and its exit code; the ffmpeg advice only when that is about ffmpeg.
 
 Download `Oncemore-<version>-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or
@@ -387,9 +391,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   script, sets poster frames and saves frames (exports go to `exports/`).
   From the keyboard: Tab reaches the menu bar and the panels; Enter or ↓
   opens a menu, ↑ / ↓ go through it, → / ← open and close a submenu or go to
-  the menu beside it, Esc closes it; ↑ / ↓ choose in the Project panel once
-  focus is in it; a dialog's Esc gives focus back to where it was.
-  Right-click a title, menu or
+  the menu beside it, Esc closes it; the Project panel's list is one Tab
+  stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
+  the panel's tabs), Enter opens, Delete or Backspace deletes (asking
+  first); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  ContextMenu key opens the right-click menu of the row with focus, the
+  Project panel's chosen row or the menu's chosen object, under it, with
+  ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
   playlist (open, duplicate, move, play first, transcode, delete), a file in
   the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
   open, save, save as, ⌘I import, ⌘B build, ⌘X / ⌘C / ⌘V / ⌘D cut, copy,

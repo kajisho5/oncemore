@@ -65,6 +65,10 @@ menus and subtitles you save as files).
 * **File > Open project…** and **Open recent project** switch projects;
   **Save as…** copies the whole project folder to a new place and opens the
   copy.
+* **From the Finder** (the Mac app): a project folder whose name ends in
+  `.oncemore` (`Wedding.oncemore`) shows as one document, and a double-click
+  opens it; *Show Package Contents* opens it as a folder. Any project folder,
+  or its `project.oncemore.json`, opens when dropped on the Dock icon.
 * **Backups**: before a save replaces the project file, the version it
   replaces is kept in `.oncemore-backup/` (at most every five minutes, the
   last 30). **File > Revert to a saved version…** goes back to one of them;
@@ -590,9 +594,14 @@ held down chooses that tool only while it is held.
 Without a mouse: Tab reaches the menu bar and every panel. On the menu bar,
 Enter or ↓ opens a menu; ↑ / ↓ (Home / End) go through its commands, → opens
 a submenu (← closes it) or the next menu, Enter runs the command and Esc
-closes the menu. Once focus is in the Project panel (Tab to its tabs), ↑ / ↓
-choose the item above or below. Esc closes a dialog, and focus goes back to
-where it was before the dialog opened.
+closes the menu. The Project panel's list is one stop of Tab: focus goes to
+the chosen row, ↑ / ↓ choose the item above or below (from the panel's tabs
+too), Home / End the first and last, Enter opens it and Delete or Backspace
+deletes it (after asking). Shift+F10, or the ContextMenu key, opens the
+right-click menu of the row with focus, the Project panel's chosen row or
+the menu's chosen object, under it; ↑ / ↓, Home / End and Enter work in it
+and Esc closes it. Esc closes a dialog, and focus goes back to where it was
+before the dialog opened.
 
 ## Menu reference {#reference}
 
