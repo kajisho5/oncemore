@@ -107,6 +107,9 @@ install (below).
 While a build, a transcode or a burn runs, the app keeps the Mac from
 sleeping when idle, and ⌘Q, closing the window or opening another project
 first asks *A build is running. Quit and stop it?* (Cancel is the default).
+Before the window goes (⌘Q, closing it, opening another project) the app
+waits a few seconds for the page to save what is not saved yet; if it
+cannot, it asks: **Keep Window Open** (the default) or **Quit Anyway**.
 When such a job ends while oncemore is not the app in front, it says so in a
 notification (macOS asks for permission the first time) and on its Dock icon.
 The app follows the Mac's language (English or Japanese) and keeps its
@@ -160,7 +163,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **New project** → *Create sample project* gives you a working disc to explore,
   or start empty and **drop your video files** onto the window. *Player test
   disc* makes the disc for trying a set-top player (below).
-* **Titles**: pick a video in *Media* → *Add as title*. Scrub through it and
+* **Titles**: select a video in the Project panel → *Add as title* in
+  Properties (an empty project says where, with the menu bar's own names).
+  A light line under the list then says what comes next (chapters, Check,
+  Build) with a button for it; × hides it.
+  A title's Properties start with *Chapter menu*: a button to its settings
+  further down, and *Open the menu* when it has one. A chapter menu the app
+  makes is listed and linked by its title's name ("Chapters (Recital)"),
+  the id on hover.
+  On the title, scrub through it and
   press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
   it (a small preview copy is made the first time). Tick *Generate a
   chapter menu* for a thumbnail menu (a chapter's name under its picture
@@ -172,7 +183,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
-* **+ Slideshow** turns the pictures in *Media* into a title: set each picture's
+* **+ Slideshow** turns the pictures in the project into a title: set each picture's
   duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
@@ -346,7 +357,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   script, sets poster frames and saves frames (exports go to `exports/`).
   Right-click a title, menu or
   playlist (open, duplicate, move, play first, transcode, delete), a file in
-  *Media* or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
+  the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
   open, save, save as, ⌘I import, ⌘B build, ⌘X / ⌘C / ⌘V / ⌘D cut, copy,
   paste, duplicate, ⌘A select all, ⌘Z / ⇧⌘Z undo / redo, ⌘[ / ⌘] / ⇧⌘[ /
   ⇧⌘] stacking order, ⌘0 fit, ⌘L link of the selected button, V / R / T / Z
@@ -382,6 +393,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   editing; in it, 1–9 press that button, Home is the Title key, Insert the
   Menu key, End plays to the end, Space plays, ⌘← / ⌘→ previous / next
   chapter. Keys pressed quickly one after another are taken in order.
+  While it prepares (the disc read, a menu drawn, a picture fetched) the
+  screen says what it does and the seconds gone by; its line under the
+  picture names the menus, titles and buttons, in the app's language.
 * **Flowchart** shows the whole disc: first play, menus, titles, playlists and
   every link between them (buttons, end actions, time-outs, the remote's Menu
   and Title keys). Boxes a viewer can never reach, or menus they cannot leave,
@@ -1351,6 +1365,10 @@ By hand:
   burning tool works on the ISO as well. A dual-layer image gets its layer
   break (`-use-the-force-luke=break:N`); `hdiutil burn` has no such option
   and chooses the place itself.
+* **The drive** — the Build panel (Output: DVD disc) and **File > Burn disc
+  image…** list the writers the computer reports (macOS: `hdiutil burn
+  -list`; Linux: the optical drives, `/dev/sr0` …; ↻ looks again), the
+  first one when none is chosen, and *Other* for a device typed by hand.
 * **Many copies** — build the image once, then **File > Burn disc image…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),

@@ -51,6 +51,71 @@ def command(iso, device=None, layer_break=None):
     return [exe, "-dvd-compat", *lb, "-Z", f"{device}={iso}"]
 
 
+def parse_hdiutil_list(text):
+    """The writers in the output of `hdiutil burn -list`. Its man page says
+    the list gives each device by a path `-device` takes; the shape read here
+    is a line starting at the left for each device (its path) and indented
+    `Key: Value` lines under it (Vendor, Product, ...). Not observed on a Mac
+    here: a line the shape does not fit is left out, and the app's free text
+    stays for a writer not listed (DECISIONS §199)."""
+    out = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if not line[:1].isspace():
+            out.append({"device": line.strip(), "info": {}})
+        elif out and ":" in line:
+            key, _, value = line.strip().partition(":")
+            out[-1]["info"][key.strip().lower()] = value.strip()
+    drives = []
+    for d in out:
+        info = d["info"]
+        name = " ".join(x for x in (info.get("vendor"), info.get("product")) if x)
+        drives.append({"device": d["device"], "name": name or d["device"]})
+    return drives
+
+
+def drives(sysfs="/sys/block", run=None):
+    """The disc writers this computer reports, for the app's drive field:
+    [{"device": what `command` takes, "name": what to show}], an empty list
+    when it reports none or cannot say. macOS: `hdiutil burn -list` (the same
+    program burn uses, so its device paths are what `-device` takes); Linux:
+    the optical drives under /sys/block (sr0, sr1, ...), else the usual
+    names in DEVICES that exist."""
+    if tools.is_macos():
+        import subprocess
+        try:
+            text = (run or (lambda cmd: subprocess.run(
+                cmd, capture_output=True, text=True, timeout=20).stdout))(
+                [tools.find("hdiutil") or "hdiutil", "burn", "-list"])
+        except (OSError, subprocess.SubprocessError):
+            return []
+        return parse_hdiutil_list(text or "")
+    if sys.platform.startswith("win"):
+        return []
+    found = []
+    try:
+        names = sorted((n for n in os.listdir(sysfs) if re.fullmatch(r"sr\d+", n)),
+                       key=lambda n: int(n[2:]))
+    except OSError:
+        names = []
+    for n in names:
+        words = []
+        for part in ("vendor", "model"):
+            try:
+                with open(os.path.join(sysfs, n, "device", part), encoding="utf-8",
+                          errors="replace") as f:
+                    words.append(f.read().strip())
+            except OSError:
+                pass
+        device = "/dev/" + n
+        label = " ".join(w for w in words if w)
+        found.append({"device": device, "name": f"{label} ({device})" if label else device})
+    if not found:
+        found = [{"device": d, "name": d} for d in DEVICES if os.path.exists(d)]
+    return found
+
+
 def image_kind(iso):
     """"dvd" or "bluray" for a disc image whose kind can be told cheaply,
     else None. An ISO 9660 root with VIDEO_TS or BDMV says it; an image with
