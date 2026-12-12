@@ -6185,3 +6185,16 @@ entry's change).
   both manuals say the same.
 * **Not done.** The web version still plays a motion menu in a loop: its
   player does not know `still` (`web.py`, `webplayer/player.js`).
+
+
+## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
+
+1.6.12 carries §216 to §219; `docs/release-notes/v1.6.12.md` says it for
+the person using it. Issues #168 (§216), #169 (§218) and #159 (§217) are
+answered by it. Issue #167 (a DVD opening at a random chapter) did not
+reproduce on 1.6.11 or on 1.4.0, the release the report was made on; the
+chapter drift it also describes was §190 (1.6.5) and §196 (1.6.7), so no
+entry changes code for it. bdmvkit 0.9.0 (bdmvkit#25) was made and released
+from this session for §219. A project that sets none of the new keys
+builds as 1.6.11 did, except that LPCM from a 24-bit source is 24-bit on a
+Blu-ray and LPCM that loses bits or is changed is dithered (§216).
