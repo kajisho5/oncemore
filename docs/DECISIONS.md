@@ -5157,3 +5157,93 @@ What an audit of 1.6.6 still found open.
   and a burn's failure `burn_failed` with its problem: the build page then
   says *Burning failed* with the burn's hint. `ffmpeg failed` remains when
   its output says nothing more.
+## 199. What a first-time user still missed: the preview at work, the drives, the next step
+
+The rest of the walk through the app in Japanese (§193) and of the "missing
+basics" audit, each checked on 1.6.6 first.
+
+* **The Project Preview looked frozen.** While the player read the project
+  and drew a menu (`/api/sim_menu` renders it with ffmpeg, seconds for a
+  menu with pictures) the screen was black with "…". It now says what it
+  does ("Drawing the menu “main”…", or "Inserting the disc", or "Fetching
+  the picture" while a title's frame loads), with a turning mark and the
+  seconds gone by (`simBusy`, `aria-busy` on the screen, `role="status"`).
+  The card's own heading "Simulator" is gone: the window is called Project
+  Preview, and the same thing had two names.
+* **The drive was free text.** `burn.drives()` lists the writers the
+  computer reports: on macOS `hdiutil burn -list`, the program the burn
+  uses, so a listed path is what its `-device` takes; on Linux the optical
+  drives under `/sys/block` (`sr0`, `sr1` …, with vendor and model), else
+  the usual names that exist. `GET /api/drives` gives them; the Build panel
+  and File > Burn disc image show a list (the first drive when none is
+  chosen, as before), ↻ looks again, and the device field stays beside it:
+  the list fills it, or a writer not listed is typed there (the list then
+  says *Other*). The shape of `hdiutil burn -list`
+  is read from its man page's words (a device path for each, details
+  indented under it); it could not be observed here (no Mac): a line that
+  does not fit is left out, and the free text stays.
+* **The empty project named a panel 「素材」 that does not exist.** The
+  hint is made from the menu bar's own words (File › Import as › Import
+  files…, Properties, Add as title), so it cannot name what is not there;
+  with a video imported and no title it says to select it. The English
+  "Media" as a place went too (fonts, slideshow pictures, Photoshop files:
+  "the project").
+* **One word for one thing (Japanese).** Changed: 「デュレーション」→「長さ」
+  (the Project panel's column; the budget table said 長さ), 「ビデオ」→「動画」
+  (link transitions, Don't transcode), 「焼き」→「書き込み」, 「最初の再生」→
+  「ディスク挿入時の再生」 (the flowchart, the error path, the default audio
+  track; the rest of the app says ディスク挿入時), 「再生後の動作」→
+  「終了時の動作」, 「決定の色」→「決定時の色」 (the names dialog; the menu says
+  決定時の色), 「シミュレータ」 (gone, above), 「素材に追加」→
+  「プロジェクトに読み込む」, and the menu path 「ファイル > 読み込み」→
+  「ファイル › 読み込み › ファイルを読み込む…」 as the menu bar has it.
+  Kept on purpose: タイムライン (the thing edited, as in the classic apps)
+  and タイトル (what the disc plays), as in English; 消去 (clear) and 削除
+  (delete), which are different commands. A test keeps the replaced words
+  out of the Japanese strings.
+* **The chapter menu was buried** at the bottom of a title's Properties.
+  The top now has *Chapter menu: On / Off — its settings…*, which scrolls
+  there and focuses the switch, and *Open the menu* when there is one.
+* **Ids shown where a name exists.** A chapter menu the app makes is
+  called after its title ("Chapters (Recital)", "チャプター（発表会）", with
+  its page) in the project and menus panels, link lists, the build steps,
+  the preview and the flowchart; the id is the row's tooltip, and in the
+  preview's line it follows the name, small. Build steps
+  say the title's name ("Encoding title “Recital”"; the engine's words,
+  with the id, on hover). The preview's line, its buttons' tooltips and the
+  flowchart's arrows say names and the link in words. A menu's id is its
+  name and stays.
+* **No "what next".** Under the Project panel's list one quiet line says
+  the next step with a button: a video and no title → *New title from a
+  video…*; a title with no chapters → *Add chapters from a list of names…*
+  / *Add chapter points at intervals…* / *No chapters*; then *Check*; a
+  check that passed, with nothing changed since → *Build* (the check's
+  window offers *Build* too). × hides the line until the step changes.
+  The buttons are the menu commands themselves.
+* **English in Japanese.** A sweep of the app in Japanese (every panel,
+  the preview, the flowchart, the build panel, the burn dialog) found:
+  the preview's log (simulate.py's notes) and its button tooltips, the
+  flowchart's arrow tooltips ("menu:main → title:t1 (Menu key)"), "BACK →"
+  in the chapter menu settings, "ISO: builtin". The log and the arrows are
+  said by the page from their known shapes (`simLogText`, the flowchart's
+  `edgeText`); a shape it does not know is shown as it is. Disc content
+  (BACK, PREV, NEXT, "Chapter {n}" placeholders) stays as written.
+* **The Mac app now waits for the page's save** (§192, §194). Before ⌘Q,
+  closing the window or opening another project, after the question about
+  a running job, it calls `window.oncemoreFlush()` with
+  `callAsyncJavaScript` (macOS 11+; the app needs 12) and waits up to four
+  seconds. True: the window goes. False, an error or no answer: *Some
+  changes are not saved* with **Keep Window Open** (the default) or **Quit
+  Anyway** / **Open Anyway**. A page that is not the app's own (the
+  starting or error page) is not asked. It cannot be built or tried here
+  (no Swift toolchain); the macos-app CI job compiles it and tests read its
+  text.
+
+Not done: **double-clicking a project in Finder** (C15). A folder opens in
+Finder and `project.oncemore.json` in the app that opens JSON; the app is
+offered for both by *Open With* and takes them dropped on its Dock icon
+(§187). Making a double-click open oncemore needs a type of its own: a
+`.json` cannot be claimed safely (Launch Services types a file by its last
+extension, so `project.oncemore.json` is any JSON), and a project folder
+would have to become a package (a `.oncemore` folder Finder no longer opens
+as a folder), a change of the project's format. Left for a decision.

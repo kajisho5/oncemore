@@ -41,6 +41,7 @@ API (all JSON unless noted):
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
                                      &files=iso: and the disc images in it
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
+  GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >
                                      Burn disc image), again for each copy
   POST /api/switch                   open another project folder (or make one)
@@ -1965,6 +1966,11 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(full):
             raise FileNotFoundError(full)
         return full
+
+    def api_get_drives(self, q):
+        """The disc writers the system reports (the burn dialog's and the
+        Build panel's drive list; free text stays for one not listed)."""
+        self.json({"drives": burn.drives()})
 
     def api_get_disc_image(self, q):
         self.json(burn.image_info(self._image_arg(q.get("path"))))

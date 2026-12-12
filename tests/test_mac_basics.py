@@ -59,10 +59,15 @@ class TestMacWrapper(unittest.TestCase):
         quit_ = swift_func(s, "func applicationShouldTerminate(_ sender: NSApplication)")
         self.assertIn("return .terminateLater", quit_)
         self.assertIn("NSApp.reply(toApplicationShouldTerminate: ok)", quit_)
-        self.assertIn("busyText == nil", quit_)
+        # (quit and close go through confirmLeave, which asks while a job
+        # runs and then waits for the page's save: §199)
+        self.assertIn("confirmLeave(quit: true)", quit_)
+        leave = swift_func(s, "func confirmLeave(quit: Bool")
+        self.assertIn("busyText == nil", leave)
+        self.assertIn("confirmStop(quit: quit)", leave)
         close = swift_func(s, "func windowShouldClose(_ sender: NSWindow) -> Bool")
         self.assertIn("return false", close)
-        self.assertIn("confirmStop(quit: true)", close)
+        self.assertIn("confirmLeave(quit: true)", close)
         ask = swift_func(s, "func confirmStop(quit: Bool")
         self.assertIn('"A build is running. Quit and stop it?"', ask)
         self.assertIn('"ビルド中です。終了して中止しますか？"', ask)
@@ -70,8 +75,8 @@ class TestMacWrapper(unittest.TestCase):
         self.assertLess(ask.index('"キャンセル" : "Cancel"'), ask.index('"終了" : "Quit"'))
         self.assertIn("beginSheetModal", ask)
         for name in ("@objc func openProject(", "@objc func newProject("):
-            self.assertIn("confirmStop(quit: false)", swift_func(s, name), name)
-        self.assertIn("confirmStop(quit: false)",
+            self.assertIn("confirmLeave(quit: false)", swift_func(s, name), name)
+        self.assertIn("confirmLeave(quit: false)",
                       swift_func(s, "func application(_ application: NSApplication, open urls: [URL])"))
 
     def test_the_mac_stays_awake_while_a_job_runs(self):

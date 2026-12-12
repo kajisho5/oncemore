@@ -34,7 +34,7 @@ const I18N = {
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
-    pick_picture: "Choose a picture from the project's files (File > Import first).", keep_ratio: "Keep proportions", snap: "Snap", align: "Align", n_selected: "{n} selected",
+    pick_picture: "Choose a picture from the project's files (first File › Import as › Import files…).", keep_ratio: "Keep proportions", snap: "Snap", align: "Align", n_selected: "{n} selected",
     align_left: "Align left edges", align_hcenter: "Centre horizontally", align_right: "Align right edges",
     align_top: "Align tops", align_vcenter: "Centre vertically", align_bottom: "Align bottoms",
     distribute_h: "Distribute horizontally", distribute_v: "Distribute vertically",
@@ -45,7 +45,7 @@ const I18N = {
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
     paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
     text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
-    font_hint: "Add .ttf / .otf files to Media to use them here.",
+    font_hint: "Add .ttf / .otf files to the project (drop them on the window) to use them here.",
     bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", kerning: "Kerning",
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
     no_face: "This font's family has no such face",
@@ -83,7 +83,7 @@ const I18N = {
     no_cache: "Encode everything again (ignore the cache)",
     sub_bottom: "Bottom", sub_top: "Top", sub_color: "Own colour",
     add_slideshow: "+ Slideshow", slideshow: "Slideshow", slideshow_hint: "A title made from pictures",
-    slideshow_need_images: "Add some pictures to Media first (drop them onto the window).",
+    slideshow_need_images: "Add some pictures to the project first (drop them onto the window).",
     slideshow_preview_hint: "Render & play shows the slideshow as it will be on the disc.",
     render_play: "Render & play", rendering: "Rendering…", ss_add_picture: "+ Add a picture…", seconds: "Seconds on screen",
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
@@ -141,7 +141,7 @@ const I18N = {
     move_up: "Move up", move_down: "Move down", order_title: "Play all follows this order.",
     order_menu: "The first menu opens when the disc starts, unless “When the disc starts” says otherwise.",
     play: "Play", pause: "Pause", preparing: "Preparing preview… {p}%", play_err: "This preview cannot be played here.",
-    no_titles: "No titles yet. Drop a video file into Media, then choose “Add as title”.",
+    no_titles: "No titles yet. Drop a video file on this window, or choose {file} › {import} › {files}; it appears in this list. Select it and press “{add}” in {props}.",
     add_as_title: "Add as title", use_as_bg: "Use as menu background", use_as_music: "Use as menu music",
     use_as_video_bg: "Use as motion menu background", add_sub_to: "Add as subtitles to",
     new_menu_with_bg: "New menu with this background",
@@ -161,7 +161,7 @@ const I18N = {
     build_format: "Format", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web (HTML5)", build_web_folder: "A folder with index.html (open it in a browser, or put it on a web server)",
     web_note: "The disc for browsers: the menus with their buttons, the titles as MP4 with chapters and subtitles, and the links as on the disc. One sound track per title; picture subtitles, angles and closed captions are left out, and so are buttons over a title (the title plays without them).", build_bdmv: "BDMV folder", build_bd_disc: "Blu-ray disc (the image, then burned)", bd_size: "Disc size",
     bd_picture: "Picture", bd_1080: "1920×1080 (1080i 25 / 29.97, film 1080p 23.976)", bd_720: "1280×720 (720p 50 / 59.94: keeps 50 or 60 frames a second)", bd_note: "Blu-ray: titles in HD with chapters, playlists, Play All, menus (pop-up menus too) and subtitles. Buttons over a title, angles, closed captions and navigation scripts are DVD-only.",
-    recorder: "Recorder", recorder_hint: "Empty: the first disc writer. Insert a blank disc (DVD, or BD for a Blu-ray) before you build.",
+    recorder: "Recorder", recorder_hint: "Choose the drive (the first one when none is chosen), or type its device under “Other”. Insert a blank disc (DVD, or BD for a Blu-ray) before you build.",
     burned: "Burned to the disc", step_burn: "Burning the disc", fast: "Fast encoding (DVD: one pass; a little lower quality)",
     start_build: "Start", building: "Building…", build_done: "Done", build_failed: "Build failed",
     reveal: "Show in Finder", reveal_other: "Open folder", output: "Output", warnings: "Warnings",
@@ -178,7 +178,7 @@ const I18N = {
     audio_item: "Audio stream {n}", subtitle_item: "Subtitles {n}", subtitle_off: "Subtitles off",
     nothing_selected: "Select a button or text on the menu, or edit the menu settings below.",
     rename_hint: "Changing an ID also updates everything that points to it.",
-    flowchart: "Flowchart", simulator: "Simulator", menu: "Menu", title: "Title",
+    flowchart: "Flowchart", menu: "Menu", title: "Title",
     ws_author: "Author", ws_preview: "Preview", properties: "Properties", project: "Project", library: "Library",
     lib_templates: "Menu templates", lib_backgrounds: "Backgrounds", lib_text_styles: "Text styles",
     lib_style_hint: "Select buttons or texts in a menu, then click a style.",
@@ -187,7 +187,7 @@ const I18N = {
     timeline: "Timeline", video: "Video",
     import_psd: "Import from Photoshop", import: "Import", importing: "Reading the layers…",
     import_psd_hint: "A layered .psd / .psb: groups named \"(+) Name\" become buttons, their \"(=1)\" layers the highlight and a \"(%)\" layer the thumbnail; everything else visible is the background. Drop the file onto the window to add it.",
-    no_psd: "No Photoshop files in Media yet: drop a .psd onto the window.",
+    no_psd: "No Photoshop files in the project yet: drop a .psd onto the window.",
     imported_n: "{n} button(s) imported.", psd_actions_hint: "Check each button's target in the right-hand panel; names like \"Play\", \"Scene 2\" or a title's name are linked automatically.",
     reimport: "Import again", reimport_hint: "After editing the file in Photoshop: updates the pictures and keeps the buttons' targets.",
     make_menu_from_psd: "Make a menu from this design",
@@ -477,6 +477,16 @@ const I18N = {
     err_f_texts: "text {n}", err_f_items: "item {n}", err_f_font: "font", err_f_fade_in: "fade-in", err_f_fade_out: "fade-out",
     err_f_loop_point: "loop point", err_f_default_button: "first selected button", err_f_end_action: "end action",
     err_f_action: "link", err_f_layer_break: "layer break", err_f_first_play: "first play",
+    cm_menu_name: "Chapters ({t})", cm_back_to: "BACK button goes to", iso_builtin: "built in",
+    cm_goto_on: "On: its settings…", cm_goto_off: "Off: its settings…", cm_goto_hint: "Go to this title's chapter menu settings, further down.", cm_open: "Open the menu",
+    sim_inserting: "Inserting the disc: reading the project…", sim_drawing_menu: "Drawing the menu “{m}”…", sim_loading_picture: "Fetching the picture…", sim_busy_secs: "{s} s",
+    simlog_fp: "First play → {a}", simlog_timeout: "Menu “{m}” timed out", simlog_resume: "Resume → {x}", simlog_script: "Script {s}", simlog_override: "Then → {a}",
+    simlog_not_allowed: "The {k} key is not allowed here", simlog_no_button: "No button {n} here", simlog_at: "At {s} s, chapter {n}", simlog_chapter: "Chapter {n}", simlog_button: "Button {b} → {a}",
+    menu_key_edge: "Menu key", edge_chapter: "chapter {n}", edge_chapters: "chapters {a}–{b}", edge_after: "after {n} plays", edge_override: "when it ends (from {m} › {b})",
+    no_titles_media: "No titles yet. Select a video in this list and press “{add}” in {props}.",
+    next_title: "Next: make a title from your video.", next_chapters: "Next: chapters for “{t}”, so a viewer can go straight to each part.", next_skip: "No chapters",
+    next_check: "Next: check the project before you build.", next_build: "Checked. Next: build the disc.", next_hide: "Hide this tip",
+    drive_looking: "Looking for drives…", drive_first: "The first drive", drive_none: "No drive found (the first one)", drive_other: "Other (type its device)…", drive_rescan: "Look for drives again", drive_device: "Device",
   },
   ja: {
     check: "チェック", build: "ビルド", drop_here: "ファイルをドロップしてプロジェクトに追加",
@@ -497,7 +507,7 @@ const I18N = {
     first_play: "ディスク挿入時", video_bitrate: "映像ビットレート",
     auto: "自動", empty_project: "空のプロジェクトを作成", sample_project: "サンプル付きで作成",
     testdisc_project: "実機テスト用ディスク", testdisc_hint: "DVD・Blu-ray プレーヤーで試すためのディスク。機能をひととおり使い、各タイトルに見えるもの・聞こえるものを表示します。チェックリスト（プロジェクトのフォルダーの TEST-CHECKLIST.md）付き",
-    testdisc_done: "実機テスト用ディスクを作りました。イメージを書き出して（ビルドメニュー）ディスクに焼き、プレーヤーで再生して、プロジェクトのフォルダーにある TEST-CHECKLIST.md の順に確かめてください：{path}",
+    testdisc_done: "実機テスト用ディスクを作りました。イメージを書き出して（ビルドメニュー）ディスクに書き込み、プレーヤーで再生して、プロジェクトのフォルダーにある TEST-CHECKLIST.md の順に確かめてください：{path}",
     title_props: "タイトル", name: "名前", id: "ID", source: "動画ファイル", audio: "音声",
     codec: "形式", bitrate: "ビットレート", language: "言語", end_action: "再生終了後",
     title_key: "タイトル／トップメニューキーで開く", menu_key: "メニューキーで開く", menu_key_hint: "Blu-ray では、ここで選んだメニューがこのタイトルのポップアップメニューになり、ポップアップキーで映像の上にボタンが表示されます。", first_menu: "最初のメニュー",
@@ -505,11 +515,11 @@ const I18N = {
     loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "最後の再生のあと", default_button: "最初に選ばれるボタン",
     remember_button: "戻ってきたら前に使ったボタンを選ぶ", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（最初の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
-    pick_picture: "プロジェクトのファイルから画像を選んでください（先にファイル > 読み込み）。", keep_ratio: "縦横比を保つ", snap: "スナップ", align: "整列", n_selected: "{n} 個選択中",
+    pick_picture: "プロジェクトのファイルから画像を選んでください（先にファイル › 読み込み › ファイルを読み込む…）。", keep_ratio: "縦横比を保つ", snap: "スナップ", align: "整列", n_selected: "{n} 個選択中",
     align_left: "左揃え", align_hcenter: "左右中央揃え", align_right: "右揃え",
     align_top: "上揃え", align_vcenter: "上下中央揃え", align_bottom: "下揃え",
     distribute_h: "左右に等間隔", distribute_v: "上下に等間隔",
@@ -520,7 +530,7 @@ const I18N = {
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
     paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
     text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
-    font_hint: ".ttf / .otf ファイルを素材に追加するとここで選べます。",
+    font_hint: ".ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。",
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", kerning: "カーニング",
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
     no_face: "このフォントファミリーにはこの書体がありません",
@@ -531,7 +541,7 @@ const I18N = {
     last_menu: "直前のメニューに戻る",
     override: "終了後（上書き）", override_none: "タイトル自身の終了時アクション",
     override_hint: "このボタンで再生したタイトルが終わったときの行き先。タイトル自身の終了時アクションの代わりに使われます（このボタンから再生したときだけ）。",
-    transition: "リンクトランジション", transition_hint: "ボタンを押したとき、リンク先の前に再生する短いビデオ。たとえばこのメニューが次のメニューへ溶けていく映像。",
+    transition: "リンクトランジション", transition_hint: "ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニューへ溶けていく映像。",
     thumb_section: "サムネイル", thumb_on: "リンク先のタイトル／チャプターの絵を表示",
     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
@@ -549,7 +559,7 @@ const I18N = {
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
     scan_ivtc: "テレシネ済みフィルム（29.97i → 23.976 + プルダウン）",
     scan_hint: "自動：DVD では、インターレースと 60p の映像はフィールドのまま、23.976 のフィルム素材はプルダウン指定で収録します。Blu-ray では、フィルムは 23.976 のまま。1080 のディスクでは、インターレースと 60p の映像はフィールドのまま 1080i（25／29.97）に、それ以外はフレームにします。720 のディスクでは、フィールドをそれぞれ 1 コマにします（50／59.94）。",
-    no_transcode: "トランスコードしない（素材がすでにディスク用のビデオ）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray ビデオになっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "トランスコードしない",
+    no_transcode: "トランスコードしない（素材がすでにディスク用の動画）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray 用になっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "トランスコードしない",
     auto_shared: "自動（ディスク全体で配分）", passthrough: "AC-3 をそのままコピー",
     passthrough_hint: "AC-3（48kHz）素材向け：再エンコードしません。チャンネル数は素材と同じにしてください。",
     dts_copy: "DTS（コピー）", dts_hint: "DTS は素材からそのままコピーします。Blu-ray では DTS-HD を丸ごと（48／96／192kHz）、DVD では 48kHz の DTS コア部分を収録します。チャンネル：ステレオの素材はステレオ、5.1ch 以上の素材は 5.1ch。",
@@ -558,7 +568,7 @@ const I18N = {
     no_cache: "すべてエンコードし直す（キャッシュを使わない）",
     sub_bottom: "下", sub_top: "上", sub_color: "色を指定",
     add_slideshow: "＋スライドショー", slideshow: "スライドショー", slideshow_hint: "写真から作るタイトル",
-    slideshow_need_images: "先に写真を素材に追加してください（ウィンドウにドロップ）。",
+    slideshow_need_images: "先に写真をプロジェクトに読み込んでください（ウィンドウにドロップ）。",
     slideshow_preview_hint: "「書き出して再生」でディスクと同じ見え方を確認できます。",
     render_play: "書き出して再生", rendering: "書き出し中…", ss_add_picture: "＋写真を追加…", seconds: "表示秒数",
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
@@ -580,9 +590,9 @@ const I18N = {
     zoom_fit: "全体表示", menu_px: "DVD ピクセル", menu_px_bd: "ピクセル（Blu-ray では HD に拡大）", zoom_hint: "表示倍率（+ / −）", safe_hint: "アクションセーフ／タイトルセーフ：テレビでは端が切れることがあります",
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
-    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：最初の再生、終了時の動作、メニューのボタン。",
+    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、終了時の動作、メニューのボタン。",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
-    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "デュレーション", col_buttons: "ボタン", col_first: "ディスク挿入時", col_chapters: "チャプター", col_transcode: "トランスコード", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "トランスコード済み", status_untranscoded: "未トランスコード", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
+    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", col_chapters: "チャプター", col_transcode: "トランスコード", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "トランスコード済み", status_untranscoded: "未トランスコード", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
     cmd_build: "ディスクをビルド…", cmd_reveal: "プロジェクトのフォルダーを表示", cmd_undo: "取り消す", cmd_redo: "やり直す",
@@ -616,7 +626,7 @@ const I18N = {
     move_up: "上へ", move_down: "下へ", order_title: "「全タイトルを連続再生」はこの順番で再生します。",
     order_menu: "ディスク挿入時は先頭のメニューが開きます（「ディスク挿入時」で別の指定がない場合）。",
     play: "再生", pause: "一時停止", preparing: "プレビューを準備中… {p}%", play_err: "このプレビューはここでは再生できません。",
-    no_titles: "タイトルがまだありません。動画を「素材」にドロップして「タイトルとして追加」を選んでください。",
+    no_titles: "タイトルがまだありません。動画をこのウィンドウにドロップするか、{file} › {import} › {files} で読み込むと、この一覧に入ります。それを選んで、{props}の「{add}」を押してください。",
     add_as_title: "タイトルとして追加", use_as_bg: "メニュー背景に使う", use_as_music: "メニューの BGM に使う",
     use_as_video_bg: "動画背景（モーションメニュー）に使う", add_sub_to: "字幕として追加：",
     new_menu_with_bg: "この背景で新しいメニュー",
@@ -636,7 +646,7 @@ const I18N = {
     build_format: "フォーマット", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web（HTML5）", build_web_folder: "index.html の入ったフォルダー（ブラウザで開くか、Web サーバーに置きます）",
     web_note: "ブラウザ向けのディスク：ボタン付きのメニュー、チャプターと字幕付きの MP4 のタイトル、ディスクと同じリンク。音声はタイトルごとに 1 本です。画像の字幕、アングル、クローズドキャプション、タイトル上のボタンは省きます（タイトルはボタンなしで再生されます）。", build_bdmv: "BDMV フォルダー", build_bd_disc: "Blu-ray ディスク（イメージを作って書き込み）", bd_size: "ディスク容量",
     bd_picture: "映像", bd_1080: "1920×1080（1080i 25／29.97、フィルムは 1080p 23.976）", bd_720: "1280×720（720p 50／59.94：毎秒 50／60 コマのまま）", bd_note: "Blu-ray: タイトルを HD で、チャプター・プレイリスト・全タイトルの連続再生・メニュー（ポップアップメニューも）・字幕付きでビルドします。タイトル上のボタン、アングル、クローズドキャプション、ナビゲーションスクリプトは DVD のみです。",
-    recorder: "ドライブ", recorder_hint: "空欄なら最初のドライブ。ビルドの前に空のディスク（Blu-ray なら BD）を入れてください。",
+    recorder: "ドライブ", recorder_hint: "ドライブを選びます（選ばなければ最初のドライブ）。一覧にないときは「その他」でデバイス名を入力します。ビルドの前に空のディスク（Blu-ray なら BD）を入れてください。",
     burned: "ディスクに書き込みました", step_burn: "ディスクに書き込み", fast: "高速エンコード（DVD は 1 パス。画質はやや下がります）",
     start_build: "開始", building: "ビルド中…", build_done: "完了", build_failed: "ビルドに失敗",
     reveal: "Finder で表示", reveal_other: "フォルダーを開く", output: "出力先", warnings: "警告",
@@ -653,7 +663,7 @@ const I18N = {
     audio_item: "音声 {n}", subtitle_item: "字幕 {n}", subtitle_off: "字幕オフ",
     nothing_selected: "メニュー上のボタンやテキストを選択するか、下のメニュー設定を編集してください。",
     rename_hint: "ID を変えると、それを参照している箇所もまとめて更新されます。",
-    flowchart: "フローチャート", simulator: "シミュレータ", menu: "メニュー", title: "タイトル",
+    flowchart: "フローチャート", menu: "メニュー", title: "タイトル",
     ws_author: "オーサリング", ws_preview: "プレビュー", properties: "プロパティ", project: "プロジェクト", library: "ライブラリ",
     lib_templates: "メニューテンプレート", lib_backgrounds: "背景", lib_text_styles: "文字スタイル",
     lib_style_hint: "メニューのボタンやテキストを選んでからスタイルをクリックします。",
@@ -662,11 +672,11 @@ const I18N = {
     timeline: "タイムライン", video: "映像",
     import_psd: "Photoshop から読み込み", import: "読み込む", importing: "レイヤーを読み込んでいます…",
     import_psd_hint: "レイヤー付きの .psd / .psb：「(+) 名前」のグループがボタン、その中の「(=1)」レイヤーがハイライト、「(%)」レイヤーがサムネイルの位置になり、それ以外の表示中のレイヤーが背景になります。ファイルはウィンドウにドロップして追加します。",
-    no_psd: "素材に Photoshop ファイルがありません。.psd をウィンドウにドロップしてください。",
+    no_psd: "プロジェクトに Photoshop ファイルがありません。.psd をウィンドウにドロップしてください。",
     imported_n: "{n} 個のボタンを読み込みました。", psd_actions_hint: "各ボタンのリンク先を右パネルで確認してください。「Play」「Scene 2」やタイトル名などの名前は自動でリンクします。",
     reimport: "読み込み直す", reimport_hint: "Photoshop で編集した後に：画像を更新し、ボタンのリンク先はそのまま残します。",
     make_menu_from_psd: "このデザインからメニューを作る",
-    flow_hint: "ディスクで視聴者ができることの全体図です（ボタン、再生後の動作、タイムアウト、プレイリスト、リモコンのメニュー／タイトルキー）。箱をクリックすると編集できます。赤い箱はたどり着けないか、抜け出せない場所です。",
+    flow_hint: "ディスクで視聴者ができることの全体図です（ボタン、終了時の動作、タイムアウト、プレイリスト、リモコンのメニュー／タイトルキー）。箱をクリックすると編集できます。赤い箱はたどり着けないか、抜け出せない場所です。",
     sim_hint: "ビルドする前にリモコンでディスクを操作できます（矢印・決定・メニュー・タイトル・前後のチャプター）。エンコードはせず、メニューは実レンダリングの画像です。キーボード：矢印、Enter、M、T、N、P。",
     fp: "ディスク挿入時", title_key_node: "タイトルキー", stop_node: "停止", play_all: "全タイトルを連続再生",
     nav_ok: "ナビゲーションの問題はありません。", restart: "ディスクを入れ直す", play_chapter: "チャプターを再生",
@@ -717,7 +727,7 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜900）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0〜10）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定の色", nl_text: "文字の色",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜900）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0〜10）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
@@ -951,7 +961,17 @@ const I18N = {
     err_f_background: "背景", err_f_background_video: "背景の動画", err_f_video_bitrate: "映像のビットレート",
     err_f_texts: "テキスト {n}", err_f_items: "項目 {n}", err_f_font: "フォント", err_f_fade_in: "フェードイン", err_f_fade_out: "フェードアウト",
     err_f_loop_point: "ループ位置", err_f_default_button: "最初に選ばれるボタン", err_f_end_action: "終了時の動作",
-    err_f_action: "リンク先", err_f_layer_break: "レイヤーブレイク", err_f_first_play: "最初の再生",
+    err_f_action: "リンク先", err_f_layer_break: "レイヤーブレイク", err_f_first_play: "ディスク挿入時の再生",
+    cm_menu_name: "チャプター（{t}）", cm_back_to: "BACK ボタンのリンク先", iso_builtin: "内蔵",
+    cm_goto_on: "オン：設定へ…", cm_goto_off: "オフ：設定へ…", cm_goto_hint: "このタイトルのチャプターメニューの設定（下のほう）へ移ります。", cm_open: "メニューを開く",
+    sim_inserting: "ディスクを入れています（プロジェクトを読み込み中）…", sim_drawing_menu: "メニュー「{m}」を描いています…", sim_loading_picture: "画面を読み込んでいます…", sim_busy_secs: "{s} 秒",
+    simlog_fp: "ディスク挿入時 → {a}", simlog_timeout: "メニュー「{m}」がタイムアウト", simlog_resume: "再生再開 → {x}", simlog_script: "スクリプト {s}", simlog_override: "終了後 → {a}",
+    simlog_not_allowed: "ここでは {k} キーを使えません", simlog_no_button: "ボタン {n} はありません", simlog_at: "{s} 秒、チャプター {n}", simlog_chapter: "チャプター {n}", simlog_button: "ボタン {b} → {a}",
+    menu_key_edge: "メニューキー", edge_chapter: "チャプター {n}", edge_chapters: "チャプター {a}〜{b}", edge_after: "{n} 回再生後", edge_override: "終了後（{m} › {b} から）",
+    no_titles_media: "タイトルがまだありません。この一覧の動画を選んで、{props}の「{add}」を押してください。",
+    next_title: "次は動画からタイトルを作ります。", next_chapters: "次は「{t}」のチャプターです。見たい場面にすぐ移れるようになります。", next_skip: "チャプターなし",
+    next_check: "次はビルドの前にプロジェクトをチェックします。", next_build: "チェックが済みました。次はビルドです。", next_hide: "このヒントを隠す",
+    drive_looking: "ドライブを探しています…", drive_first: "最初のドライブ", drive_none: "ドライブが見つかりません（最初のドライブ）", drive_other: "その他（デバイス名を入力）…", drive_rescan: "ドライブを探し直す", drive_device: "デバイス名",
   },
 };
 let LANG = (() => {
@@ -1299,6 +1319,62 @@ function generatedMenus(p = P()) {
   return out;
 }
 const allMenuIds = () => [...(P()?.menus || []).map((m) => m.id), ...generatedMenus().map((g) => g.id)];
+// What the person reads for a menu or a title (DECISIONS §199): a menu's id
+// is its name; a chapter menu the app makes is called after its title
+// ("Chapters (Recital)", with its page), not "chapters_t1"; a title by
+// its name. The id stays as a tooltip or in Properties.
+function menuName(id) {
+  if ((P()?.menus || []).some((m) => m.id === id)) return id;
+  const all = generatedMenus(), g = all.find((x) => x.id === id);
+  if (!g) return id;
+  const pages = all.filter((x) => x.title === g.title);
+  return t("cm_menu_name", { t: titleName(g.title) }) + (pages.length > 1 ? ` ${pages.indexOf(g) + 1}/${pages.length}` : "");
+}
+function titleName(id) {
+  const ti = (P()?.titles || []).find((x) => x.id === id);
+  return ti ? ti.name || ti.id : id;
+}
+// a link (menu:main, chapter:t1:2, playall …) said in words
+function actionLabel(a) {
+  if (!a) return "";
+  const m = /^(menu|title|chapter|playlist):([^:]+)(?::(.+))?$/.exec(a);
+  if (m && m[1] === "menu") {
+    const b = m[3] && (P()?.menus || []).find((x) => x.id === m[2])?.buttons?.find((x) => x.id === m[3]);
+    return m[3] ? t("menu_button_item", { m: menuName(m[2]), b: b ? b.label || b.id : m[3] }) : t("menu_item", { m: menuName(m[2]) });
+  }
+  if (m && m[1] === "title") return t("title_item", { t: titleName(m[2]) });
+  if (m && m[1] === "chapter") return t("chapter_item", { t: titleName(m[2]), n: m[3] });
+  if (m && m[1] === "playlist") { const pl = (P()?.playlists || []).find((x) => x.id === m[2]); return t("playlist_item", { p: pl ? pl.name || pl.id : m[2] }); }
+  const words = { playall: t("playall"), stop: t("stop_node"), lastmenu: t("last_menu"), resume: t("resume"), "subtitle:off": t("subtitle_off") };
+  if (a in words) return words[a];
+  let k = /^audio:(\d+)$/.exec(a); if (k) return t("audio_item", { n: k[1] });
+  k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
+  return a;
+}
+// one line of the Project Preview's log (simulate.py's notes) in the page's language
+function simLogText(line) {
+  const rules = [
+    [/^first play: (.+)$/, (m) => t("simlog_fp", { a: actionLabel(m[1]) })],
+    [/^menu (\S+) timed out$/, (m) => t("simlog_timeout", { m: menuName(m[1]) })],
+    [/^menu (\S+)$/, (m) => t("menu_item", { m: menuName(m[1]) })],
+    [/^resume title (\S+) chapter (\d+)$/, (m) => t("simlog_resume", { x: t("chapter_item", { t: titleName(m[1]), n: m[2] }) })],
+    [/^title (\S+) chapter (\d+)$/, (m) => t("chapter_item", { t: titleName(m[1]), n: m[2] })],
+    [/^stop$/, () => t("stop_node")],
+    [/^script (.+)$/, (m) => t("simlog_script", { s: m[1] })],
+    [/^audio (\d+)$/, (m) => t("audio_n", { n: m[1] })],
+    [/^subtitle off$/, () => t("sub_off")],
+    [/^subtitle (\d+)$/, (m) => t("sub_n", { n: m[1] })],
+    [/^override: (.+)$/, (m) => t("simlog_override", { a: actionLabel(m[1]) })],
+    [/^(\S+) not allowed here$/, (m) => t("simlog_not_allowed", { k: m[1] })],
+    [/^no button (\S+) here$/, (m) => t("simlog_no_button", { n: m[1] })],
+    [/^at ([\d.]+) s, chapter (\d+)$/, (m) => t("simlog_at", { s: m[1], n: m[2] })],
+    [/^chapter (\d+)$/, (m) => t("simlog_chapter", { n: m[1] })],
+    [/^button (\S+) -> (.+)$/, (m) => t("simlog_button", { b: m[1], a: actionLabel(m[2]) })],
+    [/^transition (.+)$/, (m) => `${t("transition")}: ${m[1]}`],
+  ];
+  for (const [re, fn] of rules) { const m = re.exec(line); if (m) return fn(m); }
+  return line;
+}
 function uniqueId(prefix, existing) {
   let n = 1;
   while (existing.includes(`${prefix}${n}`)) n++;
@@ -1314,7 +1390,7 @@ function actionOptions({ forButton = true, allowStop = true, includeChapters = f
   }
   if (allowLast && (p.menus || []).length) opts.push(["lastmenu", t("last_menu")]);
   for (const id of allMenuIds()) {
-    opts.push([`menu:${id}`, t("menu_item", { m: id })]);
+    opts.push([`menu:${id}`, t("menu_item", { m: menuName(id) })]);
     // the menu opened with one of its buttons highlighted
     for (const b of (p.menus || []).find((m) => m.id === id)?.buttons || [])
       opts.push([`menu:${id}:${b.id}`, t("menu_button_item", { m: id, b: b.label || b.id })]);
@@ -1831,7 +1907,7 @@ function renderSidebar() {
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
     t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), isSlot(ti) ? t("status_slot") : len(ti.source), enc(ti.id))).join("");
   const menus = (P().menus || []).map((m) => row("menu", m.id, "menu", m.id, t("menu"), t("n_buttons", { n: (m.buttons || []).length }))).join("");
-  const gen = generatedMenus().map((g) => row("menu", g.id, "menu", g.id, t("type_chapter_menu"), "")).join("");
+  const gen = generatedMenus().map((g) => row("menu", g.id, "menu", menuName(g.id), t("type_chapter_menu"), "", "", `title="${esc(g.id)}"`)).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
   const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${S.selectedMedia === m.path ? "selected" : ""}" data-media="${esc(m.path)}" draggable="true">
       <span class="c-name"><span class="ico">${{ video: ICONS.video, audio: ICONS.audio, image: ICONS.image, subtitle: "≣", design: ICONS.psd, font: "Aa" }[m.kind] || "·"}</span><span class="name" title="${esc(m.path)}">${esc(m.path.replace(/^media\//, ""))}</span></span>
@@ -1858,8 +1934,9 @@ function renderSidebar() {
     <div class="proj-table" role="grid">
       <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
       ${titles}${pls}${menus}${gen}${media}${ups}
-      ${count ? "" : `<div class="hint" style="padding:8px">${esc(t("no_titles"))}</div>`}
+      ${(P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
     </div>
+    ${nextStepHtml()}
     <div class="panel-foot">
       <button class="ficon" id="dropzone" title="${esc(t("add_files"))}">${ICONS.import}</button>
       <button class="ficon" id="add-slideshow" title="${esc(t("add_slideshow"))} — ${esc(t("slideshow_hint"))}">${ICONS.slideshow}</button>
@@ -1880,6 +1957,7 @@ function renderSidebar() {
   $("#add-slideshow").onclick = addSlideshow;
   $("#dropzone").onclick = pickFiles;
   $("#trash").onclick = () => runCommand("delete");
+  bindNextStep(sb);
   // durations of titles and media fill in as they are probed
   const want = [...(P().titles || []).filter((x) => x.source && !x.slideshow).map((x) => x.source), ...S.media.filter((m) => m.kind === "video" || m.kind === "audio").map((m) => m.path)]
     .filter((x) => !S.probes[x]);
@@ -1888,13 +1966,55 @@ function renderSidebar() {
     Promise.all(want.slice(0, 12).map(probe)).finally(() => { S.probing = false; if ((S.leftTab || "project") === "project") renderSidebar(); });
   }
 }
+// The project with no title yet says where things are (DECISIONS §199): the
+// menu names are the menu bar's own, so the words cannot name a panel that
+// is not there.
+function emptyHint() {
+  const where = { file: t("m_file"), import: t("m_import_as"), files: t("cmd_import_files"), add: t("add_as_title"), props: t("properties") };
+  return t(S.media.some((m) => m.kind === "video") ? "no_titles_media" : "no_titles", where);
+}
+// What to do next, said lightly under the project's list (§199): after a
+// recording is added, make chapters; with chapters, check; once checked
+// (and nothing changed since), build. One line and a button; × hides it
+// until the step changes.
+function nextStep() {
+  const p = P();
+  if (!p) return null;
+  const titles = p.titles || [];
+  if (!titles.length) return mediaOf("video").length ? { id: "title", cmd: "new_timeline" } : null;
+  const plain = titles.find((x) => !x.slideshow && !isSlot(x) && chaptersOf(x).length <= 1);
+  if (plain && !(S.nextSkipChapters || {})[plain.id]) return { id: "chapters:" + plain.id, title: plain.id };
+  if (S.checkedProject === JSON.stringify(S.project)) return { id: "build", cmd: "ws_build" };
+  return { id: "check", cmd: "check" };
+}
+function nextStepHtml() {
+  const n = nextStep();
+  if (!n || S.nextHidden === n.id) return "";
+  const kind = n.id.split(":")[0];
+  const text = kind === "chapters" ? t("next_chapters", { t: titleName(n.title) }) : t("next_" + kind);
+  const buttons = kind === "chapters"
+    ? `<button class="small" data-next="chapters_list">${esc(t("cmd_chapters_list"))}</button><button class="small" data-next="chapters_interval">${esc(t("cmd_chapters_interval"))}</button><button class="small" data-next="skip">${esc(t("next_skip"))}</button>`
+    : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
+  return `<div class="next-step" id="next-step" role="note"><span class="next-text">${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">×</button></div>`;
+}
+function bindNextStep(root) {
+  root.querySelectorAll("[data-next]").forEach((b) => (b.onclick = () => {
+    const n = nextStep(), what = b.dataset.next;
+    if (!n) return;
+    if (what === "hide") { S.nextHidden = n.id; renderSidebar(); return; }
+    if (what === "skip") { S.nextSkipChapters = { ...S.nextSkipChapters, [n.title]: true }; renderSidebar(); return; }
+    if (what === "check") return runCheck();
+    if (n.title) { select("title", n.title); setTimeout(() => runCommand(what), 0); return; }
+    runCommand(what);
+  }));
+}
 function renderMenusPanel(sb) {
   const v = S.sel, menus = [...(P().menus || []).map((m) => ({ id: m.id, n: (m.buttons || []).length, gen: false })), ...generatedMenus().map((g) => ({ id: g.id, n: null, gen: true }))];
   const cur = v.view === "menu" ? curMenu() : null;
   sb.innerHTML = `<div class="proj-table">
       <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_buttons")}</span><span class="c-len">${t("col_first")}</span></div>
       ${menus.map((m) => `<div class="nav-item prow ${v.view === "menu" && v.id === m.id ? "active" : ""}" data-view="menu" data-id="${esc(m.id)}">
-        <span class="c-name"><span class="ico k-menu">${ICONS.menu}</span>${esc(m.id)}</span><span class="c-type">${m.gen ? t("generated") : m.n}</span><span class="c-len">${P().disc.first_play === "menu:" + m.id ? "◉" : ""}</span></div>`).join("")}
+        <span class="c-name" title="${esc(m.id)}"><span class="ico k-menu">${ICONS.menu}</span>${esc(menuName(m.id))}</span><span class="c-type">${m.gen ? t("generated") : m.n}</span><span class="c-len">${P().disc.first_play === "menu:" + m.id ? "◉" : ""}</span></div>`).join("")}
     </div>
     ${cur ? `<div class="sub-head">${esc(t("buttons_of", { m: cur.id }))}</div><div class="proj-table">
       ${cur.buttons.map((b, i) => `<div class="prow brow ${S.element?.kind === "button" && S.element.i === i ? "selected" : ""}" data-bi="${i}">
@@ -1929,12 +2049,13 @@ function renderTimelinesPanel(sb) {
 const linkName = (a) => {
   if (!a) return "";
   const [k, id, n] = a.split(":");
-  if (k === "title") return "▶ " + id;
-  if (k === "chapter") return `▶ ${id} ◆${n}`;
-  if (k === "menu") return "▦ " + id + (n ? ` › ${n}` : "");
-  if (k === "playlist") return "≡ " + id;
+  // (names, not ids: §199)
+  if (k === "title") return "▶ " + titleName(id);
+  if (k === "chapter") return `▶ ${titleName(id)} ◆${n}`;
+  if (k === "menu") { const b = n && (P()?.menus || []).find((x) => x.id === id)?.buttons?.find((x) => x.id === n); return "▦ " + menuName(id) + (n ? ` › ${b ? b.label || b.id : n}` : ""); }
+  if (k === "playlist") { const pl = (P()?.playlists || []).find((x) => x.id === id); return "≡ " + (pl ? pl.name || pl.id : id); }
   if (k === "page") return "⇥ " + pageName(id);
-  return a;
+  return actionLabel(a);
 };
 // -- pages: a menu with pages (menus[].pages) shows one page at a time in the
 // viewer; its objects with a page are on that page only, the rest on every
@@ -2106,7 +2227,7 @@ function renderInspector() {
 function renderToolsInfo(el) {
   el.insertAdjacentHTML("beforeend", `<h3>${t("tools")}</h3>
     <div class="hint">ffmpeg: ${S.tools.ffmpeg ? t("ok") : t("missing")}<br>drawtext: ${S.tools.drawtext ? t("ok") : t("missing")}<br>
-    ISO: ${esc(S.tools.iso || t("missing"))}</div>
+    ISO: ${esc(S.tools.iso === "builtin" ? t("iso_builtin") : S.tools.iso || t("missing"))}</div>
     <h3>oncemore</h3><div class="hint">${esc(t("disc_tips"))}</div>`);
 }
 
@@ -2784,7 +2905,26 @@ async function renderFlow(m) {
   const height = (unused.size ? spareY + RH : PAD + usedRows * RH) + PAD;
   const level = {};
   r.notes.forEach((x) => { if (x.level === "warning" || !level[x.path]) level[x.path] = x.level; });
-  const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind] || n.label);
+  const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
+    || (n.kind === "menu" && n.generated ? menuName(n.id.slice(5)) : n.label));
+  // an arrow's tooltip in words, names not ids (§199)
+  const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const nodeText = (id) => (byId[id] ? label(byId[id]) : id);
+  const edgeText = (e) => (e.label || "").split(" · ").map((x) => {
+    let m;
+    if (e.kind === "menu_key" && x === "Menu key") return t("menu_key_edge");
+    if (e.kind === "playall" && x === "play all") return t("play_all");
+    if (x === "resume") return t("resume");
+    if ((m = /^ch (\d+)(?:-(\d+))?$/.exec(x))) return m[2] ? t("edge_chapters", { a: m[1], b: m[2] }) : t("edge_chapter", { n: m[1] });
+    if ((m = /^after (\d+) plays?$/.exec(x))) return t("edge_after", { n: m[1] });
+    if ((m = /^override \(([^/]+)\/(.+)\)$/.exec(x))) return t("edge_override", { m: menuName(m[1]), b: m[2] });
+    if ((m = /^script (.+)$/.exec(x))) return t("simlog_script", { s: m[1] });
+    if (e.kind === "button" && e.from.startsWith("menu:")) {
+      const b = (P().menus || []).find((y) => "menu:" + y.id === e.from)?.buttons?.find((y) => y.id === x);
+      if (b) return b.label || b.id;
+    }
+    return x;
+  }).join(" · ");
   const sub = (n) => n.kind === "menu" ? `${t("menu")} · ${n.buttons}` : n.kind === "title" ? `${t("title")} ${n.number} · ${n.chapters} ch` : n.kind === "playlist" ? `${t("playlist")} · ${n.items}` : "";
   const thumb = (n) => {
     const [kind, ...rest] = n.id.split(":"), id = rest.join(":");
@@ -2836,7 +2976,7 @@ async function renderFlow(m) {
   };
   const svg = `<svg class="flow-svg" width="${width}" height="${height + 40}" viewBox="0 0 ${width} ${height + 40}">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-    ${edges.map((e, k) => `<path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" marker-end="url(#arr)"><title>${esc(e.from)} → ${esc(e.to)}${e.label ? " (" + esc(e.label) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
+    ${edges.map((e, k) => `<path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
     ${unused.size ? `<line class="unused-line" x1="${PAD}" x2="${width - PAD}" y1="${spareY - 26}" y2="${spareY - 26}"/><text class="unused-label" x="${PAD}" y="${spareY - 8}">${esc(t("unused"))}</text>` : ""}
     ${nodes.map((n) => `<g class="node ${n.kind} ${level[n.id] || ""} ${unused.has(n.id) ? "unused" : ""}" data-node="${esc(n.id)}" transform="translate(${pos[n.id].x},${pos[n.id].y})">
       ${card(n)}</g>`).join("")}
@@ -2928,15 +3068,41 @@ function simCall(key) {
 }
 async function simSend(key) {
   const body = { project: S.project };
+  if (!(key && S.sim)) simBusy(t("sim_inserting"));
   if (key && S.sim) { body.state = S.sim.state; body.key = key; }
   else if (S.simFrom) { body.from_menu = S.simFrom; S.simFrom = null; }
   try { S.sim = await api("/api/sim", { method: "POST", body }); S.simError = null; }
   catch (e) { S.simError = errText(e); }
   if (S.sel.view === "sim") renderSimScreen();
 }
+// The screen while the player prepares (the disc read, a menu drawn, a
+// picture fetched) says what it does, with a moving mark and the seconds
+// gone by, instead of a still black screen (DECISIONS §199).
+function simBusy(text) {
+  const scr = $("#sim-screen");
+  if (!scr) return;
+  clearInterval(S.simBusyTimer);
+  const t0 = Date.now();
+  scr.setAttribute("aria-busy", "true");
+  scr.querySelector(".sim-busy")?.remove();
+  scr.insertAdjacentHTML("beforeend", `<div class="sim-msg sim-busy" id="sim-busy" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="sim-busy-text">${esc(text)}</span><span class="sim-busy-time" id="sim-busy-time"></span></div>`);
+  S.simBusyTimer = setInterval(() => {
+    const el = $("#sim-busy-time");
+    if (!el) return clearInterval(S.simBusyTimer);
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    if (sec >= 1) el.textContent = t("sim_busy_secs", { s: sec });
+  }, 500);
+}
+function simBusyEnd() {
+  clearInterval(S.simBusyTimer);
+  const scr = $("#sim-screen");
+  if (!scr) return;
+  scr.removeAttribute("aria-busy");
+  scr.querySelector(".sim-busy")?.remove();
+}
 async function renderSim(m) {
   m.innerHTML = `<div class="card sim">
-    <div class="row"><h2 class="shrink">${t("simulator")}</h2><span class="spacer"></span><button class="small shrink" id="sim-restart">⟲ ${t("restart")}</button></div>
+    <div class="row"><span class="spacer"></span><button class="small shrink" id="sim-restart">⟲ ${t("restart")}</button></div>
     <div class="sim-wrap">
       <div class="sim-screen" id="sim-screen" tabindex="0" style="aspect-ratio:${P().disc.aspect.replace(":", " / ")}"></div>
       <div class="remote" id="remote">
@@ -2982,43 +3148,52 @@ async function simMenu(id) {
 async function renderSimScreen() {
   const scr = $("#sim-screen"), st = $("#sim-status");
   if (!scr) return;
-  if (S.simError) { scr.innerHTML = `<div class="sim-msg">${esc(S.simError)}</div>`; return; }
+  if (S.simError) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(S.simError)}</div>`; return; }
   const sim = S.sim, s = sim.state;
+  const log = `<div class="hint" id="sim-log">${esc((s.log || []).map(simLogText).join(" → "))}</div>`;
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
   const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
   if (s.domain === "menu") {
     let mm;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("menu")} <span class="mono">${esc(s.menu)}</span> · ${esc(flags)}<div class="hint">${esc((s.log || []).join(" → "))}</div>`;
-    if (!scr.dataset.menu || scr.dataset.menu !== s.menu) scr.innerHTML = `<div class="sim-msg">…</div>`;
-    try { mm = await simMenu(s.menu); } catch (e) { scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
+    const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? pb.label || pb.id : id; };
+    const menuNow = `${t("menu")} ${esc(menuName(s.menu))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
+    if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
+    try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
     if (S.sim !== sim) return;
+    simBusyEnd();
     const b = mm.buttons[s.button - 1];
     const [sw, sh] = mm.storage;
     scr.dataset.menu = s.menu;
     scr.innerHTML = `<img class="base" src="${mm.image}" alt="">${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
-      ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(x.id)} → ${esc(x.action)}"></div>`).join("")}`;
+      ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(nameOf(x.id))} → ${esc(actionLabel(x.action))}"></div>`).join("")}`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
-    st.innerHTML = `<b>${t("now")}:</b> ${t("menu")} <span class="mono">${esc(s.menu)}</span> · ${esc(b ? b.id : "—")} · ${esc(flags)}<div class="hint">${esc((s.log || []).join(" → "))}</div>`;
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}${log}`;
   } else if (s.domain === "title") {
+    simBusyEnd();
     scr.dataset.menu = "";
     const ti = sim.title, k = ti.chapter, start = ti.chapters[k - 1] || 0;
     const name = (ti.names || [])[k - 1];
     // the buttons over the title shown now: the selected one lit in its colour
     const tb = ti.buttons || [], [sw, sh] = ti.size || [720, 480];
     scr.innerHTML = `<img class="base" src="${imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 })}" alt="">
-      ${tb.map((x, i) => `<div class="hit tbtn-sim" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%;${i + 1 === s.button ? `background:${esc(ti.colors[0])}` : ""}" title="${esc(x.id)} → ${esc(x.action)}"></div>`).join("")}
+      ${tb.map((x, i) => `<div class="hit tbtn-sim" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%;${i + 1 === s.button ? `background:${esc(ti.colors[0])}` : ""}" title="${esc(x.id)} → ${esc(actionLabel(x.action))}"></div>`).join("")}
       <div class="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} <span class="mono">${esc(ti.id)}</span> · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))} · ${esc(flags)}
+    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
-      <div class="hint">${esc((s.log || []).join(" → "))}</div>`;
+      ${log}`;
+    // (the picture is fetched: the screen says so until it is there)
+    const pic = scr.querySelector("img.base");
+    if (pic && !pic.complete) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
     const seekEl = $("#sim-seek");
     if (seekEl) seekEl.onchange = () => simCall("seek:" + seekEl.value);
   } else {
+    simBusyEnd();
     scr.innerHTML = `<div class="sim-msg">■ ${esc(t("stopped"))}</div>`;
-    st.innerHTML = `<div class="hint">${esc((s.log || []).join(" → "))}</div>`;
+    st.innerHTML = log;
   }
 }
 
@@ -3181,6 +3356,9 @@ function renderTitleInspector(el) {
   el.innerHTML = `<h2>${t("prop_title")}</h2>
     <label class="field"><span>${t("name")}</span><input data-k="name" value="${esc(ti.name || "")}"></label>
     <label class="field"><span>${t("id")}</span><input id="ti-id" value="${esc(ti.id)}"><div class="hint">${esc(t("rename_hint"))}</div></label>
+    <div class="field"><span>${t("chapter_menu")}</span><div class="row" id="ti-cm-links" data-nobind>
+      <button class="small shrink" id="ti-cm-goto" title="${esc(t("cm_goto_hint"))}">${esc(t(cm ? "cm_goto_on" : "cm_goto_off"))}</button>
+      ${cm ? `<button class="small shrink" id="ti-cm-open">${esc(t("cm_open"))}</button>` : ""}</div></div>
     ${ti.slideshow || ti.clips ? `<label class="field"><span>${t("source")}</span><div class="hint">${esc(ti.clips ? t("clips_n", { n: ti.clips.length }) : t("slideshow"))}</div></label>`
       : isSlot(ti) ? `<label class="field"><span>${t("source")}</span>${selectHtml("source", [["__none__", t("slot_none")], ...[...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v])], "__none__", 'class="slot-empty"')}<div class="hint warn">${esc(t("slot_empty"))}: ${esc(t("slot_hint"))}</div></label>`
       : `<label class="field"><span>${t("source")}</span>${selectHtml("source", [...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v]), ti.source)}</label>`}
@@ -3191,7 +3369,7 @@ function renderTitleInspector(el) {
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>`}
     <label class="field"><span>${t("end_action")} ${whipHtml("end_action")}</span>${selectHtml("end_action", [["__none__", t("auto")], ...ends], ti.end_action || "__none__")}</label>
-    <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: id })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
+    <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -3233,9 +3411,9 @@ function renderTitleInspector(el) {
       <input class="mono" id="cc-offset" value="${esc(cap.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>` : ""}
     <div class="hint">${esc(t(P().disc.standard === "PAL" ? "cc_pal" : "cc_hint"))}</div>
     ${isBD() ? `<div class="hint warn">${esc(t("cc_bd"))}</div>` : ""}
-    <h3>${t("chapter_menu")}</h3>
+    <h3 id="cm-head">${t("chapter_menu")}</h3>
     <label><input type="checkbox" id="cm-on" ${cm ? "checked" : ""}> ${t("chapter_menu_on")}</label>
-    ${cm ? `<div style="margin-top:8px" data-nobind><label class="field"><span>BACK → </span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], (cm === true ? null : cm.back) || "__none__", 'id="cm-back"')}</label>
+    ${cm ? `<div style="margin-top:8px" data-nobind><label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], (cm === true ? null : cm.back) || "__none__", 'id="cm-back"')}</label>
       <label class="field"><span>${t("motion_bg")}</span>${selectHtml("cmbg", [["__none__", t("none")], ...mediaOf("video").map((v) => [v, v])], (cm === true ? null : cm.background_video) || "__none__", 'id="cm-bgv"')}</label>
       <label><input type="checkbox" id="cm-anim" ${cm !== true && cm.animated_thumbnails ? "checked" : ""} ${cm !== true && cm.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
@@ -3256,6 +3434,15 @@ function renderTitleInspector(el) {
     <h3></h3>${orderHtml(t("order_title"))}
     <h3></h3><button class="danger" id="del-title">${t("delete")}</button>`;
   const find = (p) => p.titles.find((x) => x.id === ti.id);
+  // the chapter menu's settings are far down: the button at the top goes there (§199)
+  el.querySelector("#ti-cm-goto").onclick = () => {
+    const head = el.querySelector("#cm-head");
+    head.scrollIntoView({ block: "start", behavior: "smooth" });
+    head.classList.remove("flash"); void head.offsetWidth; head.classList.add("flash");
+    el.querySelector("#cm-on")?.focus({ preventScroll: true });
+  };
+  const cmOpen = el.querySelector("#ti-cm-open");
+  if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
   bindFields(el, find, {
     numeric: ["audio.channels"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
@@ -4781,13 +4968,19 @@ async function runCheck() {
   openModal(`<h2>${t("check")}</h2><p class="muted">…</p>`);
   const fmt = buildFormat();       // (checked as it is built: DVD, Blu-ray or the web version)
   try {
+    const checked = JSON.stringify(S.project);
     const r = await api("/api/validate", { method: "POST", body: { format: fmt } });
     const s = r.summary;
+    S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
+    if (S.leftTab !== "build") renderSidebar();
     openModal(`<h2>✓ ${t("check_ok")}</h2>
       <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
-      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}`);
+      ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+    const go = $("#check-build");
+    if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
   } catch (e) {
     if (e.data?.issues) showIssues(e.data.issues);
     else openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}`);
@@ -4847,7 +5040,7 @@ function renderBuild(m) {
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="iso" ${kind === "iso" ? "checked" : ""}> ${t("build_iso")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="folder" ${kind === "folder" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bdmv" : "build_folder")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="disc" ${kind === "disc" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bd_disc" : "build_disc")}</span></label>`}
-      ${kind === "disc" && fmt !== "web" ? `<label class="frow"><span class="fl">${t("recorder")}</span><input id="recorder" class="mono" value="${esc(S.recorder || "")}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" title="${esc(t("recorder_hint"))}"></label>
+      ${kind === "disc" && fmt !== "web" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
       <div class="frow"><span class="fl">${t("destination")}</span><input class="mono" readonly value="${esc(S.dir)}/output"></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
@@ -4863,7 +5056,9 @@ function renderBuild(m) {
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
     const unknown = !done && f === undefined && s.step === "burn";
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: s.item ?? "" }) : s.message;
+    // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
+    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div></li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
@@ -4898,7 +5093,7 @@ function renderBuild(m) {
     setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(28, Math.max(14, Math.round(v))), 21);
   };
   if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
-  if ($("#recorder")) $("#recorder").onchange = (e) => (S.recorder = e.target.value.trim());
+  if ($("#recorder")) bindDriveField("recorder", () => { if (S.leftTab === "build") renderSidebar(); });
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#start").onclick = startBuild;
@@ -6385,6 +6580,41 @@ async function burnImageBox() {
   $("#fb-ok").onclick = () => chosen && burnImageRun(chosen);
   await show(out, S.dir);
 }
+// The drive field (the Build panel's and the burn dialog's): the writers the
+// system reports (GET /api/drives; asked once, and again with ↻), the first
+// one when none is chosen, and beside it the device field as it was before:
+// the list fills it, or a device is typed there ("Other"; DECISIONS §199).
+// S.recorder holds the device either way.
+function driveFieldHtml(id, busy) {
+  const list = S.drives || [], cur = S.recorder || "";
+  const other = S.driveOther || (!!cur && !list.some((d) => d.device === cur));
+  const off = busy ? "disabled" : "";
+  return `<span class="row drive-field">
+    <select id="${id}-pick" ${off} aria-label="${esc(t("recorder"))}">
+      <option value="" ${!cur && !other ? "selected" : ""}>${esc(t(S.drives == null ? "drive_looking" : list.length ? "drive_first" : "drive_none"))}</option>
+      ${list.map((d) => `<option value="${esc(d.device)}" ${d.device === cur && !other ? "selected" : ""} title="${esc(d.device)}">${esc(d.name)}</option>`).join("")}
+      <option value="__other__" ${other ? "selected" : ""}>${esc(t("drive_other"))}</option></select>
+    <button class="small shrink" id="${id}-scan" ${off} title="${esc(t("drive_rescan"))}" aria-label="${esc(t("drive_rescan"))}">↻</button></span>
+    <input id="${id}" class="mono" value="${esc(cur)}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" aria-label="${esc(t("drive_device"))}" title="${esc(t("drive_device"))}" ${off}>`;
+}
+function bindDriveField(id, rerender) {
+  const pick = $(`#${id}-pick`), inp = $(`#${id}`);
+  if (!pick || !inp) return;
+  pick.onchange = () => {
+    S.driveOther = pick.value === "__other__";
+    if (!S.driveOther) S.recorder = inp.value = pick.value;
+    else inp.focus();
+  };
+  // (the device field stays: the list fills it, or a device is typed there)
+  inp.onchange = () => {
+    S.recorder = inp.value.trim();
+    S.driveOther = !!S.recorder && !(S.drives || []).some((d) => d.device === S.recorder);
+    pick.value = S.driveOther ? "__other__" : S.recorder;
+  };
+  const ask = () => api("/api/drives").then((r) => { S.drives = r.drives || []; }).catch(() => { S.drives = []; }).then(rerender);
+  $(`#${id}-scan`).onclick = () => { S.drives = null; rerender(); ask(); };
+  if (!S.drivesAsked) { S.drivesAsked = true; ask(); }
+}
 // the image chosen: the writer, then Burn; after each disc, Burn another copy
 function burnImageRun(info, copies = 0, job = null) {
   const B = S.burnImage = { info, copies, job, events: [], next: 0 };
@@ -6402,7 +6632,7 @@ function burnImageRun(info, copies = 0, job = null) {
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
-      <label class="field"><span>${t("recorder")}</span><input id="bi-device" class="mono" value="${esc(S.recorder || "")}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" ${busy ? "disabled" : ""}></label>
+      <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
       <div class="hint">${esc(t("bi_hint"))}</div>
       ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
       ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
@@ -6411,7 +6641,7 @@ function burnImageRun(info, copies = 0, job = null) {
       <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
         ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
         <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
-    $("#bi-device").onchange = (e) => (S.recorder = e.target.value.trim());
+    bindDriveField("bi-device", render);
     $("#bi-choose").onclick = () => burnImageBox();
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => { if (await cancelJob(true)) { B.job.cancelling = true; render(); } };
     // (another copy, or a try again after a failure: with a new blank disc)

@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     var busyText: String?
     var busyLang = ""
     var stopConfirmed = false
+    var leaving = false          // (the person said yes: the window may go)
     var awake: NSObjectProtocol?
     var pendingProject: URL?     // (a project opened from the Finder before launch ended)
     let smokeResult = ProcessInfo.processInfo.environment["ONCEMORE_SMOKE_RESULT"]
@@ -165,11 +166,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     // MARK: a job running (§187)
 
-    // ⌘Q: asked first while a build, transcode or burn runs (Cancel is the default)
+    // ⌘Q: asked first while a build, transcode or burn runs (Cancel is the
+    // default), then the page saves what is not saved (§199)
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if stopConfirmed || busyText == nil || smokeResult != nil || window == nil { return .terminateNow }
-        confirmStop(quit: true) { ok in
-            if ok { self.stopConfirmed = true }
+        if leaving || smokeResult != nil || window == nil { return .terminateNow }
+        confirmLeave(quit: true) { ok in
+            if ok { self.leaving = true }
             NSApp.reply(toApplicationShouldTerminate: ok)
         }
         return .terminateLater
@@ -177,13 +179,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     // the window's close button and ⌘W (closing it quits the app)
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if stopConfirmed || busyText == nil { return true }
-        confirmStop(quit: true) { ok in
+        if leaving || smokeResult != nil { return true }
+        confirmLeave(quit: true) { ok in
             guard ok else { return }
-            self.stopConfirmed = true
+            self.leaving = true
             sender.close()
         }
         return false
+    }
+
+    // Before the page goes (quit, close, another project): a job running is
+    // asked about, then the page saves (flushPage); `then(true)` lets it go.
+    func confirmLeave(quit: Bool, _ then: @escaping (Bool) -> Void) {
+        let save = { self.flushPage(quit: quit, then) }
+        if stopConfirmed || busyText == nil { return save() }
+        confirmStop(quit: quit) { ok in if ok { save() } else { then(false) } }
+    }
+
+    // The page's window.oncemoreFlush() (§192) saves what is not saved and
+    // answers true (all saved) or false. callAsyncJavaScript (macOS 11+)
+    // waits for its promise; no answer within a few seconds counts as false.
+    // On false the person chooses: keep the window (the default) or go
+    // anyway (DECISIONS §199).
+    static let flushSeconds = 4.0
+    func flushPage(quit: Bool, _ then: @escaping (Bool) -> Void) {
+        guard let web = webView, web.url?.host == "127.0.0.1" else { return then(true) }
+        var answered = false
+        let finish: (Bool) -> Void = { saved in
+            guard !answered else { return }
+            answered = true
+            if saved { return then(true) }
+            self.askUnsaved(quit: quit, then)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.flushSeconds) { finish(false) }
+        web.callAsyncJavaScript("return window.oncemoreFlush ? await window.oncemoreFlush() : true",
+                                arguments: [:], in: nil, in: .page) { result in
+            DispatchQueue.main.async {
+                if case .success(let value) = result { finish((value as? Bool) ?? false) } else { finish(false) }
+            }
+        }
+    }
+
+    // "Some changes are not saved." in the page's language (else the Mac's)
+    func askUnsaved(quit: Bool, _ then: @escaping (Bool) -> Void) {
+        let ja = busyLang.isEmpty ? japanese : busyLang.hasPrefix("ja")
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = ja ? "変更の一部を保存できていません。" : "Some changes are not saved."
+        alert.informativeText = ja
+            ? "ウインドウに残して、保存できない理由（ウインドウ上部の表示）を確かめてください。"
+            : "Keep the window open and see why it could not save (the bar at the top of the window)."
+        alert.addButton(withTitle: ja ? "ウインドウに残る" : "Keep Window Open")     // the first: Return
+        let go = alert.addButton(withTitle: quit ? (ja ? "保存せずに終了" : "Quit Anyway")
+                                                 : (ja ? "保存せずに開く" : "Open Anyway"))
+        go.keyEquivalent = ""
+        go.hasDestructiveAction = true
+        window.makeKeyAndOrderFront(nil)
+        alert.beginSheetModal(for: window) { resp in then(resp == .alertSecondButtonReturn) }
     }
 
     // "A build is running. Quit and stop it?" in the page's language (else the Mac's)
@@ -252,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             return refuseOpen(url)
         }
         if window == nil { pendingProject = dir; return }
-        confirmStop(quit: false) { ok in if ok { self.open(project: dir) } }
+        confirmLeave(quit: false) { ok in if ok { self.open(project: dir) } }
     }
 
     func refuseOpen(_ url: URL) {
@@ -300,7 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     }
 
     @objc func openProject(_ sender: Any?) {
-        confirmStop(quit: false) { ok in if ok { self.chooseProject() } }
+        confirmLeave(quit: false) { ok in if ok { self.chooseProject() } }
     }
 
     func chooseProject() {
@@ -317,7 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     }
 
     @objc func newProject(_ sender: Any?) {
-        confirmStop(quit: false) { ok in if ok { self.nameNewProject() } }
+        confirmLeave(quit: false) { ok in if ok { self.nameNewProject() } }
     }
 
     func nameNewProject() {

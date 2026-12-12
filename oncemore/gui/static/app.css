@@ -317,6 +317,12 @@ table.clips td.act { white-space: nowrap; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
 .sim-osd { position: absolute; left: 12px; top: 10px; background: rgba(0,0,0,.6); color: var(--c-on-picture); padding: 4px 10px; border-radius: var(--r-sm); font-size: var(--fs-md); }
 .sim-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--c-on-picture); opacity: .8; }
+/* the player preparing (§199): what it does, a turning mark, the seconds gone by */
+.sim-busy { flex-direction: column; gap: 8px; opacity: 1; background: var(--c-scrim); text-align: center; padding: 0 16px; }
+.sim-busy-time { font-size: var(--fs-sm); opacity: .75; min-height: 1em; }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 .remote { flex: 0 0 170px; background: var(--bg); border: 1px solid var(--line); border-radius: 28px; padding: 18px 14px; display: flex; flex-direction: column; gap: 12px; }
 .remote .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .remote button { min-height: 34px; border-radius: 10px; }
@@ -846,3 +852,10 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .slot-tag { color: var(--c-warning); }
 select.slot-empty { border-color: var(--c-warning); }
 .imp-what p { margin: 4px 0; }
+/* what to do next, under the project's list (§199): one quiet line */
+.next-step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--panel-2); }
+.next-step .next-text { flex: 1 1 100%; color: var(--muted); }
+.next-step .next-x { margin-left: auto; }
+/* the chapter menu's heading, reached from the button at the top of a title's Properties */
+#inspector h3.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: var(--accent); color: var(--c-text-on-accent); } to { background: transparent; } }
