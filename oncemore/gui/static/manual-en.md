@@ -329,10 +329,10 @@ Viewer**.
   playing it as a short loop; with a loop count it holds for its length each
   time. **Return key goes to** chooses the menu the remote's Return key opens
   from this one (a chapter menu's way back to the top menu, say).
-* A 16:9 DVD menu has at most 18 buttons on a page: its highlights are
-  written for the wide picture and again for the letterboxed one a 4:3 TV
-  shows, so they stay on the buttons there too. *Check project* says when a
-  page has more.
+* A 16:9 DVD menu's highlights are written for the wide picture and again
+  for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
+  too, for up to 18 buttons on a page. A page with more keeps one set, which
+  a 4:3 TV shows off the buttons; *Check project* warns about it.
 
 ### Objects on a menu {#menu-objects}
 

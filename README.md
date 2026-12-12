@@ -1557,10 +1557,11 @@ own folder in it, named after the project folder.
 * Motion menus loop one video (with an optional intro). Thumbnails play, and
   texts and pictures can come in once (`animate`), but there are no keyframed
   animations; a button's link transition is the way from one menu to another.
-* A 16:9 DVD menu has at most 18 buttons (a page): its highlights are
-  written twice, for the wide picture and for the letterboxed one a 4:3 TV
-  shows, and the two share the 36 a menu can have. `validate` and *Check
-  project* say so before the build (§213).
+* A 16:9 DVD menu's highlights are written twice, for the wide picture and
+  for the letterboxed one a 4:3 TV shows, and the two share the 36 buttons a
+  menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
+  wrote it: on a 4:3 TV its highlights are off the buttons, which `validate`
+  and *Check project* warn about; 18 or fewer buttons a page fixes it (§213).
 * Encoded audio is stereo or 5.1 (AC-3 or LPCM), unless `audio.passthrough`
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks

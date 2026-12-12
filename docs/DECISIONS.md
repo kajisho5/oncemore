@@ -5887,18 +5887,22 @@ stream squeezed for the letterboxed one. Tests:
 `tests/test_menu_still_return.py` (each fails on the branch before this
 entry) and `tests/test_vendor.py`.
 
-* **16:9 highlights: on for every 16:9 DVD menu with buttons.** vtskit
-  writes them by itself; oncemore's menus say "nopanscan", so a 16:9 menu
-  gets two groups, wide and letterbox. This is the one change to a project
-  that sets nothing new, on purpose: a player set to letterbox on a 4:3 TV
-  drew the highlights off the buttons. The groups share the 36 button slots,
-  so such a menu has at most 18 buttons a page (vtskit raised a `VtsError`
-  in the build past that). `videots.menu_buttons_most` asks vtskit's
-  `menu.groups` for the count, and `build.inspect` (validate, *Check
-  project*, every DVD build) refuses a menu over it with
-  `wide_menu_buttons`, en and ja in the app. Chapter menus (12 + 3) fit; a
-  menu of names with `per_page` over 15 on a 16:9 disc is now refused there.
-  A 4:3 disc and a Blu-ray keep 36.
+* **16:9 highlights: on for a 16:9 DVD menu with up to 18 buttons.**
+  vtskit writes them by itself; oncemore's menus say "nopanscan", so a 16:9
+  menu gets two groups, wide and letterbox. This is the one change to a
+  project that sets nothing new, on purpose: a player set to letterbox on a
+  4:3 TV drew the highlights off the buttons. The groups share the 36
+  button slots, so they hold 18 buttons (`videots.menu_buttons_most`, from
+  vtskit's `menu.groups`). A page with more (a menu of names with
+  `per_page` 16 to 24 builds today) is not refused: oncemore passes
+  vtskit 0.5.1's `letterbox_buttons=False` for it, and it is written as
+  1.6.10 wrote it, one normal group of all its buttons, no letterbox
+  stream, the same program chain entry; a domain where no menu has
+  letterbox buttons is vtskit 0.4.2's byte for byte (vtskit checks that
+  against 0.4.2). `build.inspect` (validate, *Check project*, every DVD
+  build) warns that on a 4:3 TV that menu's highlights will be off and
+  that 18 or fewer buttons a page fixes it (`wide_menu_buttons`, en and ja
+  in the app). A 4:3 disc and a Blu-ray keep one group of up to 36.
 * **`still`: opt-in.** A still menu held until the viewer acts is what
   people expect, but making it the default changes every DVD with a still
   menu (its VOB and its cell), and a project that sets nothing new must
@@ -5928,11 +5932,14 @@ entry) and `tests/test_vendor.py`.
 * The app: Properties of a DVD menu has *Hold the picture* and *Return key
   goes to*; renaming a menu renames `return_to`, deleting it removes it.
   Both manuals and the READMEs say it; the three menu items are gone from
-  Known limitations, which now says the 18-button limit.
+  Known limitations, which now says what a page of more than 18 buttons keeps.
 * `tests/dvdnav_sim.py` takes vtskit's copy (`go_up`, `skip_stills`,
   `highlight_area`). The disc test plays the sample: the main menu holds
   (still 255, not going on, three buttons answering), the chapter menu
   loops with no still, Return goes from it to the main menu and does
   nothing in the main menu. `test_menu_gaps_said_while_vtskit_has_them`
   is replaced by a test that oncemore passes `still` and `up` on, and the
-  least vtskit carried is 0.5.0.
+  least vtskit carried is 0.5.1. A second disc test builds a 16:9 menu of
+  24 buttons: it warns, its navigation packs have one group of 24 buttons
+  (as 1.6.10's), the menu has no letterbox subpicture stream, and libdvdnav
+  plays it with its 24 buttons.

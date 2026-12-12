@@ -181,10 +181,36 @@ class TestSaidEverywhere(unittest.TestCase):
                 self.assertIn("timeout, return,", f.read(), name)
 
 
-@unittest.skipUnless(TOOLS_OK, "needs ffmpeg with drawtext")
-class TestWideButtonsChecked(unittest.TestCase):
-    """A 16:9 DVD menu with more buttons than vtskit can give two groups is
-    refused by validate, with a message, not by a traceback in the build."""
+def buttons(n):
+    return [{"id": f"b{k}", "label": f"T{k}", "x": 60 + 150 * (k % 4), "y": 100 + 50 * (k // 4),
+             "action": "title:t2"} for k in range(n)]
+
+
+def menu_packs(vob):
+    """(btn_md, btn_ns) of every navigation pack with buttons in a VOB (the
+    PCI's highlight information from byte 0x2D + 0x60), and the subpicture
+    sub-streams of its packs."""
+    packs, subs = set(), set()
+    for at in range(0, len(vob), 2048):
+        p = vob[at:at + 2048]
+        if p[:4] != b"\0\0\1\xba":
+            continue
+        if p[38:42] == b"\0\0\1\xbf" and p[44] == 0 and p[0x9E]:
+            packs.add((int.from_bytes(p[0x9B:0x9D], "big"), p[0x9E]))
+        o = 14 + (p[13] & 7)
+        if p[o:o + 4] == b"\0\0\1\xbd":
+            s = p[o + 9 + p[o + 8]]
+            if 0x20 <= s < 0x40:
+                subs.add(s)
+    return packs, subs
+
+
+@unittest.skipUnless(TOOLS_OK and tools.iso_tool()[0] is not None,
+                     "needs ffmpeg (drawtext) and an ISO tool")
+class TestWideMenuOfManyButtons(unittest.TestCase):
+    """A 16:9 menu of 24 buttons, more than two button groups hold: built
+    as 1.6.10 built it (one normal group of 24, no letterbox stream), with
+    a warning that a 4:3 TV shows its highlights off the buttons."""
 
     @classmethod
     def setUpClass(cls):
@@ -194,35 +220,60 @@ class TestWideButtonsChecked(unittest.TestCase):
         cls.path = os.path.join(cls.tmp, "n", "project.oncemore.json")
         with open(cls.path) as f:
             cls.data = json.load(f)
+        cls.write(24)
+        cls.out = os.path.join(cls.tmp, "out")
+        cls.rc, cls.stdout, cls.stderr = run_cli("build", cls.path, "-o", cls.out, "--fast",
+                                                 cwd=cls.tmp)
+
+    @classmethod
+    def write(cls, n, aspect="16:9"):
+        d = json.loads(json.dumps(cls.data))
+        d["disc"]["aspect"] = aspect
+        d["menus"][0]["buttons"] = buttons(n)
+        with open(cls.path, "w") as f:
+            json.dump(d, f)
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def validate(self, n, aspect="16:9", fmt="dvd"):
-        d = json.loads(json.dumps(self.data))
-        d["disc"]["aspect"] = aspect
-        d["disc"]["format"] = fmt
-        d["menus"][0]["buttons"] = [{"id": f"b{k}", "label": f"T{k}", "x": 60 + 150 * (k % 4),
-                                     "y": 120 + 36 * (k // 4), "action": "title:t2"}
-                                    for k in range(n)]
-        with open(self.path, "w") as f:
-            json.dump(d, f)
-        return run_cli("validate", self.path, cwd=self.tmp)
+    def vob(self):
+        with open(os.path.join(self.out, "VIDEO_TS", "VTS_01_0.VOB"), "rb") as f:
+            return f.read()
 
-    def test_nineteen_refused_on_16_9(self):
-        rc, out, err = self.validate(19)
-        self.assertNotEqual(rc, 0)
-        self.assertIn("19 buttons: a 16:9 DVD menu has at most 18", out + err)
-        self.assertNotIn("Traceback", out + err)
+    def test_builds_with_one_group_as_before(self):
+        self.assertEqual(self.rc, 0, self.stderr + self.stdout)
+        self.assertIn("on a 4:3 TV its highlights will be off", self.stdout + self.stderr)
+        packs, subs = menu_packs(self.vob())
+        # the 24-button menu: one group of the normal kind (btn_md 0x1000),
+        # as vtskit 0.4.2 wrote it for 1.6.10; the chapter menu (4 buttons)
+        # gets the wide and letterbox groups (2 groups: types 1 and 2)
+        self.assertIn((0x1000, 24), packs)
+        self.assertFalse({md for md, n in packs if n == 24} - {0x1000}, packs)
+        self.assertIn((0x2120, 4), packs)
+        self.assertIn(0x21, subs)                     # (the chapter menu's letterbox stream)
 
-    def test_eighteen_and_4_3_and_bluray_pass(self):
-        for args in ((18,), (19, "4:3")):
-            rc, out, err = self.validate(*args)
-            self.assertNotIn("at most 18", out + err, args)
-        if tools.find("ffmpeg"):
-            rc, out, err = self.validate(19, "16:9", "bluray")
-            self.assertNotIn("at most 18", out + err)
+    @unittest.skipUnless(LIBDVDNAV, "libdvdnav not installed")
+    def test_plays(self):
+        self.assertEqual(self.rc, 0, self.stderr + self.stdout)
+        with dvdnav_sim.DvdSim(os.path.join(self.out, "VIDEO_TS"), LIBDVDNAV) as d:
+            self.assertEqual(d.wait_menu(), 1)
+            self.assertEqual(d.button_count(), 24)
+            d.activate(24)
+            d.wait_title()
+            self.assertEqual(d.domain(), "title")
+
+    def test_warned_only_past_18_and_on_16_9(self):
+        try:
+            for n, aspect, warned in ((24, "16:9", True), (18, "16:9", False), (24, "4:3", False)):
+                self.write(n, aspect)
+                rc, out, err = run_cli("validate", self.path, cwd=self.tmp)
+                self.assertEqual(rc, 0, out + err)
+                self.assertEqual("on a 4:3 TV its highlights will be off" in out + err, warned,
+                                 (n, aspect))
+                self.assertNotIn("Traceback", out + err)
+        finally:
+            self.write(24)
 
 
 @unittest.skipUnless(TOOLS_OK and tools.iso_tool()[0] is not None,

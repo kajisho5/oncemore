@@ -55,10 +55,11 @@ def clock(seconds, fps):
 
 
 def menu_buttons_most(project):
-    """How many buttons a menu of the disc can have: 36, and on a 16:9 disc
-    the 36 slots shared among the button groups vtskit writes for the ways
-    a player shows the picture (wide and letterbox: oncemore's menus say
-    "nopanscan"), 18 (DECISIONS §213)."""
+    """How many buttons a menu of the disc can have with a button group for
+    each way a player shows the picture: 36, and on a 16:9 disc the 36
+    slots shared between wide and letterbox (oncemore's menus say
+    "nopanscan"), 18. A menu with more keeps one group, as 1.6.10 wrote it
+    (`letterbox_buttons` False; DECISIONS §213)."""
     wide = project.disc.aspect == "16:9"
     kinds = vmenu.groups(wide, True, not wide)
     return 36 // len(kinds) if kinds else 36
@@ -94,7 +95,10 @@ def _menu(project, disc, m, stream, geoms, overlay, buttons_texts, pre, post, ce
     return Menu(stream, buttons, overlay, hl, sel, ycc(m.normal_color) if m.normal_color else None, cells,
                 pre=disc.compile(pre, "vtsm", 1) if pre else (), post=post_cmds, entry=entry,
                 button_offset=m.button_offset if geoms else 0, uops=uops.dvd_mask(m.prohibit),
-                still=still_time(m), up=project.menu(m.return_to).number if m.return_to else 0)
+                still=still_time(m), up=project.menu(m.return_to).number if m.return_to else 0,
+                # (more buttons than a 16:9 menu's two groups hold: the one
+                # group 1.6.10 wrote, without letterbox highlights; §213)
+                letterbox_buttons=len(buttons) <= menu_buttons_most(project))
 
 
 def still_time(m):
