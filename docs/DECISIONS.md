@@ -5874,3 +5874,65 @@ decision. `tests/test_keys_171.py` fails on 1.6.10 (all seven tests).
   (no Swift toolchain); the macos-app CI job compiles it.
   `test_mac_basics`'s Finder test, which expected no exported type, now
   expects this one and still no claim on `.json`.
+
+
+## 213. Still menus, the Return key and 16:9 highlights, from vtskit 0.5.0
+
+vtskit 0.5.0 (taken on this branch with `tools/vendor.py --pypi`) has what
+§196 and §203 waited for: `Menu.still` (the last cell's still time, 1 to
+254 s or 255 until the viewer acts), `Menu.up` (the program chain's GoUp
+link, the remote's Return key) and, for a 16:9 menu with buttons, a button
+group for each way a player shows the picture and a second subpicture
+stream squeezed for the letterboxed one. Tests:
+`tests/test_menu_still_return.py` (each fails on the branch before this
+entry) and `tests/test_vendor.py`.
+
+* **16:9 highlights: on for every 16:9 DVD menu with buttons.** vtskit
+  writes them by itself; oncemore's menus say "nopanscan", so a 16:9 menu
+  gets two groups, wide and letterbox. This is the one change to a project
+  that sets nothing new, on purpose: a player set to letterbox on a 4:3 TV
+  drew the highlights off the buttons. The groups share the 36 button slots,
+  so such a menu has at most 18 buttons a page (vtskit raised a `VtsError`
+  in the build past that). `videots.menu_buttons_most` asks vtskit's
+  `menu.groups` for the count, and `build.inspect` (validate, *Check
+  project*, every DVD build) refuses a menu over it with
+  `wide_menu_buttons`, en and ja in the app. Chapter menus (12 + 3) fit; a
+  menu of names with `per_page` over 15 on a 16:9 disc is now refused there.
+  A 4:3 disc and a Blu-ray keep 36.
+* **`still`: opt-in.** A still menu held until the viewer acts is what
+  people expect, but making it the default changes every DVD with a still
+  menu (its VOB and its cell), and a project that sets nothing new must
+  build as 1.6.10 did. A menu (or `auto_chapter_menu`) with `still: true`
+  and nothing that moves or sounds (no `background_video`, `audio`, fade,
+  `loop_point` or `animate`; otherwise `still_moving`) is encoded as a
+  one-second clip (`menu.STILL_SECONDS`, as the Blu-ray's still menus) and
+  given `still="infinite"`: the player holds its last picture with its
+  buttons working. With a `loop` count it holds for its `duration`, rounded,
+  each play, and its post command counts the play as the loop did, so the
+  time-out and `end_action` work as before; vtskit's still time goes to
+  254 s, so a longer one is refused (`still_too_long`). The menus' size
+  estimate counts the clip. A Blu-ray already holds such a menu
+  (`bdmenu.STILL_SECONDS`); `still` changes nothing there.
+* **`return_to`: opt-in.** A menu id, written as `Menu.up` (that menu's
+  program chain number, in titleset 1's menu domain where all of
+  oncemore's menus are). A default for generated menus (a chapter menu
+  going back to where its BACK button goes) would write a GoUp link into
+  every disc with a chapter menu, so it is not one: `auto_chapter_menu`
+  takes `return_to` too. Every page of a menu with pages goes up to it. An
+  unknown id is `no_menu`, as `remote_menu`. The simulator has a `return`
+  key (CLI help, MCP `simulate`). A Blu-ray build warns that it leaves the
+  key out: its menus are an interactive stream with no Return target.
+* The menu's cache key leaves out `return_to` (not in the video) and a
+  `still` that is false, so a project that sets nothing new reuses its
+  encoded menus.
+* The app: Properties of a DVD menu has *Hold the picture* and *Return key
+  goes to*; renaming a menu renames `return_to`, deleting it removes it.
+  Both manuals and the READMEs say it; the three menu items are gone from
+  Known limitations, which now says the 18-button limit.
+* `tests/dvdnav_sim.py` takes vtskit's copy (`go_up`, `skip_stills`,
+  `highlight_area`). The disc test plays the sample: the main menu holds
+  (still 255, not going on, three buttons answering), the chapter menu
+  loops with no still, Return goes from it to the main menu and does
+  nothing in the main menu. `test_menu_gaps_said_while_vtskit_has_them`
+  is replaced by a test that oncemore passes `still` and `up` on, and the
+  least vtskit carried is 0.5.0.

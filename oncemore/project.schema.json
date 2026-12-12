@@ -348,6 +348,15 @@
           "$ref": "#/$defs/action",
           "description": "Action of the BACK button. Default: the first menu."
         },
+        "still": {
+          "type": "boolean",
+          "default": false,
+          "description": "DVD: the chapter menu holds its picture with its buttons working instead of playing a short video in a loop (no background_video or audio). Default false."
+        },
+        "return_to": {
+          "$ref": "#/$defs/id",
+          "description": "DVD: the menu the remote's Return key goes to from the chapter menu's pages (a menu id). Default: none."
+        },
         "background": {
           "type": [
             "string",
@@ -1259,6 +1268,15 @@
           "minimum": 0,
           "maximum": 98,
           "description": "Added to the buttons' numbers for the remote's number keys: with 10, the first button is selected with 11 (to match chapter numbers, say). Default 0."
+        },
+        "still": {
+          "type": "boolean",
+          "default": false,
+          "description": "DVD: the menu holds its picture with its buttons working instead of playing a short video in a loop: shown until the viewer acts, or with a loop count for its duration each play. For a menu with nothing that moves or sounds (no background_video, audio, fade, loop point or animation). A Blu-ray holds such a menu whether it says so or not. Default false."
+        },
+        "return_to": {
+          "$ref": "#/$defs/id",
+          "description": "DVD: the menu the remote's Return key goes to from this menu (a menu id). Default: none, Return does nothing. A Blu-ray leaves it out."
         },
         "guides": {
           "type": "object",

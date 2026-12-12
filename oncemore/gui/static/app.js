@@ -28,7 +28,12 @@ const I18N = {
     title_key: "Title / Top Menu key opens", menu_key: "Menu key opens", menu_key_hint: "On a Blu-ray, a menu chosen here is this title's pop-up menu: the Pop-up key shows its buttons over the picture.", first_menu: "First menu",
     playback: "Playback", loop: "Plays", loop_forever: "Repeat forever", loop_n: "{n} time(s), then…",
     loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "After the last time", default_button: "Button highlighted first",
-    remember_button: "Come back to the button used last", auto_activate: "Run on selection (no Enter needed)",
+    remember_button: "Come back to the button used last",
+    menu_still: "Hold the picture (DVD)", menu_still_hint: "Shows the menu until the viewer acts instead of playing it as a short loop; with a loop count, for its length each time. For a menu without video, music, fades or animation.",
+    return_to: "Return key goes to", return_to_hint: "DVD: the menu the remote's Return key opens from this one.",
+    err_still_moving: "A menu that holds its picture has no video, music, fade, loop point or animation (it has {what}).",
+    err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
+    err_wide_menu_buttons: "{n} buttons: a 16:9 DVD menu has at most {max} on a page (its highlights are written for the wide and the letterboxed picture). Move some to a page of their own.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
     subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
@@ -539,7 +544,12 @@ const I18N = {
     title_key: "タイトル／トップメニューキーで開く", menu_key: "メニューキーで開く", menu_key_hint: "Blu-ray では、ここで選んだメニューがこのタイトルのポップアップメニューになり、ポップアップキーで映像の上にボタンが表示されます。", first_menu: "最初のメニュー",
     playback: "再生", loop: "再生回数", loop_forever: "ずっと繰り返す", loop_n: "{n} 回再生して…",
     loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "最後の再生のあと", default_button: "最初に選ばれるボタン",
-    remember_button: "戻ってきたら前に使ったボタンを選ぶ", auto_activate: "選んだだけで実行（決定キー不要）",
+    remember_button: "戻ってきたら前に使ったボタンを選ぶ",
+    menu_still: "絵を止めて見せる（DVD）", menu_still_hint: "短いループで流す代わりに、見る人が操作するまでメニューを表示します。ループ回数を決めたときは 1 回ごとにその長さだけ。動画・音楽・フェード・アニメーションのないメニューに使えます。",
+    return_to: "戻るキーで行くメニュー", return_to_hint: "DVD：このメニューでリモコンの「戻る」キーを押したときに開くメニュー。",
+    err_still_moving: "絵を止めて見せるメニューには、動画・音楽・フェード・ループポイント・アニメーションを使えません（このメニューには {what} があります）。",
+    err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
+    err_wide_menu_buttons: "ボタンが {n} 個あります。16:9 の DVD メニューのボタンは 1 ページに {max} 個までです（ハイライトをワイド表示用とレターボックス表示用に書くため）。いくつかを別のページへ移してください。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
     subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
@@ -1571,7 +1581,10 @@ function renameRefs(p, kind, oldId, newId) {
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
     if (m.end_action) m.end_action = fix(m.end_action);
+    if (kind === "menu" && m.return_to === oldId) m.return_to = newId;
   }
+  for (const ti of p.titles || [])
+    if (kind === "menu" && ti.auto_chapter_menu?.return_to === oldId) ti.auto_chapter_menu.return_to = newId;
   p.disc.title_key = fix(p.disc.title_key);
   for (const pl of p.playlists || []) {
     pl.end_action = fix(pl.end_action);
@@ -5039,6 +5052,8 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" max="10" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0"></label>
     </div>
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
+    ${isBD() ? "" : `<label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>`}
+    ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}</label>` : ""}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("default_button")}</span>${selectHtml("default_button", [["__none__", t("auto")], ...(menu.buttons || []).map((b) => [b.id, `${b.id} (${b.label || b.image || ""})`])], menu.default_button || "__none__")}</label>
@@ -5060,6 +5075,7 @@ function renderMenuInspector(el) {
         if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
       }
       if (key === "button_offset" && !val) delete mm.button_offset;
+      if (key === "still" && !val) delete mm.still;
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
       if (key === "loop_point" && !val) { delete mm.loop_point; if (!mm.fade_in) delete mm.buttons_at_loop; }
       if (key === "fade_in" && !val) { delete mm.fade_in; if (!mm.loop_point) delete mm.buttons_at_loop; }
@@ -6411,7 +6427,10 @@ function dropRefs(p, gone, titleId) {
       if (dead(b.override)) delete b.override;
     }
     if (dead(m.end_action)) m.end_action = "stop";
+    if (m.return_to && dead(`menu:${m.return_to}`)) delete m.return_to;
   }
+  for (const ti of p.titles || [])
+    if (ti.auto_chapter_menu?.return_to && dead(`menu:${ti.auto_chapter_menu.return_to}`)) delete ti.auto_chapter_menu.return_to;
   for (const pl of p.playlists || []) {
     if (dead(pl.end_action)) pl.end_action = "stop";
     if (titleId) pl.items = pl.items.filter((it) => it !== titleId && !it.startsWith(titleId + ":"));

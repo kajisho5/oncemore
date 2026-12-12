@@ -340,4 +340,7 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
 
 def unsupported(project):
     """What the Blu-ray menus leave out (reported as build warnings)."""
-    return []
+    # (a Blu-ray menu's buttons are an interactive stream with no Return
+    # target; a still menu holds there whether it says `still` or not: §213)
+    return [f"menu {m.id!r}: return_to is for a DVD; the Blu-ray leaves it out"
+            for m in project.menus if m.return_to and m.page <= 1]

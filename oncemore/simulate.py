@@ -40,7 +40,7 @@ from . import author, navigation, navscript
 from .project import parse_action
 
 KEYS = ("up", "down", "left", "right", "enter", "menu", "title", "next", "prev",
-        "play", "end", "timeout", "seek")
+        "play", "end", "timeout", "seek", "return")
 
 
 class SimError(ValueError):
@@ -380,6 +380,13 @@ class Simulator:
                 self.menu_command(s, m.end_action)
             elif key == "menu":
                 self.via_root(s, self.root().id)
+            elif key == "return":
+                # (the menu's GoUp: straight to the menu it names, §213)
+                if m.return_to:
+                    self.note(s, f"return to menu {m.return_to}")
+                    self.enter_menu(s, m.return_to)
+                else:
+                    self.note(s, "return does nothing here")
             return s
         # title domain
         t = self.p.title(s["title"])
