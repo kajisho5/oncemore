@@ -182,6 +182,22 @@ class TestProgressiveFlags(unittest.TestCase):
                                  frames)
 
 
+class TestCopiedPictureKept(unittest.TestCase):
+    def test_only_encoded_pictures_are_flagged(self):
+        """A picture copied as it is (transcode false) keeps its stream bit
+        for bit; one oncemore encodes gets the flags."""
+        import types
+        from unittest import mock
+        for transcode, want in ((False, []), (True, ["/w/t.mpg"])):
+            with self.subTest(transcode=transcode):
+                seen = []
+                with mock.patch.object(encode, "_encode_title", lambda *a, **k: None), \
+                        mock.patch.object(pulldown, "progressive_program_stream", seen.append):
+                    encode.encode_title(types.SimpleNamespace(transcode=transcode), {}, None,
+                                        0, "/w/t.mpg", "/w")
+                self.assertEqual(seen, want)
+
+
 class TestKeyFrameTimes(unittest.TestCase):
     def test_never_after_the_frame(self):
         """Every NTSC frame time over two hours is written at or before the
