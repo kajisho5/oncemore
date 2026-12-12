@@ -22,6 +22,9 @@ MAX_TOTAL_BPS = 9_800_000
 MAX_VIDEO_PEAK_BPS = 9_000_000
 MIN_VIDEO_BPS = 1_000_000
 LOW_QUALITY_BPS = 3_000_000
+# below this a long show's picture breaks into blocks in fast movement on a
+# television (DECISIONS §196): said when the titles share the disc's rate
+WATCHABLE_BPS = 4_500_000
 
 MUX_OVERHEAD = 0.03          # MPEG program-stream / NAV pack overhead
 DISC_SAFETY = 0.02           # keep 2 % of the disc free
@@ -369,9 +372,21 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
         raise ProjectError(f"estimated size {est / 2**30:.2f} GiB exceeds the "
                            f"{capacity / 2**30:.2f} GiB disc with {how}", code="estimate_too_big",
                            params={"gib": f"{est / 2**30:.2f}", "max": f"{capacity / 2**30:.2f}"})
+    codes = {}
     if video < LOW_QUALITY_BPS:
         warnings.append(f"average video bitrate is only {video / 1e6:.2f} Mbit/s; "
                         "expect visible compression artefacts")
+    elif not fixed and shared and video < WATCHABLE_BPS:
+        rate = f"{video / 1e6:.2f}"
+        fix = f"use a {bigger} disc or split the show over two discs" if bigger else \
+            "split the show over two discs"
+        w = (f"the picture gets {rate} Mbit/s on average ({total / 3600:.1f} hours of video "
+             f"on one disc). Below about {WATCHABLE_BPS / 1e6:.1f} Mbit/s, fast movement can "
+             f"look blocky on a TV. For a clearer picture, {fix}.")
+        warnings.append(w)
+        codes[w] = {"code": "low_rate_bigger" if bigger else "low_rate",
+                    "params": {"rate": rate, "hours": f"{total / 3600:.1f}",
+                               "min": f"{WATCHABLE_BPS / 1e6:.1f}", "bigger": bigger or ""}}
     # the bit budget: what each title takes (its streams and their packets),
     # the menus, and the disc's own files
     titles = [int(d * (v + a) / 8 * (1 + MUX_OVERHEAD))
@@ -379,7 +394,7 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
     budget = {"titles": titles, "menus": int(menu_bytes), "other": IFO_RESERVE + int(other_bytes)}
     return {"video_bps": video, "per_title": per_title, "estimated_bytes": int(est),
             "capacity": capacity, "total_seconds": total, "warnings": warnings,
-            "budget": budget}
+            "warning_codes": codes, "budget": budget}
 
 
 def peak_bitrate(audio_bps):
@@ -807,7 +822,17 @@ def source_video_bps(info, bd=False):
 def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
                  on_progress=None, probes=None, frames=None):
     """Encode one title to a DVD-compliant MPEG-2 program stream. `frames`:
-    exactly this many pictures (an angle, as many as its title's)."""
+    exactly this many pictures (an angle, as many as its title's). A
+    progressive picture is flagged as one in an interlaced sequence, as a
+    DVD's video is (pulldown.progressive_program_stream, DECISIONS §196)."""
+    _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_progress,
+                  probes, frames)
+    pulldown.progressive_program_stream(out_path)
+    return out_path
+
+
+def _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_progress,
+                  probes, frames):
     if not info.get("has_video"):
         raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
                             code="title_no_video", params={"title": title.id})
@@ -925,7 +950,7 @@ def _video_args(title, disc, video_bps, target, mode):
     # (the times its buttons change start VOBUs too, as chapters do: a
     # VOBU carries one set of buttons)
     keys, _ = chapter_points(sorted(set(title.chapters) | set(button_times(title))), fps)
-    keyframes = ",".join(f"{t:.6f}" for t in keys)
+    keyframes = key_frame_list(keys)
     video = ["-target", target,
              "-aspect", disc.aspect, "-b:v", str(video_bps),
              "-maxrate", str(peak_bitrate(title.audio_bps)), "-bufsize", "1835008",
@@ -941,6 +966,22 @@ def _video_args(title, disc, video_bps, target, mode):
         video += ["-force_key_frames", keyframes]
     video += _color_args(disc)
     return video
+
+
+def key_frame_list(times):
+    """-force_key_frames for pictures at `times` (exact frame times). ffmpeg
+    makes a key frame of the first picture at or after each time, so a time
+    written rounded up (180.0132 for 180.013166..., a third of the frames at
+    29.97) made the next picture the key frame, a frame after the chapter's
+    cell starts (DECISIONS §196): a time is written to the microsecond, and
+    one that would round up is written a microsecond lower."""
+    out = []
+    for t in times:
+        us = round(t * 1_000_000)
+        if us / 1_000_000 > t:
+            us -= 1
+        out.append(f"{us // 1_000_000}.{us % 1_000_000:06d}")
+    return ",".join(out)
 
 
 def _pulldown_mux(title, inputs, video, amap, acodec, duration, out_path, work, progress,

@@ -1296,12 +1296,18 @@ navigation (dvdauthor's command language) + menus + titles ─vtskit─▶ VIDEO
 
 * **Bitrate**: from the total title length, the audio bitrates, a menu
   allowance and 2 % safety margin, capped at 8 Mbit/s video and 9.8 Mbit/s total.
+  When the titles share less than about 4.5 Mbit/s (a show of more than about
+  2 hours on a DVD-5), Check warns that fast movement can look blocky on a TV
+  and suggests a DVD-9 or two discs; below 3 Mbit/s it warns as before.
 * **Picture**: scaled and letter-/pillarboxed into 720×480/576, converted to
-  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour. A recording
+  29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour. A progressive
+  picture (25p, 29.97p, every menu) is flagged as progressive frames in an
+  interlaced sequence, as DVD video is (`progressive_sequence` 0). A recording
   with rotation metadata (a phone held upright) is turned as it is shown and
   pillarboxed (or fills the frame with the title's `fit`: `fill`), on a DVD
   and a Blu-ray; it is not stretched.
-* **Chapters** are frame-accurate: key frames are forced at chapter points and
+* **Chapters** are frame-accurate: key frames are forced at chapter points (on
+  the very frame the chapter's cell starts on, also at 29.97) and
   the GOPs before them are planned so each chapter starts its own VOBU (DVD
   requires VOBUs of at least 0.4 s; a short GOP would otherwise be merged with
   the one before and move the chapter up to half a second early).
