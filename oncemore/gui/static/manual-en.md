@@ -343,7 +343,7 @@ Viewer**.
   fade-in too) and stops on its last frame; a menu with nothing that moves
   is held at once. With a loop count it holds for the menu's length each
   time. It does not go with a loop point or a fade-out (that would hold a
-  black picture). DVD and Blu-ray (§219).
+  black picture). DVD, Blu-ray and the web version (§219, §221).
 * On a DVD, **Return key goes to** chooses the menu the remote's Return key
   opens from this one (a chapter menu's way back to the top menu, say). A
   Blu-ray's Return key cannot be given a menu: give the menu a back button.
@@ -611,6 +611,8 @@ the menus with their buttons and highlights (arrow keys, Enter, the mouse
 and the number keys), every title with its chapters and subtitles, and the
 disc's links. Open `index.html` from the folder, or put the folder on any web
 server. A browser plays the first sound track and shows text subtitles only.
+A menu with **Hold the picture** plays once and holds there too, as on a DVD,
+with a loop count for the menu's length each time (§221).
 
 ## Keyboard shortcuts {#shortcuts}
 
