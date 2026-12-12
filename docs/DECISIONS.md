@@ -5448,3 +5448,56 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
+
+## 203. vtskit 0.4.2, bdmvkit 0.8.0 and dvdcc 0.2.1; what the menus still wait for
+
+oncemore takes the releases the update pull requests (#154, #161, #163,
+#166, #164) offered, with `tools/vendor.py --pypi`. Their CI was green and
+none changed oncemore. What they bring is new and nothing that oncemore
+calls changed:
+
+* vtskit 0.4.0 to 0.4.2: `vtskit.plan` (a programme's bitrate on DVD-5 or
+  DVD-9 against a quality floor, chapters one a session), a `contract`
+  module and `python -m vtskit`. `menu.py`, `titleset.py`, `vmg.py` and
+  `subtitles.py` are byte for byte those of 0.3.1.
+* bdmvkit 0.7.1 and 0.8.0: `plan_disc` (the same for BD-25 and BD-50) and
+  an optional `bitrate` for `encode_clip` / `video_args`; without it the
+  command is as before.
+* dvdcc 0.2.1: the version only.
+
+oncemore does not use the planners: it plans its own rates (`encode.py`),
+and a project that sets nothing new must encode as 1.6.7 did.
+
+The open menu items of §196 and §202 needed vtskit, and 0.4.2 (and its
+`main`) still lacks them, so nothing changed there:
+
+* **Still menus**: `vtskit.menu.Menu` has no still time; a menu's program
+  chain is built by `titleset.menu_domain` with `_pgc(..., title=False)`
+  and no `stills`, so the last cell cannot say 0xFF (hold until the viewer
+  acts). Needed: `Menu.still` (seconds, 255 for ever, None) passed on as
+  `stills` there and in `vmg.py`.
+* **Return**: a menu's program chain gets `links` (0, 0, 0); `Menu` has no
+  `up_pgc` as `Title` has. Needed: `Menu.up` (a menu's number), written
+  into the GoUp link.
+* **16:9 highlights**: a 16:9 menu has one subpicture stream given for the
+  wide, letterbox and pan-scan displays alike (`titleset._pgc`: `80 nn nn
+  nn`) and its buttons one group. A player set to 4:3 letterbox squeezes
+  the picture but not the highlight. Needed: a letterbox stream (the
+  overlay squeezed to three quarters, centred) and a second button group
+  for it, or a way for oncemore to give both.
+* The cue whose last pack would be 1 to 5 bytes short (§197) is still
+  worked around in oncemore (`subtitles._short_pad`): `subtitles.py` is
+  unchanged.
+
+The README's known limitations now say the first three, and a test
+(`tests/test_vendor.py`) fails when vtskit's `Menu` gains a still time or
+an up link, so that oncemore then uses them; another holds the releases
+taken here as the least oncemore carries.
+
+**udfkit's 16-sector multiple.** The DVD audit of 1.6.6 found an image of
+257,553 sectors, not a whole number of 16-sector ECC blocks. udfkit makes
+its images as large as genisoimage's on purpose (data and 151 anchor
+sectors), so the fix is a choice there: udfkit 0.3.1 (branch
+`fix/16-sector`, not released yet) adds `ecc=True` to `dvd.write_image`
+and `dvd.plan_image` (`udfkit dvd --ecc`), which lengthens the tail of
+anchors by 0 to 15 sectors. oncemore will pass it once it takes 0.3.1.

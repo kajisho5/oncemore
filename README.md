@@ -1484,6 +1484,12 @@ own folder in it, named after the project folder.
 * Motion menus loop one video (with an optional intro). Thumbnails play, and
   texts and pictures can come in once (`animate`), but there are no keyframed
   animations; a button's link transition is the way from one menu to another.
+* On a DVD a still menu is a short video played in a loop (`menu_duration`,
+  5 s by default), not a picture held until the viewer acts; the remote's
+  Return key does nothing in a menu; and a 16:9 menu has one highlight
+  stream for every display, so a player set to show it letterboxed on a 4:3
+  TV may draw the highlights off the buttons. These wait for vtskit, which
+  writes the menus (§196, §203).
 * Encoded audio is stereo or 5.1 (AC-3 or LPCM), unless `audio.passthrough`
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks
