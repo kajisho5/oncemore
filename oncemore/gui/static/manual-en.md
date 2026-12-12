@@ -331,11 +331,16 @@ Viewer**.
 * A menu can wait for a while and then go on by itself (Properties: loop
   count or time-out, and its end action); a motion menu repeats from its
   loop point.
-* On a DVD, **Hold the picture** (Properties) keeps a menu without video,
-  music, fades or animation on the screen until the viewer acts, instead of
-  playing it as a short loop; with a loop count it holds for its length each
-  time. **Return key goes to** chooses the menu the remote's Return key opens
-  from this one (a chapter menu's way back to the top menu, say).
+* **Hold the picture** (Properties) plays a menu once and then keeps its
+  last picture on the screen, buttons working, until the viewer acts,
+  instead of looping it. A menu with video or music plays through (a
+  fade-in too) and stops on its last frame; a menu with nothing that moves
+  is held at once. With a loop count it holds for the menu's length each
+  time. It does not go with a loop point or a fade-out (that would hold a
+  black picture). DVD and Blu-ray (§219).
+* On a DVD, **Return key goes to** chooses the menu the remote's Return key
+  opens from this one (a chapter menu's way back to the top menu, say). A
+  Blu-ray's Return key cannot be given a menu: give the menu a back button.
 * A 16:9 DVD menu's highlights are written for the wide picture and again
   for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
   too, for up to 18 buttons on a page. A page with more keeps one set, which
