@@ -230,6 +230,12 @@ together, or a slideshow.
   under -1 dBFS (in step with the picture); the check says when a volume
   after the loudness would have passed full scale. A title without sound
   is warned about if it has these settings. Not for sound copied as it is.
+* **24-bit sound in LPCM**: with *Codec* LPCM, *LPCM bits* on Auto keeps a
+  24-bit (or 20-bit) recording at 24 bits on a Blu-ray; 16 or 24 sets it.
+  A DVD's LPCM is 16-bit for now, so there the check says the sound is
+  reduced. Sound brought to fewer bits is dithered (*Dither*: Triangular by
+  default, Triangular high-passed, Shibata noise shaping, or None to round),
+  never cut off; a 16-bit recording left as it is is written exactly.
 
 ### Titles made of clips {#clips}
 

@@ -293,7 +293,9 @@ def audio_codec_args(title, k):
         core = title.audio_codec == "dts" and not dts_hd(title, k)
         return [f"-c:a:{k}", "copy"] + ([f"-bsf:a:{k}", "dca_core"] if core else [])
     if title.audio_codec == "lpcm":
-        return [f"-c:a:{k}", "pcm_bluray", f"-sample_fmt:a:{k}", "s16", f"-ar:a:{k}", "48000",
+        # (16 or 24 bits, encode.lpcm_plan; pcm_bluray writes 24 from s32)
+        fmt = "s32" if getattr(title, "lpcm_depth", 16) == 24 else "s16"
+        return [f"-c:a:{k}", "pcm_bluray", f"-sample_fmt:a:{k}", fmt, f"-ar:a:{k}", "48000",
                 f"-ac:a:{k}", "2"]
     return [f"-c:a:{k}", "ac3", f"-b:a:{k}", str(title.audio_bitrate), f"-ar:a:{k}", "48000",
             f"-ac:a:{k}", str(title.audio_channels)]
@@ -417,18 +419,19 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     mode = picture_mode(title, disc)
     probes = dict(probes or {})
     probes.setdefault(title.source, info)
-    # (the DVD LPCM framing does not apply: pcm_bluray frames itself)
-    plain = dataclasses.replace(title, audio_codec="ac3")
+    # (the DVD LPCM framing does not apply: pcm_bluray frames itself; its
+    # bits and dither do, encode.lpcm_filter)
+    plain = title if title.audio_codec == "lpcm" else dataclasses.replace(title, audio_codec="ac3")
     if title.clips:
         for c in title.clips:
             probes.setdefault(c.source, encode.probe(c.source))
-        inputs, graph, labels = encode.clip_graph(plain, probes, hd, mode)
+        inputs, graph, labels = encode.clip_graph(plain, probes, hd, mode, bd=True)
         maps = ["-filter_complex", graph]
         for lab in labels:
             maps += ["-map", lab]
         tracks = 1
     else:
-        extra, agraph, alabels = encode.audio_graph(plain, probes)
+        extra, agraph, alabels = encode.audio_graph(plain, probes, bd=True)
         inputs = ["-i", title.source] + extra
         vf = encode.fit_filter(info, hd, mode=mode, ivtc=encode.is_ivtc(title),
                                **encode.title_fit(title))
@@ -533,11 +536,13 @@ STREAMS_BPS = TS_RATE * 8 * 184 // 192 * 99 // 100
 
 def title_max_bps(title, max_bps):
     """The highest video rate of a title: the plan's, less what its DTS-HD
-    sound may take at its peak (title.audio_peak_bps), so that the two stay
-    within what a player reads."""
-    if not title.audio_peak_bps:
+    sound may take at its peak (title.audio_peak_bps), or its 24-bit LPCM
+    (§216), so that the two stay within what a player reads."""
+    peak = title.audio_peak_bps or (title.audio_bps if getattr(title, "lpcm_depth", 16) > 16
+                                    and title.audio_codec == "lpcm" else 0)
+    if not peak:
         return max_bps
-    return min(max_bps, STREAMS_BPS - title.audio_peak_bps)
+    return min(max_bps, STREAMS_BPS - peak)
 
 
 def scan_m2ts(path, video_pid=VIDEO_PID):

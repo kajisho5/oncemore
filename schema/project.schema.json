@@ -595,6 +595,15 @@
               "default": false,
               "description": "Copy AC-3 audio (48 kHz, from the sources) onto the disc unchanged instead of re-encoding it."
             },
+            "lpcm_bits": {
+              "enum": ["auto", 16, 24],
+              "default": "auto",
+              "description": "LPCM only: the bits a sample is written with. auto keeps a 20- or 24-bit source at 24 bits on a Blu-ray (else 16), and gives 16 with a warning when 24-bit sound would keep the titles from fitting. A DVD's LPCM is 16-bit for now (vtskit writes 16-bit LPCM attributes into the IFO): 24 is written at 16 there, with a warning. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 (DECISIONS §216)."
+            },
+            "dither": {
+              "enum": ["triangular", "triangular_hp", "shibata", "none"],
+              "description": "LPCM only: how the sound is brought to fewer bits when it is (a deeper source, or sound oncemore changes: another rate or channels, a level, a fade between clips). Default triangular (TPDF); triangular_hp: triangular, high-passed; shibata: noise shaped away from where hearing is keenest; none: rounded without dither, as 1.6.11 did. A 16-bit stereo 48 kHz source left as it is has nothing to reduce and is written exactly (DECISIONS §216)."
+            },
             "delay_ms": {
               "type": "integer",
               "minimum": -2000,
