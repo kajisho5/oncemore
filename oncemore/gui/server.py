@@ -400,9 +400,12 @@ class App:
 
     def media(self):
         out = []
+        # (disc.output_folder in the project holds builds, not media; §206)
+        built = os.path.realpath(self.output_dir())
         for root, dirs, files in os.walk(self.dir):
             dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")
-                             and not (root == self.dir and d == REMOVED_DIR))
+                             and not (root == self.dir and d == REMOVED_DIR)
+                             and os.path.realpath(os.path.join(root, d)) != built)
             if root[len(self.dir):].count(os.sep) > 3:
                 dirs[:] = []
             for f in sorted(files):
@@ -1052,7 +1055,7 @@ class Handler(BaseHTTPRequestHandler):
                    # the encode cache's limit, and what this project's holds (§198)
                    "cache_limit_gb": settings.cache_limit_gb(),
                    "cache_limit_default_gb": settings.CACHE_LIMIT_DEFAULT_GB,
-                   "cache_limit_env": bool(os.environ.get("ONCEMORE_CACHE_LIMIT")),
+                   "cache_limit_env": settings.cache_limit_env()[0] is not None,
                    "encode_cache_bytes": sum(e[1] for e in build.cache_entries(store))})
 
     def api_put_settings(self, q):
@@ -2180,7 +2183,9 @@ class Handler(BaseHTTPRequestHandler):
         if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)):
             raise OncemoreError(f"{dest} already exists and is not empty")
         src = self.app.dir
-        skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP]  # noqa: E731
+        built = os.path.realpath(self.app.output_dir())     # (disc.output_folder; §206)
+        skip = lambda d, names: [n for n in names if d == src and n in SAVE_AS_SKIP  # noqa: E731
+                                 or os.path.realpath(os.path.join(d, n)) == built]
         shutil.copytree(src, dest, ignore=skip, symlinks=True, dirs_exist_ok=True)
         # (as a switch: the copy is written and read before the app moves to it)
         copy_ = self.app.candidate(dest)

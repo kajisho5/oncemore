@@ -123,8 +123,11 @@ class TestCacheLimit(Temp):
             entry(store, f"e{k}", 1000, 100 * (4 - k))
         running = os.path.join(store, build.RUNNING_DIR)
         os.makedirs(running)
-        other = os.path.join(running, f"{os.getpid()}-1-999999")       # (alive: this process)
+        # (alive: a job of this process, which holds its mark; DECISIONS §206)
+        other = os.path.join(running, f"{os.getpid()}-1-999999")
         open(other, "w").close()
+        build._OWN_MARKS.add(os.path.basename(other))
+        self.addCleanup(build._OWN_MARKS.discard, os.path.basename(other))
         with mock.patch.object(settings, "cache_limit_bytes", return_value=1500):
             with build.cache_job(store):
                 pass

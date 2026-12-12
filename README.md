@@ -215,7 +215,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   project does not have becomes *stop*. One Undo takes it back (the copied
   files stay in `media/`).
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
-  setup), then drag buttons, text and rectangles where you want them —
+  setup; their texts and buttons sit inside title-safe, and a Japanese name is
+  cut at its real width), then drag buttons, text and rectangles where you want them —
   Shift-click (or ⌘-click) or a box dragged around them selects several, with
   align / distribute buttons, snapping guides, arrow-key nudging and ⌘D to
   duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
@@ -813,7 +814,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
-| `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says) | `output` |
+| `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or 1 to 16 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
@@ -844,7 +845,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
-| `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match) | `false` |
+| `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
 | `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
 | `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
 | `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. Not with copied sound | `0` |
@@ -1518,12 +1519,16 @@ all made again by the next build).
 
 The encode cache holds at most **50 GB per project** (10^9 bytes; set it
 in Preferences > Media cache, with `oncemore cache --limit GB`, or
-`ONCEMORE_CACHE_LIMIT=GB`; 0 keeps everything). When a build or a transcode
+`ONCEMORE_CACHE_LIMIT=GB`; 0 keeps everything; a value that is not a limit,
+such as `abc` or `0.5`, is not used, and `oncemore cache` says so). When a build or a transcode
 ends and no other job is using the cache, the encoded titles and menus used
 longest ago are removed until it is under the limit. What that job used
 always stays, so one disc bigger than the limit is not encoded again from
 scratch. `oncemore cache <project>` says how much it holds; Preferences
-shows it too.
+shows it too. A job's mark (and an image build's lock, `.NAME.oncemore-lock`)
+left by a process that is gone is not counted, nor one that names this
+process's own id without being held by it (an earlier process given the same
+id, as a container's process 1 is after a crash).
 
 The cache (encodes, rendered slideshows, joined clips, playback copies) can
 live elsewhere, say on a larger or faster drive: Preferences > Media cache,

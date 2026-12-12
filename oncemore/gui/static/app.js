@@ -3651,6 +3651,9 @@ function renderTitleInspector(el) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      // (sound copied as it is cannot be moved or levelled, and its fields are
+      // then disabled: settings made before would refuse the project; §206)
+      if (a && (key === "audio.codec" && val === "dts" || key === "audio.passthrough" && val)) { delete a.delay_ms; delete a.gain_db; delete a.loudness; }
       // (the bars' colour: #RRGGBB, black is the default and leaves no key; §182)
       if (key === "background_color") { const x = find(p); if (/^#000000$/i.test(val)) delete x.background_color; else x.background_color = val.toUpperCase(); }
     },
