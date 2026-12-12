@@ -5808,3 +5808,12 @@ progressive (idet: every frame progressive). A trimmed title and a title of
 clips exported as MP4, alone and joined, start at the `in` point and carry
 the kept chapters with their names. Every dialog reached from the menus fits
 900 × 700 and 1280 × 720, takes focus and closes with Esc.
+
+
+## 211. 1.6.10: the seventh bug check
+
+1.6.10 carries §210; `docs/release-notes/v1.6.10.md` says it for the person
+using it. The check found Blu-ray 1080i and the MP4 export of trimmed and
+joined titles right as they are. Left for later: the Project panel's rows
+are reached with ↑/↓ once the panel has focus, not one by one with Tab, and
+there is no key that opens a right-click menu.
