@@ -5448,3 +5448,70 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
+
+## 206. What the bug hunt on 1.6.7 found
+
+Real builds of what 1.6.7 added (the sound's delay, level and loudness with
+chapters, subtitles, clips, copied sound and no sound, on DVD, Blu-ray, the
+web version and MP4; HDR, 10-bit SDR and HLG; MP4 per title and joined; 1080i
+from 25i, 29.97i and 59.94p; the menus' title-safe check with Noto CJK and
+DejaVu; the cache's limit; the image lock), each checked on 1.6.7 first.
+Sound, HDR, MP4 chapters across joins and 1080i fields were as §195 and §200
+say. Fixed (`tests/test_bughunt_168.py`, each failing on 1.6.7):
+
+* **An `ONCEMORE_CACHE_LIMIT` that is not a limit** (`abc`, `-1`, `0.5`,
+  `50GB`) was ignored without a word, while `oncemore cache` said `env: true`
+  and Preferences disabled the limit's field as if the variable set it.
+  `settings.cache_limit_env` tells a limit from a value that is not one; the
+  field is held only by a limit, and `oncemore cache` warns that the value is
+  not used.
+* **A mark naming this process's own id was always alive.** `_pid_alive`
+  counts this process as running, so an image lock (§201) or a cache mark
+  (§198) left by a crashed process whose id this one has now (a container's
+  process 1, or an id the system gave out again) refused every build of that
+  image with `image_busy`, or kept the cache from being pruned, until the file
+  was removed by hand. The process now keeps the marks and locks it holds
+  (`_OWN_MARKS`, `_OWN_LOCKS`); one with its id that it does not hold is
+  stale and taken over. `test_robust_167`'s mark "of a job of this process"
+  is now registered as such a job registers it; its assertions are as they
+  were.
+* **Builds in an output folder inside the project were its media.**
+  With `disc.output_folder: "renders"` the MP4s and web version a build wrote
+  there were listed in the Project panel, and *Save as* copied every build.
+  The output folder is now skipped as `output/` is.
+* **The built-in menu templates** (classic, banner, minimal) put their heading
+  and first button at x 60, so §197's check warned that every menu made from
+  one was outside title-safe; the minimal one's sixth button reached below y
+  432 on NTSC, and the classic one's eighth on PAL. They start at x 84
+  (`SAFE_X`, as the generated menus do), the classic rows fit 280 lines and
+  the minimal ones start at y 190; a heading too wide for the line is drawn
+  smaller (`_heading`, 2 at a time, not under 20), and the minimal one's
+  labels are cut at title-safe's right edge. A Japanese title gave a button id
+  such as `フラッシュ`, which the schema refuses (the project could no longer be
+  saved valid): ids are ASCII, from the action when the name has none
+  (`titlet1`). Labels were cut by 0.62 em a character, so a Japanese name was
+  1.6 times as wide as counted, and on 4:3 (letters not squeezed) every word
+  a third wider: the banner's buttons overlapped (an error that stops the
+  build) and headings ran off the picture. A full-width character now counts
+  1 em and a 4:3 menu's widths a third less; ASCII labels on 16:9 are cut as
+  before. Checked: every template with Japanese, long English and mixed
+  names, one to seven titles, NTSC and PAL, 16:9 and 4:3, has no overlap and
+  no warning. Menus already in a project are not moved.
+* **Copied sound kept what it cannot have.** A delay, gain or loudness set
+  before *Passthrough* was ticked (or DTS chosen) stayed in the project, which
+  was then refused (`sound_copied`) while those fields were disabled. Ticking
+  it, or choosing DTS, now removes them.
+
+Found, not changed:
+
+* **`gain_db` after `loudness` can pass full scale.** The loudness leaves the
+  true peak at -1.5 dBTP; a gain over 1.5 dB then raises peaks past 0 dBFS,
+  and a large gain on a loud recording does the same alone (measured: -10
+  LUFS with +20 dB gives peaks at +19.8 dBFS in the AC-3 and +4.6 LUFS). A
+  limiter after the gain (`alimiter`, with its latency compensated so the
+  sync holds) or a warning is a decision about the sound, left for one.
+* **`loudness` or `delay_ms` on a title with no sound** is accepted and does
+  nothing (silence stays silence); harmless, so not warned.
+* **A link whose file has gone** is left out of the media list; linking the
+  file again makes `NAME-2.ext` beside the broken link, and *Locate asset*
+  then points the project at it. It works; the broken link stays in `media/`.

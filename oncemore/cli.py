@@ -241,8 +241,12 @@ def cmd_cache(args, rep):
             raise OncemoreError("--clear needs the project")
         return cmd_clean(args, rep)
     gb = settings.cache_limit_gb()
-    res = {"limit_gb": gb, "env": bool(os.environ.get("ONCEMORE_CACHE_LIMIT"))}
+    env, bad = settings.cache_limit_env()
+    res = {"limit_gb": gb, "env": env is not None}
     line = f"Limit: {f'{gb:g} GB per project' if gb else 'none'}"
+    if bad is not None:
+        rep.warn(f"ONCEMORE_CACHE_LIMIT={bad!r} is not a limit (a number of GB from 1 to "
+                 f"{settings.CACHE_LIMIT_MAX_GB}, or 0 for none): not used")
     if args.project:
         path = os.path.abspath(args.project)
         base = path if os.path.isdir(path) else os.path.dirname(path)
