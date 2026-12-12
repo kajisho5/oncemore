@@ -254,8 +254,10 @@ def run(template, sessions, out_dir, reporter, fast=False, cache=True):
             reporter.step("verify", f"Verifying {name}.iso", item=name)
             checked = verify(image, os.path.join(build_dir, "disc"), project.disc.label,
                              project.disc.name)
-        finally:
-            shutil.rmtree(build_dir, ignore_errors=True)
+        except BaseException as e:
+            build._remove_on_failure(build_dir, e)   # (the log it names is kept: §217)
+            raise
+        shutil.rmtree(build_dir, ignore_errors=True)
         warnings += [f"{name}: {w}" for w in res.get("warnings", [])]   # (reported by the build)
         manifest["images"].append({
             "row": n, "name": name, "image": os.path.basename(image),

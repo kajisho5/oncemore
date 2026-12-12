@@ -5954,3 +5954,40 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
+
+
+## 217. CodeRabbit findings of 2026-11-05..19 (#159)
+
+The four findings issue #159 left open, checked against 1.6.11.
+
+* **A failed batch session's log was removed with its folder.** `batch.run`
+  builds each image with `keep_work=True` into `.NAME.oncemore-build/` and
+  removed that folder in a `finally`, so the `full log:` an encoder failure
+  named (`.work/logs/...` inside it) was gone when the person read it. On a
+  failure the folder now goes through `build._remove_on_failure`, which
+  copies that log to a folder of its own in the temporary folder first and
+  points the error there, as a single image build does (§198); a session
+  that succeeds is removed as before.
+* **A picture in an image script gave no caption and no word.** dvdcc 0.2.1's
+  `check` skips a cue with an image, and `from_cues` sends nothing for it, so
+  a title whose `captions` is an image script (or a text script with some
+  pictures) built with those cues missing and no warning. oncemore's
+  `captions.load` now does what dvdcc's `load` does for a subtitle file
+  (`load_subtitles`, `shifted`, `from_cues`) and adds a note per picture cue
+  in dvdcc's own form (`cue 1 at 00:00:01.000: is a picture (a.png);
+  captions are text: left out`), numbered as dvdcc numbers its notes; the
+  project check shows them as `titles[i].captions` warnings. The schedule is
+  the one dvdcc made, so the captions written are unchanged. dvdcc itself is
+  not changed here; the note belongs in its `check` when it is next worked
+  on, and oncemore's can go then.
+* **Not changed: `from_cues` exhausting a one-shot iterable.** `check(cues)`
+  iterates before the scheduling loop, so a generator would give no
+  captions. oncemore only passes a list (`load_subtitles` and `shifted`
+  return lists), so no caller here reaches it; it is dvdcc's to fix.
+* **Not changed: a ruby reading split across cue lines.** dvdcc removes
+  `<rt>`/`<rp>` per line, so `<rt>かん` / `じ</rt>` on two lines leaks the
+  reading into the caption. Measured: it does. A line break inside a ruby
+  reading is not something subtitle tools write, and the fix (removing ruby
+  from the joined body before splitting) is dvdcc's.
+* Tests: `test_batch.TestSessions.test_failed_command_log_outlives_the_build_folder`
+  and `test_captions.TestBytes.test_picture_cue_named`; both fail on 1.6.11.

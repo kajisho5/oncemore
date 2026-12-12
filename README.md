@@ -574,7 +574,10 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   label; every VIDEO_TS file in it, found through the image's ISO 9660
   directory, has the size and SHA-256 of the authored file), and
   `out/manifest.json` lists the images with their size and SHA-256 (written
-  empty when the builds start, then after each image). `examples/batch` is a three-session template.
+  empty when the builds start, then after each image). A session that fails
+  stops the batch; its build folder is removed, and the log of the program
+  that failed is kept in the temporary folder, where the error points.
+  `examples/batch` is a three-session template.
 * `request` takes a **build request** instead of a project: what another
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
@@ -1283,7 +1286,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   caption cannot carry as written is warned about cue by cue, with the
   cue's number and time (`cue 3 at 00:00:06.500: ...`): characters that
   become spaces, lines wrapped, rows past the fourth left out, vertical
-  text, a caption shown late. NTSC
+  text, a caption shown late; a picture of an image script is left out
+  with a note too (captions are text). NTSC
   only, on 29.97 fps pictures (a film title with 3:2 pulldown is refused:
   set its scan to interlaced); Blu-ray and web builds leave them out.
 * Image scripts: a text script whose subtitle text is a picture file next to
