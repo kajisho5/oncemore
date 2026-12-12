@@ -205,6 +205,14 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
   でそこから作ると、空き枠のタイトルには動画を選ぶかドロップするまで「まだ録画がありません」と表示され、確認と
   ビルドはどのタイトルに録画が必要かを伝えます。ライブラリの**プロジェクトテンプレート**で名前の変更と削除が
   できます（`oncemore template list | rename | delete`）。
+* **組み込みのプリセット**（ファイル > 新規プロジェクトで、自分のテンプレートの上に表示。
+  `oncemore new <folder> --preset <name>`、`oncemore new --list-presets`、MCP の `create_project` の `preset`）：
+  oncemore に付属するプロジェクトテンプレートで、設定だけ（ファイルなし）を持ち、タイトルは同じく空き枠です。
+  `recital-dvd`（公演 1 本、再生とシーン、1 ページ 8 枚、AC-3 256 kbit/s）、`wedding-bluray`（挙式と披露宴、
+  すべて再生、角の丸いサムネイル、品質 18）、`concert-hifi-bluray` と `concert-hifi-dvd`（音声は非圧縮の
+  LPCM ステレオ 48 kHz、Blu-ray は 24 ビット、曲のチャプターメニュー）、`home-movies`（画面に収め、音量を -23 LUFS に揃え、
+  1 ページ 6 枚）。ダイアログで選んだ名前・方式・画面比（または `--label`、`--standard`、`--aspect`）が
+  プリセットのものに代わります。プリセットは名前の変更も削除もできず、自分のテンプレートの一覧には出ません。
   **ファイル > テンプレートから読み込む**（`oncemore template import <project> <template> [--menus] [--disc] [--titles]`、
   MCP の `import_from_template`）は、開いているプロジェクトにテンプレートの一部を取り込みます：メニュー（既定。
   同じ ID があれば `<id>-2` になり、メニュー内のリンクもそれに合わせます）、ディスクの設定、同じ ID のタイトルへの
@@ -365,6 +373,8 @@ oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
 oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
+oncemore new <folder> [--preset recital-dvd] [--label 名前] [--standard PAL] [--aspect 4:3]   # 新規プロジェクト（空、または組み込みのプリセットから）
+oncemore new --list-presets                      # 組み込みのプリセット：発表会、結婚式、高音質のコンサート（Blu-ray・DVD）、ホームビデオ
 oncemore template save <project> "Recital"       # プロジェクトの形をテンプレートに（録画なし）
 oncemore template new recital 来年/              # そこから新規プロジェクト（タイトルは録画待ち）
 oncemore template list | rename <id> <名前> | delete <id>
@@ -388,7 +398,8 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   `out/<name>.iso` です。エンコードの前に全行を素材ごと確認します。各イメージは読み戻して検証し
   （ボリューム名がラベルであること、イメージの ISO 9660 ディレクトリから見つけた VIDEO_TS の各ファイルが
   書き出したファイルと同じサイズと SHA-256 であること）、`out/manifest.json` にイメージのサイズと SHA-256 を
-  書きます（ビルド開始時に空で書き、1 枚ごとに更新）。`examples/batch` は 3 セッションのテンプレートです。
+  書きます（ビルド開始時に空で書き、1 枚ごとに更新）。失敗したセッションでバッチは止まります。そのビルドフォルダーは削除し、
+  失敗したプログラムのログは一時フォルダーに残して、エラーにその場所を示します。`examples/batch` は 3 セッションのテンプレートです。
 * `request` はプロジェクトの代わりに**ビルド依頼**を受け取ります。別のプログラム（編集エージェントが自分の計画から）
   ディスクに入れたいものを [schema/build-request.schema.json](schema/build-request.schema.json)
   （`oncemore/build-request@1`）の形で書いたもので、再生順のタイトル（最大 5 つ。それぞれの素材、名前付きのチャプター
@@ -476,7 +487,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 {"mcpServers": {"oncemore": {"command": "oncemore", "args": ["mcp"]}}}
 ```
 
-ツール：`project_format`（JSON Schema）、`create_project`、`read_project`、`write_project`、
+ツール：`project_format`（JSON Schema）、`create_project`（`preset` も）、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
 `import_psd`、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
@@ -533,7 +544,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
       "name": "Sample Title A",                     // チャプターメニューの見出し
       "source": "media/sample_a.mp4",
       "chapters": ["00:00:00", "00:00:08", 16],     // "HH:MM:SS[.ms]"、"MM:SS"、秒数
-      "audio": { "codec": "ac3", "bitrate": "192k" },// ac3 | lpcm（48kHz/16bit）| dts（コピー）。"channels": 6 で 5.1ch
+      "audio": { "codec": "ac3", "bitrate": "192k" },// ac3 | lpcm（48kHz、16 か 24bit）| dts（コピー）。"channels": 6 で 5.1ch
       "end_action": "menu:main",                    // menu:<id> | title:<id> | stop
       "auto_chapter_menu": { "id": "chapters", "back": "menu:main" }  // または true
     }
@@ -601,6 +612,8 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `chapters` | 時刻のリスト、または `{time, name, poster}`（`name` はチャプターメニューのボタン名、`poster` はサムネイルにする時刻）。0 が無ければ自動追加 | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts`（DTS 素材をそのままコピー。エンコードはしない。`channels` で 2 を指定しなければ 5.1ch 以上。Blu-ray では DTS-HD（Master Audio・High Resolution、48・96・192kHz、7.1ch も）を丸ごと入れ、そのピークの分だけ映像のビットレートを空けます。DVD は 48kHz の DTS コア部分で、1536k まで） | `ac3` |
 | `audio.bitrate` | AC-3 のみ、64k〜448k | `192k`（5.1ch は `448k`） |
+| `audio.lpcm_bits` | LPCM のみ：`auto` \| `16` \| `24`。1 サンプルを何ビットで書き込むか（48kHz ステレオ）。`auto` は 20・24 ビットの素材（PCM、FLAC）を Blu-ray では 24 ビットのまま書き込み、24 ビットではタイトルがディスクに収まらないときは警告して 16 ビットにします。それ以外の素材は 16 ビットです。DVD の LPCM は今のところ 16 ビットです（vtskit が IFO に 16 ビットの LPCM と書くため）。DVD ではビット数の多い素材をディザーをかけて 16 ビットにし、警告します。ffmpeg が書ける LPCM は 16 か 24 ビットなので、20 ビットの素材は 24 ビットでそのまま残します | `auto` |
+| `audio.dither` | LPCM のみ：ビット数を減らすとき（ビット数の多い素材、または oncemore が音に手を加えるとき。サンプリング周波数やチャンネル数の変換、音量、クリップ間のフェード）のかけ方。`triangular`（三角分布、TPDF）、`triangular_hp`（三角分布・高域寄り）、`shibata`（ノイズを耳の敏感な帯域から遠ざけるノイズシェーピング）、`none`（いちばん近い値に丸めるだけ）。下位ビットを切り捨てることはしません（1.6.11 は 24 ビットの素材の下位 8 ビットを切り捨てていました）。16 ビット・ステレオ・48kHz の素材に手を加えないときは減らすものがないため、以前と同じコマンドでそのまま書き込みます | `triangular` |
 | `audio.passthrough` | 48kHz の AC-3 素材をそのままコピー（チャンネル数は素材と同じに）。アプリでオンにすると、コピーする音声には使えない `delay_ms`・`gain_db`・`loudness` を消します | `false` |
 | `audio.delay_ms` | 音を映像に対してずらします。-2000〜2000 ミリ秒。音がずれて録れた録画向けで、正の値で音を遅らせ、負の値で早めます。映像、チャプター、字幕の時刻は変わりません。DVD・Blu-ray・Web 版・MP4 に効きます。コピーする音声（`passthrough`、DTS）には使えません | `0` |
 | `audio.loudness` | 音をこのラウドネスにそろえます。-31〜-10 LUFS（EBU R128）。ffmpeg の `loudnorm` でまずタイトルの音を測り、測った値で補正します（できるときは音量だけを変え、トゥルーピークは -1.5 dBTP まで）。ピークはリミッターで -1 dBFS より下に抑えます（`gain_db` を参照）。ディスクは -23、Web は -16 が目安。コピーする音声には使えません | 録音のまま |
@@ -665,8 +678,8 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `default_button` | メニューを開いたときに選ばれているボタンの id | 先頭 |
 | `remember_button` | 戻ってきたとき前に使ったボタンを選ぶ（メニュー 1〜7） | `true` |
 | `button_offset` | リモコンの数字キー用に、ボタンの番号（並び順 1, 2, …）へ足す値。10 なら最初のボタンは 11（プロパティの「番号」でボタンの番号を付け直せます） | `0` |
-| `still` | DVD：短い動画をループで流す代わりに、見る人が操作するまでメニューの絵を止めて見せます（ボタンは使えます）。`loop` で回数を決めたときは、1 回ごとに `duration`（254 秒まで）止めて見せ、最後に `end_action` へ進みます。動きも音もないメニューだけに使えます（`background_video`・`audio`・フェード・`loop_point`・`animate` なし）。ディスクには 1 秒の映像が入ります。Blu-ray はこの指定がなくても、そういうメニューを止めて見せます | `false` |
-| `return_to` | DVD：このメニューでリモコンの「戻る」キーを押したときに行くメニュー（id）。チャプターメニューからトップメニューへ、など。ページのあるメニューではどのページからでも。`oncemore simulate` ではキー `return` で押せます。Blu-ray のビルドでは使わず、警告を出します | なし（「戻る」は何もしない） |
+| `still` | ループさせずにメニューを 1 回再生し、そのあとは見る人が操作するまで最後の絵を止めて見せます（ボタンは使えます）。`loop` で回数を決めたときは、1 回ごとにメニューの長さだけ（DVD では 254 秒まで）止めて見せ、最後に `end_action` へ進みます。`background_video`・`audio`・`fade_in`・`animate` のあるメニューは最後まで流れてから最後のコマで止まります（§219）。動きも音もないメニューはディスクに 1 秒の映像が入り、すぐに止まります（§213）。`loop_point`・`buttons_at_loop`・`fade_out` とは一緒に使えません（フェードアウトすると黒い画面で止まるため）。DVD と Blu-ray で使えます。Blu-ray は、動きのないメニューならこの指定がなくても止めて見せます | `false` |
+| `return_to` | DVD：このメニューでリモコンの「戻る」キーを押したときに行くメニュー（id）。チャプターメニューからトップメニューへ、など。ページのあるメニューではどのページからでも。`oncemore simulate` ではキー `return` で押せます。Blu-ray の「戻る」キーにはメニューを割り当てられないため、Blu-ray のビルドでは使わず、代わりに「戻る」ボタンを置くよう警告を出します | なし（「戻る」は何もしない） |
 | `prohibit` | このメニューの表示中は効かないリモコン操作（タイトルと同じ） | なし |
 | `font_size`、`text_color` | テキスト・ボタンの既定値 | `32`、`#FFFFFF` |
 | `highlight_color`、`select_color` | 選択中／決定時のボタンの色。`#RRGGBBAA` で半透明（DVD の不透明度は 16 段階） | `#FFD400`、`#FF5A00` |
@@ -923,7 +936,8 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
   `.scc` のキャプションファイルはバイト列をそのまま、字幕ファイル（上記のどの形式でも）はポップオン方式のキャプション
   （中央寄せで 32 文字×最大 4 行、ラテン文字。ほかの文字は空白）にし、時刻の前に読み込み、開始で表示、終了で消去します。
   キャプションでそのまま表せないもの（空白になる文字、折り返した行、5 行目以降の省略、縦書き、表示の遅れ）は、
-  字幕ごとに番号と時刻つきで警告します（`cue 3 at 00:00:06.500: ...`）。
+  字幕ごとに番号と時刻つきで警告します（`cue 3 at 00:00:06.500: ...`）。イメージスクリプトの画像はキャプションにならない（キャプションは文字だけ）ので、
+  省いたことを同じように警告します。
   NTSC のみ、29.97 コマ/秒の映像で（3:2 プルダウンのフィルムのタイトルはエラー：scan を interlaced に）。
   Blu-ray と Web 版には入りません。
 * 画像スクリプト：テキストスクリプトの字幕テキストが、スクリプトと同じ場所の画像ファイル（`.png`・`.bmp`・`.tif`・`.jpg`・`.webp`・`.gif`・`.tga`）
@@ -1129,6 +1143,7 @@ ID でも、今のプロセスが持っていないもの（クラッシュ後�
 
 * モーションメニューは動画 1 本のループ（イントロ付きも可）。サムネイルの再生と、テキスト・画像の一度だけの登場（`animate`）はできますが、キーフレームのアニメーションはありません。メニュー間はボタンのリンクトランジションでつなぎます。
 * 16:9 の DVD メニューのハイライトは、ワイド表示用と、4:3 のテレビに映すレターボックス表示用の 2 組を書き、メニューに置ける 36 個のボタンを 2 組で分け合います。ボタンが 18 個を超えるページは 1.6.10 と同じ 1 組だけになり、4:3 のテレビではハイライトがボタンからずれます。`validate` と「プロジェクトをチェック」が警告します。1 ページのボタンを 18 個以下にすると直ります（§213）。
+* DVD の LPCM は 16 ビットです（ビット数の多い素材にはディザーをかけます）。vtskit が IFO の音声属性に 16 ビットの LPCM と書くため、DVD の 20・24 ビット LPCM は vtskit の対応待ちです（§216）。LPCM はどちらのディスクも 48kHz です。
 * エンコードする音声はステレオまたは 5.1ch（AC-3 または LPCM）。`audio.passthrough` で 48kHz の AC-3 素材をそのままコピーすることもできます。DTS はコピーのみ（`audio.codec: "dts"`、5.1ch 以上。Blu-ray は DTS-HD を丸ごと、DVD はコア部分）で、1 タイトルの音声トラックはすべて同じ形式（AC-3 と DTS の併記は不可）。
   文字の字幕のフォントとサイズはディスク全体で 1 つ、行は上か下の中央（画像の字幕は位置を指定できます）。字幕の色は DVD の 1 タイトルで 16 色（サブピクチャ）まで。
 * 音声・字幕の n 番目のストリームの言語はディスク全体で 1 つ。メニューのアスペクト比は

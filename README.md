@@ -270,6 +270,19 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   yet* until you choose or drop its video, and Check and Build say which
   title still needs one. **Project templates** in the Library renames and
   deletes them (`oncemore template list | rename | delete`).
+* **Built-in presets** (File > New project, above your own templates;
+  `oncemore new <folder> --preset <name>`, `oncemore new --list-presets`;
+  MCP `create_project` with `preset`): project templates that come with
+  oncemore, settings only (no files), their titles empty slots in the same
+  way. `recital-dvd` (one show, Play and Scenes, 8 thumbnails a page, AC-3
+  256 kbit/s), `wedding-bluray` (ceremony and reception, Play all, rounded
+  thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
+  (the sound as uncompressed LPCM stereo at 48 kHz, 24-bit on the
+  Blu-ray, a chapter menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
+  to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
+  the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
+  A preset cannot be renamed or deleted, and it is not listed among your
+  templates.
   **File > Import from template** (`oncemore template import <project>
   <template> [--menus] [--disc] [--titles]`, MCP `import_from_template`)
   brings parts of one into the project that is open: its menus (the
@@ -538,6 +551,8 @@ oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--wr
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
 oncemore chapters --template teams.xlsx           # the Excel list to fill in
+oncemore new <folder> [--preset recital-dvd] [--label NAME] [--standard PAL] [--aspect 4:3]   # a new project, empty or from a built-in preset
+oncemore new --list-presets                     # the built-in presets: a recital, a wedding, a hi-fi concert (Blu-ray, DVD), home movies
 oncemore template save <project> "Recital"      # the project's shape as a project template (no recordings)
 oncemore template new recital next-year/        # a new project from it: its titles wait for their recordings
 oncemore template list | rename <id> <name> | delete <id>
@@ -574,7 +589,10 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   label; every VIDEO_TS file in it, found through the image's ISO 9660
   directory, has the size and SHA-256 of the authored file), and
   `out/manifest.json` lists the images with their size and SHA-256 (written
-  empty when the builds start, then after each image). `examples/batch` is a three-session template.
+  empty when the builds start, then after each image). A session that fails
+  stops the batch; its build folder is removed, and the log of the program
+  that failed is kept in the temporary folder, where the error points.
+  `examples/batch` is a three-session template.
 * `request` takes a **build request** instead of a project: what another
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
@@ -725,7 +743,7 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 {"mcpServers": {"oncemore": {"command": "oncemore", "args": ["mcp"]}}}
 ```
 
-Tools: `project_format` (the JSON Schema), `create_project`, `read_project`,
+Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
 `oncemore chapters`), `import_psd`, `project_templates` and
@@ -791,7 +809,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
       "name": "Sample Title A",                     // used as chapter-menu heading
       "source": "media/sample_a.mp4",
       "chapters": ["00:00:00", "00:00:08", 16],     // "HH:MM:SS[.ms]", "MM:SS" or seconds
-      "audio": { "codec": "ac3", "bitrate": "192k" },// ac3 | lpcm (48 kHz/16-bit) | dts (copied); "channels": 6 = 5.1
+      "audio": { "codec": "ac3", "bitrate": "192k" },// ac3 | lpcm (48 kHz, 16 or 24-bit) | dts (copied); "channels": 6 = 5.1
       "end_action": "menu:main",                    // menu:<id> | title:<id> | stop
       "auto_chapter_menu": { "id": "chapters", "back": "menu:main" }  // or true
     }
@@ -859,6 +877,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
+| `audio.lpcm_bits` | LPCM only: `auto` \| `16` \| `24`, the bits a sample is written with (48 kHz stereo). `auto` keeps a 20- or 24-bit source (PCM, FLAC) at 24 bits on a Blu-ray, and gives 16 bits, with a warning, when 24-bit sound would keep the titles from fitting; other sources get 16. A DVD's LPCM is 16-bit for now (vtskit writes 16-bit LPCM into the IFO): a deeper source is reduced to 16 bits there, dithered, with a warning. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 | `auto` |
+| `audio.dither` | LPCM only: how sound is brought to fewer bits when it is (a deeper source, or sound oncemore changes: another rate or channels, a level, a fade between clips): `triangular` (TPDF), `triangular_hp` (triangular, high-passed), `shibata` (noise shaped away from where hearing is keenest) or `none` (rounded to the nearest step). It is never cut off: 1.6.11 dropped a 24-bit source's low 8 bits. A 16-bit stereo 48 kHz source left as it is has nothing to reduce and is written exactly, with the commands it had before | `triangular` |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
 | `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
 | `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
@@ -934,8 +954,8 @@ the menu's length too.
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
 | `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
-| `still` | DVD: the menu holds its picture, its buttons working, until the viewer acts, instead of playing a short video in a loop; with a `loop` count it holds for its `duration` (at most 254 s) each play, then `end_action`. Only for a menu with nothing that moves or sounds (no `background_video`, `audio`, fade, `loop_point` or `animate`); the disc gets a one-second clip of it. A Blu-ray holds such a menu whether it says so or not | `false` |
-| `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning | none: Return does nothing |
+| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD and Blu-ray; a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
+| `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
@@ -1283,7 +1303,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   caption cannot carry as written is warned about cue by cue, with the
   cue's number and time (`cue 3 at 00:00:06.500: ...`): characters that
   become spaces, lines wrapped, rows past the fourth left out, vertical
-  text, a caption shown late. NTSC
+  text, a caption shown late; a picture of an image script is left out
+  with a note too (captions are text). NTSC
   only, on 29.97 fps pictures (a film title with 3:2 pulldown is refused:
   set its scan to interlaced); Blu-ray and web builds leave them out.
 * Image scripts: a text script whose subtitle text is a picture file next to
@@ -1562,6 +1583,9 @@ own folder in it, named after the project folder.
   menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
   wrote it: on a 4:3 TV its highlights are off the buttons, which `validate`
   and *Check project* warn about; 18 or fewer buttons a page fixes it (§213).
+* LPCM on a DVD is 16-bit (dithered from a deeper source): vtskit writes
+  16-bit LPCM into the IFO's audio attributes, so 20- and 24-bit DVD LPCM waits
+  on vtskit (§216). LPCM is 48 kHz on both discs.
 * Encoded audio is stereo or 5.1 (AC-3 or LPCM), unless `audio.passthrough`
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks

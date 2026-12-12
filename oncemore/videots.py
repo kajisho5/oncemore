@@ -19,7 +19,8 @@ another titleset.
 
 import os
 
-from . import author, titlebuttons, uops
+from . import author, encode, titlebuttons, uops
+from .menu import menu_seconds
 from .project import chapter_points, title_fps
 from ._vendor.vtskit import lang, spu, titleset, vmg
 from ._vendor.vtskit import menu as vmenu
@@ -104,12 +105,16 @@ def _menu(project, disc, m, stream, geoms, overlay, buttons_texts, pre, post, ce
 def still_time(m):
     """A still menu's hold (DECISIONS §213): until the viewer acts, or, for
     one that times out, its length each play (1 to 254 s; its post command
-    then counts the play as a loop did). None: the menu loops."""
+    then counts the play as a loop did). None: the menu loops. A menu with
+    motion holds its last picture the same way once it has played (§219);
+    its length may be its video's or music's."""
     if not m.still:
         return None
     if m.loop is None:
         return "infinite"
-    return max(1, min(254, round(m.duration or 5.0)))
+    seconds = m.duration or (menu_seconds(m, encode.probe)
+                             if m.background_video or m.audio else 5.0)
+    return max(1, min(254, round(seconds)))
 
 
 def write(project, menu_files, title_files, dest, transition_files=None, layouts=None, palettes=None,

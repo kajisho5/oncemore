@@ -130,6 +130,32 @@ class TestSessions(unittest.TestCase):
         with open(os.path.join(out, "manifest.json")) as f:
             self.assertEqual(json.load(f)["images"], [])
 
+    def test_failed_command_log_outlives_the_build_folder(self):
+        # (DECISIONS §217) a failed program's log named by the error is kept
+        # when the session's build folder is removed, as a single build keeps it
+        out = os.path.join(self.tmp, "out")
+        orig_plan, orig_build = batch.plan, batch.build.build_iso
+
+        def failing(project, image, reporter, build_dir=None, **k):
+            log = os.path.join(build_dir, ".work", "logs", "encode.log")
+            os.makedirs(os.path.dirname(log))
+            with open(log, "w") as f:
+                f.write("the encoder's last words\n")
+            raise tools.ToolFailedError("ffmpeg failed (exit 1)", details={"log": log})
+        batch.plan = lambda *a, **k: orig_plan(*a, **dict(k, check_files=False))
+        batch.build.build_iso = failing
+        try:
+            with self.assertRaises(tools.ToolFailedError) as cm:
+                batch.run(self.dir, os.path.join(self.dir, "sessions.csv"), out,
+                          Reporter(json_mode=True, out=io.StringIO()))
+        finally:
+            batch.plan, batch.build.build_iso = orig_plan, orig_build
+        log = cm.exception.details["log"]
+        self.addCleanup(shutil.rmtree, os.path.dirname(log), True)
+        self.assertFalse(os.path.exists(os.path.join(out, ".session-01.oncemore-build")))
+        with open(log) as f:
+            self.assertEqual(f.read(), "the encoder's last words\n")
+
     def test_csv_needs_name_and_rows(self):
         with self.assertRaises(OncemoreError):
             batch.read_sessions(self.write("label,video\nA,a.mp4\n"))

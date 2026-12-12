@@ -29,9 +29,9 @@ const I18N = {
     playback: "Playback", loop: "Plays", loop_forever: "Repeat forever", loop_n: "{n} time(s), then…",
     loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "After the last time", default_button: "Button highlighted first",
     remember_button: "Come back to the button used last",
-    menu_still: "Hold the picture (DVD)", menu_still_hint: "Shows the menu until the viewer acts instead of playing it as a short loop; with a loop count, for its length each time. For a menu without video, music, fades or animation.",
+    menu_still: "Hold the picture", menu_still_hint: "Plays the menu once, then holds its last picture with the buttons working until the viewer acts, instead of looping. A menu with video or music plays through first. With a loop count, it holds for the menu's length each time. Not with a loop point or a fade-out.",
     return_to: "Return key goes to", return_to_hint: "DVD: the menu the remote's Return key opens from this one.",
-    err_still_moving: "A menu that holds its picture has no video, music, fade, loop point or animation (it has {what}).",
+    err_still_moving: "A menu that holds its picture plays once, so it has no loop point and no fade-out (it would hold a black picture). It has {what}.",
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
@@ -312,6 +312,7 @@ const I18N = {
     ptpl_saved: "Saved “{n}” to your project templates. File > New project can start from it.", lib_project_templates: "Project templates",
     ptpl_none: "File > Save project as template keeps this project's menus and settings, without its recordings, for the next disc like it.",
     ptpl_titles: "{n} titles", ptpl_rename: "Rename", ptpl_new_name: "New name for “{x}”",
+    np_presets: "Built-in presets", np_your_templates: "Your templates", np_builtin: "Built-in preset",
     np_template: "Template", np_from_template: "Create from template", np_template_hint: "The template's menus and settings, its titles waiting for this disc's recordings.",
     slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
     slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
@@ -428,6 +429,7 @@ const I18N = {
     err_web_audio_bitrate_range: "The sound bitrate is from 64k to 320k.", err_page_no_buttons: "Page {n} has no buttons.",
     err_duplicate_id: "The id \"{id}\" is used twice.", err_chapters_order: "Each chapter must come after the one before it.",
     err_ac3_bitrate_range: "The AC-3 bitrate is from 64k to 448k.", err_title_no_source: "Give the title a video, a slideshow or clips.",
+    err_lpcm_bits: "LPCM bits are auto, 16 or 24.", err_dither: "Dither is triangular, triangular_hp, shibata or none.",
     err_out_before_in: "The out point must be after the in point.", err_no_recording: "Title \"{title}\" has no recording yet. Add its video.",
     err_one_default_audio: "Only one audio track can be the default.", err_one_default_subtitle: "Only one subtitle track can be the default.",
     err_captions_ntsc: "Closed captions (line 21) are for NTSC discs.", err_pulldown_ntsc: "3:2 pulldown is for NTSC discs.",
@@ -462,12 +464,17 @@ const I18N = {
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
     warn_sound_limited: "Title “{title}”: {gain} dB after the loudness takes the peaks past full scale, so a limiter holds them under -1 dBFS (the loudest moments come out a little quieter). For a louder title without that, raise its loudness instead.",
     warn_sound_none: "Title “{title}” has no sound, so its sound settings ({keys}) do nothing.",
+    warn_lpcm_dvd_16: "Title “{title}”: a DVD's LPCM is 16-bit for now, so the {bits}-bit sound is reduced to 16 bits (dither {dither}).",
+    warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
     sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (-2000 to 2000 ms); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level. Volume is added after it (-20 to 20 dB).",
+    lpcm_bits: "LPCM bits", lpcm_bits_auto: "Auto (24 for a 24-bit source where the disc takes it)", bits_16: "16-bit", bits_24: "24-bit",
+    dither: "Dither", dither_triangular: "Triangular (default)", dither_triangular_hp: "Triangular, high-passed", dither_shibata: "Shibata (noise shaped)", dither_none: "None (rounded)",
+    lpcm_hint: "A Blu-ray keeps 24-bit sound at 24 bits. A DVD writes LPCM at 16 bits for now. When the sound is brought to fewer bits, it is dithered; a 16-bit source left as it is is written exactly.",
     sound_copied_hint: "The sound is copied as it is (passthrough or DTS), so its delay, volume and loudness cannot be changed.",
     tone_map: "Tone-map HDR to SDR", tone_map_hint: "A phone's HDR video (HLG or PQ) looks washed out on a DVD or Blu-ray unless it is tone-mapped. Leave it on; it does nothing to other video.",
     output_folder: "Output folder", output_folder_hint: "Where Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project, or a full path. Empty: output.",
@@ -545,9 +552,9 @@ const I18N = {
     playback: "再生", loop: "再生回数", loop_forever: "ずっと繰り返す", loop_n: "{n} 回再生して…",
     loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "最後の再生のあと", default_button: "最初に選ばれるボタン",
     remember_button: "戻ってきたら前に使ったボタンを選ぶ",
-    menu_still: "絵を止めて見せる（DVD）", menu_still_hint: "短いループで流す代わりに、見る人が操作するまでメニューを表示します。ループ回数を決めたときは 1 回ごとにその長さだけ。動画・音楽・フェード・アニメーションのないメニューに使えます。",
+    menu_still: "絵を止めて見せる", menu_still_hint: "ループさせずにメニューを 1 回再生し、そのあとは見る人が操作するまで最後の絵を止めて、ボタンを使えるようにします。動画や音楽のあるメニューは最後まで流れてから止まります。ループ回数を決めたときは、1 回ごとにメニューの長さだけ止めます。ループポイントやフェードアウトとは一緒に使えません。",
     return_to: "戻るキーで行くメニュー", return_to_hint: "DVD：このメニューでリモコンの「戻る」キーを押したときに開くメニュー。",
-    err_still_moving: "絵を止めて見せるメニューには、動画・音楽・フェード・ループポイント・アニメーションを使えません（このメニューには {what} があります）。",
+    err_still_moving: "絵を止めて見せるメニューは 1 回だけ再生するので、ループポイントとフェードアウトは使えません（フェードアウトすると黒い画面で止まります）。このメニューには {what} があります。",
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
@@ -828,6 +835,7 @@ const I18N = {
     ptpl_saved: "「{n}」をプロジェクトテンプレートに保存しました。ファイル > 新規プロジェクトから使えます。", lib_project_templates: "プロジェクトテンプレート",
     ptpl_none: "ファイル > プロジェクトをテンプレートとして保存 で、このプロジェクトのメニューと設定を録画なしで残し、同じようなディスクに使えます。",
     ptpl_titles: "タイトル {n}", ptpl_rename: "名前を変更", ptpl_new_name: "「{x}」の新しい名前",
+    np_presets: "組み込みのプリセット", np_your_templates: "自分のテンプレート", np_builtin: "組み込みのプリセット",
     np_template: "テンプレート", np_from_template: "テンプレートから作成", np_template_hint: "テンプレートのメニューと設定で作ります。タイトルは今回の録画を入れるまで空き枠です。",
     slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。ファイルを選ぶか、ここに動画をドロップしてください。",
     slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
@@ -944,6 +952,7 @@ const I18N = {
     err_web_audio_bitrate_range: "音声のビットレートは 64k から 320k までです。", err_page_no_buttons: "{n} ページ目にボタンがありません。",
     err_duplicate_id: "ID「{id}」が 2 か所で使われています。", err_chapters_order: "チャプターは前のチャプターより後ろに置いてください。",
     err_ac3_bitrate_range: "AC-3 のビットレートは 64k から 448k までです。", err_title_no_source: "タイトルに映像、スライドショー、クリップのどれかを入れてください。",
+    err_lpcm_bits: "LPCM のビット数は auto、16、24 のどれかです。", err_dither: "ディザーは triangular、triangular_hp、shibata、none のどれかです。",
     err_out_before_in: "アウト点はイン点より後ろにしてください。", err_no_recording: "タイトル「{title}」にはまだ映像がありません。映像を追加してください。",
     err_one_default_audio: "最初に流れる音声トラックは 1 つだけです。", err_one_default_subtitle: "最初に出る字幕トラックは 1 つだけです。",
     err_captions_ntsc: "クローズドキャプション（ライン 21）は NTSC のディスク用です。", err_pulldown_ntsc: "3:2 プルダウンは NTSC のディスク用です。",
@@ -978,12 +987,17 @@ const I18N = {
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
     warn_sound_limited: "タイトル「{title}」：ラウドネスをそろえたあとに {gain} dB 上げるとピークがフルスケールを超えるため、リミッターで -1 dBFS より下に抑えます（いちばん大きな部分は少し小さくなります）。抑えずに大きくするには、ラウドネスの値を上げてください。",
     warn_sound_none: "タイトル「{title}」には音声がないため、音声の設定（{keys}）は効きません。",
+    warn_lpcm_dvd_16: "タイトル「{title}」：DVD の LPCM は今のところ 16 ビットのため、{bits} ビットの音を 16 ビットに減らします（ディザー：{dither}）。",
+    warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
     sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（-2000〜2000 ミリ秒）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます。音量はそのあとに足します（-20〜20 dB）。",
+    lpcm_bits: "LPCM のビット数", lpcm_bits_auto: "自動（24 ビットの素材は、ディスクが対応していれば 24 ビットのまま）", bits_16: "16 ビット", bits_24: "24 ビット",
+    dither: "ディザー", dither_triangular: "三角分布（標準）", dither_triangular_hp: "三角分布・高域寄り", dither_shibata: "Shibata（ノイズシェーピング）", dither_none: "なし（丸めるだけ）",
+    lpcm_hint: "Blu-ray では 24 ビットの音を 24 ビットのまま書き込みます。DVD の LPCM は今のところ 16 ビットです。ビット数を減らすときはディザーをかけます。16 ビットの素材に手を加えないときは、そのまま書き込みます。",
     sound_copied_hint: "音声をそのままコピーするので（パススルーまたは DTS）、ずれ・音量・ラウドネスは変えられません。",
     tone_map: "HDR を SDR に変換（トーンマッピング）", tone_map_hint: "スマートフォンの HDR 動画（HLG・PQ）は、変換しないと DVD や Blu-ray で白っぽく色あせて見えます。オンのままにしてください。HDR でない動画には何もしません。",
     output_folder: "出力フォルダー", output_folder_hint: "ビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所です。プロジェクト内のフォルダー名か、フルパスで指定します。空欄は output。",
@@ -2418,7 +2432,7 @@ function renderWelcome(m) {
         </fieldset>
         <fieldset class="group" id="np-tpl" hidden><legend>${t("np_template")}</legend>
           <div class="frow"><span class="fl">${t("np_template")}:</span><select id="np-template" class="shrink"></select> <button id="np-from-template">${t("np_from_template")}</button></div>
-          <div class="hint">${esc(t("np_template_hint"))}</div>
+          <div class="hint" id="np-tpl-desc">${esc(t("np_template_hint"))}</div>
         </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
@@ -2436,16 +2450,30 @@ function renderWelcome(m) {
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
   };
-  // (a project template: its menus and settings, its titles empty slots; §184)
+  // (a project template: its menus and settings, its titles empty slots; §184;
+  // the built-in presets first, marked as such, then the person's own; §218)
+  let presets = [];
+  const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
+  const describe = () => {
+    const v = $("#np-template")?.value || "", p = presets.find((x) => "preset:" + x.id === v);
+    if ($("#np-tpl-desc")) $("#np-tpl-desc").textContent = p ? `${t("np_builtin")}: ${loc(p.description)}` : t("np_template_hint");
+  };
   api("/api/project_templates").then((r) => {
     const sel = $("#np-template");
-    if (!sel || !r.templates.length) return;
-    sel.innerHTML = r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    presets = r.presets || [];
+    if (!sel || !(r.templates.length || presets.length)) return;
+    sel.innerHTML = (presets.length ? `<optgroup label="${esc(t("np_presets"))}">${presets.map((x) => `<option value="preset:${esc(x.id)}">${esc(loc(x.name))}</option>`).join("")}</optgroup>` : "")
+      + (r.templates.length ? `<optgroup label="${esc(t("np_your_templates"))}">${r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</optgroup>` : "");
+    sel.onchange = describe;
+    describe();
     $("#np-tpl").hidden = false;
   }, () => {});
   $("#np-from-template").onclick = async () => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value, label: $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value } }); }
+    const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+      : { template: v, label };
+    try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
@@ -3599,6 +3627,16 @@ function soundHtml(audio) {
     </div>
     <div class="hint">${esc(t(copied ? "sound_copied_hint" : "sound_hint"))}</div>`;
 }
+// LPCM's bits and dither (DECISIONS §216): auto and triangular leave no key
+function lpcmHtml(audio) {
+  if (audio.codec !== "lpcm") return "";
+  const bits = audio.lpcm_bits == null || audio.lpcm_bits === "auto" ? "" : String(audio.lpcm_bits);
+  return `<div class="grid2">
+      <label class="field"><span>${t("lpcm_bits")}</span>${selectHtml("audio.lpcm_bits", [["", t("lpcm_bits_auto")], ["16", t("bits_16")], ["24", t("bits_24")]], bits, 'id="ti-lpcm-bits"')}</label>
+      <label class="field"><span>${t("dither")}</span>${selectHtml("audio.dither", [["", t("dither_triangular")], ["triangular_hp", t("dither_triangular_hp")], ["shibata", t("dither_shibata")], ["none", t("dither_none")]], audio.dither || "", 'id="ti-dither"')}</label>
+    </div>
+    <div class="hint">${esc(t("lpcm_hint"))}</div>`;
+}
 const burnSpeedOptions = () => [["__none__", t("speed_auto")], ["max", t("speed_max")], ...[1, 2, 4, 6, 8, 12, 16].map((n) => [String(n), `${n}×`])];
 
 function renderTitleInspector(el) {
@@ -3636,6 +3674,7 @@ function renderTitleInspector(el) {
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
+    ${lpcmHtml(audio)}
     ${soundHtml(audio)}
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -3703,7 +3742,7 @@ function renderTitleInspector(el) {
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
   bindFields(el, find, {
-    numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db"],
+    numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
       const a = find(p).audio;
       // (the sound's own settings: in their ranges, 0 and "as recorded"
@@ -3717,6 +3756,9 @@ function renderTitleInspector(el) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      // (LPCM's bits and dither are LPCM's alone: §216)
+      if (a && key === "audio.codec" && val !== "lpcm") { delete a.lpcm_bits; delete a.dither; }
+      if (a && /^audio\.(lpcm_bits|dither)$/.test(key) && !Object.keys(a).length) delete find(p).audio;
       // (sound copied as it is cannot be moved or levelled, and its fields are
       // then disabled: settings made before would refuse the project; §206)
       if (a && (key === "audio.codec" && val === "dts" || key === "audio.passthrough" && val)) { delete a.delay_ms; delete a.gain_db; delete a.loudness; }
@@ -5052,7 +5094,7 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" max="10" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0"></label>
     </div>
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
-    ${isBD() ? "" : `<label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>`}
+    <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}</label>` : ""}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
@@ -7114,6 +7156,7 @@ function titleFieldsBox(which) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && key === "audio.codec" && (val === "lpcm" || val === "dts")) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      if (a && key === "audio.codec" && val !== "lpcm") { delete a.lpcm_bits; delete a.dither; }
       if (a && !Object.keys(a).length) delete find(p).audio;
     },
   });

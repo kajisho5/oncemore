@@ -94,6 +94,13 @@ menus and subtitles you save as files).
 * **File > New project…** > **Create from template** starts a project from
   one. Its titles are empty slots: drop the recording on the dashed frame in
   the monitor. A project with an empty slot is not built.
+* The same list starts with the **built-in presets**, for the discs people
+  often make: a recital or stage show (DVD), a wedding or event (Blu-ray), a
+  concert with high-fidelity sound (uncompressed LPCM, on a Blu-ray or a
+  DVD) and home movies or a slideshow (DVD). Each comes with its menu,
+  chapter menu, colours and sound settings; the line under the list says
+  what it holds. The name, standard and aspect you chose above are used.
+  Presets cannot be renamed or deleted.
 * **File > Import from template…** brings parts of a template into the open
   project: its menus (ticked at first), its disc settings, its titles'
   settings. A menu whose name is taken is added as `top-2` and so on; the
@@ -230,6 +237,12 @@ together, or a slideshow.
   under -1 dBFS (in step with the picture); the check says when a volume
   after the loudness would have passed full scale. A title without sound
   is warned about if it has these settings. Not for sound copied as it is.
+* **24-bit sound in LPCM**: with *Codec* LPCM, *LPCM bits* on Auto keeps a
+  24-bit (or 20-bit) recording at 24 bits on a Blu-ray; 16 or 24 sets it.
+  A DVD's LPCM is 16-bit for now, so there the check says the sound is
+  reduced. Sound brought to fewer bits is dithered (*Dither*: Triangular by
+  default, Triangular high-passed, Shibata noise shaping, or None to round),
+  never cut off; a 16-bit recording left as it is is written exactly.
 
 ### Titles made of clips {#clips}
 
@@ -324,11 +337,16 @@ Viewer**.
 * A menu can wait for a while and then go on by itself (Properties: loop
   count or time-out, and its end action); a motion menu repeats from its
   loop point.
-* On a DVD, **Hold the picture** (Properties) keeps a menu without video,
-  music, fades or animation on the screen until the viewer acts, instead of
-  playing it as a short loop; with a loop count it holds for its length each
-  time. **Return key goes to** chooses the menu the remote's Return key opens
-  from this one (a chapter menu's way back to the top menu, say).
+* **Hold the picture** (Properties) plays a menu once and then keeps its
+  last picture on the screen, buttons working, until the viewer acts,
+  instead of looping it. A menu with video or music plays through (a
+  fade-in too) and stops on its last frame; a menu with nothing that moves
+  is held at once. With a loop count it holds for the menu's length each
+  time. It does not go with a loop point or a fade-out (that would hold a
+  black picture). DVD and Blu-ray (§219).
+* On a DVD, **Return key goes to** chooses the menu the remote's Return key
+  opens from this one (a chapter menu's way back to the top menu, say). A
+  Blu-ray's Return key cannot be given a menu: give the menu a back button.
 * A 16:9 DVD menu's highlights are written for the wide picture and again
   for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
   too, for up to 18 buttons on a page. A page with more keeps one set, which

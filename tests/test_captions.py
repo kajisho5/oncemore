@@ -99,6 +99,28 @@ class TestBytes(unittest.TestCase):
         problems = captions.check([Cue(1.0, 2.0, ["Fine"]), Cue(3.0, 4.0, ["こんにちは Hi"])])
         self.assertEqual([(p["cue"], p["kind"]) for p in problems], [(2, "characters")])
 
+    def test_picture_cue_named(self):
+        # (DECISIONS §217) a picture in an image script carries no caption: a
+        # note names it, where it was left out without a word
+        d = tempfile.mkdtemp(prefix="oncemore-cc-")
+        self.addCleanup(shutil.rmtree, d, True)
+        for name in ("a.png", "b.png"):
+            with open(os.path.join(d, name), "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n")
+        path = os.path.join(d, "script.txt")
+        with open(path, "w") as f:
+            f.write("1 00:00:01.000 00:00:02.000 a.png\n"
+                    "2 00:00:03.000 00:00:04.000 Hello there\n"
+                    "3 00:01:05.000 00:01:06.000 b.png\n")
+        s, notes = oncemore_captions.load(path)
+        self.assertEqual(notes, [
+            "cue 1 at 00:00:01.000: is a picture (a.png); captions are text: left out",
+            "cue 3 at 00:01:05.000: is a picture (b.png); captions are text: left out"])
+        # the text cue is sent as before, and the offset counts in the times
+        self.assertEqual(s.frames, captions.load(path)[0].frames)
+        _, notes = oncemore_captions.load(path, offset=0.5)
+        self.assertEqual(notes[0][:22], "cue 1 at 00:00:00.500:")
+
     def test_scc(self):
         s = captions.parse_scc("Scenarist_SCC V1.0\n\n00:00:01:00\t9420 9420 94ae\n\n"
                                "00:00:01;00\t942f\n")

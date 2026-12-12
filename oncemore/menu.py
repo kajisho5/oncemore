@@ -314,6 +314,15 @@ def animated(menu):
     return any(x.animate for x in list(menu.images) + list(menu.texts))
 
 
+def held_picture(menu):
+    """Whether a menu is encoded as a short clip whose last picture the
+    player holds (STILL_SECONDS): `still` with nothing that moves or sounds
+    (§213). A still menu with a video, music, a fade-in or animation is
+    encoded whole, plays once and is held at its end (§219)."""
+    return bool(menu.still and not (menu.background_video or menu.audio or menu.fade_in
+                                    or menu.fade_out or animated(menu)))
+
+
 def _progress(a, t="t"):
     """An ffmpeg expression of the time `t`: 0 before an animation, 1 after,
     linear between (used inside quotes, so its commas need no escape)."""
@@ -1327,8 +1336,9 @@ class MenuBuilder:
         """Encode the still menu (looping length); the button subpicture is
         added when the disc is written (videots). A menu that holds its
         picture (`still`) is a short clip whose last picture the player
-        holds (§213)."""
-        dur = STILL_SECONDS if menu.still else self.menu_duration(menu)
+        holds (§213); one with motion is encoded whole and held at its end
+        (§219)."""
+        dur = STILL_SECONDS if held_picture(menu) else self.menu_duration(menu)
         num, den = self.disc.fps
         target = "ntsc-dvd" if self.disc.standard == "NTSC" else "pal-dvd"
         a, b = self.disc.aspect.split(":")

@@ -282,6 +282,9 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
                            mb._probe(menu.background_video).get("has_audio") else None)
     still = not (menu.background_video or music or menu.fade_in or menu.fade_out
                  or animated(menu))
+    # (`still` with motion: encoded whole, played once, its last picture
+    # held, buttons live: bdmvkit's still mode on a video clip; §219)
+    held = still or menu.still
     dur = STILL_SECONDS if still else mb.menu_duration(menu)
     num, den = bluray.bd_fps(fps, disc)
     finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1"
@@ -330,9 +333,9 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
                       dur, os.path.join(work, "logs", f"menu-{menu.id}-bd.log"), on_progress,
                       cwd=mb.work, what=f"ffmpeg (menu {menu.id})", through=bluray.drop_nulls)
     patch_ig_stream_type(m2ts)
-    out = {"m2ts": m2ts, "still": still, "loop_point": menu.loop_point if not still else 0,
+    out = {"m2ts": m2ts, "still": held, "loop_point": menu.loop_point if not held else 0,
            "audio": bool(music)}
-    if still and menu.loop is not None:
+    if held and menu.loop is not None:
         # a still menu that times out: its picture is held for its length
         out["still_time"] = max(1, min(65535, round(mb.menu_duration(menu))))
     return out
@@ -340,7 +343,8 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
 
 def unsupported(project):
     """What the Blu-ray menus leave out (reported as build warnings)."""
-    # (a Blu-ray menu's buttons are an interactive stream with no Return
-    # target; a still menu holds there whether it says `still` or not: §213)
-    return [f"menu {m.id!r}: return_to is for a DVD; the Blu-ray leaves it out"
+    # (a Blu-ray has no Return key a disc can bind: its menus' buttons are
+    # an interactive stream with no Return target; §213, §219)
+    return [f"menu {m.id!r}: return_to is for a DVD; a Blu-ray remote's Return key "
+            "cannot be given a menu, so give the menu a back button instead"
             for m in project.menus if m.return_to and m.page <= 1]

@@ -5954,3 +5954,253 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
+
+
+## 216. LPCM keeps 24 bits where the disc takes it, and is dithered, never cut off
+
+Issue #168: an LPCM title made a 24-bit 48 kHz source 16-bit without saying
+so, and without dither. What 1.6.11 did, measured: the DVD asked ffmpeg for
+`pcm_s16be` behind `aformat=sample_fmts=s16`, the Blu-ray for `pcm_bluray`
+with `-sample_fmt s16`, and no `dither_method` anywhere (aresample's default
+is none). From a 24-bit PCM source the conversion is from 32-bit integers
+and drops the low 8 bits (a -100 dBFS sine came out as 0 and -1, rounded
+towards minus infinity); from a lossy source, decoded to float, it rounds.
+Either way a quiet passage became distortion or silence.
+
+What the formats and the tools take:
+
+* DVD-Video LPCM is 16, 20 or 24 bits at 48 or 96 kHz (the IFO's audio
+  attributes, dvdinfo ifo.html: quantization in the top two bits of the
+  second byte, the rate in the next two). ffmpeg 6.1's `pcm_dvd` encodes
+  16 (s16) and 24 (s32) and `-f dvd` muxes 24-bit LPCM; `bits_per_raw_sample
+  20` still gives 24, so ffmpeg writes no 20-bit LPCM. But vtskit 0.5.1
+  writes the second attribute byte as `0x00 | channels - 1` for every LPCM
+  stream (`vtskit/titleset.py`, `_CODING["lpcm"] = (4, 0x00)` and
+  `_audio_attributes`): 16-bit, 48 kHz, whatever the stream holds. A 24-bit
+  DVD would have an IFO that contradicts its stream, so a DVD's LPCM stays
+  16-bit until vtskit takes the bit depth (and the rate) of an LPCM stream
+  from its packets or from `Audio`. `pcm_dvd`'s packets are also 168 samples
+  at 24 bits, not the 80-sample frames `lpcmfix` relies on (§15), so 24-bit
+  DVD LPCM needs that looked at too; neither is done here.
+* Blu-ray LPCM is 16, 20 or 24 bits at 48, 96 or 192 kHz. `pcm_bluray` writes
+  16 (s16) or 24 (s32), and the depth is in its own header; a playlist's and
+  a clip's stream attributes hold the coding, the channels and the rate, no
+  depth (bdmvkit `playlist.py`), so bdmvkit needs nothing. Measured: a
+  24-bit source comes out of `build_bluray` with every sample equal.
+
+So:
+
+* `audio.lpcm_bits`: `auto` (default), `16` or `24`. `auto` is 24 on a
+  Blu-ray when a source of the title is deeper than 16 bits (ffprobe's
+  `bits_per_raw_sample`, else `bits_per_sample`: 24-bit PCM, FLAC, 32-bit
+  float WAV), else 16; on a DVD always 16, with a warning
+  (`lpcm_dvd_16`) when the source is deeper and 16 was not asked for. 20 is
+  refused (the schema's enum): ffmpeg cannot write it, and a 20-bit source
+  is kept whole at 24. A lossy source stays 16: it has no depth to keep.
+* Room: a stereo 48 kHz stream at 24 bits is 2.304 Mbit/s, under the DVD's
+  6.144 and far under a Blu-ray's limits, so no single stream is too fast.
+  What can fail is the space: when the Blu-ray plan does not fit and some
+  title has 24 bits from `auto`, those titles go to 16 bits (dithered) and the
+  plan is made again, with a warning (`lpcm_fit_16`); a title that asked for
+  24 keeps it, and the plan's error stands. A 24-bit title's sound is taken
+  off the picture's peak (`bluray.title_max_bps`), as DTS-HD's is.
+* `audio.dither`: `triangular` (default), `triangular_hp`, `shibata` or
+  `none`, ffmpeg's aresample `dither_method`. It applies when the sound is
+  reduced (`encode.lpcm_reduces`): a source deeper than the bits written,
+  or sound oncemore changes (another rate, more channels, a level from
+  `gain_db` or `loudness`, a fade between clips). The conversion is done in
+  float (`aformat=sample_fmts=fltp,aresample=48000:dither_method=…`), so it
+  is that one and not an earlier one ffmpeg's format negotiation chooses;
+  `none` rounds there to the nearest step. Nothing is cut off any more.
+  `none` goes through interleaved float (`aformat=sample_fmts=flt`): on an
+  arm64 Mac (macos-latest, ffmpeg 9.1) the conversion from planar float to
+  16 bits rounds towards minus infinity (a third of a step came out as 0
+  and -1; measured on a CI run), the one from interleaved float to the
+  nearest step, as on x86 with either. The macOS CI found it
+  (`test_dvd_dithered`); `test_filters` pins the chain.
+* **Is this a change for existing projects?** Yes, on purpose. A project
+  that sets none of the new keys and has a 24-bit source gets 24-bit LPCM on
+  a Blu-ray, and a dithered 16-bit DVD with a warning; a lossy, resampled
+  or level-changed source gets dithered LPCM. The reporter calls the old
+  truncation a bug and it is one: a quiet 24-bit passage came out as
+  distortion. What does not change: a 16-bit stereo 48 kHz source left as it
+  is has nothing to reduce, gets no dither and exactly 1.6.11's commands
+  (`LPCM_FRAME_FILTER` on a DVD, no tail on a Blu-ray), and comes out with
+  every sample equal; AC-3 and DTS titles are untouched. The title's cache
+  key gains `lpcm` only for 24 bits or dither, so other encodes are reused.
+* Not changed: a slideshow's music is mixed into a 16-bit PCM file when the
+  slideshow is rendered (`slideshow.py`), so its LPCM is 16-bit from that
+  file; LPCM stays 48 kHz on both discs (a rate key would be its own change).
+* The app: with LPCM, the title's audio settings have *LPCM bits* (Auto, 16,
+  24) and *Dither*; Auto and Triangular leave no key, another codec removes
+  both. Both warnings and both errors are in English and Japanese.
+* Tests (`tests/test_lpcm_216.py`) encode 24-bit tones: a -100 dBFS 1 kHz sine
+  (a third of a 16-bit step) is still there on the DVD, 20 times over the
+  noise floor, and silent with `dither: none`; a -84 dBFS sine has no
+  harmonics over the floor with each dither and strong ones rounded (1.6.11
+  failed this); the Blu-ray's stream is 24-bit and equal to the source;
+  a 16-bit source is equal on both discs with 1.6.11's graph; whole discs:
+  the DVD's VOB and IFO say 16 bits, the Blu-ray's m2ts 24 (2304 kbit/s).
+
+## 217. CodeRabbit findings of 2026-11-05..19 (#159)
+
+The four findings issue #159 left open, checked against 1.6.11.
+
+* **A failed batch session's log was removed with its folder.** `batch.run`
+  builds each image with `keep_work=True` into `.NAME.oncemore-build/` and
+  removed that folder in a `finally`, so the `full log:` an encoder failure
+  named (`.work/logs/...` inside it) was gone when the person read it. On a
+  failure the folder now goes through `build._remove_on_failure`, which
+  copies that log to a folder of its own in the temporary folder first and
+  points the error there, as a single image build does (§198); a session
+  that succeeds is removed as before.
+* **A picture in an image script gave no caption and no word.** dvdcc 0.2.1's
+  `check` skips a cue with an image, and `from_cues` sends nothing for it, so
+  a title whose `captions` is an image script (or a text script with some
+  pictures) built with those cues missing and no warning. oncemore's
+  `captions.load` now does what dvdcc's `load` does for a subtitle file
+  (`load_subtitles`, `shifted`, `from_cues`) and adds a note per picture cue
+  in dvdcc's own form (`cue 1 at 00:00:01.000: is a picture (a.png);
+  captions are text: left out`), numbered as dvdcc numbers its notes; the
+  project check shows them as `titles[i].captions` warnings. The schedule is
+  the one dvdcc made, so the captions written are unchanged. dvdcc itself is
+  not changed here; the note belongs in its `check` when it is next worked
+  on, and oncemore's can go then.
+* **Not changed: `from_cues` exhausting a one-shot iterable.** `check(cues)`
+  iterates before the scheduling loop, so a generator would give no
+  captions. oncemore only passes a list (`load_subtitles` and `shifted`
+  return lists), so no caller here reaches it; it is dvdcc's to fix.
+* **Not changed: a ruby reading split across cue lines.** dvdcc removes
+  `<rt>`/`<rp>` per line, so `<rt>かん` / `じ</rt>` on two lines leaks the
+  reading into the caption. Measured: it does. A line break inside a ruby
+  reading is not something subtitle tools write, and the fix (removing ruby
+  from the joined body before splitting) is dvdcc's.
+* Tests: `test_batch.TestSessions.test_failed_command_log_outlives_the_build_folder`
+  and `test_captions.TestBytes.test_picture_cue_named`; both fail on 1.6.11.
+
+## 218. Built-in presets for kinds of discs, a high-fidelity concert among them
+
+Issue #169 asked for presets for kinds of users, loadable for a new project,
+and one for music: Blu-ray and DVD video carry uncompressed LPCM, and more
+players read them than read DVD-Audio. §184's project templates already are
+"a project's settings, its titles waiting for recordings"; a preset is one
+that comes with oncemore instead of a parallel system.
+
+* `oncemore/presets.py` holds five, settings only (no file, so nothing to
+  copy and nothing that can go missing; the menus are text on the theme's
+  colour): `recital-dvd` (one show, Play and Scenes, chapter menu of 8 a
+  page, AC-3 256k), `wedding-bluray` (ceremony then reception, Play all,
+  rounded thumbnails centred, `bluray.quality` 18), `concert-hifi-bluray`
+  and `concert-hifi-dvd` (`audio: {codec: lpcm, channels: 2}`, a chapter menu
+  of songs; the Blu-ray at quality 18), `home-movies` (`fit`, `loudness`
+  -23 so phone clips play at one level, 6 thumbnails a page). Each has a
+  name and a one-line description in English and Japanese. Only keys main
+  has are used, and a project made from one is an ordinary project: nothing
+  new is read when it is built.
+* The Blu-ray high-fidelity preset sets §216's `lpcm_bits: 24` and its name
+  says so ("LPCM 24-bit 48 kHz", "LPCM 24 ビット 48 kHz"), set when the two
+  branches were merged for 1.6.12. The DVD one keeps 16-bit LPCM, since a
+  DVD's LPCM is 16-bit until vtskit writes other depths (§216).
+* `presets.new(id, folder, label, standard, aspect)` writes the project as
+  `projecttemplates.new` does (refusing a folder with a project unless
+  forced), the slots validation names (§184). The label, standard and aspect
+  given replace the preset's; the format is the preset's own, since that is
+  what it is for.
+* `oncemore new <folder> [--preset NAME] [--label] [--standard] [--aspect]
+  [--force]`, and `oncemore new --list-presets`. Without a preset it makes the
+  empty project the app's New project OK makes. Like `template` it is not a
+  contract capability (`init` stays `disc.create_project`); the contract is
+  unchanged.
+* MCP: `create_project` takes `preset`; `project_templates` also returns
+  `presets`. The server's `/api/project_templates` returns `presets` beside
+  `templates`, and `/api/new` takes `preset` with the dialog's label (MY_DISC
+  left out, as for a template), standard and aspect.
+* The app: File > New project's template list shows the presets first, in a
+  group *Built-in presets* (*組み込みのプリセット*), then *Your templates*;
+  the line under it says the chosen preset's description. The group is shown
+  whenever there are presets, so always now. A preset is never in the
+  template library, so the Library's Project templates, `template list`,
+  rename and delete never see it; its option value is `preset:<id>`, which
+  no template id can be.
+* `tests/test_presets.py`: the five presets and their names in both
+  languages; each is a valid project whose only issues are its slots, with
+  no file named; the hi-fi ones are LPCM with no §216 key; the CLI, the
+  server, MCP and the dialog (English and Japanese) make one with the name
+  and standard chosen; and each preset, with a generated 3-second clip in
+  its slots, validates and builds to a folder (the concert discs' sound is
+  `pcm_dvd` / `pcm_bluray` at 48 kHz). README, README.ja.md, SKILL.md and
+  both manuals say it.
+
+## 219. A still menu with motion: played once, its last picture held
+
+`still: true` (§213) was refused (`still_moving`) on a menu with a video,
+music, a fade or an animation. bdmvkit 0.9.0 (vendored in b7710fc) holds
+such a menu on a Blu-ray, and a DVD can hold one with the setting vtskit
+already has, so `still` now means for every menu: play once, then hold the
+last picture with the buttons live until the viewer acts, instead of
+looping. Tests: `tests/test_still_motion.py` (each fails without this
+entry's change).
+
+* **What is accepted.** `still` with `background_video`, `audio`,
+  `fade_in` or `animate` (on a menu and on `auto_chapter_menu`). The menu is
+  encoded whole (its video's or music's length, or `duration`), not as the
+  one-second clip a menu with nothing that moves gets (`menu.held_picture`
+  tells them apart; the size estimate of §197 counts it the same way). Its
+  loop point is 0: a fade-in plays once anyway, and nothing plays a second
+  time. The warning that an animation comes in again each loop is not given
+  for it.
+* **What is refused, `still_moving`.** `loop_point` and `buttons_at_loop`
+  (nothing plays again, so there is no loop point to wait for; bdmvkit
+  refuses a still menu with one too), and `fade_out` (the held picture
+  would be black). The message and the app's `err_still_moving` say so.
+* **Blu-ray.** bdmvkit's `program.Menu(still=True)` gives the play item
+  still mode 2 (or mode 1 for `still_time`) and leaves the movie object's
+  "play again" out whatever the clip holds (`nav.py`: `still` comes from
+  the Menu, not from the clip). So oncemore passes it on as it is:
+  `bdmenu.encode_menu` keeps encoding a moving menu as before and returns
+  `still` true when the project says `still`, with loop point 0, and with a
+  loop count `still_time` = the menu's length rounded, as bdmvkit's own
+  `Disc.add_menu(still=True)` does. Through libbluray: the menu's playlist
+  has still mode 2 (mode 1 and 3 s with `loop: 2` for a 3 s video), plays
+  once, waits, and its button plays the title.
+* **DVD: it works.** vtskit's `Menu.still` is the menu's last cell's still
+  time, and the cell is played before it holds, whatever is in it. Through
+  libdvdnav (`tests/dvdnav_sim.py`) a menu of a 3 s video with sound and a
+  fade-in, `still: true`, goes through every VOBU of the menus' VOB (5 for
+  3 s), then gives still events of 255 on program chain 1 cell 1 that do
+  not end, enters the cell once, and its PLAY button starts the title. With
+  a loop count the hold is the menu's length (`videots.still_time` takes
+  the video's or music's length when there is no `duration`); a hold of
+  more than 254 s is refused (`still_too_long`) when the project says the
+  length, and by `build.inspect` (`build.still_holds`, DVD builds and
+  *Check project*) when it comes from the file.
+* **Unchanged.** A menu without `still`, and a `still` menu with nothing
+  that moves, are encoded and written as in 1.6.11: the same encode
+  (`held_picture` is the old `still` for them), the same `still_time`, the
+  same Blu-ray `still` / `loop_point` / `still_time`. A DVD and a Blu-ray of
+  the sample project, with and without `still` on its main menu, give the
+  same VIDEO_TS IFO files and BDMV navigation files (index, MovieObject,
+  playlists, clip information) as 1.6.11.
+* **Return on a Blu-ray.** A Blu-ray has no Return key a disc can bind
+  (bdmvkit README), so `bdmenu.unsupported` still warns about `return_to`,
+  and now says to give the menu a back button instead.
+* **The app.** *Hold the picture* (*絵を止めて見せる*) is in Properties for
+  every menu, DVD and Blu-ray (it was hidden on a Blu-ray, where a menu
+  with nothing that moves holds anyway), without "(DVD)"; its hint says the
+  menu plays once and then holds. The schema (both copies), the READMEs and
+  both manuals say the same.
+* **Not done.** The web version still plays a motion menu in a loop: its
+  player does not know `still` (`web.py`, `webplayer/player.js`).
+
+
+## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
+
+1.6.12 carries §216 to §219; `docs/release-notes/v1.6.12.md` says it for
+the person using it. Issues #168 (§216), #169 (§218) and #159 (§217) are
+answered by it. Issue #167 (a DVD opening at a random chapter) did not
+reproduce on 1.6.11 or on 1.4.0, the release the report was made on; the
+chapter drift it also describes was §190 (1.6.5) and §196 (1.6.7), so no
+entry changes code for it. bdmvkit 0.9.0 (bdmvkit#25) was made and released
+from this session for §219. A project that sets none of the new keys
+builds as 1.6.11 did, except that LPCM from a 24-bit source is 24-bit on a
+Blu-ray and LPCM that loses bits or is changed is dithered (§216).

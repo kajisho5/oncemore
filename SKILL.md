@@ -48,6 +48,7 @@ the install hint from the output.
 | Delete the encode cache | `oncemore clean <project> --json` |
 | What the encode cache holds, its limit | `oncemore cache <project> [--limit GB] --json` |
 | The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
+| A new project from a built-in preset (a recital, a wedding, a concert with LPCM sound on a Blu-ray or a DVD, home movies) | `oncemore new --list-presets --json`, then `oncemore new <folder> --preset <id> [--label NAME] [--standard PAL] [--aspect 4:3] --json` (its titles are empty slots: set each `source`) |
 | What this skill declares | `oncemore contract --json` |
 
 `oncemore gui [<dir>] [--port N] [--no-browser]` (the authoring app in a
@@ -64,7 +65,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 |---|---|
 | `doctor` | which external tools are found |
 | `project_format` | the project JSON Schema and the rules for writing one; read it before `write_project` / `edit_project` |
-| `create_project` | an empty project, the sample (`sample: true`) or the player test disc (`test_disc: dvd\|bluray`); `overwrite: true` to replace one |
+| `create_project` | an empty project, the sample (`sample: true`), the player test disc (`test_disc: dvd\|bluray`) or a built-in preset (`preset`, its titles empty slots); `overwrite: true` to replace one |
 | `read_project` | the JSON, the media in the folder, and what is wrong with it |
 | `write_project` | replace the JSON (checked first; the old one kept in `.oncemore-backup`) |
 | `edit_project` | a JSON Merge Patch (RFC 7386); arrays are replaced whole |
@@ -74,7 +75,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `simulate` | `keys` pressed in order; where the disc is after each |
 | `chapters_from_names` | a stage recording's chapters at its pauses (or a jingle's plays), named from `names` or a `names_file`, with a menu of the names; shows them, writes with `write: true` |
 | `import_psd` | a menu from a layered `.psd` in the project |
-| `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings) |
+| `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings), and the built-in `presets` |
 | `import_from_template` | a template's menus (default), disc settings or title settings into the project; an id it has becomes `<id>-2` |
 | `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
 | `build_status` | that job's steps, progress, and finally `result` or `error` |
