@@ -21,7 +21,8 @@ def _as_oncemore():
     try:
         yield
     except UdfError as e:
-        raise OncemoreError(str(e)) from e
+        raise OncemoreError(str(e), code="library_failed",
+                            params={"library": "udfkit", "detail": str(e)}) from e
 
 
 def write_dvd(src_dir, out_path, label, **kw):

@@ -510,8 +510,10 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", t
     if rc != 0:
         with open(log, encoding="utf-8", errors="replace") as lf:
             out = lf.read()
-        why = f"made no progress for {STALL_SECONDS} s" if stalled.is_set() else f"failed (exit {rc})"
-        raise ToolFailedError(f"{what} {why}", details={"log": log, "output": tools.tail(out)})
+        if stalled.is_set():
+            raise ToolFailedError(f"{what} made no progress for {STALL_SECONDS} s",
+                                  details={"log": log, "output": tools.tail(out)})
+        raise tools.failed(what, f"failed (exit {rc})", out, {"log": log})
     if on_progress:
         on_progress(1.0)
 

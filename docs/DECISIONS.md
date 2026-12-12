@@ -5104,3 +5104,56 @@ Found, not fixable from what oncemore gives vtskit 0.3.1 (nothing changed):
   no project-wide language to fall back on, so it stays unset otherwise.
 * **The default highlight `#FFD400`** is bright on a composite signal; a
   legal default would change existing projects' menus, so it is left.
+## 198. The cache kept to a limit, failures tidied and named
+
+What an audit of 1.6.6 still found open.
+
+* **The encode cache grew without end.** It now holds at most 50 GB per
+  project (`settings.cache_limit_gb`: Preferences > Media cache,
+  `oncemore cache --limit GB`, `ONCEMORE_CACHE_LIMIT`; 0 is no limit). A
+  job that reads or writes it (a build, a transcode) marks it in use with a
+  file in `encode/.running/` (process id, thread, number), so the app and
+  the command line see each other; a mark whose process is gone is removed.
+  An entry's modification time is set each time it is read or written (its
+  last use). When a job ends and no other job's mark is there, the entries
+  used longest ago are removed until the cache is under the limit, never one
+  the ending job used: a disc bigger than the limit keeps all of its own.
+  Nothing is removed while a job runs, so no job loses an entry it planned
+  to read. `oncemore cache [<project>]` says what it holds and the limit
+  (`--clear` is `clean`); Preferences shows this project's.
+* **A failed build left its work.** An image build that fails removes its
+  build folder and partial image, as a stopped one does, unless
+  `--keep-work`; a folder build removes the `.work` it made; a failed web
+  version removes its `.NAME.part` stage. The log an error points to is
+  copied to a folder of its own in the temporary folder first and the error
+  points there. A build of an image with the default build folder first
+  removes what a crash left there (`.NAME.oncemore-build/`,
+  `.NAME.part.iso`), so nothing of an earlier disc can reach the new one. An
+  image larger than the disc no longer leaves its build folder either.
+* **`template import` copied before it checked.** The command line works out
+  the result without copying (`write=False`), validates it, and only then
+  copies the template's files: a refused import leaves `media/` as it was.
+* **Links to a chapter menu's later pages were dropped on import.** The
+  targets an import keeps links to now include the menus the result makes
+  itself (its chapter menus' pages, `<id>_2` ...; the pages of a menu with
+  pages), read by the project builder on the result; a page the project's
+  chapters do not fill is still not taken.
+* **"A build is already running"** was said whatever ran. The refusal names
+  the job (`busy`, `busy_transcode`, `busy_burn`, `busy_build_burn`), in
+  English and Japanese. Without a log file the command line prints the
+  writer's output before the burn's hint, which now says it is above.
+* **The web version with `--keep-work` crashed**: the menus were given the
+  name of the font linked into the work folder, which the menu builder
+  linked again beside itself, as a link to itself. They now get the font's
+  own path, as a disc build gives it. The web version's menus were drawn in
+  the fallback font because of it; they now have the disc's font, as the
+  disc does, so the web version's menu pictures change.
+* **A failure blamed ffmpeg** (or the program that happened to stop). A
+  program's output that says the disk is full, a file is not there or may
+  not be read is now said as that (`disk_full`, `file_missing`,
+  `file_denied`, with the path); an `OSError` of oncemore's own is said the
+  same way in the app and on the command line, not as an internal error.
+  The libraries' errors have `library_failed` (vtskit, udfkit, bdmvkit),
+  and a burn's failure `burn_failed` with its problem: the build page then
+  says *Burning failed* with the burn's hint. `ffmpeg failed` remains when
+  its output says nothing more.

@@ -595,6 +595,149 @@ def _cache_key(kind, payload):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
 
 
+# -- the cache's size (DECISIONS §198) -------------------------------------------
+# A job (a build or a transcode) marks the cache as in use while it runs (a
+# file in <store>/.running, so a build on the command line and one in the app
+# see each other) and records the entries it reads or writes. When a job
+# ends and no other is running, the entries used longest ago are removed
+# until the cache is under its limit; the entries the job used stay, so one
+# disc bigger than the limit is never encoded again from scratch.
+_job = threading.local()
+_job_serial = iter(range(1, 1 << 62))
+RUNNING_DIR = ".running"
+
+
+def _job_use(path):
+    used = getattr(_job, "used", None)
+    if used is not None:
+        used.add(os.path.basename(path))
+    try:
+        os.utime(path)                  # (last used: the order entries are removed in)
+    except OSError:
+        pass
+
+
+def _pid_alive(pid):
+    if pid == os.getpid():
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OSError):
+        return True
+    return True
+
+
+def _others_running(store, mine):
+    """Whether another job (this process or another) has the cache in use.
+    A mark left by a process that is gone is removed."""
+    d = os.path.join(store, RUNNING_DIR)
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return False
+    busy = False
+    for n in names:
+        if n == mine:
+            continue
+        try:
+            pid = int(n.split("-")[0])
+        except ValueError:
+            continue
+        if _pid_alive(pid):
+            busy = True
+        else:
+            try:
+                os.remove(os.path.join(d, n))
+            except OSError:
+                pass
+    return busy
+
+
+def cache_entries(store):
+    """[(name, bytes, last used)] of the encode cache's entries."""
+    out = []
+    try:
+        names = os.listdir(store)
+    except OSError:
+        return out
+    for n in names:
+        if not n.endswith(".mpg"):
+            continue
+        try:
+            st = os.stat(os.path.join(store, n))
+        except OSError:
+            continue
+        out.append((n, st.st_size, st.st_mtime))
+    return out
+
+
+def prune_cache(store, limit, keep=()):
+    """Remove the entries used longest ago until the encode cache holds at
+    most `limit` bytes, never one in `keep`. Returns (entries, bytes) removed."""
+    if not limit:
+        return 0, 0
+    entries = cache_entries(store)
+    total = sum(e[1] for e in entries)
+    removed = [0, 0]
+    for name, size, _ in sorted(entries, key=lambda e: e[2]):
+        if total <= limit:
+            break
+        if name in keep:
+            continue
+        try:
+            os.remove(os.path.join(store, name))
+        except OSError:
+            continue
+        total -= size
+        removed[0] += 1
+        removed[1] += size
+    return tuple(removed)
+
+
+class cache_job:
+    """`with cache_job(store):` around a job that reads or writes the encode
+    cache: marks it in use, and prunes it to its limit at the end."""
+
+    def __init__(self, store, reporter=None):
+        self.store, self.reporter = store, reporter
+
+    def __enter__(self):
+        self.outer = getattr(_job, "used", None)
+        _job.used = set() if self.outer is None else self.outer
+        self.mark = None
+        if self.outer is None:
+            d = os.path.join(self.store, RUNNING_DIR)
+            try:
+                os.makedirs(d, exist_ok=True)
+                self.mark = f"{os.getpid()}-{threading.get_ident()}-{next(_job_serial)}"
+                open(os.path.join(d, self.mark), "w").close()
+            except OSError:
+                self.mark = None
+        return self
+
+    def __exit__(self, *exc):
+        if self.outer is not None:          # (a job inside a job: the outer one prunes)
+            return False
+        used, _job.used = _job.used, None
+        if self.mark:
+            try:
+                os.remove(os.path.join(self.store, RUNNING_DIR, self.mark))
+            except OSError:
+                pass
+        try:
+            if not _others_running(self.store, self.mark):
+                n, size = prune_cache(self.store, settings.cache_limit_bytes(), keep=used)
+                if n and self.reporter is not None:
+                    self.reporter.info(f"Encode cache: removed {n} entr{'y' if n == 1 else 'ies'}"
+                                       f" used longest ago ({size / 1e9:.1f} GB) to keep it "
+                                       f"under {settings.cache_limit_gb():g} GB")
+        except Exception:                   # (tidying never fails a job)
+            pass
+        return False
+
+
 def _cache_get(cache, key, dest):
     if not cache:
         return False
@@ -602,6 +745,7 @@ def _cache_get(cache, key, dest):
     if not os.path.isfile(src):
         return False
     _link_or_copy(src, dest)
+    _job_use(src)
     return True
 
 
@@ -615,6 +759,7 @@ def _cache_put(cache, key, path):
         try:
             _link_or_copy(path, tmp)
             os.replace(tmp, os.path.join(cache, key + ".mpg"))
+            _job_use(os.path.join(cache, key + ".mpg"))
         finally:
             if os.path.lexists(tmp):
                 os.remove(tmp)
@@ -682,6 +827,11 @@ def transcode(project, reporter, title_ids=None, fast=False):
     """Encode titles ahead of the build ("transcode now"): the results go to
     the encode cache, where the build finds them. A title stays transcoded
     while its source, its settings and the disc's bitrate plan are the same."""
+    with cache_job(encode_cache_dir(project), reporter):
+        return _transcode(project, reporter, title_ids, fast)
+
+
+def _transcode(project, reporter, title_ids, fast):
     tools.require(["ffmpeg", "ffprobe"])
     reporter.step("probe", "Checking sources")
     infos, plan = inspect(project, reporter)
@@ -704,6 +854,7 @@ def transcode(project, reporter, title_ids=None, fast=False):
         for t in wanted:
             key = title_cache_key(project, t, infos[t.id], title_bps[t.id], fast)
             if os.path.isfile(os.path.join(cache, key + ".mpg")):
+                _job_use(os.path.join(cache, key + ".mpg"))
                 reporter.step("encode", f"Title '{t.id}' already transcoded", item=t.id)
                 done[t.id] = "cached"
                 continue
@@ -808,6 +959,35 @@ def _remove_on_stop(path):
     shutil.rmtree(path, ignore_errors=True)
 
 
+def _remove_on_failure(path, err):
+    """Remove `path` (a build's work folder) after a build failed (DECISIONS
+    §198). A program's log the error points to is in it: it is moved to the
+    temporary folder first, and the error points there."""
+    details = getattr(err, "details", None)
+    log = details.get("log") if isinstance(details, dict) else None
+    inside = os.path.abspath(path) + os.sep
+    if log and os.path.abspath(log).startswith(inside) and os.path.isfile(log):
+        try:
+            keep = tempfile.mkdtemp(prefix="oncemore-log-")
+            dest = os.path.join(keep, os.path.basename(log))
+            shutil.copyfile(log, dest)
+            details["log"] = dest
+        except OSError:
+            details.pop("log", None)
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def _remove_stale(build_dir, part):
+    """What an earlier build of the same image left when it crashed (its
+    hidden build folder and partial image), removed before this one starts."""
+    shutil.rmtree(build_dir, ignore_errors=True)
+    if os.path.lexists(part):
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+
+
 def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
           image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
@@ -815,12 +995,18 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     tools.require(list(tools.REQUIRED),
                   need_drawtext=bool(project.menus) or any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
+    own_work = work is None
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(work, exist_ok=True)
     try:
-        return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+        with cache_job(encode_cache_dir(project), reporter):
+            return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)           # (the cache keeps every title finished)
+        raise
+    except BaseException as e:
+        if own_work and not keep_work:  # (an image build tidies its own folder)
+            _remove_on_failure(work, e)
         raise
 
 
@@ -945,7 +1131,8 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
         videots.write(project, menu_files, title_files, out_dir, transition_files, layouts, palettes,
                       angle_files)
     except VtsError as e:
-        raise OncemoreError(f"writing VIDEO_TS: {e}")
+        raise OncemoreError(f"writing VIDEO_TS: {e}", code="library_failed",
+                            params={"library": "vtskit", "detail": str(e)})
     os.makedirs(os.path.join(out_dir, "AUDIO_TS"), exist_ok=True)
     rom = copy_rom_files(project, out_dir)
 
@@ -979,12 +1166,19 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus) or
                   any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
+    own_work = work is None
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
     try:
-        return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+        with cache_job(encode_cache_dir(project), reporter):
+            return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache,
+                                 image_dir)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)
+        raise
+    except BaseException as e:
+        if own_work and not keep_work:
+            _remove_on_failure(work, e)
         raise
 
 
@@ -1157,13 +1351,16 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     """A Blu-ray disc image: the BDMV folder (build_bluray) written as UDF 2.50
     by the built-in writer."""
     out_iso = os.path.abspath(out_iso)
-    if build_dir is None:
+    own_dir = build_dir is None
+    if own_dir:
         stem = os.path.splitext(os.path.basename(out_iso))[0]
         build_dir = os.path.join(os.path.dirname(out_iso), f".{stem}.oncemore-build")
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
     part = partial_image(out_iso)
+    if own_dir:
+        _remove_stale(build_dir, part)
     try:
         result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
                               cache=cache, image_dir=os.path.dirname(out_iso))
@@ -1175,12 +1372,18 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(build_dir)
         raise
+    except BaseException as e:
+        if not keep_work:
+            _remove_on_failure(build_dir, e)
+        raise
     finally:
         if os.path.exists(part):
             os.remove(part)
     result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": "builtin",
                    "iso_udf": info["udf_revision"]})
     result.pop("work_dir", None)
+    if not keep_work:                   # (before the size check, which may fail)
+        shutil.rmtree(build_dir, ignore_errors=True)
     capacity = bluray.CAPACITY[project.disc.bluray_target]
     if info["bytes"] > capacity:
         raise OncemoreError(f"the image is {info['bytes'] / 2**30:.2f} GiB, larger than "
@@ -1190,8 +1393,6 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
                                     "target": project.disc.bluray_target})
     if keep_work:
         result["build_dir"] = build_dir
-    else:
-        shutil.rmtree(build_dir, ignore_errors=True)
     return result
 
 
@@ -1296,13 +1497,16 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
               build_dir=None, cache=True):
     tools.require([], need_iso=True, iso_preference=iso_tool)
     out_iso = os.path.abspath(out_iso)
-    if build_dir is None:
+    own_dir = build_dir is None
+    if own_dir:
         stem = os.path.splitext(os.path.basename(out_iso))[0]
         build_dir = os.path.join(os.path.dirname(out_iso), f".{stem}.oncemore-build")
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
     part = partial_image(out_iso)
+    if own_dir:
+        _remove_stale(build_dir, part)
     dual = project.disc.target == "DVD9"
     try:
         result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
@@ -1318,6 +1522,10 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(build_dir)
         raise
+    except BaseException as e:
+        if not keep_work:
+            _remove_on_failure(build_dir, e)
+        raise
     finally:
         if os.path.exists(part):
             os.remove(part)
@@ -1327,6 +1535,8 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     if dual:
         result["layer_break"] = lb
     result.pop("work_dir", None)
+    if not keep_work:                   # (before the size check, which may fail)
+        shutil.rmtree(build_dir, ignore_errors=True)
     if info["bytes"] > project.disc.capacity:
         raise OncemoreError(f"ISO is {info['bytes'] / 2**30:.2f} GiB, larger than "
                             f"{project.disc.target}", code="image_too_big",
@@ -1334,6 +1544,4 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
                                     "target": project.disc.target})
     if keep_work:
         result["build_dir"] = build_dir
-    else:
-        shutil.rmtree(build_dir, ignore_errors=True)
     return result

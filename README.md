@@ -240,7 +240,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   follow), its disc settings, or its titles' settings on the titles of the
   same id. What it adds and renames is shown before OK, and Undo takes it
   back; the project's media, chapters, menus of names and subtitles are
-  never changed.
+  never changed. A link to a later page of a chapter menu (`menu:scenes_2`)
+  is kept when the project's chapter menu has that page. On the command
+  line the result is checked before any file is copied: an import that is
+  refused leaves `media/` as it was.
 * **Colour set** (menu Properties): Normal (buttons while not selected,
   optional), Highlight and Activated colours, each with an opacity; previews
   and the simulator show them as the player will.
@@ -471,6 +474,7 @@ oncemore request request.json                  # check a build request (titles, 
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
+oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
@@ -1386,7 +1390,14 @@ By hand:
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
   it with both numbers, less than 10 % to spare is a warning. Importing a
-  file into `media/` checks its size the same way.
+  file into `media/` checks its size the same way. A build that fails
+  removes its work folder (an image's `.NAME.oncemore-build/` and
+  `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved
+  to the temporary folder first. What a crash left is removed when the same
+  image is built next. The app runs one job at a time and says which one
+  runs (a build, a transcode or a burn). A failure says its cause: a full
+  disk, a file that is not there, no permission, the disc writing library,
+  the burn; a program is named only when nothing else is known.
 
 ## Rebuilding is fast
 
@@ -1397,6 +1408,15 @@ renders that menu. Use `--no-cache` (or *Encode everything again* in the app)
 to encode everything again (the cache is refreshed with the new encodes), and
 `oncemore clean <project>` to delete the cache and reclaim the space (it is
 all made again by the next build).
+
+The encode cache holds at most **50 GB per project** (10^9 bytes; set it
+in Preferences > Media cache, with `oncemore cache --limit GB`, or
+`ONCEMORE_CACHE_LIMIT=GB`; 0 keeps everything). When a build or a transcode
+ends and no other job is using the cache, the encoded titles and menus used
+longest ago are removed until it is under the limit. What that job used
+always stays, so one disc bigger than the limit is not encoded again from
+scratch. `oncemore cache <project>` says how much it holds; Preferences
+shows it too.
 
 The cache (encodes, rendered slideshows, joined clips, playback copies) can
 live elsewhere, say on a larger or faster drive: Preferences > Media cache,

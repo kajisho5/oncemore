@@ -227,6 +227,45 @@ def cmd_clean(args, rep):
     return 0
 
 
+def cmd_cache(args, rep):
+    """What the encode cache holds and its limit; --limit sets the limit (on
+    this computer, for every project), --clear deletes it as `clean` does
+    (DECISIONS §198)."""
+    if args.limit is not None:
+        try:
+            settings.set_cache_limit(None if args.limit == "default" else _gb_arg(args.limit))
+        except ValueError as e:
+            raise OncemoreError(f"--limit {args.limit}: {e}")
+    if args.clear:
+        if not args.project:
+            raise OncemoreError("--clear needs the project")
+        return cmd_clean(args, rep)
+    gb = settings.cache_limit_gb()
+    res = {"limit_gb": gb, "env": bool(os.environ.get("ONCEMORE_CACHE_LIMIT"))}
+    line = f"Limit: {f'{gb:g} GB per project' if gb else 'none'}"
+    if args.project:
+        path = os.path.abspath(args.project)
+        base = path if os.path.isdir(path) else os.path.dirname(path)
+        if not os.path.isfile(os.path.join(base, PROJECT_FILENAME)):
+            raise OncemoreError(f"{args.project}: project file not found")
+        store = os.path.join(settings.cache_dir(base), "encode")
+        entries = build.cache_entries(store)
+        res.update({"cache": store, "entries": len(entries),
+                    "bytes": sum(e[1] for e in entries)})
+        line = (f"{store}: {len(entries)} encoded title(s) and menu(s), "
+                f"{res['bytes'] / 1e9:.2f} GB\n" + line +
+                " (the entries used longest ago are removed past it when a build ends)")
+    rep.result(res, line)
+    return 0
+
+
+def _gb_arg(v):
+    try:
+        return float(v)
+    except ValueError:
+        raise OncemoreError(f"--limit {v}: a number of GB, 0 for none, or default")
+
+
 def cmd_scenes(args, rep):
     """Print the scene changes of a video (times in seconds)."""
     if not os.path.isfile(args.video):
@@ -590,10 +629,15 @@ def cmd_template(args, rep):
             menus, disc, titles = args.menus, args.disc, args.titles
             if not (menus or disc or titles):
                 menus = True                    # (the default: its menus only)
+            # what it would do first, checked; the files are copied only then, so a
+            # refused import leaves the project's media/ as it was (DECISIONS §198)
+            parts = dict(menus=menus, disc=disc, titles=titles)
             data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           menus=menus, disc=disc, titles=titles)
+                                           write=False, **parts)
             from .project import build_project
             build_project(data, path, check_files=False)     # (never written invalid)
+            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
+                                           **parts)
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
                 f.write("\n")
@@ -761,6 +805,15 @@ def make_parser():
     s.add_argument("project", help=proj_help)
     s.set_defaults(func=cmd_clean)
 
+    s = sub.add_parser("cache", parents=[common],
+                       help="what the encode cache holds and its limit (50 GB per project "
+                            "unless set); --clear deletes it, --limit sets the limit")
+    s.add_argument("project", nargs="?", help=proj_help)
+    s.add_argument("--clear", action="store_true", help="delete the project's cache (as `clean`)")
+    s.add_argument("--limit", metavar="GB",
+                   help="keep at most this many GB per project (0: no limit; default: 50)")
+    s.set_defaults(func=cmd_cache)
+
     s = sub.add_parser("scenes", parents=[common],
                        help="find the scene changes (cuts) in a video: chapter suggestions")
     s.add_argument("video")
@@ -920,6 +973,12 @@ def main(argv=None):
         token.cancel()
         rep.error("interrupted")
         return 130
+    except OSError as e:
+        cause = tools.os_failure(e)          # (a full disk, a file gone: §198)
+        if cause is None:
+            raise
+        rep.error(cause.message, cause.hint)
+        return cause.exit_code
 
 
 if __name__ == "__main__":

@@ -123,6 +123,17 @@ def safe_name(name):
     return base or "file"
 
 
+def busy(kind):
+    """Refuse a job while another runs, naming the one that runs (§198)."""
+    if kind == "transcode":
+        raise OncemoreError("a transcode is already running", code="busy_transcode")
+    if kind == "burn_image":
+        raise OncemoreError("a burn is already running", code="busy_burn")
+    if kind == "disc":
+        raise OncemoreError("a build and burn is already running", code="busy_build_burn")
+    raise OncemoreError("a build is already running", code="busy")
+
+
 class JobReporter(Reporter):
     """Collects the same event objects `--json` prints, and estimates the
     time the job has left (DECISIONS §188): the encoding's progress, each
@@ -726,8 +737,9 @@ class App:
         """Run work(project, reporter) in the background; one job at a time.
         project=False: work(None, reporter), whatever state the project is in."""
         with self.jobs_lock:
-            if any(not j.done for j in self.jobs.values()):
-                raise OncemoreError("a build is already running", code="busy")
+            running = next((j for j in self.jobs.values() if not j.done), None)
+            if running is not None:
+                busy(running.kind)
             for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
@@ -754,8 +766,14 @@ class App:
                 rep.error(e.message, e.hint, **e.details, **coded(e))
                 job.ok = False
             except Exception as e:  # keep the server alive, report the bug
-                rep.error(f"internal error: {e}", output=traceback.format_exc(),
-                          code="internal", params={"detail": str(e)})
+                # (a full disk, a file gone: said as such, not as a bug; §198)
+                cause = tools.os_failure(e) if isinstance(e, OSError) else None
+                if cause is not None:
+                    rep.error(cause.message, cause.hint, output=traceback.format_exc(),
+                              **coded(cause))
+                else:
+                    rep.error(f"internal error: {e}", output=traceback.format_exc(),
+                              code="internal", params={"detail": str(e)})
                 job.ok = False
             finally:
                 job.ended = time.monotonic()
@@ -957,12 +975,20 @@ class Handler(BaseHTTPRequestHandler):
         self.json({"family": family, "faces": faces})
 
     def api_get_settings(self, q):
+        store = os.path.join(settings.cache_dir(self.app.dir), "encode")
         self.json({"cache_dir": settings.load().get("cache_dir"),
                    "env": bool(os.environ.get("ONCEMORE_CACHE")),
-                   "project_cache": settings.cache_dir(self.app.dir)})
+                   "project_cache": settings.cache_dir(self.app.dir),
+                   # the encode cache's limit, and what this project's holds (§198)
+                   "cache_limit_gb": settings.cache_limit_gb(),
+                   "cache_limit_default_gb": settings.CACHE_LIMIT_DEFAULT_GB,
+                   "cache_limit_env": bool(os.environ.get("ONCEMORE_CACHE_LIMIT")),
+                   "encode_cache_bytes": sum(e[1] for e in build.cache_entries(store))})
 
     def api_put_settings(self, q):
         body = self.body_json()
+        if "cache_limit_gb" in body:
+            settings.set_cache_limit(body["cache_limit_gb"])
         if "cache_dir" in body:
             path = body["cache_dir"]
             if path is not None and not isinstance(path, str):
