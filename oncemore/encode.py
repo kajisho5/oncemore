@@ -632,6 +632,25 @@ def audio_args(codec, bitrate, framing=True, channels=2):
 # The picture, the chapters and the subtitles keep their times.
 LOUDNESS_TP = -1.5       # the highest true peak loudnorm leaves (dBTP)
 LOUDNESS_LRA = 20        # the loudness range it keeps (1..20 in every ffmpeg)
+# When oncemore raises the level (loudness, or a positive gain), a limiter at
+# the end of the chain holds the peaks under full scale (DECISIONS §208):
+# ffmpeg's alimiter, its look-ahead taken back (latency=1, so the sound keeps
+# its place against the picture) and without its auto level (which would
+# bring the sound up to 0 dBFS again). It works at 192 kHz, where the samples
+# show the peaks between the 48 kHz ones. Its ceiling leaves room for what a
+# lossy encoder adds to the peaks it is given, so what is decoded stays under
+# -1 dBFS: measured on pink noise pushed 10 dB into the limiter, AC-3 added up
+# to 0.9 dB and ffmpeg's AAC (the web version, MP4) 1.3 dB. (loudnorm's own
+# true peak is -1.5 dBTP, so the limiter takes at most 0.5 dB off the peaks
+# of a loudness that is not raised.)
+LIMIT_DB = {"aac": -2.5}
+LIMIT_DB_DEFAULT = -2.0
+
+
+def limiter(codec):
+    """The limiter for a sound encoded with `codec` (DECISIONS §208)."""
+    db = LIMIT_DB.get(codec, LIMIT_DB_DEFAULT)
+    return f"alimiter=limit={10 ** (db / 20):.6f}:level=0:latency=1"
 _LOUDNESS = {}
 _LOUDNESS_LOCK = threading.Lock()
 
@@ -696,15 +715,30 @@ def sound_filters(title, measure=None):
     if ms:
         parts.append(shift_filter(ms))
     target = getattr(title, "loudness", None)
+    gain = getattr(title, "audio_gain", 0) or 0
+    rate = 48000
     if target is not None and measure is not None:
         measured = measure()
         if measured is not None:
-            # (loudnorm works at 192 kHz: back to the disc's 48)
-            parts += [_loudnorm(target, measured), "aresample=48000"]
-    gain = getattr(title, "audio_gain", 0) or 0
+            # (loudnorm works at 192 kHz; back to the disc's 48 after the
+            # limiter, which a loudness always has)
+            parts.append(_loudnorm(target, measured))
+            rate = 192000
     if gain:
         parts.append(f"volume={gain:g}dB")
+    if limited(title):
+        # (the peaks held at 192 kHz, near enough their true peak; §208)
+        parts += ([] if rate == 192000 else ["aresample=192000"]) + \
+            [limiter(getattr(title, "audio_codec", None)), "aresample=48000"]
     return "".join("," + x for x in parts)
+
+
+def limited(title):
+    """Whether a title's sound gets the limiter: oncemore changes its level
+    (audio.loudness, or a positive audio.gain_db), so the peaks are held at
+    under -1 dBFS (limiter, DECISIONS §208). A lower level alone needs none."""
+    return getattr(title, "loudness", None) is not None or \
+        (getattr(title, "audio_gain", 0) or 0) > 0
 
 
 def audio_graph(title, probes):
