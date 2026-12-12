@@ -5943,3 +5943,14 @@ entry) and `tests/test_vendor.py`.
   24 buttons: it warns, its navigation packs have one group of 24 buttons
   (as 1.6.10's), the menu has no letterbox subpicture stream, and libdvdnav
   plays it with its 24 buttons.
+
+
+## 214. 1.6.11: the keyboard, the Finder, and vtskit 0.5.1
+
+1.6.11 carries §212 and §213; `docs/release-notes/v1.6.11.md` says it for
+the person using it. The three menu items that §196 and §203 left waiting on
+vtskit are done: vtskit 0.5.0 and 0.5.1 were made and released from this
+session at the owner's request (vtskit#47, #48), with vtskit's own rules
+kept: the description and dvdauthor's observed output only. A project that
+sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
+of 18 or fewer buttons gains its letterbox highlights.
