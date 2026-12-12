@@ -81,13 +81,11 @@ def probe(path):
             "interlaced": v.get("field_order") in ("tt", "bb", "tb", "bt"),
             "field_order": v.get("field_order"),
         })
-        hdr = HDR_TRANSFERS.get(v.get("color_transfer"))
-        if hdr:
-            # a phone's HDR recording (PQ or HLG, BT.2020): tone-mapped to
-            # SDR when it is fitted (fit_filter; DECISIONS §200)
-            out["hdr"] = hdr
-            if v.get("color_range") == "pc":
-                out["hdr_full"] = True
+        # a phone's HDR recording (PQ or HLG, BT.2020): tone-mapped to SDR
+        # when it is fitted (fit_filter; DECISIONS §200). None: SDR
+        out["hdr"] = _hdr(path, v)
+        if out["hdr"] and v.get("color_range") == "pc":
+            out["hdr_full"] = True
         turn = _rotation(v)
         if turn:
             # a recording with rotation metadata (a phone held upright):
@@ -108,6 +106,40 @@ def probe(path):
 
 # the transfer characteristics (ffprobe's color_transfer) of HDR video
 HDR_TRANSFERS = {"smpte2084": "pq", "arib-std-b67": "hlg"}
+# HDR10's static metadata (side_data_type), which only a PQ picture carries
+HDR_SIDE_DATA = {"Mastering display metadata", "Content light level metadata"}
+
+
+def _hdr(path, stream):
+    """"pq" or "hlg" when a video stream is HDR, else None.
+
+    The stream's color_transfer says so in ffprobe 6 to 9. When the stream
+    gives none (an untagged container, or an ffprobe that leaves the field
+    out) but the picture could be HDR (10 or 12 bits, or BT.2020 primaries),
+    the first frame's own tag is read, and then HDR10's mastering display
+    metadata, which only PQ carries. A known SDR transfer is taken as it is."""
+    trc = stream.get("color_transfer")
+    if trc in HDR_TRANSFERS:
+        return HDR_TRANSFERS[trc]
+    if trc not in (None, "", "unknown", "reserved"):
+        return None
+    deep = any(b in (stream.get("pix_fmt") or "") for b in ("p10", "p12"))
+    if not (deep or stream.get("color_primaries") == "bt2020"):
+        return None
+    side = {sd.get("side_data_type") for sd in stream.get("side_data_list") or []}
+    cmd = [tools.find("ffprobe"), "-v", "error", "-select_streams", f"{stream.get('index', 0)}",
+           "-read_intervals", "%+#1", "-show_entries",
+           "frame=color_transfer:frame_side_data=side_data_type", "-of", "json", path]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        frames = json.loads(p.stdout or "{}").get("frames") or []
+    except (subprocess.TimeoutExpired, ValueError):
+        frames = []
+    for f in frames[:1]:
+        if f.get("color_transfer") in HDR_TRANSFERS:
+            return HDR_TRANSFERS[f["color_transfer"]]
+        side |= {sd.get("side_data_type") for sd in f.get("side_data_list") or []}
+    return "pq" if side & HDR_SIDE_DATA else None
 
 
 def _rotation(stream):
