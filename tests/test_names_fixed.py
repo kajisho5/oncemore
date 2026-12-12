@@ -213,9 +213,9 @@ class TestHeading(unittest.TestCase):
     def test_option(self):
         pages = sc.menu("p", "show", names(3), "RECITAL",
                         options={"heading": HEADING, "heading_size": 28})
-        self.assertEqual(pages[0]["texts"][0], {"text": HEADING, "x": 60, "y": 40, "size": 28})
+        self.assertEqual(pages[0]["texts"][0], {"text": HEADING, "x": sc.LEFT, "y": 48, "size": 28})
         self.assertEqual(sc.menu("p", "show", names(3), "RECITAL")[0]["texts"][0],
-                         {"text": "RECITAL", "x": 60, "y": 40, "size": 36})
+                         {"text": "RECITAL", "x": sc.LEFT, "y": 48, "size": 36})
         for bad in ({"heading": ""}, {"heading": "x" * 61}, {"heading_size": 50},
                     {"heading_size": 15}, {"heading": 3}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
@@ -258,7 +258,8 @@ class TestHeading(unittest.TestCase):
         before = copy.deepcopy(d)
         sc.apply(d, "show", result(3))
         self.assertEqual(d, before)
-        self.assertEqual(d["menus"][0]["texts"], [{"text": "RECITAL", "x": 60, "y": 40,
+        # (inside the title-safe area since §197: x 60, y 40 before)
+        self.assertEqual(d["menus"][0]["texts"], [{"text": "RECITAL", "x": sc.LEFT, "y": 48,
                                                    "size": 36}])
 
 
@@ -546,7 +547,7 @@ class TestFromTheRecording(unittest.TestCase):
                     from oncemore.project import parse_time
                     self.assertAlmostEqual(parse_time(got), want, delta=0.3)
             self.assertEqual(page.evaluate("P().menus[0].texts[0]"),
-                             {"text": HEADING, "x": 60, "y": 40, "size": 30})
+                             {"text": HEADING, "x": sc.LEFT, "y": 48, "size": 30})
             # opened again: the settings as last used; after a reload, the
             # heading read back from the list written
             page.evaluate("window.oncemoreCommand('chapters_list')")

@@ -21,13 +21,14 @@ import collections
 import concurrent.futures
 import dataclasses
 import json
+import math
 import os
 import re
 import subprocess
 from dataclasses import dataclass
 from xml.sax.saxutils import quoteattr
 
-from . import png4, tools
+from . import fontfaces, png4, tools
 from .errors import OncemoreError, ProjectError, ToolFailedError
 
 _TIME = re.compile(r"(\d+):(\d{1,2}):(\d{1,2})[,.](\d{1,3})")
@@ -420,6 +421,50 @@ def _ts(t):
     return f"{int(h)}:{int(m):02d}:{s:06.3f}"
 
 
+def cue_layout(lines, style, H, dw, face=None, position="bottom"):
+    """Where a cue's lines go: (size, [the top of each line]), drawtext's
+    y for each (DECISIONS §197). At the bottom, the last line's top is
+    where a line at the default pitch (1.25) has always had it, whatever
+    the pitch: the margin from the foot of the picture to the last line
+    is the same with any line_spacing, and the lines before go up by the
+    pitch. At the top, the first line is at the margin and the lines go
+    down. Nothing is drawn past the picture: a last line that would reach
+    below it is raised, and a cue too tall (or a line too wide) for the
+    picture at its size is drawn smaller, step by step, until it fits.
+    `face`: the font (fontfaces.Font), for its height and the lines'
+    widths; without one a line is taken as 1.3 sizes high and no width is
+    checked. `dw`: the picture's width as shown (drawtext's canvas)."""
+    size, ow = style["size"], style.get("outline_width", 0)
+    spacing, margin = style.get("line_spacing", 1.25), style["margin"]
+    asc, desc = face.extent() if face is not None else (1.0, 0.3)
+    n = len(lines)
+    limit = dw - 2 * ow - (margin if style.get("align") in ("left", "right") else 0)
+    # (an outlined glyph reaches a pixel or two above the line's top)
+    over = ow + 2
+    while True:
+        gap, box = int(size * spacing), math.ceil((asc + desc) * size)
+        if position == "top":
+            first = max(margin, over)
+            tops = [first + i * gap for i in range(n)]
+            fits = tops[-1] + box + ow <= H
+        else:
+            last = min(H - margin - int(size * 1.25), H - ow - box)
+            tops = [last - (n - 1 - i) * gap for i in range(n)]
+            fits = tops[0] - over >= 0
+        if fits and face is not None:
+            fits = all(face.offsets(line, size)[1] <= limit for line in lines)
+        if fits or size <= 8:
+            return size, tops
+        size -= 2
+
+
+def unfit(cues, style, H, dw, face=None, position="bottom"):
+    """The cues (text) drawn smaller than the style's size, as cue_layout
+    places them: [cue]."""
+    return [c for c in cues if c.lines and not c.image and
+            cue_layout(c.lines, style, H, dw, face, c.position or position)[0] < style["size"]]
+
+
 class SubtitleRenderer:
     """Renders cues for one disc format with one font (relative to `work`)."""
 
@@ -431,25 +476,27 @@ class SubtitleRenderer:
         self.style = style
         self.ffmpeg = tools.find("ffmpeg")
         self.colours = set()      # every visible subpicture colour drawn (DVD: 15 at most)
+        try:
+            self.face = fontfaces.font(os.path.join(work, font_name))
+        except (OSError, fontfaces.FontError):
+            self.face = None
 
     def _filter(self, cue, base, position="bottom"):
         st = self.style
         # (line pitch and alignment: subtitle_style.line_spacing and .align,
-        # 1.25 and centred when not set; DECISIONS §183)
-        size, gap = st["size"], int(st["size"] * st.get("line_spacing", 1.25))
+        # 1.25 and centred when not set; DECISIONS §183; the lines placed
+        # from the margin whatever the pitch, and kept on the picture, §197)
         x = {"left": f"{st['margin']}",
              "right": f"w-text_w-{st['margin']}"}.get(st.get("align"), "(w-text_w)/2")
         H = self.disc.height
         n = len(cue.lines)
+        size, tops = cue_layout(cue.lines, st, H, self.dw, self.face, cue.position or position)
         parts = []
         for i in range(n):
             tf = f"{base}.l{i}.txt"
             with open(os.path.join(self.work, tf), "w", encoding="utf-8") as f:
                 f.write(cue.lines[i])
-            if (cue.position or position) == "top":
-                y = st["margin"] + i * gap
-            else:
-                y = H - st["margin"] - (n - i) * gap
+            y = tops[i]
             # always white on black here: the quantiser sorts pixels by brightness,
             # and the real colours go into the PNG palette (see stream_xml)
             parts.append(
@@ -726,10 +773,59 @@ def mux_streams(title_mpg, stream_xmls, work, standard, log_prefix=None):
         raise ProjectError("media check failed", [{
             "path": "titles", "message": f"the subtitles use {len(palette)} subpicture colours (a DVD "
                                          "title has 16)"}])
+    H = 576 if standard == "PAL" else 480
+    streams = {i: [_encodable(c, H) for c in cues] for i, cues in streams.items()}
     out = os.path.splitext(title_mpg)[0] + ".subs.mpg"
     with vps.Mapped(title_mpg) as data, open(out, "wb") as f:
         vsubs.mux(data, streams, out=f)          # the title passes through in blocks
     return out, [ycc("#%02X%02X%02X" % rgb)[:3] for rgb in palette]
+
+
+def _short_pad(size):
+    """Whether a subpicture unit of `size` bytes leaves its last pack 1 to 5
+    bytes short of a sector. vtskit 0.3.1 fills such a gap with a padding
+    packet, whose own header is 6 bytes, and fails with struct.error
+    (vtskit/subtitles.py `_packets`): a cue that encodes to such a size is
+    made a little taller instead (DECISIONS §197). The room in a pack is
+    as `_packets` gives it: the sector less the pack header (14), the PES
+    header (6 + 8 for the first pack, 6 + 3 for the others) and the
+    substream number (1)."""
+    from ._vendor.vtskit import ps as vps
+    first, rest = vps.SECTOR - 14 - 6 - 8 - 1, vps.SECTOR - 14 - 6 - 3 - 1
+    if size <= first:
+        left = first - size
+    else:
+        r = (size - first) % rest
+        left = rest - r if r else 0
+    return 0 < left < 6
+
+
+def _encodable(cue, H):
+    """`cue` as vtskit can put it in the stream: a picture whose unit would
+    leave a pack 1 to 5 bytes short (_short_pad) gets a transparent line
+    under it (over it at the foot of the picture) until it does not; a
+    unit larger than a player's subpicture buffer is a clear error, not a
+    traceback."""
+    from ._vendor.vtskit import errors as verr, spu as vspu, subtitles as vsubs
+    for _ in range(16):
+        try:
+            size = len(vsubs.unit(cue))
+        except verr.VtsError as e:
+            raise OncemoreError(
+                f"the subtitle at {_ts(cue.start)} cannot be encoded: {e}",
+                hint="Make the subtitles smaller (subtitle_style.size) or the cue shorter.",
+                code="subtitle_too_big", params={"at": _ts(cue.start)}) from None
+        if not _short_pad(size):
+            return cue
+        p = cue.picture
+        blank = bytes(p.width)
+        if cue.y + p.height < H:
+            picture = vspu.Overlay(p.width, p.height + 1, p.pixels + blank)
+        else:
+            picture = vspu.Overlay(p.width, p.height + 1, blank + p.pixels)
+            cue.y -= 1
+        cue.picture = picture
+    return cue
 
 
 _SPU_TAG = re.compile(r"<spu\b([^>]*)/>")

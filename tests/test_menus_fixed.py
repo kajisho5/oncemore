@@ -175,7 +175,9 @@ class TestChapterMenuLayout(unittest.TestCase):
     def test_defaults_unchanged(self):
         p = build(chaptered())
         m = p.menu("chapters")
-        self.assertEqual((m.texts[0].text, m.texts[0].x), ("Sample Title A  (1/2)", 54))
+        # (x 54 until 1.6.6; lined up with the first picture inside the
+        # title-safe area since §197)
+        self.assertEqual((m.texts[0].text, m.texts[0].x), ("Sample Title A  (1/2)", 97))
         for b in m.buttons:
             if b.thumb:
                 self.assertEqual(b.x, b.thumb.x)
@@ -202,16 +204,20 @@ class TestChapterMenuLayout(unittest.TestCase):
         disc = p.disc
         h = m.texts[0]
         w = P._label_width(h.text, h.size, disc)
-        self.assertAlmostEqual(h.x, 54 + (disc.width - 108 - w) / 2, delta=1)
-        self.assertGreater(h.x, 54)
+        # (between the first picture's left and as far from the right: 54
+        # until 1.6.6, §197)
+        left = P.chapter_grid(6, disc.width, disc.height)["left"]
+        self.assertAlmostEqual(h.x, left + (disc.width - 2 * left - w) / 2, delta=1)
+        self.assertGreater(h.x, left)
         for b in m.buttons:
             if b.thumb:
                 w = P._label_width(b.label, b.size, disc)
                 self.assertAlmostEqual(b.x + w / 2, b.thumb.x + b.thumb.w / 2, delta=1)
                 self.assertGreater(b.x, b.thumb.x)
-        # (a heading wider than the menu stays at the margin)
+        # (a heading wider than the menu is cut to it (§197), so it starts
+        # at the margin, give or take what the cut leaves)
         d = chaptered(heading_align="center", title="W" * 80)
-        self.assertEqual(build(d).menu("chapters").texts[0].x, 54)
+        self.assertAlmostEqual(build(d).menu("chapters").texts[0].x, left, delta=4)
 
     def test_mask(self):
         for mask, want in (("rounded", "rounded"), ("ellipse", "ellipse"), ("rectangle", None)):

@@ -430,6 +430,8 @@ const I18N = {
     err_buttons_overlap: "In menu \"{menu}\", buttons \"{a}\" and \"{b}\" overlap. Move them apart.",
     err_menus_too_big: "The menus and link transitions are {mib} MiB; a DVD holds at most {max} MiB of them.",
     err_menus_too_big_hint: "Make the motion menus shorter, or give a long piece of music to a still menu.",
+    err_subtitle_too_big: "The subtitle at {at} is too large to put on the disc.",
+    err_subtitle_too_big_hint: "Make the subtitles smaller (subtitle size) or the cue shorter.",
     err_disc_too_full: "The disc is {gib} GB, more than a {target} holds ({max} GB).", err_disc_too_full_hint: "Lower the video bitrate, use shorter titles or a larger disc.",
     err_image_too_big: "The disc image is {gib} GB, more than a {target} holds.",
     err_image_busy: "{name} is being built already, in another window or on the command line. Wait for it to end.",
@@ -925,6 +927,8 @@ const I18N = {
     err_buttons_overlap: "メニュー「{menu}」のボタン「{a}」と「{b}」が重なっています。離してください。",
     err_menus_too_big: "メニューとリンクのトランジションが {mib} MiB あります。DVD に入るのは {max} MiB までです。",
     err_menus_too_big_hint: "動くメニュー（背景の動画や入ってくるオブジェクト）を短くするか、長い音楽は静止画のメニューに付けてください。",
+    err_subtitle_too_big: "{at} の字幕は大きすぎて、ディスクに入れられません。",
+    err_subtitle_too_big_hint: "字幕の文字を小さくするか、その字幕を短くしてください。",
     err_disc_too_full: "ディスクの中身が {gib} GB あり、{target}（{max} GB）に入りません。", err_disc_too_full_hint: "映像のビットレートを下げるか、タイトルを短くするか、容量の大きいディスクにしてください。",
     err_image_too_big: "ディスクイメージが {gib} GB あり、{target} に入りません。",
     err_image_busy: "{name} は、別のウインドウかコマンドラインで書き出し中です。終わるまで待ってください。",
@@ -2736,9 +2740,14 @@ async function renderSubEditor(ti, playhead, seek) {
       <button class="small shrink" id="sub-new">${t("new_srt")}</button></div>`;
   if (!tracks.length) { box.innerHTML = head; bindNew(); return; }
   const path = tracks[S.subTrack].file, offset = tracks[S.subTrack].offset ?? "";
-  let data;
+  let data, failed;
   try { data = await api("/api/subtitles?" + new URLSearchParams({ path, offset })); }
-  catch (e) { box.innerHTML = head + `<div class="hint">${esc(errText(e))}</div>`; bindNew(); return; }
+  catch (e) { failed = e; }
+  // (the page may have been drawn again while the cues were read: a
+  // chapter's name changed, say. This editor's box is then gone and the
+  // new one is filled by its own call; DECISIONS §197)
+  if (!box.isConnected) return;
+  if (failed) { box.innerHTML = head + `<div class="hint">${esc(errText(failed))}</div>`; bindNew(); return; }
   const cues = data.cues;
   box.innerHTML = head + (data.editable ? "" : `<div class="hint">${esc(t("sub_readonly"))} <button class="small" id="sub-convert">${t("convert_srt")}</button></div>`) +
     `<table class="cues"><tbody>${cues.map((c, i) => `<tr data-cue="${i}">
@@ -2766,9 +2775,9 @@ async function renderSubEditor(ti, playhead, seek) {
       save(cues);
     })));
     box.querySelectorAll("[data-delcue]").forEach((b) => (b.onclick = () => { cues.splice(Number(b.dataset.delcue), 1); save(cues); }));
-    $("#sub-add").onclick = () => { const st = playhead(); cues.push({ start: st, end: st + 2, text: t("new_cue_text") }); save(cues); };
+    $("#sub-add", box).onclick = () => { const st = playhead(); cues.push({ start: st, end: st + 2, text: t("new_cue_text") }); save(cues); };
   } else {
-    $("#sub-convert").onclick = async () => {
+    $("#sub-convert", box).onclick = async () => {
       const name = path.replace(/\.[^.]+$/, "") + ".srt";
       await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues } });
       await refreshMedia();
@@ -2776,10 +2785,10 @@ async function renderSubEditor(ti, playhead, seek) {
       commit((p) => { const st = p.titles.find((x) => x.id === ti.id).subtitles[S.subTrack]; st.file = name; delete st.offset; });
     };
   }
-  $("#sub-track").onchange = (e) => { S.subTrack = Number(e.target.value); renderSubEditor(ti, playhead, seek); };
+  $("#sub-track", box).onchange = (e) => { S.subTrack = Number(e.target.value); renderSubEditor(ti, playhead, seek); };
   bindNew();
   function bindNew() {
-    $("#sub-new").onclick = async () => {
+    $("#sub-new", box).onclick = async () => {
       const used = new Set(S.media.map((x) => x.path));
       let n = 1, name;
       do { name = `media/${ti.id}-${n++}.srt`; } while (used.has(name));
@@ -3464,8 +3473,8 @@ function renderTitleInspector(el) {
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cm === true ? "" : cm[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
-      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", 22, 10, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
-        ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 54, 0, 100]].map(([k, l, ph, lo, hi]) =>
+      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", cm !== true && cm.chapters_per_page > 6 ? 20 : 22, 10, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
+        ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 84, 0, 100]].map(([k, l, ph, lo, hi]) =>
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cm === true || cm[k] == null ? "" : cm[k]}" placeholder="${ph}"></label>`).join("")}
       ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, 120, 0.5],
         ["duration", "cm_duration", "cm_duration_hint", !(cm !== true && (cm.background_video || cm.audio)) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
@@ -7711,7 +7720,9 @@ function nlLookOf(ti) {
   }
   // the heading, where a person or an option changed it from the disc's label (§180)
   const k0 = (P().disc?.standard === "PAL" ? 576 : 480) / 480, label = String(P().disc?.label ?? "PROGRAM").replaceAll("_", " ");
-  const head = (first.texts || []).find((x) => x && x.x === 60 && x.y === Math.round(40 * k0) && Object.keys(x).every((y) => ["text", "x", "y", "size"].includes(y)));
+  // (where a list puts it, x 84 y 48, or where one before 1.6.7 did, x 60 y 40; §197)
+  const made = (x) => (x.x === 84 && x.y === Math.round(48 * k0)) || (x.x === 60 && x.y === Math.round(40 * k0));
+  const head = (first.texts || []).find((x) => x && made(x) && Object.keys(x).every((y) => ["text", "x", "y", "size"].includes(y)));
   if (head) {
     const v = head.text;
     if (whole(v) && v.trim() && v !== label && v.length <= 60) out.heading = v;

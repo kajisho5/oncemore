@@ -392,10 +392,18 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                                 "a font that covers these characters.",
                                 code=e.code, params=e.params) from None
     check_element_fonts(project, font)
+    if cues and not web:
+        warnings += subtitle_fit(project, cues, sub_font or font, bd)
+    if not bd:
+        # (the menus' one file, said before anything is encoded; §197)
+        too_big = menus_estimate(project, probe)
+        if too_big:
+            raise ProjectError("menu check failed", [too_big], code="menu_check")
     if prepare:
-        overlapping = button_overlaps(project, font)
+        overlapping, placed = menu_checks(project, font)
         if overlapping:
             raise ProjectError("menu check failed", overlapping, code="menu_check")
+        warnings += placed
     if bd:
         # (a picture used as it is keeps its own rate; the web version is a
         # folder, so nothing has to fit on a disc)
@@ -459,28 +467,158 @@ def _clip_info(project, t, probe, issues, where):
     return first
 
 
+def subtitle_fit(project, cues, font, bd):
+    """Warnings for subtitle cues too tall or too wide for the picture at
+    subtitle_style's size: they are drawn smaller (subtitles.cue_layout;
+    DECISIONS §197). `cues`: inspect's {(title id, track): [Cue]}."""
+    from . import fontfaces
+    disc, style = project.disc, dict(project.disc.subtitle_style)
+    if bd:
+        disc = bluray.hd_frame(project.disc)
+        k = disc.height / project.disc.height
+        for key in ("size", "margin", "outline_width"):
+            style[key] = round(style[key] * k)
+    try:
+        face = fontfaces.font(font) if font else None
+    except (OSError, fontfaces.FontError):
+        face = None
+    out = []
+    for i, t in enumerate(project.titles):
+        for j, sub in enumerate(t.subtitles):
+            small = subtitles.unfit(cues.get((t.id, j)) or [], style, disc.height,
+                                    display_width(disc), face, sub.position)
+            if small:
+                out.append(f"titles[{i}].subtitles[{j}]: {len(small)} cue(s) do not fit on "
+                           f"the picture at size {project.disc.subtitle_style['size']} (the "
+                           f"first at {subtitles._ts(small[0].start)}); they are drawn smaller")
+    return out
+
+
+def menus_estimate(project, probe):
+    """An issue when the menus and link transitions would be more than the
+    one file a DVD keeps them in (menu_vob_fits, which the build checks
+    once they are encoded): the motion menus and transitions at the rate
+    they are encoded at, every menu's sound, and nothing for a still
+    menu's picture (it is far smaller). None when they fit (DECISIONS §197)."""
+    rate = (1 + encode.MUX_OVERHEAD) / 8
+    total = sum(probe(key[0])["duration"] for key in project.link_transitions) \
+        * (encode.MOTION_MENU_VIDEO_BPS + encode.MENU_AUDIO_BPS) * rate
+    for m in project.menus:
+        motion = bool(m.background_video or menu_module.animated(m))
+        bps = encode.MENU_AUDIO_BPS + (encode.MOTION_MENU_VIDEO_BPS if motion else 0)
+        total += menu_seconds(m, probe) * bps * rate
+    limit = VOB_FILE_SECTORS * 2048
+    if total <= limit:
+        return None
+    return issue("menus", f"the menus and link transitions would be about "
+                          f"{total / 2**20:.0f} MiB; a DVD keeps them in one file of at most "
+                          f"{limit / 2**20:.0f} MiB (make the motion menus shorter, or give a "
+                          "long piece of music to a still menu)", code="menus_too_big",
+                 mib=round(total / 2**20), max=round(limit / 2**20))
+
+
 def button_overlaps(project, font=None):
     """Issues for menu buttons whose areas overlap: the remote could not
     tell them apart, and making the menu refuses them. Found here, with the
     menus laid out as the build lays them out, so Check reports them and a
     build stops before anything is encoded."""
-    issues = []
+    return menu_checks(project, font)[0]
+
+
+def title_safe(W, H):
+    """The title-safe area of a W x H menu, (x0, y0, x1, y1) half-open: 10 %
+    in from each edge, where a TV is sure to show text (DECISIONS §197)."""
+    return round(W * 0.1), round(H * 0.1), W - round(W * 0.1), H - round(H * 0.1)
+
+
+def menu_checks(project, font=None):
+    """(issues, warnings) of the menus laid out as the build lays them out:
+    buttons that overlap (button_overlaps), and texts and buttons drawn
+    partly or wholly off the picture, which is cut (any menu), or outside
+    the title-safe area (a menu laid out by hand; the generated ones are
+    laid out inside it; DECISIONS §197)."""
+    issues, warnings = [], []
     if not project.menus:
-        return issues
+        return issues, warnings
+    W, H = project.disc.width, project.disc.height
+    sx0, sy0, sx1, sy1 = title_safe(W, H)
     work = tempfile.mkdtemp(prefix="oncemore-check-")
+
+    def say(text):
+        if text not in warnings:
+            warnings.append(text)
+
+    def place(where, what, boxes, cut, safe):
+        if cut or any(b[0] < 0 or b[1] < 0 or b[2] > W or b[3] > H for b in boxes):
+            say(f"{where}: {what} is drawn partly off the picture ({W} x {H}); "
+                "what is past the edge is not shown")
+        elif safe and boxes:
+            x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+            x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+            if x0 < sx0 or y0 < sy0 or x1 > sx1 or y1 > sy1:
+                say(f"{where}: {what} is outside the title-safe area (x {sx0} to {sx1}, "
+                    f"y {sy0} to {sy1}); a TV may cut it off")
+
+    def ink(name, text, el):
+        """The text's letters (box, cut): cut when none are on the picture
+        or they touch its edge."""
+        try:
+            box = mb.glyphs(name, text, el).bbox()
+        except ProjectError:
+            box = None
+        if box is None:
+            return [], True
+        if box[0] <= 0 or box[1] <= 0 or box[2] >= W or box[3] >= H:
+            return [box], True
+        # a word wholly past the edge leaves no ink at it: the same text
+        # drawn from the corner has more letters when some were cut
+        try:
+            ref = mb.glyphs(name + ".ref", text, dataclasses.replace(el, x=0, y=0)).bbox()
+        except (ProjectError, TypeError):
+            ref = None
+        cut = bool(ref) and (box[2] - box[0] < ref[2] - ref[0] - 2
+                             or box[3] - box[1] < ref[3] - ref[1] - 2)
+        return [box], cut
     try:
         mb = MenuBuilder(project, work, font=font)
         for i, m in enumerate(project.menus):
             pairs = []
-            mb.layout(m, pairs)
+            geoms = mb.layout(m, pairs)
             for a, b in pairs:
                 issues.append(issue(f"menus[{i}].buttons",
                                     f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
                                     "move them apart", code="buttons_overlap",
                                     menu=m.id, a=a, b=b))
+            where, safe = f"menu {m.id!r}", not m.generated
+            for j, t in enumerate(m.texts):
+                if not t.text.strip() or mb.turned(t):
+                    continue
+                boxes, cut = ink(f"{m.id}.text{j}", t.text, t)
+                place(where, f"text {j + 1} ({t.text.splitlines()[0][:20]!r})", boxes,
+                      cut or t.x < 0 or t.y < 0, safe)
+            for b, g in zip(m.buttons, geoms):
+                what = f"button {b.id!r}"
+                if mb.turned(b):
+                    x0, y0, x1, y1 = g.rect
+                    place(where, what, [(x0, y0, x1 + 1, y1 + 1)], False, safe)
+                    continue
+                boxes, cut = [], False
+                if b.highlight == "drawn" and b.area:
+                    a = b.area
+                    boxes.append((a.x, a.y, a.x + a.w, a.y + a.h))
+                if b.image:
+                    _, h, sw = mb.image_box(m.id, b)
+                    boxes.append((b.x, b.y, b.x + sw, b.y + h))
+                elif b.label:
+                    got, cut = ink(f"{m.id}.{b.id}.label", b.label, b)
+                    boxes += got
+                if b.thumb:
+                    t = b.thumb
+                    boxes.append((t.x, t.y, t.x + t.w, t.y + t.h))
+                place(where, what, boxes, cut or b.x < 0 or b.y < 0, safe)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return issues
+    return issues, warnings
 
 
 def summary(project, infos, plan):

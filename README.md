@@ -383,7 +383,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   routing, snapping, guides and *New guide*, and *Highlights: Normal /
   Selected / Activated* showing every button as the disc will in that state.
   Buttons whose areas overlap are outlined in red, and *Check project*
-  lists them (a disc cannot be built with them). Object > Rotate and Flip
+  lists them (a disc cannot be built with them). *Check project* (and
+  `validate`) also warns about a text or button drawn partly off the
+  picture, and, on a menu of your own, one outside the title-safe area
+  (10 % in from each edge), which a TV may cut off. Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's end action,
@@ -639,7 +642,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
   `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page,
   2 to 24, default 12; nine in three columns is three rows) and `columns`
-  (1 to 3, default 2; the rows and the label size follow, smaller from 10
+  (1 to 3, default 2; the list is kept in the title-safe area; the rows and the label size follow, smaller from 10
   rows on so names with "l" and "y" stay apart, and a column holds at most
   11 names; a list is up to 50 pages, `program-2` to `program-50`, so 99
   names fit even at 2 a page), `heading` (the pages' heading, 1 to 60
@@ -797,7 +800,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
-| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `line_spacing`: from one line to the next, in font sizes (0.8–3.0). `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
+| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `line_spacing`: from one line to the next, in font sizes (0.8–3.0); the last line stays at the same place whatever the spacing, and the lines above it move up. A cue that does not fit on the picture at its size is drawn smaller, and `validate` says which. `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
 
 **titles[]** (1–99)
 
@@ -846,7 +849,13 @@ thumbnails play their chapter). `chapters_per_page` (1 to 12, default 6; the gri
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 (10 to 40, default 22), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
-default 54); a combination that leaves the pictures too small is an error.
+default 84); a combination that leaves the pictures too small is an error.
+The generated menu keeps its heading, pictures, labels and buttons in the
+title-safe area (10 % in from each edge), where every TV shows them; a
+smaller `margin` you set is kept, with a warning. From 7 chapters a page the
+labels are 20 (unless `label_size` says), and when a name is too wide for
+one line it takes two lines, as long as the pictures keep three quarters of
+their height.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,
@@ -870,7 +879,7 @@ the menu's length too.
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
 | `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` and `saturation` 0 to 3 (1: as it is; saturation 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which the build says once the menus are encoded | video / music length (≤ 1800), else 5 |
+| `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro | `0` |
 | `fade_in` | seconds the menu fades in from black (picture and sound), at most 10; played once, repeats start after it | `0` |
@@ -1190,7 +1199,9 @@ clip shorter than its fades fades all the way. In the app: the clip list's
   `"01;00;00;00"`) is taken off every subtitle's time, for a file timed
   against a source's own timecode. Each cue is drawn with the menu font, or
   `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
-  muxed into the title by vtskit; overlapping cues are shortened.
+  muxed into the title by vtskit; overlapping cues are shortened. A cue too
+  large for vtskit to put on the disc stops the build with the cue's time
+  (`subtitle_too_big`) instead of failing inside it.
 * Closed captions (`captions`): line-21 captions (CEA-608, CC1) for TVs and
   players with a caption decoder, written into the DVD's MPEG-2 video (user
   data after each GOP header, as DVDs carry them) and flagged in the IFO. An
