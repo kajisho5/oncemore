@@ -5740,3 +5740,13 @@ first (`tests/test_sound_169.py`, each test failing there).
   gives `-2`. Paste's linker (§205) replaces a dead link the same way.
   `test_media_basics`'s link test, which expected a second link to the same
   file, now expects the same link.
+
+
+## 209. 1.6.9: the sound limiter, and the vtskit request
+
+1.6.9 carries §208; `docs/release-notes/v1.6.9.md` says it for the person
+using it. The two items §207 left open about the sound are settled there:
+a limiter, with its delay compensated, when oncemore raises the level, and a
+warning for sound settings on a title without sound. The three menu items
+still waiting on vtskit (§203) were asked for on oncemore#75, where vtskit's
+plan is kept; the vtskit repository is not changed from here.
