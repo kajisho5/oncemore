@@ -955,11 +955,14 @@ def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
                  on_progress=None, probes=None, frames=None):
     """Encode one title to a DVD-compliant MPEG-2 program stream. `frames`:
     exactly this many pictures (an angle, as many as its title's). A
-    progressive picture is flagged as one in an interlaced sequence, as a
-    DVD's video is (pulldown.progressive_program_stream, DECISIONS §196)."""
+    progressive picture oncemore encodes is flagged as one in an interlaced
+    sequence, as a DVD's video is (pulldown.progressive_program_stream,
+    DECISIONS §196); a picture copied as it is (`transcode` false) keeps
+    its stream bit for bit."""
     _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_progress,
                   probes, frames)
-    pulldown.progressive_program_stream(out_path)
+    if getattr(title, "transcode", True):
+        pulldown.progressive_program_stream(out_path)
     return out_path
 
 

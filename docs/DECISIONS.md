@@ -5063,9 +5063,17 @@ chapters on four frames whose times rounded up, and a still menu).
   `progressive_frame` stays 1, `repeat_first_field` 0; no byte is added,
   and the decoded pictures are the same bit for bit (the test compares
   ffmpeg's frame hashes). A stream whose first sequence extension says 0
-  (interlaced, film, most copied pictures) is left at once. `encode_title`
-  (every DVD title and angle), `MenuBuilder.encode` (the loop and its
-  intro) and `encode_transition` call it. The encode commands are unchanged.
+  (interlaced, film) is left at once. `encode_title` (every DVD title and
+  angle it encodes), `MenuBuilder.encode` (the loop and its intro) and
+  `encode_transition` call it. The encode commands are unchanged.
+  A picture copied as it is (`transcode: false`) is not patched: the
+  promise there is the person's stream bit for bit (`TestNoTranscode`
+  compares the copied stream's bytes, `-c copy -f md5`), and a source that
+  passes the copy check plays as it did in 1.6.6. Patching it would change
+  only those flag bits (measured on that test's stream: the stream's MD5
+  changes, the decoded pictures' MD5 does not), so the choice is the
+  promise, not the picture. Such a progressive source keeps
+  `progressive_sequence` 1; encoding the title instead fixes it.
 * **A chapter's key frame was a frame late on NTSC.** `-force_key_frames`
   was written with `%.6f`; a third of the frame times at 29.97 round up
   (frame 5395 is 180.0131666..., written 180.013167) and ffmpeg keys the

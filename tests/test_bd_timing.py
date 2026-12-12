@@ -193,14 +193,15 @@ class TestBuild(unittest.TestCase):
         ff = ["ffmpeg", "-v", "error", "-y"]
         sine = ["-f", "lavfi", "-i", "sine=duration=3"]
         h264 = ["-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest"]
+        # (the field order comes from setfield; ffmpeg 7+ has no -top)
         laced = ["-c:v", "mpeg2video", "-b:v", "15M", "-flags", "+ilme+ildct", "-c:a", "mp2",
                  "-shortest"]
         p60 = bar_source("60000/1001")
         for name, args in (
                 ("tff.mpg", ["-f", "lavfi", "-i", p60 + ",tinterlace=interleave_top,setfield=tff"]
-                 + sine + laced + ["-top", "1"]),
+                 + sine + laced),
                 ("bff.mpg", ["-f", "lavfi", "-i", p60 + ",tinterlace=interleave_bottom,setfield=bff"]
-                 + sine + laced + ["-top", "0"]),
+                 + sine + laced),
                 ("p60.mp4", ["-f", "lavfi", "-i", p60] + sine + h264),
                 ("p30.mp4", ["-f", "lavfi", "-i", bar_source("30000/1001")] + sine + h264),
                 ("film.mp4", ["-f", "lavfi", "-i", bar_source("24000/1001")] + sine + h264)):
