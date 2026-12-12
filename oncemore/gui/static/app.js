@@ -6685,7 +6685,8 @@ function bindDriveField(id, rerender) {
     else inp.focus();
   };
   // (the device field stays: the list fills it, or a device is typed there)
-  inp.onchange = () => {
+  // (kept as it is typed: the list of drives can come in and redraw the field meanwhile)
+  inp.oninput = inp.onchange = () => {
     S.recorder = inp.value.trim();
     S.driveOther = !!S.recorder && !(S.drives || []).some((d) => d.device === S.recorder);
     pick.value = S.driveOther ? "__other__" : S.recorder;
