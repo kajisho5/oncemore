@@ -104,7 +104,8 @@ menus and subtitles you save as files).
   title's recording is linked there, not copied. A name the project has is
   changed (`main` becomes `main-2`, its links follow), a link to something
   the project does not have becomes *stop*, and one Undo takes the paste
-  back.
+  back. A playlist comes with the titles it plays; its items follow their
+  new names.
 
 ## Assets {#assets}
 
@@ -585,6 +586,13 @@ server. A browser plays the first sound track and shows text subtitles only.
 **Help > Keyboard shortcuts** (or **?**) lists every key with what it does.
 On a Mac ⌘ is the Command key; elsewhere use Ctrl. A tool key (V, R, T, Z)
 held down chooses that tool only while it is held.
+
+Without a mouse: Tab reaches the menu bar and every panel. On the menu bar,
+Enter or ↓ opens a menu; ↑ / ↓ (Home / End) go through its commands, → opens
+a submenu (← closes it) or the next menu, Enter runs the command and Esc
+closes the menu. Once focus is in the Project panel (Tab to its tabs), ↑ / ↓
+choose the item above or below. Esc closes a dialog, and focus goes back to
+where it was before the dialog opened.
 
 ## Menu reference {#reference}
 

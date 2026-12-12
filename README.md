@@ -212,8 +212,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   fonts, music, subtitles) are copied into its `media/`, a title's recording
   is linked there (never copied), an id the project has is renamed (`main`
   becomes `main-2`, the links inside follow) and a link to something the
-  project does not have becomes *stop*. One Undo takes it back (the copied
-  files stay in `media/`).
+  project does not have becomes *stop*. A playlist comes with the titles it
+  plays, its items following their new ids. One Undo takes it back (the
+  copied files stay in `media/`).
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
   setup; their texts and buttons sit inside title-safe, and a Japanese name is
   cut at its real width), then drag buttons, text and rectangles where you want them —
@@ -384,6 +385,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a picture; Timeline adds audio and subtitle tracks, imports text scripts
   (absolute or relative timecode), exports subtitles as SubRip or a text
   script, sets poster frames and saves frames (exports go to `exports/`).
+  From the keyboard: Tab reaches the menu bar and the panels; Enter or ↓
+  opens a menu, ↑ / ↓ go through it, → / ← open and close a submenu or go to
+  the menu beside it, Esc closes it; ↑ / ↓ choose in the Project panel once
+  focus is in it; a dialog's Esc gives focus back to where it was.
   Right-click a title, menu or
   playlist (open, duplicate, move, play first, transcode, delete), a file in
   the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,

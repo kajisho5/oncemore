@@ -5750,3 +5750,61 @@ a limiter, with its delay compensated, when oncemore raises the level, and a
 warning for sound settings on a title without sound. The three menu items
 still waiting on vtskit (§203) were asked for on oncemore#75, where vtskit's
 plan is kept; the vtskit repository is not changed from here.
+
+
+## 210. The seventh bug check: the keyboard, a narrow window, a playlist pasted
+
+A check of 1.6.9 from the person's side: the app driven from the keyboard
+only, in a window 900 px wide and at 1280 × 720 (Playwright, screenshots at
+device scale 1); Blu-ray 1080i fields; copy and paste of playlists; the
+features of 1.6.7 to 1.6.9. Each finding was reproduced on 1.6.9 first;
+`tests/test_hunt_170.py` fails there (ten of its eleven tests).
+
+* **The menu bar could not be used from the keyboard.** Enter on a menu bar
+  item opened its menu but focus stayed on the bar; ↓ did nothing and Tab
+  went on into the app behind the menu, whose items come last in the page.
+  A menu now takes focus when opened from the keyboard (Enter, Space or ↓ on
+  the bar, `ev.detail` 0 telling Enter from a click); ↑ / ↓, Home / End go
+  through its enabled items, → opens a submenu and ← closes it, → / ← on a
+  plain item go to the menu beside it on the bar, Esc closes and gives focus
+  back to the bar's item, Tab closes. A command chosen this way gets focus
+  back to the bar before it runs, so the dialog it opens returns there.
+* **A dialog closed with Esc left focus nowhere** (on the page's body), so
+  the next Tab started again at the menu bar. `openModal` keeps what had
+  focus (not a dialog that replaces another), and `closeModal` gives it back
+  when it is still on the page and nothing else took focus meanwhile.
+* **↑ / ↓ in the Project panel needed a click first.** The panel in use was
+  set only by the pointer; focus moved into a panel by Tab now makes it the
+  panel in use (`focusin`), so Tab to the Project panel's tabs, then ↑ / ↓,
+  chooses titles, menus and files.
+* **The New project dialog took no focus**: Tab went through the menu bar
+  first. Its name field takes focus when it opens.
+* **Preferences' "Keep at most" cut off its unit and Default button**
+  (at every width: the number field was not allowed to shrink, the card
+  scrolled sideways). The field now takes the room left.
+* **A narrow Project panel showed three letters of a name** (900 px
+  window: "Sam" for "Sample Title A", without an ellipsis). Under 300 px the
+  panel hides the Type column and narrows the length one (a container query
+  on `#sidebar`; a wider panel is as before), and a title's or menu's name
+  ends in an ellipsis as a file's did.
+* **A playlist could not be pasted into another project.** Copy of a
+  playlist kept it in the window only, so Paste in another project brought
+  in whatever the clipboard held before. A copied playlist now goes to the
+  clipboard as kind `playlist` with the titles it plays (`titles`); pasting
+  it pastes those titles as a title paste does (recordings linked, ids
+  renamed) and then the playlist, under a new id where the project has it,
+  its items following the titles' new ids and its end the titles' or its
+  own; an end at something the project lacks is taken away and reported. A
+  pasted title's end at a title pasted with it (or at itself) now follows
+  its new id too. A title copied alone brings no playlist: a playlist is
+  the disc's and plays other titles; copying the playlist is the way to
+  bring it.
+
+Checked, nothing wrong: on Blu-ray NTSC a 29.97i source (top field first),
+a bottom-field-first one and a 59.94p one are written as 1080i top field
+first with a new position in each field (a bar moving 8 px a field moves 8
+px from field to field; idet: every frame TFF), and a 29.97p source is
+progressive (idet: every frame progressive). A trimmed title and a title of
+clips exported as MP4, alone and joined, start at the `in` point and carry
+the kept chapters with their names. Every dialog reached from the menus fits
+900 × 700 and 1280 × 720, takes focus and closes with Esc.

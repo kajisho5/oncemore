@@ -4,10 +4,12 @@ The app puts what is copied on the system clipboard as text, a JSON object
 of its own type:
 
     {"type": "oncemore/clipboard", "version": 1, "from": "<project folder>",
-     "kind": "menu" | "title" | "elements", "items": [...]}
+     "kind": "menu" | "title" | "playlist" | "elements", "items": [...]}
 
-`items` are menus or titles as the project file has them, or the objects of
-a menu ({"kind": "button" | "text" | "shape" | "image", "it": {...}}). The
+`items` are menus, titles or playlists as the project file has them, or the
+objects of a menu ({"kind": "button" | "text" | "shape" | "image", "it":
+{...}}). A playlist comes with the titles it plays, in "titles" (DECISIONS
+§210): they are pasted as titles are, and its items follow their new ids. The
 app of the same project pastes them itself; another project's app sends the
 payload here, and paste() brings it in the way Import from template does
 (projecttemplates): the files they use are copied into this project's
@@ -26,7 +28,7 @@ from .project import PROJECT_FILENAME, is_image
 
 TYPE = "oncemore/clipboard"
 VERSION = 1
-KINDS = ("menu", "title", "elements")
+KINDS = ("menu", "title", "playlist", "elements")
 # files a pasted object names: the menus' (usertemplates) and subtitle files
 _FILE_RE = re.compile(usertemplates._FILE_RE.pattern[:-2] + r"|srt|vtt|ass|ssa|scc|sup|txt|m2v)$",
                       re.I)
@@ -41,7 +43,12 @@ def read(payload):
     if payload.get("version") != VERSION or payload.get("kind") not in KINDS or \
             not isinstance(payload.get("items"), list) or not payload["items"] or \
             not all(isinstance(x, dict) for x in payload["items"]) or \
-            not isinstance(payload.get("from"), str):
+            not isinstance(payload.get("from"), str) or \
+            not isinstance(payload.get("titles", []), list) or \
+            not all(isinstance(x, dict) for x in payload.get("titles", [])) or \
+            (payload["kind"] == "playlist" and (
+                not isinstance(payload.get("titles"), list) or
+                not all(isinstance(x.get("items"), list) for x in payload["items"]))):
         raise OncemoreError("what the clipboard holds is from another version of oncemore",
                             code="paste_version")
     return payload
@@ -116,11 +123,15 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
     src = _source_dir(payload)
     project_dir = os.path.realpath(project_dir)
     kind, items = payload["kind"], copy.deepcopy(payload["items"])
+    playlists = None
+    if kind == "playlist":
+        # (the titles it plays are pasted as titles; the playlists after them)
+        playlists, items = items, copy.deepcopy(payload.get("titles") or [])
     out = copy.deepcopy(data)
     report = {"kind": kind, "added": [], "renamed": {}, "files": [], "linked": [],
               "unlinked": []}
     same = src == project_dir
-    never = _recordings(items if kind == "title" else [])
+    never = _recordings(items if kind in ("title", "playlist") else [])
     placed, linked = {}, {}
     link = _linker(src, project_dir, write, linked)
 
@@ -161,7 +172,7 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
                 m.pop("end_action", None)
             report["added"].append(m["id"])
         report["renamed"] = renamed
-    elif kind == "title":
+    elif kind in ("title", "playlist"):
         tids = {t.get("id") for t in out.get("titles") or []}
         taken = projecttemplates.taken_menu_ids(out)
         added = []
@@ -188,6 +199,9 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
         ok = _checker(out, project_dir)
         menus = {f"menu:{m}" for m in projecttemplates.taken_menu_ids(out)}
         for t in added:
+            # (an end at a title pasted with it follows its new id; §210)
+            if "end_action" in t:
+                t["end_action"] = _follow(t["end_action"], report["renamed"])
             if not ok(t.get("end_action")):
                 report["unlinked"].append({"title": t["id"], "key": "end_action",
                                            "value": t.pop("end_action")})
@@ -200,6 +214,9 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
                                            "value": cm.pop("back")})
             projecttemplates.fix_links(t.get("buttons") or [], ok)
             report["added"].append(t["id"])
+        if playlists is not None:
+            report["titles"], report["added"] = report["added"], []
+            _paste_playlists(out, playlists, report, project_dir)
     else:
         mm = next((m for m in out.get("menus") or [] if m.get("id") == menu_id), None)
         if mm is None:
@@ -231,6 +248,54 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
     report["files"] = sorted(set(placed.values()))
     report["linked"] = sorted(set(linked.values()))
     return out, report
+
+
+def _follow(action, renamed):
+    """A title:/chapter: action naming a title pasted under a new id: the new id."""
+    if not isinstance(action, str):
+        return action
+    parts = action.split(":")
+    if parts[0] in ("title", "chapter") and len(parts) > 1 and parts[1] in renamed:
+        parts[1] = renamed[parts[1]]
+    return ":".join(parts)
+
+
+def _paste_playlists(out, playlists, report, project_dir):
+    """The playlists of a "playlist" paste, after the titles they play: new
+    ids where this project has them, items following the titles' new ids
+    (an item whose title did not come along is left out), an end that
+    points at what this project lacks taken away."""
+    renamed = report["renamed"]
+    pids = {p.get("id") for p in out.get("playlists") or []}
+    came = set(report["titles"])
+    own = {}
+    added = []
+    for pl in playlists:
+        old = pl.get("id")
+        nid = _free(old, pids, "playlist")
+        pids.add(nid)
+        own[old] = nid
+        items = []
+        for it in pl.get("items") or []:
+            tid, sep, rest = str(it).partition(":")
+            tid = renamed.get(tid, tid)
+            if tid in came:
+                items.append(tid + sep + rest)
+        if items:
+            added.append(dict(pl, id=nid, items=items))
+    report["playlists_renamed"] = {k: v for k, v in own.items() if k != v}
+    out["playlists"] = list(out.get("playlists") or []) + added
+    ok = _checker(out, project_dir)
+    for pl in added:
+        end = _follow(pl.get("end_action"), renamed)
+        if isinstance(end, str) and end.startswith("playlist:") and end[9:] in own:
+            end = "playlist:" + own[end[9:]]
+        if end is not None:
+            pl["end_action"] = end
+        if not ok(pl.get("end_action")):
+            report["unlinked"].append({"playlist": pl["id"], "key": "end_action",
+                                       "value": pl.pop("end_action")})
+        report["added"].append(pl["id"])
 
 
 def _checker(out, project_dir):
