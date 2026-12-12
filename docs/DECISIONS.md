@@ -5428,3 +5428,23 @@ ends. A second build that finds the mark of a running process stops at once
 (`image_busy`, said in English and Japanese) and removes nothing; a mark left
 by a process that is gone is taken over. A folder that cannot take the mark
 builds as before. `tests/test_jobs.py` `TestOneBuildOfAnImage`.
+
+## 202. 1.6.7: the rest of the audits
+
+1.6.7 carries §195 to §201; `docs/release-notes/v1.6.7.md` says it for the
+person using it. The manual (both languages) gains the cache's limit and the
+drive list; the sound, HDR, MP4, link and burn-speed parts came with §200.
+Left for the libraries and noted in their sections: still menus and the
+Return key (vtskit), the 16:9 letterbox highlight streams, and udfkit's
+16-sector multiple. A Finder double-click on a project is not done: it needs
+a document type of its own for the project folder, and a project opens from
+the Dock and *File > Open* already.
+
+The macOS CI found what Linux could not: ffmpeg 9.1 refuses `-top` (a test
+fixture only; oncemore's code does not use it) and kept no HDR tag on the
+test files made with output options (they are now tagged on the frames and
+in the bitstream, and `probe` reads the first frame when the stream says
+nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
+apart, which the menu layout did not count (§197). A copied picture
+(`transcode: false`) is left bit for bit as it is (§196).
+

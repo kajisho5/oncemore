@@ -476,6 +476,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   computers.
 * Rebuilding is fast: encoded titles and menus are kept in the media cache
   and reused when nothing about them changed.
+  The cache holds at most 50 GB per project (Preferences > Media cache, or
+  `oncemore cache --limit GB`; 0 keeps everything): after a job, the encodes
+  used longest ago are removed until it is under the limit.
+* **The drive** (Output: DVD disc, and **File > Burn disc image…**): the
+  list shows the writers the Mac reports (↻ looks again); *Other* takes a
+  device typed by hand.
 * **Cancel** (beside Build while it runs, and beside a transcode in the
   status bar) stops a build, a transcode or a burn after asking. The titles
   already encoded stay in the cache and are used next time; the image or
