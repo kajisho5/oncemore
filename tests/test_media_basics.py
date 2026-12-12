@@ -91,14 +91,29 @@ class Media(unittest.TestCase):
            "-i", "anoisesrc=r=48000:a=0.02:d=6:c=pink", "-c:v", "libx264",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", f"{m}/quiet.mp4")
         # a phone's HDR: grey at 100 nits in PQ (code 509 of 1023), and the
-        # BT.2020 red of HLG at 75 % (Y'CbCr 237, 418, 848)
-        for name, trc, (y, cb, cr) in (("pq", "smpte2084", (509, 512, 512)),
-                                       ("hlg", "arib-std-b67", (237, 418, 848))):
+        # BT.2020 red of HLG at 75 % (Y'CbCr 237, 418, 848). Tagged three
+        # ways, so every ffmpeg keeps it: on the frames (setparams), on the
+        # encoder, and in the H.264 bitstream's VUI (h264_metadata: 9 is
+        # BT.2020, 16 PQ, 18 HLG), which the decoder reads whatever the
+        # container or the ffmpeg version says
+        for name, trc, vui, (y, cb, cr) in (("pq", "smpte2084", 16, (509, 512, 512)),
+                                            ("hlg", "arib-std-b67", 18, (237, 418, 848))):
             ff("-f", "lavfi", "-i", "color=black:s=320x180:r=25:d=1", "-f", "lavfi",
                "-i", "anullsrc=r=48000:cl=stereo", "-t", "1",
-               "-vf", f"format=yuv420p10le,geq=lum={y}:cb={cb}:cr={cr}", "-c:v", "libx264",
+               "-vf", f"format=yuv420p10le,geq=lum={y}:cb={cb}:cr={cr},"
+                      f"setparams=color_primaries=bt2020:color_trc={trc}:colorspace=bt2020nc"
+                      ":range=tv", "-c:v", "libx264",
                "-pix_fmt", "yuv420p10le", "-color_trc", trc, "-color_primaries", "bt2020",
-               "-colorspace", "bt2020nc", "-c:a", "aac", f"{m}/{name}.mp4")
+               "-colorspace", "bt2020nc", "-color_range", "tv",
+               "-bsf:v", f"h264_metadata=colour_primaries=9:transfer_characteristics={vui}"
+                         ":matrix_coefficients=9",
+               "-c:a", "aac", f"{m}/{name}.mp4")
+            tags = json.loads(subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                 "stream=color_transfer,color_primaries", "-of", "json", f"{m}/{name}.mp4"],
+                capture_output=True, text=True).stdout)["streams"][0]
+            if tags.get("color_transfer") != trc:      # the fixture itself
+                raise RuntimeError(f"{name}.mp4 is not tagged HDR: {tags}")
 
     @classmethod
     def tearDownClass(cls):
@@ -219,7 +234,27 @@ class TestHdr(Media):
     def test_probe(self):
         self.assertEqual(encode.probe(os.path.join(self.dir, "media", "pq.mp4"))["hdr"], "pq")
         self.assertEqual(encode.probe(os.path.join(self.dir, "media", "hlg.mp4"))["hdr"], "hlg")
-        self.assertNotIn("hdr", encode.probe(os.path.join(self.dir, "media", "flash.mp4")))
+        # the key is always there: None for SDR
+        self.assertIsNone(encode.probe(os.path.join(self.dir, "media", "flash.mp4"))["hdr"])
+
+    def test_probe_without_the_stream_field(self):
+        # an ffprobe (or a container) that gives the stream no color_transfer:
+        # the first frame's tag is read, then HDR10's mastering display data
+        pq = os.path.join(self.dir, "media", "pq.mp4")
+        hlg = os.path.join(self.dir, "media", "hlg.mp4")
+        bare = {"index": 0, "pix_fmt": "yuv420p10le"}
+        self.assertEqual(encode._hdr(pq, dict(bare)), "pq")
+        self.assertEqual(encode._hdr(hlg, dict(bare, color_transfer="unknown")), "hlg")
+        flash = os.path.join(self.dir, "media", "flash.mp4")
+        self.assertIsNone(encode._hdr(flash, {"index": 0, "pix_fmt": "yuv420p10le"}))
+        self.assertEqual(encode._hdr(flash, {"index": 0, "color_primaries": "bt2020",
+                                             "side_data_list": [{"side_data_type":
+                                                                 "Mastering display metadata"}]}),
+                         "pq")
+        # an 8-bit picture with no tags, or a known SDR transfer: no second ffprobe
+        with mock.patch.object(encode.subprocess, "run", side_effect=AssertionError):
+            self.assertIsNone(encode._hdr(pq, {"index": 0, "pix_fmt": "yuv420p"}))
+            self.assertIsNone(encode._hdr(pq, dict(bare, color_transfer="bt709")))
 
     @unittest.skipUnless(have("ffmpeg") and " zscale " in subprocess.run(
         ["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout,

@@ -5352,7 +5352,15 @@ listed six things. Each was checked on main (1.6.6) first.
   comes out at -23 (DVD, Blu-ray) and -16 (web) within 1 LU; +6 dB is +6.
 * **HDR from a phone** (`tone_map`, default true). Missing: a PQ or HLG
   recording was converted as SDR and looked washed out. `encode.probe`
-  gives `hdr` ("pq" or "hlg", from `color_transfer`), and `fit_filter`
+  gives `hdr` ("pq" or "hlg", from `color_transfer`; None for SDR, so the
+  key is always there). When the stream gives no transfer but the picture
+  could be HDR (10 or 12 bits, or BT.2020), the first frame's tag is read,
+  then HDR10's mastering display data (PQ only); an 8-bit picture with no
+  tags, or a known SDR transfer, costs no second ffprobe. The test's HDR
+  sources are tagged on the frames, on the encoder and in the H.264 VUI
+  (`h264_metadata`), and setUpClass checks the tag, because macOS CI's
+  ffmpeg 9.1 kept none of the encoder tags; checked here with ffmpeg 6.1
+  and a current master build. `fit_filter`
   starts with the tone mapping when the picture has it: the frames tagged
   as probed (zscale fails on a frame whose tags say nothing), `zscale` to
   linear light (100 nits nominal), the Hable curve (`tonemap`, no
