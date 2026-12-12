@@ -86,11 +86,12 @@ class TestPresets(Base):
         for pid, fmt in (("concert-hifi-bluray", "bluray"), ("concert-hifi-dvd", "dvd")):
             data = presets.project(pid)
             self.assertEqual(data["disc"].get("format", "dvd"), fmt)
-            # (24 bits on the Blu-ray; a DVD's LPCM is 16-bit, §216)
-            want = {"codec": "lpcm", "channels": 2}
-            if fmt == "bluray":
-                want["lpcm_bits"] = 24
-            self.assertEqual(data["titles"][0]["audio"], want)
+            # (24 bits on both discs: §216, and a DVD's since §222)
+            self.assertEqual(data["titles"][0]["audio"],
+                             {"codec": "lpcm", "channels": 2, "lpcm_bits": 24})
+            name = presets.list_presets("en")[IDS.index(pid)]["name"]
+            self.assertIn("LPCM 24-bit 48 kHz", name)
+            self.assertIn("LPCM 24 ビット 48 kHz", presets.list_presets("ja")[IDS.index(pid)]["name"])
             self.assertNotIn("dither", json.dumps(data))
 
     def test_new_replaces_label_standard_aspect(self):

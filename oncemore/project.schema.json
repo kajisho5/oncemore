@@ -598,7 +598,7 @@
             "lpcm_bits": {
               "enum": ["auto", 16, 24],
               "default": "auto",
-              "description": "LPCM only: the bits a sample is written with. auto keeps a 20- or 24-bit source at 24 bits on a Blu-ray (else 16), and gives 16 with a warning when 24-bit sound would keep the titles from fitting. A DVD's LPCM is 16-bit for now (vtskit writes 16-bit LPCM attributes into the IFO): 24 is written at 16 there, with a warning. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 (DECISIONS §216)."
+              "description": "LPCM only: the bits a sample is written with. auto keeps a 20- or 24-bit source at 24 bits on a Blu-ray or a DVD (else 16), and gives 16 with a warning when 24-bit sound would keep the titles from fitting, or (a DVD) leave the picture less than 1 Mbit/s of the 9.8. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 (DECISIONS §216, §222)."
             },
             "dither": {
               "enum": ["triangular", "triangular_hp", "shibata", "none"],

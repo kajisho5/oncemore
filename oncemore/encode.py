@@ -601,18 +601,17 @@ def _color_args(disc):
     return ["-color_primaries", "smpte170m", "-color_trc", "smpte170m", "-colorspace", "smpte170m"]
 
 
-# LPCM is encoded in 80-sample frames (one DVD LPCM frame, 1/600 s) so that
+# 16-bit LPCM is encoded in 80-sample frames (one DVD LPCM frame, 1/600 s) so that
 # ffmpeg's packet PTS line up with frame starts; see lpcmfix.py.
 # Resampling/remixing must happen before the split: a converter ffmpeg inserts
 # after the user filters would re-chunk the frames.
 LPCM_FRAME_FILTER = ("aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,"
                      "asetnsamples=n=80:p=0")
 
-# LPCM's bit depth and dither (DECISIONS §216). audio.lpcm_bits: "auto"
-# keeps a 20- or 24-bit source at 24 bits where the disc takes it (a
-# Blu-ray: pcm_bluray writes 16 or 24 bits, and its stream attributes have
-# no bit depth), else 16. A DVD stays at 16 bits: vtskit writes 16-bit LPCM
-# into every audio attribute of the IFO. audio.dither: how the sound is
+# LPCM's bit depth and dither (DECISIONS §216, §222). audio.lpcm_bits:
+# "auto" keeps a 20- or 24-bit source at 24 bits on both discs (pcm_bluray
+# and pcm_dvd write 16 or 24 bits; vtskit 0.6.0 takes a DVD stream's depth
+# from its packets into the IFO), else 16. audio.dither: how the sound is
 # brought to fewer bits (ffmpeg's aresample dither_method); only when it is
 # (lpcm_reduces), triangular unless set, "none" to round as 1.6.11 did.
 # (LPCM_BITS and DITHERS, the values the keys take, are project.py's)
@@ -661,7 +660,7 @@ def lpcm_plan(title, streams, bd):
     deeper than 16 bits (20- or 24-bit PCM, FLAC ...)."""
     deep = any(a.get("bits", 0) > 16 for a in streams)
     want = getattr(title, "lpcm_bits", "auto")
-    bits = 24 if bd and (want == 24 or want == "auto" and deep) else 16
+    bits = 24 if want == 24 or want == "auto" and deep else 16
     return (bits,) + lpcm_dither(title, streams, bits) + (deep,)
 
 
@@ -677,9 +676,11 @@ def lpcm_dither(title, streams, bits):
 def lpcm_filter(title, bd=False):
     """The end of an LPCM title's sound chain: 48 kHz stereo at the title's
     bits (title.lpcm_depth, from lpcm_plan), dithered there when
-    title.lpcm_dither says so, and on a DVD cut into 80-sample frames. A
-    16-bit title without dither has 1.6.11's (LPCM_FRAME_FILTER; nothing on
-    a Blu-ray, whose encoder converts)."""
+    title.lpcm_dither says so, and on a DVD at 16 bits cut into 80-sample
+    frames. A 16-bit title without dither has 1.6.11's (LPCM_FRAME_FILTER;
+    nothing on a Blu-ray, whose encoder converts). At 24 bits pcm_dvd makes
+    168-sample packets whatever comes in, so a DVD gets no framing there;
+    lpcmfix puts each PES's PTS on its first 1/600 s frame (§222)."""
     bits, dither = getattr(title, "lpcm_depth", 16), getattr(title, "lpcm_dither", None)
     if bits == 16 and not dither:
         return "" if bd else LPCM_FRAME_FILTER
@@ -698,7 +699,7 @@ def lpcm_filter(title, bd=False):
         head = "aresample=48000" if not dither else \
             f"aformat=sample_fmts=fltp,aresample=48000:dither_method={dither}"
     tail = f"{head},aformat=sample_fmts={'s32' if bits == 24 else 's16'}:channel_layouts=stereo"
-    return tail if bd else tail + ",asetnsamples=n=80:p=0"
+    return tail if bd or bits == 24 else tail + ",asetnsamples=n=80:p=0"
 
 
 # DTS is copied as its core stream: DTS-HD extensions (which neither disc
@@ -711,11 +712,14 @@ def copy_args(title):
     return ["-c:a", "copy"] + (DTS_CORE if title.audio_codec == "dts" else [])
 
 
-def audio_args(codec, bitrate, framing=True, channels=2):
+def audio_args(codec, bitrate, framing=True, channels=2, bits=16):
     """Encoder options. `framing=False` when the LPCM framing filter is
     already part of a -filter_complex chain (-af cannot be combined).
     channels=6 encodes 5.1 AC-3; fewer source channels are up-mixed by
-    ffmpeg's default matrix (front channels only)."""
+    ffmpeg's default matrix (front channels only). bits=24: 24-bit LPCM
+    (pcm_dvd from s32, the chain's lpcm_filter; §222)."""
+    if codec == "lpcm" and bits == 24:
+        return ["-c:a", "pcm_dvd", "-sample_fmt", "s32", "-ar", "48000", "-ac", "2"]
     if codec == "lpcm":
         return ["-c:a", "pcm_s16be", "-ar", "48000", "-ac", "2"] + \
             (["-af", LPCM_FRAME_FILTER] if framing else [])
@@ -1160,7 +1164,8 @@ def _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_pro
         for lab in labels:
             amap += ["-map", lab]
         acodec = audio_args(title.audio_codec, title.audio_bitrate, framing=False,
-                            channels=title.audio_channels)
+                            channels=title.audio_channels,
+                            bits=getattr(title, "lpcm_depth", 16))
     if not getattr(title, "transcode", True):
         # already DVD video: the picture is copied, only the sound is made
         # (film gets its pulldown flags, as when it is encoded)
@@ -1215,7 +1220,7 @@ def _encode_clips(title, disc, video_bps, out_path, work, two_pass, on_progress,
     _, vgraph, _ = clip_graph(title, probes, disc, mode, audio=False)
     _, agraph, _ = clip_graph(title, probes, disc, mode, video=False)
     acodec = audio_args(title.audio_codec, title.audio_bitrate, framing=False,
-                        channels=title.audio_channels)
+                        channels=title.audio_channels, bits=getattr(title, "lpcm_depth", 16))
     venc = _video_args(title, disc, video_bps, target, mode)
     # (an unused output of a filter graph is an error, hence the three graphs)
     vonly = ["-filter_complex", vgraph, "-map", "[v]"] + venc

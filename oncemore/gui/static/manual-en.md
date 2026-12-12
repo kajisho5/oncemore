@@ -96,7 +96,7 @@ menus and subtitles you save as files).
   the monitor. A project with an empty slot is not built.
 * The same list starts with the **built-in presets**, for the discs people
   often make: a recital or stage show (DVD), a wedding or event (Blu-ray), a
-  concert with high-fidelity sound (uncompressed LPCM, on a Blu-ray or a
+  concert with high-fidelity sound (uncompressed 24-bit LPCM, on a Blu-ray or a
   DVD) and home movies or a slideshow (DVD). Each comes with its menu,
   chapter menu, colours and sound settings; the line under the list says
   what it holds. The name, standard and aspect you chose above are used.
@@ -238,9 +238,10 @@ together, or a slideshow.
   after the loudness would have passed full scale. A title without sound
   is warned about if it has these settings. Not for sound copied as it is.
 * **24-bit sound in LPCM**: with *Codec* LPCM, *LPCM bits* on Auto keeps a
-  24-bit (or 20-bit) recording at 24 bits on a Blu-ray; 16 or 24 sets it.
-  A DVD's LPCM is 16-bit for now, so there the check says the sound is
-  reduced. Sound brought to fewer bits is dithered (*Dither*: Triangular by
+  24-bit (or 20-bit) recording at 24 bits on a Blu-ray or a DVD; 16 or 24
+  sets it. When 24-bit sound would keep the titles from fitting, or (on a
+  DVD, with several tracks) leave the picture too little of the disc's
+  rate, Auto writes 16 bits and the check says so. Sound brought to fewer bits is dithered (*Dither*: Triangular by
   default, Triangular high-passed, Shibata noise shaping, or None to round),
   never cut off; a 16-bit recording left as it is is written exactly.
 

@@ -1,5 +1,6 @@
 """LPCM's bits and dither (DECISIONS §216, issue #168): a 24-bit source
-keeps its 24 bits on a Blu-ray (audio.lpcm_bits auto, 16 or 24), sound
+keeps its 24 bits on a Blu-ray, and since §222 on a DVD (audio.lpcm_bits
+auto, 16 or 24; tests/test_lpcm_dvd_24.py has the DVD's), sound
 brought to fewer bits is dithered (audio.dither: triangular by default,
 triangular_hp, shibata, none) instead of rounded, and a 16-bit stereo
 48 kHz source left as it is is written exactly, with the commands 1.6.11
@@ -89,7 +90,10 @@ class TestPlan(unittest.TestCase):
         plan = encode.lpcm_plan
         t = self.title()
         self.assertEqual(plan(t, [self.S24], True), (24, None, True))
-        self.assertEqual(plan(t, [self.S24], False), (16, "triangular", True))
+        # (a DVD keeps 24 bits too since §222)
+        self.assertEqual(plan(t, [self.S24], False), (24, None, True))
+        self.assertEqual(plan(self.title(lpcm_bits=16), [self.S24], False),
+                         (16, "triangular", True))
         self.assertEqual(plan(t, [self.S16], True), (16, None, False))
         self.assertEqual(plan(t, [self.S16], False), (16, None, False))
         # (lossy sound decodes to float: more than 16 bits reach the encoder)
@@ -101,10 +105,11 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(plan(self.title(lpcm_bits=16), [self.S24], True),
                          (16, "triangular", True))
         self.assertEqual(plan(self.title(lpcm_bits=24), [self.S16], True), (24, None, False))
-        self.assertEqual(plan(self.title(lpcm_bits=24), [self.S16], False), (16, None, False))
-        self.assertEqual(plan(self.title(dither="shibata"), [self.S24], False),
+        self.assertEqual(plan(self.title(lpcm_bits=24), [self.S16], False), (24, None, False))
+        self.assertEqual(plan(self.title(lpcm_bits=16, dither="shibata"), [self.S24], False),
                          (16, "shibata", True))
-        self.assertEqual(plan(self.title(dither="none"), [self.S24], False), (16, "none", True))
+        self.assertEqual(plan(self.title(lpcm_bits=16, dither="none"), [self.S24], False),
+                         (16, "none", True))
         # (nothing to dither: a set dither changes nothing)
         self.assertEqual(plan(self.title(dither="shibata"), [self.S16], False), (16, None, False))
 
@@ -171,8 +176,9 @@ class TestSound(Media):
         p, out = self.lpcm("cd", "bluray", lpcm_bits=24)
         self.assertEqual(stream(out)["bits_per_raw_sample"], "24")
 
+    # (a DVD writes a 24-bit source at 16 bits when 16 is asked for, §222)
     def test_dvd_dithered(self):
-        p, out = self.lpcm("faint", "dvd")
+        p, out = self.lpcm("faint", "dvd", lpcm_bits=16)
         t = p.titles[0]
         self.assertEqual((t.lpcm_depth, t.lpcm_dither), (16, "triangular"))
         self.assertEqual(stream(out)["bits_per_raw_sample"], "16")
@@ -181,21 +187,22 @@ class TestSound(Media):
         self.assertAlmostEqual(level(x, 1000), 0.328, delta=0.06)
         self.assertGreater(level(x, 1000), 20 * floor(x))
         # rounded (dither none) it is silence
-        p, out = self.lpcm("faint", "dvd", dither="none")
+        p, out = self.lpcm("faint", "dvd", lpcm_bits=16, dither="none")
         self.assertEqual(p.titles[0].lpcm_dither, "none")
         self.assertFalse(any(samples(out)))
 
     def test_dvd_no_harmonics(self):
         for dither in (None, "triangular_hp", "shibata"):
             with self.subTest(dither=dither):
-                _, out = self.lpcm("low", "dvd", **({"dither": dither} if dither else {}))
+                _, out = self.lpcm("low", "dvd", lpcm_bits=16,
+                                   **({"dither": dither} if dither else {}))
                 x = samples(out)[RATE // 2:RATE // 2 + RATE]
                 self.assertAlmostEqual(level(x, 1000), 2.07, delta=0.1)
                 noise = floor(x)
                 for f in (3000, 5000, 7000):
                     self.assertLess(level(x, f), 4 * noise, (f, level(x, f), noise))
         # rounded: the harmonics stand far above the floor
-        _, out = self.lpcm("low", "dvd", dither="none")
+        _, out = self.lpcm("low", "dvd", lpcm_bits=16, dither="none")
         x = samples(out)[RATE // 2:RATE // 2 + RATE]
         self.assertGreater(max(level(x, f) for f in (3000, 5000, 7000)), 0.05)
 
@@ -216,16 +223,17 @@ class TestSound(Media):
                                  "[a0]")
 
     def test_dvd_warns(self):
-        _, plan = B.inspect(self.project({"source": "media/faint.mkv",
-                                          "audio": {"codec": "lpcm"}}))
-        w = [x for x in plan["warnings"] if "LPCM is written at 16 bits" in x]
-        self.assertEqual(len(w), 1, plan["warnings"])
-        self.assertEqual(plan["warning_codes"][w[0]],
-                         {"code": "lpcm_dvd_16", "params": {"title": "t1", "bits": 24,
-                                                            "dither": "triangular"}})
-        for audio in ({"codec": "lpcm", "lpcm_bits": 16}, {"codec": "ac3"}):
-            _, plan = B.inspect(self.project({"source": "media/faint.mkv", "audio": audio}))
+        # a DVD keeps 24 bits since §222: nothing to say for auto, and 16
+        # asked for is what was asked (the lpcm_dvd_16 warning is gone)
+        for audio in ({"codec": "lpcm"}, {"codec": "lpcm", "lpcm_bits": 16}, {"codec": "ac3"}):
+            p = self.project({"source": "media/faint.mkv", "audio": audio})
+            _, plan = B.inspect(p)
             self.assertFalse([x for x in plan["warnings"] if "16 bits" in x], audio)
+            self.assertNotIn("lpcm_dvd_16", json.dumps(plan["warning_codes"]))
+        self.assertEqual(p.titles[0].audio_codec, "ac3")
+        p = self.project({"source": "media/faint.mkv", "audio": {"codec": "lpcm"}})
+        B.inspect(p)
+        self.assertEqual(p.titles[0].lpcm_depth, 24)
         _, plan = B.inspect(self.project({"source": "media/faint.mkv",
                                           "audio": {"codec": "lpcm"}}), bd=True)
         self.assertFalse([x for x in plan["warnings"] if "16 bits" in x])
@@ -264,8 +272,9 @@ class TestSound(Media):
 
 
 class TestDiscs(Media):
-    """Whole discs from a 24-bit source: the DVD's stream and its IFO say 16
-    bits (vtskit writes 16-bit LPCM attributes), the Blu-ray's stream 24."""
+    """Whole discs from a 24-bit source: the DVD's stream and its IFO say 24
+    bits since §222 (vtskit 0.6.0 takes the depth from the packets), the
+    Blu-ray's stream 24."""
 
     @classmethod
     def setUpClass(cls):
@@ -286,13 +295,13 @@ class TestDiscs(Media):
             for part in sorted(glob.glob(os.path.join(dvd, "VIDEO_TS", "VTS_01_[1-9].VOB"))):
                 with open(part, "rb") as r:
                     shutil.copyfileobj(r, w)
-        self.assertEqual(stream(vob)["bits_per_raw_sample"], "16")
+        self.assertEqual(stream(vob)["bits_per_raw_sample"], "24")
         with open(os.path.join(dvd, "VIDEO_TS", "VTS_01_0.IFO"), "rb") as f:
             ifo = f.read()
         # (the title's first audio attributes, dvdinfo ifo.html: LPCM, its
-        # quantization 0 = 16 bits, 48 kHz, 2 channels)
+        # quantization 2 = 24 bits, 48 kHz, 2 channels)
         self.assertEqual(ifo[0x204] >> 5, 4)
-        self.assertEqual(ifo[0x205], 0x01)
+        self.assertEqual(ifo[0x205], 0x81)
         x = samples(vob)[RATE // 2:RATE // 2 + RATE]
         self.assertGreater(level(x, 1000), 20 * floor(x))
         p = self.project({"source": "media/faint.mkv", "audio": {"codec": "lpcm"}})
@@ -310,8 +319,8 @@ class TestApp(unittest.TestCase):
                   encoding="utf-8") as f:
             js = f.read()
         for key in ("lpcm_bits", "lpcm_bits_auto", "dither", "dither_shibata", "dither_none",
-                    "lpcm_hint", "warn_lpcm_dvd_16", "warn_lpcm_fit_16", "err_lpcm_bits",
-                    "err_dither"):
+                    "lpcm_hint", "warn_lpcm_rate_16", "warn_lpcm_fit_16", "err_lpcm_bits",
+                    "err_dither", "err_lpcm_rate"):
             self.assertEqual(js.count(f" {key}: \""), 2, key)
 
     @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
