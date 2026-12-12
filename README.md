@@ -116,7 +116,11 @@ The app follows the Mac's language (English or Japanese) and keeps its
 preferences between launches. A project folder, or its
 `project.oncemore.json`, dropped on the Dock icon or opened with *Open With*
 opens in it (oncemore is only offered for folders and JSON files: it never
-becomes what opens them). When the engine stops, the window shows what it
+becomes what opens them). A project folder whose name ends in `.oncemore`
+(`Wedding.oncemore`) is shown by the Finder as one document, and a
+double-click opens it in oncemore; *Show Package Contents* opens it as a
+folder. A plain folder cannot be opened by a double-click: the Finder opens
+folders itself. When the engine stops, the window shows what it
 said and its exit code; the ffmpeg advice only when that is about ffmpeg.
 
 Download `Oncemore-<version>-AppleSilicon.zip` (a Mac with an M1, M2, M3, M4 or
@@ -387,9 +391,13 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   script, sets poster frames and saves frames (exports go to `exports/`).
   From the keyboard: Tab reaches the menu bar and the panels; Enter or ↓
   opens a menu, ↑ / ↓ go through it, → / ← open and close a submenu or go to
-  the menu beside it, Esc closes it; ↑ / ↓ choose in the Project panel once
-  focus is in it; a dialog's Esc gives focus back to where it was.
-  Right-click a title, menu or
+  the menu beside it, Esc closes it; the Project panel's list is one Tab
+  stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
+  the panel's tabs), Enter opens, Delete or Backspace deletes (asking
+  first); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  ContextMenu key opens the right-click menu of the row with focus, the
+  Project panel's chosen row or the menu's chosen object, under it, with
+  ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
   playlist (open, duplicate, move, play first, transcode, delete), a file in
   the project or an element on the menu. Shortcuts: ⌘N / ⌘O / ⌘S / ⇧⌘S new,
   open, save, save as, ⌘I import, ⌘B build, ⌘X / ⌘C / ⌘V / ⌘D cut, copy,
@@ -878,8 +886,9 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
-motion chapter menu) and `animated_thumbnails` (with a motion background, the
-thumbnails play their chapter). `chapters_per_page` (1 to 12, default 6; the grid
+motion chapter menu), `animated_thumbnails` (with a motion background, the
+thumbnails play their chapter), `still` and `return_to` (as a menu's, below;
+off unless given). `chapters_per_page` (1 to 12, default 6; the grid
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
 (10 to 40, default 22), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
@@ -925,6 +934,8 @@ the menu's length too.
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
 | `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
+| `still` | DVD: the menu holds its picture, its buttons working, until the viewer acts, instead of playing a short video in a loop; with a `loop` count it holds for its `duration` (at most 254 s) each play, then `end_action`. Only for a menu with nothing that moves or sounds (no `background_video`, `audio`, fade, `loop_point` or `animate`); the disc gets a one-second clip of it. A Blu-ray holds such a menu whether it says so or not | `false` |
+| `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
@@ -1546,12 +1557,11 @@ own folder in it, named after the project folder.
 * Motion menus loop one video (with an optional intro). Thumbnails play, and
   texts and pictures can come in once (`animate`), but there are no keyframed
   animations; a button's link transition is the way from one menu to another.
-* On a DVD a still menu is a short video played in a loop (`menu_duration`,
-  5 s by default), not a picture held until the viewer acts; the remote's
-  Return key does nothing in a menu; and a 16:9 menu has one highlight
-  stream for every display, so a player set to show it letterboxed on a 4:3
-  TV may draw the highlights off the buttons. These wait for vtskit, which
-  writes the menus (§196, §203).
+* A 16:9 DVD menu's highlights are written twice, for the wide picture and
+  for the letterboxed one a 4:3 TV shows, and the two share the 36 buttons a
+  menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
+  wrote it: on a 4:3 TV its highlights are off the buttons, which `validate`
+  and *Check project* warn about; 18 or fewer buttons a page fixes it (§213).
 * Encoded audio is stereo or 5.1 (AC-3 or LPCM), unless `audio.passthrough`
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks

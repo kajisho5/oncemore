@@ -245,6 +245,7 @@ def link_font(src, directory):
 # the longest a menu plays before it repeats (30 minutes: a medley as its
 # music; DECISIONS §181)
 MAX_MENU_SECONDS = 1800.0
+STILL_SECONDS = 1.0     # a DVD still menu's clip: its last picture is held (§213)
 
 
 def menu_seconds(menu, probe):
@@ -1324,8 +1325,10 @@ class MenuBuilder:
 
     def encode(self, menu, assets, on_progress=None):
         """Encode the still menu (looping length); the button subpicture is
-        added when the disc is written (videots)."""
-        dur = self.menu_duration(menu)
+        added when the disc is written (videots). A menu that holds its
+        picture (`still`) is a short clip whose last picture the player
+        holds (§213)."""
+        dur = STILL_SECONDS if menu.still else self.menu_duration(menu)
         num, den = self.disc.fps
         target = "ntsc-dvd" if self.disc.standard == "NTSC" else "pal-dvd"
         a, b = self.disc.aspect.split(":")

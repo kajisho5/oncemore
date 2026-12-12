@@ -5817,3 +5817,140 @@ using it. The check found Blu-ray 1080i and the MP4 export of trimmed and
 joined titles right as they are. Left for later: the Project panel's rows
 are reached with ↑/↓ once the panel has focus, not one by one with Tab, and
 there is no key that opens a right-click menu.
+
+
+## 212. The right-click menu from the keyboard, the Project panel's rows, a double-click in the Finder
+
+What §211 left, and the Finder's double-click that §199 left for a
+decision. `tests/test_keys_171.py` fails on 1.6.10 (all seven tests).
+
+* **The right-click menu from the keyboard.** Shift+F10 and the ContextMenu
+  key (`contextKeys`) open the menu a right click opens (`contextItems`,
+  now shared with the `contextmenu` handler) for the row with focus, else
+  the chosen row of the Project panel when it is the panel in use, else the
+  chosen object of the menu being edited. It opens under the item (2 px
+  below it, 16 px in), its first enabled entry takes focus, and the menus'
+  keys of §210 work in it (↑ / ↓, Home / End, Enter, Esc giving focus back
+  to the row or the stage). Nothing to show: the key does nothing (the
+  browser's own context menu is kept away, as a right click on nothing is
+  in the app). The browser may follow the key with a `contextmenu` event of
+  its own; within a second of the key and with no pointer pressed since, it
+  is dropped, so it does not open a second menu where the focus is. On a Mac
+  the app's web view may not see a ContextMenu key (Mac keyboards have
+  none); Shift+F10 works there. Text fields keep the browser's own menu.
+* **The Project panel's rows, from the keyboard.** The list is one Tab stop
+  (a roving tabindex): the chosen row has tabindex 0, the others -1, so Tab
+  enters the list on what is chosen and the next Tab leaves it. ↑ / ↓ move
+  the choice (as they did, §210) and focus with it; Home / End go to the
+  first and last row when a row has focus (from the tabs they scroll, as
+  before); Enter opens the row; Delete or Backspace deletes it with the
+  confirmation of Edit > Delete (a file: *Remove from project*, as before).
+  Every row a Tab stop of its own was the other way; it is worse here: the
+  list holds every title, menu, playlist and file of the project, and the
+  panel's buttons, the Properties and the timeline would be dozens of Tabs
+  away, while ↑ / ↓ already chose rows. The list is a `listbox` of
+  `option`s with `aria-selected`; when it is drawn again (a choice, a
+  length probed) the row that had focus gives it to the row chosen now.
+  The Delete key outside a row keeps its meaning (§174: files and objects,
+  never a title or menu by surprise).
+* **A double-click in the Finder.** A plain folder cannot be opened by an
+  app from a double-click: the Finder opens folders itself, whatever the
+  app declares, and `project.oncemore.json` cannot be claimed (§187, §199).
+  What is possible without changing the project format: the app exports a
+  type of its own, `io.github.kajisho5.oncemore.project`, for the extension
+  `oncemore`, conforming to `com.apple.package`, and is its Owner
+  (`LSTypeIsPackage`). A project folder whose name ends in `.oncemore` is
+  then a package: the Finder shows it as one document with the app's name,
+  a double-click opens it in the app, *Show Package Contents* opens it as a
+  folder. It is the person's choice (renaming the folder); a project folder
+  without the extension stays a folder and is opened as before (Dock,
+  *Open With*, File > Open). `application(_:open:)` takes it as the folder
+  it is: whether a URL is a folder is now read from the file system
+  (`isDirectoryKey`), not from a trailing slash, which a package's URL need
+  not have. File > Open shows packages as folders
+  (`treatsFilePackagesAsDirectories`), so one can be chosen there too.
+  `build_app.sh` stops when the built Info.plist lacks the type. The engine
+  needs nothing: a folder's name is not the disc's. Not built or tried here
+  (no Swift toolchain); the macos-app CI job compiles it.
+  `test_mac_basics`'s Finder test, which expected no exported type, now
+  expects this one and still no claim on `.json`.
+
+
+## 213. Still menus, the Return key and 16:9 highlights, from vtskit 0.5.0
+
+vtskit 0.5.0 (taken on this branch with `tools/vendor.py --pypi`) has what
+§196 and §203 waited for: `Menu.still` (the last cell's still time, 1 to
+254 s or 255 until the viewer acts), `Menu.up` (the program chain's GoUp
+link, the remote's Return key) and, for a 16:9 menu with buttons, a button
+group for each way a player shows the picture and a second subpicture
+stream squeezed for the letterboxed one. Tests:
+`tests/test_menu_still_return.py` (each fails on the branch before this
+entry) and `tests/test_vendor.py`.
+
+* **16:9 highlights: on for a 16:9 DVD menu with up to 18 buttons.**
+  vtskit writes them by itself; oncemore's menus say "nopanscan", so a 16:9
+  menu gets two groups, wide and letterbox. This is the one change to a
+  project that sets nothing new, on purpose: a player set to letterbox on a
+  4:3 TV drew the highlights off the buttons. The groups share the 36
+  button slots, so they hold 18 buttons (`videots.menu_buttons_most`, from
+  vtskit's `menu.groups`). A page with more (a menu of names with
+  `per_page` 16 to 24 builds today) is not refused: oncemore passes
+  vtskit 0.5.1's `letterbox_buttons=False` for it, and it is written as
+  1.6.10 wrote it, one normal group of all its buttons, no letterbox
+  stream, the same program chain entry; a domain where no menu has
+  letterbox buttons is vtskit 0.4.2's byte for byte (vtskit checks that
+  against 0.4.2). `build.inspect` (validate, *Check project*, every DVD
+  build) warns that on a 4:3 TV that menu's highlights will be off and
+  that 18 or fewer buttons a page fixes it (`wide_menu_buttons`, en and ja
+  in the app). A 4:3 disc and a Blu-ray keep one group of up to 36.
+* **`still`: opt-in.** A still menu held until the viewer acts is what
+  people expect, but making it the default changes every DVD with a still
+  menu (its VOB and its cell), and a project that sets nothing new must
+  build as 1.6.10 did. A menu (or `auto_chapter_menu`) with `still: true`
+  and nothing that moves or sounds (no `background_video`, `audio`, fade,
+  `loop_point` or `animate`; otherwise `still_moving`) is encoded as a
+  one-second clip (`menu.STILL_SECONDS`, as the Blu-ray's still menus) and
+  given `still="infinite"`: the player holds its last picture with its
+  buttons working. With a `loop` count it holds for its `duration`, rounded,
+  each play, and its post command counts the play as the loop did, so the
+  time-out and `end_action` work as before; vtskit's still time goes to
+  254 s, so a longer one is refused (`still_too_long`). The menus' size
+  estimate counts the clip. A Blu-ray already holds such a menu
+  (`bdmenu.STILL_SECONDS`); `still` changes nothing there.
+* **`return_to`: opt-in.** A menu id, written as `Menu.up` (that menu's
+  program chain number, in titleset 1's menu domain where all of
+  oncemore's menus are). A default for generated menus (a chapter menu
+  going back to where its BACK button goes) would write a GoUp link into
+  every disc with a chapter menu, so it is not one: `auto_chapter_menu`
+  takes `return_to` too. Every page of a menu with pages goes up to it. An
+  unknown id is `no_menu`, as `remote_menu`. The simulator has a `return`
+  key (CLI help, MCP `simulate`). A Blu-ray build warns that it leaves the
+  key out: its menus are an interactive stream with no Return target.
+* The menu's cache key leaves out `return_to` (not in the video) and a
+  `still` that is false, so a project that sets nothing new reuses its
+  encoded menus.
+* The app: Properties of a DVD menu has *Hold the picture* and *Return key
+  goes to*; renaming a menu renames `return_to`, deleting it removes it.
+  Both manuals and the READMEs say it; the three menu items are gone from
+  Known limitations, which now says what a page of more than 18 buttons keeps.
+* `tests/dvdnav_sim.py` takes vtskit's copy (`go_up`, `skip_stills`,
+  `highlight_area`). The disc test plays the sample: the main menu holds
+  (still 255, not going on, three buttons answering), the chapter menu
+  loops with no still, Return goes from it to the main menu and does
+  nothing in the main menu. `test_menu_gaps_said_while_vtskit_has_them`
+  is replaced by a test that oncemore passes `still` and `up` on, and the
+  least vtskit carried is 0.5.1. A second disc test builds a 16:9 menu of
+  24 buttons: it warns, its navigation packs have one group of 24 buttons
+  (as 1.6.10's), the menu has no letterbox subpicture stream, and libdvdnav
+  plays it with its 24 buttons.
+
+
+## 214. 1.6.11: the keyboard, the Finder, and vtskit 0.5.1
+
+1.6.11 carries §212 and §213; `docs/release-notes/v1.6.11.md` says it for
+the person using it. The three menu items that §196 and §203 left waiting on
+vtskit are done: vtskit 0.5.0 and 0.5.1 were made and released from this
+session at the owner's request (vtskit#47, #48), with vtskit's own rules
+kept: the description and dvdauthor's observed output only. A project that
+sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
+of 18 or fewer buttons gains its letterbox highlights.

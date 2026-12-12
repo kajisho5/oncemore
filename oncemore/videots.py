@@ -22,6 +22,7 @@ import os
 from . import author, titlebuttons, uops
 from .project import chapter_points, title_fps
 from ._vendor.vtskit import lang, spu, titleset, vmg
+from ._vendor.vtskit import menu as vmenu
 from ._vendor.vtskit.menu import Button, Menu
 from ._vendor.vtskit.titleset import Angles, Audio, Subpicture, Title
 
@@ -53,6 +54,17 @@ def clock(seconds, fps):
     return seconds * num / (den * round(num / den))
 
 
+def menu_buttons_most(project):
+    """How many buttons a menu of the disc can have with a button group for
+    each way a player shows the picture: 36, and on a 16:9 disc the 36
+    slots shared between wide and letterbox (oncemore's menus say
+    "nopanscan"), 18. A menu with more keeps one group, as 1.6.10 wrote it
+    (`letterbox_buttons` False; DECISIONS §213)."""
+    wide = project.disc.aspect == "16:9"
+    kinds = vmenu.groups(wide, True, not wide)
+    return 36 // len(kinds) if kinds else 36
+
+
 def disc_of(project):
     """The vtskit.lang.Disc describing the project's titles and menus."""
     titles = {(t.titleset, t.number): t.global_number for t in project.titles}
@@ -82,7 +94,22 @@ def _menu(project, disc, m, stream, geoms, overlay, buttons_texts, pre, post, ce
     hl, sel = ycc(m.highlight_color), ycc(m.select_color)
     return Menu(stream, buttons, overlay, hl, sel, ycc(m.normal_color) if m.normal_color else None, cells,
                 pre=disc.compile(pre, "vtsm", 1) if pre else (), post=post_cmds, entry=entry,
-                button_offset=m.button_offset if geoms else 0, uops=uops.dvd_mask(m.prohibit))
+                button_offset=m.button_offset if geoms else 0, uops=uops.dvd_mask(m.prohibit),
+                still=still_time(m), up=project.menu(m.return_to).number if m.return_to else 0,
+                # (more buttons than a 16:9 menu's two groups hold: the one
+                # group 1.6.10 wrote, without letterbox highlights; §213)
+                letterbox_buttons=len(buttons) <= menu_buttons_most(project))
+
+
+def still_time(m):
+    """A still menu's hold (DECISIONS §213): until the viewer acts, or, for
+    one that times out, its length each play (1 to 254 s; its post command
+    then counts the play as a loop did). None: the menu loops."""
+    if not m.still:
+        return None
+    if m.loop is None:
+        return "infinite"
+    return max(1, min(254, round(m.duration or 5.0)))
 
 
 def write(project, menu_files, title_files, dest, transition_files=None, layouts=None, palettes=None,

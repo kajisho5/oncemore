@@ -51,6 +51,9 @@ swiftc -O -target "$ARCH-apple-macos12.0" \
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@BUILD@/$BUILD/g" "$ROOT/macos/Info.plist" \
   > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
+# the project package type (a folder named *.oncemore opens in the app; DECISIONS §212)
+[ "$(/usr/libexec/PlistBuddy -c "Print :UTExportedTypeDeclarations:0:UTTypeIdentifier" \
+     "$APP/Contents/Info.plist")" = "io.github.kajisho5.oncemore.project" ]
 
 echo "==> icon"
 ICONSET="$OUT/AppIcon.iconset"

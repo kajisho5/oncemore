@@ -317,8 +317,8 @@ class Server:
         @tool("simulate", "Press the remote",
               "Play the disc in a simulator without building it: start at first play, then "
               "press keys (up, down, left, right, enter, menu, title, next, prev, play, end, "
-              "timeout, select:<button id>, a number, seek:<seconds>). Returns where the disc is "
-              "after each key.",
+              "timeout, return, select:<button id>, a number, seek:<seconds>). Returns where "
+              "the disc is after each key.",
               _obj({"folder": FOLDER,
                     "keys": {"type": "array", "items": {"type": "string"}, "default": []}},
                    ["folder"]), readonly=True)

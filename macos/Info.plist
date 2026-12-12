@@ -19,12 +19,36 @@
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key>
   <array><string>en</string><string>ja</string></array>
+  <!-- a project folder named *.oncemore is a package of the app's own type:
+       the Finder shows it as one document and a double-click opens it here
+       (DECISIONS §212). A plain folder cannot be: the Finder opens folders
+       itself, whatever an app declares -->
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.kajisho5.oncemore.project</string>
+      <key>UTTypeDescription</key><string>oncemore project</string>
+      <key>UTTypeConformsTo</key>
+      <array><string>com.apple.package</string><string>public.composite-content</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key><array><string>oncemore</string></array>
+      </dict>
+    </dict>
+  </array>
   <!-- a project folder, or its project.oncemore.json, dropped on the Dock icon
        or opened with "Open With"; only an alternative for folders and JSON
        files, so it never becomes what opens them (no type of its own: a .json
        cannot be claimed safely; DECISIONS §187) -->
   <key>CFBundleDocumentTypes</key>
   <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>oncemore project</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Owner</string>
+      <key>LSTypeIsPackage</key><true/>
+      <key>LSItemContentTypes</key><array><string>io.github.kajisho5.oncemore.project</string></array>
+    </dict>
     <dict>
       <key>CFBundleTypeName</key><string>oncemore project folder</string>
       <key>CFBundleTypeRole</key><string>Editor</string>

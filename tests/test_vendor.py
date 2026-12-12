@@ -68,7 +68,7 @@ class TestVendored(unittest.TestCase):
             self.assertRegex(version, r"^\d+\.\d+\.\d+$", lib)
 
     # the releases oncemore has taken (§203); a later one may replace them
-    CARRIED = {"vtskit": (0, 4, 2), "bdmvkit": (0, 8, 0), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 1)}
+    CARRIED = {"vtskit": (0, 5, 1), "bdmvkit": (0, 8, 0), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 1)}
 
     def test_carried_at_least(self):
         self.assertEqual(sorted(self.CARRIED), vendored())
@@ -76,20 +76,29 @@ class TestVendored(unittest.TestCase):
             version = importlib.import_module(f"oncemore._vendor.{lib}").__version__
             self.assertGreaterEqual(tuple(int(p) for p in version.split(".")), least, lib)
 
-    def test_menu_gaps_said_while_vtskit_has_them(self):
-        # a still menu loops a short video and Return does nothing in a menu
-        # while vtskit's Menu has no still time and no up link (§196, §203);
-        # once it has them, oncemore should use them and this test says so
+    def test_menu_still_and_up_passed_on(self):
+        # vtskit 0.5.0's Menu holds a picture (`still`) and names the menu the
+        # Return key goes to (`up`); oncemore passes both on (§213) and the
+        # README no longer says a still menu is a short video (§196, §203)
         import dataclasses
+        from oncemore import videots
+        from oncemore.project import build_project
+        from oncemore.scaffold import sample_project
         from oncemore._vendor.vtskit.menu import Menu
-        fields = {f.name for f in dataclasses.fields(Menu)}
-        self.assertFalse(fields & {"still", "stills", "up_pgc", "links"},
-                         "vtskit's Menu gained a still time or an up link: use it (§203)")
+        self.assertLessEqual({"still", "up"}, {f.name for f in dataclasses.fields(Menu)})
+        d = sample_project()
+        d["menus"][0]["still"] = True
+        d["titles"][0]["auto_chapter_menu"]["return_to"] = "main"
+        project = build_project(d, "/virtual/project.oncemore.json", check_files=False)
+        disc = videots.disc_of(project)
+        main, chapters = project.menu("main"), project.menu("chapters")
+        made = [videots._menu(project, disc, m, "m.mpg", [], None, [], "", "jump cell 1;")
+                for m in (main, chapters)]
+        self.assertEqual([(m.still, m.up) for m in made], [("infinite", 0), (None, main.number)])
         for readme, words in (("README.md", "still menu is a short video"),
                               ("README.ja.md", "静止メニューは短い動画")):
             with open(os.path.join(ROOT, readme), encoding="utf-8") as f:
-                self.assertIn(words, f.read(), readme)
-
+                self.assertNotIn(words, f.read(), readme)
 
 def load_tool():
     spec = importlib.util.spec_from_file_location("vendor", os.path.join(ROOT, "tools", "vendor.py"))

@@ -715,6 +715,8 @@ class Menu:
     pages: int = 1             # pages of the menu as written (each page is a Menu of its own)
     page_of: str = None        # a page: the id of the menu it is a page of
     page: int = 0              # ... and which page (1-based)
+    still: bool = False        # DVD: hold the picture, buttons live, instead of looping (§213)
+    return_to: str = None      # DVD: the menu the remote's Return key goes to (§213)
 
 
 @dataclass
@@ -1850,6 +1852,7 @@ class _Builder:
         if offset + count > 99:
             self.err(f"{where}.button_offset", f"buttons {offset + 1}-{offset + count}: "
                      "a remote's number keys go to 99")
+        still = self.still_menu(where, m, loop)
         return Menu(
             id=m["id"], pages=pages,
             loop=loop, loop_point=loop_point, fade_in=fade_in, fade_out=fade_out,
@@ -1879,8 +1882,32 @@ class _Builder:
             normal_color=m.get("normal_color"),
             highlight_width=m.get("highlight_width", self.themed("highlight_width")),
             themed_width="highlight_width" not in m,
-            texts=texts, buttons=buttons,
+            texts=texts, buttons=buttons, still=still, return_to=m.get("return_to"),
         )
+
+    def still_menu(self, where, m, loop):
+        """Whether a menu holds its picture (`still`, DECISIONS §213): a menu
+        with nothing that moves or sounds, so a held picture is the whole
+        menu. One that times out holds for its length each time (a cell's
+        still time is 1 to 254 s)."""
+        if not m.get("still"):
+            return False
+        moving = [k for k in ("background_video", "audio", "fade_in", "fade_out", "loop_point")
+                  if m.get(k)]
+        if any(x.get("animate") for kind in ("texts", "images") for x in m.get(kind, [])):
+            moving.append("animate")
+        if moving:
+            self.err(f"{where}.still", "a menu that holds its picture has no video, music, "
+                     f"fade, loop point or animation (it has {', '.join(moving)})",
+                     code="still_moving", what=", ".join(moving))
+            return False
+        if loop is not None:
+            seconds = self.themed_duration(m) or 5.0
+            if round(seconds) > 254:
+                self.err(f"{where}.duration", f"a still menu that times out holds at most "
+                         f"254 s at a time ({seconds:g} s); give it more plays (loop) instead",
+                         code="still_too_long", seconds=seconds)
+        return True
 
     def highlight_area(self, where, spec, disc):
         """A button's drawn highlight, and the highlight styles its kind of
@@ -2157,6 +2184,7 @@ class _Builder:
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
             self.warnings.append(f"{where}.animated_thumbnails needs background_video; "
                                  "the thumbnails stay still")
+        still = self.still_menu(where, spec, None)
         out = []
         for p, chaps in enumerate(pages):
             buttons = []
@@ -2241,6 +2269,8 @@ class _Builder:
                 themed_width=True,
                 texts=[Text(shown + page_label, hx, heading_y(H), heading_size, color)],
                 buttons=buttons, generated=True,
+                still=still,
+                return_to=spec.get("return_to"),
             ))
         return out
 
@@ -2334,6 +2364,9 @@ class _Builder:
             src = m.page_of or m.id
             where = f"menus[{user_menu_ids.index(src)}]" if src in user_menu_ids and not m.generated \
                 else f"menu {m.id!r}"
+            if m.return_to and project.menu(m.return_to) is None:
+                self.err(f"{where}.return_to", f"no menu with id {m.return_to!r}",
+                         code="no_menu", id=m.return_to)
             for j, b in enumerate(m.buttons):
                 check(f"{where}.buttons[{j}].action", b.action, allow_resume=True, domain="menu")
                 for key in ("audio", "subtitle"):

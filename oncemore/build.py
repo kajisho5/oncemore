@@ -350,6 +350,20 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             if what == "background_video" and not (info.get("has_video") and info.get("duration")):
                 issues.append(issue(f"menu {m.id!r}.background_video",
                                     "not a video with a known duration", code="not_video"))
+    if not bd:
+        # (a 16:9 menu's buttons come in a group for each way a player shows
+        # the picture, which share the 36 slots; a menu with more keeps the
+        # one group 1.6.10 wrote, whose highlights a 4:3 TV shows off the
+        # buttons: §213)
+        most = videots.menu_buttons_most(project)
+        for m in project.menus:
+            if len(m.buttons) > most:
+                w = (f"menu {m.id!r}: {len(m.buttons)} buttons, more than the {most} a 16:9 DVD "
+                     "menu has with highlights for the letterboxed picture, so on a 4:3 TV its "
+                     f"highlights will be off the buttons; {most} or fewer buttons a page fixes it")
+                codes[w] = {"code": "wide_menu_buttons",
+                            "params": {"menu": m.id, "n": len(m.buttons), "max": most}}
+                warnings.append(w)
     for path in sorted({key[0] for key in project.link_transitions}):
         info = probe(path)
         if not (info.get("has_video") and info.get("duration")):
@@ -538,7 +552,7 @@ def menus_estimate(project, probe):
     for m in project.menus:
         motion = bool(m.background_video or menu_module.animated(m))
         bps = encode.MENU_AUDIO_BPS + (encode.MOTION_MENU_VIDEO_BPS if motion else 0)
-        total += menu_seconds(m, probe) * bps * rate
+        total += (menu_module.STILL_SECONDS if m.still else menu_seconds(m, probe)) * bps * rate
     limit = VOB_FILE_SECTORS * 2048
     if total <= limit:
         return None
@@ -1088,9 +1102,15 @@ def menu_cache_key(project, menu, font):
                _file_sig(t.picture) if t.picture else None] + (
                    [clips.picture_key(t)] if clips.picture_key(t) else [])
               for t in (project.title(b.thumb.title_id) for b in menu.buttons if b.thumb)]
+    shown = dataclasses.asdict(menu)
+    # (the Return key is not in the menu's video, and a menu that does not
+    # hold keeps the key it had before there was `still`: §213)
+    shown.pop("return_to")
+    if not shown["still"]:
+        shown.pop("still")
     return _cache_key("menu", {
         "thumbs": thumbs,
-        "menu": dataclasses.asdict(menu), "files": [_file_sig(f) for f in files if f],
+        "menu": shown, "files": [_file_sig(f) for f in files if f],
         "disc": [project.disc.standard, project.disc.aspect],
         "titles": {t.id: [t.aspect, t.titleset] for t in project.titles}})
 

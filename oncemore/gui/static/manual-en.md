@@ -65,6 +65,10 @@ menus and subtitles you save as files).
 * **File > Open project…** and **Open recent project** switch projects;
   **Save as…** copies the whole project folder to a new place and opens the
   copy.
+* **From the Finder** (the Mac app): a project folder whose name ends in
+  `.oncemore` (`Wedding.oncemore`) shows as one document, and a double-click
+  opens it; *Show Package Contents* opens it as a folder. Any project folder,
+  or its `project.oncemore.json`, opens when dropped on the Dock icon.
 * **Backups**: before a save replaces the project file, the version it
   replaces is kept in `.oncemore-backup/` (at most every five minutes, the
   last 30). **File > Revert to a saved version…** goes back to one of them;
@@ -320,6 +324,15 @@ Viewer**.
 * A menu can wait for a while and then go on by itself (Properties: loop
   count or time-out, and its end action); a motion menu repeats from its
   loop point.
+* On a DVD, **Hold the picture** (Properties) keeps a menu without video,
+  music, fades or animation on the screen until the viewer acts, instead of
+  playing it as a short loop; with a loop count it holds for its length each
+  time. **Return key goes to** chooses the menu the remote's Return key opens
+  from this one (a chapter menu's way back to the top menu, say).
+* A 16:9 DVD menu's highlights are written for the wide picture and again
+  for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
+  too, for up to 18 buttons on a page. A page with more keeps one set, which
+  a 4:3 TV shows off the buttons; *Check project* warns about it.
 
 ### Objects on a menu {#menu-objects}
 
@@ -590,9 +603,14 @@ held down chooses that tool only while it is held.
 Without a mouse: Tab reaches the menu bar and every panel. On the menu bar,
 Enter or ↓ opens a menu; ↑ / ↓ (Home / End) go through its commands, → opens
 a submenu (← closes it) or the next menu, Enter runs the command and Esc
-closes the menu. Once focus is in the Project panel (Tab to its tabs), ↑ / ↓
-choose the item above or below. Esc closes a dialog, and focus goes back to
-where it was before the dialog opened.
+closes the menu. The Project panel's list is one stop of Tab: focus goes to
+the chosen row, ↑ / ↓ choose the item above or below (from the panel's tabs
+too), Home / End the first and last, Enter opens it and Delete or Backspace
+deletes it (after asking). Shift+F10, or the ContextMenu key, opens the
+right-click menu of the row with focus, the Project panel's chosen row or
+the menu's chosen object, under it; ↑ / ↓, Home / End and Enter work in it
+and Esc closes it. Esc closes a dialog, and focus goes back to where it was
+before the dialog opened.
 
 ## Menu reference {#reference}
 
