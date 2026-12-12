@@ -277,8 +277,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   way. `recital-dvd` (one show, Play and Scenes, 8 thumbnails a page, AC-3
   256 kbit/s), `wedding-bluray` (ceremony and reception, Play all, rounded
   thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
-  (the sound as uncompressed LPCM stereo at 48 kHz, a chapter menu of
-  songs), `home-movies` (pictures fitted into the frame, the sound brought
+  (the sound as uncompressed LPCM stereo at 48 kHz, 24-bit on the
+  Blu-ray, a chapter menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
   to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
   the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
   A preset cannot be renamed or deleted, and it is not listed among your

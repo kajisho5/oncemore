@@ -5956,6 +5956,86 @@ sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
 
 
+## 216. LPCM keeps 24 bits where the disc takes it, and is dithered, never cut off
+
+Issue #168: an LPCM title made a 24-bit 48 kHz source 16-bit without saying
+so, and without dither. What 1.6.11 did, measured: the DVD asked ffmpeg for
+`pcm_s16be` behind `aformat=sample_fmts=s16`, the Blu-ray for `pcm_bluray`
+with `-sample_fmt s16`, and no `dither_method` anywhere (aresample's default
+is none). From a 24-bit PCM source the conversion is from 32-bit integers
+and drops the low 8 bits (a -100 dBFS sine came out as 0 and -1, rounded
+towards minus infinity); from a lossy source, decoded to float, it rounds.
+Either way a quiet passage became distortion or silence.
+
+What the formats and the tools take:
+
+* DVD-Video LPCM is 16, 20 or 24 bits at 48 or 96 kHz (the IFO's audio
+  attributes, dvdinfo ifo.html: quantization in the top two bits of the
+  second byte, the rate in the next two). ffmpeg 6.1's `pcm_dvd` encodes
+  16 (s16) and 24 (s32) and `-f dvd` muxes 24-bit LPCM; `bits_per_raw_sample
+  20` still gives 24, so ffmpeg writes no 20-bit LPCM. But vtskit 0.5.1
+  writes the second attribute byte as `0x00 | channels - 1` for every LPCM
+  stream (`vtskit/titleset.py`, `_CODING["lpcm"] = (4, 0x00)` and
+  `_audio_attributes`): 16-bit, 48 kHz, whatever the stream holds. A 24-bit
+  DVD would have an IFO that contradicts its stream, so a DVD's LPCM stays
+  16-bit until vtskit takes the bit depth (and the rate) of an LPCM stream
+  from its packets or from `Audio`. `pcm_dvd`'s packets are also 168 samples
+  at 24 bits, not the 80-sample frames `lpcmfix` relies on (§15), so 24-bit
+  DVD LPCM needs that looked at too; neither is done here.
+* Blu-ray LPCM is 16, 20 or 24 bits at 48, 96 or 192 kHz. `pcm_bluray` writes
+  16 (s16) or 24 (s32), and the depth is in its own header; a playlist's and
+  a clip's stream attributes hold the coding, the channels and the rate, no
+  depth (bdmvkit `playlist.py`), so bdmvkit needs nothing. Measured: a
+  24-bit source comes out of `build_bluray` with every sample equal.
+
+So:
+
+* `audio.lpcm_bits`: `auto` (default), `16` or `24`. `auto` is 24 on a
+  Blu-ray when a source of the title is deeper than 16 bits (ffprobe's
+  `bits_per_raw_sample`, else `bits_per_sample`: 24-bit PCM, FLAC, 32-bit
+  float WAV), else 16; on a DVD always 16, with a warning
+  (`lpcm_dvd_16`) when the source is deeper and 16 was not asked for. 20 is
+  refused (the schema's enum): ffmpeg cannot write it, and a 20-bit source
+  is kept whole at 24. A lossy source stays 16: it has no depth to keep.
+* Room: a stereo 48 kHz stream at 24 bits is 2.304 Mbit/s, under the DVD's
+  6.144 and far under a Blu-ray's limits, so no single stream is too fast.
+  What can fail is the space: when the Blu-ray plan does not fit and some
+  title has 24 bits from `auto`, those titles go to 16 bits (dithered) and the
+  plan is made again, with a warning (`lpcm_fit_16`); a title that asked for
+  24 keeps it, and the plan's error stands. A 24-bit title's sound is taken
+  off the picture's peak (`bluray.title_max_bps`), as DTS-HD's is.
+* `audio.dither`: `triangular` (default), `triangular_hp`, `shibata` or
+  `none`, ffmpeg's aresample `dither_method`. It applies when the sound is
+  reduced (`encode.lpcm_reduces`): a source deeper than the bits written,
+  or sound oncemore changes (another rate, more channels, a level from
+  `gain_db` or `loudness`, a fade between clips). The conversion is done in
+  float (`aformat=sample_fmts=fltp,aresample=48000:dither_method=…`), so it
+  is that one and not an earlier one ffmpeg's format negotiation chooses;
+  `none` rounds there to the nearest step. Nothing is cut off any more.
+* **Is this a change for existing projects?** Yes, on purpose. A project
+  that sets none of the new keys and has a 24-bit source gets 24-bit LPCM on
+  a Blu-ray, and a dithered 16-bit DVD with a warning; a lossy, resampled
+  or level-changed source gets dithered LPCM. The reporter calls the old
+  truncation a bug and it is one: a quiet 24-bit passage came out as
+  distortion. What does not change: a 16-bit stereo 48 kHz source left as it
+  is has nothing to reduce, gets no dither and exactly 1.6.11's commands
+  (`LPCM_FRAME_FILTER` on a DVD, no tail on a Blu-ray), and comes out with
+  every sample equal; AC-3 and DTS titles are untouched. The title's cache
+  key gains `lpcm` only for 24 bits or dither, so other encodes are reused.
+* Not changed: a slideshow's music is mixed into a 16-bit PCM file when the
+  slideshow is rendered (`slideshow.py`), so its LPCM is 16-bit from that
+  file; LPCM stays 48 kHz on both discs (a rate key would be its own change).
+* The app: with LPCM, the title's audio settings have *LPCM bits* (Auto, 16,
+  24) and *Dither*; Auto and Triangular leave no key, another codec removes
+  both. Both warnings and both errors are in English and Japanese.
+* Tests (`tests/test_lpcm_216.py`) encode 24-bit tones: a -100 dBFS 1 kHz sine
+  (a third of a 16-bit step) is still there on the DVD, 20 times over the
+  noise floor, and silent with `dither: none`; a -84 dBFS sine has no
+  harmonics over the floor with each dither and strong ones rounded (1.6.11
+  failed this); the Blu-ray's stream is 24-bit and equal to the source;
+  a 16-bit source is equal on both discs with 1.6.11's graph; whole discs:
+  the DVD's VOB and IFO say 16 bits, the Blu-ray's m2ts 24 (2304 kbit/s).
+
 ## 217. CodeRabbit findings of 2026-11-05..19 (#159)
 
 The four findings issue #159 left open, checked against 1.6.11.
@@ -6011,11 +6091,10 @@ that comes with oncemore instead of a parallel system.
   name and a one-line description in English and Japanese. Only keys main
   has are used, and a project made from one is an ordinary project: nothing
   new is read when it is built.
-* The LPCM is 16-bit at 48 kHz today. §216 adds `lpcm_bits` and `dither` for
-  24-bit LPCM; when it is merged the high-fidelity presets gain
-  `lpcm_bits: 24` (the Blu-ray one certainly; the DVD one where §216 allows
-  it), and the Blu-ray preset's name gains "24-bit" ("LPCM 24-bit 48 kHz",
-  "LPCM 24 ビット 48 kHz"). Until then the name says only what is true.
+* The Blu-ray high-fidelity preset sets §216's `lpcm_bits: 24` and its name
+  says so ("LPCM 24-bit 48 kHz", "LPCM 24 ビット 48 kHz"), set when the two
+  branches were merged for 1.6.12. The DVD one keeps 16-bit LPCM, since a
+  DVD's LPCM is 16-bit until vtskit writes other depths (§216).
 * `presets.new(id, folder, label, standard, aspect)` writes the project as
   `projecttemplates.new` does (refusing a folder with a project unless
   forced), the slots validation names (§184). The label, standard and aspect
@@ -6106,83 +6185,3 @@ entry's change).
   both manuals say the same.
 * **Not done.** The web version still plays a motion menu in a loop: its
   player does not know `still` (`web.py`, `webplayer/player.js`).
-
-## 216. LPCM keeps 24 bits where the disc takes it, and is dithered, never cut off
-
-Issue #168: an LPCM title made a 24-bit 48 kHz source 16-bit without saying
-so, and without dither. What 1.6.11 did, measured: the DVD asked ffmpeg for
-`pcm_s16be` behind `aformat=sample_fmts=s16`, the Blu-ray for `pcm_bluray`
-with `-sample_fmt s16`, and no `dither_method` anywhere (aresample's default
-is none). From a 24-bit PCM source the conversion is from 32-bit integers
-and drops the low 8 bits (a -100 dBFS sine came out as 0 and -1, rounded
-towards minus infinity); from a lossy source, decoded to float, it rounds.
-Either way a quiet passage became distortion or silence.
-
-What the formats and the tools take:
-
-* DVD-Video LPCM is 16, 20 or 24 bits at 48 or 96 kHz (the IFO's audio
-  attributes, dvdinfo ifo.html: quantization in the top two bits of the
-  second byte, the rate in the next two). ffmpeg 6.1's `pcm_dvd` encodes
-  16 (s16) and 24 (s32) and `-f dvd` muxes 24-bit LPCM; `bits_per_raw_sample
-  20` still gives 24, so ffmpeg writes no 20-bit LPCM. But vtskit 0.5.1
-  writes the second attribute byte as `0x00 | channels - 1` for every LPCM
-  stream (`vtskit/titleset.py`, `_CODING["lpcm"] = (4, 0x00)` and
-  `_audio_attributes`): 16-bit, 48 kHz, whatever the stream holds. A 24-bit
-  DVD would have an IFO that contradicts its stream, so a DVD's LPCM stays
-  16-bit until vtskit takes the bit depth (and the rate) of an LPCM stream
-  from its packets or from `Audio`. `pcm_dvd`'s packets are also 168 samples
-  at 24 bits, not the 80-sample frames `lpcmfix` relies on (§15), so 24-bit
-  DVD LPCM needs that looked at too; neither is done here.
-* Blu-ray LPCM is 16, 20 or 24 bits at 48, 96 or 192 kHz. `pcm_bluray` writes
-  16 (s16) or 24 (s32), and the depth is in its own header; a playlist's and
-  a clip's stream attributes hold the coding, the channels and the rate, no
-  depth (bdmvkit `playlist.py`), so bdmvkit needs nothing. Measured: a
-  24-bit source comes out of `build_bluray` with every sample equal.
-
-So:
-
-* `audio.lpcm_bits`: `auto` (default), `16` or `24`. `auto` is 24 on a
-  Blu-ray when a source of the title is deeper than 16 bits (ffprobe's
-  `bits_per_raw_sample`, else `bits_per_sample`: 24-bit PCM, FLAC, 32-bit
-  float WAV), else 16; on a DVD always 16, with a warning
-  (`lpcm_dvd_16`) when the source is deeper and 16 was not asked for. 20 is
-  refused (the schema's enum): ffmpeg cannot write it, and a 20-bit source
-  is kept whole at 24. A lossy source stays 16: it has no depth to keep.
-* Room: a stereo 48 kHz stream at 24 bits is 2.304 Mbit/s, under the DVD's
-  6.144 and far under a Blu-ray's limits, so no single stream is too fast.
-  What can fail is the space: when the Blu-ray plan does not fit and some
-  title has 24 bits from `auto`, those titles go to 16 bits (dithered) and the
-  plan is made again, with a warning (`lpcm_fit_16`); a title that asked for
-  24 keeps it, and the plan's error stands. A 24-bit title's sound is taken
-  off the picture's peak (`bluray.title_max_bps`), as DTS-HD's is.
-* `audio.dither`: `triangular` (default), `triangular_hp`, `shibata` or
-  `none`, ffmpeg's aresample `dither_method`. It applies when the sound is
-  reduced (`encode.lpcm_reduces`): a source deeper than the bits written,
-  or sound oncemore changes (another rate, more channels, a level from
-  `gain_db` or `loudness`, a fade between clips). The conversion is done in
-  float (`aformat=sample_fmts=fltp,aresample=48000:dither_method=…`), so it
-  is that one and not an earlier one ffmpeg's format negotiation chooses;
-  `none` rounds there to the nearest step. Nothing is cut off any more.
-* **Is this a change for existing projects?** Yes, on purpose. A project
-  that sets none of the new keys and has a 24-bit source gets 24-bit LPCM on
-  a Blu-ray, and a dithered 16-bit DVD with a warning; a lossy, resampled
-  or level-changed source gets dithered LPCM. The reporter calls the old
-  truncation a bug and it is one: a quiet 24-bit passage came out as
-  distortion. What does not change: a 16-bit stereo 48 kHz source left as it
-  is has nothing to reduce, gets no dither and exactly 1.6.11's commands
-  (`LPCM_FRAME_FILTER` on a DVD, no tail on a Blu-ray), and comes out with
-  every sample equal; AC-3 and DTS titles are untouched. The title's cache
-  key gains `lpcm` only for 24 bits or dither, so other encodes are reused.
-* Not changed: a slideshow's music is mixed into a 16-bit PCM file when the
-  slideshow is rendered (`slideshow.py`), so its LPCM is 16-bit from that
-  file; LPCM stays 48 kHz on both discs (a rate key would be its own change).
-* The app: with LPCM, the title's audio settings have *LPCM bits* (Auto, 16,
-  24) and *Dither*; Auto and Triangular leave no key, another codec removes
-  both. Both warnings and both errors are in English and Japanese.
-* Tests (`tests/test_lpcm_216.py`) encode 24-bit tones: a -100 dBFS 1 kHz sine
-  (a third of a 16-bit step) is still there on the DVD, 20 times over the
-  noise floor, and silent with `dither: none`; a -84 dBFS sine has no
-  harmonics over the floor with each dither and strong ones rounded (1.6.11
-  failed this); the Blu-ray's stream is 24-bit and equal to the source;
-  a 16-bit source is equal on both discs with 1.6.11's graph; whole discs:
-  the DVD's VOB and IFO say 16 bits, the Blu-ray's m2ts 24 (2304 kbit/s).

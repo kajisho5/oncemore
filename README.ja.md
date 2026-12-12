@@ -210,7 +210,7 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
   oncemore に付属するプロジェクトテンプレートで、設定だけ（ファイルなし）を持ち、タイトルは同じく空き枠です。
   `recital-dvd`（公演 1 本、再生とシーン、1 ページ 8 枚、AC-3 256 kbit/s）、`wedding-bluray`（挙式と披露宴、
   すべて再生、角の丸いサムネイル、品質 18）、`concert-hifi-bluray` と `concert-hifi-dvd`（音声は非圧縮の
-  LPCM ステレオ 48 kHz、曲のチャプターメニュー）、`home-movies`（画面に収め、音量を -23 LUFS に揃え、
+  LPCM ステレオ 48 kHz、Blu-ray は 24 ビット、曲のチャプターメニュー）、`home-movies`（画面に収め、音量を -23 LUFS に揃え、
   1 ページ 6 枚）。ダイアログで選んだ名前・方式・画面比（または `--label`、`--standard`、`--aspect`）が
   プリセットのものに代わります。プリセットは名前の変更も削除もできず、自分のテンプレートの一覧には出ません。
   **ファイル > テンプレートから読み込む**（`oncemore template import <project> <template> [--menus] [--disc] [--titles]`、

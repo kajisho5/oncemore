@@ -86,9 +86,11 @@ class TestPresets(Base):
         for pid, fmt in (("concert-hifi-bluray", "bluray"), ("concert-hifi-dvd", "dvd")):
             data = presets.project(pid)
             self.assertEqual(data["disc"].get("format", "dvd"), fmt)
-            self.assertEqual(data["titles"][0]["audio"], {"codec": "lpcm", "channels": 2})
-            # (24 bits wait for §216's key; only keys main has are used)
-            self.assertNotIn("lpcm_bits", json.dumps(data))
+            # (24 bits on the Blu-ray; a DVD's LPCM is 16-bit, §216)
+            want = {"codec": "lpcm", "channels": 2}
+            if fmt == "bluray":
+                want["lpcm_bits"] = 24
+            self.assertEqual(data["titles"][0]["audio"], want)
             self.assertNotIn("dither", json.dumps(data))
 
     def test_new_replaces_label_standard_aspect(self):
@@ -195,7 +197,7 @@ class TestServer(Base):
         self.assertEqual(code, 200, r)
         self.assertEqual(r["templates"], [])                  # the person's own: none
         self.assertEqual([x["id"] for x in r["presets"]], IDS)
-        self.assertEqual(r["presets"][2]["name"]["ja"], "コンサート・高音質（Blu-ray、LPCM 48 kHz）")
+        self.assertEqual(r["presets"][2]["name"]["ja"], "コンサート・高音質（Blu-ray、LPCM 24 ビット 48 kHz）")
         code, r = self.s.call("/api/new", "POST", {"preset": "wedding-bluray", "label": "",
                                                    "standard": "PAL", "aspect": "16:9"})
         self.assertEqual(code, 200, r)

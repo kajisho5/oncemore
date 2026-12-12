@@ -71,13 +71,13 @@ PRESETS = [
                                         ("reception", "RECEPTION", "title:reception"),
                                         ("scenes", "SCENES", "menu:scenes")])]}},
     {"id": "concert-hifi-bluray",
-     # (the name gains "24-bit" with disc LPCM of 24 bits, DECISIONS §216 and §218)
-     "name": {"en": "Concert – high-fidelity audio (Blu-ray, LPCM 48 kHz)",
-              "ja": "コンサート・高音質（Blu-ray、LPCM 48 kHz）"},
+     # (24-bit disc LPCM, DECISIONS §216 and §218)
+     "name": {"en": "Concert – high-fidelity audio (Blu-ray, LPCM 24-bit 48 kHz)",
+              "ja": "コンサート・高音質（Blu-ray、LPCM 24 ビット 48 kHz）"},
      "description": {
-         "en": "Music first: the sound as uncompressed LPCM stereo at 48 kHz, a chapter menu "
+         "en": "Music first: the sound as uncompressed 24-bit LPCM stereo at 48 kHz, a chapter menu "
                "of songs, and a fine picture (quality 18).",
-         "ja": "音楽を優先。音声は非圧縮の LPCM ステレオ 48 kHz、曲ごとのチャプターメニュー、"
+         "ja": "音楽を優先。音声は非圧縮の 24 ビット LPCM ステレオ 48 kHz、曲ごとのチャプターメニュー、"
                "高めの画質（品質 18）。"},
      "project": {
          "version": 1,
@@ -87,7 +87,7 @@ PRESETS = [
                   "theme": {"background_color": "#0E0E10", "text_color": "#E6E6E6",
                             "highlight_color": "#5FB3D9", "select_color": "#FFFFFF"}},
          "titles": [
-             {"id": "concert", "name": "Concert", "audio": {"codec": "lpcm", "channels": 2},
+             {"id": "concert", "name": "Concert", "audio": {"codec": "lpcm", "channels": 2, "lpcm_bits": 24},
               "end_action": "menu:top", "remote_menu": "top",
               "auto_chapter_menu": {"id": "songs", "title": "Songs", "back": "menu:top",
                                     "chapters_per_page": 8, "label_format": "Song {n}"}}],
