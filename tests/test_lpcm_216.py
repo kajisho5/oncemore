@@ -116,6 +116,12 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(encode.lpcm_filter(t),
                          "aformat=sample_fmts=fltp,aresample=48000:dither_method=triangular_hp,"
                          "aformat=sample_fmts=s16:channel_layouts=stereo,asetnsamples=n=80:p=0")
+        # ("none" through interleaved float: an arm64 Mac's planar one rounds
+        # down, §216)
+        t = self.title(lpcm_depth=16, lpcm_dither="none")
+        self.assertEqual(encode.lpcm_filter(t),
+                         "aformat=sample_fmts=flt,aresample=48000,"
+                         "aformat=sample_fmts=s16:channel_layouts=stereo,asetnsamples=n=80:p=0")
         t = self.title(lpcm_depth=24, lpcm_dither=None)
         self.assertEqual(encode.lpcm_filter(t, bd=True),
                          "aresample=48000,aformat=sample_fmts=s32:channel_layouts=stereo")

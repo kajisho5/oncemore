@@ -6012,6 +6012,12 @@ So:
   float (`aformat=sample_fmts=fltp,aresample=48000:dither_method=…`), so it
   is that one and not an earlier one ffmpeg's format negotiation chooses;
   `none` rounds there to the nearest step. Nothing is cut off any more.
+  `none` goes through interleaved float (`aformat=sample_fmts=flt`): on an
+  arm64 Mac (macos-latest, ffmpeg 9.1) the conversion from planar float to
+  16 bits rounds towards minus infinity (a third of a step came out as 0
+  and -1; measured on a CI run), the one from interleaved float to the
+  nearest step, as on x86 with either. The macOS CI found it
+  (`test_dvd_dithered`); `test_filters` pins the chain.
 * **Is this a change for existing projects?** Yes, on purpose. A project
   that sets none of the new keys and has a 24-bit source gets 24-bit LPCM on
   a Blu-ray, and a dithered 16-bit DVD with a warning; a lossy, resampled

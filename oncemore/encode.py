@@ -687,10 +687,16 @@ def lpcm_filter(title, bd=False):
     # one, and not one that ffmpeg's format negotiation puts earlier in the
     # chain: from 32-bit integers that one drops the low bits, rounding
     # towards minus infinity, which is what 1.6.11 did to a 24-bit source;
-    # from float, "none" rounds to the nearest step)
-    head = "aresample=48000" if not dither else \
-        "aformat=sample_fmts=fltp,aresample=48000" + \
-        ("" if dither == "none" else f":dither_method={dither}")
+    # from float, "none" rounds to the nearest step. "none" goes through
+    # interleaved float: on an arm64 Mac, ffmpeg 9.1's NEON conversion from
+    # planar float to 16 bits rounds towards minus infinity (a third of a
+    # step came out as 0 and -1 on macos-latest), the one from interleaved
+    # float to the nearest step, as everywhere else)
+    if dither == "none":
+        head = "aformat=sample_fmts=flt,aresample=48000"
+    else:
+        head = "aresample=48000" if not dither else \
+            f"aformat=sample_fmts=fltp,aresample=48000:dither_method={dither}"
     tail = f"{head},aformat=sample_fmts={'s32' if bits == 24 else 's16'}:channel_layouts=stereo"
     return tail if bd else tail + ",asetnsamples=n=80:p=0"
 
