@@ -5954,3 +5954,65 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
+
+
+## 219. A still menu with motion: played once, its last picture held
+
+`still: true` (§213) was refused (`still_moving`) on a menu with a video,
+music, a fade or an animation. bdmvkit 0.9.0 (vendored in b7710fc) holds
+such a menu on a Blu-ray, and a DVD can hold one with the setting vtskit
+already has, so `still` now means for every menu: play once, then hold the
+last picture with the buttons live until the viewer acts, instead of
+looping. Tests: `tests/test_still_motion.py` (each fails without this
+entry's change).
+
+* **What is accepted.** `still` with `background_video`, `audio`,
+  `fade_in` or `animate` (on a menu and on `auto_chapter_menu`). The menu is
+  encoded whole (its video's or music's length, or `duration`), not as the
+  one-second clip a menu with nothing that moves gets (`menu.held_picture`
+  tells them apart; the size estimate of §197 counts it the same way). Its
+  loop point is 0: a fade-in plays once anyway, and nothing plays a second
+  time. The warning that an animation comes in again each loop is not given
+  for it.
+* **What is refused, `still_moving`.** `loop_point` and `buttons_at_loop`
+  (nothing plays again, so there is no loop point to wait for; bdmvkit
+  refuses a still menu with one too), and `fade_out` (the held picture
+  would be black). The message and the app's `err_still_moving` say so.
+* **Blu-ray.** bdmvkit's `program.Menu(still=True)` gives the play item
+  still mode 2 (or mode 1 for `still_time`) and leaves the movie object's
+  "play again" out whatever the clip holds (`nav.py`: `still` comes from
+  the Menu, not from the clip). So oncemore passes it on as it is:
+  `bdmenu.encode_menu` keeps encoding a moving menu as before and returns
+  `still` true when the project says `still`, with loop point 0, and with a
+  loop count `still_time` = the menu's length rounded, as bdmvkit's own
+  `Disc.add_menu(still=True)` does. Through libbluray: the menu's playlist
+  has still mode 2 (mode 1 and 3 s with `loop: 2` for a 3 s video), plays
+  once, waits, and its button plays the title.
+* **DVD: it works.** vtskit's `Menu.still` is the menu's last cell's still
+  time, and the cell is played before it holds, whatever is in it. Through
+  libdvdnav (`tests/dvdnav_sim.py`) a menu of a 3 s video with sound and a
+  fade-in, `still: true`, goes through every VOBU of the menus' VOB (5 for
+  3 s), then gives still events of 255 on program chain 1 cell 1 that do
+  not end, enters the cell once, and its PLAY button starts the title. With
+  a loop count the hold is the menu's length (`videots.still_time` takes
+  the video's or music's length when there is no `duration`); a hold of
+  more than 254 s is refused (`still_too_long`) when the project says the
+  length, and by `build.inspect` (`build.still_holds`, DVD builds and
+  *Check project*) when it comes from the file.
+* **Unchanged.** A menu without `still`, and a `still` menu with nothing
+  that moves, are encoded and written as in 1.6.11: the same encode
+  (`held_picture` is the old `still` for them), the same `still_time`, the
+  same Blu-ray `still` / `loop_point` / `still_time`. A DVD and a Blu-ray of
+  the sample project, with and without `still` on its main menu, give the
+  same VIDEO_TS IFO files and BDMV navigation files (index, MovieObject,
+  playlists, clip information) as 1.6.11.
+* **Return on a Blu-ray.** A Blu-ray has no Return key a disc can bind
+  (bdmvkit README), so `bdmenu.unsupported` still warns about `return_to`,
+  and now says to give the menu a back button instead.
+* **The app.** *Hold the picture* (*絵を止めて見せる*) is in Properties for
+  every menu, DVD and Blu-ray (it was hidden on a Blu-ray, where a menu
+  with nothing that moves holds anyway), without "(DVD)"; its hint says the
+  menu plays once and then holds. The schema (both copies), the READMEs and
+  both manuals say the same.
+* **Not done.** The web version still plays a motion menu in a loop: its
+  player does not know `still` (`web.py`, `webplayer/player.js`).

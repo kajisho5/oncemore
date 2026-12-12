@@ -55,20 +55,16 @@ class TestProjectKeys(unittest.TestCase):
         self.assertEqual([(m.id, m.still, m.return_to) for m in p.menus],
                          [("main", True, None), ("chapters", True, "main")])
 
-    def test_still_needs_a_menu_that_does_not_move(self):
-        for key, value in (("background_video", "media/v.mp4"), ("audio", "media/a.wav"),
-                           ("fade_in", 1), ("fade_out", 1), ("loop_point", 2)):
+    def test_still_needs_a_menu_that_does_not_play_again(self):
+        # (a video, music, a fade-in or an animation play once and are held
+        # since §219: tests/test_still_motion.py; a loop point and a
+        # fade-out are still refused)
+        for key, value in (("fade_out", 1), ("loop_point", 2)):
             d = sample_project()
             d["menus"][0].update({"still": True, key: value})
             with self.assertRaises(ProjectError) as cm:
                 project(d)
             self.assertIn("still_moving", codes(cm), key)
-        d = sample_project()
-        d["menus"][0]["still"] = True
-        d["menus"][0]["texts"][0]["animate"] = {"dx": 40}
-        with self.assertRaises(ProjectError) as cm:
-            project(d)
-        self.assertIn("still_moving", codes(cm))
 
     def test_a_timed_still_holds_at_most_254_s(self):
         d = sample_project()
@@ -159,7 +155,8 @@ class TestSimulatorAndBluray(unittest.TestCase):
         d = sample_project()
         d["menus"][0]["return_to"] = "chapters"
         self.assertEqual(bdmenu.unsupported(project(d)),
-                         ["menu 'main': return_to is for a DVD; the Blu-ray leaves it out"])
+                         ["menu 'main': return_to is for a DVD; a Blu-ray remote's Return key "
+                          "cannot be given a menu, so give the menu a back button instead"])
         self.assertEqual(bdmenu.unsupported(project(sample_project())), [])
 
 

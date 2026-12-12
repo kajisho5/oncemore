@@ -1256,7 +1256,7 @@ class _Builder:
         self.unique([m.id for m in menus], "menus")
         for m in menus:
             ends = [x.animate.end for x in list(m.images) + list(m.texts) if x.animate]
-            if ends and not m.page_of and m.loop_point < max(ends):
+            if ends and not m.page_of and not m.still and m.loop_point < max(ends):
                 self.warnings.append(
                     f"menu {m.id!r}: what comes in comes in again each time the menu loops; "
                     f"set its loop point to {max(ends):g} s or later to play it once")
@@ -1853,6 +1853,9 @@ class _Builder:
             self.err(f"{where}.button_offset", f"buttons {offset + 1}-{offset + count}: "
                      "a remote's number keys go to 99")
         still = self.still_menu(where, m, loop)
+        if still:
+            # (it plays once: no second time round from after its fade-in)
+            loop_point = 0.0
         return Menu(
             id=m["id"], pages=pages,
             loop=loop, loop_point=loop_point, fade_in=fade_in, fade_out=fade_out,
@@ -1886,24 +1889,29 @@ class _Builder:
         )
 
     def still_menu(self, where, m, loop):
-        """Whether a menu holds its picture (`still`, DECISIONS §213): a menu
-        with nothing that moves or sounds, so a held picture is the whole
-        menu. One that times out holds for its length each time (a cell's
+        """Whether a menu holds its picture (`still`, DECISIONS §213, §219).
+        One with nothing that moves or sounds is a held picture; one with a
+        video, music, a fade-in or animation plays once and holds its last
+        picture, buttons live, instead of looping. It never plays again from
+        a loop point, and a fade-out would hold black, so those are refused.
+        One that times out holds for its length each time (a DVD cell's
         still time is 1 to 254 s)."""
         if not m.get("still"):
             return False
-        moving = [k for k in ("background_video", "audio", "fade_in", "fade_out", "loop_point")
-                  if m.get(k)]
-        if any(x.get("animate") for kind in ("texts", "images") for x in m.get(kind, [])):
-            moving.append("animate")
-        if moving:
-            self.err(f"{where}.still", "a menu that holds its picture has no video, music, "
-                     f"fade, loop point or animation (it has {', '.join(moving)})",
-                     code="still_moving", what=", ".join(moving))
+        refused = [k for k in ("fade_out", "loop_point", "buttons_at_loop") if m.get(k)]
+        if refused:
+            self.err(f"{where}.still", "a menu that holds its picture plays once: it has no "
+                     "loop point (nor buttons waiting for one), and no fade-out (it would "
+                     f"hold a black picture); it has {', '.join(refused)}",
+                     code="still_moving", what=", ".join(refused))
             return False
         if loop is not None:
-            seconds = self.themed_duration(m) or 5.0
-            if round(seconds) > 254:
+            seconds = self.themed_duration(m)
+            if seconds is None and not (m.get("background_video") or m.get("audio")):
+                seconds = 5.0
+            # (a length from the video or music is checked when it is read:
+            # build.inspect, DVD only)
+            if seconds is not None and round(seconds) > 254:
                 self.err(f"{where}.duration", f"a still menu that times out holds at most "
                          f"254 s at a time ({seconds:g} s); give it more plays (loop) instead",
                          code="still_too_long", seconds=seconds)

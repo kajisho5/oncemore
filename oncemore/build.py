@@ -415,6 +415,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
         too_big = menus_estimate(project, probe)
         if too_big:
             raise ProjectError("menu check failed", [too_big], code="menu_check")
+        too_long = still_holds(project, probe)
+        if too_long:
+            raise ProjectError("menu check failed", too_long, code="menu_check")
     if prepare:
         overlapping, placed = menu_checks(project, font)
         if overlapping:
@@ -540,6 +543,24 @@ def subtitle_fit(project, cues, font, bd):
     return out
 
 
+def still_holds(project, probe):
+    """Issues for DVD still menus that time out and take their length from
+    their video or music: a cell holds 1 to 254 s, and each play holds for
+    the menu's length (§213, §219). A length given in the project is
+    checked when it is read."""
+    out = []
+    for m in project.menus:
+        if m.still and m.loop is not None and not m.duration and not m.page_of \
+                and (m.background_video or m.audio):
+            seconds = menu_seconds(m, probe)
+            if round(seconds) > 254:
+                out.append(issue("menus", f"menu {m.id!r}: a still menu that times out holds "
+                                 f"at most 254 s at a time ({seconds:g} s); give it more "
+                                 "plays (loop), or a shorter duration, instead",
+                                 code="still_too_long", seconds=round(seconds, 3)))
+    return out
+
+
 def menus_estimate(project, probe):
     """An issue when the menus and link transitions would be more than the
     one file a DVD keeps them in (menu_vob_fits, which the build checks
@@ -552,7 +573,8 @@ def menus_estimate(project, probe):
     for m in project.menus:
         motion = bool(m.background_video or menu_module.animated(m))
         bps = encode.MENU_AUDIO_BPS + (encode.MOTION_MENU_VIDEO_BPS if motion else 0)
-        total += (menu_module.STILL_SECONDS if m.still else menu_seconds(m, probe)) * bps * rate
+        total += (menu_module.STILL_SECONDS if menu_module.held_picture(m)
+                  else menu_seconds(m, probe)) * bps * rate
     limit = VOB_FILE_SECTORS * 2048
     if total <= limit:
         return None
