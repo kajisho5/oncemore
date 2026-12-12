@@ -14,6 +14,7 @@ API (all JSON unless noted):
   POST /api/new                      create a project (empty, sample or player test)
   POST /api/validate                 full check incl. media probe and size plan
   POST /api/upload?name=FILE         raw body -> media/FILE
+  POST /api/link_media               {path}: a file kept where it is, linked into media/
   GET  /api/probe?path=REL           duration, size, streams of a media file
   GET  /api/frame?path=REL&t=S&w=W   JPEG frame (any codec ffmpeg reads)
   GET  /api/file?path=REL            raw file (backgrounds in the menu editor)
@@ -339,7 +340,52 @@ class App:
         for root in (self.dir, os.path.realpath(settings.cache_dir(self.dir))):
             if full == root or full.startswith(root + os.sep):
                 return full
+        # a link in the project to a recording kept elsewhere (Import >
+        # Link; DECISIONS §200): the link is in the project, its file is not
+        link = os.path.normpath(os.path.join(self.dir, rel))
+        if link.startswith(self.dir + os.sep) and os.path.islink(link) \
+                and os.path.realpath(os.path.dirname(link)).startswith(self.dir):
+            return full
         raise PermissionError("path outside the project folder")
+
+    def output_dir(self, disc=None):
+        """Where the app's builds go: disc.output_folder (relative to the
+        project folder, or a full path; DECISIONS §200), else output/."""
+        if disc is None:
+            try:
+                disc = (self.load() or {}).get("disc") or {}
+            except (OSError, ValueError):
+                disc = {}
+        folder = disc.get("output_folder") if isinstance(disc, dict) \
+            else getattr(disc, "output_folder", None)
+        if not folder:
+            return os.path.join(self.dir, "output")
+        return os.path.normpath(os.path.join(self.dir, os.path.expanduser(folder)))
+
+    def link_media(self, path):
+        """Import > Link: a recording kept where it is, with a link to it in
+        media/ (the project then needs that file there: a copy of the
+        project folder carries the link, not the recording)."""
+        if not os.path.isabs(path):
+            raise ValueError("give the file's full path")
+        full = os.path.realpath(path)
+        if not os.path.isfile(full):
+            raise FileNotFoundError(path)
+        if not media_kind(full):
+            raise ValueError(f"unsupported file type: {os.path.basename(full)}")
+        target_dir = os.path.join(self.dir, "media")
+        os.makedirs(target_dir, exist_ok=True)
+        stem, ext = os.path.splitext(safe_name(os.path.basename(full)))
+        dest, n = os.path.join(target_dir, stem + ext), 2
+        while os.path.lexists(dest):
+            dest, n = os.path.join(target_dir, f"{stem}-{n}{ext}"), n + 1
+        try:
+            os.symlink(full, dest)
+        except OSError as e:
+            raise OncemoreError(f"cannot link {os.path.basename(full)}: {e.strerror or e}",
+                                hint="Import the file instead (it is copied).",
+                                code="cannot_link") from e
+        return dest
 
     def rel(self, full):
         return os.path.relpath(full, self.dir).replace(os.sep, "/")
@@ -362,7 +408,10 @@ class App:
                         # connected): not there, so a use of it is listed as
                         # missing; the project opens all the same (§192)
                         continue
-                    out.append({"path": self.rel(full), "kind": kind, "bytes": size})
+                    item = {"path": self.rel(full), "kind": kind, "bytes": size}
+                    if os.path.islink(full):
+                        item["linked"] = os.path.realpath(full)     # (§200)
+                    out.append(item)
         return out
 
     # -- project -----------------------------------------------------------------
@@ -676,13 +725,21 @@ class App:
                 os.remove(tmp)
 
     # -- jobs --------------------------------------------------------------------
-    def start_build(self, kind, fast, cache=True, device=None, fmt=None):
-        """fmt: "dvd", "bluray" or "web"; None: the project's disc.format."""
+    def start_build(self, kind, fast, cache=True, device=None, fmt=None, joined=False):
+        """fmt: "dvd", "bluray", "web" or "mp4" (`joined`: one file of all
+        the titles); None: the project's disc.format. The builds go to
+        disc.output_folder, and a disc is burned at disc.burn_speed (§200)."""
         def work(project, rep):
-            outdir = os.path.join(self.dir, "output")
+            outdir = self.output_dir(project.disc)
             fmt_ = fmt or project.disc.format
+            # (only when there is one: a burn as before 1.6.7 is called as it was)
+            speed = {"speed": project.disc.burn_speed} if project.disc.burn_speed else {}
             # (named after the disc as written when its label is Japanese; §193)
             name = output_name(project.disc)
+            if fmt_ == "mp4":
+                return web.export_mp4(project, os.path.join(outdir, f"{name}.mp4" if joined
+                                                             else f"{name}_mp4"),
+                                      rep, joined=joined, fast=fast)
             if fmt_ == "web":
                 return web.build_web(project, os.path.join(outdir, f"{name}_web"),
                                      rep, fast=fast)
@@ -695,7 +752,8 @@ class App:
                     fast=fast, cache=cache)
                 if kind == "disc":
                     res.update(burn.burn(res["iso"], rep, device=device,
-                                         log=os.path.join(outdir, "burn.log"), layer_break=None))
+                                         log=os.path.join(outdir, "burn.log"), layer_break=None,
+                                         **speed))
                 return res
             if kind in ("iso", "disc"):
                 res = build.build_iso(project, os.path.join(outdir, f"{name}.iso"),
@@ -703,7 +761,8 @@ class App:
                 if kind == "disc":
                     lb = (res.get("layer_break") or {}).get("sector")
                     res.update(burn.burn(res["iso"], rep, device=device,
-                                         log=os.path.join(outdir, "burn.log"), layer_break=lb))
+                                         log=os.path.join(outdir, "burn.log"), layer_break=lb,
+                                         **speed))
                 return res
             return build.build(project, os.path.join(outdir, name), rep,
                                fast=fast, cache=cache)
@@ -713,16 +772,18 @@ class App:
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
 
-    def start_burn(self, iso, device=None):
+    def start_burn(self, iso, device=None, speed=None):
         """File > Burn disc image: an image already made, written to a blank
-        disc (once per copy). It needs no project that builds."""
+        disc (once per copy) at `speed` (§200). It needs no project that builds."""
         kind = burn.image_kind(iso)
         burn.check_size(iso, kind)          # (refused now, before a job: too big)
+        speed = burn.check_speed(speed)
 
         def work(project, rep):
             return burn.burn(iso, rep, device=device,
-                             log=os.path.join(self.dir, "output", "burn.log"),
-                             layer_break=None if kind == "bluray" else "auto")
+                             log=os.path.join(self.output_dir(), "burn.log"),
+                             layer_break=None if kind == "bluray" else "auto",
+                             **({"speed": speed} if speed is not None else {}))
         return self.start_job("burn_image", work, project=False, path=iso)
 
     def cancel_job(self):
@@ -1065,6 +1126,8 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_validate(self, q):
         project = build_project(self.app.load(), self.app.path, check_files=True)
         fmt = self.body_json().get("format") or project.disc.format
+        if fmt == "mp4":
+            fmt = "web"                     # (made as the web version's titles are; §200)
         if fmt not in ("dvd", "bluray", "web"):
             raise ValueError("format must be dvd, bluray or web")
         infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
@@ -1112,6 +1175,16 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("upload interrupted")
         os.replace(dest + ".part", dest)
         self.json({"path": self.app.rel(dest), "kind": media_kind(dest),
+                   "media": self.app.media()})
+
+    def api_post_link_media(self, q):
+        """Import > Link: {path} a recording on this computer, linked into
+        media/ instead of copied (DECISIONS §200)."""
+        path = self.body_json().get("path")
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError("missing path")
+        dest = self.app.link_media(os.path.expanduser(path.strip()))
+        self.json({"path": self.app.rel(dest), "kind": media_kind(dest), "linked": True,
                    "media": self.app.media()})
 
     def api_post_scenes(self, q):
@@ -1700,15 +1773,15 @@ class Handler(BaseHTTPRequestHandler):
         if kind not in ("iso", "folder", "disc"):
             raise ValueError("kind must be iso, folder or disc")
         fmt = body.get("format")                      # (None: the project's disc.format)
-        if fmt not in (None, "dvd", "bluray", "web"):
-            raise ValueError("format must be dvd, bluray or web")
-        if fmt == "web":
+        if fmt not in (None, "dvd", "bluray", "web", "mp4"):
+            raise ValueError("format must be dvd, bluray, web or mp4")
+        if fmt in ("web", "mp4"):
             kind = "folder"
         device = body.get("device") or None
         if device is not None and not isinstance(device, str):
             raise ValueError("device must be a string")
         job = self.app.start_build(kind, bool(body.get("fast")), cache=not body.get("no_cache"),
-                                   device=device, fmt=fmt)
+                                   device=device, fmt=fmt, joined=bool(body.get("joined")))
         self.json({"job": job.id})
 
     def api_post_transcode(self, q):
@@ -1762,7 +1835,12 @@ class Handler(BaseHTTPRequestHandler):
         self.json({"job": job.id, "cancelling": True})
 
     def api_post_reveal(self, q):
-        full = self.app.resolve(self.body_json().get("path"))
+        rel = self.body_json().get("path")
+        out = os.path.realpath(self.app.output_dir())
+        full = os.path.realpath(rel) if isinstance(rel, str) and os.path.isabs(rel) else None
+        # (a build in disc.output_folder outside the project: that folder only; §200)
+        if not (full and (full == out or full.startswith(out + os.sep))):
+            full = self.app.resolve(rel)
         if not os.path.exists(full):
             raise FileNotFoundError(full)
         if sys.platform == "darwin":
@@ -1926,8 +2004,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self._folder_arg(q.get("path") or os.path.dirname(self.app.dir))
         if not os.path.isdir(path):
             raise FileNotFoundError(path)
-        if q.get("files") not in (None, "", "iso"):
-            raise ValueError("files is iso")
+        if q.get("files") not in (None, "", "iso", "media"):
+            raise ValueError("files is iso or media")
         dirs, files = [], []
         try:
             names = sorted(os.listdir(path), key=str.lower)
@@ -1935,7 +2013,9 @@ class Handler(BaseHTTPRequestHandler):
             names = []
         for n in names:
             full = os.path.join(path, n)
-            if q.get("files") and not n.startswith(".") and n.lower().endswith(".iso") \
+            want = (lambda x: x.lower().endswith(".iso")) if q.get("files") == "iso" \
+                else media_kind
+            if q.get("files") and not n.startswith(".") and want(n) \
                     and os.path.isfile(full) and len(files) < 500:
                 files.append({"name": n, "bytes": os.path.getsize(full)})
             if n.startswith(".") or not os.path.isdir(full):
@@ -1981,7 +2061,7 @@ class Handler(BaseHTTPRequestHandler):
         device = body.get("device") or None
         if device is not None and not isinstance(device, str):
             raise ValueError("device must be a string")
-        job = self.app.start_burn(iso, device)
+        job = self.app.start_burn(iso, device, body.get("speed"))
         self.json(dict(burn.image_info(iso), job=job.id))
 
     def api_post_switch(self, q):

@@ -131,6 +131,23 @@ def drawtext_option(name, ffmpeg=None):
     return _cache[key]
 
 
+def has_filter(name, ffmpeg=None):
+    """Whether this ffmpeg has the filter `name` (zscale: built with zimg)."""
+    key = ("filter", name, ffmpeg)
+    if key not in _cache:
+        ffmpeg = ffmpeg or find("ffmpeg")
+        ok = False
+        if ffmpeg:
+            try:
+                out = subprocess.run([ffmpeg, "-hide_banner", "-filters"], capture_output=True,
+                                     text=True, timeout=30).stdout
+                ok = re.search(rf"^\s*\S+\s+{re.escape(name)}\s", out, re.M) is not None
+            except (OSError, subprocess.SubprocessError):
+                ok = False
+        _cache[key] = ok
+    return _cache[key]
+
+
 def has_drawtext(ffmpeg=None):
     key = ("drawtext", ffmpeg)
     if key in _cache:

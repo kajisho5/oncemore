@@ -5247,3 +5247,67 @@ offered for both by *Open With* and takes them dropped on its Dock icon
 extension, so `project.oncemore.json` is any JSON), and a project folder
 would have to become a package (a `.oncemore` folder Finder no longer opens
 as a folder), a change of the project's format. Left for a decision.
+## 200. The missing basics: sound in step and level, HDR, one MP4, links, output folder, burn speed
+
+An audit of what a person making a recital or dance-show disc expects
+listed six things. Each was checked on main (1.6.6) first.
+
+* **The sound out of step** (`audio.delay_ms`, -2000 to 2000, per title).
+  Missing. The title's sound chains (`encode.audio_graph`, and the joined
+  sound of clips in `clip_graph`) get `adelay` (later) or `atrim` (earlier)
+  after the resampling and before the padding, so the DVD, the Blu-ray, the
+  web version and the MP4 all have it; the picture, its key frames, the
+  chapters and the subtitles are not touched. Measured: a flash and a beep
+  2 s in, moved ±500 ms, are 500 ms apart in all three encodes.
+* **The level** (`audio.loudness`, -31 to -10 LUFS; `audio.gain_db`, -20 to
+  20). Missing (the ROADMAP had it). Two passes of `loudnorm`: the first
+  measures the title's sound as the build reads it (a track, or the clips
+  joined), kept per command and its sources' sizes and times; the second
+  corrects with the measured values (`linear=true`; true peak -1.5 dBTP;
+  LRA 20, the most every ffmpeg takes) and resamples back to 48 kHz. The gain
+  is `volume`, after the loudness. Silence (measured -inf) is left as it
+  is. Copied sound (passthrough, DTS) cannot be changed: refused
+  (`sound_copied`). The clips' preview in the app plays the sound as
+  recorded (no measuring for a preview). Measured: pink noise at -49 LUFS
+  comes out at -23 (DVD, Blu-ray) and -16 (web) within 1 LU; +6 dB is +6.
+* **HDR from a phone** (`tone_map`, default true). Missing: a PQ or HLG
+  recording was converted as SDR and looked washed out. `encode.probe`
+  gives `hdr` ("pq" or "hlg", from `color_transfer`), and `fit_filter`
+  starts with the tone mapping when the picture has it: the frames tagged
+  as probed (zscale fails on a frame whose tags say nothing), `zscale` to
+  linear light (100 nits nominal), the Hable curve (`tonemap`, no
+  desaturation), back to BT.709. Every picture fitted for a title (DVD,
+  Blu-ray, web, thumbnails, clips) has it. An ffmpeg without `zscale` (no
+  zimg) cannot tone-map; it then reads the BT.2020 matrix rightly (`scale
+  in_color_matrix`) and the check warns that the picture will look flat. A
+  Blu-ray never copies an HDR picture (`copy_compliance`). This changes what
+  an HDR source gives by default, which is the point; nothing else changes.
+  Measured: a PQ grey at 100 nits is Y 151 tone-mapped against 127 shown as
+  it was; HLG's grey is about right either way, but its BT.2020 red is
+  redder converted. A phone held upright was fixed in 1.6.6 (§193): still so.
+* **One MP4 of the show.** The web version has a title's MP4, but inside a
+  player folder and without chapters in the file. `oncemore export-mp4`
+  (and Build, Format: MP4 to share) writes one MP4 per title, made as the
+  web version's titles are, with its chapters as MP4 chapter atoms (an
+  ffmetadata file, `-map_chapters`); `--joined` one file of the titles in
+  turn, a chapter at every title (its name) and at each of its chapters.
+  Titles of one size and rate are joined as they are (the concat demuxer);
+  others are fitted to the first one's size and encoded again.
+* **Import copies, output fixed.** Both so. **Link a recording…** (File >
+  Import as) puts a link in `media/` to a file kept where it is; the media
+  list marks it (`linked`) and the dialog says the project then needs the
+  file there (a copy of the folder carries the link, not the file; Locate
+  asset finds it again). The server reads a link placed in the project even
+  when its file is outside it; a link anywhere else is refused as before.
+  `disc.output_folder` (relative to the project, or a full path) is where
+  the app's builds, the burn log and Reveal go; the command line still
+  writes where `-o` says.
+* **Burn speed** (`disc.burn_speed`: "max" or 1 to 16; `oncemore burn
+  --speed`; the Build panel and Burn disc image). Missing. macOS: `hdiutil
+  burn -speed`; growisofs: `-speed=N` (and nothing for max, its own way).
+  None given: the commands are as before. The help's advice to burn slowly
+  (1.6.5) now names the setting.
+
+A project that sets none of the new keys gets the commands it got before:
+every new filter is added only when its key is set, and the encode cache
+keys gain an entry only then. The tests are in `tests/test_media_basics.py`.

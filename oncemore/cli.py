@@ -459,6 +459,15 @@ def cmd_build(args, rep):
     return 0
 
 
+def cmd_export_mp4(args, rep):
+    project, _ = _project_of(args)
+    res = web.export_mp4(project, args.output, rep, joined=args.joined, title_ids=args.title,
+                         fast=args.fast, keep_work=args.keep_work)
+    where = res["mp4"] if args.joined else f"{len(res['files'])} file(s) in {res['mp4']}"
+    rep.result(res, f"MP4 written: {where} ({_gib(res['bytes'])}, chapters included)")
+    return 0
+
+
 def cmd_iso(args, rep):
     project, request = _project_of(args)
     args.format = args.format or project.disc.format
@@ -525,7 +534,8 @@ def cmd_burn(args, rep):
                     break
             except EOFError:
                 break
-        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
+        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb,
+                        **({"speed": args.speed} if args.speed else {}))
         res["copies"] = n
     rep.result(res, f"{res['burned']} written to the disc"
                     + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
@@ -759,6 +769,23 @@ def make_parser():
     build_opts(s)
     s.set_defaults(func=cmd_build)
 
+    s = sub.add_parser("export-mp4", parents=[common],
+                       help="the titles as MP4 to share, with their chapters: one file per "
+                            "title, or the whole show joined in one")
+    s.add_argument("project", nargs="?", help=proj_help)
+    request_opts(s)
+    s.add_argument("-o", "--output", required=True,
+                   help="a folder (one <title id>.mp4 per title), or with --joined the .mp4 file")
+    s.add_argument("--joined", action="store_true",
+                   help="one MP4 of the titles one after another, a chapter at each of their "
+                        "chapters (the first named after the title)")
+    s.add_argument("--title", action="append", metavar="ID",
+                   help="only this title (again for more, in that order; default: all)")
+    s.add_argument("--fast", action="store_true", help="a faster x264 preset")
+    s.add_argument("--keep-work", action="store_true",
+                   help="keep intermediate files after success")
+    s.set_defaults(func=cmd_export_mp4)
+
     s = sub.add_parser("iso", parents=[common], help="build and write an ISO image")
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
@@ -795,6 +822,10 @@ def make_parser():
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
+    s.add_argument("--speed", metavar="SPEED",
+                   help="max, or a speed from 1 to 16 (times the disc's base speed, passed to the "
+                        "burner's own speed option). Default: the "
+                        "writer chooses. A lower speed is often more reliable on cheap blanks")
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
                    help="burn N discs of the image, one after another; between them it waits "
                         "for you to put in a blank disc and press Return (needs a terminal)")

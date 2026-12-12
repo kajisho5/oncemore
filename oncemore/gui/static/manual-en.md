@@ -107,6 +107,11 @@ project's assets; they live in `media/`.
   *Menu…* (a picture or a layered Photoshop file becomes a menu),
   *Timeline…* (a video becomes a title), *Slideshow…* (pictures become a
   slideshow) and *Pop-up menu…* (Blu-ray).
+* An imported file is copied into `media/`. A recording too big to copy:
+  **File > Import as > Link a recording…** keeps it where it is and puts a
+  link to it in `media/` (marked ⇢ in the Project panel). The project then
+  needs the file there: a copy of the project folder, or the project on
+  another Mac, does not carry it (find it again with **Locate asset…**).
 * **File > Replace asset…** points every use of one file to another. It is
   also how a missing file is found again: **Locate asset…** offers the
   missing ones first.
@@ -197,6 +202,13 @@ together, or a slideshow.
 * A video shot upright on a phone (one that carries a rotation) is shown
   the right way up, with bars at the sides, or filling the frame when the
   title's fit is *Fill*.
+* A phone's **HDR** video (HLG or PQ) is tone-mapped to SDR, so it does not
+  look washed out on the disc (the title's *Tone-map HDR to SDR*, on).
+* **Sound out of step, or too quiet**: in the title's Properties, *Sound
+  delay* moves the sound against the picture (positive: later, -2000 to
+  2000 ms; chapters and subtitles stay); *Loudness* brings the title to
+  -23 LUFS (for a disc) or -16 LUFS (for the web), measured first; *Volume*
+  adds -20 to 20 dB. Not for sound copied as it is.
 
 ### Titles made of clips {#clips}
 
@@ -452,7 +464,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   space it takes.
 * **File > Build** writes a **DVD** or **Blu-ray** as a disc image (`.iso`),
   a folder (`VIDEO_TS` or `BDMV`) or a burned disc, or the **Web (HTML5)**
-  version, into `output/`, with progress.
+  version, or **MP4 to share** (one MP4 per title, or the whole show in one,
+  with its chapters), into `output/` (the Output folder in Build, or the
+  disc's Properties, chooses another), with progress.
+* **Burn speed** (Build, when the output is a disc, and Burn disc image):
+  *Automatic* leaves it to the writer; a lower speed such as 4× is often more
+  reliable on cheap blanks.
 * A dual-layer DVD (DVD-9) has a **layer break**: the chapter where the
   second layer starts (the first one past the middle unless you choose).
 * **File > DVD-ROM content…** adds files to the disc beside the video, for
@@ -546,7 +563,8 @@ Every command of the menu bar, with its shortcut:
   drawtext) to encode. The Mac app carries its own; for the command line and
   the browser app install it (on a Mac: `brew install ffmpeg-full`).
 * **A disc does not play in a player**: try the Project Preview first; then
-  play the image with VLC. Burn at a low speed on good media.
+  play the image with VLC. Burn at a low speed on good media (Build's *Burn
+  speed*, see [Checking and building](#build)).
 
 ## Known limits {#limits}
 

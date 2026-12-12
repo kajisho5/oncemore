@@ -443,6 +443,15 @@ const I18N = {
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
+    err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
+    audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
+    sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (-2000 to 2000 ms); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level. Volume is added after it (-20 to 20 dB).",
+    sound_copied_hint: "The sound is copied as it is (passthrough or DTS), so its delay, volume and loudness cannot be changed.",
+    tone_map: "Tone-map HDR to SDR", tone_map_hint: "A phone's HDR video (HLG or PQ) looks washed out on a DVD or Blu-ray unless it is tone-mapped. Leave it on; it does nothing to other video.",
+    output_folder: "Output folder", output_folder_hint: "Where Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project, or a full path. Empty: output.",
+    burn_speed: "Burn speed", burn_speed_hint: "A lower speed is often more reliable on cheap blank discs. Automatic: the writer chooses.", speed_auto: "Automatic", speed_max: "Max",
+    format_mp4: "MP4 to share", mp4_note: "The titles as MP4 (H.264 and AAC, the web version's size and quality) with their chapters, to send or put online. One sound track per title; no menus or subtitles.", mp4_titles: "One MP4 per title", mp4_joined: "The whole show in one MP4 (a chapter at every title and chapter)",
+    cmd_link_files: "Link a recording…", link_ok: "Link", link_warn: "The file stays where it is and is not copied into the project. Keep it there: a copy of the project folder, or the project on another Mac, does not carry it (use Locate asset there).", linked_hint: "Linked: the file is kept outside the project",
     err_font_not_found: "The font {font} is not there.", err_font_lacks: "The font {font} has no characters for {chars}",
     err_font_lacks_hint: "They would be drawn as empty boxes. Choose a font that has them.",
     err_no_font: "No font for the menu text was found.", err_no_font_hint: "Choose a font file (.ttf, .otf or .ttc) for the disc.",
@@ -928,6 +937,15 @@ const I18N = {
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
+    err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
+    audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
+    sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（-2000〜2000 ミリ秒）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます。音量はそのあとに足します（-20〜20 dB）。",
+    sound_copied_hint: "音声をそのままコピーするので（パススルーまたは DTS）、ずれ・音量・ラウドネスは変えられません。",
+    tone_map: "HDR を SDR に変換（トーンマッピング）", tone_map_hint: "スマートフォンの HDR 動画（HLG・PQ）は、変換しないと DVD や Blu-ray で白っぽく色あせて見えます。オンのままにしてください。HDR でない動画には何もしません。",
+    output_folder: "出力フォルダー", output_folder_hint: "ビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所です。プロジェクト内のフォルダー名か、フルパスで指定します。空欄は output。",
+    burn_speed: "書き込み速度", burn_speed_hint: "安い空ディスクでは、速度を落とすほうが失敗しにくくなります。「自動」はドライブに任せます。", speed_auto: "自動", speed_max: "最大",
+    format_mp4: "共有用 MP4", mp4_note: "タイトルを MP4（H.264・AAC、Web 版と同じ大きさと画質）にし、チャプターも入れます。送ったりネットに載せたりする用です。音声はタイトルごとに 1 本で、メニューと字幕は入りません。", mp4_titles: "タイトルごとに 1 本の MP4", mp4_joined: "公演全体を 1 本の MP4 に（タイトルとチャプターごとにチャプター）",
+    cmd_link_files: "録画をリンク…", link_ok: "リンク", link_warn: "ファイルは今の場所に置いたままで、プロジェクトにはコピーしません。その場所から動かさないでください。プロジェクトのフォルダーをコピーしたり別の Mac で開いたりしても、このファイルは付いていきません（そのときは「アセットを探す」で指定し直します）。", linked_hint: "リンク：ファイルはプロジェクトの外にあります",
     err_font_not_found: "フォント {font} が見つかりません。", err_font_lacks: "フォント {font} には次の文字がありません（{chars}）。",
     err_font_lacks_hint: "このままでは空の四角で表示されます。これらの文字があるフォントを選んでください。",
     err_no_font: "メニューの文字に使えるフォントが見つかりません。", err_no_font_hint: "ディスクのフォントにフォントファイル（.ttf / .otf / .ttc）を選んでください。",
@@ -1910,7 +1928,7 @@ function renderSidebar() {
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", menuName(g.id), t("type_chapter_menu"), "", "", `title="${esc(g.id)}"`)).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
   const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${S.selectedMedia === m.path ? "selected" : ""}" data-media="${esc(m.path)}" draggable="true">
-      <span class="c-name"><span class="ico">${{ video: ICONS.video, audio: ICONS.audio, image: ICONS.image, subtitle: "≣", design: ICONS.psd, font: "Aa" }[m.kind] || "·"}</span><span class="name" title="${esc(m.path)}">${esc(m.path.replace(/^media\//, ""))}</span></span>
+      <span class="c-name"><span class="ico">${{ video: ICONS.video, audio: ICONS.audio, image: ICONS.image, subtitle: "≣", design: ICONS.psd, font: "Aa" }[m.kind] || "·"}</span><span class="name" title="${esc(m.linked ? `${m.path} → ${m.linked}` : m.path)}">${esc(m.path.replace(/^media\//, ""))}${m.linked ? ` <span class="muted" title="${esc(t("linked_hint"))}">⇢</span>` : ""}</span></span>
       <span class="c-type">${esc(t("kind_" + m.kind))}</span><span class="c-len">${len(m.kind === "video" || m.kind === "audio" ? m.path : null) || fmtBytes(m.bytes)}</span></div>`).join("");
   const ups = Object.entries(S.uploads).map(([n, pct]) => `<div class="media-item prow"><span class="c-name"><span class="name">${esc(n)}</span></span><span class="c-type">${t("importing")}</span><span class="c-len">${pct}%</span></div>`).join("");
   const sel = (P().titles || []).find((x) => v.view === "title" && x.id === v.id);
@@ -2348,6 +2366,8 @@ function renderDisc(m) {
     <label class="field"><span>${t("first_play")} ${whipHtml("first_play")}</span>${selectHtml("first_play", [["__none__", t("auto")], ...fp], d.first_play || "__none__")}</label>
     <label class="field"><span>${t("title_key")}</span>${selectHtml("title_key", [["__none__", t("first_menu")], ...fp], d.title_key || "__none__")}</label>
     <label class="field"><span>${t("thumb_offset")}</span><input type="number" data-k="thumbnail_offset" min="0" max="120" step="0.5" style="width:90px" value="${d.thumbnail_offset ?? ""}" placeholder="1"><div class="hint">${esc(t("thumb_offset_hint"))}</div></label>
+    <label class="field"><span>${t("output_folder")}</span><input class="mono" data-k="output_folder" value="${esc(d.output_folder || "")}" placeholder="output"><div class="hint">${esc(t("output_folder_hint"))}</div></label>
+    <label class="field"><span>${t("burn_speed")}</span>${selectHtml("burn_speed", burnSpeedOptions(), String(d.burn_speed ?? "__none__"))}<div class="hint">${esc(t("burn_speed_hint"))}</div></label>
     <label class="field"><span></span><label title="${esc(t("subtitles_off_hint"))}"><input type="checkbox" data-k="subtitles_off" ${d.subtitles_off ? "checked" : ""}> ${t("subtitles_off")}</label></label>
     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea><div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
@@ -2390,6 +2410,10 @@ function renderDisc(m) {
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
       // (0 to 10 s; DECISIONS §158)
       if (key === "thumbnail_offset") { const v = inRange(val, 0, 120); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
+      // (where the app's builds go, and how fast it burns; empty: output/
+      // and the writer's own speed; DECISIONS §200)
+      if (key === "output_folder") { const v = String(val ?? "").trim(); if (!v || v === "output") delete p.disc.output_folder; else p.disc.output_folder = v; }
+      if (key === "burn_speed" && val !== undefined && val !== "__none__" && val !== "max") p.disc.burn_speed = inRange(Number(val), 1, 16, true);
       // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 1800 s,
       // a highlight 1 to 12 px; §163, §181)
       const th = p.disc.theme;
@@ -3344,6 +3368,23 @@ function titleButtonLayer(ti, time) {
   }));
 }
 
+// a title's sound against its picture, louder or quieter, or at a loudness
+// (DECISIONS §200); not for sound copied as it is
+function soundHtml(audio) {
+  const copied = audio.passthrough || audio.codec === "dts";
+  const off = copied ? "disabled" : "";
+  const loud = audio.loudness == null ? "__none__" : String(audio.loudness);
+  const opts = [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")]];
+  if (!opts.some(([v]) => v === loud)) opts.push([loud, `${loud} LUFS`]);
+  return `<div class="grid2">
+      <label class="field"><span>${t("audio_delay")}</span><input type="number" data-k="audio.delay_ms" id="ti-delay" min="-2000" max="2000" step="10" style="width:90px" value="${audio.delay_ms ?? ""}" placeholder="0" ${off}></label>
+      <label class="field"><span>${t("audio_gain")}</span><input type="number" data-k="audio.gain_db" id="ti-gain" min="-20" max="20" step="0.5" style="width:90px" value="${audio.gain_db ?? ""}" placeholder="0" ${off}></label>
+      <label class="field"><span>${t("loudness")}</span>${selectHtml("audio.loudness", opts, loud, `id="ti-loud" ${off}`)}</label>
+    </div>
+    <div class="hint">${esc(t(copied ? "sound_copied_hint" : "sound_hint"))}</div>`;
+}
+const burnSpeedOptions = () => [["__none__", t("speed_auto")], ["max", t("speed_max")], ...[1, 2, 4, 6, 8, 12, 16].map((n) => [String(n), `${n}×`])];
+
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -3367,7 +3408,8 @@ function renderTitleInspector(el) {
     ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
-    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>`}
+    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>
+    <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
     <label class="field"><span>${t("end_action")} ${whipHtml("end_action")}</span>${selectHtml("end_action", [["__none__", t("auto")], ...ends], ti.end_action || "__none__")}</label>
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
@@ -3378,6 +3420,7 @@ function renderTitleInspector(el) {
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
+    ${soundHtml(audio)}
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
     <div class="hint">${esc(t("tracks_hint"))}</div>
@@ -3444,9 +3487,17 @@ function renderTitleInspector(el) {
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
   bindFields(el, find, {
-    numeric: ["audio.channels"],
+    numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
       const a = find(p).audio;
+      // (the sound's own settings: in their ranges, 0 and "as recorded"
+      // leave no key; DECISIONS §200)
+      const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
+      if (a && key === "audio.delay_ms") { const v = inRange(val, -2000, 2000, true); if (!v) delete a.delay_ms; else a.delay_ms = v; }
+      if (a && key === "audio.gain_db") { const v = inRange(val, -20, 20); if (!v) delete a.gain_db; else a.gain_db = Math.round(v * 10) / 10; }
+      if (a && key === "audio.loudness" && val !== "__none__") a.loudness = inRange(Number(val), -31, -10);
+      if (a && /^audio\.(delay_ms|gain_db|loudness)$/.test(key) && !Object.keys(a).length) delete find(p).audio;
+      if (key === "tone_map") { const x = find(p); if (val) delete x.tone_map; else x.tone_map = false; }
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
@@ -5022,7 +5073,9 @@ function renderBuild(m) {
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
         <option value="bluray" ${fmt === "bluray" ? "selected" : ""}>${t("format_bluray")}</option>
-        <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option></select></label>
+        <option value="web" ${fmt === "web" ? "selected" : ""}>${t("format_web")}</option>
+        <option value="mp4" ${fmt === "mp4" ? "selected" : ""}>${t("format_mp4")}</option></select></label>
+      ${fmt === "mp4" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("mp4_note"))}</span></div>` : ""}
       ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>
       <label class="frow"><span class="fl">${t("web_height")}</span><select id="webheight">
         ${[480, 720, 1080].map((v) => `<option value="${v}" ${(d.web?.height || 720) === v ? "selected" : ""}>${v}p</option>`).join("")}</select></label>
@@ -5036,19 +5089,24 @@ function renderBuild(m) {
         ${[["1080", t("bd_1080")], ["720", t("bd_720")]].map(([v, l]) => `<option value="${v}" ${(d.bluray?.video || "1080") === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("bd_note"))}</span></div>` : ""}</fieldset>
     <fieldset class="group"><legend>${t("output")}</legend>
-      ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : `
+      ${fmt === "mp4" ? `<label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="titles" ${S.mp4Joined ? "" : "checked"}> ${t("mp4_titles")}</span></label>
+      <label class="frow"><span class="fl"></span><span><input type="radio" name="mp4kind" value="joined" ${S.mp4Joined ? "checked" : ""}> ${t("mp4_joined")}</span></label>`
+      : fmt === "web" ? `<div class="frow"><span class="fl"></span><span>${t("build_web_folder")}</span></div>` : `
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="iso" ${kind === "iso" ? "checked" : ""}> ${t("build_iso")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="folder" ${kind === "folder" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bdmv" : "build_folder")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="radio" name="kind" value="disc" ${kind === "disc" ? "checked" : ""}> ${t(fmt === "bluray" ? "build_bd_disc" : "build_disc")}</span></label>`}
-      ${kind === "disc" && fmt !== "web" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
+      ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<label class="frow"><span class="fl">${t("burn_speed")}</span>${selectHtml("burn_speed", burnSpeedOptions(), String(d.burn_speed ?? "__none__"), 'id="burnspeed"')}</label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("burn_speed_hint"))}</span></div>` : ""}
+      ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
-      <div class="frow"><span class="fl">${t("destination")}</span><input class="mono" readonly value="${esc(S.dir)}/output"></div></fieldset>
+      <label class="frow"><span class="fl">${t("destination")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
+      <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : d.target || "DVD5")}</span></div></fieldset>
+      <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
@@ -5062,7 +5120,7 @@ function renderBuild(m) {
     return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div></li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
-      <p class="mono">${esc(result.index || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
@@ -5094,6 +5152,10 @@ function renderBuild(m) {
   };
   if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
   if ($("#recorder")) bindDriveField("recorder", () => { if (S.leftTab === "build") renderSidebar(); });
+  // (the output folder and the burn speed are the disc's: saved with it; §200)
+  $("#outfolder").onchange = (e) => commit(() => { const v = e.target.value.trim(); if (!v || v === "output") delete d.output_folder; else d.output_folder = v; });
+  if ($("#burnspeed")) $("#burnspeed").onchange = (e) => commit(() => { const v = e.target.value; if (v === "__none__") delete d.burn_speed; else d.burn_speed = v === "max" ? "max" : Number(v); });
+  m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#start").onclick = startBuild;
@@ -5102,7 +5164,12 @@ function renderBuild(m) {
   };
   $("#btn-check").onclick = runCheck;
   const rv = $("#reveal");
-  if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+  if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+}
+// where the builds go: the disc's output folder (relative to the project, or a full path; §200)
+function outputDir() {
+  const f = P()?.disc?.output_folder || "output";
+  return /^([\/]|[A-Za-z]:)/.test(f) || f.startsWith("~") ? f : `${S.dir}/${f}`;
 }
 const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
@@ -5110,7 +5177,7 @@ async function startBuild() {
   // (built, and burned, from the project saved: a save that fails stops it)
   if (!(await savedOrSay())) return;
   try {
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined } });
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
@@ -6176,6 +6243,7 @@ const COMMANDS = {
   save_project_template: { run: saveProjectTemplateBox, when: hasProject },
   import_template: { run: importTemplateBox, when: hasProject },
   import_files: { key: "mod+i", run: pickFiles, when: hasProject },
+  link_files: { run: () => linkFilesBox(), when: hasProject },
   import_menu: { run: () => pickUpload(".psd,.psb,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp,.gif,.tga", false, ([path]) => importAsMenu(path)), when: hasProject },
   import_psd: { run: pickPsd, when: hasProject },
   import_timeline: { run: () => pickUpload("video/*,audio/*,.mkv,.m2ts,.mts,.vob,.ts,.dv,.ac3,.dts,.m2v,.mp2,.mpa,.wma", true, (paths) => paths.forEach((x) => mediaAction("title", x))), when: hasProject },
@@ -6333,7 +6401,7 @@ const COMMANDS = {
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
   ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
-    ["m_import_as", ["import_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
+    ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
     "project_settings", "rom_folder", "-", "preview", "check",
@@ -6615,6 +6683,53 @@ function bindDriveField(id, rerender) {
   $(`#${id}-scan`).onclick = () => { S.drives = null; rerender(); ask(); };
   if (!S.drivesAsked) { S.drivesAsked = true; ask(); }
 }
+// File > Import > Link a recording: a large file kept where it is (a link to
+// it in media/), chosen as a disc image is; the project then needs it there
+// (DECISIONS §200)
+async function linkFilesBox(start) {
+  openModal(`<h2>${t("cmd_link_files").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="hint warn" id="lk-warn">${esc(t("link_warn"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("link_ok")}</button></div>`);
+  let cur = null, asked = 0, chosen = null;
+  const link = async (path) => {
+    try {
+      const r = await api("/api/link_media", { method: "POST", body: { path } });
+      S.media = r.media; S.selectedMedia = r.path; closeModal(); renderSidebar(); renderInspector();
+    } catch (e) { $("#fb-err").textContent = errText(e); }
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
+      if (mine !== asked) return;
+      cur = r; chosen = null; $("#fb-ok").disabled = true; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/";
+      $("#fb-list").innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-file="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("fb_empty"))}</div>`;
+      $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      $("#fb-list").querySelectorAll("[data-file]").forEach((b) => {
+        b.onclick = () => {
+          $("#fb-list").querySelectorAll("[data-file]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          chosen = base + b.dataset.file; $("#fb-ok").disabled = false;
+        };
+        b.ondblclick = () => link(base + b.dataset.file);
+      });
+    } catch (e) {
+      if (mine !== asked) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = errText(e);
+    }
+  };
+  $("#fb-path").onchange = () => show($("#fb-path").value.trim());
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#fb-ok").onclick = () => chosen && link(chosen);
+  await show(start || "", S.dir);
+}
 // the image chosen: the writer, then Burn; after each disc, Burn another copy
 function burnImageRun(info, copies = 0, job = null) {
   const B = S.burnImage = { info, copies, job, events: [], next: 0 };
@@ -6633,7 +6748,8 @@ function burnImageRun(info, copies = 0, job = null) {
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
       <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
-      <div class="hint">${esc(t("bi_hint"))}</div>
+      <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${busy ? "disabled" : ""}`)}</label>
+      <div class="hint">${esc(t("bi_hint"))} ${esc(t("burn_speed_hint"))}</div>
       ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
       ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
       ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
@@ -6642,6 +6758,7 @@ function burnImageRun(info, copies = 0, job = null) {
         ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
         <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
     bindDriveField("bi-device", render);
+    $("#bi-speed").onchange = (e) => (S.burnSpeed = e.target.value);
     $("#bi-choose").onclick = () => burnImageBox();
     if ($("#cancel-job")) $("#cancel-job").onclick = async () => { if (await cancelJob(true)) { B.job.cancelling = true; render(); } };
     // (another copy, or a try again after a failure: with a new blank disc)
@@ -6665,7 +6782,8 @@ function burnImageRun(info, copies = 0, job = null) {
     askToNotify();
     const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
     try {
-      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined } });
+      const sp = $("#bi-speed")?.value;
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined, speed: sp && sp !== "__none__" ? sp : undefined } });
       B.job = { id: r.job, done: false }; B.events = []; B.next = 0;
       render(); poll();
     } catch (e) {

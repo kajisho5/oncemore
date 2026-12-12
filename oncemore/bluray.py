@@ -256,6 +256,9 @@ def copy_compliance(info, fps, disc=None):
         out.append(f"the picture is {info['pix_fmt']}, not 4:2:0 (yuv420p)")
     if info.get("rotation"):
         out.append(f"the picture is turned {info['rotation']} degrees by its metadata")
+    if info.get("hdr"):
+        # (a Blu-ray is SDR BT.709: the picture is tone-mapped instead; §200)
+        out.append(f"the picture is HDR ({info['hdr'].upper()}), and a Blu-ray is SDR")
     w, h = frame_size(disc)
     size, sar = (info.get("width"), info.get("height")), float(info.get("sar") or 1)
     if not ((size == (w, h) and sar == 1) or (h == 1080 and size == (1440, 1080) and

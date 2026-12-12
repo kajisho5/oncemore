@@ -147,6 +147,14 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             if info.get("has_video") and info.get("fps"):
                 t.video_mode = encode.video_mode(t, info, project.disc)
         infos[t.id] = info
+        # an HDR recording (a phone's): tone-mapped to SDR, which needs
+        # ffmpeg's zscale; without it only its colours are converted (§200)
+        hdr = [s for s in ([c.source for c in t.clips if not c.still] or [t.source])
+               if not t.slideshow and probe(s).get("hdr")]
+        if hdr and t.tone_map and not tools.has_filter("zscale"):
+            warnings.append(f"{where}: {os.path.basename(hdr[0])} is HDR video; this ffmpeg "
+                            "has no zscale filter (zimg), so it cannot be tone-mapped and "
+                            "will look flat on the disc. Install an ffmpeg built with zimg.")
         t.dts_hd, t.audio_peak_bps = [None] * len(t.audio_tracks), 0
         peaks = [None] * len(t.audio_tracks)
         for j, tr in enumerate(t.audio_tracks):
@@ -796,6 +804,12 @@ def title_cache_key(project, title, info, vbps, fast):
         "audio": [title.audio_codec, title.audio_bitrate, title.audio_channels,
                   title.audio_passthrough],
         **({"dts_hd": title.dts_hd} if any(title.dts_hd) else {}),
+        # (the sound's own settings and an HDR picture's tone mapping, only
+        # when there are: other keys stay as they were; DECISIONS §200)
+        **({"sound": [title.audio_delay, title.audio_gain, title.loudness]}
+           if title.audio_delay or title.audio_gain or title.loudness is not None else {}),
+        **({"hdr": [info["hdr"], title.tone_map, tools.has_filter("zscale")]}
+           if info.get("hdr") else {}),
         **({"captions": [_file_sig(title.captions), title.captions_offset]}
            if title.captions else {}),
         **({} if title.transcode else {"copy": True}),
