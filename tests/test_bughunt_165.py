@@ -92,8 +92,10 @@ class TestSlotPreview(unittest.TestCase):
     def test_the_app_previews_with_slots(self):
         import inspect
         from oncemore.gui import server
-        src = inspect.getsource(server.Handler.api_post_preview)
-        self.assertIn("slots=True", src)
+        # the preview goes through _render_preview (shared with the names
+        # menu's preview since §204), which builds with slots
+        self.assertIn("self._render_preview(", inspect.getsource(server.Handler.api_post_preview))
+        self.assertIn("slots=True", inspect.getsource(server.Handler._render_preview))
 
 
 class TestTemplateFiles(unittest.TestCase):
