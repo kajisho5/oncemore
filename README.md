@@ -277,8 +277,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   way. `recital-dvd` (one show, Play and Scenes, 8 thumbnails a page, AC-3
   256 kbit/s), `wedding-bluray` (ceremony and reception, Play all, rounded
   thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
-  (the sound as uncompressed LPCM stereo at 48 kHz, 24-bit on the
-  Blu-ray, a chapter menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
+  (the sound as uncompressed 24-bit LPCM stereo at 48 kHz, a chapter
+  menu of songs), `home-movies` (pictures fitted into the frame, the sound brought
   to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
   the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
   A preset cannot be renamed or deleted, and it is not listed among your
@@ -877,7 +877,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
-| `audio.lpcm_bits` | LPCM only: `auto` \| `16` \| `24`, the bits a sample is written with (48 kHz stereo). `auto` keeps a 20- or 24-bit source (PCM, FLAC) at 24 bits on a Blu-ray, and gives 16 bits, with a warning, when 24-bit sound would keep the titles from fitting; other sources get 16. A DVD's LPCM is 16-bit for now (vtskit writes 16-bit LPCM into the IFO): a deeper source is reduced to 16 bits there, dithered, with a warning. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 | `auto` |
+| `audio.lpcm_bits` | LPCM only: `auto` \| `16` \| `24`, the bits a sample is written with (48 kHz stereo). `auto` keeps a 20- or 24-bit source (PCM, FLAC) at 24 bits on a Blu-ray or a DVD, and gives 16 bits, with a warning, when 24-bit sound would keep the titles from fitting, or on a DVD would leave the picture less than 1 of the 9.8 Mbit/s (four or more tracks; `24` is then an error); other sources get 16. A stereo track is 2.304 Mbit/s at 24 bits, 1.536 at 16, and a DVD's picture gets what the sound leaves. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 | `auto` |
 | `audio.dither` | LPCM only: how sound is brought to fewer bits when it is (a deeper source, or sound oncemore changes: another rate or channels, a level, a fade between clips): `triangular` (TPDF), `triangular_hp` (triangular, high-passed), `shibata` (noise shaped away from where hearing is keenest) or `none` (rounded to the nearest step). It is never cut off: 1.6.11 dropped a 24-bit source's low 8 bits. A 16-bit stereo 48 kHz source left as it is has nothing to reduce and is written exactly, with the commands it had before | `triangular` |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
 | `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
@@ -954,7 +954,7 @@ the menu's length too.
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
 | `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
-| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD and Blu-ray; a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
+| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
@@ -1414,7 +1414,12 @@ the folder, or put the folder on any web server; nothing else is needed.
   (M) and Title (T) keys, resume, last menu, menu time-outs, link
   transitions; PageUp / PageDown change chapters. The player follows the
   same rules as the disc simulator, and the tests press the same keys in
-  both and compare where they land.
+  both and compare where they land;
+* a menu with `still` as on a DVD (§221): one with a video plays once and
+  stays on its last picture, buttons working; with a `loop` count it holds
+  for the menu's length each play, then follows `end_action`; a still
+  picture stays (or, timing out, waits the disc's one-second clip and the
+  hold each play). Without `still` a menu loops, as before.
 
 A browser plays one sound track (the first) and draws subtitles as text:
 picture subtitles are left out.
@@ -1583,9 +1588,8 @@ own folder in it, named after the project folder.
   menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
   wrote it: on a 4:3 TV its highlights are off the buttons, which `validate`
   and *Check project* warn about; 18 or fewer buttons a page fixes it (§213).
-* LPCM on a DVD is 16-bit (dithered from a deeper source): vtskit writes
-  16-bit LPCM into the IFO's audio attributes, so 20- and 24-bit DVD LPCM waits
-  on vtskit (§216). LPCM is 48 kHz on both discs.
+* LPCM is 16 or 24 bits (ffmpeg writes no 20-bit LPCM) and 48 kHz on both
+  discs (§216, §222).
 * Encoded audio is stereo or 5.1 (AC-3 or LPCM), unless `audio.passthrough`
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks

@@ -7,10 +7,19 @@ so dvdauthor, which derives packet durations from that count, reports
 thousands of "Audio pts ... moves backwards" warnings and builds its audio
 timing tables from wrong data.
 
-oncemore encodes LPCM in 80-sample frames (exactly one DVD LPCM frame) so the
-PTS ffmpeg writes is the PTS of the first frame starting in each packet; this
-module then rewrites the frame count and first-frame pointer of every LPCM
-packet in place, from the byte position of the packet in its audio stream.
+oncemore encodes 16-bit LPCM in 80-sample frames (exactly one DVD LPCM
+frame) so the PTS ffmpeg writes is the PTS of the first frame starting in each
+packet; this module then rewrites the frame count and first-frame pointer of
+every LPCM packet in place, from the byte position of the packet in its audio
+stream.
+
+At 20 or 24 bits ffmpeg's pcm_dvd makes packets of 168 samples (stereo)
+whatever the filter before it gives, so the PTS of a PES is that of the first
+168-sample packet starting in it, up to 167 samples away from the first
+1/600 s frame. For those streams the PTS is rewritten too: the stream's first
+PTS (its byte 0) plus 1/600 s (150 ticks of 90 kHz, at 48 or 96 kHz) for
+every frame before the one the pointer names (DECISIONS §222). A 16-bit
+stream's PTS already says that and is left as it is.
 """
 
 import struct
@@ -25,9 +34,29 @@ def _frame_bytes(hdr1):
     return _SAMPLES_PER_FRAME.get(freq, 80) * ch * _BITS.get(quant, 16) // 8
 
 
+_FRAME_TICKS = 150                     # 1/600 s in 90 kHz ticks
+
+
+def _read_pts(buf, at):
+    b = buf[at:at + 5]
+    return ((b[0] >> 1) & 7) << 30 | b[1] << 22 | (b[2] >> 1) << 15 | b[3] << 7 | b[4] >> 1
+
+
+def _write_pts(buf, at, pts):
+    """A 33-bit PTS into the 5 bytes at `at`, keeping their 4-bit prefix."""
+    pts &= (1 << 33) - 1
+    buf[at] = (buf[at] & 0xF0) | ((pts >> 29) & 0x0E) | 1
+    buf[at + 1] = (pts >> 22) & 0xFF
+    buf[at + 2] = ((pts >> 14) & 0xFE) | 1
+    buf[at + 3] = (pts >> 7) & 0xFF
+    buf[at + 4] = ((pts << 1) & 0xFE) | 1
+
+
 def fix_buffer(buf, state):
     """Patch LPCM PES headers inside `buf` (a bytearray). `state` maps
-    substream id -> bytes of that stream seen so far. Returns packets fixed."""
+    substream id -> bytes of that stream seen so far (and, for a 20- or
+    24-bit stream, ("pts", id) -> the PTS of its byte 0). Returns packets
+    fixed."""
     fixed = 0
     i, n = 0, len(buf)
     while True:
@@ -51,6 +80,11 @@ def fix_buffer(buf, state):
             # pointer counts from the byte after itself, across the 3 LPCM
             # header bytes, to the first byte of the frame (0 = none)
             struct.pack_into(">H", buf, sub + 2, first + 4 if count else 0)
+            if buf[sub + 5] >> 6 and buf[i + 7] & 0x80:   # 20/24 bits, with a PTS
+                base = state.setdefault(("pts", sid), _read_pts(buf, i + 9) if not seen
+                                        else None)
+                if base is not None and count:
+                    _write_pts(buf, i + 9, base + (seen + first) // fb * _FRAME_TICKS)
             state[sid] = seen + payload
             fixed += 1
         i = end

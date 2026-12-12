@@ -21,7 +21,7 @@ import shutil
 
 from . import encode, tools
 from .errors import Cancelled
-from .menu import MenuBuilder, animated, display_width
+from .menu import STILL_SECONDS, MenuBuilder, animated, display_width, held_picture
 from .project import FILM_FPS
 
 PLAYER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webplayer")
@@ -196,7 +196,8 @@ class MenuRenderer:
                                "neighbor")
 
     def video(self, menu, assets, dur):
-        """A motion menu, or a still one with sound, as an MP4 of one loop."""
+        """A motion menu, or a still one with sound, as an MP4 of one loop
+        (a `still` menu plays it once and holds its last picture, §221)."""
         out = os.path.join(self.out, "menus", f"{menu.id}.mp4")
         num, den = self.p.disc.fps
         finish = f"scale={self.dw}:{self.H}:flags=bicubic,setsar=1,format=yuv420p"
@@ -241,6 +242,7 @@ class MenuRenderer:
         self._scale_png(assets.base_png, os.path.join(self.out, "menus", f"{menu.id}.png"),
                         "bicubic")
         entry["image"] = f"menus/{menu.id}.png"
+        entry.update(still_keys(menu, dur, "video" in entry))
         by_id = {b.id: b for b in menu.buttons}
         entry["buttons"] = []
         for n, g in enumerate(assets.buttons, 1):
@@ -254,6 +256,23 @@ class MenuRenderer:
                 **({"subtitle": b.subtitle} if b and b.subtitle is not None else {}),
                 **({"transition": transition_file(self.p, b)} if b and b.transition else {})})
         return entry
+
+
+def still_keys(menu, dur, video):
+    """What the player needs to hold a `still` menu (DECISIONS §213, §219,
+    §221), as a DVD does: `still`, and with a loop count `hold`, the still
+    time of each play (the menu's length, rounded, 1 to 254 s:
+    videots.still_time). A menu with no video also gets `clip`, what the disc
+    plays before it holds (the one-second clip of a held picture, else the
+    menu's length). Nothing for a menu without `still` (its entry is 1.6.12's)."""
+    if not menu.still:
+        return {}
+    keys = {"still": True}
+    if menu.loop is not None:
+        keys["hold"] = max(1, min(254, round(dur)))
+        if not video:
+            keys["clip"] = STILL_SECONDS if held_picture(menu) else round(dur, 3)
+    return keys
 
 
 def transition_file(project, button):

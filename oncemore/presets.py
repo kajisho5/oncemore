@@ -94,12 +94,13 @@ PRESETS = [
          "menus": [_top("Concert", [("play", "PLAY", "title:concert"),
                                     ("songs", "SONGS", "menu:songs")])]}},
     {"id": "concert-hifi-dvd",
-     "name": {"en": "Concert – high-fidelity audio (DVD, LPCM)",
-              "ja": "コンサート・高音質（DVD、LPCM）"},
+     # (24-bit DVD LPCM, DECISIONS §222)
+     "name": {"en": "Concert – high-fidelity audio (DVD, LPCM 24-bit 48 kHz)",
+              "ja": "コンサート・高音質（DVD、LPCM 24 ビット 48 kHz）"},
      "description": {
-         "en": "Music first on a DVD: the sound as uncompressed LPCM stereo at 48 kHz "
-               "(1.5 Mbit/s, so the picture gets a little less), a chapter menu of songs.",
-         "ja": "音楽を優先した DVD。音声は非圧縮の LPCM ステレオ 48 kHz（1.5 Mbit/s 使うため、"
+         "en": "Music first on a DVD: the sound as uncompressed 24-bit LPCM stereo at 48 kHz "
+               "(2.3 Mbit/s, so the picture gets a little less), a chapter menu of songs.",
+         "ja": "音楽を優先した DVD。音声は非圧縮の 24 ビット LPCM ステレオ 48 kHz（2.3 Mbit/s 使うため、"
                "映像の割り当ては少し減ります）、曲ごとのチャプターメニュー。"},
      "project": {
          "version": 1,
@@ -108,7 +109,7 @@ PRESETS = [
                   "theme": {"background_color": "#0E0E10", "text_color": "#E6E6E6",
                             "highlight_color": "#5FB3D9", "select_color": "#FFFFFF"}},
          "titles": [
-             {"id": "concert", "name": "Concert", "audio": {"codec": "lpcm", "channels": 2},
+             {"id": "concert", "name": "Concert", "audio": {"codec": "lpcm", "channels": 2, "lpcm_bits": 24},
               "end_action": "menu:top", "remote_menu": "top",
               "auto_chapter_menu": {"id": "songs", "title": "Songs", "back": "menu:top",
                                     "chapters_per_page": 8, "label_format": "Song {n}"}}],

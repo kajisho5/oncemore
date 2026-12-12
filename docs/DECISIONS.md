@@ -5981,7 +5981,8 @@ What the formats and the tools take:
   16-bit until vtskit takes the bit depth (and the rate) of an LPCM stream
   from its packets or from `Audio`. `pcm_dvd`'s packets are also 168 samples
   at 24 bits, not the 80-sample frames `lpcmfix` relies on (§15), so 24-bit
-  DVD LPCM needs that looked at too; neither is done here.
+  DVD LPCM needs that looked at too; neither is done here. (Both are done
+  in §222, with vtskit 0.6.0: a DVD keeps 24 bits since.)
 * Blu-ray LPCM is 16, 20 or 24 bits at 48, 96 or 192 kHz. `pcm_bluray` writes
   16 (s16) or 24 (s32), and the depth is in its own header; a playlist's and
   a clip's stream attributes hold the coding, the channels and the rate, no
@@ -6100,7 +6101,8 @@ that comes with oncemore instead of a parallel system.
 * The Blu-ray high-fidelity preset sets §216's `lpcm_bits: 24` and its name
   says so ("LPCM 24-bit 48 kHz", "LPCM 24 ビット 48 kHz"), set when the two
   branches were merged for 1.6.12. The DVD one keeps 16-bit LPCM, since a
-  DVD's LPCM is 16-bit until vtskit writes other depths (§216).
+  DVD's LPCM is 16-bit until vtskit writes other depths (§216). (§222: the
+  DVD one sets `lpcm_bits: 24` too, and its name says "LPCM 24-bit 48 kHz".)
 * `presets.new(id, folder, label, standard, aspect)` writes the project as
   `projecttemplates.new` does (refusing a folder with a project unless
   forced), the slots validation names (§184). The label, standard and aspect
@@ -6190,7 +6192,8 @@ entry's change).
   menu plays once and then holds. The schema (both copies), the READMEs and
   both manuals say the same.
 * **Not done.** The web version still plays a motion menu in a loop: its
-  player does not know `still` (`web.py`, `webplayer/player.js`).
+  player does not know `still` (`web.py`, `webplayer/player.js`). Done in
+  §221.
 
 
 ## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
@@ -6204,3 +6207,151 @@ entry changes code for it. bdmvkit 0.9.0 (bdmvkit#25) was made and released
 from this session for §219. A project that sets none of the new keys
 builds as 1.6.11 did, except that LPCM from a 24-bit source is 24-bit on a
 Blu-ray and LPCM that loses bits or is changed is dithered (§216).
+
+## 221. The web version holds a still menu
+
+§219 left the web version looping a menu with `still`. Its player now
+holds it as a DVD does. Tests: `tests/test_web_still.py` (each fails
+without this entry's change: the data tests on `web.py` of 1.6.12, the
+player tests on its `player.js`).
+
+* **The disc data.** `web.still_keys` adds to a `still` menu's entry in
+  `disc.js`: `still: true`; with a `loop` count, `hold`, the still time of
+  each play, the menu's length rounded to 1 to 254 s (what
+  `videots.still_time` gives the DVD); and for a menu with no video on the
+  web (a held picture, or one with only a fade-in, which the web version
+  shows as its picture), `clip`, what the disc plays before it holds
+  (`menu.STILL_SECONDS` for a held picture, else the menu's length). A
+  menu without `still` gets none of them.
+* **The player.** A menu with a video: when it ends the player does not
+  start it again; its last picture stays and the buttons work. With `hold`
+  it waits that long, counts the play, and plays again or, at the `loop`
+  count, follows `end_action` (the time-out). A menu with no video: with a
+  loop count it times out after `clip + hold` seconds each play instead of
+  its length each play; without one it stays, as before.
+* **Unchanged.** A project that does not set `still` builds the same web
+  version as 1.6.12: the sample project with music and `loop: 2` on its
+  main menu, built with 1.6.12 and with this change, gives the same
+  `disc.js`, menus, titles and transitions byte for byte; only
+  `player.js` differs. The player's other paths are untouched.
+* **The tests.** A unit test of the keys and of `disc_data`; a web build
+  of the sample with music, `still` and `loop: 2` on its main menu, whose
+  `disc.js` is read; and the player in Chromium (Playwright, as
+  `tests/test_web.py`; CI installs it) with Playwright's clock and the menu
+  video's `play` counted: it holds until the viewer acts, holds 3 s each of
+  two plays then plays `end_action`'s title, and a held picture times out
+  after 8 s (two plays of 1 s and 3 s), not 6.
+* The READMEs (the `still` row and *The web version*), both manuals and
+  the schema's `still` descriptions (both copies) say the web version.
+
+
+## 222. A DVD keeps 24-bit LPCM at 24 bits
+
+§216 kept a DVD's LPCM at 16 bits for two reasons: vtskit 0.5.1 wrote every
+LPCM stream's IFO attribute as 16-bit 48 kHz, and at 24 bits ffmpeg's
+`pcm_dvd` does not make the 80-sample frames `lpcmfix` (§15) relies on.
+vtskit 0.6.0 (vendored in the commit before this one) takes the depth and the
+rate from the packets' format byte; its bytes match dvdauthor's for 24-bit at
+48 and 96 kHz. This entry does the second part, in oncemore.
+
+Measured on ffmpeg 6.1 (a 20 s 24-bit stereo tone, `-f dvd`, 2048-byte packs):
+
+* `pcm_dvd` with `s32` input makes packets of 168 samples (1011 bytes: its
+  3-byte header and 1008) whatever comes before it: with `asetnsamples` 80,
+  480 or none the packets are the same. The muxer takes only `pcm_dvd` or
+  `pcm_s16be` for LPCM (`pcm_s24be` is refused), so there is no other 24-bit
+  encoder. The PES payloads are 2004 bytes, then 2010 (335 stereo samples);
+  each PES has the PTS of the first 168-sample packet that starts in it.
+* `lpcmfix` names, with its first-access pointer, the first 1/600 s frame
+  (80 samples, 480 bytes at 24-bit stereo) that starts in the PES; it
+  already read the depth from the format byte. dvdinfo's lpcm.html says the
+  pointer is to "the first frame that the PES PTS applies to", so the two
+  must agree. They did not: in 2722 of the 2866 PES the PTS was off the
+  pointer's frame, by up to 300 ticks (160 samples; the frame and packet
+  grids are 80 and 168 samples, so up to 167, not 79 as first thought).
+  dvdauthor, which takes each packet's length from its frame count, gave
+  2865 "Audio pts moves backwards" / "Discontinuity" warnings for that stream
+  with 1.6.12's `lpcmfix`.
+
+The choices:
+
+* Making PES of whole frames, each PTS at its first one, would mean
+  muxing the program stream again (a PES's size is the pack's, not
+  ours), or another muxer. `lpcmfix` edits in place and knows each PES's
+  byte offset in its stream, and a frame is 1/600 s, 150 ticks of the
+  90 kHz clock, at 48 and at 96 kHz. So for a 20- or 24-bit stream it now
+  also writes each PES's PTS: the stream's first PTS (byte 0, where ffmpeg's
+  first packet starts) plus 150 ticks for every frame before the one the
+  pointer names. The frames are 480 or 960 bytes, whole groups of 24-bit
+  samples, so the pointer and PTS always fall at the start of a sample
+  group; a PES may still end inside one (2010 is not a multiple of 12), as
+  ffmpeg writes it. After it: no PES disagrees, and dvdauthor reads the
+  stream with no audio warning ("pcm/2ch, 48khz 24bps"). A PTS moves by
+  less than a 168-sample packet, earlier or later; the least time between a
+  pack's SCR and its audio PTS went from 506 to 326 ticks (3.6 ms; ffmpeg's
+  16-bit stream has 465), still ahead of the clock.
+* A 16-bit stream's PTS already are its frames' (80-sample packets) and are
+  not touched, so 16-bit output is the same bytes as 1.6.12.
+* The encoder: 24 bits is `-c:a pcm_dvd -sample_fmt s32` after §216's chain
+  ending in `aformat=sample_fmts=s32`, without `asetnsamples` (it does
+  nothing there). No new float conversion: a 24-bit source that is not
+  reduced has no dither and goes from s32 to s32; one that is goes through
+  §216's float chain, the same as the Blu-ray's.
+
+So:
+
+* `audio.lpcm_bits` `auto` keeps a 20- or 24-bit source at 24 bits on a DVD
+  as on a Blu-ray; `24` gives 24 from any source; `16` gives 16, dithered
+  from a deeper source. §216's `lpcm_dvd_16` warning is gone: with 16 asked
+  for there is nothing to say, as on a Blu-ray.
+* Room: a 24-bit stereo track is 2.304 Mbit/s (`Title.track_bps`). The DVD
+  plan already used `audio_bps` for each title's share of the disc
+  (`encode.plan_bitrate`), the encoder's cap (9.8 Mbit/s less the sound:
+  7.5 for one 24-bit track, against 8 at 16 bits) and the picture's peak
+  (`peak_bitrate`), so those follow. Like the Blu-ray (`build._lpcm_fit`,
+  shared now), 24 bits from `auto` go to 16 with `lpcm_fit_16` when the
+  titles would not fit (`not_fit`, `not_fit_full`: the picture under the
+  1 Mbit/s oncemore accepts). A DVD has one more limit: the 9.8 Mbit/s are
+  shared by the picture and the sound, and project validation's rule (the
+  sound at most 8.8, so that the picture has 1) was made at 16 bits. Four
+  24-bit tracks are 9.2 Mbit/s: `auto` goes to 16 with a new warning,
+  `lpcm_rate_16`, and `24` is an issue, `lpcm_rate`. A picture used as it is
+  (`transcode: false`) is checked with the sound at its bits (it was taken
+  as 1.536 Mbit/s); when it would pass at 16 and not at 24, `auto` goes to
+  16 with `lpcm_rate_16`.
+* **Is this a change for existing projects?** Yes, on purpose, as §216 was
+  for the Blu-ray: a DVD title with LPCM, no `lpcm_bits` and a 20- or 24-bit
+  source is now 24-bit (2.304 Mbit/s instead of 1.536, so its picture gets a
+  little less) instead of dithered 16-bit with a warning. What does not
+  change: a 16-bit source, or `lpcm_bits: 16`, builds the same bytes as
+  1.6.12 (checked by building a 16-bit source, one with a level change, and
+  a 24-bit source with `lpcm_bits: 16` with both and comparing VIDEO_TS), and
+  AC-3 and DTS titles are untouched. The title's cache key already had the
+  bits (§216).
+* The `concert-hifi-dvd` preset sets `lpcm_bits: 24` and says "LPCM 24-bit
+  48 kHz" ("LPCM 24 ビット 48 kHz") and 2.3 Mbit/s, as the Blu-ray one does.
+* The app: the LPCM hint says both discs keep 24 bits; `warn_lpcm_dvd_16` is
+  replaced by `warn_lpcm_rate_16`, and `err_lpcm_rate` is new, in English
+  and Japanese.
+* Tests (`tests/test_lpcm_dvd_24.py`): the plan and the commands; `lpcmfix`
+  moves a 24-bit PES's PTS to its pointer's frame and leaves 16-bit PTS; a
+  title from a 24-bit tone (with a -100 dBFS tone in the low bits) is
+  `pcm_dvd` 24-bit, its PTS disagree before `lpcmfix` and agree after, and
+  every sample equals the source; a whole disc's IFO says LPCM 24-bit 48 kHz
+  stereo (0x81) and its VOB the same, PTS and samples as the title's;
+  libdvdnav plays the title through and reports LPCM; dvdauthor reads the
+  stream with no audio warning (and with them before `lpcmfix`) and writes
+  the audio attributes vtskit writes; the fallbacks (`lpcm_fit_16`,
+  `lpcm_rate_16`, `lpcm_rate`). `tests/test_lpcm_216.py`'s DVD tests now ask
+  for 16 bits where they test dither, and its whole-disc DVD expects 24.
+
+
+## 223. 1.6.13: 24-bit LPCM on a DVD, still menus on the web
+
+1.6.13 carries §221 and §222; `docs/release-notes/v1.6.13.md` says it for
+the person using it. vtskit 0.6.0 (vtskit#49), made and released from this
+session, writes an LPCM stream's quantization and sample rate into the IFO
+(from the packets' format byte; dvdinfo ifo.html and lpcm.html, 96 kHz as
+dvdauthor writes it). A project that sets none of the new keys builds as
+1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
+(§222), and the web version's `player.js` holds a `still` menu (§221).

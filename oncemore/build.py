@@ -231,7 +231,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             # bluray.title_max_bps)
             t.audio_peak_bps = sum(p or t.audio_bitrate for p in peaks)
         if t.audio_codec == "lpcm":
-            warnings += _lpcm_notes(t, where, probe, bd, codes)
+            warnings += _lpcm_notes(t, where, probe, bd, codes, issues)
         if t.captions and bd:
             warnings.append(f"{where}.captions: closed captions are for DVD and are left out here")
         elif t.captions:
@@ -308,10 +308,18 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                 if t.audio_passthrough:                 # (copied: its own rate)
                     streams = probe(tr.source).get("audio") or [{}]
                     return streams[min(tr.stream, len(streams) - 1)].get("bit_rate") or 448_000
-                return 1_536_000 if t.audio_codec == "lpcm" else t.audio_bitrate
+                return 96_000 * t.lpcm_depth if t.audio_codec == "lpcm" else t.audio_bitrate
             audio_bps = sum(track_bps(tr) for tr in t.audio_tracks)
             info = dict(info, gop=encode.longest_gop(t.source))
-            for why in encode.dvd_compliance(info, project.disc_for(t), audio_bps):
+            reasons = encode.dvd_compliance(info, project.disc_for(t), audio_bps)
+            if reasons and t.audio_codec == "lpcm" and t.lpcm_depth == 24 \
+                    and t.lpcm_bits == "auto" and not encode.dvd_compliance(
+                        info, project.disc_for(t), audio_bps // 24 * 16):
+                # (the picture and 24-bit sound are more than a DVD reads,
+                # with 16 bits they are not: §222)
+                reasons = []
+                warnings.append(_lpcm_to_16(t, where, probe, codes, "lpcm_rate_16"))
+            for why in reasons:
                 issues.append({"path": f"{where}.transcode",
                                "message": f"cannot use the picture as it is: {why}"})
         for j in range(len(t.subtitles)):
@@ -441,14 +449,16 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             plan["capacity"] = plan["estimated_bytes"]     # (a folder holds what it needs)
     else:
         # (a picture used as it is keeps its own rate)
-        plan = encode.plan_bitrate([(infos[t.id]["duration"], t.audio_bps,
-                                     t.video_bitrate if t.transcode
-                                     else encode.source_video_bps(infos[t.id]),
-                                     not t.transcode)
-                                    for t in project.titles],
-                                   project.disc.capacity, menu_total, project.disc.video_bitrate,
-                                   motion_seconds=motion_total, other_bytes=rom,
-                                   bigger=None if project.disc.target == "DVD9" else "DVD9")
+        # (24-bit LPCM from lpcm_bits auto goes to 16 bits when the titles
+        # would not fit: §222)
+        plan = _lpcm_fit(project, lambda: encode.plan_bitrate(
+            [(infos[t.id]["duration"], t.audio_bps,
+              t.video_bitrate if t.transcode else encode.source_video_bps(infos[t.id]),
+              not t.transcode)
+             for t in project.titles],
+            project.disc.capacity, menu_total, project.disc.video_bitrate,
+            motion_seconds=motion_total, other_bytes=rom,
+            bigger=None if project.disc.target == "DVD9" else "DVD9"), probe, warnings)
     plan["font"] = font
     plan["subtitle_font"] = sub_font or font
     plan["warnings"] = warnings + plan["warnings"]
@@ -458,34 +468,48 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     return infos, plan
 
 
-def _lpcm_notes(t, where, probe, bd, codes):
+def _lpcm_notes(t, where, probe, bd, codes, issues):
     """An LPCM title's bits and dither (t.lpcm_depth, t.lpcm_dither:
-    encode.lpcm_plan, DECISIONS §216), and a warning when a DVD writes a
-    deeper source at 16 bits without being asked to (lpcm_bits auto or 24)."""
+    encode.lpcm_plan, DECISIONS §216, §222). On a DVD, 24 bits that would
+    leave the picture less than encode.MIN_VIDEO_BPS of the 9.8 Mbit/s
+    (several tracks) are 16 when they came from lpcm_bits auto, with a
+    warning, and an issue when 24 was asked for."""
     streams = encode.title_streams(t, probe)
-    t.lpcm_depth, t.lpcm_dither, deep = encode.lpcm_plan(t, streams, bd)
-    if bd or not deep or t.lpcm_bits == 16:
+    t.lpcm_depth, t.lpcm_dither, _ = encode.lpcm_plan(t, streams, bd)
+    room = encode.MAX_TOTAL_BPS - encode.MIN_VIDEO_BPS
+    if bd or t.lpcm_depth != 24 or t.audio_bps <= room:
         return []
-    bits = max([a.get("bits", 0) for a in streams] + [16])
-    method = t.lpcm_dither or "none"
-    w = (f"{where}.audio: LPCM is written at 16 bits on a DVD (vtskit records only 16-bit "
-         f"LPCM in the IFO), so the {bits}-bit sound is reduced to 16 bits"
-         + (f", dithered ({method})" if method != "none" else ", rounded without dither"))
-    codes[w] = {"code": "lpcm_dvd_16", "params": {"title": t.name or t.id, "bits": bits,
-                                                  "dither": method}}
-    return [w]
+    if t.lpcm_bits == 24:
+        issues.append(issue(f"{where}.audio.lpcm_bits",
+                            f"{len(t.audio_tracks)} 24-bit LPCM tracks need "
+                            f"{t.audio_bps / 1e6:.2f} Mbit/s; a DVD allows 9.8 Mbit/s in total "
+                            "and video needs at least 1 (set lpcm_bits to 16 or auto)",
+                            code="lpcm_rate", n=len(t.audio_tracks),
+                            rate=f"{t.audio_bps / 1e6:.2f}"))
+        return []
+    return [_lpcm_to_16(t, where, probe, codes, "lpcm_rate_16")]
 
 
-def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings, codes,
-             probe):
-    """bluray.plan for the titles; when it does not fit and some keep a
-    deeper source at 24 bits on their own (lpcm_bits auto), those are
-    written at 16 bits instead, with a warning (DECISIONS §216)."""
-    def plan():
-        return bluray.plan([(infos[t.id]["duration"], t.audio_bps) +
-                            ((copied[t.id],) if t.id in copied else ())
-                            for t in project.titles], capacity, menu_total, rom,
-                           bigger=bigger)
+def _lpcm_to_16(t, where, probe, codes, code):
+    """A title's 24 bits from lpcm_bits auto written at 16 (dithered unless
+    audio.dither is none), and the warning that says why (DECISIONS §216:
+    lpcm_fit_16, the titles would not fit; §222: lpcm_rate_16, a DVD's
+    picture would have too little of its rate)."""
+    t.lpcm_depth = 16
+    t.lpcm_dither = encode.lpcm_dither(t, encode.title_streams(t, probe), 16)[0]
+    why = ("24-bit LPCM would not let the titles fit on the disc" if code == "lpcm_fit_16"
+           else "24-bit LPCM would leave the picture less than the DVD needs of its rate")
+    w = (f"{where}.audio: {why}, so the sound is written at 16 bits "
+         "(dithered unless audio.dither is none)")
+    codes[w] = {"code": code, "params": {"title": t.name or t.id}}
+    return w
+
+
+def _lpcm_fit(project, plan, probe, warnings):
+    """plan() for the titles; when it does not fit and some keep a deeper
+    source at 24 bits on their own (lpcm_bits auto), those are written at
+    16 bits instead and the plan made again, with a warning (DECISIONS
+    §216; a DVD too since §222)."""
     try:
         return plan()
     except ProjectError as e:
@@ -493,17 +517,26 @@ def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings
                 and t.lpcm_depth == 24]
         if e.code not in ("not_fit", "not_fit_full") or not auto:
             raise
-    for t in auto:
-        t.lpcm_depth = 16
-        t.lpcm_dither = encode.lpcm_dither(t, encode.title_streams(t, probe), 16)[0]
-    out = plan()
+    codes = {}
     for i, t in enumerate(project.titles):
-        if not any(t is x for x in auto):
-            continue
-        w = (f"titles[{i}].audio: 24-bit LPCM would not let the titles fit on the disc, so "
-             "the sound is written at 16 bits (dithered unless audio.dither is none)")
-        codes[w] = {"code": "lpcm_fit_16", "params": {"title": t.name or t.id}}
-        warnings.append(w)
+        if any(t is x for x in auto):
+            warnings.append(_lpcm_to_16(t, f"titles[{i}]", probe, codes, "lpcm_fit_16"))
+    out = plan()
+    out["warning_codes"] = dict(codes, **(out.get("warning_codes") or {}))
+    return out
+
+
+def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings, codes,
+             probe):
+    """bluray.plan for the titles, 24-bit LPCM from lpcm_bits auto going to
+    16 bits when they would not fit (_lpcm_fit)."""
+    def plan():
+        return bluray.plan([(infos[t.id]["duration"], t.audio_bps) +
+                            ((copied[t.id],) if t.id in copied else ())
+                            for t in project.titles], capacity, menu_total, rom,
+                           bigger=bigger)
+    out = _lpcm_fit(project, plan, probe, warnings)
+    codes.update(out.pop("warning_codes", None) or {})
     return out
 
 
