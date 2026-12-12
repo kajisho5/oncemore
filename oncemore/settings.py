@@ -94,10 +94,22 @@ def _limit_gb(v):
     return int(v) if v == int(v) else v
 
 
+def cache_limit_env():
+    """(the limit ONCEMORE_CACHE_LIMIT gives, in GB, or None; its text when
+    that text is not a limit, else None). A value that is not one (a word,
+    a negative number, under 1) is not used, and is said so: the app's
+    field is then not held by it (DECISIONS §206)."""
+    raw = os.environ.get("ONCEMORE_CACHE_LIMIT")
+    if raw is None or not raw.strip():
+        return None, None
+    got = _limit_gb(raw)
+    return (got, None) if got is not None else (None, raw)
+
+
 def cache_limit_gb():
     """The encode cache's limit per project, in GB (0: no limit):
     ONCEMORE_CACHE_LIMIT, else Preferences, else 50."""
-    for v in (os.environ.get("ONCEMORE_CACHE_LIMIT"), load().get("cache_limit_gb")):
+    for v in (cache_limit_env()[0], load().get("cache_limit_gb")):
         if v not in (None, ""):
             got = _limit_gb(v)
             if got is not None:

@@ -775,6 +775,21 @@ def _pid_alive(pid):
     return True
 
 
+# The cache marks and image locks this process holds now: one that names
+# this process's id and is not among them was left by an earlier process
+# that had the same id (a container's process 1 after a crash, or an id the
+# system gave out again), so it is stale (DECISIONS §206).
+_OWN_MARKS = set()
+_OWN_LOCKS = set()
+
+
+def _held(pid, name, own):
+    """Whether the mark `name` of process `pid` belongs to a job running now."""
+    if pid == os.getpid():
+        return name in own
+    return _pid_alive(pid)
+
+
 def _others_running(store, mine):
     """Whether another job (this process or another) has the cache in use.
     A mark left by a process that is gone is removed."""
@@ -791,7 +806,7 @@ def _others_running(store, mine):
             pid = int(n.split("-")[0])
         except ValueError:
             continue
-        if _pid_alive(pid):
+        if _held(pid, n, _OWN_MARKS):
             busy = True
         else:
             try:
@@ -858,6 +873,7 @@ class cache_job:
             try:
                 os.makedirs(d, exist_ok=True)
                 self.mark = f"{os.getpid()}-{threading.get_ident()}-{next(_job_serial)}"
+                _OWN_MARKS.add(self.mark)
                 open(os.path.join(d, self.mark), "w").close()
             except OSError:
                 self.mark = None
@@ -868,6 +884,7 @@ class cache_job:
             return False
         used, _job.used = _job.used, None
         if self.mark:
+            _OWN_MARKS.discard(self.mark)
             try:
                 os.remove(os.path.join(self.store, RUNNING_DIR, self.mark))
             except OSError:
@@ -1151,7 +1168,7 @@ class _ImageLock:
                         pid = int(f.read().strip() or 0)
                 except (OSError, ValueError):
                     pid = 0
-                if pid and _pid_alive(pid):
+                if pid and _held(pid, os.path.realpath(self.path), _OWN_LOCKS):
                     raise OncemoreError(
                         f"{os.path.basename(self.path)[1:-len('.oncemore-lock')]} is being "
                         "built already (another window or command line)", code="image_busy",
@@ -1166,11 +1183,13 @@ class _ImageLock:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(str(os.getpid()))
             self.mine = True
+            _OWN_LOCKS.add(os.path.realpath(self.path))
             return self
         return self
 
     def __exit__(self, *exc):
         if self.mine:
+            _OWN_LOCKS.discard(os.path.realpath(self.path))
             try:
                 os.remove(self.path)
             except OSError:

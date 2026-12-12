@@ -5448,3 +5448,249 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
+
+## 203. vtskit 0.4.2, bdmvkit 0.8.0 and dvdcc 0.2.1; what the menus still wait for
+
+oncemore takes the releases the update pull requests (#154, #161, #163,
+#166, #164) offered, with `tools/vendor.py --pypi`. Their CI was green and
+none changed oncemore. What they bring is new and nothing that oncemore
+calls changed:
+
+* vtskit 0.4.0 to 0.4.2: `vtskit.plan` (a programme's bitrate on DVD-5 or
+  DVD-9 against a quality floor, chapters one a session), a `contract`
+  module and `python -m vtskit`. `menu.py`, `titleset.py`, `vmg.py` and
+  `subtitles.py` are byte for byte those of 0.3.1.
+* bdmvkit 0.7.1 and 0.8.0: `plan_disc` (the same for BD-25 and BD-50) and
+  an optional `bitrate` for `encode_clip` / `video_args`; without it the
+  command is as before.
+* dvdcc 0.2.1: the version only.
+
+oncemore does not use the planners: it plans its own rates (`encode.py`),
+and a project that sets nothing new must encode as 1.6.7 did.
+
+The open menu items of §196 and §202 needed vtskit, and 0.4.2 (and its
+`main`) still lacks them, so nothing changed there:
+
+* **Still menus**: `vtskit.menu.Menu` has no still time; a menu's program
+  chain is built by `titleset.menu_domain` with `_pgc(..., title=False)`
+  and no `stills`, so the last cell cannot say 0xFF (hold until the viewer
+  acts). Needed: `Menu.still` (seconds, 255 for ever, None) passed on as
+  `stills` there and in `vmg.py`.
+* **Return**: a menu's program chain gets `links` (0, 0, 0); `Menu` has no
+  `up_pgc` as `Title` has. Needed: `Menu.up` (a menu's number), written
+  into the GoUp link.
+* **16:9 highlights**: a 16:9 menu has one subpicture stream given for the
+  wide, letterbox and pan-scan displays alike (`titleset._pgc`: `80 nn nn
+  nn`) and its buttons one group. A player set to 4:3 letterbox squeezes
+  the picture but not the highlight. Needed: a letterbox stream (the
+  overlay squeezed to three quarters, centred) and a second button group
+  for it, or a way for oncemore to give both.
+* The cue whose last pack would be 1 to 5 bytes short (§197) is still
+  worked around in oncemore (`subtitles._short_pad`): `subtitles.py` is
+  unchanged.
+
+The README's known limitations now say the first three, and a test
+(`tests/test_vendor.py`) fails when vtskit's `Menu` gains a still time or
+an up link, so that oncemore then uses them; another holds the releases
+taken here as the least oncemore carries.
+
+**udfkit's 16-sector multiple.** The DVD audit of 1.6.6 found an image of
+257,553 sectors, not a whole number of 16-sector ECC blocks. udfkit makes
+its images as large as genisoimage's on purpose (data and 151 anchor
+sectors), so the fix is a choice there: udfkit 0.3.1 (branch
+`fix/16-sector`, not released yet) adds `ecc=True` to `dvd.write_image`
+and `dvd.plan_image` (`udfkit dvd --ecc`), which lengthens the tail of
+anchors by 0 to 15 sectors. udfkit 0.3.1 is released, and oncemore takes
+it and passes `ecc=True` for every DVD image it writes and plans
+(`discimage.write_dvd`, `plan_dvd`), so the layer break is worked out on
+the image as written.
+## 204. The names dialog and the timeline: what was left in §153 and §155
+
+Five things noted as not changed in §153, §155 and the notes of 1.6.0:
+
+* A chapter mark on the timeline was taken only by its line, 2 pixels wide;
+  its label let the pointer through. The whole mark is taken now: the line
+  and 5 pixels either side of it, and the label, with the mouse or a finger
+  (`touch-action: none`; a touch the system takes back puts the mark back).
+  It moves by as much as the pointer moved from where it was taken, so a
+  mark taken by its label does not jump. A click still moves the playhead
+  to it; the timeline's keys are as before.
+* Closing the names dialog left the recording being read to the end (its
+  result dropped). The dialog asks with an id (`plan`), and the server
+  reads under a cancel token of its own (§188's `CancelToken`): the
+  dialog closed, replaced by another, or its names or way changed during a
+  Find, it posts `/api/chapters_plan_cancel` and ffmpeg is stopped (the
+  reading's programs run through `tools.popen`, as a job's do; with no
+  token they run as before). A result that still comes is dropped: closing
+  counts as a change.
+* *Save an Excel template* opened the export's own dialog in place of the
+  names dialog. Where it was saved is said under the button, with *Show in
+  Finder*, and stays while the names are typed or a Find runs.
+* *The menu's look* had no preview. `/api/names_menu_preview` makes the
+  pages from the names as `--write` would (a chapter a name, a second
+  apart, on a copy) and renders the first as the menu preview does; the
+  dialog asks for it 0.4 s after a change while the look is open, and only
+  the last answer is shown.
+* A disc theme reached a page of names only when it was first written
+  (§163); a page written before kept its colours. A page now records the
+  colours it took from the theme (`theme_colors`, a new menu key, written
+  only when a theme gave one, so a project with no theme is as before).
+  When the theme's colours change in the app's disc settings, when a
+  project template brings a theme, and when the list is written again,
+  each colour still as recorded (or, on a page with no record, still the
+  built-in colour or the earlier theme's) becomes the new theme's, or the
+  built-in one when the theme has none; a colour set by hand stays and is
+  no longer the theme's. Read back for the dialog (§159), a colour from the
+  theme is not taken for the person's own.
+
+* `tests/test_app_168.py`: `TestThemeReachesNames` (recorded; written again
+  after the theme changed; a page with no record; a template's theme),
+  `TestReadingStopped` (the run and the API), and in the app the mark
+  dragged by its label and by a finger, the dialog closed during a Find
+  (the reading stopped; a late result dropped), the template's place said,
+  the look's preview and the theme changed in the disc settings. Each fails
+  without its change.
+## 205. A title's start and end, files joined, copy and paste between projects
+
+An audit asked for three things a recital disc needs in the app. Each was
+checked on main (1.6.7) first.
+
+* **Start and end.** Titles made of clips had `in` / `out` per clip, typed
+  in the clip list; a title of one recording had nothing, so the empty
+  stage before and after a show went on the disc unless the title was
+  turned into clips by hand (which also moves its chapters to another
+  timeline). A title now takes `in` and `out` beside `source`. The project
+  reader (`_Builder.trimmed`) turns such a title into a title of one clip
+  before the rest reads it, so the clip machinery does the work and nothing
+  is duplicated: the encode cuts with `-ss` / `-t` before `-i` (only the
+  kept part is read and encoded), thumbnails, the simulator, the web
+  version and the MP4 map times through `source_at`. The title's own times
+  stay the recording's, which is what the app's preview shows (the whole
+  recording, the part left out shaded): its chapters and their posters, its
+  buttons, subtitles and captions (through their `offset`) are moved to the
+  kept part. The chapter playing at `in` starts the kept part with its
+  name, since a chapter "Song 1" that began a few seconds before the cut is
+  still Song 1; the others before it (but an unnamed one at 0, which is
+  only the default start) and those at or after `out` are dropped with one
+  warning naming their times. A clip title has one sound track and encodes
+  its picture, so `in` / `out` with `audio_tracks`, `angles`,
+  `audio.passthrough` (or DTS), `picture` or `transcode: false` is refused
+  (`trim_not_with`) rather than half done. In the app: *Set start here* /
+  *Set end here* under the picture and in the Timeline menu, typed times,
+  *Keep all*, the shade on the monitor's timeline and in the Timeline
+  panel, and the number of chapters that will be dropped. On a clip title
+  the same buttons set the in or out of the clip at the playhead (its time
+  in the file, from the joined preview). *Add a clip…* on a trimmed title
+  carries `in` / `out` to the first clip and its chapters to the clips'
+  timeline.
+* **Join files into one title.** Missing as one step: a clip title had to be
+  built clip by clip. The Project panel now keeps several files chosen with
+  ⌘/Ctrl-click, in the order clicked; Properties (and Timeline > Join files
+  into one title) makes a title of those clips. `POST /api/join`
+  (`clips.join_check`) says first which files have another picture size or
+  frame rate than the first (converted to the title's, as any clip) or no
+  sound, and refuses a file with no picture.
+* **Copy and paste between projects.** Copy and paste worked inside one
+  window only (`S.clip`, `S.clipItem`). A copy of a menu, a title or a
+  menu's objects now also goes to the system clipboard as text: JSON of its
+  own type (`{"type": "oncemore/clipboard", "version": 1, "from": <project
+  folder>, "kind", "items"}`). Text, not a custom MIME type, because two
+  app windows are two origins (two ports) and WebKit keeps custom clipboard
+  types to one origin. Cmd/Ctrl+C, X and V are no longer taken by the
+  page's key handler; the browser's copy / cut / paste events run the
+  commands, with the clipboard at hand (the Mac app's Edit menu sent these
+  already). A paste whose payload comes from another folder goes to `POST
+  /api/paste` (`oncemore/clipboard.py`), which reuses Import from
+  template's code (`projecttemplates`, factored into `placer`,
+  `taken_menu_ids` and `fix_links`): files copied into `media/` (an equal
+  file reused, another of that name as `_2`), clashing ids renamed with the
+  links inside following, links the project lacks made `stop`. A title's
+  recording (video and sound it is made of) is linked into `media/`, as
+  Import > Link does, never copied; its pictures and subtitle files are
+  copied. Only files inside the project the payload names, which must still
+  have a project file, are read. The new project comes back whole and is
+  committed as one edit, so one Undo takes it back (the copied files stay).
+  `fix_links` also takes away a thumbnail from a button whose link became
+  stop, which a template import left behind as an invalid button.
+
+A project that sets neither `in` nor `out` reads as before (no clip is made,
+the same commands), and copy and paste inside one project behave as before.
+Tests: `tests/test_edit_168.py`.
+## 206. What the bug hunt on 1.6.7 found
+
+Real builds of what 1.6.7 added (the sound's delay, level and loudness with
+chapters, subtitles, clips, copied sound and no sound, on DVD, Blu-ray, the
+web version and MP4; HDR, 10-bit SDR and HLG; MP4 per title and joined; 1080i
+from 25i, 29.97i and 59.94p; the menus' title-safe check with Noto CJK and
+DejaVu; the cache's limit; the image lock), each checked on 1.6.7 first.
+Sound, HDR, MP4 chapters across joins and 1080i fields were as §195 and §200
+say. Fixed (`tests/test_bughunt_168.py`, each failing on 1.6.7):
+
+* **An `ONCEMORE_CACHE_LIMIT` that is not a limit** (`abc`, `-1`, `0.5`,
+  `50GB`) was ignored without a word, while `oncemore cache` said `env: true`
+  and Preferences disabled the limit's field as if the variable set it.
+  `settings.cache_limit_env` tells a limit from a value that is not one; the
+  field is held only by a limit, and `oncemore cache` warns that the value is
+  not used.
+* **A mark naming this process's own id was always alive.** `_pid_alive`
+  counts this process as running, so an image lock (§201) or a cache mark
+  (§198) left by a crashed process whose id this one has now (a container's
+  process 1, or an id the system gave out again) refused every build of that
+  image with `image_busy`, or kept the cache from being pruned, until the file
+  was removed by hand. The process now keeps the marks and locks it holds
+  (`_OWN_MARKS`, `_OWN_LOCKS`); one with its id that it does not hold is
+  stale and taken over. `test_robust_167`'s mark "of a job of this process"
+  is now registered as such a job registers it; its assertions are as they
+  were.
+* **Builds in an output folder inside the project were its media.**
+  With `disc.output_folder: "renders"` the MP4s and web version a build wrote
+  there were listed in the Project panel, and *Save as* copied every build.
+  The output folder is now skipped as `output/` is.
+* **The built-in menu templates** (classic, banner, minimal) put their heading
+  and first button at x 60, so §197's check warned that every menu made from
+  one was outside title-safe; the minimal one's sixth button reached below y
+  432 on NTSC, and the classic one's eighth on PAL. They start at x 84
+  (`SAFE_X`, as the generated menus do), the classic rows fit 280 lines and
+  the minimal ones start at y 190; a heading too wide for the line is drawn
+  smaller (`_heading`, 2 at a time, not under 20), and the minimal one's
+  labels are cut at title-safe's right edge. A Japanese title gave a button id
+  such as `フラッシュ`, which the schema refuses (the project could no longer be
+  saved valid): ids are ASCII, from the action when the name has none
+  (`titlet1`). Labels were cut by 0.62 em a character, so a Japanese name was
+  1.6 times as wide as counted, and on 4:3 (letters not squeezed) every word
+  a third wider: the banner's buttons overlapped (an error that stops the
+  build) and headings ran off the picture. A full-width character now counts
+  1 em and a 4:3 menu's widths a third less; ASCII labels on 16:9 are cut as
+  before. Checked: every template with Japanese, long English and mixed
+  names, one to seven titles, NTSC and PAL, 16:9 and 4:3, has no overlap and
+  no warning. Menus already in a project are not moved.
+* **Copied sound kept what it cannot have.** A delay, gain or loudness set
+  before *Passthrough* was ticked (or DTS chosen) stayed in the project, which
+  was then refused (`sound_copied`) while those fields were disabled. Ticking
+  it, or choosing DTS, now removes them.
+
+Found, not changed:
+
+* **`gain_db` after `loudness` can pass full scale.** The loudness leaves the
+  true peak at -1.5 dBTP; a gain over 1.5 dB then raises peaks past 0 dBFS,
+  and a large gain on a loud recording does the same alone (measured: -10
+  LUFS with +20 dB gives peaks at +19.8 dBFS in the AC-3 and +4.6 LUFS). A
+  limiter after the gain (`alimiter`, with its latency compensated so the
+  sync holds) or a warning is a decision about the sound, left for one.
+* **`loudness` or `delay_ms` on a title with no sound** is accepted and does
+  nothing (silence stays silence); harmless, so not warned.
+* **A link whose file has gone** is left out of the media list; linking the
+  file again makes `NAME-2.ext` beside the broken link, and *Locate asset*
+  then points the project at it. It works; the broken link stays in `media/`.
+
+## 207. 1.6.8: trim and join, copy and paste, the libraries, what was left
+
+1.6.8 carries §203 to §206; `docs/release-notes/v1.6.8.md` says it for the
+person using it. The update bot's pull requests #154, #161, #163, #164 and
+#166 are closed: this release carries the versions they offered or newer.
+Still waiting on vtskit (§203): still menus, the Return key and the 16:9
+letterbox highlights. Left as they are (§206): `gain_db` after `loudness`
+can take peaks past full scale (a limiter, with its delay counted, or a
+warning is a decision about the sound still to make), and a sound setting
+on a title without sound is accepted silently.
+

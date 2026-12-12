@@ -478,6 +478,14 @@
           "type": "string",
           "description": "Video or sound file (an MPEG-2 .m2v too), relative to the project file. A title needs one of source, slideshow or clips to be built; one with none is an empty slot (a project made from a project template) that validation names."
         },
+        "in": {
+          "$ref": "#/$defs/time",
+          "description": "Where the title starts inside its source (default: the beginning). Only the part from in to out is read, encoded and put on the disc. The title's chapters, their posters, its buttons, subtitles and captions keep the recording's times; those outside the kept part are dropped with a warning. Not with audio_tracks, angles, audio.passthrough, picture or transcode: false."
+        },
+        "out": {
+          "$ref": "#/$defs/time",
+          "description": "Where the title ends inside its source (default: its end); after in."
+        },
         "slideshow": {
           "$ref": "#/$defs/slideshow",
           "description": "Make this title from pictures instead of a video file."
@@ -1313,6 +1321,17 @@
           "minimum": 1,
           "maximum": 12,
           "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
+        },
+        "theme_colors": {
+          "type": "object",
+          "description": "On a page of names: the colours it took from the disc theme when it was made, so that a theme changed later reaches them and not colours set by hand (DECISIONS §204).",
+          "properties": {
+            "background_color": {"$ref": "#/$defs/color"},
+            "highlight_color": {"$ref": "#/$defs/color"},
+            "select_color": {"$ref": "#/$defs/color"},
+            "text_color": {"$ref": "#/$defs/color"}
+          },
+          "additionalProperties": false
         },
         "texts": {
           "type": "array",

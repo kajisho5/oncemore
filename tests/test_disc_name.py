@@ -65,6 +65,15 @@ class TestDiscName(unittest.TestCase):
                                                 "udf_logical": "さくら幼稚園 発表会"})
         self.assertEqual(info["warnings"], [])
 
+    def test_dvd_image_ends_on_an_ecc_block(self):
+        # an image ends on a whole 16-sector ECC block (DECISIONS §203)
+        disc = os.path.join(self.tmp, "disc")
+        fake_video_ts(disc)
+        out = os.path.join(self.tmp, "e.iso")
+        iso.make_iso(disc, out, "SAKURA_2026", "builtin")
+        self.assertEqual(os.path.getsize(out) % (16 * 2048), 0)
+        self.assertEqual(discimage.plan_dvd(disc)["total"] * 2048, os.path.getsize(out))
+
     def test_bluray_image(self):
         bd = os.path.join(self.tmp, "bd")
         os.makedirs(os.path.join(bd, "BDMV"))

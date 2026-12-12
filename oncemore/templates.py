@@ -6,7 +6,16 @@ project.oncemore.json), laid out on the 720-wide menu grid for the disc's
 height, so everything stays editable afterwards.
 """
 
+import unicodedata
+
 from .project import STANDARDS
+
+# Where a template puts its first letters: inside the title-safe area (10 %
+# in from each edge, x 72 to 648 on the 720-wide grid; build.title_safe),
+# with the 10 px a highlight reaches past them and 2 px to spare, as the
+# generated menus are (DECISIONS §197). Before 1.6.8 the templates started at
+# x 60 and the check warned about every menu made from one (§206).
+SAFE_X = 84
 
 TEMPLATES = {
     "classic": {"en": "Classic — title and a column of buttons on a panel",
@@ -48,11 +57,33 @@ def _streams(project):
     return n_audio, n_subs
 
 
+def _em(c):
+    """A character's width in ems, generously: a full-width one (kana,
+    kanji, full-width letters) 1.0, other letters 0.62 (bold caps)."""
+    return 1.0 if unicodedata.east_asian_width(c) in ("W", "F") else 0.62
+
+
 def _fit(label, width, size):
     """Shorten `label` so it stays within `width` menu pixels at `size`
-    (a generous 0.62 em per character for bold caps)."""
-    n = max(3, int(width / (size * 0.62)))
-    return label if len(label) <= n else label[:n - 3].rstrip() + "..."   # ASCII: any font
+    (a Japanese name counted at its full width: §206)."""
+    if all(_em(c) < 1 for c in label):        # (as before 1.6.8)
+        n = max(3, int(width / (size * 0.62)))
+        return label if len(label) <= n else label[:n - 3].rstrip() + "..."
+    if sum(_em(c) for c in label) * size <= width:
+        return label
+    room, used, n = width / size - 3 * 0.62, 0.0, 0
+    while n < len(label) and used + _em(label[n]) <= room + 1e-9:
+        used += _em(label[n])
+        n += 1
+    return label[:n].rstrip() + "..."   # ASCII: any font
+
+
+def _heading(label, width, size):
+    """The heading's size: `size`, or smaller (2 at a time, not under 20)
+    until `label` fits `width` menu pixels (§206)."""
+    while size > 20 and sum(_em(c) for c in label) * size > width:
+        size -= 2
+    return size
 
 
 def _row_size(dy, largest):
@@ -63,7 +94,9 @@ def _row_size(dy, largest):
 def _buttons(entries, x, y0, dy, size):
     used, out = set(), []
     for k, (label, action) in enumerate(entries):
-        bid = "".join(c for c in label.lower() if c.isalnum())[:20] or "button"
+        # (an id is ASCII: a Japanese name gives its action's, as "titlet1"; §206)
+        bid = "".join(c for c in label.lower() if c.isascii() and c.isalnum())[:20] or \
+            "".join(c for c in action.lower() if c.isascii() and c.isalnum())[:20] or "button"
         while bid in used:
             bid += "2"
         used.add(bid)
@@ -80,12 +113,16 @@ def make_menu(template, project, menu_id, back=None):
     H = STANDARDS[disc["standard"]][1]
     k = H / 480
     label = disc.get("label", "MY DISC").replace("_", " ")
+    # (a 4:3 menu's letters are not squeezed, so a word is a third wider on
+    # the 720-wide grid than on 16:9: widths are counted that much smaller)
+    wide = 4 / 3 if disc.get("aspect") == "4:3" else 1
     entries = _entries(project)
     menu = {"id": menu_id, "background_color": "#101820", "highlight_color": "#FFD400",
             "select_color": "#FF5A00"}
     if template == "classic":
         n = len(entries)
-        dy = round(min(52, 300 / max(n, 1)) * k)
+        # (the last row inside title-safe's bottom; §206)
+        dy = round(min(52, 280 / max(n, 1)) * k)
         dy += dy % 2
         top = round(150 * k)
         menu.update({
@@ -93,34 +130,40 @@ def make_menu(template, project, menu_id, back=None):
             "shapes": [{"x": 60, "y": top - round(20 * k), "w": 330,
                         "h": n * dy + round(30 * k), "color": "#00000099"},
                        {"x": 60, "y": round(118 * k), "w": 330, "h": 4, "color": "#FFD400"}],
-            "texts": [{"text": label, "x": 60, "y": round(60 * k), "size": 44,
+            "texts": [{"text": label, "x": SAFE_X, "y": round(60 * k),
+                       "size": _heading(label, (720 - 2 * SAFE_X) / wide, 44),
                        "shadow": "#000000AA"}],
-            "buttons": [dict(b, label=_fit(b["label"], 290, b["size"]))
+            "buttons": [dict(b, label=_fit(b["label"], 290 / wide, b["size"]))
                         for b in _buttons(entries, 84, top, dy, _row_size(dy, 30))],
         })
     elif template == "banner":
         y = round(392 * k)
         n = len(entries[:5])
-        step = 600 // max(n, 1)
+        step = (720 - 2 * SAFE_X) // max(n, 1)
         buttons = _buttons(entries[:5], 0, y, 0, 22)
         for j, b in enumerate(buttons):
-            b["x"] = 60 + j * step
-            b["label"] = _fit(b["label"], step - 24, 22)
+            b["x"] = SAFE_X + j * step
+            b["label"] = _fit(b["label"], (step - 24) / wide, 22)
         menu.update({
             "background_color": "#151515",
             "shapes": [{"x": 0, "y": y - round(18 * k), "w": 720, "h": round(64 * k),
                         "color": "#000000B3"}],
-            "texts": [{"text": label, "x": 60, "y": round(70 * k), "size": 52,
+            "texts": [{"text": label, "x": SAFE_X, "y": round(70 * k),
+                       "size": _heading(label, (720 - 2 * SAFE_X) / wide, 52),
                        "outline": "#000000", "outline_width": 3}],
             "buttons": buttons,
         })
     elif template == "minimal":
+        # (the rows above title-safe's bottom, 90 % down, and inside its right
+        # edge; §206)
         dy = round(min(48, 240 / len(entries)) * k)
         dy += dy % 2
         menu.update({
             "background_color": "#000000",
-            "texts": [{"text": label, "x": 200, "y": round(110 * k), "size": 48}],
-            "buttons": _buttons(entries, 290, round(220 * k), dy, _row_size(dy, 28)),
+            "texts": [{"text": label, "x": 200, "y": round(110 * k),
+                       "size": _heading(label, (720 - SAFE_X - 200) / wide, 48)}],
+            "buttons": [dict(b, label=_fit(b["label"], (720 - SAFE_X - 290) / wide, b["size"]))
+                        for b in _buttons(entries, 290, round(190 * k), dy, _row_size(dy, 28))],
         })
     else:  # setup
         n_audio, n_subs = _streams(project)
