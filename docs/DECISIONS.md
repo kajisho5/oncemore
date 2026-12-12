@@ -6192,7 +6192,8 @@ entry's change).
   menu plays once and then holds. The schema (both copies), the READMEs and
   both manuals say the same.
 * **Not done.** The web version still plays a motion menu in a loop: its
-  player does not know `still` (`web.py`, `webplayer/player.js`).
+  player does not know `still` (`web.py`, `webplayer/player.js`). Done in
+  §221.
 
 
 ## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
@@ -6206,6 +6207,43 @@ entry changes code for it. bdmvkit 0.9.0 (bdmvkit#25) was made and released
 from this session for §219. A project that sets none of the new keys
 builds as 1.6.11 did, except that LPCM from a 24-bit source is 24-bit on a
 Blu-ray and LPCM that loses bits or is changed is dithered (§216).
+
+## 221. The web version holds a still menu
+
+§219 left the web version looping a menu with `still`. Its player now
+holds it as a DVD does. Tests: `tests/test_web_still.py` (each fails
+without this entry's change: the data tests on `web.py` of 1.6.12, the
+player tests on its `player.js`).
+
+* **The disc data.** `web.still_keys` adds to a `still` menu's entry in
+  `disc.js`: `still: true`; with a `loop` count, `hold`, the still time of
+  each play, the menu's length rounded to 1 to 254 s (what
+  `videots.still_time` gives the DVD); and for a menu with no video on the
+  web (a held picture, or one with only a fade-in, which the web version
+  shows as its picture), `clip`, what the disc plays before it holds
+  (`menu.STILL_SECONDS` for a held picture, else the menu's length). A
+  menu without `still` gets none of them.
+* **The player.** A menu with a video: when it ends the player does not
+  start it again; its last picture stays and the buttons work. With `hold`
+  it waits that long, counts the play, and plays again or, at the `loop`
+  count, follows `end_action` (the time-out). A menu with no video: with a
+  loop count it times out after `clip + hold` seconds each play instead of
+  its length each play; without one it stays, as before.
+* **Unchanged.** A project that does not set `still` builds the same web
+  version as 1.6.12: the sample project with music and `loop: 2` on its
+  main menu, built with 1.6.12 and with this change, gives the same
+  `disc.js`, menus, titles and transitions byte for byte; only
+  `player.js` differs. The player's other paths are untouched.
+* **The tests.** A unit test of the keys and of `disc_data`; a web build
+  of the sample with music, `still` and `loop: 2` on its main menu, whose
+  `disc.js` is read; and the player in Chromium (Playwright, as
+  `tests/test_web.py`; CI installs it) with Playwright's clock and the menu
+  video's `play` counted: it holds until the viewer acts, holds 3 s each of
+  two plays then plays `end_action`'s title, and a held picture times out
+  after 8 s (two plays of 1 s and 3 s), not 6.
+* The READMEs (the `still` row and *The web version*), both manuals and
+  the schema's `still` descriptions (both copies) say the web version.
+
 
 ## 222. A DVD keeps 24-bit LPCM at 24 bits
 

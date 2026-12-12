@@ -954,7 +954,7 @@ the menu's length too.
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
 | `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
-| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD and Blu-ray; a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
+| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
@@ -1414,7 +1414,12 @@ the folder, or put the folder on any web server; nothing else is needed.
   (M) and Title (T) keys, resume, last menu, menu time-outs, link
   transitions; PageUp / PageDown change chapters. The player follows the
   same rules as the disc simulator, and the tests press the same keys in
-  both and compare where they land.
+  both and compare where they land;
+* a menu with `still` as on a DVD (§221): one with a video plays once and
+  stays on its last picture, buttons working; with a `loop` count it holds
+  for the menu's length each play, then follows `end_action`; a still
+  picture stays (or, timing out, waits the disc's one-second clip and the
+  hold each play). Without `still` a menu loops, as before.
 
 A browser plays one sound track (the first) and draws subtitles as text:
 picture subtitles are left out.

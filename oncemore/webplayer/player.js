@@ -67,7 +67,10 @@
       mvideo.hidden = false; mvideo.src = m.video; mvideo.currentTime = 0; play(mvideo);
     } else {
       mvideo.hidden = true; mvideo.removeAttribute("src");
-      if (m.loop != null) timer = setTimeout(() => timeout(id), m.duration * Math.max(1, m.loop) * 1000);
+      // (a still menu that times out: each play is what the disc plays
+      // before it holds, then the hold; DECISIONS §221)
+      const each = m.still && m.hold != null ? m.clip + m.hold : m.duration;
+      if (m.loop != null) timer = setTimeout(() => timeout(id), each * Math.max(1, m.loop) * 1000);
     }
     showHighlight();
     note(`menu ${id}`);
@@ -93,10 +96,25 @@
   mvideo.addEventListener("ended", () => {
     const m = D.menus[S.menu];
     if (S.domain !== "menu" || !m) return;
+    if (m.still) return hold(S.menu);
     S.loops += 1;
     if (m.loop != null && S.loops >= m.loop) return timeout(S.menu);
     mvideo.currentTime = m.loop_point || 0; play(mvideo);
   });
+  // a still menu has played: its last picture stays, the buttons work; until
+  // the viewer acts, or, with a loop count, for its hold each play (§221)
+  function hold(id) {
+    const m = D.menus[id];
+    note(`menu ${id} holds`);
+    if (m.hold == null) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (S.domain !== "menu" || S.menu !== id) return;
+      S.loops += 1;
+      if (S.loops >= m.loop) return timeout(id);
+      mvideo.currentTime = 0; play(mvideo);
+    }, m.hold * 1000);
+  }
   function activate() {
     const m = D.menus[S.menu], b = m && m.buttons[S.button];
     if (!b) return;
