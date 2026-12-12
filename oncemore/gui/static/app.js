@@ -118,6 +118,18 @@ const I18N = {
     open: "Open", set_first_play: "Play first when the disc starts", copy_of: "{x} copy", reveal_file: "Show in folder",
     copy: "Copy", paste: "Paste", nudge: "Move selected elements (10 px with Shift)", copy_paste: "Copy / paste elements",
     about_text: "Open-source authoring for DVD-Video and Blu-ray (and a web version): menus, chapters, playlists and a disc image, on your own computer. No copy protection.",
+    trim: "Start and end", trim_start: "Start", trim_end: "End", set_start_here: "Set start here", set_end_here: "Set end here", trim_clear: "Keep all",
+    trim_hint: "Only the part from the start to the end goes on the disc. Chapters, buttons and subtitles keep the recording's times; the ones outside that part are dropped.",
+    trim_clip_hint: "Sets the in or out point of the clip at the playhead.", trim_dropped: "{n} chapters are outside the kept part and are dropped when the disc is built.",
+    trim_order: "The end must be after the start.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
+    cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title",
+    join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel). Each one starts a chapter.",
+    join_same: "They have the same picture size and frame rate.", join_converted: "{file} is {size} at {fps} fps. It is converted to the title's {to_size} at {to_fps} fps.",
+    join_silent: "{file} has no sound. The title is silent while it plays.", join_no_video: "{file} has no picture and cannot be joined.", n_files: "{n} files",
+    pasted_note: "Pasted {n} from another project. Files copied into media/ ({f}), recordings linked ({l}).",
+    err_trim_not_with: "A title kept from a start to an end of its recording cannot have {key}.", err_paste_nothing: "The clipboard has nothing oncemore can paste.",
+    err_paste_version: "What the clipboard holds was copied by another version of oncemore.", err_paste_source_gone: "The project it was copied from is gone. Open that project and copy again.",
+    err_paste_no_menu: "Open the menu to paste into first.",
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
@@ -615,6 +627,18 @@ const I18N = {
     open: "開く", set_first_play: "ディスク挿入時に再生", copy_of: "{x} のコピー", reveal_file: "フォルダーで表示",
     copy: "コピー", paste: "ペースト", nudge: "選択した要素を移動（Shift で 10px）", copy_paste: "要素のコピー／ペースト",
     about_text: "オープンソースの DVD-Video／Blu-ray オーサリング（Web 版も）。メニュー・チャプター・プレイリスト・ディスクイメージを自分のコンピュータで作れます。コピーガードはありません。",
+    trim: "開始と終了", trim_start: "開始", trim_end: "終了", set_start_here: "ここを開始に", set_end_here: "ここを終了に", trim_clear: "すべて使う",
+    trim_hint: "開始から終了までの部分だけがディスクに入ります。チャプター・ボタン・字幕の時刻は元の動画の時刻のままで、その部分の外にあるものは使われません。",
+    trim_clip_hint: "再生ヘッドの位置にあるクリップのイン点・アウト点を設定します。", trim_dropped: "{n} 個のチャプターが使う部分の外にあり、ディスクを作るときに使われません。",
+    trim_order: "終了は開始より後ろにしてください。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
+    cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに",
+    join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。",
+    join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
+    join_silent: "{file} には音声がありません。その間は無音になります。", join_no_video: "{file} には映像がないため、つなげません。", n_files: "{n} 個のファイル",
+    pasted_note: "別のプロジェクトから {n} 個をペーストしました。media/ にコピーしたファイル {f} 個、リンクした動画 {l} 個。",
+    err_trim_not_with: "元の動画の開始から終了までを使うタイトルには {key} を設定できません。", err_paste_nothing: "クリップボードに oncemore でペーストできるものがありません。",
+    err_paste_version: "クリップボードの内容は別のバージョンの oncemore でコピーされたものです。", err_paste_source_gone: "コピー元のプロジェクトが見つかりません。そのプロジェクトを開いてもう一度コピーしてください。",
+    err_paste_no_menu: "ペースト先のメニューを先に開いてください。",
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
@@ -1239,6 +1263,16 @@ function bindClipEditor(m, ti, seek) {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
         x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        // a title's start and end become its first clip's in and out; its
+        // chapters (the recording's times) move to the clips' timeline (§205)
+        if (x.in != null || x.out != null) {
+          const a = x.in != null ? parseTime(x.in) : 0, b = x.out != null ? parseTime(x.out) : Infinity;
+          if (x.in != null) x.clips[0].in = x.in;
+          if (x.out != null) x.clips[0].out = x.out;
+          delete x.in; delete x.out;
+          if (x.chapters) x.chapters = x.chapters.filter((c) => { const s = parseTime(typeof c === "object" ? c.time : c); return s >= a - 1e-6 && s < b; })
+            .map((c) => typeof c === "object" ? { ...c, time: fmtTime(parseTime(c.time) - a) } : fmtTime(parseTime(c) - a));
+        }
         if (x.audio) delete x.audio.passthrough;
         // only the start marked: let every clip start a chapter instead
         if ((x.chapters || []).every((c) => typeof c !== "object" && parseTime(c) === 0)) delete x.chapters;
@@ -1884,6 +1918,7 @@ function renderStatus() {
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
+    ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const stop = $("#st-cancel");
@@ -1941,7 +1976,8 @@ function renderSidebar() {
   const menus = (P().menus || []).map((m) => row("menu", m.id, "menu", m.id, t("menu"), t("n_buttons", { n: (m.buttons || []).length }))).join("");
   const gen = generatedMenus().map((g) => row("menu", g.id, "menu", menuName(g.id), t("type_chapter_menu"), "", "", `title="${esc(g.id)}"`)).join("");
   const pls = (P().playlists || []).map((pl) => row("playlist", pl.id, "playlist", pl.name || pl.id, t("playlist"), t("n_items", { n: pl.items.length }))).join("");
-  const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${S.selectedMedia === m.path ? "selected" : ""}" data-media="${esc(m.path)}" draggable="true">
+  const chosen = mediaChoice();
+  const media = S.media.filter((m) => hit(m.path, t("kind_" + m.kind))).map((m) => `<div class="media-item prow ${chosen.includes(m.path) ? "selected" : ""}" data-media="${esc(m.path)}" draggable="true">
       <span class="c-name"><span class="ico">${{ video: ICONS.video, audio: ICONS.audio, image: ICONS.image, subtitle: "≣", design: ICONS.psd, font: "Aa" }[m.kind] || "·"}</span><span class="name" title="${esc(m.linked ? `${m.path} → ${m.linked}` : m.path)}">${esc(m.path.replace(/^media\//, ""))}${m.linked ? ` <span class="muted" title="${esc(t("linked_hint"))}">⇢</span>` : ""}</span></span>
       <span class="c-type">${esc(t("kind_" + m.kind))}</span><span class="c-len">${len(m.kind === "video" || m.kind === "audio" ? m.path : null) || fmtBytes(m.bytes)}</span></div>`).join("");
   const ups = Object.entries(S.uploads).map(([n, pct]) => `<div class="media-item prow"><span class="c-name"><span class="name">${esc(n)}</span></span><span class="c-type">${t("importing")}</span><span class="c-len">${pct}%</span></div>`).join("");
@@ -1980,7 +2016,14 @@ function renderSidebar() {
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select(el.dataset.view, el.dataset.id)));
   bindLinkSources(sb);
   sb.querySelectorAll(".media-item[data-media]").forEach((el) => {
-    el.onclick = () => { S.selectedMedia = el.dataset.media; S.element = null; renderSidebar(); renderInspector(); };
+    el.onclick = (e) => {
+      // Cmd/Ctrl-click: more files, in the order clicked (Join files into one title, §205)
+      const path = el.dataset.media, more = e.metaKey || e.ctrlKey;
+      const had = mediaChoice();
+      S.mediaSels = more ? (had.includes(path) ? had.filter((x) => x !== path) : [...had, path]) : [path];
+      S.selectedMedia = more ? S.mediaSels[S.mediaSels.length - 1] || null : path;
+      S.element = null; renderSidebar(); renderInspector();
+    };
     // dragged onto a menu: a button for a video, a picture, the menu's music … (bindLinkDrop)
     el.ondragstart = (e) => { e.dataTransfer.setData(MEDIA_TYPE, el.dataset.media); e.dataTransfer.effectAllowed = "copyLink"; };
   });
@@ -2595,6 +2638,7 @@ function renderTitle(m) {
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
       ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
         return `<div class="tbtn-bar" data-tbar="${b.start}" title="${esc(b.id)} ${fmtTime(a)}–${fmtTime(e)}" style="left:${a / dur * 100}%;width:${Math.max(0, e - a) / dur * 100}%"></div>`; }).join("") : ""}
+      ${trimShades(ti, dur, "%")}
       <input type="range" id="scrub" min="0" max="${dur}" step="${(1 / fps).toFixed(5)}" value="${ph}">
     </div>
     <div class="monitor-bar transport">
@@ -2616,6 +2660,7 @@ function renderTitle(m) {
     </div>
     <div class="monitor-extra">
     <div class="meta-line"><b>${esc(ti.name || ti.id)}</b> <span class="muted">${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
+    ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})</h3>
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
@@ -2741,8 +2786,86 @@ function renderTitle(m) {
     e.poster = e.poster != null && b.classList.contains("on") ? null : Number(scrub.value); setChapters(x, list);
   })));
   show(ph);
+  bindTrim(m, ti, () => { if (playing) toFrames(snap(video.currentTime)); return Number(scrub.value); });
   bindClipEditor(m, ti, seek);
   renderSubEditor(ti, () => Number(scrub.value), seek);
+}
+
+// ---------------------------------------------------------------- start and end (§205)
+// A title of one recording keeps the part from its start to its end (`in`,
+// `out`: the recording's times); a title made of clips sets the in or out of
+// the clip at the playhead. The preview shows the whole recording, the part
+// left out shaded.
+const trimmable = (ti) => !!ti && !!ti.source && !ti.clips && !ti.slideshow && mediaOf("video").includes(ti.source);
+const trimOf = (ti) => ({ a: ti.in != null ? parseTime(ti.in) : 0, b: ti.out != null ? parseTime(ti.out) : null });
+// chapters outside the kept part (the build drops them; the one playing at the start moves to it)
+function trimDropped(ti) {
+  if (!trimmable(ti) || (ti.in == null && ti.out == null)) return 0;
+  const { a, b } = trimOf(ti), cs = chapterEntries(ti);
+  const before = cs.filter((c) => c.time < a - 1e-6), at = cs.some((c) => Math.abs(c.time - a) <= 1e-6);
+  const gone = before.filter((c, i) => (at || i < before.length - 1) && (c.time > 1e-6 || c.name));
+  return gone.length + (b != null ? cs.filter((c) => c.time >= b - 1e-6).length : 0);
+}
+function trimShades(ti, dur, unit, pps) {
+  if (!trimmable(ti) || !dur || (ti.in == null && ti.out == null)) return "";
+  const { a, b } = trimOf(ti), at = (x) => (unit === "%" ? `${(x / dur) * 100}%` : `${x * pps}px`);
+  return (a > 0 ? `<div class="trim-shade" data-trim="in" style="left:0;width:${at(Math.min(a, dur))}" title="${esc(t("trim_start"))} ${fmtTime(a)}"></div>` : "")
+    + (b != null && b < dur ? `<div class="trim-shade" data-trim="out" style="left:${at(b)};width:${at(dur - b)}" title="${esc(t("trim_end"))} ${fmtTime(b)}"></div>` : "");
+}
+function trimHtml(ti) {
+  const clipsHere = !!ti.clips && !ti.slideshow;
+  if (!trimmable(ti) && !clipsHere) return "";
+  const n = trimDropped(ti);
+  return `<div class="trim-box"><h3>${t("trim")}</h3><div class="row trim-row">
+    ${clipsHere ? "" : `<label>${t("trim_start")} <input id="trim-in" class="mono shrink" style="width:110px" value="${esc(ti.in != null ? fmtTime(parseTime(ti.in)) : "")}" placeholder="00:00:00.000"></label>`}
+    <button class="small" id="trim-in-here">${t("set_start_here")}</button>
+    ${clipsHere ? "" : `<label>${t("trim_end")} <input id="trim-out" class="mono shrink" style="width:110px" value="${esc(ti.out != null ? fmtTime(parseTime(ti.out)) : "")}" placeholder="${esc(t("clip_end"))}"></label>`}
+    <button class="small" id="trim-out-here">${t("set_end_here")}</button>
+    ${!clipsHere && (ti.in != null || ti.out != null) ? `<button class="small" id="trim-clear">${t("trim_clear")}</button>` : ""}</div>
+    <div class="hint">${esc(t(clipsHere ? "trim_clip_hint" : "trim_hint"))}</div>
+    ${n ? `<div class="hint warn" id="trim-dropped">${esc(t("trim_dropped", { n }))}</div>` : ""}</div>`;
+}
+// set the start ("in") or end ("out") at `time` (a time in the title's
+// preview; null: none). Refused (said) when the end would not be after the start.
+function setTrim(ti, which, time) {
+  if (ti.clips) {
+    const join = clipJoinNow(ti);
+    if (!join || time == null) return false;
+    const i = Math.max(0, join.clips.findIndex((j, k) => time < j.start + j.duration || k === join.clips.length - 1));
+    const c = ti.clips[i];
+    if (isStill(c)) return false;
+    const at = (c.in != null ? parseTime(c.in) : 0) + Math.max(0, time - join.clips[i].start);
+    const a = which === "in" ? at : (c.in != null ? parseTime(c.in) : 0), b = which === "out" ? at : (c.out != null ? parseTime(c.out) : null);
+    if (b != null && b <= a) { alert(t("trim_order")); return false; }
+    commit((p) => { p.titles.find((y) => y.id === ti.id).clips[i][which] = fmtTime(at); });
+    return true;
+  }
+  const { a, b } = trimOf(ti), na = which === "in" ? time ?? 0 : a, nb = which === "out" ? time : b;
+  if (nb != null && nb <= na) { alert(t("trim_order")); return false; }
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === ti.id);
+    if (time == null || (which === "in" && time <= 0)) delete x[which]; else x[which] = fmtTime(time);
+  });
+  return true;
+}
+function bindTrim(m, ti, now) {
+  const here = (which) => () => setTrim(ti, which, now());
+  const b1 = m.querySelector("#trim-in-here"), b2 = m.querySelector("#trim-out-here");
+  if (b1) b1.onclick = here("in");
+  if (b2) b2.onclick = here("out");
+  for (const which of ["in", "out"]) {
+    const inp = m.querySelector(`#trim-${which}`);
+    if (!inp) continue;
+    inp.onchange = () => {
+      const v = inp.value.trim();
+      let x = null;
+      if (v) { try { x = parseTime(v); } catch (e) { x = NaN; } }
+      if (v && !Number.isFinite(x)) { alert(t("trim_bad_time")); renderMain(); return; }
+      if (!setTrim(ti, which, x)) renderMain();
+    };
+  }
+  const clr = m.querySelector("#trim-clear");
+  if (clr) clr.onclick = () => commit((p) => { const x = p.titles.find((y) => y.id === ti.id); delete x.in; delete x.out; });
 }
 
 // ---------------------------------------------------------------- subtitle editor
@@ -4905,7 +5028,50 @@ function renderMenuInspector(el) {
 }
 
 // ---------------------------------------------------------------- media inspector
+// the media chosen in the Project panel, in the order clicked (one unless
+// Cmd/Ctrl-clicked); joinChoice: those that are videos
+function mediaChoice() {
+  if (!S.selectedMedia) return [];
+  const list = (S.mediaSels || []).filter((x) => S.media.some((m) => m.path === x));
+  return list.includes(S.selectedMedia) ? list : [S.selectedMedia];
+}
+const joinChoice = () => mediaChoice().filter((x) => mediaOf("video").includes(x));
+// Timeline > Join files into one title: the chosen videos, in the order
+// chosen, as the clips of a new title; the server says which are converted
+// (another size or frame rate than the first) or silent
+async function joinFilesBox() {
+  const paths = joinChoice();
+  if (paths.length < 2) return;
+  let r;
+  try { r = await api("/api/join", { method: "POST", body: { paths } }); } catch (e) { alert(errText(e)); return; }
+  const name = (x) => x.replace(/^media\//, "");
+  const note = (n) => t(n.code, { file: name(n.file), size: (n.size || "").replace("x", "×"), fps: n.fps ?? "?", to_size: (n.to_size || "").replace("x", "×"), to_fps: n.to_fps ?? "?" });
+  openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
+    <ol class="join-list">${paths.map((x) => `<li class="mono">${esc(name(x))}</li>`).join("")}</ol>
+    ${r.notes.length ? `<ul class="join-notes">${r.notes.map((n) => `<li class="hint ${n.code === "join_no_video" ? "warn" : ""}" data-note="${esc(n.code)}">${esc(note(n))}</li>`).join("")}</ul>` : `<div class="hint" data-note="none">${esc(t("join_same"))}</div>`}
+    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"}>OK</button></div>`);
+  $("#join-ok").onclick = () => {
+    const title = $("#join-name").value.trim();
+    closeModal();
+    let id;
+    commit((p) => {
+      id = uniqueId("t", (p.titles || []).map((x) => x.id));
+      (p.titles = p.titles || []).push({ id, name: title || id, clips: r.clips.map((c) => ({ source: c.source })) });
+    });
+    S.selectedMedia = null; S.mediaSels = [];
+    select("title", id);
+  };
+}
 async function renderMediaInspector(el) {
+  const several = mediaChoice();
+  if (several.length > 1) {
+    const vids = joinChoice();
+    el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono">${esc(x.replace(/^media\//, ""))}</li>`).join("")}</ol>
+      <button class="primary" id="join-files" ${vids.length >= 2 ? "" : "disabled"}>${t("cmd_join_files")}</button><div class="hint">${esc(t("join_hint"))}</div>`;
+    $("#join-files", el).onclick = joinFilesBox;
+    return;
+  }
   const path = S.selectedMedia, item = S.media.find((m) => m.path === path);
   if (!item) { S.selectedMedia = null; return renderInspector(); }
   let info = "";
@@ -5590,7 +5756,7 @@ async function renderTimeline() {
   const lane = (label, cls, inner, kind = "") => `<div class="tl-row lane-${kind}"><span class="tl-label"><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${ticks.join("")}</div></div>
-    ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs, "title")}
+    ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title")}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title") : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span>${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter")}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio")
@@ -6313,7 +6479,7 @@ const COMMANDS = {
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
   redo: { key: "mod+shift+z", run: redo, when: () => S.redo.length > 0 },
-  cut: { key: "mod+x", run: () => { copySelection(); deleteSelection(); }, when: () => hasElements() || (!!curItem() && S.sel.view !== "playlist") },
+  cut: { key: "mod+x", run: (via) => { copySelection(via); deleteSelection(); }, when: () => hasElements() || (!!curItem() && S.sel.view !== "playlist") },
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
@@ -6384,6 +6550,9 @@ const COMMANDS = {
   chapters_list: { run: chaptersFromList, when: () => inTitle() && !!curTitle().source && !curTitle().clips && !curTitle().slideshow, why: () => whyChapter("one") },
   chapters_from_source: { run: chaptersFromSource, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1, why: () => whyChapter("some") },
+  trim_start: { run: () => setTrim(curTitle(), "in", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
+  trim_end: { run: () => setTrim(curTitle(), "out", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
+  join_files: { run: joinFilesBox, when: () => hasProject() && joinChoice().length >= 2 },
   set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   save_frame: { run: saveFrame, when: () => inTitle() && !curTitle().slideshow && !!frameSource() },
   prev_chapter: { key: "pageup", run: () => jumpChapter(-1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
@@ -6454,8 +6623,8 @@ const MENUBAR = [
     "convert_button", "convert_object", "-", "drop_shadow"]],
   ["m_menu", ["new_menu", "chapter_index", "add_page", "delete_page", "-", "add_button", "add_text", "add_rectangle", "add_picture", "-", "set_link", "default_button",
     "set_first_play", "-", "colour_set", "save_template", "save_menu_file", "-", ["m_tools", ["tool_select", "tool_rotate", "tool_text", "tool_zoom"]]]],
-  ["m_timeline", ["new_timeline", "new_slideshow", "new_playlist", "chapter_playlist", "-", "add_audio_track", "add_subtitle_track",
-    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "clear_chapters", "set_poster", "-",
+  ["m_timeline", ["new_timeline", "new_slideshow", "join_files", "new_playlist", "chapter_playlist", "-", "add_audio_track", "add_subtitle_track",
+    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "clear_chapters", "set_poster", "-", "trim_start", "trim_end", "-",
     "save_frame", "-", "prev_chapter", "next_chapter", "play"]],
   ["m_view", ["zoom_in", "zoom_out", "zoom_fit", "zoom_actual", "-", "safe_area", "routing", "snap", "-",
     "show_guides", "lock_guides", "clear_guides", "new_guide", "snap_guides", "-", "chapter_names", "-",
@@ -6917,18 +7086,69 @@ function buildAs(format, kind) { S.buildFormat = format; S.buildKind = kind; sel
 // ---------------------------------------------------------------- Edit
 // Cut / Copy / Paste: the selected objects of a menu, else the title, menu or
 // playlist selected in the project
-function copySelection() {
-  if (hasElements()) { copyElements(); S.clipItem = null; return; }
-  const it = curItem();
-  if (!it) return;
-  S.clipItem = { kind: it.kind, data: clone((P()[LISTS[it.kind]] || []).find((x) => x.id === it.id)) };
-  S.clip = null;
+function copySelection(via) {
+  if (hasElements()) { copyElements(); S.clipItem = null; }
+  else {
+    const it = curItem();
+    if (!it) return;
+    S.clipItem = { kind: it.kind, data: clone((P()[LISTS[it.kind]] || []).find((x) => x.id === it.id)) };
+    S.clip = null;
+  }
+  // the system clipboard gets it too, as JSON of its own type, so another
+  // project's window can paste it (§205); the page's copy event puts it
+  // there itself, a menu bar's Copy asks the browser
+  S.clipText = clipPayloadText();
+  if (via !== "event" && S.clipText) navigator.clipboard?.writeText(S.clipText).catch(() => {});
+}
+// Copy and paste between projects (§205): {type, version, from, kind, items}
+const CLIP_TYPE = "oncemore/clipboard";
+function clipPayloadText() {
+  const base = { type: CLIP_TYPE, version: 1, from: S.dir };
+  if (S.clip?.length) return JSON.stringify({ ...base, kind: "elements", items: S.clip });
+  const c = S.clipItem;
+  if (c && (c.kind === "menu" || c.kind === "title") && c.data) return JSON.stringify({ ...base, kind: c.kind, items: [c.data] });
+  return null;
+}
+// what the system clipboard holds, when it is another project's copy (null: nothing, or this project's own)
+function foreignPayload(text) {
+  if (!text || text[0] !== "{") return null;
+  let pl;
+  try { pl = JSON.parse(text); } catch (e) { return null; }
+  return pl && pl.type === CLIP_TYPE && pl.from !== S.dir ? pl : null;
+}
+// another project's menus, titles or menu objects: the server copies their
+// files into media/ (recordings linked), renames ids this project has; one Undo takes it back
+async function pasteForeign(pl) {
+  const menu = pl.kind === "elements" ? (inMenu() ? curMenu() : null) : null;
+  if (pl.kind === "elements" && !menu) { alert(t("err_paste_no_menu")); return; }
+  let r;
+  try {
+    r = await api("/api/paste", { method: "POST", body: { payload: pl, project: S.project, menu: menu?.id, page: menu ? curPage(menu) : null } });
+  } catch (e) { alert(errText(e)); return; }
+  S.media = r.media || S.media;
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
+  const rep = r.report;
+  S.pasteNote = t("pasted_note", { n: rep.added.length, f: rep.files.length, l: rep.linked.length });
+  if (pl.kind === "elements") {
+    S.sels = rep.added; S.element = rep.added[rep.added.length - 1] || null;
+    renderAll();
+  } else select(pl.kind, rep.added[0]);
+  renderStatus();
+  const note = S.pasteNote;
+  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
 }
 function deleteSelection() {
   if (hasElements()) deleteElements();
   else if (curItem()) deleteItem(S.sel.view, S.sel.id);
 }
-function pasteClipboard() {
+async function pasteClipboard(via) {
+  // (the menu bar's Paste: another project's copy is read from the system
+  // clipboard where the browser lets the page; Cmd/Ctrl+V and the Mac app's
+  // Edit menu come as the page's paste event, which has it)
+  if (via !== "event" && navigator.clipboard?.readText) {
+    const pl = foreignPayload(await navigator.clipboard.readText().catch(() => null));
+    if (pl) return pasteForeign(pl);
+  }
   if (inMenu() && S.clip?.length) { duplicateElements(true); return; }
   const c = S.clipItem;
   if (!c) return;
@@ -7356,11 +7576,17 @@ async function openHelp(topic) {
 }
 // the page's copy / cut / paste events (the Mac app's Edit menu sends these):
 // objects and project items when no text is being edited
+// (Cmd/Ctrl+C, X and V come this way too, so the system clipboard is at hand: §205)
 for (const type of ["copy", "cut", "paste"]) {
   document.addEventListener(type, (e) => {
     if (!P() || textField() || (type !== "paste" && String(window.getSelection?.() || ""))) return;
+    if (type === "paste") {
+      const pl = foreignPayload(e.clipboardData?.getData("text/plain"));
+      if (pl) { e.preventDefault(); pasteForeign(pl); return; }
+    }
     if (!runCommand(type, "event")) return;
     e.preventDefault();
+    if (type !== "paste" && S.clipText) e.clipboardData?.setData("text/plain", S.clipText);
   });
 }
 // File > Revert to a saved version: the server keeps the project file as it
@@ -8155,9 +8381,13 @@ function keyMatches(spec, e) {
   if (/^[0-9]$/.test(key)) return e.code === "Digit" + key;
   return e.code === "Key" + key.toUpperCase();
 }
+// (copy, cut and paste keys are left to the browser, whose copy / cut / paste
+// event then runs them with the system clipboard; §205)
+const CLIPBOARD_KEYS = ["copy", "cut", "paste"];
 function commandKeys(e) {
   for (const [id, c] of Object.entries(COMMANDS)) {
     if (!c.key || c.app || !keyMatches(c.key, e)) continue;
+    if (CLIPBOARD_KEYS.includes(id)) return true;
     if (c.when && !c.when()) return false;
     e.preventDefault();
     runCommand(id, "key");

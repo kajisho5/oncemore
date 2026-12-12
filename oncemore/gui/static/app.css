@@ -868,3 +868,9 @@ select.slot-empty { border-color: var(--c-warning); }
 .nl-look-pv { margin: 6px 0 2px; }
 .nl-look-pv img { display: block; width: 100%; max-width: 480px; border: 1px solid var(--c-line-strong); }
 .nl-look-pv img:not([src]) { display: none; }
+/* the part of a recording a title leaves out (its start and end, §205) */
+.trim-shade { position: absolute; top: 0; bottom: 0; background: var(--c-scrim); opacity: .75; pointer-events: none; z-index: 1; }
+.timeline .trim-shade { top: 4px; bottom: 4px; }
+.trim-row label { display: inline-flex; align-items: center; gap: 4px; }
+.hint.warn { color: var(--warn); }
+.join-list { margin: 4px 0 8px 18px; padding: 0; }

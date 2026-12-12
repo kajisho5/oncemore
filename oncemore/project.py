@@ -1351,8 +1351,119 @@ class _Builder:
                 self.err(where, f"duplicate id {i!r}", code="duplicate_id", id=i)
             seen.add(i)
 
+    def trimmed(self, where, t):
+        """A title kept from `in` to `out` of its recording (DECISIONS §205):
+        built as a title of one clip, so only the kept part is read and
+        encoded and nothing else is made for it. The title's own times
+        (chapters and their posters, its buttons, subtitles and captions)
+        stay the recording's: they are moved to the kept part here, and what
+        is outside it is dropped with a warning. Returns the title's JSON as
+        the rest of title() reads it."""
+        plain = {k: v for k, v in t.items() if k not in ("in", "out")}
+        try:
+            a = parse_time(t.get("in", 0))
+            b = parse_time(t["out"]) if t.get("out") is not None else None
+        except ValueError as e:
+            self.err(f"{where}.in", str(e))
+            return plain
+        if b is not None and b <= a:
+            self.err(f"{where}.out", "must be after in", code="out_before_in")
+            return plain
+        if "source" not in t:
+            if "clips" in t or "slideshow" in t:
+                self.err(f"{where}.in", "in and out are for a title from one recording; a clip "
+                                        "has its own in and out", code="trim_not_with",
+                         key="clips" if "clips" in t else "slideshow")
+            return plain                       # (an empty slot: nothing to trim yet)
+        audio = t.get("audio") or {}
+        clash = [k for k, bad in (("audio_tracks", "audio_tracks" in t), ("angles", "angles" in t),
+                                  ("transcode", t.get("transcode") is False),
+                                  ("audio.passthrough", bool(audio.get("passthrough"))
+                                   or audio.get("codec") == "dts"),
+                                  ("picture", "picture" in t)) if bad]
+        if is_image(t["source"]):
+            clash.insert(0, "source")
+        for k in clash:
+            self.err(f"{where}.{k}", f"a title trimmed with in and out is encoded from its one "
+                                     f"recording's picture and sound, so it cannot have {k}",
+                     code="trim_not_with", key=k)
+        if clash:
+            return plain
+        eps = 1e-6
+        inside = lambda x: x >= a - eps and (b is None or x < b - eps)     # noqa: E731
+        out = dict(plain)
+        if "chapters" in t:
+            parsed, bad = [], []
+            for c in t["chapters"]:
+                spec = dict(c) if isinstance(c, dict) else {"time": c}
+                try:
+                    at = parse_time(spec["time"])
+                    poster = parse_time(spec["poster"]) if "poster" in spec else None
+                except (ValueError, KeyError):
+                    bad.append(c)              # (title() says what is wrong with it)
+                    continue
+                parsed.append((at, spec, poster))
+            parsed.sort(key=lambda x: x[0])
+            before = [x for x in parsed if x[0] < a - eps]
+            # the chapter playing at `in` starts the kept part, with its name,
+            # unless one starts right there; the ones before it are gone
+            starts = not any(abs(x[0] - a) <= eps for x in parsed)
+            carried = before[-1] if before and starts else None
+            dropped = [x[0] for x in before if x is not carried and x[0] > eps or
+                       x is not carried and x[1].get("name")]
+            dropped += [x[0] for x in parsed if b is not None and x[0] >= b - eps]
+            kept = []
+            for at, spec, poster in ([(a, carried[1], carried[2])] if carried else []) + \
+                    [x for x in parsed if inside(x[0])]:
+                spec = dict(spec, time=round(at - a, 6))
+                spec.pop("poster", None)
+                if poster is not None and inside(poster):
+                    spec["poster"] = round(poster - a, 6)
+                kept.append(spec)
+            if dropped:
+                self.warnings.append(
+                    f"{where}.chapters: {len(dropped)} chapter(s) outside the kept part "
+                    f"({format_time(a)} to {format_time(b) if b is not None else 'the end'}) "
+                    "are dropped: " + ", ".join(format_time(x) for x in dropped))
+            out["chapters"] = (kept + bad) or [0]
+        if "buttons" in t:
+            kept = []
+            for bt in t["buttons"]:
+                try:
+                    s = parse_time(bt["start"])
+                    e = parse_time(bt["end"]) if bt.get("end") is not None else None
+                except (ValueError, KeyError):
+                    kept.append(bt)
+                    continue
+                if (b is not None and s >= b - eps) or (e is not None and e <= a + eps):
+                    self.warnings.append(f"{where}.buttons: {bt.get('id')!r} is outside the "
+                                         "kept part and is dropped")
+                    continue
+                bt = dict(bt, start=round(max(0.0, s - a), 6))
+                if e is None or (b is not None and e >= b - eps):
+                    bt.pop("end", None)
+                else:
+                    bt["end"] = round(e - a, 6)
+                kept.append(bt)
+            out["buttons"] = kept
+        if a and t.get("subtitles"):
+            out["subtitles"] = [dict(s, offset=self.subtitle_offset(
+                f"{where}.subtitles[{j}].offset", s.get("offset", 0)) + a)
+                for j, s in enumerate(t["subtitles"])]
+        if a and t.get("captions"):
+            cap = t["captions"] if isinstance(t["captions"], dict) else {"file": t["captions"]}
+            out["captions"] = dict(cap, offset=self.subtitle_offset(
+                f"{where}.captions.offset", cap.get("offset", 0)) + a)
+        clip = {"source": out.pop("source"), "in": a}
+        if b is not None:
+            clip["out"] = b
+        out["clips"] = [clip]
+        return out
+
     def title(self, i, t):
         where = f"titles[{i}]"
+        if "in" in t or "out" in t:
+            t = self.trimmed(where, t)
         chapters, names, posters = [], [], []
         for j, c in enumerate(t.get("chapters", [])):
             spec = c if isinstance(c, dict) else {"time": c}

@@ -194,6 +194,26 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the next with a cut or a fade through black. The title then
   shows and plays the joined result, the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself.
+* **Start and end**: under a title's picture, *Set start here* and *Set end
+  here* (or Timeline > Set start / end at playhead, or typed times) keep only
+  the part of the recording between them — the empty stage before and after
+  the show is left out. The preview still shows the whole recording, the part
+  left out shaded on both timelines; chapters outside the kept part are said
+  to be dropped. On a title made of clips the same buttons set the in or out
+  of the clip at the playhead.
+* **Join files into one title**: ⌘-click (Ctrl-click) several videos in the
+  Project panel, in the order they play (a camera that splits at 4 GB, a
+  show recorded in two parts), then *Join files into one title*: a title of
+  those clips, after a note on any file of another size or frame rate
+  (converted to the title's) or without sound.
+* **Copy and paste between projects**: Edit > Copy of a menu, a title or the
+  objects of a menu goes to the system clipboard too, and Edit > Paste in
+  another project's window brings it in: the files they use (pictures,
+  fonts, music, subtitles) are copied into its `media/`, a title's recording
+  is linked there (never copied), an id the project has is renamed (`main`
+  becomes `main-2`, the links inside follow) and a link to something the
+  project does not have becomes *stop*. One Undo takes it back (the copied
+  files stay in `media/`).
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
   setup), then drag buttons, text and rectangles where you want them —
   Shift-click (or ⌘-click) or a box dragged around them selects several, with
@@ -817,6 +837,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required to build (or `slideshow` / `clips`); a title with none is an empty slot of a project template, which validation names |
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
+| `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
 | `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8, each at least as long as the source, encoded with the title's settings and sound | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
@@ -1177,6 +1198,29 @@ the sound. No clip gets longer or shorter, so the chapters at the clips'
 starts stay where they are. The last clip's `transition` does nothing; a
 clip shorter than its fades fades all the way. In the app: the clip list's
 *To the next clip*.
+
+### A title's start and end
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "in": "00:04:12", "out": "01:52:30",       // the empty stage before and after left out
+  "chapters": [0, "00:04:30", "00:21:05"]    // the recording's times
+}]
+```
+
+Only the part from `in` to `out` is read, encoded and put on the disc (DVD,
+Blu-ray, the web version, MP4): the title is built as a title of one clip
+(above), so nothing is rendered beforehand and nothing outside the part is
+encoded. The title's own times are the recording's, as the app shows them:
+its `chapters` and their posters, its `buttons`, `subtitles` and `captions`
+are moved to the kept part. The chapter playing at `in` starts it (with its
+name); the ones before it and the ones at or after `out` are dropped, and
+`validate` says which. A button outside the part is dropped too. A menu
+button's own `thumbnail.time` is a time of the kept part. A trimmed title
+has the recording's one sound track: `in` / `out` cannot go with
+`audio_tracks`, `angles`, `audio.passthrough` (or DTS), `picture` or
+`transcode: false` (`trim_not_with`). A title without them is as before.
 
 ### Audio tracks and subtitles
 
