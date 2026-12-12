@@ -855,7 +855,9 @@ title-safe area (10 % in from each edge), where every TV shows them; a
 smaller `margin` you set is kept, with a warning. From 7 chapters a page the
 labels are 20 (unless `label_size` says), and when a name is too wide for
 one line it takes two lines, as long as the pictures keep three quarters of
-their height.
+their height; when two lines still cut a name, the labels are a size smaller
+(unless `label_size` says). The gaps hold with any menu font: the rows are
+spaced by the font's own line height.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,
