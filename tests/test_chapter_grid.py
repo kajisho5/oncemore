@@ -37,18 +37,20 @@ def boxes(menu):
 
 
 class TestDefaultUnchanged(unittest.TestCase):
-    """Six a page with nothing set is 1.5.4's layout to the pixel."""
+    """Six a page with nothing set: 1.5.4's layout until 1.6.6 (thumbnails
+    180 x 120 from x 54, the heading at y 30, BACK at y 420); since §197
+    the page is inside the title-safe area."""
 
     def test_grid(self):
         self.assertEqual(P.chapter_grid(6, 720, 480), {
-            "cols": 3, "rows": 2, "thumb_w": 180, "thumb_h": 120, "xs": [54, 270, 486],
-            "row_y": [72, 248], "label_w": 192})
+            "cols": 3, "rows": 2, "thumb_w": 141, "thumb_h": 94, "xs": [97, 289, 481],
+            "row_y": [90, 240], "label_xs": [97, 289, 481], "label_w": 155, "left": 97})
         self.assertEqual(P.chapter_grid(6, 720, 576), {
-            "cols": 3, "rows": 2, "thumb_w": 180, "thumb_h": 144, "xs": [54, 270, 486],
-            "row_y": [86, 298], "label_w": 192})
+            "cols": 3, "rows": 2, "thumb_w": 146, "thumb_h": 117, "xs": [95, 287, 479],
+            "row_y": [108, 293], "label_xs": [95, 287, 479], "label_w": 157, "left": 95})
         self.assertEqual(P.chapter_grid(6, 1920, 1080), {
-            "cols": 3, "rows": 2, "thumb_w": 480, "thumb_h": 270, "xs": [54, 720, 1386],
-            "row_y": [162, 558], "label_w": 498})   # (642 ran past the edge: §171)
+            "cols": 3, "rows": 2, "thumb_w": 426, "thumb_h": 240, "xs": [235, 747, 1259],
+            "row_y": [202, 569], "label_xs": [235, 747, 1259], "label_w": 457, "left": 235})
 
     def test_menus(self):
         p = build(chaptered(standard="PAL"))
@@ -56,15 +58,15 @@ class TestDefaultUnchanged(unittest.TestCase):
         got = [(b.id, b.x, b.y, b.size, b.thumb and (b.thumb.x, b.thumb.y, b.thumb.w,
                                                     b.thumb.h)) for b in m.buttons]
         self.assertEqual(got, [
-            ("ch1", 54, 238, 22, (54, 86, 180, 144)),
-            ("ch2", 270, 238, 22, (270, 86, 180, 144)),
-            ("ch3", 486, 238, 22, (486, 86, 180, 144)),
-            ("ch4", 54, 450, 22, (54, 298, 180, 144)),
-            ("ch5", 270, 450, 22, (270, 298, 180, 144)),
-            ("ch6", 486, 450, 22, (486, 298, 180, 144)),
-            ("back", 54, 504, 26, None),
-            ("next", 560, 504, 26, None)])
-        self.assertEqual((m.texts[0].x, m.texts[0].y, m.texts[0].size), (54, 36, 32))
+            ("ch1", 95, 233, 22, (95, 108, 146, 117)),
+            ("ch2", 287, 233, 22, (287, 108, 146, 117)),
+            ("ch3", 479, 233, 22, (479, 108, 146, 117)),
+            ("ch4", 95, 418, 22, (95, 293, 146, 117)),
+            ("ch5", 287, 418, 22, (287, 293, 146, 117)),
+            ("ch6", 479, 418, 22, (479, 293, 146, 117)),
+            ("back", 95, 473, 26, None),
+            ("next", 560, 473, 26, None)])
+        self.assertEqual((m.texts[0].x, m.texts[0].y, m.texts[0].size), (95, 58, 32))
         self.assertEqual([x.id for x in p.menus if x.generated], ["chapters", "chapters_2", "chapters_3"])
 
 
@@ -110,7 +112,10 @@ class TestPerPage(unittest.TestCase):
                     except ValueError:
                         continue
                     with self.subTest(w=w, margin=margin, n=n):
-                        self.assertLessEqual(max(g["xs"]) + g["label_w"], w - min(margin, 36))
+                        # (a label ends at its column's right, the margin
+                        # at the last; §197)
+                        self.assertLessEqual(max(g["label_xs"]) + g["label_w"],
+                                             w - min(margin, 36))
                         self.assertGreaterEqual(g["label_w"], g["thumb_w"])
 
     def test_back_prev_next_go_among_themselves(self):
@@ -166,12 +171,15 @@ class TestSizes(unittest.TestCase):
         ch = [b for b in m.buttons if b.thumb]
         self.assertEqual({b.size for b in ch}, {30})
         self.assertEqual({b.size for b in m.buttons if not b.thumb}, {20})
-        self.assertEqual(ch[0].thumb.x, 20)
-        self.assertEqual(ch[2].thumb.x + ch[2].thumb.w, 720 - 20)
-        self.assertEqual(next(b for b in m.buttons if b.id == "back").x, 20)
-        self.assertEqual((m.texts[0].x, m.texts[0].size), (20, 40))
+        # (the columns between the margins, each picture in the middle of
+        # its column, the heading and BACK lined up with the first; §197)
+        self.assertEqual(ch[0].thumb.x, 63)
+        self.assertEqual(ch[2].thumb.x + ch[2].thumb.w, 720 - 63)
+        self.assertEqual(next(b for b in m.buttons if b.id == "back").x, 63)
+        self.assertEqual((m.texts[0].x, m.texts[0].size), (63, 40))
+        self.assertIn("auto_chapter_menu.margin: 20", " ".join(p.warnings))
         # (a taller label or heading moves the pictures, never onto the label)
-        self.assertGreater(ch[0].thumb.y, 72)
+        self.assertGreater(ch[0].thumb.y, 90)
         self.assertGreaterEqual(ch[3].thumb.y, ch[0].y + 30)
 
     def test_out_of_range(self):

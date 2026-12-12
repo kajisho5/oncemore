@@ -409,7 +409,7 @@
           "type": "integer",
           "minimum": 10,
           "maximum": 40,
-          "description": "Size of the labels under the thumbnails. Default 22."
+          "description": "Size of the labels under the thumbnails. Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it."
         },
         "nav_size": {
           "type": "integer",
@@ -427,7 +427,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "Left and right margin of the heading, the thumbnails and BACK (storage pixels). Default 54."
+          "description": "Left and right margin of the chapter menu's columns (storage pixels): the pictures, labels, heading and BACK are inside it. Default 84, which keeps them in the title-safe area (DECISIONS §197); a smaller one is warned about."
         },
         "heading_align": {
           "enum": ["left", "center"],

@@ -4982,3 +4982,71 @@ runs in the full browser (`channel="chromium"`), where it passed 12 in 12
 with CI's version (1 in 10 in the shell). What is promised is the bar and
 Build waiting for a save (§192); in the Mac app the save on leaving is the
 web view's to deliver until the wrapper waits for `oncemoreFlush()`.
+
+## 197. Menus inside title-safe, subtitles inside the picture
+
+An audit of menus and subtitles on 1.6.6 found six things; each was checked
+on main before it was changed.
+
+* **The generated chapter menu reached past title-safe.** On NTSC its
+  heading began at y 30, its labels at x 54 and BACK/NEXT ran down to y 438,
+  with highlights from x 44 to y 448; title-safe is 10 % in from each edge
+  (`build.title_safe`: x 72 to 648, y 48 to 432). The margin's default is now
+  84 (`project.safe_margin`: 10 % and `BUTTON_PAD`, the 10 px a highlight
+  reaches past its letters and 2 px to spare); the heading sits at 10 % down,
+  BACK/PREV/NEXT on the row that keeps their highlights above 90 %, and the
+  grid between them. Columns are cells of equal width; each picture is
+  centred in its cell and its label may use the whole cell. This changes
+  how a generated menu looks, which a project that sets none of the new keys
+  would otherwise keep from 1.6.6: the audit asked for it, since a TV that
+  cuts the edges cut the menu. Menus a person made are not moved. A
+  `margin` set by hand keeps its meaning and is warned about when it puts
+  anything outside title-safe. The menu of names (`silencechapters`) had the
+  same fault (headings at x 60, y 40, its list to y 446) and is laid out in
+  the same area; a list written by 1.6.6 is still recognised when it is
+  written again (`_added`, `_heading_kept`, `relabel`).
+* **Labels at eight a page were cut to about nine characters.** From seven a
+  page the default label size is 20, and when a name does not fit one line
+  it is wrapped to two (`typeset.wrap`), only while the pictures keep three
+  quarters of the height they have with one line; past that, cutting is
+  kinder than tiny pictures. "01 Team A dancers" and "02 さくら組 ダンス部"
+  now show whole at eight a page; at nine to twelve a page names are still
+  cut.
+* **Nothing warned about a menu drawn off the picture.** `build.menu_checks`
+  measures every text's and button's ink (the glyphs the menu builder lays
+  out, thumbnails, pictures and the highlight area) and warns, in `validate`
+  and the app's *Check project*, when any of it is past the frame's edge;
+  for menus a person made it also warns, more softly, outside title-safe.
+  Generated menus are not warned about title-safe (they are made inside it,
+  or the margin warning has said why not). The check needs the fonts, so
+  `validate --no-media` does not make it.
+* **`subtitle_style.line_spacing` moved the cue.** Lines were laid out down
+  from a top worked out with the pitch, so at size 60 and pitch 3.0 a
+  three-line cue's first line was drawn at y -70, at size 80, pitch 0.8 and
+  margin 0 the last line's descenders were cut, and one line sat higher or
+  lower with the pitch. `subtitles.cue_layout` now puts the last line's box
+  (the font's ascender and descender) at the bottom margin and each line
+  above it one pitch up; a cue that would leave the picture (or, with a font,
+  is wider than it) is drawn 2 px smaller at a time until it fits, and
+  `validate` says which cues were made smaller.
+* **A large cue failed inside vtskit.** At size 80, margin 0, a three-line
+  cue ended in `struct.error` in vtskit 0.3.1 (`subtitles.py`, `_packets`):
+  when a subpicture unit's last pack would have 1 to 5 bytes left, the
+  padding packet it writes there gets a negative length. vtskit should fill
+  such a gap with stuffing bytes (in the PES or pack header) instead of a
+  padding packet; that change belongs in vtskit and is reported to it.
+  Until then oncemore checks each unit's size before the call
+  (`subtitles._short_pad`) and adds a transparent row to the bitmap, which
+  moves the size off the gap without moving the text; if vtskit still
+  refuses a cue, the build stops with `subtitle_too_big` and the cue's time.
+* **`validate` passed a 30-minute motion menu that could not be built.** The
+  build checks the menus' file against 1 GiB only after encoding them.
+  `build.menus_estimate` works the size out before, the same way (motion
+  menus and transitions at the menu video and audio rates, still menus at
+  the audio rate, with the mux overhead), and `validate` and *Check project*
+  report `menus_too_big` for a DVD that would not fit.
+* **The app threw from `renderSubEditor`** when a chapter's name was edited
+  on a title with subtitles: the editor is drawn after waiting for the
+  server, and the edit had drawn the panel again meanwhile, so its buttons
+  were gone (`null.onclick`). It now stops when its box is no longer on the
+  page, and finds its buttons inside its own box.
