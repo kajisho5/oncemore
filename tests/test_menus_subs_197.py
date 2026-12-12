@@ -38,8 +38,16 @@ def _font(name):
 
 
 SANS = _font("DejaVuSans.ttf")
-CJK = (glob.glob("/usr/share/fonts/**/NotoSansCJK*.ttc", recursive=True)
-       or glob.glob("/usr/share/fonts/**/NotoSansCJK*.otf", recursive=True))
+def _draws(text):
+    try:
+        M.find_font(None, text)
+        return True
+    except OncemoreError:
+        return False
+
+
+# (the menu font found, ONCEMORE_FONT's included, draws Japanese)
+CJK = _draws("さくら組 ダンス部")
 FFMPEG = bool(shutil.which("ffmpeg")) and tools.has_drawtext()
 
 EN = ["Team A dancers", "Blue Stars Junior", "Hip Hop Kids", "Sakura Ballet",
@@ -122,7 +130,7 @@ class TestGeneratedMenuSafe(unittest.TestCase):
     def test_eight_english_names_whole_on_two_lines(self):
         self.assert_whole(EN)
 
-    @unittest.skipUnless(CJK, "needs Noto Sans CJK")
+    @unittest.skipUnless(CJK, "needs a menu font that draws Japanese")
     def test_eight_japanese_names_whole_on_two_lines(self):
         self.assert_whole(JA)
 
@@ -132,13 +140,99 @@ class TestGeneratedMenuSafe(unittest.TestCase):
         for per, columns in ((12, 2), (9, 3), (11, 1), (22, 2), (24, 3)):
             # (two pages, so PREV and NEXT are there too)
             names = [f"Performer number {i + 1}" for i in range(2 * per)]
+            # (measured with the menu font, as chapters_from_names does)
             pages = sc.menu("program", "t1", names, "RECITAL",
+                            font=sc.label_font(names, "RECITAL"),
                             options={"per_page": per, "columns": columns})
             data = dict(d, menus=d["menus"] + pages)
             proj = P.build_project(data, "/v/project.oncemore.json", check_files=False)
             mine = [m for m in proj.menus if m.id.startswith("program")]
             self.assertTrue(mine)
             self.assertEqual(outside_safe(proj, mine), [], (per, columns))
+
+
+NOTO_BOLD = next(iter(glob.glob("/usr/share/fonts/**/NotoSansCJK-Bold.ttc", recursive=True)),
+                 None)
+DEJAVU_BOLD = _font("DejaVuSans-Bold.ttf")
+
+
+def gap_font(src, dst):
+    """A copy of `src` with the vertical metrics of the Mac's Hiragino
+    (hhea ascender 880, descender -120, line gap 500 of 1000): drawtext sets
+    its lines 1.5 sizes apart though its letters reach 1.0."""
+    import struct as st
+    d = bytearray(open(src, "rb").read())
+    offs = ([st.unpack(">I", d[12 + 4 * i:16 + 4 * i])[0]
+             for i in range(st.unpack(">I", d[8:12])[0])] if d[:4] == b"ttcf" else [0])
+    for off in offs:
+        for i in range(st.unpack(">H", d[off + 4:off + 6])[0]):
+            rec = off + 12 + 16 * i
+            if d[rec:rec + 4] == b"hhea":
+                to = st.unpack(">I", d[rec + 8:rec + 12])[0]
+                d[to + 4:to + 10] = st.pack(">hhh", 880, -120, 500)    # (Noto: 1000 an em)
+    with open(dst, "wb") as f:
+        f.write(d)
+    return dst
+
+
+class TestOtherFonts(unittest.TestCase):
+    """1, 2: the layout keeps its gaps with the font a Mac picks: a line gap
+    (Hiragino) and wider letters (DejaVu Sans Bold as the wide case)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="oncemore-197-font-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def pairs(self, p):
+        work = tempfile.mkdtemp(dir=self.tmp)
+        out = []
+        for m in p.menus:
+            if m.generated:
+                M.MenuBuilder(p, work).layout(m, out)
+        return out
+
+    @unittest.skipUnless(NOTO_BOLD and FFMPEG, "needs Noto Sans CJK Bold and ffmpeg")
+    def test_line_gap_counted(self):
+        font = gap_font(NOTO_BOLD, os.path.join(self.tmp, "gap.ttc"))
+        for per in (5, 6, 8):
+            d = sample_project()
+            d["disc"]["font"] = font
+            t = d["titles"][0]
+            t["chapters"] = [f"00:00:{i:02d}" for i in range(per)]
+            t["auto_chapter_menu"] = {"id": "chapters", "back": "menu:main",
+                                      "chapters_per_page": per,
+                                      "label_format": "Chapter number {n}"}
+            p = P.build_project(d, "/v/project.oncemore.json", check_files=False)
+            self.assertEqual(self.pairs(p), [], per)
+            self.assertEqual(outside_safe(p, [p.menu("chapters")]), [], per)
+        from oncemore import fontfaces
+        self.assertAlmostEqual(fontfaces.font(font).line_height(), 1.5)
+
+    @unittest.skipUnless(DEJAVU_BOLD and FFMPEG, "needs DejaVu Sans Bold and ffmpeg")
+    def test_wide_letters(self):
+        d = sample_project()
+        d["disc"]["font"] = DEJAVU_BOLD
+        t = d["titles"][0]
+        t["chapters"] = [{"time": f"00:00:{i * 2:02d}", "name": f"{i + 1:02d} {n}"}
+                         for i, n in enumerate(EN)]
+        t["auto_chapter_menu"] = {"id": "chapters", "back": "menu:main", "chapters_per_page": 8}
+        p = P.build_project(d, "/v/project.oncemore.json", check_files=False)
+        labels = [b.label for b in p.menu("chapters").buttons if b.thumb]
+        self.assertEqual([lb.replace("\n", " ") for lb in labels],
+                         [f"{i + 1:02d} {n}" for i, n in enumerate(EN)])
+        self.assertEqual(self.pairs(p), [])
+        self.assertEqual(outside_safe(p, [p.menu("chapters")]), [])
+
+    @unittest.skipUnless(DEJAVU_BOLD and FFMPEG, "needs DejaVu Sans Bold and ffmpeg")
+    def test_test_disc_in_title_safe(self):
+        from oncemore import testdisc
+        for aspect in ("16:9", "4:3"):
+            for font in (None, DEJAVU_BOLD):
+                d = testdisc.test_project("dvd", "NTSC", aspect)
+                if font:
+                    d["disc"]["font"] = font
+                p = P.build_project(d, "/v/project.oncemore.json", check_files=False)
+                self.assertEqual(B.menu_checks(p), ([], []), (aspect, font))
 
 
 class TestMenuPlacement(unittest.TestCase):

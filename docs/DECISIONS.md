@@ -5039,6 +5039,22 @@ on main before it was changed.
   (`subtitles._short_pad`) and adds a transparent row to the bitmap, which
   moves the size off the gap without moving the text; if vtskit still
   refuses a cue, the build stops with `subtitle_too_big` and the cue's time.
+* **The layout held only with the Linux font.** On a Mac the menu font is
+  Hiragino, whose hhea table has a line gap of half a size: drawtext sets its
+  lines 1.5 sizes apart (measured: 33 px at 22, as a copy of Noto Sans CJK
+  given the same three numbers draws them) though its letters reach only
+  1.0. Two-line labels were spaced by ascender and descender alone, so the
+  second line ran into BACK. `Font.line_height` now counts the line gap;
+  the grid takes the font's real reach for the labels and the BACK row
+  (`tall`) and the real line height for a label's second line, with 1.45
+  sizes at least, so the gaps hold by construction and Noto lays out as
+  before. Wider letters (Hiragino's Latin; DejaVu Sans Bold as the wide
+  case here) cut "05 Jazz Funk Seniors" at eight a page: when two lines
+  still cut a name, the labels take a size smaller (18), unless the size
+  is one's own. A cut centred heading starts at the left, as a heading that
+  fills the line. The test disc's own menus reached past title-safe with a
+  wide font (and on 4:3 with any): the second column starts at 360 and a
+  4:3 disc draws its menus smaller, as its letters are not squeezed.
 * **`validate` passed a 30-minute motion menu that could not be built.** The
   build checks the menus' file against 1 GiB only after encoding them.
   `build.menus_estimate` works the size out before, the same way (motion

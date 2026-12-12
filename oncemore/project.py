@@ -995,10 +995,12 @@ def safe_margin(width):
     return round(width * 0.1) + BUTTON_PAD
 
 
-def nav_row(height, nav_size):
+def nav_row(height, nav_size, tall=1.45):
     """The y of a chapter menu's BACK / PREV / NEXT row: its buttons end
-    at the title-safe area's foot (DECISIONS §197)."""
-    return round(height * 0.9 - nav_size * 1.45) - 8
+    at the title-safe area's foot (DECISIONS §197). `tall`: how high its
+    letters reach, in sizes (1.45, or the menu font's ascender and
+    descender when they reach further)."""
+    return round(height * 0.9 - nav_size * max(1.45, tall)) - 8
 
 
 def heading_y(height):
@@ -1007,7 +1009,7 @@ def heading_y(height):
 
 
 def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_size=32,
-                 nav_size=26, lines=1, line_pitch=None):
+                 nav_size=26, lines=1, line_pitch=None, tall=1.45):
     """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
     "thumb_h", "xs", "row_y", "label_xs", "label_w"} for `per_page`
     pictures a page on a menu `width` x `height` (storage pixels), or a
@@ -1017,7 +1019,10 @@ def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_si
     margins (`margin`; None: safe_margin). Each column is a cell as wide
     as the margins and a 24-pixel gap between columns allow: its picture
     in the middle, its label from the picture's left to the cell's right,
-    in `lines` lines of `line_pitch` pixels (one: 1.45 sizes). "left": where
+    in `lines` lines of `line_pitch` pixels (one: 1.45 sizes). `tall`: how
+    high a line's letters reach, in sizes (the menu font's ascender and
+    descender; room for 1.45 at least), for the labels and the BACK row
+    alike, so a font that reaches further keeps them apart. "left": where
     the heading and BACK start, the first picture's left (the margin with
     one column), so the page lines up."""
     k = height / 480
@@ -1026,13 +1031,16 @@ def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_si
     cols, rows = CHAPTER_GRIDS[per_page]
     # (a heading taller than 32 pushes the pictures down)
     top = heading_y(480) + 42 + max(0, heading_size - 32) * 1.3 / k
-    bottom = nav_row(height, nav_size) / k + 4
+    bottom = nav_row(height, nav_size, tall) / k + 4
     pitch = (bottom - top) / rows
     # under a picture: 8 px, its label and a gap, so a label stays clear of
     # the next row's frame (and of the BACK / PREV / NEXT row)
-    area = 56 * k + max(0, label_size - 22) * 1.25
+    area = 56 * k + max(0, label_size - 22) * 1.25 \
+        + max(0, math.ceil(label_size * tall) - math.ceil(label_size * 1.45))
     if lines > 1:
-        area += (lines - 1) * (line_pitch or math.ceil(label_size * 1.45))
+        # (each line more as far down as drawtext sets it: the font's
+        # line height, its line gap included)
+        area += (lines - 1) * max(line_pitch or 0, math.ceil(label_size * 1.45))
     cell = (width - 2 * margin - (cols - 1) * 24) // cols
     wide = min(width // (cols + 1), cell)
     thumb_h = min(wide * height // width, math.floor(pitch * k - area + 1e-9))
@@ -1928,8 +1936,14 @@ class _Builder:
         """How far apart drawtext puts two lines of the menu font at `size`
         (its height from the hhea table; 1.45 sizes without a font)."""
         font = _label_font(disc)
-        a, d = font.extent() if font is not None else (1.0, 0.45)
-        return math.ceil((a + d) * size)
+        return math.ceil((font.line_height() if font is not None else 1.45) * size)
+
+    @staticmethod
+    def _tall(disc):
+        """How high a line of the menu font reaches, in sizes (its ascender
+        and descender; 1.45 without a font)."""
+        font = _label_font(disc)
+        return sum(font.extent()) if font is not None else 1.45
 
     def chapter_menus(self, i, title, spec, disc, default_menu):
         """Expand auto_chapter_menu into one or more pages of thumbnails."""
@@ -1963,26 +1977,42 @@ class _Builder:
         n = len(title.chapters)
         names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
                  or _chapter_label(fmt, ci + 1) for ci in range(n)]
+        tall = self._tall(disc)
         try:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
-                                nav_size)
+                                nav_size, tall=tall)
         except ValueError as e:
             self.err(where, str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
             per_page = CHAPTERS_PER_PAGE
         # (a label too long for one line takes two, when the pictures keep
         # three quarters of their height or more for it: the names of
-        # teams, not "Chapter 1"; §197)
+        # teams, not "Chapter 1". When two lines still cut a name, a size
+        # smaller is tried, unless the size is one's own: a wide font (the
+        # Mac's) needs it at eight a page; §197)
         lines = 1
         if any(_label_width(x, label_size, disc) > grid["label_w"] for x in names):
-            pitch = self._line_pitch(disc, label_size)
-            try:
-                two = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
-                                   nav_size, 2, pitch)
-                if two["thumb_h"] >= 0.75 * grid["thumb_h"]:
-                    grid, lines = two, 2
-            except ValueError:
-                pass
+            sizes = [label_size] + ([label_size - 2] if "label_size" not in spec
+                                    and label_size > 18 else [])
+            chosen = None
+            for size in sizes:
+                try:
+                    one = chapter_grid(per_page, disc.width, H, margin, size, heading_size,
+                                       nav_size, tall=tall)
+                    two = chapter_grid(per_page, disc.width, H, margin, size, heading_size,
+                                       nav_size, 2, self._line_pitch(disc, size), tall)
+                except ValueError:
+                    break
+                # (only where two lines are taken at the size asked for)
+                if two["thumb_h"] < 0.75 * one["thumb_h"]:
+                    break
+                if chosen is None:
+                    chosen = (two, size)
+                if all(_fits_lines(x, two["label_w"], size, disc, 2) for x in names):
+                    chosen = (two, size)
+                    break
+            if chosen is not None:
+                (grid, label_size), lines = chosen, 2
         cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
         safe = safe_margin(disc.width)
         if min(grid["left"], grid["xs"][0]) < safe or \
@@ -1992,7 +2022,7 @@ class _Builder:
                                  f"outside the title-safe area (left out, the margin is "
                                  f"{safe} and keeps them in it)")
         row_y = grid["row_y"]
-        nav_y = nav_row(H, nav_size)
+        nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
         heading = spec.get("title", title.name)
@@ -2063,7 +2093,7 @@ class _Builder:
             room = disc.width - 2 * left - _label_width(page_label, heading_size, disc)
             shown = _fit_label(heading, room, heading_size, disc) if heading else heading
             hx = left
-            if heading_align == "center":
+            if heading_align == "center" and shown == heading:
                 # (between the margins; a heading wider than that starts at the margin)
                 w = _label_width(shown + page_label, heading_size, disc)
                 hx = max(left, round(left + (disc.width - 2 * left - w) / 2))
