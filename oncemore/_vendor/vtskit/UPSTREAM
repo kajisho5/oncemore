@@ -1,3 +1,3 @@
 vtskit, https://github.com/kajisho5/vtskit (LGPL-3.0-or-later, see COPYING.LESSER)
-copied from PyPI vtskit 0.4.2 (vtskit-0.4.2-py3-none-any.whl, sha256 ef2e3fe2cf28ec14046fec21a3c2578ff27abf8d8503325387e02d867b05c01b)
+copied from PyPI vtskit 0.5.0 (vtskit-0.5.0-py3-none-any.whl, sha256 bbf5d6bf4d6f5ac84a879c24af42d3a50445ec63b3da5e1f9798f64f757753cf)
 the package vtskit/ only; its tests stay upstream
