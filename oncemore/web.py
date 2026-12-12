@@ -21,7 +21,7 @@ import shutil
 
 from . import encode, tools
 from .errors import Cancelled
-from .menu import MenuBuilder, animated, display_width, link_font
+from .menu import MenuBuilder, animated, display_width
 from .project import FILM_FPS
 
 PLAYER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webplayer")
@@ -303,6 +303,11 @@ def build_web(project, out_dir, reporter, fast=False, keep_work=False):
     except (Cancelled, KeyboardInterrupt):
         shutil.rmtree(stage, ignore_errors=True)
         raise
+    except BaseException as e:
+        if not keep_work:               # (a failed build tidies its folder: §198)
+            from .build import _remove_on_failure
+            _remove_on_failure(stage, e)
+        raise
     old = os.path.join(parent, f".{base}.old")
     shutil.rmtree(old, ignore_errors=True)
     if os.path.exists(out_dir):
@@ -357,8 +362,9 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
         reporter.warn("the web version has the first sound track of each title only")
     menus = {}
     if project.menus:
-        renderer = MenuRenderer(project, work, out_dir, link_font(plan["font"], work), fast,
-                                reporter)
+        # (the font's own path, as a disc build gives it: the menus link it into
+        # their folder, and a name linked in `work` would link to itself there)
+        renderer = MenuRenderer(project, work, out_dir, plan["font"], fast, reporter)
         for m in project.menus:
             reporter.step("menu", f"Rendering menu '{m.id}' for the web", item=m.id)
             menus[m.id] = renderer.render(m)
@@ -379,3 +385,164 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
     return {"web": out_dir, "index": os.path.join(out_dir, "index.html"), "bytes": size,
             "titles": len(project.titles), "menus": len(project.menus)}
 
+
+
+# --------------------------------------------------------------------------
+# one MP4 to share (DECISIONS §200)
+# --------------------------------------------------------------------------
+
+def _meta_text(s):
+    """A value in an ffmetadata file: = ; # \\ and line breaks escaped."""
+    out = str(s).replace("\\", "\\\\")
+    for c in "=;#":
+        out = out.replace(c, "\\" + c)
+    return out.replace("\n", " ")
+
+
+def ffmetadata(chapters, title=None):
+    """An ffmetadata file: the file's title and its chapters, each
+    (start, end, name) in seconds; ffmpeg writes them as the MP4's chapter
+    atoms (-map_chapters), which players list."""
+    out = [";FFMETADATA1"]
+    if title:
+        out.append(f"title={_meta_text(title)}")
+    for start, end, name in chapters:
+        out += ["", "[CHAPTER]", "TIMEBASE=1/1000", f"START={int(round(start * 1000))}",
+                f"END={int(round(end * 1000))}", f"title={_meta_text(name)}"]
+    return "\n".join(out) + "\n"
+
+
+def title_chapters(title, duration, offset=0.0, joined=False):
+    """A title's chapters as (start, end, name) from `offset` on. Alone, a
+    chapter is its name or "Chapter n"; joined, the first one is the title's
+    name and the others "<title> n" unless they have a name of their own."""
+    starts = [c for c in title.chapters if c < duration] or [0.0]
+    ends = starts[1:] + [duration]
+    out = []
+    for k, (a, b) in enumerate(zip(starts, ends), 1):
+        own = title.chapter_names[k - 1] if k - 1 < len(title.chapter_names) else None
+        if joined:
+            name = own or (title.name if k == 1 else f"{title.name} {k}")
+        else:
+            name = own or f"Chapter {k}"
+        out.append((offset + a, offset + b, name))
+    return out
+
+
+def _with_chapters(src, meta, out, work, what):
+    """src with the chapters (and title) of the ffmetadata file `meta`."""
+    tmp = out + ".part.mp4"
+    encode.run_ffmpeg(["-i", src, "-f", "ffmetadata", "-i", meta, "-map", "0",
+                       "-map_metadata", "1", "-map_chapters", "1", "-c", "copy",
+                       "-movflags", "+faststart", tmp], None,
+                      os.path.join(work, "logs", f"{os.path.basename(out)}-chapters.log"),
+                      cwd=work, what=what)
+    os.replace(tmp, out)
+
+
+def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
+               keep_work=False):
+    """The titles as MP4 to share (`oncemore export-mp4`, the app's Build >
+    MP4): H.264 and AAC as the web version makes them (disc.web's height,
+    quality and sound), with the title's chapters as MP4 chapter atoms.
+    joined=False: `out` is a folder with one <title id>.mp4 per title;
+    joined=True: `out` is one file of the titles one after another, a
+    chapter at each of their chapters. title_ids: those titles, in that
+    order (default: all, in the project's order)."""
+    from . import build
+    tools.require(["ffmpeg", "ffprobe"])
+    out = os.path.abspath(out)
+    ids = title_ids or [t.id for t in project.titles]
+    by_id = {t.id: t for t in project.titles}
+    missing = [i for i in ids if i not in by_id]
+    if missing:
+        from .errors import OncemoreError
+        raise OncemoreError(f"no title {missing[0]!r} in the project",
+                            code="no_such_title", params={"title": missing[0]})
+    titles = [by_id[i] for i in ids]
+    folder = os.path.dirname(out) if joined else out
+    os.makedirs(folder, exist_ok=True)
+    work = os.path.join(folder, f".{os.path.basename(out)}.work")
+    os.makedirs(os.path.join(work, "logs"), exist_ok=True)
+    try:
+        reporter.step("probe", "Checking sources")
+        infos, plan = build.inspect(project, reporter, bd=True, web=True)
+        for w in project.warnings + plan["warnings"]:
+            reporter.warn(w)
+        probes = plan["_probes"]
+        reporter.work("encode", {t.id: infos[t.id]["duration"] for t in titles})
+        parts, files = [], []
+        for t in titles:
+            info = infos[t.id]
+            reporter.step("encode", f"Encoding title '{t.id}' as MP4 ({info['duration']:.1f}s)",
+                          item=t.id)
+            part = os.path.join(work, f"{t.id}.mp4")
+            encode_title(t, info, project.disc, part, work, fast=fast, probes=probes,
+                         on_progress=lambda f, tid=t.id: reporter.progress("encode", f, tid))
+            parts.append((t, part, encode.probe(part)))
+        if len(project.titles[0].audio_tracks) > 1 or any(len(t.audio_tracks) > 1
+                                                          for t in titles):
+            reporter.warn("an MP4 has the first sound track of each title only")
+        reporter.step("mux", "Writing the chapters")
+        if not joined:
+            for t, part, pinfo in parts:
+                meta = os.path.join(work, f"{t.id}.ffmeta")
+                with open(meta, "w", encoding="utf-8") as f:
+                    f.write(ffmetadata(title_chapters(t, pinfo["duration"]), t.name))
+                dest = os.path.join(out, f"{t.id}.mp4")
+                _with_chapters(part, meta, dest, work, f"ffmpeg (chapters of title {t.id})")
+                files.append(dest)
+        else:
+            chapters, at = [], 0.0
+            for t, _, pinfo in parts:
+                chapters += title_chapters(t, pinfo["duration"], at, joined=True)
+                at += pinfo["duration"]
+            whole = os.path.join(work, "joined.mp4")
+            _join(parts, whole, work, project.disc, fast, at)
+            meta = os.path.join(work, "joined.ffmeta")
+            with open(meta, "w", encoding="utf-8") as f:
+                f.write(ffmetadata(chapters, project.disc.name or project.disc.label))
+            _with_chapters(whole, meta, out, work, "ffmpeg (chapters)")
+            files.append(out)
+    except (Cancelled, KeyboardInterrupt):
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+    if not keep_work:
+        shutil.rmtree(work, ignore_errors=True)
+    return {"mp4": out, "files": files, "titles": len(titles), "joined": joined,
+            "bytes": sum(os.path.getsize(f) for f in files)}
+
+
+def _join(parts, out, work, disc, fast, total):
+    """The titles' MP4s one after another: copied when they share their
+    picture's size and rate and their sound's rate (the concat demuxer),
+    else made again at the first one's size (each fitted with bars)."""
+    first = parts[0][2]
+    same = all((p.get("width"), p.get("height"), round(float(p.get("fps") or 0), 3),
+                p.get("audio_rate")) ==
+               (first.get("width"), first.get("height"), round(float(first.get("fps") or 0), 3),
+                first.get("audio_rate")) for _, _, p in parts)
+    log = os.path.join(work, "logs", "join.log")
+    if same:
+        lst = os.path.join(work, "join.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            for _, part, _ in parts:
+                f.write("file '" + part.replace("'", "'\\''") + "'\n")
+        encode.run_ffmpeg(["-f", "concat", "-safe", "0", "-i", lst, "-map", "0", "-c", "copy",
+                           out], total, log, cwd=work, what="ffmpeg (joining the titles)")
+        return
+    w, h = first["width"], first["height"]
+    fps = first.get("fps") or 25
+    rate = fps if not isinstance(fps, float) else f"{fps:.3f}"
+    inputs, chains, pieces = [], [], []
+    for k, (_, part, _) in enumerate(parts):
+        inputs += ["-i", part]
+        chains.append(f"[{k}:v:0]scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                      f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={rate}[v{k}]")
+        chains.append(f"[{k}:a:0]aresample=48000[a{k}]")
+        pieces.append(f"[v{k}][a{k}]")
+    graph = ";".join(chains) + f";{''.join(pieces)}concat=n={len(parts)}:v=1:a=1[v][a]"
+    encode.run_ffmpeg(inputs + ["-filter_complex", graph, "-map", "[v]", "-map", "[a]"] +
+                      video_args(fast, getattr(disc, "web_quality", QUALITY)) +
+                      audio_args(disc) + [out], total, log, cwd=work,
+                      what="ffmpeg (joining the titles)")

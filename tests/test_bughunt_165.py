@@ -158,7 +158,7 @@ class TestBurnHint(unittest.TestCase):
             raise ToolFailedError("burning the disc failed", details={"log": log, "output": ""})
         with mock.patch.object(tools, "run", run), mock.patch.object(burn, "find_layer_break", lambda *a: None), \
                 mock.patch.object(burn, "check_size", lambda *a, **k: None), \
-                mock.patch.object(burn, "command", lambda iso, dev, lb: ["growisofs", "-Z", f"/dev/sr0={iso}"]), \
+                mock.patch.object(burn, "command", lambda iso, dev, lb, speed=None: ["growisofs", "-Z", f"/dev/sr0={iso}"]), \
                 mock.patch.object(tools, "require", lambda *a, **k: None):
             with self.assertRaises(ToolFailedError) as c:
                 burn.burn(iso, mock.Mock(), log=log, layer_break=None)

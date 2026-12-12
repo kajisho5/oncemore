@@ -227,6 +227,45 @@ def cmd_clean(args, rep):
     return 0
 
 
+def cmd_cache(args, rep):
+    """What the encode cache holds and its limit; --limit sets the limit (on
+    this computer, for every project), --clear deletes it as `clean` does
+    (DECISIONS §198)."""
+    if args.limit is not None:
+        try:
+            settings.set_cache_limit(None if args.limit == "default" else _gb_arg(args.limit))
+        except ValueError as e:
+            raise OncemoreError(f"--limit {args.limit}: {e}")
+    if args.clear:
+        if not args.project:
+            raise OncemoreError("--clear needs the project")
+        return cmd_clean(args, rep)
+    gb = settings.cache_limit_gb()
+    res = {"limit_gb": gb, "env": bool(os.environ.get("ONCEMORE_CACHE_LIMIT"))}
+    line = f"Limit: {f'{gb:g} GB per project' if gb else 'none'}"
+    if args.project:
+        path = os.path.abspath(args.project)
+        base = path if os.path.isdir(path) else os.path.dirname(path)
+        if not os.path.isfile(os.path.join(base, PROJECT_FILENAME)):
+            raise OncemoreError(f"{args.project}: project file not found")
+        store = os.path.join(settings.cache_dir(base), "encode")
+        entries = build.cache_entries(store)
+        res.update({"cache": store, "entries": len(entries),
+                    "bytes": sum(e[1] for e in entries)})
+        line = (f"{store}: {len(entries)} encoded title(s) and menu(s), "
+                f"{res['bytes'] / 1e9:.2f} GB\n" + line +
+                " (the entries used longest ago are removed past it when a build ends)")
+    rep.result(res, line)
+    return 0
+
+
+def _gb_arg(v):
+    try:
+        return float(v)
+    except ValueError:
+        raise OncemoreError(f"--limit {v}: a number of GB, 0 for none, or default")
+
+
 def cmd_scenes(args, rep):
     """Print the scene changes of a video (times in seconds)."""
     if not os.path.isfile(args.video):
@@ -420,6 +459,15 @@ def cmd_build(args, rep):
     return 0
 
 
+def cmd_export_mp4(args, rep):
+    project, _ = _project_of(args)
+    res = web.export_mp4(project, args.output, rep, joined=args.joined, title_ids=args.title,
+                         fast=args.fast, keep_work=args.keep_work)
+    where = res["mp4"] if args.joined else f"{len(res['files'])} file(s) in {res['mp4']}"
+    rep.result(res, f"MP4 written: {where} ({_gib(res['bytes'])}, chapters included)")
+    return 0
+
+
 def cmd_iso(args, rep):
     project, request = _project_of(args)
     args.format = args.format or project.disc.format
@@ -486,7 +534,8 @@ def cmd_burn(args, rep):
                     break
             except EOFError:
                 break
-        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb)
+        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb,
+                        **({"speed": args.speed} if args.speed else {}))
         res["copies"] = n
     rep.result(res, f"{res['burned']} written to the disc"
                     + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
@@ -590,10 +639,15 @@ def cmd_template(args, rep):
             menus, disc, titles = args.menus, args.disc, args.titles
             if not (menus or disc or titles):
                 menus = True                    # (the default: its menus only)
+            # what it would do first, checked; the files are copied only then, so a
+            # refused import leaves the project's media/ as it was (DECISIONS §198)
+            parts = dict(menus=menus, disc=disc, titles=titles)
             data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
-                                           menus=menus, disc=disc, titles=titles)
+                                           write=False, **parts)
             from .project import build_project
             build_project(data, path, check_files=False)     # (never written invalid)
+            data, report = PT.import_parts(args.name, read_json(path), os.path.dirname(path),
+                                           **parts)
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
                 f.write("\n")
@@ -715,6 +769,23 @@ def make_parser():
     build_opts(s)
     s.set_defaults(func=cmd_build)
 
+    s = sub.add_parser("export-mp4", parents=[common],
+                       help="the titles as MP4 to share, with their chapters: one file per "
+                            "title, or the whole show joined in one")
+    s.add_argument("project", nargs="?", help=proj_help)
+    request_opts(s)
+    s.add_argument("-o", "--output", required=True,
+                   help="a folder (one <title id>.mp4 per title), or with --joined the .mp4 file")
+    s.add_argument("--joined", action="store_true",
+                   help="one MP4 of the titles one after another, a chapter at each of their "
+                        "chapters (the first named after the title)")
+    s.add_argument("--title", action="append", metavar="ID",
+                   help="only this title (again for more, in that order; default: all)")
+    s.add_argument("--fast", action="store_true", help="a faster x264 preset")
+    s.add_argument("--keep-work", action="store_true",
+                   help="keep intermediate files after success")
+    s.set_defaults(func=cmd_export_mp4)
+
     s = sub.add_parser("iso", parents=[common], help="build and write an ISO image")
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
@@ -751,6 +822,10 @@ def make_parser():
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
+    s.add_argument("--speed", metavar="SPEED",
+                   help="max, or a speed from 1 to 16 (times the disc's base speed, passed to the "
+                        "burner's own speed option). Default: the "
+                        "writer chooses. A lower speed is often more reliable on cheap blanks")
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
                    help="burn N discs of the image, one after another; between them it waits "
                         "for you to put in a blank disc and press Return (needs a terminal)")
@@ -760,6 +835,15 @@ def make_parser():
                        help="delete the encode cache (<project>/.oncemore-cache)")
     s.add_argument("project", help=proj_help)
     s.set_defaults(func=cmd_clean)
+
+    s = sub.add_parser("cache", parents=[common],
+                       help="what the encode cache holds and its limit (50 GB per project "
+                            "unless set); --clear deletes it, --limit sets the limit")
+    s.add_argument("project", nargs="?", help=proj_help)
+    s.add_argument("--clear", action="store_true", help="delete the project's cache (as `clean`)")
+    s.add_argument("--limit", metavar="GB",
+                   help="keep at most this many GB per project (0: no limit; default: 50)")
+    s.set_defaults(func=cmd_cache)
 
     s = sub.add_parser("scenes", parents=[common],
                        help="find the scene changes (cuts) in a video: chapter suggestions")
@@ -920,6 +1004,12 @@ def main(argv=None):
         token.cancel()
         rep.error("interrupted")
         return 130
+    except OSError as e:
+        cause = tools.os_failure(e)          # (a full disk, a file gone: §198)
+        if cause is None:
+            raise
+        rep.error(cause.message, cause.hint)
+        return cause.exit_code
 
 
 if __name__ == "__main__":

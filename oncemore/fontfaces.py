@@ -150,6 +150,32 @@ class Font:
         n = _u16(d, hhea + 34)
         return _u16(d, hmtx + 4 * min(glyph, n - 1))
 
+    def extent(self):
+        """(ascender, descender) as fractions of the font size, from the
+        hhea table, the descender positive: how far above and below the
+        baseline a line of the face reaches as drawtext lays it out
+        (DECISIONS §197). (1.0, 0.3) when the table gives none."""
+        hhea = self._table(b"hhea")
+        if hhea is None:
+            return 1.0, 0.3
+        asc, desc = _i16(self.data, hhea + 4), _i16(self.data, hhea + 6)
+        if asc <= 0:
+            return 1.0, 0.3
+        return asc / self.upem, abs(desc) / self.upem
+
+    def line_height(self):
+        """How far apart drawtext puts two lines of the face, as a fraction
+        of the font size: the hhea ascender, descender and line gap (1.3
+        when the table gives none). Measured: a face with a line gap of
+        half its size (the Mac's Hiragino) sets its lines 1.5 sizes apart,
+        Noto Sans CJK (no gap) 1.448 (DECISIONS §197)."""
+        hhea = self._table(b"hhea")
+        if hhea is None or _i16(self.data, hhea + 4) <= 0:
+            return 1.3
+        asc, desc = _i16(self.data, hhea + 4), _i16(self.data, hhea + 6)
+        gap = max(0, _i16(self.data, hhea + 8))
+        return (asc + abs(desc) + gap) / self.upem
+
     # -- kerning -----------------------------------------------------------------------
     @functools.cached_property
     def _kern_subtables(self):

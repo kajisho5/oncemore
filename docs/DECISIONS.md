@@ -4982,3 +4982,469 @@ runs in the full browser (`channel="chromium"`), where it passed 12 in 12
 with CI's version (1 in 10 in the shell). What is promised is the bar and
 Build waiting for a save (§192); in the Mac app the save on leaving is the
 web view's to deliver until the wrapper waits for `oncemoreFlush()`.
+
+## 195. A Blu-ray stream's arrival times, and 1080i that keeps its fields
+
+What an audit of the Blu-ray discs 1.6.6 writes found, measured on main
+before the change.
+
+* **The arrival time stamps counted at 1 bit/s.** Every packet of a .m2ts
+  starts with a 4-byte header whose low 30 bits are its arrival time (ATS,
+  27 MHz). ffmpeg's `-mpegts_m2ts_mode 1` derives it from the position in
+  the file at the mux rate, and without `-muxrate` that rate is 1 bit/s:
+  each packet's stamp was 879,552,549 ticks (188 × 8 × 27e6 mod 2^30)
+  after the one before, going backwards about every other packet, nowhere
+  near the PCR. libbluray reads such a disc (it reads the files, not the
+  stamps), but a player that paces its reading by the stamps cannot.
+  Now the titles, menus and link transitions are muxed at `-muxrate
+  48000000` (`bluray.MUX_RATE`: the 48 Mbit/s `TS_recording_rate` the clip
+  information already gave), so the stamps rise with the clock the PCR
+  carries (the PCR comes from the same position, every 20 ms). The null
+  packets ffmpeg pads that rate with are left out as the file is written
+  (`bluray.drop_nulls`): the time they stood for stays in the stamps of the
+  packets after them, and the file is as small as before. ffmpeg writes to
+  a named pipe that a thread reads into the file (`encode.run_ffmpeg`'s
+  `through`), so a two-hour title is never on disk at 48 Mbit/s; where a
+  pipe cannot be made, the output is written whole and passed through
+  after. Measured: the stamps rise on every packet, follow the PCR (0.00 ms
+  apart at the end of a title), and never go faster than 48 Mbit/s; the EP map is read
+  from the stream as written, so its packet numbers count without the
+  nulls.
+* **Left as they are.** The PCR is on the video PID 0x1011 (ffmpeg puts it
+  on the video stream; libbluray and bdmvkit's clip information read it
+  from there). ffmpeg writes an SDT on PID 0x11 and no SIT on 0x1F; it has
+  no option to leave the SDT out or to write a SIT, and libbluray plays the
+  streams as they are, so these stay.
+* **A 1080 Blu-ray halved the motion of fields.** A 1080i, 480i or 576i
+  source, and a 59.94p or 50p one (what `encode.video_mode` calls
+  "interlaced" and keeps as fields on a DVD), went on the disc as 29.97 /
+  25 progressive frames in the 1080i stream: both fields of each frame
+  showed the same moment. `bluray.picture_mode` now makes such a title
+  1080i with its fields: `fit_filter`'s "interlaced" chain (one picture per
+  field, bwdif following the source's field order, top field first after
+  `interlace`), and x264 `interlaced=1:tff=1` instead of
+  `fake-interlaced=1`; level 4.1, the VBV and the NAL HRD are as before.
+  Measured on a bar moving 8 pixels a field: a tff, a bff and a 59.94p
+  source now move 8 pixels every field (before: 0, 16, 0, 16), a 50p
+  source 9.6 (8 or 10) every field. The README's `bluray.video` row, which
+  already said 1080i, now matches what is written.
+* **What changes.** Every Blu-ray stream: the mux rate and no null packets
+  (the same pictures and sound). The encode of a title whose scan is
+  "interlaced" on a 1080 disc (from such a source, or `scan: interlaced`).
+  Nothing else: a 29.97p or 25p source is still progressive frames coded as
+  fields with the same x264 options, film still 23.976p, a 720 disc still
+  a picture per field, a picture copied as it is still copied, menus and
+  transitions still progressive frames. The golden commands of 1.6.4
+  (`tests/test_video_fixed.py`) gain `-muxrate 48000000` and nothing else.
+* `tests/test_bd_timing.py` builds an NTSC disc (tff, bff, 59.94p, 29.97p
+  and film titles, a menu) and a PAL one (50p), and checks every stream's
+  stamps against its PCR and the 48 Mbit/s, the fields of each title, and
+  that libbluray plays them through.
+
+## 196. What the DVD audit of 1.6.6 found in the streams
+
+An audit of oncemore's DVDs, each finding checked on 1.6.6 with the audit's
+stream readers before anything changed. Tests: `tests/test_dvd_flags.py`
+(each fails on 1.6.6; its disc test builds an NTSC disc with a 29.97p title,
+chapters on four frames whose times rounded up, and a still menu).
+
+* **Progressive pictures said `progressive_sequence` 1.** ffmpeg writes it
+  for a picture encoded without the interlace flags: every 25p and 29.97p
+  title, every menu and link transition. DVD video is an interlaced
+  sequence (0), a progressive picture saying so with `progressive_frame`,
+  as film does after `pulldown.py`. The interlace flags are no answer:
+  measured, `-flags +ildct+ilme` writes `progressive_frame` 0 and
+  `frame_pred_frame_dct` 0, so the frames would be coded and shown as
+  fields. `pulldown.progressive_program_stream` edits the finished program
+  stream in place instead, as `pulldown.py` edits film: in each sequence
+  extension `progressive_sequence` 1 -> 0, in each picture coding extension
+  `top_field_first` 0 -> 1 (0 is required with `progressive_sequence` 1 for
+  a picture shown once; with 0 it orders the two fields).
+  `progressive_frame` stays 1, `repeat_first_field` 0; no byte is added,
+  and the decoded pictures are the same bit for bit (the test compares
+  ffmpeg's frame hashes). A stream whose first sequence extension says 0
+  (interlaced, film) is left at once. `encode_title` (every DVD title and
+  angle it encodes), `MenuBuilder.encode` (the loop and its intro) and
+  `encode_transition` call it. The encode commands are unchanged.
+  A picture copied as it is (`transcode: false`) is not patched: the
+  promise there is the person's stream bit for bit (`TestNoTranscode`
+  compares the copied stream's bytes, `-c copy -f md5`), and a source that
+  passes the copy check plays as it did in 1.6.6. Patching it would change
+  only those flag bits (measured on that test's stream: the stream's MD5
+  changes, the decoded pictures' MD5 does not), so the choice is the
+  promise, not the picture. Such a progressive source keeps
+  `progressive_sequence` 1; encoding the title instead fixes it.
+* **A chapter's key frame was a frame late on NTSC.** `-force_key_frames`
+  was written with `%.6f`; a third of the frame times at 29.97 round up
+  (frame 5395 is 180.0131666..., written 180.013167) and ffmpeg keys the
+  first picture at or after the time, the next one. The cell (vtskit takes
+  the nearest VOBU, §190) then started on that later picture. Measured on
+  1.6.6: chapters on frames 151, 211, 301, 391 started one frame late.
+  `encode.key_frame_list` writes each time to the microsecond and one that
+  would round up a microsecond lower; times that were right are written as
+  before (so 1.6.4's pinned commands are unchanged). The Blu-ray encoder's
+  key frames go through the same function (not measured there).
+* **A long show was not warned until under 3 Mbit/s.** On a DVD-5 with
+  192k AC-3, 2.5 hours gets 3.78 Mbit/s and 3 hours 3.12, and nothing was
+  said. When the titles share the disc's rate (`video_bitrate` not set)
+  and it is under 4.5 Mbit/s (`WATCHABLE_BPS`), the check now says that
+  fast movement can look blocky on a TV and suggests a DVD9 disc (when
+  there is a larger one) or two discs. 2 hours (4.77) is not warned. The
+  warning under 3 Mbit/s is as it was and the two never both show. The
+  plan gives `warning_codes` ({message: code and values}); `summary` passes
+  it on, and the app's Check says the warning in its language
+  (`warnText`, `warn_low_rate` / `warn_low_rate_bigger`). `oncemore
+  validate` says the English, as every warning.
+
+Found, not fixable from what oncemore gives vtskit 0.3.1 (nothing changed):
+
+* **Still menus loop a 5-second video** (`jump cell 1`), so a player seeks
+  back every loop. A still needs the menu's last cell to carry a still time
+  of 0xFF (until the viewer acts) and a short stream. vtskit has it for
+  titles (`Title.stills`, written by `titleset._pgc`) but `vtskit.menu.Menu`
+  has no such field and `titleset.py` builds a menu's program chain with
+  `_pgc((m.pre, m.post or (EXIT,), {}), ...)` and no `stills`. Needed: a
+  `Menu.still` (seconds or None) passed as `stills={last program: ...}`
+  there (and for the VMG's menus). oncemore would then encode one GOP of a
+  menu with no motion and no music and drop its loop command.
+* **Return does nothing in a menu** (GoUp 0): a menu's program chain gets
+  no `links`; `Title` has `up_pgc`, `Menu` does not.
+* **Audio language**: set when the project gives a track's `lang`; there is
+  no project-wide language to fall back on, so it stays unset otherwise.
+* **The default highlight `#FFD400`** is bright on a composite signal; a
+  legal default would change existing projects' menus, so it is left.
+
+## 197. Menus inside title-safe, subtitles inside the picture
+
+An audit of menus and subtitles on 1.6.6 found six things; each was checked
+on main before it was changed.
+
+* **The generated chapter menu reached past title-safe.** On NTSC its
+  heading began at y 30, its labels at x 54 and BACK/NEXT ran down to y 438,
+  with highlights from x 44 to y 448; title-safe is 10 % in from each edge
+  (`build.title_safe`: x 72 to 648, y 48 to 432). The margin's default is now
+  84 (`project.safe_margin`: 10 % and `BUTTON_PAD`, the 10 px a highlight
+  reaches past its letters and 2 px to spare); the heading sits at 10 % down,
+  BACK/PREV/NEXT on the row that keeps their highlights above 90 %, and the
+  grid between them. Columns are cells of equal width; each picture is
+  centred in its cell and its label may use the whole cell. This changes
+  how a generated menu looks, which a project that sets none of the new keys
+  would otherwise keep from 1.6.6: the audit asked for it, since a TV that
+  cuts the edges cut the menu. Menus a person made are not moved. A
+  `margin` set by hand keeps its meaning and is warned about when it puts
+  anything outside title-safe. The menu of names (`silencechapters`) had the
+  same fault (headings at x 60, y 40, its list to y 446) and is laid out in
+  the same area; a list written by 1.6.6 is still recognised when it is
+  written again (`_added`, `_heading_kept`, `relabel`).
+* **Labels at eight a page were cut to about nine characters.** From seven a
+  page the default label size is 20, and when a name does not fit one line
+  it is wrapped to two (`typeset.wrap`), only while the pictures keep three
+  quarters of the height they have with one line; past that, cutting is
+  kinder than tiny pictures. "01 Team A dancers" and "02 さくら組 ダンス部"
+  now show whole at eight a page; at nine to twelve a page names are still
+  cut.
+* **Nothing warned about a menu drawn off the picture.** `build.menu_checks`
+  measures every text's and button's ink (the glyphs the menu builder lays
+  out, thumbnails, pictures and the highlight area) and warns, in `validate`
+  and the app's *Check project*, when any of it is past the frame's edge;
+  for menus a person made it also warns, more softly, outside title-safe.
+  Generated menus are not warned about title-safe (they are made inside it,
+  or the margin warning has said why not). The check needs the fonts, so
+  `validate --no-media` does not make it.
+* **`subtitle_style.line_spacing` moved the cue.** Lines were laid out down
+  from a top worked out with the pitch, so at size 60 and pitch 3.0 a
+  three-line cue's first line was drawn at y -70, at size 80, pitch 0.8 and
+  margin 0 the last line's descenders were cut, and one line sat higher or
+  lower with the pitch. `subtitles.cue_layout` now puts the last line's box
+  (the font's ascender and descender) at the bottom margin and each line
+  above it one pitch up; a cue that would leave the picture (or, with a font,
+  is wider than it) is drawn 2 px smaller at a time until it fits, and
+  `validate` says which cues were made smaller.
+* **A large cue failed inside vtskit.** At size 80, margin 0, a three-line
+  cue ended in `struct.error` in vtskit 0.3.1 (`subtitles.py`, `_packets`):
+  when a subpicture unit's last pack would have 1 to 5 bytes left, the
+  padding packet it writes there gets a negative length. vtskit should fill
+  such a gap with stuffing bytes (in the PES or pack header) instead of a
+  padding packet; that change belongs in vtskit and is reported to it.
+  Until then oncemore checks each unit's size before the call
+  (`subtitles._short_pad`) and adds a transparent row to the bitmap, which
+  moves the size off the gap without moving the text; if vtskit still
+  refuses a cue, the build stops with `subtitle_too_big` and the cue's time.
+* **The layout held only with the Linux font.** On a Mac the menu font is
+  Hiragino, whose hhea table has a line gap of half a size: drawtext sets its
+  lines 1.5 sizes apart (measured: 33 px at 22, as a copy of Noto Sans CJK
+  given the same three numbers draws them) though its letters reach only
+  1.0. Two-line labels were spaced by ascender and descender alone, so the
+  second line ran into BACK. `Font.line_height` now counts the line gap;
+  the grid takes the font's real reach for the labels and the BACK row
+  (`tall`) and the real line height for a label's second line, with 1.45
+  sizes at least, so the gaps hold by construction and Noto lays out as
+  before. Wider letters (Hiragino's Latin; DejaVu Sans Bold as the wide
+  case here) cut "05 Jazz Funk Seniors" at eight a page: when two lines
+  still cut a name, the labels take a size smaller (18), unless the size
+  is one's own. A cut centred heading starts at the left, as a heading that
+  fills the line. The test disc's own menus reached past title-safe with a
+  wide font (and on 4:3 with any): the second column starts at 360 and a
+  4:3 disc draws its menus smaller, as its letters are not squeezed.
+* **`validate` passed a 30-minute motion menu that could not be built.** The
+  build checks the menus' file against 1 GiB only after encoding them.
+  `build.menus_estimate` works the size out before, the same way (motion
+  menus and transitions at the menu video and audio rates, still menus at
+  the audio rate, with the mux overhead), and `validate` and *Check project*
+  report `menus_too_big` for a DVD that would not fit.
+* **The app threw from `renderSubEditor`** when a chapter's name was edited
+  on a title with subtitles: the editor is drawn after waiting for the
+  server, and the edit had drawn the panel again meanwhile, so its buttons
+  were gone (`null.onclick`). It now stops when its box is no longer on the
+  page, and finds its buttons inside its own box.
+
+## 198. The cache kept to a limit, failures tidied and named
+
+What an audit of 1.6.6 still found open.
+
+* **The encode cache grew without end.** It now holds at most 50 GB per
+  project (`settings.cache_limit_gb`: Preferences > Media cache,
+  `oncemore cache --limit GB`, `ONCEMORE_CACHE_LIMIT`; 0 is no limit). A
+  job that reads or writes it (a build, a transcode) marks it in use with a
+  file in `encode/.running/` (process id, thread, number), so the app and
+  the command line see each other; a mark whose process is gone is removed.
+  An entry's modification time is set each time it is read or written (its
+  last use). When a job ends and no other job's mark is there, the entries
+  used longest ago are removed until the cache is under the limit, never one
+  the ending job used: a disc bigger than the limit keeps all of its own.
+  Nothing is removed while a job runs, so no job loses an entry it planned
+  to read. `oncemore cache [<project>]` says what it holds and the limit
+  (`--clear` is `clean`); Preferences shows this project's.
+* **A failed build left its work.** An image build that fails removes its
+  build folder and partial image, as a stopped one does, unless
+  `--keep-work`; a folder build removes the `.work` it made; a failed web
+  version removes its `.NAME.part` stage. The log an error points to is
+  copied to a folder of its own in the temporary folder first and the error
+  points there. A build of an image with the default build folder first
+  removes what a crash left there (`.NAME.oncemore-build/`,
+  `.NAME.part.iso`), so nothing of an earlier disc can reach the new one. An
+  image larger than the disc no longer leaves its build folder either.
+* **`template import` copied before it checked.** The command line works out
+  the result without copying (`write=False`), validates it, and only then
+  copies the template's files: a refused import leaves `media/` as it was.
+* **Links to a chapter menu's later pages were dropped on import.** The
+  targets an import keeps links to now include the menus the result makes
+  itself (its chapter menus' pages, `<id>_2` ...; the pages of a menu with
+  pages), read by the project builder on the result; a page the project's
+  chapters do not fill is still not taken.
+* **"A build is already running"** was said whatever ran. The refusal names
+  the job (`busy`, `busy_transcode`, `busy_burn`, `busy_build_burn`), in
+  English and Japanese. Without a log file the command line prints the
+  writer's output before the burn's hint, which now says it is above.
+* **The web version with `--keep-work` crashed**: the menus were given the
+  name of the font linked into the work folder, which the menu builder
+  linked again beside itself, as a link to itself. They now get the font's
+  own path, as a disc build gives it. The web version's menus were drawn in
+  the fallback font because of it; they now have the disc's font, as the
+  disc does, so the web version's menu pictures change.
+* **A failure blamed ffmpeg** (or the program that happened to stop). A
+  program's output that says the disk is full, a file is not there or may
+  not be read is now said as that (`disk_full`, `file_missing`,
+  `file_denied`, with the path); an `OSError` of oncemore's own is said the
+  same way in the app and on the command line, not as an internal error.
+  The libraries' errors have `library_failed` (vtskit, udfkit, bdmvkit),
+  and a burn's failure `burn_failed` with its problem: the build page then
+  says *Burning failed* with the burn's hint. `ffmpeg failed` remains when
+  its output says nothing more.
+
+## 199. What a first-time user still missed: the preview at work, the drives, the next step
+
+The rest of the walk through the app in Japanese (§193) and of the "missing
+basics" audit, each checked on 1.6.6 first.
+
+* **The Project Preview looked frozen.** While the player read the project
+  and drew a menu (`/api/sim_menu` renders it with ffmpeg, seconds for a
+  menu with pictures) the screen was black with "…". It now says what it
+  does ("Drawing the menu “main”…", or "Inserting the disc", or "Fetching
+  the picture" while a title's frame loads), with a turning mark and the
+  seconds gone by (`simBusy`, `aria-busy` on the screen, `role="status"`).
+  The card's own heading "Simulator" is gone: the window is called Project
+  Preview, and the same thing had two names.
+* **The drive was free text.** `burn.drives()` lists the writers the
+  computer reports: on macOS `hdiutil burn -list`, the program the burn
+  uses, so a listed path is what its `-device` takes; on Linux the optical
+  drives under `/sys/block` (`sr0`, `sr1` …, with vendor and model), else
+  the usual names that exist. `GET /api/drives` gives them; the Build panel
+  and File > Burn disc image show a list (the first drive when none is
+  chosen, as before), ↻ looks again, and the device field stays beside it:
+  the list fills it, or a writer not listed is typed there (the list then
+  says *Other*). The shape of `hdiutil burn -list`
+  is read from its man page's words (a device path for each, details
+  indented under it); it could not be observed here (no Mac): a line that
+  does not fit is left out, and the free text stays.
+* **The empty project named a panel 「素材」 that does not exist.** The
+  hint is made from the menu bar's own words (File › Import as › Import
+  files…, Properties, Add as title), so it cannot name what is not there;
+  with a video imported and no title it says to select it. The English
+  "Media" as a place went too (fonts, slideshow pictures, Photoshop files:
+  "the project").
+* **One word for one thing (Japanese).** Changed: 「デュレーション」→「長さ」
+  (the Project panel's column; the budget table said 長さ), 「ビデオ」→「動画」
+  (link transitions, Don't transcode), 「焼き」→「書き込み」, 「最初の再生」→
+  「ディスク挿入時の再生」 (the flowchart, the error path, the default audio
+  track; the rest of the app says ディスク挿入時), 「再生後の動作」→
+  「終了時の動作」, 「決定の色」→「決定時の色」 (the names dialog; the menu says
+  決定時の色), 「シミュレータ」 (gone, above), 「素材に追加」→
+  「プロジェクトに読み込む」, and the menu path 「ファイル > 読み込み」→
+  「ファイル › 読み込み › ファイルを読み込む…」 as the menu bar has it.
+  Kept on purpose: タイムライン (the thing edited, as in the classic apps)
+  and タイトル (what the disc plays), as in English; 消去 (clear) and 削除
+  (delete), which are different commands. A test keeps the replaced words
+  out of the Japanese strings.
+* **The chapter menu was buried** at the bottom of a title's Properties.
+  The top now has *Chapter menu: On / Off — its settings…*, which scrolls
+  there and focuses the switch, and *Open the menu* when there is one.
+* **Ids shown where a name exists.** A chapter menu the app makes is
+  called after its title ("Chapters (Recital)", "チャプター（発表会）", with
+  its page) in the project and menus panels, link lists, the build steps,
+  the preview and the flowchart; the id is the row's tooltip, and in the
+  preview's line it follows the name, small. Build steps
+  say the title's name ("Encoding title “Recital”"; the engine's words,
+  with the id, on hover). The preview's line, its buttons' tooltips and the
+  flowchart's arrows say names and the link in words. A menu's id is its
+  name and stays.
+* **No "what next".** Under the Project panel's list one quiet line says
+  the next step with a button: a video and no title → *New title from a
+  video…*; a title with no chapters → *Add chapters from a list of names…*
+  / *Add chapter points at intervals…* / *No chapters*; then *Check*; a
+  check that passed, with nothing changed since → *Build* (the check's
+  window offers *Build* too). × hides the line until the step changes.
+  The buttons are the menu commands themselves.
+* **English in Japanese.** A sweep of the app in Japanese (every panel,
+  the preview, the flowchart, the build panel, the burn dialog) found:
+  the preview's log (simulate.py's notes) and its button tooltips, the
+  flowchart's arrow tooltips ("menu:main → title:t1 (Menu key)"), "BACK →"
+  in the chapter menu settings, "ISO: builtin". The log and the arrows are
+  said by the page from their known shapes (`simLogText`, the flowchart's
+  `edgeText`); a shape it does not know is shown as it is. Disc content
+  (BACK, PREV, NEXT, "Chapter {n}" placeholders) stays as written.
+* **The Mac app now waits for the page's save** (§192, §194). Before ⌘Q,
+  closing the window or opening another project, after the question about
+  a running job, it calls `window.oncemoreFlush()` with
+  `callAsyncJavaScript` (macOS 11+; the app needs 12) and waits up to four
+  seconds. True: the window goes. False, an error or no answer: *Some
+  changes are not saved* with **Keep Window Open** (the default) or **Quit
+  Anyway** / **Open Anyway**. A page that is not the app's own (the
+  starting or error page) is not asked. It cannot be built or tried here
+  (no Swift toolchain); the macos-app CI job compiles it and tests read its
+  text.
+
+Not done: **double-clicking a project in Finder** (C15). A folder opens in
+Finder and `project.oncemore.json` in the app that opens JSON; the app is
+offered for both by *Open With* and takes them dropped on its Dock icon
+(§187). Making a double-click open oncemore needs a type of its own: a
+`.json` cannot be claimed safely (Launch Services types a file by its last
+extension, so `project.oncemore.json` is any JSON), and a project folder
+would have to become a package (a `.oncemore` folder Finder no longer opens
+as a folder), a change of the project's format. Left for a decision.
+
+## 200. The missing basics: sound in step and level, HDR, one MP4, links, output folder, burn speed
+
+An audit of what a person making a recital or dance-show disc expects
+listed six things. Each was checked on main (1.6.6) first.
+
+* **The sound out of step** (`audio.delay_ms`, -2000 to 2000, per title).
+  Missing. The title's sound chains (`encode.audio_graph`, and the joined
+  sound of clips in `clip_graph`) get `adelay` (later) or `atrim` (earlier)
+  after the resampling and before the padding, so the DVD, the Blu-ray, the
+  web version and the MP4 all have it; the picture, its key frames, the
+  chapters and the subtitles are not touched. Measured: a flash and a beep
+  2 s in, moved ±500 ms, are 500 ms apart in all three encodes.
+* **The level** (`audio.loudness`, -31 to -10 LUFS; `audio.gain_db`, -20 to
+  20). Missing (the ROADMAP had it). Two passes of `loudnorm`: the first
+  measures the title's sound as the build reads it (a track, or the clips
+  joined), kept per command and its sources' sizes and times; the second
+  corrects with the measured values (`linear=true`; true peak -1.5 dBTP;
+  LRA 20, the most every ffmpeg takes) and resamples back to 48 kHz. The gain
+  is `volume`, after the loudness. Silence (measured -inf) is left as it
+  is. Copied sound (passthrough, DTS) cannot be changed: refused
+  (`sound_copied`). The clips' preview in the app plays the sound as
+  recorded (no measuring for a preview). Measured: pink noise at -49 LUFS
+  comes out at -23 (DVD, Blu-ray) and -16 (web) within 1 LU; +6 dB is +6.
+* **HDR from a phone** (`tone_map`, default true). Missing: a PQ or HLG
+  recording was converted as SDR and looked washed out. `encode.probe`
+  gives `hdr` ("pq" or "hlg", from `color_transfer`; None for SDR, so the
+  key is always there). When the stream gives no transfer but the picture
+  could be HDR (10 or 12 bits, or BT.2020), the first frame's tag is read,
+  then HDR10's mastering display data (PQ only); an 8-bit picture with no
+  tags, or a known SDR transfer, costs no second ffprobe. The test's HDR
+  sources are tagged on the frames, on the encoder and in the H.264 VUI
+  (`h264_metadata`), and setUpClass checks the tag, because macOS CI's
+  ffmpeg 9.1 kept none of the encoder tags; checked here with ffmpeg 6.1
+  and a current master build. `fit_filter`
+  starts with the tone mapping when the picture has it: the frames tagged
+  as probed (zscale fails on a frame whose tags say nothing), `zscale` to
+  linear light (100 nits nominal), the Hable curve (`tonemap`, no
+  desaturation), back to BT.709. Every picture fitted for a title (DVD,
+  Blu-ray, web, thumbnails, clips) has it. An ffmpeg without `zscale` (no
+  zimg) cannot tone-map; it then reads the BT.2020 matrix rightly (`scale
+  in_color_matrix`) and the check warns that the picture will look flat. A
+  Blu-ray never copies an HDR picture (`copy_compliance`). This changes what
+  an HDR source gives by default, which is the point; nothing else changes.
+  Measured: a PQ grey at 100 nits is Y 151 tone-mapped against 127 shown as
+  it was; HLG's grey is about right either way, but its BT.2020 red is
+  redder converted. A phone held upright was fixed in 1.6.6 (§193): still so.
+* **One MP4 of the show.** The web version has a title's MP4, but inside a
+  player folder and without chapters in the file. `oncemore export-mp4`
+  (and Build, Format: MP4 to share) writes one MP4 per title, made as the
+  web version's titles are, with its chapters as MP4 chapter atoms (an
+  ffmetadata file, `-map_chapters`); `--joined` one file of the titles in
+  turn, a chapter at every title (its name) and at each of its chapters.
+  Titles of one size and rate are joined as they are (the concat demuxer);
+  others are fitted to the first one's size and encoded again.
+* **Import copies, output fixed.** Both so. **Link a recording…** (File >
+  Import as) puts a link in `media/` to a file kept where it is; the media
+  list marks it (`linked`) and the dialog says the project then needs the
+  file there (a copy of the folder carries the link, not the file; Locate
+  asset finds it again). The server reads a link placed in the project even
+  when its file is outside it; a link anywhere else is refused as before.
+  `disc.output_folder` (relative to the project, or a full path) is where
+  the app's builds, the burn log and Reveal go; the command line still
+  writes where `-o` says.
+* **Burn speed** (`disc.burn_speed`: "max" or 1 to 16; `oncemore burn
+  --speed`; the Build panel and Burn disc image). Missing. macOS: `hdiutil
+  burn -speed`; growisofs: `-speed=N` (and nothing for max, its own way).
+  None given: the commands are as before. The help's advice to burn slowly
+  (1.6.5) now names the setting.
+
+A project that sets none of the new keys gets the commands it got before:
+every new filter is added only when its key is set, and the encode cache
+keys gain an entry only then. The tests are in `tests/test_media_basics.py`.
+
+## 201. One build of an image at a time
+
+§198 removes what a crashed build of an image left (its hidden build folder
+and partial image) before the next build of that image starts. Two builds of
+the same image at once (two command lines, or one beside the app, which runs
+one job at a time of its own) would then let the second remove the first
+one's folder mid-build. An image build now takes a mark beside the image
+first, `.NAME.oncemore-lock` holding its process id, and gives it up when it
+ends. A second build that finds the mark of a running process stops at once
+(`image_busy`, said in English and Japanese) and removes nothing; a mark left
+by a process that is gone is taken over. A folder that cannot take the mark
+builds as before. `tests/test_jobs.py` `TestOneBuildOfAnImage`.
+
+## 202. 1.6.7: the rest of the audits
+
+1.6.7 carries §195 to §201; `docs/release-notes/v1.6.7.md` says it for the
+person using it. The manual (both languages) gains the cache's limit and the
+drive list; the sound, HDR, MP4, link and burn-speed parts came with §200.
+Left for the libraries and noted in their sections: still menus and the
+Return key (vtskit), the 16:9 letterbox highlight streams, and udfkit's
+16-sector multiple. A Finder double-click on a project is not done: it needs
+a document type of its own for the project folder, and a project opens from
+the Dock and *File > Open* already.
+
+The macOS CI found what Linux could not: ffmpeg 9.1 refuses `-top` (a test
+fixture only; oncemore's code does not use it) and kept no HDR tag on the
+test files made with output options (they are now tagged on the frames and
+in the bitstream, and `probe` reads the first frame when the stream says
+nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
+apart, which the menu layout did not count (§197). A copied picture
+(`transcode: false`) is left bit for bit as it is (§196).
+

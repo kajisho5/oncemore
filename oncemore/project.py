@@ -375,6 +375,8 @@ class Disc:
     format: str = "dvd"           # the authoring mode: what a build makes unless told otherwise
     layer_break: tuple = None     # DVD9: (title id, chapter); None = the first that works
     thumbnail_offset: float = 1.0  # a chapter thumbnail: seconds after the chapter's start
+    output_folder: str = None     # where the app writes builds (None: <project>/output; §200)
+    burn_speed: object = None     # the app's burn: "max" or a speed (None: the writer's own)
 
     @property
     def width(self):
@@ -499,6 +501,10 @@ class Title:
     button_select: str = DEFAULT_SELECT             # ... and when pressed
     fit: str = "fit"         # a picture of another shape: "fit" (bars around) or "fill" (cropped)
     background_color: str = None   # the bars' colour, #RRGGBB (None: black)
+    audio_delay: int = 0     # ms the sound is moved later (negative: earlier; DECISIONS §200)
+    audio_gain: float = 0.0  # dB the sound is raised (negative: lowered)
+    loudness: float = None   # LUFS the sound is brought to (None: as it is)
+    tone_map: bool = True    # an HDR picture is tone-mapped to SDR
 
     @property
     def track_bps(self):
@@ -931,14 +937,15 @@ def _fit_label(text, width, size, disc):
     return _fit(text, width, size, disc.width / menu.display_width(disc), _label_font(disc))
 
 
-def _fit_apart(texts, width, size, disc):
+def _fit_apart(texts, width, size, disc, lines=1):
     """The labels of one page of a chapter menu: each of `texts` as
     _fit_label cuts it; where that makes two different names the same label
     ("第12回 さくら幼稚園 発表会 ひよ..." for every class), those are cut in
     the middle instead, the end that tells them apart kept ("第12回 さく...
     ひよこ組"). A label that fits, or is cut to a label no other has, is as
-    before (DECISIONS §193)."""
-    labels = [_fit_label(t, width, size, disc) for t in texts]
+    before (DECISIONS §193). `lines`: a label may take that many lines
+    (§197)."""
+    labels = [_label_lines(t, width, size, disc, lines) for t in texts]
     same = {}
     for i, (t, lab) in enumerate(zip(texts, labels)):
         if lab != t:
@@ -956,12 +963,12 @@ def _fit_apart(texts, width, size, disc):
         made = []
         for t in full:
             start = max(0, min(at, len(t) - 1))
-            lab = _cut_middle(t, start, width, size, disc)
+            lab = _cut_middle(t, start, width, size, disc, lines=lines)
             if lab is None:
                 # (an end too long for the label loses its own start, not
                 # its end; a few characters of the name's start stay)
                 lab = next((x for keep in (min(4, start), 1)
-                            for x in (_cut_middle(t, i, width, size, disc, keep)
+                            for x in (_cut_middle(t, i, width, size, disc, keep, lines)
                                       for i in range(start + 1, len(t))) if x), None)
             made.append(lab)
         if None not in made and len(set(made)) > 1:
@@ -971,52 +978,119 @@ def _fit_apart(texts, width, size, disc):
     return labels
 
 
-def _cut_middle(text, at, width, size, disc, keep=1):
+def _cut_middle(text, at, width, size, disc, keep=1, lines=1):
     """`text` as its start, "..." and its end from `at`, in `width`: the
     most of the start that fits (at least `keep` characters), or None when
     the end is too long for that."""
     tail = text[at:].strip()
     head = text[:at].rstrip()
-    while head and _label_width(f"{head}...{tail}", size, disc) > width:
+    while head and not _fits_lines(f"{head}...{tail}", width, size, disc, lines):
         head = head[:-1].rstrip()
     return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
 
 
-def chapter_grid(per_page, width, height, margin=54, label_size=22, heading_size=32):
+# a generated menu's buttons reach this far past their letters and pictures
+# (a frame 4 out and the button's area 6 more, menu.MenuBuilder.layout; and
+# 2 for a label drawn a pixel or two wider than it is measured)
+BUTTON_PAD = 12
+
+
+def safe_margin(width):
+    """The left and right margin of a generated chapter menu: the
+    title-safe area (10 % in) and a button's reach (DECISIONS §197)."""
+    return round(width * 0.1) + BUTTON_PAD
+
+
+def nav_row(height, nav_size, tall=1.45):
+    """The y of a chapter menu's BACK / PREV / NEXT row: its buttons end
+    at the title-safe area's foot (DECISIONS §197). `tall`: how high its
+    letters reach, in sizes (1.45, or the menu font's ascender and
+    descender when they reach further)."""
+    return round(height * 0.9 - nav_size * max(1.45, tall)) - 8
+
+
+def heading_y(height):
+    """The y of a chapter menu's heading: at the title-safe area's top."""
+    return round(height * 0.1)
+
+
+def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_size=32,
+                 nav_size=26, lines=1, line_pitch=None, tall=1.45):
     """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
-    "thumb_h", "xs", "row_y", "label_w"} for `per_page` pictures a page on a
-    menu `width` x `height` (storage pixels), or a ValueError saying what
-    does not fit. Six a page, with the sizes and margin left as they are,
-    is the layout of 1.5 to the pixel (DECISIONS §157), but a Blu-ray's
-    labels stop short of the screen's edge (§171)."""
+    "thumb_h", "xs", "row_y", "label_xs", "label_w"} for `per_page`
+    pictures a page on a menu `width` x `height` (storage pixels), or a
+    ValueError saying what does not fit. Everything is inside the
+    title-safe area (DECISIONS §197): the heading under its top, the
+    BACK / PREV / NEXT row above its foot, and the columns between the
+    margins (`margin`; None: safe_margin). Each column is a cell as wide
+    as the margins and a 24-pixel gap between columns allow: its picture
+    in the middle, its label from the picture's left to the cell's right,
+    in `lines` lines of `line_pitch` pixels (one: 1.45 sizes). `tall`: how
+    high a line's letters reach, in sizes (the menu font's ascender and
+    descender; room for 1.45 at least), for the labels and the BACK row
+    alike, so a font that reaches further keeps them apart. "left": where
+    the heading and BACK start, the first picture's left (the margin with
+    one column), so the page lines up."""
     k = height / 480
+    if margin is None:
+        margin = safe_margin(width)
     cols, rows = CHAPTER_GRIDS[per_page]
     # (a heading taller than 32 pushes the pictures down)
-    top = 72 + max(0, heading_size - 32) * 1.3 / k
-    pitch = (420 - top + 4) / rows          # 176 a row of two, in 480 lines
+    top = heading_y(480) + 42 + max(0, heading_size - 32) * 1.3 / k
+    bottom = nav_row(height, nav_size, tall) / k + 4
+    pitch = (bottom - top) / rows
     # under a picture: 8 px, its label and a gap, so a label stays clear of
     # the next row's frame (and of the BACK / PREV / NEXT row)
-    area = 56 * k + max(0, label_size - 22) * 1.25
-    # (the pictures as the screen is, as wide as a column allows: 24 between
-    # two, as a button's area reaches 10 past its picture's frame)
-    wide = min(width // (cols + 1), (width - 2 * margin - (cols - 1) * 24) // cols)
+    area = 56 * k + max(0, label_size - 22) * 1.25 \
+        + max(0, math.ceil(label_size * tall) - math.ceil(label_size * 1.45))
+    if lines > 1:
+        # (each line more as far down as drawtext sets it: the font's
+        # line height, its line gap included)
+        area += (lines - 1) * max(line_pitch or 0, math.ceil(label_size * 1.45))
+    cell = (width - 2 * margin - (cols - 1) * 24) // cols
+    wide = min(width // (cols + 1), cell)
     thumb_h = min(wide * height // width, math.floor(pitch * k - area + 1e-9))
     thumb_w = wide if thumb_h == wide * height // width else thumb_h * width // height
     # (a picture under a twelfth of the screen's height is too small to tell)
-    if thumb_h < 40 * k:
+    if thumb_h < 40 * k or cell < 1:
         raise ValueError(f"{per_page} chapters a page do not fit with labels of {label_size}, "
                          f"a heading of {heading_size} and a margin of {margin}")
-    gap = (width - 2 * margin - cols * thumb_w) // (cols - 1) if cols > 1 else 0
-    xs = [margin + c * (thumb_w + gap) for c in range(cols)] if cols > 1 \
-        else [(width - thumb_w) // 2]
+    if cols > 1:
+        gap = (width - 2 * margin - cols * cell) // (cols - 1)
+        cells = [margin + c * (cell + gap) for c in range(cols)]
+        xs = [x + (cell - thumb_w) // 2 for x in cells]
+        label_w = cell - (cell - thumb_w) // 2
+    else:
+        xs = [(width - thumb_w) // 2]
+        label_w = width - margin - xs[0]
     row_y = [round((top + r * pitch) * k) for r in range(rows)]
-    # (a label starts at its picture; the last column's stops short of the
-    # screen's edge, by the margin up to 36, as the other columns stop short
-    # of the next picture; DECISIONS §171)
-    edge = width - min(margin, 36) - xs[-1]
-    label_w = min(thumb_w + gap - 24 if cols > 1 else width - 2 * margin, edge)
     return {"cols": cols, "rows": rows, "thumb_w": thumb_w, "thumb_h": thumb_h, "xs": xs,
-            "row_y": row_y, "label_w": label_w}
+            "row_y": row_y, "label_xs": list(xs), "label_w": label_w,
+            "left": xs[0] if cols > 1 else margin}
+
+
+def _label_lines(text, width, size, disc, lines=1):
+    """`text` as a label of at most `lines` lines `width` wide (the menu's
+    own grid): broken where typeset.wrap breaks it, the last line cut with
+    "..." when it is too long (DECISIONS §197)."""
+    if lines <= 1:
+        return _fit_label(text, width, size, disc)
+    if _fits_lines(text, width, size, disc, lines):
+        return text
+    while text and not _fits_lines(text + "...", width, size, disc, lines):
+        text = text[:-1]
+    return text.rstrip() + "..."
+
+
+def _wrap_label(text, width, size, disc):
+    from . import typeset
+    return typeset.wrap(text, lambda x: _label_width(x, size, disc), width)
+
+
+def _fits_lines(text, width, size, disc, lines):
+    if lines <= 1:
+        return _label_width(text, size, disc) <= width
+    return len(_wrap_label(text, width, size, disc).split("\n")) <= lines
 
 
 def _chapter_label(fmt, n):
@@ -1115,6 +1189,8 @@ class _Builder:
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
             thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
+            output_folder=dd.get("output_folder"),
+            burn_speed=dd.get("burn_speed"),
         )
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
@@ -1426,7 +1502,16 @@ class _Builder:
             prohibit=self.prohibit(where, t),
             fit=t.get("fit", "fit"),
             background_color=t.get("background_color"),
+            audio_delay=int(audio.get("delay_ms", 0)),
+            audio_gain=float(audio.get("gain_db", 0)),
+            loudness=float(audio["loudness"]) if audio.get("loudness") is not None else None,
+            tone_map=t.get("tone_map", True),
         )
+        changed = [k for k in ("delay_ms", "gain_db", "loudness") if audio.get(k)]
+        if changed and title.audio_passthrough:
+            self.err(f"{where}.audio.{changed[0]}", "the sound is copied as it is "
+                     "(passthrough or DTS), so it cannot be moved or made louder",
+                     code="sound_copied")
         if show and ("fit" in t or "background_color" in t):
             self.err(f"{where}.fit" if "fit" in t else f"{where}.background_color",
                      "a slideshow has its own fit and background_color")
@@ -1863,6 +1948,20 @@ class _Builder:
         return Playlist(pl["id"], pl.get("name", pl["id"]), items, pl.get("end_action", "stop"),
                         pl.get("order", "sequential"))
 
+    @staticmethod
+    def _line_pitch(disc, size):
+        """How far apart drawtext puts two lines of the menu font at `size`
+        (its height from the hhea table; 1.45 sizes without a font)."""
+        font = _label_font(disc)
+        return math.ceil((font.line_height() if font is not None else 1.45) * size)
+
+    @staticmethod
+    def _tall(disc):
+        """How high a line of the menu font reaches, in sizes (its ascender
+        and descender; 1.45 without a font)."""
+        font = _label_font(disc)
+        return sum(font.extent()) if font is not None else 1.45
+
     def chapter_menus(self, i, title, spec, disc, default_menu):
         """Expand auto_chapter_menu into one or more pages of thumbnails."""
         where = f"titles[{i}].auto_chapter_menu"
@@ -1873,8 +1972,11 @@ class _Builder:
         H = disc.height
         k = H / 480
         per_page = spec.get("chapters_per_page", CHAPTERS_PER_PAGE)
-        margin = spec.get("margin", 54)
-        label_size = spec.get("label_size", 22)
+        # (inside the title-safe area unless a margin is given: a margin of
+        # one's own is kept, and said when it reaches outside; §197)
+        margin = spec.get("margin", safe_margin(disc.width))
+        # (seven a page and more: labels a size smaller, as their columns are narrower)
+        label_size = spec.get("label_size", 22 if per_page <= 6 else 20)
         nav_size = spec.get("nav_size", 26)
         heading_size = spec.get("heading_size", 32)
         offset = float(spec.get("thumbnail_offset", disc.thumbnail_offset))
@@ -1889,16 +1991,55 @@ class _Builder:
             page_format = PAGE_FORMAT
         mask = spec.get("thumbnail_mask")
         mask = None if mask == "rectangle" else mask
+        n = len(title.chapters)
+        names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
+                 or _chapter_label(fmt, ci + 1) for ci in range(n)]
+        tall = self._tall(disc)
         try:
-            grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size)
+            grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
+                                nav_size, tall=tall)
         except ValueError as e:
             self.err(where, str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
             per_page = CHAPTERS_PER_PAGE
+        # (a label too long for one line takes two, when the pictures keep
+        # three quarters of their height or more for it: the names of
+        # teams, not "Chapter 1". When two lines still cut a name, a size
+        # smaller is tried, unless the size is one's own: a wide font (the
+        # Mac's) needs it at eight a page; §197)
+        lines = 1
+        if any(_label_width(x, label_size, disc) > grid["label_w"] for x in names):
+            sizes = [label_size] + ([label_size - 2] if "label_size" not in spec
+                                    and label_size > 18 else [])
+            chosen = None
+            for size in sizes:
+                try:
+                    one = chapter_grid(per_page, disc.width, H, margin, size, heading_size,
+                                       nav_size, tall=tall)
+                    two = chapter_grid(per_page, disc.width, H, margin, size, heading_size,
+                                       nav_size, 2, self._line_pitch(disc, size), tall)
+                except ValueError:
+                    break
+                # (only where two lines are taken at the size asked for)
+                if two["thumb_h"] < 0.75 * one["thumb_h"]:
+                    break
+                if chosen is None:
+                    chosen = (two, size)
+                if all(_fits_lines(x, two["label_w"], size, disc, 2) for x in names):
+                    chosen = (two, size)
+                    break
+            if chosen is not None:
+                (grid, label_size), lines = chosen, 2
         cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
+        safe = safe_margin(disc.width)
+        if min(grid["left"], grid["xs"][0]) < safe or \
+                max(grid["xs"][-1] + thumb_w, grid["label_xs"][-1] + grid["label_w"]) \
+                > disc.width - safe:
+            self.warnings.append(f"{where}.margin: {margin} puts the pictures, labels or BACK "
+                                 f"outside the title-safe area (left out, the margin is "
+                                 f"{safe} and keeps them in it)")
         row_y = grid["row_y"]
-        nav_y = round(420 * k)
-        n = len(title.chapters)
+        nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
         heading = spec.get("title", title.name)
@@ -1909,10 +2050,8 @@ class _Builder:
         for p, chaps in enumerate(pages):
             buttons = []
             # (two names cut to the same label keep their ends; §193)
-            labels = _fit_apart(
-                [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
-                 or _chapter_label(fmt, ci + 1) for ci in chaps],
-                grid["label_w"], label_size, disc)
+            labels = _fit_apart([names[ci] for ci in chaps], grid["label_w"], label_size,
+                                disc, lines)
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
                 x = grid["xs"][col]
@@ -1921,9 +2060,11 @@ class _Builder:
                 # black frames at cuts); clamped to the media length later
                 poster = title.chapter_posters[ci] if ci < len(title.chapter_posters) else None
                 label = labels[slot]
-                lx = x
+                if lines > 1:
+                    label = _wrap_label(label, grid["label_w"], label_size, disc)
+                lx = grid["label_xs"][col]
                 if label_align == "center":
-                    w = _label_width(label, label_size, disc)
+                    w = max(_label_width(x, label_size, disc) for x in label.split("\n"))
                     lx = max(0, min(disc.width - math.ceil(w), round(x + (thumb_w - w) / 2)))
                 buttons.append(Button(
                     id=f"ch{ci + 1}",
@@ -1937,16 +2078,24 @@ class _Builder:
                                 animated=bool(spec.get("animated_thumbnails")),
                                 chapter=None if poster is not None else ci, offset=offset,
                                 mask=mask)))
-            nav_x = margin
+            # (BACK under the first picture, NEXT ending under the last, PREV
+            # short of it; §197)
+            left = grid["left"]
+            nav_x = left
+            next_label, prev_label = spec.get("next_label", "NEXT"), spec.get("prev_label", "PREV")
+            next_x = min(560, disc.width - left
+                         - math.ceil(_label_width(next_label, nav_size, disc)))
+            prev_x = min(400, (next_x if p + 1 < len(pages) else disc.width - left) - 40
+                         - math.ceil(_label_width(prev_label, nav_size, disc)))
             if back:
                 buttons.append(Button(id="back", label=spec.get("back_label", "BACK"), x=nav_x,
                                       y=nav_y, action=back, size=nav_size, color=color))
             if p > 0:
-                buttons.append(Button(id="prev", label=spec.get("prev_label", "PREV"), x=400,
+                buttons.append(Button(id="prev", label=prev_label, x=prev_x,
                                       y=nav_y, action=f"menu:{ids[p - 1]}", size=nav_size,
                                       color=color))
             if p + 1 < len(pages):
-                buttons.append(Button(id="next", label=spec.get("next_label", "NEXT"), x=560,
+                buttons.append(Button(id="next", label=next_label, x=next_x,
                                       y=nav_y, action=f"menu:{ids[p + 1]}", size=nav_size,
                                       color=color))
             # (BACK, PREV and NEXT: left and right among themselves, round;
@@ -1957,11 +2106,14 @@ class _Builder:
                 for i, b in enumerate(row):
                     b.nav.update(left=row[i - 1].id, right=row[(i + 1) % len(row)].id)
             page_label = page_format.format(p=p + 1, pages=len(pages)) if len(pages) > 1 else ""
-            hx = margin
-            if heading_align == "center":
+            # (a heading longer than the margins allow is cut, its page kept; §197)
+            room = disc.width - 2 * left - _label_width(page_label, heading_size, disc)
+            shown = _fit_label(heading, room, heading_size, disc) if heading else heading
+            hx = left
+            if heading_align == "center" and shown == heading:
                 # (between the margins; a heading wider than that starts at the margin)
-                w = _label_width(heading + page_label, heading_size, disc)
-                hx = max(margin, round(margin + (disc.width - 2 * margin - w) / 2))
+                w = _label_width(shown + page_label, heading_size, disc)
+                hx = max(left, round(left + (disc.width - 2 * left - w) / 2))
             out.append(Menu(
                 id=ids[p],
                 background_video=self.file(f"{where}.background_video",
@@ -1976,7 +2128,7 @@ class _Builder:
                 normal_color=spec.get("normal_color"),
                 highlight_width=self.themed("highlight_width"),
                 themed_width=True,
-                texts=[Text(heading + page_label, hx, round(30 * k), heading_size, color)],
+                texts=[Text(shown + page_label, hx, heading_y(H), heading_size, color)],
                 buttons=buttons, generated=True,
             ))
         return out

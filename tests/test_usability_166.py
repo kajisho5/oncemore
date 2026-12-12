@@ -156,8 +156,8 @@ class TestLabelsApart(unittest.TestCase):
         """The menus of projects whose labels are not cut to the same text,
         with the new cut and with the cut as it was (each label by itself):
         the same objects, so the same pictures."""
-        def as_before(texts, width, size, disc):
-            return [P._fit_label(t, width, size, disc) for t in texts]
+        def as_before(texts, width, size, disc, lines=1):
+            return [P._label_lines(t, width, size, disc, lines) for t in texts]
         used = []
         real = P._fit_apart
         scenarios = [sample_project(),

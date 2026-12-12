@@ -82,18 +82,24 @@ def test_project(fmt="dvd", standard="NTSC", aspect="16:9", second_language="ja"
                        "audio": {"codec": "ac3", "bitrate": "192k"},
                        "buttons": title_buttons(standard), "end_action": "menu:main"})
         buttons.append(("buttons", "BUTTONS ON VIDEO", "title:buttons"))
+    # (inside the title-safe area with a wide menu font too, the Mac's: a
+    # 4:3 menu is not squeezed, so its letters take a quarter more of the
+    # grid and are drawn smaller; DECISIONS §197)
+    wide = aspect == "16:9"
+    bsize, hsize, col2 = (28 if wide else 20), (40 if wide else 30), 360
     main = {"id": "main", "background": "media/menu_bg.png",
-            "texts": [{"text": "ONCEMORE PLAYER TEST", "x": 80, "y": 50, "size": 40},
+            "texts": [{"text": "ONCEMORE PLAYER TEST", "x": 80, "y": 50, "size": hsize},
                       {"text": f"{'DVD' if dvd else 'BLU-RAY'} - {standard} {aspect} - "
-                               f"oncemore {__version__}", "x": 80, "y": 100, "size": 22}],
-            "buttons": [{"id": bid, "label": label, "x": 80 + 320 * (i // 4),
-                         "y": 160 + 60 * (i % 4), "size": 28, "action": action}
+                               f"oncemore {__version__}", "x": 80, "y": 100,
+                       "size": 22 if wide else 18}],
+            "buttons": [{"id": bid, "label": label, "x": 80 + (col2 - 80) * (i // 4),
+                         "y": 160 + 60 * (i % 4), "size": bsize, "action": action}
                         for i, (bid, label, action) in enumerate(buttons)],
             "highlight_color": "#FFD400", "select_color": "#FF5A00"}
     setup = {"id": "setup", "background": "media/menu_bg.png",
-             "texts": [{"text": "AUDIO & SUBTITLES", "x": 80, "y": 50, "size": 40}],
-             "buttons": [{"id": bid, "label": label, "x": 80 + 320 * (i // 4),
-                          "y": 140 + 60 * (i % 4), "size": 28, "action": action}
+             "texts": [{"text": "AUDIO & SUBTITLES", "x": 80, "y": 50, "size": hsize}],
+             "buttons": [{"id": bid, "label": label, "x": 80 + (col2 - 80) * (i // 4),
+                          "y": 140 + 60 * (i % 4), "size": bsize, "action": action}
                          for i, (bid, label, action) in enumerate([
                              ("a1", "AUDIO 1 (STEADY)", "audio:1"),
                              ("a2", "AUDIO 2 (BEEPS)", "audio:2"),

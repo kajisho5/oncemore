@@ -325,11 +325,10 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
     ig_index = 2 if music else 1
     encode.run_ffmpeg(inputs + ["-filter_complex", graph] + maps + video + audio +
                       ["-c:s", "copy", "-streamid", f"0:{bluray.VIDEO_PID}",
-                       "-streamid", f"{ig_index}:{bluray.IG_PID}", "-t", f"{dur:.3f}",
-                       "-f", "mpegts", "-mpegts_m2ts_mode", "1",
-                       "-mpegts_pmt_start_pid", str(bluray.PMT_PID), m2ts],
+                       "-streamid", f"{ig_index}:{bluray.IG_PID}", "-t", f"{dur:.3f}"] +
+                      bluray.m2ts_args(m2ts),
                       dur, os.path.join(work, "logs", f"menu-{menu.id}-bd.log"), on_progress,
-                      cwd=mb.work, what=f"ffmpeg (menu {menu.id})")
+                      cwd=mb.work, what=f"ffmpeg (menu {menu.id})", through=bluray.drop_nulls)
     patch_ig_stream_type(m2ts)
     out = {"m2ts": m2ts, "still": still, "loop_point": menu.loop_point if not still else 0,
            "audio": bool(music)}

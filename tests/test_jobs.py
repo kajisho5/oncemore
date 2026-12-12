@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -519,3 +520,47 @@ class TestJobsInTheApp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestOneBuildOfAnImage(unittest.TestCase):
+    """A second build of the same image stops before it removes anything
+    the first one is using (DECISIONS §201)."""
+
+    def setUp(self):
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-jobs-lock-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def test_the_second_build_stops_and_removes_nothing(self):
+        b = ImageBuild(self.dir)
+        first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.addCleanup(first.wait)
+        self.addCleanup(first.kill)
+        work = os.path.join(b.out, ".X.oncemore-build", "disc")
+        os.makedirs(work)                             # (the first build's folder)
+        with open(os.path.join(b.out, ".X.oncemore-lock"), "w") as f:
+            f.write(str(first.pid))
+        for p in b.patches():
+            p.start()
+            self.addCleanup(p.stop)
+        for make in (build.build_iso, build.build_bluray_iso):
+            with self.assertRaises(OncemoreError) as cm:
+                make(fake_project(), b.iso, Reporter(json_mode=True, out=DEVNULL))
+            self.assertEqual(cm.exception.code, "image_busy")
+            self.assertTrue(os.path.isdir(work))
+        self.assertEqual(b.wrote, [])
+
+    def test_a_mark_left_by_a_process_that_is_gone_is_taken_over(self):
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        out = os.path.join(self.dir, "out")
+        os.makedirs(out)
+        mark = os.path.join(out, ".X.oncemore-lock")
+        with open(mark, "w") as f:
+            f.write(str(gone.pid))
+        seen = []
+        with mock.patch.object(build, "_build_iso",
+                               lambda *a, **k: seen.append(open(mark).read()) or {"ok": 1}):
+            self.assertEqual(build.build_iso(fake_project(), os.path.join(out, "X.iso"),
+                                             None), {"ok": 1})
+        self.assertEqual(seen, [str(os.getpid())])
+        self.assertFalse(os.path.exists(mark))        # (given up when the build ends)

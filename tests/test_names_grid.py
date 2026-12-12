@@ -27,8 +27,10 @@ def names(n):
 class TestGrid(unittest.TestCase):
 
     def test_default_is_twelve_in_two(self):
-        self.assertEqual(sc.grid(12, 2), {"rows": 6, "dy": 46, "size": 24, "pitch": 320,
-                                          "col_w": 300})
+        # (inside the title-safe area since §197: 1.5.4's page was pitch 320,
+        # col_w 300 and size 24 from x 60)
+        self.assertEqual(sc.grid(12, 2), {"rows": 6, "dy": 46, "size": 23, "pitch": 286,
+                                          "col_w": 266})
         for std, asp in SCREENS:
             h = STANDARDS[std][1]
             self.assertEqual(sc.menu("p", "t1", names(30), "S", h, asp),
@@ -59,8 +61,8 @@ class TestGrid(unittest.TestCase):
                         seen += [x["id"] for x in acts]
                         for slot, x in enumerate(acts):
                             col, row = divmod(slot, g["rows"])
-                            self.assertEqual(x["x"], 60 + col * g["pitch"])
-                            self.assertEqual(x["y"], round(110 * h / 480)
+                            self.assertEqual(x["x"], sc.LEFT + col * g["pitch"])
+                            self.assertEqual(x["y"], round(sc.ROWS_TOP * h / 480)
                                              + row * sc.grid(per_page, columns, h / 480)["dy"])
                             self.assertEqual(x["size"], g["size"])
                             self.assertLessEqual(

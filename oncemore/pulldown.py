@@ -19,6 +19,7 @@ removed, so the stream stays valid and the same size.
 """
 
 import mmap
+import os
 
 PATTERN = ((1, 1), (0, 0), (0, 1), (1, 0))      # (top_field_first, repeat_first_field)
 
@@ -63,3 +64,102 @@ def patch_file(path):
         n = soft_pulldown(m)
         m.flush()
     return n
+
+
+# --------------------------------------------------------------------------
+# progressive pictures in an interlaced sequence (DECISIONS §196)
+# --------------------------------------------------------------------------
+#
+# A DVD's video is an interlaced sequence: progressive_sequence 0 in every
+# sequence extension, a progressive picture saying so with progressive_frame
+# (as the film above). ffmpeg writes progressive_sequence 1 for a picture it
+# encodes without the interlace flags (a 25p or 29.97p title, every menu),
+# and the interlace flags would code the frames as fields. So the stream is
+# encoded as before and only the flags change, after the fact, in the
+# program stream: progressive_sequence 1 -> 0, and in each picture coding
+# extension top_field_first 0 -> 1 (with progressive_sequence 1 it must be 0
+# for a picture shown once; with 0 it says which of the frame's two fields
+# goes first). progressive_frame stays 1 and repeat_first_field 0. A stream
+# whose first sequence extension already says 0 (interlaced, film) is left
+# as it is. Nothing else in the picture changes, not a bit of what is coded.
+
+_WINDOW = 12            # bytes kept between payloads: a start code and the 9 after it
+
+
+def progressive_program_stream(path):
+    """Make the MPEG-2 video of the program stream `path` an interlaced
+    sequence of progressive pictures, in place; returns the number of
+    pictures changed (0: the stream already was one)."""
+    with open(path, "r+b") as f:
+        if os.fstat(f.fileno()).st_size == 0:
+            return 0
+        with mmap.mmap(f.fileno(), 0) as m:
+            state = {"seq": None, "pictures": 0}
+            tail, where = b"", []
+            for start, end in _video_payloads(m):
+                data = tail + m[start:end]
+                spans = (where, start, len(tail))
+                done = _flag(m, data, spans, state, len(data) - _WINDOW)
+                if done:
+                    break
+                keep = min(_WINDOW, len(data))
+                tail = data[len(data) - keep:]
+                where = [_at(spans, k) for k in range(len(data) - keep, len(data))]
+            else:
+                _flag(m, tail, (where, 0, len(tail)), state, len(tail))
+            m.flush()
+            return state["pictures"]
+
+
+def _at(spans, k):
+    """The file offset of byte k of a window: the kept bytes, then the payload."""
+    where, start, kept = spans
+    return where[k] if k < kept else start + k - kept
+
+
+def _flag(m, data, spans, state, limit):
+    """Patch the start codes found at positions below `limit` of `data`.
+    Returns True when the stream is no progressive sequence (nothing to do)."""
+    i = 0
+    while True:
+        i = data.find(b"\x00\x00\x01\xb5", i)
+        if i < 0 or i >= limit or i + 9 > len(data):
+            return False
+        ext = data[i + 4] >> 4
+        if ext == 1:                                    # sequence extension
+            if not data[i + 5] & 0x08:
+                if state["seq"] is None:
+                    return True
+            else:
+                state["seq"] = True
+                p = _at(spans, i + 5)
+                m[p] = m[p] & 0xF7                      # progressive_sequence = 0
+        elif ext == 8 and state["seq"]:                 # picture coding extension
+            p = _at(spans, i + 7)
+            if not m[p] & 0x02:                         # (shown once: repeat_first_field 0)
+                m[p] = m[p] | 0x80                      # top_field_first = 1
+                state["pictures"] += 1
+        i += 4
+
+
+def _video_payloads(m):
+    """(start, end) of each MPEG video PES packet's payload, in order."""
+    size, o = len(m), 0
+    while o + 4 <= size:
+        if m[o:o + 3] != b"\x00\x00\x01":
+            raise ValueError(f"not a program stream at byte {o}")
+        code = m[o + 3]
+        if code == 0xBA:                                # pack header (MPEG-2)
+            if o + 14 > size:
+                return
+            o += 14 + (m[o + 13] & 7)
+            continue
+        if code == 0xB9:                                # end of the stream
+            return
+        if o + 6 > size:
+            return
+        length = int.from_bytes(m[o + 4:o + 6], "big")
+        end = min(o + 6 + length, size)
+        if 0xE0 <= code <= 0xEF and o + 9 <= end:
+            yield o + 9 + m[o + 8], end
+        o += 6 + length

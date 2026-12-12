@@ -107,9 +107,10 @@ class TestRenderer(unittest.TestCase):
 
     def test_line_pitch(self):
         f = self.renderer(line_spacing=2.0)._filter(self.cue, "c")
-        # 480 - 36 - 2 * 60, then one pitch (60) lower
-        self.assertIn(":y=324,", f)
-        self.assertIn(":y=384,", f)
+        # the last line where the default pitch puts it, 480 - 36 - 37
+        # (§197; 480 - 36 - 60 until 1.6.6), the first one pitch (60) higher
+        self.assertIn(":y=347,", f)
+        self.assertIn(":y=407,", f)
         f = self.renderer(line_spacing=2.0)._filter(self.cue, "c", "top")
         self.assertIn(":y=36,", f)
         self.assertIn(":y=96,", f)

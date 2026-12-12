@@ -147,6 +147,14 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
             if info.get("has_video") and info.get("fps"):
                 t.video_mode = encode.video_mode(t, info, project.disc)
         infos[t.id] = info
+        # an HDR recording (a phone's): tone-mapped to SDR, which needs
+        # ffmpeg's zscale; without it only its colours are converted (§200)
+        hdr = [s for s in ([c.source for c in t.clips if not c.still] or [t.source])
+               if not t.slideshow and probe(s).get("hdr")]
+        if hdr and t.tone_map and not tools.has_filter("zscale"):
+            warnings.append(f"{where}: {os.path.basename(hdr[0])} is HDR video; this ffmpeg "
+                            "has no zscale filter (zimg), so it cannot be tone-mapped and "
+                            "will look flat on the disc. Install an ffmpeg built with zimg.")
         t.dts_hd, t.audio_peak_bps = [None] * len(t.audio_tracks), 0
         peaks = [None] * len(t.audio_tracks)
         for j, tr in enumerate(t.audio_tracks):
@@ -384,10 +392,18 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
                                                 "a font that covers these characters.",
                                 code=e.code, params=e.params) from None
     check_element_fonts(project, font)
+    if cues and not web:
+        warnings += subtitle_fit(project, cues, sub_font or font, bd)
+    if not bd:
+        # (the menus' one file, said before anything is encoded; §197)
+        too_big = menus_estimate(project, probe)
+        if too_big:
+            raise ProjectError("menu check failed", [too_big], code="menu_check")
     if prepare:
-        overlapping = button_overlaps(project, font)
+        overlapping, placed = menu_checks(project, font)
         if overlapping:
             raise ProjectError("menu check failed", overlapping, code="menu_check")
+        warnings += placed
     if bd:
         # (a picture used as it is keeps its own rate; the web version is a
         # folder, so nothing has to fit on a disc)
@@ -451,28 +467,158 @@ def _clip_info(project, t, probe, issues, where):
     return first
 
 
+def subtitle_fit(project, cues, font, bd):
+    """Warnings for subtitle cues too tall or too wide for the picture at
+    subtitle_style's size: they are drawn smaller (subtitles.cue_layout;
+    DECISIONS §197). `cues`: inspect's {(title id, track): [Cue]}."""
+    from . import fontfaces
+    disc, style = project.disc, dict(project.disc.subtitle_style)
+    if bd:
+        disc = bluray.hd_frame(project.disc)
+        k = disc.height / project.disc.height
+        for key in ("size", "margin", "outline_width"):
+            style[key] = round(style[key] * k)
+    try:
+        face = fontfaces.font(font) if font else None
+    except (OSError, fontfaces.FontError):
+        face = None
+    out = []
+    for i, t in enumerate(project.titles):
+        for j, sub in enumerate(t.subtitles):
+            small = subtitles.unfit(cues.get((t.id, j)) or [], style, disc.height,
+                                    display_width(disc), face, sub.position)
+            if small:
+                out.append(f"titles[{i}].subtitles[{j}]: {len(small)} cue(s) do not fit on "
+                           f"the picture at size {project.disc.subtitle_style['size']} (the "
+                           f"first at {subtitles._ts(small[0].start)}); they are drawn smaller")
+    return out
+
+
+def menus_estimate(project, probe):
+    """An issue when the menus and link transitions would be more than the
+    one file a DVD keeps them in (menu_vob_fits, which the build checks
+    once they are encoded): the motion menus and transitions at the rate
+    they are encoded at, every menu's sound, and nothing for a still
+    menu's picture (it is far smaller). None when they fit (DECISIONS §197)."""
+    rate = (1 + encode.MUX_OVERHEAD) / 8
+    total = sum(probe(key[0])["duration"] for key in project.link_transitions) \
+        * (encode.MOTION_MENU_VIDEO_BPS + encode.MENU_AUDIO_BPS) * rate
+    for m in project.menus:
+        motion = bool(m.background_video or menu_module.animated(m))
+        bps = encode.MENU_AUDIO_BPS + (encode.MOTION_MENU_VIDEO_BPS if motion else 0)
+        total += menu_seconds(m, probe) * bps * rate
+    limit = VOB_FILE_SECTORS * 2048
+    if total <= limit:
+        return None
+    return issue("menus", f"the menus and link transitions would be about "
+                          f"{total / 2**20:.0f} MiB; a DVD keeps them in one file of at most "
+                          f"{limit / 2**20:.0f} MiB (make the motion menus shorter, or give a "
+                          "long piece of music to a still menu)", code="menus_too_big",
+                 mib=round(total / 2**20), max=round(limit / 2**20))
+
+
 def button_overlaps(project, font=None):
     """Issues for menu buttons whose areas overlap: the remote could not
     tell them apart, and making the menu refuses them. Found here, with the
     menus laid out as the build lays them out, so Check reports them and a
     build stops before anything is encoded."""
-    issues = []
+    return menu_checks(project, font)[0]
+
+
+def title_safe(W, H):
+    """The title-safe area of a W x H menu, (x0, y0, x1, y1) half-open: 10 %
+    in from each edge, where a TV is sure to show text (DECISIONS §197)."""
+    return round(W * 0.1), round(H * 0.1), W - round(W * 0.1), H - round(H * 0.1)
+
+
+def menu_checks(project, font=None):
+    """(issues, warnings) of the menus laid out as the build lays them out:
+    buttons that overlap (button_overlaps), and texts and buttons drawn
+    partly or wholly off the picture, which is cut (any menu), or outside
+    the title-safe area (a menu laid out by hand; the generated ones are
+    laid out inside it; DECISIONS §197)."""
+    issues, warnings = [], []
     if not project.menus:
-        return issues
+        return issues, warnings
+    W, H = project.disc.width, project.disc.height
+    sx0, sy0, sx1, sy1 = title_safe(W, H)
     work = tempfile.mkdtemp(prefix="oncemore-check-")
+
+    def say(text):
+        if text not in warnings:
+            warnings.append(text)
+
+    def place(where, what, boxes, cut, safe):
+        if cut or any(b[0] < 0 or b[1] < 0 or b[2] > W or b[3] > H for b in boxes):
+            say(f"{where}: {what} is drawn partly off the picture ({W} x {H}); "
+                "what is past the edge is not shown")
+        elif safe and boxes:
+            x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+            x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+            if x0 < sx0 or y0 < sy0 or x1 > sx1 or y1 > sy1:
+                say(f"{where}: {what} is outside the title-safe area (x {sx0} to {sx1}, "
+                    f"y {sy0} to {sy1}); a TV may cut it off")
+
+    def ink(name, text, el):
+        """The text's letters (box, cut): cut when none are on the picture
+        or they touch its edge."""
+        try:
+            box = mb.glyphs(name, text, el).bbox()
+        except ProjectError:
+            box = None
+        if box is None:
+            return [], True
+        if box[0] <= 0 or box[1] <= 0 or box[2] >= W or box[3] >= H:
+            return [box], True
+        # a word wholly past the edge leaves no ink at it: the same text
+        # drawn from the corner has more letters when some were cut
+        try:
+            ref = mb.glyphs(name + ".ref", text, dataclasses.replace(el, x=0, y=0)).bbox()
+        except (ProjectError, TypeError):
+            ref = None
+        cut = bool(ref) and (box[2] - box[0] < ref[2] - ref[0] - 2
+                             or box[3] - box[1] < ref[3] - ref[1] - 2)
+        return [box], cut
     try:
         mb = MenuBuilder(project, work, font=font)
         for i, m in enumerate(project.menus):
             pairs = []
-            mb.layout(m, pairs)
+            geoms = mb.layout(m, pairs)
             for a, b in pairs:
                 issues.append(issue(f"menus[{i}].buttons",
                                     f"menu {m.id!r}: buttons {a!r} and {b!r} overlap; "
                                     "move them apart", code="buttons_overlap",
                                     menu=m.id, a=a, b=b))
+            where, safe = f"menu {m.id!r}", not m.generated
+            for j, t in enumerate(m.texts):
+                if not t.text.strip() or mb.turned(t):
+                    continue
+                boxes, cut = ink(f"{m.id}.text{j}", t.text, t)
+                place(where, f"text {j + 1} ({t.text.splitlines()[0][:20]!r})", boxes,
+                      cut or t.x < 0 or t.y < 0, safe)
+            for b, g in zip(m.buttons, geoms):
+                what = f"button {b.id!r}"
+                if mb.turned(b):
+                    x0, y0, x1, y1 = g.rect
+                    place(where, what, [(x0, y0, x1 + 1, y1 + 1)], False, safe)
+                    continue
+                boxes, cut = [], False
+                if b.highlight == "drawn" and b.area:
+                    a = b.area
+                    boxes.append((a.x, a.y, a.x + a.w, a.y + a.h))
+                if b.image:
+                    _, h, sw = mb.image_box(m.id, b)
+                    boxes.append((b.x, b.y, b.x + sw, b.y + h))
+                elif b.label:
+                    got, cut = ink(f"{m.id}.{b.id}.label", b.label, b)
+                    boxes += got
+                if b.thumb:
+                    t = b.thumb
+                    boxes.append((t.x, t.y, t.x + t.w, t.y + t.h))
+                place(where, what, boxes, cut or b.x < 0 or b.y < 0, safe)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return issues
+    return issues, warnings
 
 
 def summary(project, infos, plan):
@@ -509,6 +655,8 @@ def summary(project, infos, plan):
         "capacity_bytes": plan["capacity"],
         "total_seconds": round(plan["total_seconds"], 3),
         "warnings": list(project.warnings) + plan["warnings"],
+        # (the code and values of a warning the app says in its own language)
+        "warning_codes": dict(plan.get("warning_codes") or {}),
         "budget": budget(project, infos, plan),
     }
 
@@ -593,6 +741,149 @@ def _cache_key(kind, payload):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
 
 
+# -- the cache's size (DECISIONS §198) -------------------------------------------
+# A job (a build or a transcode) marks the cache as in use while it runs (a
+# file in <store>/.running, so a build on the command line and one in the app
+# see each other) and records the entries it reads or writes. When a job
+# ends and no other is running, the entries used longest ago are removed
+# until the cache is under its limit; the entries the job used stay, so one
+# disc bigger than the limit is never encoded again from scratch.
+_job = threading.local()
+_job_serial = iter(range(1, 1 << 62))
+RUNNING_DIR = ".running"
+
+
+def _job_use(path):
+    used = getattr(_job, "used", None)
+    if used is not None:
+        used.add(os.path.basename(path))
+    try:
+        os.utime(path)                  # (last used: the order entries are removed in)
+    except OSError:
+        pass
+
+
+def _pid_alive(pid):
+    if pid == os.getpid():
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OSError):
+        return True
+    return True
+
+
+def _others_running(store, mine):
+    """Whether another job (this process or another) has the cache in use.
+    A mark left by a process that is gone is removed."""
+    d = os.path.join(store, RUNNING_DIR)
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return False
+    busy = False
+    for n in names:
+        if n == mine:
+            continue
+        try:
+            pid = int(n.split("-")[0])
+        except ValueError:
+            continue
+        if _pid_alive(pid):
+            busy = True
+        else:
+            try:
+                os.remove(os.path.join(d, n))
+            except OSError:
+                pass
+    return busy
+
+
+def cache_entries(store):
+    """[(name, bytes, last used)] of the encode cache's entries."""
+    out = []
+    try:
+        names = os.listdir(store)
+    except OSError:
+        return out
+    for n in names:
+        if not n.endswith(".mpg"):
+            continue
+        try:
+            st = os.stat(os.path.join(store, n))
+        except OSError:
+            continue
+        out.append((n, st.st_size, st.st_mtime))
+    return out
+
+
+def prune_cache(store, limit, keep=()):
+    """Remove the entries used longest ago until the encode cache holds at
+    most `limit` bytes, never one in `keep`. Returns (entries, bytes) removed."""
+    if not limit:
+        return 0, 0
+    entries = cache_entries(store)
+    total = sum(e[1] for e in entries)
+    removed = [0, 0]
+    for name, size, _ in sorted(entries, key=lambda e: e[2]):
+        if total <= limit:
+            break
+        if name in keep:
+            continue
+        try:
+            os.remove(os.path.join(store, name))
+        except OSError:
+            continue
+        total -= size
+        removed[0] += 1
+        removed[1] += size
+    return tuple(removed)
+
+
+class cache_job:
+    """`with cache_job(store):` around a job that reads or writes the encode
+    cache: marks it in use, and prunes it to its limit at the end."""
+
+    def __init__(self, store, reporter=None):
+        self.store, self.reporter = store, reporter
+
+    def __enter__(self):
+        self.outer = getattr(_job, "used", None)
+        _job.used = set() if self.outer is None else self.outer
+        self.mark = None
+        if self.outer is None:
+            d = os.path.join(self.store, RUNNING_DIR)
+            try:
+                os.makedirs(d, exist_ok=True)
+                self.mark = f"{os.getpid()}-{threading.get_ident()}-{next(_job_serial)}"
+                open(os.path.join(d, self.mark), "w").close()
+            except OSError:
+                self.mark = None
+        return self
+
+    def __exit__(self, *exc):
+        if self.outer is not None:          # (a job inside a job: the outer one prunes)
+            return False
+        used, _job.used = _job.used, None
+        if self.mark:
+            try:
+                os.remove(os.path.join(self.store, RUNNING_DIR, self.mark))
+            except OSError:
+                pass
+        try:
+            if not _others_running(self.store, self.mark):
+                n, size = prune_cache(self.store, settings.cache_limit_bytes(), keep=used)
+                if n and self.reporter is not None:
+                    self.reporter.info(f"Encode cache: removed {n} entr{'y' if n == 1 else 'ies'}"
+                                       f" used longest ago ({size / 1e9:.1f} GB) to keep it "
+                                       f"under {settings.cache_limit_gb():g} GB")
+        except Exception:                   # (tidying never fails a job)
+            pass
+        return False
+
+
 def _cache_get(cache, key, dest):
     if not cache:
         return False
@@ -600,6 +891,7 @@ def _cache_get(cache, key, dest):
     if not os.path.isfile(src):
         return False
     _link_or_copy(src, dest)
+    _job_use(src)
     return True
 
 
@@ -613,6 +905,7 @@ def _cache_put(cache, key, path):
         try:
             _link_or_copy(path, tmp)
             os.replace(tmp, os.path.join(cache, key + ".mpg"))
+            _job_use(os.path.join(cache, key + ".mpg"))
         finally:
             if os.path.lexists(tmp):
                 os.remove(tmp)
@@ -649,6 +942,12 @@ def title_cache_key(project, title, info, vbps, fast):
         "audio": [title.audio_codec, title.audio_bitrate, title.audio_channels,
                   title.audio_passthrough],
         **({"dts_hd": title.dts_hd} if any(title.dts_hd) else {}),
+        # (the sound's own settings and an HDR picture's tone mapping, only
+        # when there are: other keys stay as they were; DECISIONS §200)
+        **({"sound": [title.audio_delay, title.audio_gain, title.loudness]}
+           if title.audio_delay or title.audio_gain or title.loudness is not None else {}),
+        **({"hdr": [info["hdr"], title.tone_map, tools.has_filter("zscale")]}
+           if info.get("hdr") else {}),
         **({"captions": [_file_sig(title.captions), title.captions_offset]}
            if title.captions else {}),
         **({} if title.transcode else {"copy": True}),
@@ -680,6 +979,11 @@ def transcode(project, reporter, title_ids=None, fast=False):
     """Encode titles ahead of the build ("transcode now"): the results go to
     the encode cache, where the build finds them. A title stays transcoded
     while its source, its settings and the disc's bitrate plan are the same."""
+    with cache_job(encode_cache_dir(project), reporter):
+        return _transcode(project, reporter, title_ids, fast)
+
+
+def _transcode(project, reporter, title_ids, fast):
     tools.require(["ffmpeg", "ffprobe"])
     reporter.step("probe", "Checking sources")
     infos, plan = inspect(project, reporter)
@@ -702,6 +1006,7 @@ def transcode(project, reporter, title_ids=None, fast=False):
         for t in wanted:
             key = title_cache_key(project, t, infos[t.id], title_bps[t.id], fast)
             if os.path.isfile(os.path.join(cache, key + ".mpg")):
+                _job_use(os.path.join(cache, key + ".mpg"))
                 reporter.step("encode", f"Title '{t.id}' already transcoded", item=t.id)
                 done[t.id] = "cached"
                 continue
@@ -806,6 +1111,84 @@ def _remove_on_stop(path):
     shutil.rmtree(path, ignore_errors=True)
 
 
+def _remove_on_failure(path, err):
+    """Remove `path` (a build's work folder) after a build failed (DECISIONS
+    §198). A program's log the error points to is in it: it is moved to the
+    temporary folder first, and the error points there."""
+    details = getattr(err, "details", None)
+    log = details.get("log") if isinstance(details, dict) else None
+    inside = os.path.abspath(path) + os.sep
+    if log and os.path.abspath(log).startswith(inside) and os.path.isfile(log):
+        try:
+            keep = tempfile.mkdtemp(prefix="oncemore-log-")
+            dest = os.path.join(keep, os.path.basename(log))
+            shutil.copyfile(log, dest)
+            details["log"] = dest
+        except OSError:
+            details.pop("log", None)
+    shutil.rmtree(path, ignore_errors=True)
+
+
+class _ImageLock:
+    """One build of an image at a time: a mark beside it (`.NAME.oncemore-
+    lock`, the builder's process id) taken before an earlier build's leftovers
+    are removed, so a second build of the same image (two command lines, or
+    one beside the app) never removes the first one's build folder. A mark
+    left by a process that is gone is taken over (DECISIONS §201)."""
+
+    def __init__(self, out_iso):
+        d, name = os.path.split(out_iso)
+        self.path = os.path.join(d, f".{os.path.splitext(name)[0]}.oncemore-lock")
+        self.mine = False
+
+    def __enter__(self):
+        for _ in range(2):
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                try:
+                    with open(self.path, encoding="utf-8") as f:
+                        pid = int(f.read().strip() or 0)
+                except (OSError, ValueError):
+                    pid = 0
+                if pid and _pid_alive(pid):
+                    raise OncemoreError(
+                        f"{os.path.basename(self.path)[1:-len('.oncemore-lock')]} is being "
+                        "built already (another window or command line)", code="image_busy",
+                        params={"name": os.path.basename(self.path)[1:-len(".oncemore-lock")]})
+                try:
+                    os.remove(self.path)
+                except OSError:
+                    pass
+                continue
+            except OSError:
+                return self             # (a folder that takes no mark: built as before)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(str(os.getpid()))
+            self.mine = True
+            return self
+        return self
+
+    def __exit__(self, *exc):
+        if self.mine:
+            try:
+                os.remove(self.path)
+            except OSError:
+                pass
+        return False
+
+
+def _remove_stale(build_dir, part):
+    """What an earlier build of the same image left when it crashed (its
+    hidden build folder and partial image), removed before this one starts."""
+    shutil.rmtree(build_dir, ignore_errors=True)
+    if os.path.lexists(part):
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+
+
 def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
           image_dir=None):
     """Author VIDEO_TS into out_dir. Returns a result dict. With `cache`,
@@ -813,12 +1196,18 @@ def build(project, out_dir, reporter, fast=False, keep_work=False, work=None, ca
     tools.require(list(tools.REQUIRED),
                   need_drawtext=bool(project.menus) or any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
+    own_work = work is None
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(work, exist_ok=True)
     try:
-        return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+        with cache_job(encode_cache_dir(project), reporter):
+            return _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)           # (the cache keeps every title finished)
+        raise
+    except BaseException as e:
+        if own_work and not keep_work:  # (an image build tidies its own folder)
+            _remove_on_failure(work, e)
         raise
 
 
@@ -943,7 +1332,8 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
         videots.write(project, menu_files, title_files, out_dir, transition_files, layouts, palettes,
                       angle_files)
     except VtsError as e:
-        raise OncemoreError(f"writing VIDEO_TS: {e}")
+        raise OncemoreError(f"writing VIDEO_TS: {e}", code="library_failed",
+                            params={"library": "vtskit", "detail": str(e)})
     os.makedirs(os.path.join(out_dir, "AUDIO_TS"), exist_ok=True)
     rom = copy_rom_files(project, out_dir)
 
@@ -977,12 +1367,19 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     tools.require(["ffmpeg", "ffprobe"], need_drawtext=bool(project.menus) or
                   any(t.subtitles for t in project.titles))
     out_dir = os.path.abspath(out_dir)
+    own_work = work is None
     work = work or os.path.join(out_dir, ".work")
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
     try:
-        return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir)
+        with cache_job(encode_cache_dir(project), reporter):
+            return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache,
+                                 image_dir)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)
+        raise
+    except BaseException as e:
+        if own_work and not keep_work:
+            _remove_on_failure(work, e)
         raise
 
 
@@ -1150,18 +1547,21 @@ def bluray_subtitles(project, title, plan, work, reporter):
     return sups
 
 
-def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, build_dir=None,
+def _build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, build_dir=None,
                      cache=True):
     """A Blu-ray disc image: the BDMV folder (build_bluray) written as UDF 2.50
     by the built-in writer."""
     out_iso = os.path.abspath(out_iso)
-    if build_dir is None:
+    own_dir = build_dir is None
+    if own_dir:
         stem = os.path.splitext(os.path.basename(out_iso))[0]
         build_dir = os.path.join(os.path.dirname(out_iso), f".{stem}.oncemore-build")
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
     part = partial_image(out_iso)
+    if own_dir:
+        _remove_stale(build_dir, part)
     try:
         result = build_bluray(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
                               cache=cache, image_dir=os.path.dirname(out_iso))
@@ -1173,12 +1573,18 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(build_dir)
         raise
+    except BaseException as e:
+        if not keep_work:
+            _remove_on_failure(build_dir, e)
+        raise
     finally:
         if os.path.exists(part):
             os.remove(part)
     result.update({"iso": out_iso, "iso_bytes": info["bytes"], "iso_tool": "builtin",
                    "iso_udf": info["udf_revision"]})
     result.pop("work_dir", None)
+    if not keep_work:                   # (before the size check, which may fail)
+        shutil.rmtree(build_dir, ignore_errors=True)
     capacity = bluray.CAPACITY[project.disc.bluray_target]
     if info["bytes"] > capacity:
         raise OncemoreError(f"the image is {info['bytes'] / 2**30:.2f} GiB, larger than "
@@ -1188,8 +1594,6 @@ def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, bu
                                     "target": project.disc.bluray_target})
     if keep_work:
         result["build_dir"] = build_dir
-    else:
-        shutil.rmtree(build_dir, ignore_errors=True)
     return result
 
 
@@ -1290,17 +1694,20 @@ def partial_image(out_iso):
     return os.path.join(d, f".{os.path.splitext(name)[0]}.part.iso")
 
 
-def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
+def _build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
               build_dir=None, cache=True):
     tools.require([], need_iso=True, iso_preference=iso_tool)
     out_iso = os.path.abspath(out_iso)
-    if build_dir is None:
+    own_dir = build_dir is None
+    if own_dir:
         stem = os.path.splitext(os.path.basename(out_iso))[0]
         build_dir = os.path.join(os.path.dirname(out_iso), f".{stem}.oncemore-build")
     build_dir = os.path.abspath(build_dir)
     disc_dir = os.path.join(build_dir, "disc")
     work = os.path.join(build_dir, ".work")
     part = partial_image(out_iso)
+    if own_dir:
+        _remove_stale(build_dir, part)
     dual = project.disc.target == "DVD9"
     try:
         result = build(project, disc_dir, reporter, fast=fast, keep_work=True, work=work,
@@ -1316,6 +1723,10 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(build_dir)
         raise
+    except BaseException as e:
+        if not keep_work:
+            _remove_on_failure(build_dir, e)
+        raise
     finally:
         if os.path.exists(part):
             os.remove(part)
@@ -1325,6 +1736,8 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     if dual:
         result["layer_break"] = lb
     result.pop("work_dir", None)
+    if not keep_work:                   # (before the size check, which may fail)
+        shutil.rmtree(build_dir, ignore_errors=True)
     if info["bytes"] > project.disc.capacity:
         raise OncemoreError(f"ISO is {info['bytes'] / 2**30:.2f} GiB, larger than "
                             f"{project.disc.target}", code="image_too_big",
@@ -1332,6 +1745,17 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
                                     "target": project.disc.target})
     if keep_work:
         result["build_dir"] = build_dir
-    else:
-        shutil.rmtree(build_dir, ignore_errors=True)
     return result
+
+
+def build_iso(project, out_iso, reporter, **kw):
+    """A DVD image (VIDEO_TS, written as UDF 1.02 + ISO 9660): one build of
+    the same image at a time (_ImageLock)."""
+    with _ImageLock(os.path.abspath(out_iso)):
+        return _build_iso(project, out_iso, reporter, **kw)
+
+
+def build_bluray_iso(project, out_iso, reporter, **kw):
+    """A Blu-ray disc image: one build of the same image at a time (_ImageLock)."""
+    with _ImageLock(os.path.abspath(out_iso)):
+        return _build_bluray_iso(project, out_iso, reporter, **kw)

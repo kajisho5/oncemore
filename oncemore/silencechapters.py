@@ -595,19 +595,30 @@ def menu_options(raw):
     return out
 
 
+# a page of names inside the title-safe area (10 % in from each edge) with
+# its buttons' reach (12: project.BUTTON_PAD): the left and right edges, the
+# first row's top and the space the rows take, in 480 lines (DECISIONS §197)
+LEFT, RIGHT = 84, 636
+ROWS_TOP, ROWS_SPAN = 106, 270
+
+
 def grid(per_page, columns, k=1.0):
     """Where the names of a page go: {"rows", "dy" (row pitch), "size"
-    (label size), "pitch" (column pitch), "col_w" (label width)}; twelve in
-    two columns is 1.5.4's page (DECISIONS §164)."""
+    (label size), "pitch" (column pitch), "col_w" (label width)}, inside
+    the title-safe area (DECISIONS §164, §197)."""
     rows = -(-per_page // columns)
-    step = min(46.0, 276.0 / rows)           # (46 for six rows: the rows of 1.5)
+    step = min(46.0, ROWS_SPAN / rows)       # (46 a row at most: the rows of 1.5)
     dy = round(step * k)
     dy += dy % 2
-    pitch = round(640 / columns)
+    pitch = (RIGHT - LEFT + 20) // columns
     # (more than nine rows: a smaller share of the pitch, so a name with
     # both "l" and "y" stays clear of the next row; DECISIONS §171)
     share = 0.52 if rows <= 9 else 0.40
-    return {"rows": rows, "dy": dy, "size": min(24, int(step * share + 0.5)),
+    # (and a name's button, its letters and 8 above and below, clear of the
+    # next row's: §197 made the rows closer)
+    even = round(step) + round(step) % 2
+    size = min(24, int(step * share + 0.5), int((even - 14) / 1.1))
+    return {"rows": rows, "dy": dy, "size": size,
             "pitch": pitch, "col_w": pitch - 20}
 
 
@@ -642,36 +653,43 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
     hsize = o["heading_size"]
     g = grid(per_page, columns, k)
     dy, size, col_w = g["dy"], g["size"], g["col_w"]
-    top = round(110 * k)
-    nav_y = round(410 * k)
+    top = round(ROWS_TOP * k)
+    nav_y = round(394 * k)
+    # (PLAY ALL, PREV and NEXT each short of the next, NEXT ending at the
+    # right edge; §197)
+    next_x, prev_x = RIGHT - 90, RIGHT - 90 - 130
     out = []
     for p in range(pages):
-        # (the heading short of the page number "1 / 2" at x 600)
-        texts = [{"text": _fit(heading, 520 if pages > 1 else 600, hsize, squeeze, font),
-                  "x": 60, "y": round(40 * k), "size": hsize}]
+        # (the heading short of the page number "1 / 2" at the right edge)
+        texts = [{"text": _fit(heading, RIGHT - LEFT - (90 if pages > 1 else 0), hsize, squeeze,
+                               font),
+                  "x": LEFT, "y": round(48 * k), "size": hsize}]
         buttons = []
         for slot, name in enumerate(names[p * per_page:(p + 1) * per_page]):
             i = p * per_page + slot
             col, row = divmod(slot, g["rows"])
             label = _fit(o["label_format"].format(n=i + 1, name=name), col_w, size, squeeze,
                          font)
-            buttons.append({"id": f"act{i + 1}", "label": label, "x": 60 + col * g["pitch"],
+            buttons.append({"id": f"act{i + 1}", "label": label, "x": LEFT + col * g["pitch"],
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + 1}"})
-        # (each short of the next: PREV at x 440, NEXT at 560, the edge at 660)
-        buttons.append({"id": "playall", "label": _fit(o["playall_label"], 360, size, squeeze,
-                                                        font), "x": 60, "y": nav_y,
+        buttons.append({"id": "playall",
+                        "label": _fit(o["playall_label"],
+                                      prev_x - 30 - LEFT if pages > 1 else RIGHT - LEFT, size,
+                                      squeeze, font), "x": LEFT, "y": nav_y,
                         "size": size, "action": f"title:{title_id}"})
         if pages > 1:
             # (PREV from the first page goes to the last, NEXT from the last to the first)
-            buttons.append({"id": "prev", "label": _fit(o["prev_label"], 104, size, squeeze, font),
-                            "x": 440, "y": nav_y, "size": size,
+            buttons.append({"id": "prev", "label": _fit(o["prev_label"], 100, size, squeeze, font),
+                            "x": prev_x, "y": nav_y, "size": size,
                             "action": f"menu:{ids[p - 1]}"})
-            buttons.append({"id": "next", "label": _fit(o["next_label"], 100, size, squeeze, font),
-                            "x": 560, "y": nav_y, "size": size,
+            buttons.append({"id": "next", "label": _fit(o["next_label"], 90, size, squeeze, font),
+                            "x": next_x, "y": nav_y, "size": size,
                             "action": f"menu:{ids[(p + 1) % pages]}"})
-            texts.append({"text": f"{p + 1} / {pages}", "x": 600, "y": round(40 * k) + 8,
-                          "size": 20})
+            number = f"{p + 1} / {pages}"
+            texts.append({"text": number,
+                          "x": RIGHT - math.ceil(_width(number, 20, squeeze, font)),
+                          "y": round(48 * k) + 8, "size": 20})
         _route(buttons, pages > 1, columns, g["rows"])
         page = {"id": ids[p], "background_color": o["background_color"],
                 "highlight_color": o["highlight_color"], "select_color": o["select_color"],
@@ -724,8 +742,10 @@ def relabel(data, title_id, k, old, new):
             if re.fullmatch(r"act[0-9]+", x.get("id", ""))]
     # (the column width: the pitch of the list's columns, as grid makes it;
     # names all in one column are cut as two columns' are, the default)
-    xs = sorted({x.get("x", 60) for x in acts})
-    pitch = min((q - p for p, q in zip(xs, xs[1:])), default=grid(PER_PAGE, 2)["pitch"])
+    xs = sorted({x.get("x", LEFT) for x in acts})
+    # (a list written before 1.6.7 starts at x 60, its columns 320 apart; §197)
+    pitch = min((q - p for p, q in zip(xs, xs[1:])),
+                default=320 if xs and xs[0] < LEFT else grid(PER_PAGE, 2)["pitch"])
     font = None
     changed = []
     for m in pages:
@@ -786,22 +806,28 @@ def _added(old, new):
     for k, v in old.items():
         if k not in ("id", "buttons", "texts"):
             new[k] = v
-    # (the heading: at x 60 and the heading's y, whatever its size; §180)
+    # (the heading: at x 60 and the heading's y, whatever its size; §180;
+    # at LEFT and its y since §197, the page's number at the right edge)
     hy = new["texts"][0]["y"] if new.get("texts") else None
-    keep = [t for t in old.get("texts") or [] if set(t) - made_texts or
-            ((t.get("x"), t.get("size")) not in ((60, 36), (600, 20))
-             and (t.get("x"), t.get("y")) != (60, hy))]
+    was = round(hy * 40 / 48) if hy is not None else None      # (before 1.6.7)
+    made = lambda t: ((t.get("x"), t.get("size")) in ((60, 36), (600, 20), (LEFT, 36))
+                      or (t.get("x"), t.get("y")) in ((60, was), (LEFT, hy))
+                      or (t.get("size") == 20 and t.get("y") == (hy or 0) + 8))
+    keep = [t for t in old.get("texts") or [] if set(t) - made_texts or not made(t)]
     new["texts"] += [dict(t) for t in keep]
 
 
-def _heading_kept(pages, label, y, key="text"):
+def _heading_kept(pages, label, k, key="text"):
     """The heading (`key` "text", or its "size") of the first of the pages
     of an earlier list (`pages`, in order), when a person changed it from
     the disc's label (`label`): kept when the list is written again with no
-    heading given (DECISIONS §180). None when there is none to keep."""
+    heading given (DECISIONS §180). None when there is none to keep. `k`:
+    the menu's height / 480; the heading is where a list puts it, or where
+    one before 1.6.7 did (§197)."""
     made = {"text", "x", "y", "size"}
+    places = ((60, round(40 * k)), (LEFT, round(48 * k)))
     for t in (pages[0].get("texts") or []) if pages else []:
-        if isinstance(t, dict) and set(t) <= made and (t.get("x"), t.get("y")) == (60, y):
+        if isinstance(t, dict) and set(t) <= made and (t.get("x"), t.get("y")) in places:
             v = t.get(key)
             if key == "text":
                 # (the label itself, or cut short to fit: as made)
@@ -1009,12 +1035,11 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     disc = data.setdefault("disc", {})
     height = STANDARDS[disc.get("standard", "NTSC")][1]
     heading = heading or options.get("heading") or _heading_kept(
-        [x for x in old if ours(x)], heading_of(disc), round(40 * height / 480)) \
+        [x for x in old if ours(x)], heading_of(disc), height / 480) \
         or heading_of(disc)
     if "heading_size" not in options:
         # (a heading's size set before, by an option or by hand, stays)
-        size = _heading_kept([x for x in old if ours(x)], None, round(40 * height / 480),
-                             "size")
+        size = _heading_kept([x for x in old if ours(x)], None, height / 480, "size")
         if isinstance(size, int) and _NUMBERS["heading_size"][0] <= size \
                 <= _NUMBERS["heading_size"][1] and size != MENU_DEFAULTS["heading_size"]:
             options = dict(options, heading_size=size)

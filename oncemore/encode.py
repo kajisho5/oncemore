@@ -1,8 +1,12 @@
 """ffmpeg/ffprobe: probing, geometry, bitrate planning and MPEG-2 encoding."""
 
+import contextlib
+import dataclasses
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from fractions import Fraction
@@ -19,6 +23,9 @@ MAX_TOTAL_BPS = 9_800_000
 MAX_VIDEO_PEAK_BPS = 9_000_000
 MIN_VIDEO_BPS = 1_000_000
 LOW_QUALITY_BPS = 3_000_000
+# below this a long show's picture breaks into blocks in fast movement on a
+# television (DECISIONS §196): said when the titles share the disc's rate
+WATCHABLE_BPS = 4_500_000
 
 MUX_OVERHEAD = 0.03          # MPEG program-stream / NAV pack overhead
 DISC_SAFETY = 0.02           # keep 2 % of the disc free
@@ -80,6 +87,11 @@ def probe(path):
             "interlaced": v.get("field_order") in ("tt", "bb", "tb", "bt"),
             "field_order": v.get("field_order"),
         })
+        # a phone's HDR recording (PQ or HLG, BT.2020): tone-mapped to SDR
+        # when it is fitted (fit_filter; DECISIONS §200). None: SDR
+        out["hdr"] = _hdr(path, v)
+        if out["hdr"] and v.get("color_range") == "pc":
+            out["hdr_full"] = True
         turn = _rotation(v)
         if turn:
             # a recording with rotation metadata (a phone held upright):
@@ -96,6 +108,44 @@ def probe(path):
     if out["duration"] is None and (v or a):
         out["duration"] = _stream_length(path, "v:0" if v else "a:0")
     return out
+
+
+# the transfer characteristics (ffprobe's color_transfer) of HDR video
+HDR_TRANSFERS = {"smpte2084": "pq", "arib-std-b67": "hlg"}
+# HDR10's static metadata (side_data_type), which only a PQ picture carries
+HDR_SIDE_DATA = {"Mastering display metadata", "Content light level metadata"}
+
+
+def _hdr(path, stream):
+    """"pq" or "hlg" when a video stream is HDR, else None.
+
+    The stream's color_transfer says so in ffprobe 6 to 9. When the stream
+    gives none (an untagged container, or an ffprobe that leaves the field
+    out) but the picture could be HDR (10 or 12 bits, or BT.2020 primaries),
+    the first frame's own tag is read, and then HDR10's mastering display
+    metadata, which only PQ carries. A known SDR transfer is taken as it is."""
+    trc = stream.get("color_transfer")
+    if trc in HDR_TRANSFERS:
+        return HDR_TRANSFERS[trc]
+    if trc not in (None, "", "unknown", "reserved"):
+        return None
+    deep = any(b in (stream.get("pix_fmt") or "") for b in ("p10", "p12"))
+    if not (deep or stream.get("color_primaries") == "bt2020"):
+        return None
+    side = {sd.get("side_data_type") for sd in stream.get("side_data_list") or []}
+    cmd = [tools.find("ffprobe"), "-v", "error", "-select_streams", f"{stream.get('index', 0)}",
+           "-read_intervals", "%+#1", "-show_entries",
+           "frame=color_transfer:frame_side_data=side_data_type", "-of", "json", path]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        frames = json.loads(p.stdout or "{}").get("frames") or []
+    except (subprocess.TimeoutExpired, ValueError):
+        frames = []
+    for f in frames[:1]:
+        if f.get("color_transfer") in HDR_TRANSFERS:
+            return HDR_TRANSFERS[f["color_transfer"]]
+        side |= {sd.get("side_data_type") for sd in f.get("side_data_list") or []}
+    return "pq" if side & HDR_SIDE_DATA else None
 
 
 def _rotation(stream):
@@ -241,14 +291,36 @@ def pad_color(color):
 
 
 def title_fit(title):
-    """fit_filter's fill and pad_color for a title's own `fit` and
-    `background_color` (DECISIONS §182)."""
+    """fit_filter's fill, pad_color and tone_map for a title's own `fit`,
+    `background_color` (DECISIONS §182) and `tone_map` (§200)."""
     return {"fill": getattr(title, "fit", "fit") == "fill",
-            "pad_color": pad_color(getattr(title, "background_color", None))}
+            "pad_color": pad_color(getattr(title, "background_color", None)),
+            "tone_map": getattr(title, "tone_map", True)}
+
+
+def tone_map_filter(info):
+    """The filters that bring an HDR picture (info["hdr"]: "pq" or "hlg",
+    BT.2020) to SDR BT.709, first in fit_filter's chain (DECISIONS §200).
+    With zscale (ffmpeg built with zimg): to linear light, the Hable curve
+    (tonemap), and back to BT.709. Without it no tone mapping is possible
+    here: only the BT.2020 matrix and primaries are read correctly (scale's
+    in_color_matrix), so the colours are right but the picture stays flat;
+    build.inspect warns of that."""
+    rng = "pc" if info.get("hdr_full") else "tv"
+    if tools.has_filter("zscale"):
+        # (the frames are tagged as the probe read them: zscale fails on a
+        # frame whose tags say nothing, whatever it is told it is)
+        tin = "smpte2084" if info["hdr"] == "pq" else "arib-std-b67"
+        return (f"setparams=color_primaries=bt2020:color_trc={tin}:colorspace=bt2020nc,"
+                f"zscale=tin={tin}:pin=bt2020:min=bt2020nc:rin={rng}:t=linear:npl=100,"
+                "format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+                "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+    return f"scale=in_color_matrix=bt2020:out_color_matrix=bt709:in_range={rng}:out_range=tv," \
+           "format=yuv420p"
 
 
 def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc=False,
-               fill=False):
+               fill=False, tone_map=True):
     """ffmpeg -vf chain that converts `info` (from probe) to the disc format.
 
     mode "interlaced" works on fields: the source is split into one picture
@@ -261,14 +333,16 @@ def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc
     back together (field matching, then the duplicate in every five frames
     dropped) instead of being deinterlaced. fill: a picture of another shape
     fills the frame, its edges cropped (fill_crop, after the deinterlacing)
-    instead of being fitted with bars of `pad_color` around it."""
+    instead of being fitted with bars of `pad_color` around it. tone_map:
+    an HDR picture (info["hdr"]) is tone-mapped to SDR first
+    (tone_map_filter); else it is converted as any other (washed out)."""
     crop = ""
     if fill:
         crop, info = fill_crop(info, disc.dar)
     w, h, px, py = fit_geometry(info["width"], info["height"], info.get("sar", 1),
                                 disc.width, disc.height, disc.dar)
     num, den = disc.fps
-    parts = []
+    parts = [tone_map_filter(info)] if tone_map and info.get("hdr") else []
     if mode == "interlaced":
         if info.get("interlaced"):
             parts.append("bwdif=mode=send_field")
@@ -366,9 +440,21 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
         raise ProjectError(f"estimated size {est / 2**30:.2f} GiB exceeds the "
                            f"{capacity / 2**30:.2f} GiB disc with {how}", code="estimate_too_big",
                            params={"gib": f"{est / 2**30:.2f}", "max": f"{capacity / 2**30:.2f}"})
+    codes = {}
     if video < LOW_QUALITY_BPS:
         warnings.append(f"average video bitrate is only {video / 1e6:.2f} Mbit/s; "
                         "expect visible compression artefacts")
+    elif not fixed and shared and video < WATCHABLE_BPS:
+        rate = f"{video / 1e6:.2f}"
+        fix = f"use a {bigger} disc or split the show over two discs" if bigger else \
+            "split the show over two discs"
+        w = (f"the picture gets {rate} Mbit/s on average ({total / 3600:.1f} hours of video "
+             f"on one disc). Below about {WATCHABLE_BPS / 1e6:.1f} Mbit/s, fast movement can "
+             f"look blocky on a TV. For a clearer picture, {fix}.")
+        warnings.append(w)
+        codes[w] = {"code": "low_rate_bigger" if bigger else "low_rate",
+                    "params": {"rate": rate, "hours": f"{total / 3600:.1f}",
+                               "min": f"{WATCHABLE_BPS / 1e6:.1f}", "bigger": bigger or ""}}
     # the bit budget: what each title takes (its streams and their packets),
     # the menus, and the disc's own files
     titles = [int(d * (v + a) / 8 * (1 + MUX_OVERHEAD))
@@ -376,7 +462,7 @@ def plan_bitrate(items, capacity, menu_seconds=0.0, fixed=None, motion_seconds=0
     budget = {"titles": titles, "menus": int(menu_bytes), "other": IFO_RESERVE + int(other_bytes)}
     return {"video_bps": video, "per_title": per_title, "estimated_bytes": int(est),
             "capacity": capacity, "total_seconds": total, "warnings": warnings,
-            "budget": budget}
+            "warning_codes": codes, "budget": budget}
 
 
 def peak_bitrate(audio_bps):
@@ -392,8 +478,64 @@ def peak_bitrate(audio_bps):
 STALL_SECONDS = 300
 
 
-def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
-    """Run ffmpeg with -progress and report fraction via on_progress(f)."""
+@contextlib.contextmanager
+def _through(path, func):
+    """A path for ffmpeg to write to whose bytes go through func(reader,
+    writer) into the file `path` as they come (a named pipe read by a
+    thread), so the whole of ffmpeg's output is never on disk. Where there
+    are no named pipes, the output is written whole first, then passed
+    through."""
+    tmp = tempfile.mkdtemp(prefix="oncemore-pipe-")
+    fifo = os.path.join(tmp, os.path.basename(path))
+    try:
+        os.mkfifo(fifo)
+    except (AttributeError, OSError):
+        shutil.rmtree(tmp, ignore_errors=True)
+        part = path + ".part"
+        yield part
+        with open(part, "rb") as src, open(path, "wb") as dst:
+            func(src, dst)
+        os.remove(part)
+        return
+    # (our own writer is held until ffmpeg is done: the reader opens at once,
+    # and sees the end only then, even when ffmpeg never opened the pipe)
+    rfd = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+    wfd = os.open(fifo, os.O_WRONLY)
+    os.set_blocking(rfd, True)
+    errors = []
+
+    def pump():
+        try:
+            with os.fdopen(rfd, "rb") as src, open(path, "wb") as dst:
+                func(src, dst)
+        except BaseException as e:            # (ffmpeg then fails on the closed pipe)
+            errors.append(e)
+    thread = threading.Thread(target=pump, daemon=True)
+    thread.start()
+    failed = None
+    try:
+        yield fifo
+    except Exception as e:
+        failed = e
+    finally:
+        os.close(wfd)
+        thread.join()
+        shutil.rmtree(tmp, ignore_errors=True)
+    if errors:
+        raise errors[0]
+    if failed:
+        raise failed
+
+
+def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", through=None):
+    """Run ffmpeg with -progress and report fraction via on_progress(f).
+    through: a function (reader, writer) that ffmpeg's output (the last
+    argument) passes through on its way to its file (see _through)."""
+    if through:
+        out = args[-1] if os.path.isabs(args[-1]) or not cwd else os.path.join(cwd, args[-1])
+        with _through(out, through) as pipe:
+            run_ffmpeg(list(args[:-1]) + [pipe], duration, log, on_progress, cwd, what)
+        return
     cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1",
            "-nostats"] + list(args)
     os.makedirs(os.path.dirname(log), exist_ok=True)
@@ -436,8 +578,10 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg"):
     if rc != 0:
         with open(log, encoding="utf-8", errors="replace") as lf:
             out = lf.read()
-        why = f"made no progress for {STALL_SECONDS} s" if stalled.is_set() else f"failed (exit {rc})"
-        raise ToolFailedError(f"{what} {why}", details={"log": log, "output": tools.tail(out)})
+        if stalled.is_set():
+            raise ToolFailedError(f"{what} made no progress for {STALL_SECONDS} s",
+                                  details={"log": log, "output": tools.tail(out)})
+        raise tools.failed(what, f"failed (exit {rc})", out, {"log": log})
     if on_progress:
         on_progress(1.0)
 
@@ -481,6 +625,88 @@ def audio_args(codec, bitrate, framing=True, channels=2):
     return ["-c:a", "ac3", "-b:a", str(bitrate), "-ar", "48000", "-ac", str(channels)]
 
 
+# A title's own sound settings (DECISIONS §200): audio.delay_ms moves the
+# sound against the picture, audio.loudness brings it to a loudness (EBU
+# R128, two passes of loudnorm: measured first, then corrected with what was
+# measured, linearly when it can be) and audio.gain_db raises or lowers it.
+# The picture, the chapters and the subtitles keep their times.
+LOUDNESS_TP = -1.5       # the highest true peak loudnorm leaves (dBTP)
+LOUDNESS_LRA = 20        # the loudness range it keeps (1..20 in every ffmpeg)
+_LOUDNESS = {}
+_LOUDNESS_LOCK = threading.Lock()
+
+
+def shift_filter(ms):
+    """The sound `ms` milliseconds later (positive: silence before it) or
+    earlier (negative: its start cut off); "" for 0."""
+    if ms > 0:
+        return f"adelay=delays={int(ms)}:all=1"
+    if ms < 0:
+        return f"atrim=start={-ms / 1000:.3f},asetpts=PTS-STARTPTS"
+    return ""
+
+
+def _loudnorm(target, measured=None):
+    out = f"loudnorm=I={target:g}:TP={LOUDNESS_TP:g}:LRA={LOUDNESS_LRA}"
+    if measured is None:
+        return out + ":print_format=json"
+    return out + (f":measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
+                  f":measured_LRA={measured['input_lra']}"
+                  f":measured_thresh={measured['input_thresh']}"
+                  f":offset={measured['target_offset']}:linear=true")
+
+
+def measure_loudness(inputs, graph, label, target):
+    """loudnorm's first pass over the sound `label` of a filter graph: its
+    measured loudness (a dict of loudnorm's input_* values and
+    target_offset), or None for silence. Kept per command (the sources'
+    sizes and times are in it), as audio_rates is."""
+    key = (tuple(inputs), graph, label, target,
+           tuple((os.path.abspath(x), os.path.getsize(x), os.stat(x).st_mtime_ns)
+                 for x in inputs if os.path.isfile(x)))
+    with _LOUDNESS_LOCK:
+        if key in _LOUDNESS:
+            return _LOUDNESS[key]
+    fc = (graph + ";" if graph else "") + f"{label}{_loudnorm(target)}[lm]"
+    p = tools.run([tools.find("ffmpeg"), "-hide_banner", "-nostdin"] + list(inputs) +
+                  ["-filter_complex", fc, "-map", "[lm]", "-f", "null", "-"],
+                  what="ffmpeg (measuring the loudness)")
+    err = p.stderr.decode("utf-8", "replace") if isinstance(p.stderr, bytes) else p.stderr
+    start = err.rfind("{")
+    try:
+        m = json.loads(err[start:err.rfind("}") + 1])
+        float(m["input_i"]), float(m["input_tp"]), float(m["input_lra"])
+        float(m["input_thresh"]), float(m["target_offset"])
+    except (ValueError, KeyError):
+        m = None
+    if m is not None and not all(abs(float(m[k])) < 1e6 for k in ("input_i", "input_tp")):
+        m = None              # (-inf: silence, nothing to bring up)
+    with _LOUDNESS_LOCK:
+        _LOUDNESS[key] = m
+    return m
+
+
+def sound_filters(title, measure=None):
+    """The filters a title's sound settings add to a track's chain, each
+    with its comma first ("" for a title with none, so its commands are as
+    before). `measure()`: the track's measured loudness (measure_loudness),
+    asked for only with audio.loudness."""
+    parts = []
+    ms = getattr(title, "audio_delay", 0) or 0
+    if ms:
+        parts.append(shift_filter(ms))
+    target = getattr(title, "loudness", None)
+    if target is not None and measure is not None:
+        measured = measure()
+        if measured is not None:
+            # (loudnorm works at 192 kHz: back to the disc's 48)
+            parts += [_loudnorm(target, measured), "aresample=48000"]
+    gain = getattr(title, "audio_gain", 0) or 0
+    if gain:
+        parts.append(f"volume={gain:g}dB")
+    return "".join("," + x for x in parts)
+
+
 def audio_graph(title, probes):
     """Inputs and filter_complex mapping every audio track of a title.
 
@@ -501,7 +727,10 @@ def audio_graph(title, probes):
         idx = sources.index(tr.source)
         have = probes[tr.source].get("audio_streams", 0)
         if tr.stream < have:
-            chain = f"[{idx}:a:{tr.stream}]aresample=48000,apad"
+            src, stream = tr.source, tr.stream
+            fx = sound_filters(title, lambda: measure_loudness(
+                ["-i", src], "", f"[0:a:{stream}]", title.loudness))
+            chain = f"[{idx}:a:{tr.stream}]aresample=48000{fx},apad"
         else:
             layout = "5.1" if title.audio_channels == 6 else "stereo"
             chain = f"anullsrc=channel_layout={layout}:sample_rate=48000"
@@ -591,9 +820,18 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
     labels = ["[v]"] if video else []
     if audio:
         tail = "," + LPCM_FRAME_FILTER if title.audio_codec == "lpcm" else ""
-        chains.append(f"[cat]anull{tail}[a0]")
+        fx = sound_filters(title, lambda: _measure_clips(title, probes, disc, mode))
+        chains.append(f"[cat]anull{fx}{tail}[a0]")
         labels.append("[a0]")
     return inputs, ";".join(chains), labels
+
+
+def _measure_clips(title, probes, disc, mode):
+    """The measured loudness of a title's clips joined (their sound only)."""
+    plain = dataclasses.replace(title, audio_codec="ac3", audio_delay=0, audio_gain=0.0,
+                                loudness=None)
+    inputs, graph, _ = clip_graph(plain, probes, disc, mode, video=False)
+    return measure_loudness(inputs, graph, "[a0]", title.loudness)
 
 
 def sound_only(info, title, disc):
@@ -748,7 +986,20 @@ def source_video_bps(info, bd=False):
 def encode_title(title, info, disc, video_bps, out_path, work, two_pass=True,
                  on_progress=None, probes=None, frames=None):
     """Encode one title to a DVD-compliant MPEG-2 program stream. `frames`:
-    exactly this many pictures (an angle, as many as its title's)."""
+    exactly this many pictures (an angle, as many as its title's). A
+    progressive picture oncemore encodes is flagged as one in an interlaced
+    sequence, as a DVD's video is (pulldown.progressive_program_stream,
+    DECISIONS §196); a picture copied as it is (`transcode` false) keeps
+    its stream bit for bit."""
+    _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_progress,
+                  probes, frames)
+    if getattr(title, "transcode", True):
+        pulldown.progressive_program_stream(out_path)
+    return out_path
+
+
+def _encode_title(title, info, disc, video_bps, out_path, work, two_pass, on_progress,
+                  probes, frames):
     if not info.get("has_video"):
         raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
                             code="title_no_video", params={"title": title.id})
@@ -866,7 +1117,7 @@ def _video_args(title, disc, video_bps, target, mode):
     # (the times its buttons change start VOBUs too, as chapters do: a
     # VOBU carries one set of buttons)
     keys, _ = chapter_points(sorted(set(title.chapters) | set(button_times(title))), fps)
-    keyframes = ",".join(f"{t:.6f}" for t in keys)
+    keyframes = key_frame_list(keys)
     video = ["-target", target,
              "-aspect", disc.aspect, "-b:v", str(video_bps),
              "-maxrate", str(peak_bitrate(title.audio_bps)), "-bufsize", "1835008",
@@ -882,6 +1133,22 @@ def _video_args(title, disc, video_bps, target, mode):
         video += ["-force_key_frames", keyframes]
     video += _color_args(disc)
     return video
+
+
+def key_frame_list(times):
+    """-force_key_frames for pictures at `times` (exact frame times). ffmpeg
+    makes a key frame of the first picture at or after each time, so a time
+    written rounded up (180.0132 for 180.013166..., a third of the frames at
+    29.97) made the next picture the key frame, a frame after the chapter's
+    cell starts (DECISIONS §196): a time is written to the microsecond, and
+    one that would round up is written a microsecond lower."""
+    out = []
+    for t in times:
+        us = round(t * 1_000_000)
+        if us / 1_000_000 > t:
+            us -= 1
+        out.append(f"{us // 1_000_000}.{us % 1_000_000:06d}")
+    return ",".join(out)
 
 
 def _pulldown_mux(title, inputs, video, amap, acodec, duration, out_path, work, progress,

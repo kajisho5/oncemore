@@ -276,7 +276,8 @@ class TestProject(unittest.TestCase):
         for b in p.menu("chapters").buttons:
             self.assertLess(b.y + b.size, 576)
             if b.thumb:
-                self.assertEqual((b.thumb.w, b.thumb.h), (180, 144))
+                # (180 x 144 before the layout moved into title-safe; §197)
+                self.assertEqual((b.thumb.w, b.thumb.h), (146, 117))
 
     def test_missing_files_reported(self):
         with self.assertRaises(ProjectError) as cm:
