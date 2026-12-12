@@ -1911,6 +1911,11 @@ document.addEventListener("pointerdown", (ev) => {
   const f = ev.target.closest?.("[data-frame]");
   if (f && S.activeFrame !== f.dataset.frame) { S.activeFrame = f.dataset.frame; markFrame(); }
 }, true);
+// (and the panel focus moves into from the keyboard: Tab to the Project panel's tabs, then ↑ / ↓; §210)
+document.addEventListener("focusin", (ev) => {
+  const f = ev.target.closest?.("[data-frame]");
+  if (f && S.activeFrame !== f.dataset.frame) { S.activeFrame = f.dataset.frame; markFrame(); }
+});
 function renderStatus() {
   const bar = $("#statusbar");
   if (!P()) { bar.textContent = S.dir; return; }
@@ -1937,6 +1942,12 @@ function showIssues(issues, title) {
   if (b) b.onclick = () => replaceAssetBox(missing[0]);
 }
 function openModal(html, cls) {
+  // (what had focus before the dialog gets it back when the dialog closes;
+  // a dialog that replaces another keeps the first one's; §210)
+  if ($("#modal").hidden) {
+    const a = document.activeElement;
+    S.modalFrom = a && a !== document.body && !a.closest?.(".popup") ? a : popupFrom();
+  }
   modalGone();                 // (the dialog shown before is replaced)
   $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card", "fixed-buttons"); $("#modal").hidden = false;
   if (cls) $("#modal .modal-card").classList.add(cls);
@@ -1949,7 +1960,15 @@ function modalFocusables() {
   return [...$("#modal").querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
     .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null && el.type !== "file");
 }
-function closeModal() { $("#modal").hidden = true; modalGone(); }
+function closeModal() {
+  const was = !$("#modal").hidden, from = S.modalFrom;
+  $("#modal").hidden = true; modalGone();
+  if (!was) return;
+  S.modalFrom = null;
+  // (unless something else has taken focus since)
+  const a = document.activeElement;
+  if (from?.isConnected && from.offsetParent !== null && !from.disabled && (!a || a === document.body || $("#modal").contains(a))) from.focus({ preventScroll: true });
+}
 // what a dialog does when it goes, closed or replaced (S.onModalGone, set
 // after openModal): the names dialog stops reading its recording (§204)
 function modalGone() {
@@ -1973,7 +1992,7 @@ function renderSidebar() {
   const q = (S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
   const row = (view, id, ico, label, type, len, mark = "", extra = "") => !hit(label, id, type) ? "" :
     `<div class="nav-item prow ${v.view === view && v.id === id ? "active" : ""}" data-view="${view}" data-id="${esc(id || "")}" ${extra}>
-      <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}${esc(label)}</span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
+      <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}<span class="name">${esc(label)}</span></span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
   const len = (path) => { const pr = path && S.probes[path]; return pr && pr.duration ? fmtTime(pr.duration, false) : ""; };
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
     t(ti.slideshow ? "slideshow" : ti.clips ? "type_clips" : "type_timeline"), isSlot(ti) ? t("status_slot") : len(ti.source), enc(ti.id))).join("");
@@ -2365,6 +2384,8 @@ function renderWelcome(m) {
       <div class="dlg-buttons"><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary">OK</button></div>
     </div></div></div>`;
   $("#np-tx").textContent = tx();
+  // (the dialog's first field takes focus, as a dialog's does, not the menu bar behind it; §210)
+  if (!document.activeElement || document.activeElement === document.body) $("#np-label").focus({ preventScroll: true });
   $("#np-std").onchange = () => { $("#np-tx").textContent = tx(); };
   for (const r of document.querySelectorAll("input[name=np-mode]")) r.onchange = () => { $("#np-tx").textContent = tx(); };
   const go = async (sample) => {
@@ -5909,7 +5930,7 @@ function preferencesBox() {
       <button class="small shrink" id="pref-cache-set">${t("cache_use")}</button><button class="small shrink" id="pref-cache-def">${t("cache_in_project_short")}</button></div>
       <div class="hint" id="pref-cache-hint">${esc(t("cache_hint"))}</div></label>
     <label class="field"><span>${t("cache_limit")}</span>
-      <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1" class="shrink"><span class="shrink">${t("cache_limit_unit")}</span>
+      <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
       <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
       <div class="hint" id="pref-cache-limit-hint"></div></label>`);
   // the media cache: in the project folder, or one folder for every project
@@ -7114,6 +7135,11 @@ function clipPayloadText() {
   if (S.clip?.length) return JSON.stringify({ ...base, kind: "elements", items: S.clip });
   const c = S.clipItem;
   if (c && (c.kind === "menu" || c.kind === "title") && c.data) return JSON.stringify({ ...base, kind: c.kind, items: [c.data] });
+  // (a playlist comes with the titles it plays; §210)
+  if (c && c.kind === "playlist" && c.data) {
+    const ids = new Set((c.data.items || []).map((x) => String(x).split(":")[0]));
+    return JSON.stringify({ ...base, kind: "playlist", items: [c.data], titles: clone((P().titles || []).filter((x) => ids.has(x.id))) });
+  }
   return null;
 }
 // what the system clipboard holds, when it is another project's copy (null: nothing, or this project's own)
@@ -8414,6 +8440,7 @@ function openPopup(x, y, items, parent = null) {
   if (!parent) closePopups();
   const pop = document.createElement("div");
   pop.className = "popup" + (parent ? " sub" : ""); pop.setAttribute("role", "menu");
+  if (!parent) pop._from = document.activeElement !== document.body ? document.activeElement : null;
   pop.dataset.level = parent ? popupLevel(parent) + 1 : 0;
   const checks = items.some((it) => it !== "-" && it.checked !== undefined && it.checkable);
   pop.innerHTML = items.map((it, k) => it === "-" ? `<div class="sep"></div>`
@@ -8437,10 +8464,42 @@ function openPopup(x, y, items, parent = null) {
       b.onclick = (ev) => { ev.stopPropagation(); openSub(); };
     } else {
       b.onmouseenter = () => closeSubs(pop);
-      b.onclick = (ev) => { ev.stopPropagation(); closePopups(); it.run(); };
+      // (focus goes back to the menu bar's item the menu came from before
+      // the command runs, so a dialog it opens gives focus back there; §210)
+      b.onclick = (ev) => { ev.stopPropagation(); const from = popupFrom(); closePopups(); from?.focus({ preventScroll: true }); it.run(); };
     }
   });
+  // from the keyboard (§210): ↑ / ↓ (Home / End) go through the items, → opens a submenu and
+  // ← closes it, Esc closes the menus and gives focus back where it was, Tab closes them
+  pop.addEventListener("keydown", (e) => {
+    if (imeComposing(e)) return;
+    const items = [...pop.querySelectorAll(":scope > button:not(:disabled)")], at = items.indexOf(document.activeElement);
+    const go = (el) => { e.preventDefault(); e.stopPropagation(); el?.focus(); };
+    if (e.key === "ArrowDown") return go(items[at < 0 || at === items.length - 1 ? 0 : at + 1]);
+    if (e.key === "ArrowUp") return go(items[at <= 0 ? items.length - 1 : at - 1]);
+    if (e.key === "Home" || e.key === "End") return go(items[e.key === "Home" ? 0 : items.length - 1]);
+    if (e.key === "ArrowRight" && document.activeElement?.classList.contains("has-sub")) {
+      document.activeElement.click();
+      return go([...document.querySelectorAll(".popup")].find((x) => popupLevel(x) === popupLevel(pop) + 1)?.querySelector("button:not(:disabled)"));
+    }
+    if (e.key === "ArrowLeft" && parent) {
+      const opener = parent.querySelector(".has-sub.open");
+      closeSubs(parent);
+      return go(opener);
+    }
+    if (e.key === "Escape") {
+      const from = popupFrom();
+      closePopups();
+      return go(from);
+    }
+    if (e.key === "Tab") { closePopups(); }
+  });
   return pop;
+}
+// the element a menu was opened from (the menu bar's item, or what had focus when it opened)
+function popupFrom() {
+  const root = [...document.querySelectorAll(".popup")].find((x) => popupLevel(x) === 0);
+  return root?._from?.isConnected ? root._from : null;
 }
 const cmdItem = (id) => {
   const c = COMMANDS[id];
@@ -8453,13 +8512,24 @@ function renderMenubar() {
   const bar = $("#menubar");
   bar.hidden = IN_APP;                        // the Mac app has its own menu bar
   bar.innerHTML = MENUBAR.map(([label], k) => `<button data-mb="${k}" aria-haspopup="true">${esc(t(label))}</button>`).join("");
-  const open = (b) => {
+  const open = (b, keys = false) => {
     const [, ids] = MENUBAR[Number(b.dataset.mb)], r = b.getBoundingClientRect();
-    openPopup(r.left, r.bottom + 2, menuItems(ids)).classList.add("from-bar");
+    const pop = openPopup(r.left, r.bottom + 2, menuItems(ids));
+    pop.classList.add("from-bar"); pop._from = b;
     b.classList.add("open");
+    // (from the keyboard the first item takes focus; ← / → go to the menu beside it; §210)
+    if (keys) pop.querySelector("button:not(:disabled)")?.focus();
+    pop.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || document.activeElement?.classList.contains("has-sub")) return;
+      const all = [...bar.querySelectorAll("[data-mb]")], k = all.indexOf(b);
+      e.preventDefault();
+      open(all[(k + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length], true);
+    });
   };
   bar.querySelectorAll("[data-mb]").forEach((b) => {
-    b.onclick = (ev) => { ev.stopPropagation(); if (b.classList.contains("open")) closePopups(); else open(b); };
+    // (ev.detail 0: Enter or Space, not a click)
+    b.onclick = (ev) => { ev.stopPropagation(); if (b.classList.contains("open")) closePopups(); else open(b, ev.detail === 0); };
+    b.onkeydown = (ev) => { if (ev.key === "ArrowDown" && !imeComposing(ev)) { ev.preventDefault(); ev.stopPropagation(); open(b, true); } };
     b.onmouseenter = () => { if (bar.querySelector(".open") && !b.classList.contains("open")) open(b); };
   });
   postMenuSpec();

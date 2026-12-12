@@ -177,7 +177,7 @@ h3 { font-size: 12px; margin: 18px 0 8px; color: var(--muted); text-transform: u
 .nav-item.active { background: var(--panel-2); border-left-color: var(--accent); }
 .nav-item .tag { margin-left: auto; color: var(--muted); font-size: 11px; }
 .media-item { padding: 4px 12px 4px 18px; display: flex; gap: 6px; align-items: center; cursor: default; }
-.media-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-item .name, .prow .c-name .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-item .kind { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .media-item.selected { background: var(--panel-2); }
 .dropzone {
@@ -615,6 +615,13 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .nav-item.prow.active { border-left: 0; }
 .prow .enc { margin-right: 2px; }
 .prow .enc.none { display: none; }
+/* a narrow Project panel (a window under about 1000 px) gives the names the room:
+   the Type column goes, the length column narrows (§210) */
+#sidebar { container-type: inline-size; }
+@container (max-width: 300px) {
+  .prow { grid-template-columns: minmax(0, 1fr) 62px; }
+  .prow .c-type { display: none; }
+}
 .sub-head { padding: 2px var(--sp-3); font-size: var(--fs-sm); color: var(--c-text); background: var(--raised);
             border-top: 1px solid var(--c-bg-0); border-bottom: 1px solid var(--c-bg-0); }
 .panel-foot { display: flex; align-items: center; gap: 1px; height: var(--foot-h); padding: 0 var(--sp-2); border-top: 1px solid var(--c-bg-0); background: var(--c-bg-1); flex: 0 0 auto; }
