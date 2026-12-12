@@ -97,6 +97,14 @@ menus and subtitles you save as files).
   lists what it adds and renames before OK, and Undo takes it all back.
 * Rename and delete project templates under **Project templates** in the
   Library.
+* **Copy and paste between projects**: **Edit > Copy** of a menu, a title
+  or the objects of a menu also puts it on the system clipboard; **Edit >
+  Paste** in another project's window brings it in. The pictures, fonts,
+  music and subtitles they use are copied into that project's `media/`; a
+  title's recording is linked there, not copied. A name the project has is
+  changed (`main` becomes `main-2`, its links follow), a link to something
+  the project does not have becomes *stop*, and one Undo takes the paste
+  back.
 
 ## Assets {#assets}
 
@@ -218,6 +226,26 @@ different sizes, frame rates and sound (or none). A picture is shown for the
 seconds you set, whole (*Fit*, with bars around) or filling the frame (*Fill*, the edges cropped). Every clip
 starts a chapter unless you set chapters yourself. Clips, like slides and
 playlist items, are put in another order by dragging them.
+
+### Start and end, and files joined {#trim}
+
+A recital recording often has minutes of empty stage before and after the
+show. Under a title's picture, **Set start here** and **Set end here** keep
+only the part between them (or type the times; **Keep all** takes them
+away; **Timeline > Set start at playhead / Set end at playhead** do the
+same). The monitor still shows the whole recording, with the part left out
+shaded on its timeline and in the Timeline panel. Chapters, buttons and
+subtitles keep the recording's times; the ones outside the kept part are
+named under the buttons and are dropped when the disc is built. Only the
+kept part is encoded. On a title made of clips the two buttons set the in or
+out point of the clip at the playhead.
+
+A show recorded as several files (a camera that splits at 4 GB, a break)
+becomes one title with **Join files into one title**: ⌘-click (Ctrl-click)
+the videos in the Project panel in the order they play, then press the
+button in Properties (or **Timeline > Join files into one title**). Before
+OK it says which files have another picture size or frame rate (they are
+converted to the title's) or no sound. Each file starts a chapter.
 
 ### Buttons over a title {#title-buttons}
 

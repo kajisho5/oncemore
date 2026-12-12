@@ -5448,3 +5448,70 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
+
+## 205. A title's start and end, files joined, copy and paste between projects
+
+An audit asked for three things a recital disc needs in the app. Each was
+checked on main (1.6.7) first.
+
+* **Start and end.** Titles made of clips had `in` / `out` per clip, typed
+  in the clip list; a title of one recording had nothing, so the empty
+  stage before and after a show went on the disc unless the title was
+  turned into clips by hand (which also moves its chapters to another
+  timeline). A title now takes `in` and `out` beside `source`. The project
+  reader (`_Builder.trimmed`) turns such a title into a title of one clip
+  before the rest reads it, so the clip machinery does the work and nothing
+  is duplicated: the encode cuts with `-ss` / `-t` before `-i` (only the
+  kept part is read and encoded), thumbnails, the simulator, the web
+  version and the MP4 map times through `source_at`. The title's own times
+  stay the recording's, which is what the app's preview shows (the whole
+  recording, the part left out shaded): its chapters and their posters, its
+  buttons, subtitles and captions (through their `offset`) are moved to the
+  kept part. The chapter playing at `in` starts the kept part with its
+  name, since a chapter "Song 1" that began a few seconds before the cut is
+  still Song 1; the others before it (but an unnamed one at 0, which is
+  only the default start) and those at or after `out` are dropped with one
+  warning naming their times. A clip title has one sound track and encodes
+  its picture, so `in` / `out` with `audio_tracks`, `angles`,
+  `audio.passthrough` (or DTS), `picture` or `transcode: false` is refused
+  (`trim_not_with`) rather than half done. In the app: *Set start here* /
+  *Set end here* under the picture and in the Timeline menu, typed times,
+  *Keep all*, the shade on the monitor's timeline and in the Timeline
+  panel, and the number of chapters that will be dropped. On a clip title
+  the same buttons set the in or out of the clip at the playhead (its time
+  in the file, from the joined preview). *Add a clip…* on a trimmed title
+  carries `in` / `out` to the first clip and its chapters to the clips'
+  timeline.
+* **Join files into one title.** Missing as one step: a clip title had to be
+  built clip by clip. The Project panel now keeps several files chosen with
+  ⌘/Ctrl-click, in the order clicked; Properties (and Timeline > Join files
+  into one title) makes a title of those clips. `POST /api/join`
+  (`clips.join_check`) says first which files have another picture size or
+  frame rate than the first (converted to the title's, as any clip) or no
+  sound, and refuses a file with no picture.
+* **Copy and paste between projects.** Copy and paste worked inside one
+  window only (`S.clip`, `S.clipItem`). A copy of a menu, a title or a
+  menu's objects now also goes to the system clipboard as text: JSON of its
+  own type (`{"type": "oncemore/clipboard", "version": 1, "from": <project
+  folder>, "kind", "items"}`). Text, not a custom MIME type, because two
+  app windows are two origins (two ports) and WebKit keeps custom clipboard
+  types to one origin. Cmd/Ctrl+C, X and V are no longer taken by the
+  page's key handler; the browser's copy / cut / paste events run the
+  commands, with the clipboard at hand (the Mac app's Edit menu sent these
+  already). A paste whose payload comes from another folder goes to `POST
+  /api/paste` (`oncemore/clipboard.py`), which reuses Import from
+  template's code (`projecttemplates`, factored into `placer`,
+  `taken_menu_ids` and `fix_links`): files copied into `media/` (an equal
+  file reused, another of that name as `_2`), clashing ids renamed with the
+  links inside following, links the project lacks made `stop`. A title's
+  recording (video and sound it is made of) is linked into `media/`, as
+  Import > Link does, never copied; its pictures and subtitle files are
+  copied. Only files inside the project the payload names, which must still
+  have a project file, are read. The new project comes back whole and is
+  committed as one edit, so one Undo takes it back (the copied files stay).
+  `fix_links` also takes away a thumbnail from a button whose link became
+  stop, which a template import left behind as an invalid button.
+
+A project that sets neither `in` nor `out` reads as before (no clip is made,
+the same commands), and copy and paste inside one project behave as before.
+Tests: `tests/test_edit_168.py`.

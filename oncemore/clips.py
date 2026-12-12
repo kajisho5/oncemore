@@ -142,3 +142,42 @@ def render_preview(title, disc, out, log, on_progress=None):
                       total, log, on_progress, what="ffmpeg (clips)")
     os.replace(tmp, out)
     return out
+
+
+def _rate(info):
+    fps = info.get("fps")
+    try:
+        if isinstance(fps, str) and "/" in fps:
+            a, b = fps.split("/")
+            fps = int(a) / int(b)
+        return round(float(fps), 3) if fps else None
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def join_check(paths, probe):
+    """Several recordings joined into one title in the order given (the
+    app's *Join files into one title*, DECISIONS §205): the title's clips,
+    and what the person should know first. The first recording sets the
+    title's picture; a recording of another size or frame rate is converted
+    to it (as any clip is), one without sound gets silence, and a file with
+    no picture cannot be joined. Returns {"clips", "notes"}; a note is
+    {"code", "file", ...} (join_converted, join_silent, join_no_video)."""
+    if not isinstance(paths, list) or len(paths) < 2:
+        raise ValueError("choose two recordings or more to join")
+    notes, first = [], None
+    for path in paths:
+        info = probe(path)
+        if not info.get("has_video"):
+            notes.append({"code": "join_no_video", "file": path})
+            continue
+        size, rate = f"{info.get('width')}x{info.get('height')}", _rate(info)
+        if first is None:
+            first = (size, rate)
+        elif (size, rate) != first:
+            notes.append({"code": "join_converted", "file": path, "size": size,
+                          "fps": rate, "to_size": first[0], "to_fps": first[1]})
+        if not info.get("audio_streams") and not info.get("has_audio"):
+            notes.append({"code": "join_silent", "file": path})
+    return {"clips": [{"source": p} for p in paths], "notes": notes,
+            "ok": not any(n["code"] == "join_no_video" for n in notes)}

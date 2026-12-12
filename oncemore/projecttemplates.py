@@ -338,6 +338,60 @@ def _made_menus(data, project_dir):
         return set()
 
 
+def taken_menu_ids(data):
+    """The menu ids the project JSON `data` has or makes: its menus and every
+    page a chapter menu of its titles could have."""
+    taken = {m.get("id") for m in data.get("menus") or []}
+    for t in data.get("titles") or []:
+        cm = t.get("auto_chapter_menu")
+        if cm:
+            first = (cm.get("id") if isinstance(cm, dict) else None) or f"chapters_{t['id']}"
+            taken.add(first)
+            # (its later pages are <id>_2, <id>_3 ...: as many as it could ever have, §191)
+            taken.update(f"{first}_{n}" for n in range(2, 100))
+    return taken
+
+
+def placer(source_of, project_dir, write, placed):
+    """A function giving, for a string of the JSON brought in, the project
+    path of its file in the project's media/: `source_of(s)` is the file to
+    copy (None: not a file, the string is kept). Another file of that name
+    there already: <name>_2 ..., as a menu template's; the same file: used
+    as it is. `placed` collects {string: project path}."""
+    def place(s):
+        if s in placed:
+            return placed[s]
+        src = source_of(s)
+        if not src or not os.path.isfile(src):
+            return s
+        media = os.path.join(project_dir, "media")
+        stem, ext = os.path.splitext(os.path.basename(s))
+        dst, k = os.path.join(media, stem + ext), 1
+        while os.path.exists(dst) and not usertemplates._same(src, dst) or \
+                "media/" + os.path.basename(dst) in placed.values():
+            k += 1
+            dst = os.path.join(media, f"{stem}_{k}{ext}")
+        if write and not os.path.exists(dst):
+            os.makedirs(media, exist_ok=True)
+            shutil.copy2(src, dst)
+        placed[s] = "media/" + os.path.basename(dst)
+        return placed[s]
+    return place
+
+
+def fix_links(buttons, ok):
+    """Buttons whose link the project does not have stop instead (and lose
+    what only a link has: its override, transition and thumbnail)."""
+    for b in buttons:
+        if not ok(b.get("action")):
+            b["action"] = "stop"
+            b.pop("override", None)
+            b.pop("transition", None)
+            b.pop("thumbnail", None)
+        if not ok(b.get("override")):
+            b.pop("override", None)
+
+
 def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, write=True):
     """Parts of template `tid` brought into the project JSON `data` (a new
     dict is returned with what was done): its menus (with their files; an
@@ -356,38 +410,9 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
     stored = set(man.get("files") or [])
     placed = {}
 
-    def place(s):
-        # a file of the template: into the project's media/ (another file
-        # of that name there already: <name>_2 ..., as a menu template's)
-        if s not in stored:
-            return s
-        if s in placed:
-            return placed[s]
-        src = _asset(tid, s)
-        if not os.path.isfile(src):
-            return s
-        media = os.path.join(project_dir, "media")
-        stem, ext = os.path.splitext(os.path.basename(s))
-        dst, k = os.path.join(media, stem + ext), 1
-        while os.path.exists(dst) and not usertemplates._same(src, dst) or \
-                "media/" + os.path.basename(dst) in placed.values():
-            k += 1
-            dst = os.path.join(media, f"{stem}_{k}{ext}")
-        if write and not os.path.exists(dst):
-            os.makedirs(media, exist_ok=True)
-            shutil.copy2(src, dst)
-        placed[s] = "media/" + os.path.basename(dst)
-        return placed[s]
-
+    place = placer(lambda s: _asset(tid, s) if s in stored else None, project_dir, write, placed)
     # menu ids: the template's renamed where the project has them
-    taken = {m.get("id") for m in out.get("menus") or []}
-    for t in out.get("titles") or []:
-        cm = t.get("auto_chapter_menu")
-        if cm:
-            first = (cm.get("id") if isinstance(cm, dict) else None) or f"chapters_{t['id']}"
-            taken.add(first)
-            # (its later pages are <id>_2, <id>_3 ...: as many as it could ever have, §191)
-            taken.update(f"{first}_{n}" for n in range(2, 100))
+    taken = taken_menu_ids(out)
     renamed = {}
     new_menus = []
     if menus:
@@ -428,13 +453,7 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
     targets = usertemplates._targets(out) | _made_menus(out, project_dir)
     ok = lambda a: usertemplates._link_ok(a, targets)      # noqa: E731
     for m in added:
-        for b in m.get("buttons") or []:
-            if not ok(b.get("action")):
-                b["action"] = "stop"
-                b.pop("override", None)
-                b.pop("transition", None)
-            if not ok(b.get("override")):
-                b.pop("override", None)
+        fix_links(m.get("buttons") or [], ok)
         if not ok(m.get("end_action")):
             m.pop("end_action", None)
         report["menus"].append(m["id"])

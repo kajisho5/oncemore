@@ -15,6 +15,8 @@ API (all JSON unless noted):
   POST /api/validate                 full check incl. media probe and size plan
   POST /api/upload?name=FILE         raw body -> media/FILE
   POST /api/link_media               {path}: a file kept where it is, linked into media/
+  POST /api/join                     {paths}: the clips of one title joined from them, and notes
+  POST /api/paste                    {payload, project, menu?}: what another project copied, pasted
   GET  /api/probe?path=REL           duration, size, streams of a media file
   GET  /api/frame?path=REL&t=S&w=W   JPEG frame (any codec ffmpeg reads)
   GET  /api/file?path=REL            raw file (backgrounds in the menu editor)
@@ -80,9 +82,10 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, burn, clips, encode, graph, namelist, navscript, png4,
-               projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes, settings,
-               space, subtitles, templates, testdisc, tools, userstyles, usertemplates, web)
+from .. import (__version__, build, burn, clipboard, clips, encode, graph, namelist, navscript,
+               png4, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
+               settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
+               web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, output_name,
                        parse_time, read_json, source_at)
@@ -1444,6 +1447,32 @@ class Handler(BaseHTTPRequestHandler):
                    "clips": [{"source": self.app.rel(c.source), "in": c.start,
                               "duration": round(c.duration, 6), "start": s}
                              for c, s in zip(t.clips, starts)]})
+
+    def api_post_paste(self, q):
+        """Edit > Paste of what another project copied (DECISIONS §205):
+        {payload, project, menu, page}; its files are copied into media/
+        (recordings linked), clashing ids renamed. Without `write`, only
+        what it would do."""
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        out, report = clipboard.paste(body.get("payload"), data, self.app.dir,
+                                      menu_id=body.get("menu"), page=body.get("page"),
+                                      write=body.get("write", True) is not False)
+        self.json({"project": out, "report": report, "media": self.app.media()})
+
+    def api_post_join(self, q):
+        """Join files into one title (DECISIONS §205): {paths} in the order
+        chosen; the clips of the new title and the notes (a recording of
+        another size or frame rate is converted, one without sound is
+        silent, a file with no picture cannot be joined)."""
+        paths = self.body_json().get("paths")
+        if not isinstance(paths, list) or not all(isinstance(x, str) for x in paths):
+            raise ValueError("paths must be a list of project paths")
+        full = {p: self.app.resolve(p) for p in paths}
+        for p, f in full.items():
+            if not os.path.isfile(f):
+                raise FileNotFoundError(p)
+        self.json(clips.join_check(paths, lambda p: self.app.probe(full[p])))
 
     # -- flowchart, project check and the disc simulator --------------------------
     def _project_from(self, body, check_files=False):
