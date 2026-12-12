@@ -270,6 +270,19 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   yet* until you choose or drop its video, and Check and Build say which
   title still needs one. **Project templates** in the Library renames and
   deletes them (`oncemore template list | rename | delete`).
+* **Built-in presets** (File > New project, above your own templates;
+  `oncemore new <folder> --preset <name>`, `oncemore new --list-presets`;
+  MCP `create_project` with `preset`): project templates that come with
+  oncemore, settings only (no files), their titles empty slots in the same
+  way. `recital-dvd` (one show, Play and Scenes, 8 thumbnails a page, AC-3
+  256 kbit/s), `wedding-bluray` (ceremony and reception, Play all, rounded
+  thumbnails, quality 18), `concert-hifi-bluray` and `concert-hifi-dvd`
+  (the sound as uncompressed LPCM stereo at 48 kHz, a chapter menu of
+  songs), `home-movies` (pictures fitted into the frame, the sound brought
+  to -23 LUFS, 6 thumbnails a page). The name, standard and aspect chosen in
+  the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
+  A preset cannot be renamed or deleted, and it is not listed among your
+  templates.
   **File > Import from template** (`oncemore template import <project>
   <template> [--menus] [--disc] [--titles]`, MCP `import_from_template`)
   brings parts of one into the project that is open: its menus (the
@@ -538,6 +551,8 @@ oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--wr
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
 oncemore chapters --template teams.xlsx           # the Excel list to fill in
+oncemore new <folder> [--preset recital-dvd] [--label NAME] [--standard PAL] [--aspect 4:3]   # a new project, empty or from a built-in preset
+oncemore new --list-presets                     # the built-in presets: a recital, a wedding, a hi-fi concert (Blu-ray, DVD), home movies
 oncemore template save <project> "Recital"      # the project's shape as a project template (no recordings)
 oncemore template new recital next-year/        # a new project from it: its titles wait for their recordings
 oncemore template list | rename <id> <name> | delete <id>
@@ -725,7 +740,7 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 {"mcpServers": {"oncemore": {"command": "oncemore", "args": ["mcp"]}}}
 ```
 
-Tools: `project_format` (the JSON Schema), `create_project`, `read_project`,
+Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
 `oncemore chapters`), `import_psd`, `project_templates` and

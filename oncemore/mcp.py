@@ -29,7 +29,7 @@ import threading
 import traceback
 import types
 
-from . import __version__, space
+from . import __version__, presets, space
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, build_project, read_json
 from .report import Reporter
@@ -172,7 +172,9 @@ class Server:
               "Make a new disc project in a folder (created if missing): an empty one, "
               "the sample disc (two titles, a menu, a chapter menu; needs ffmpeg), or the "
               "player test disc (test_disc: every feature, with TEST-CHECKLIST.md saying "
-              "what to press on a set-top player and what should happen; needs ffmpeg).",
+              "what to press on a set-top player and what should happen; needs ffmpeg), or "
+              "one from a built-in preset (preset: its menus and settings, its titles empty "
+              "slots waiting for their recordings; project_templates lists the presets).",
               _obj({"folder": FOLDER,
                     "label": {"type": "string",
                               "description": "Disc label. Players read A-Z, 0-9 and _ "
@@ -181,6 +183,9 @@ class Server:
                     "standard": {"enum": ["NTSC", "PAL"], "default": "NTSC"},
                     "aspect": {"enum": ["16:9", "4:3"], "default": "16:9"},
                     "sample": {"type": "boolean", "default": False},
+                    "preset": {"enum": [p["id"] for p in presets.PRESETS],
+                               "description": "Start from this built-in preset (the label, "
+                                              "standard and aspect given replace its own)."},
                     "test_disc": {"enum": ["dvd", "bluray"],
                                   "description": "Make the player test disc, as a DVD or a "
                                                  "Blu-ray, instead."},
@@ -193,6 +198,14 @@ class Server:
             if os.path.exists(os.path.join(d, PROJECT_FILENAME)) and not args.get("overwrite"):
                 raise ToolError(f"{d} already has a project (read_project, or overwrite: true)")
             standard, aspect = args.get("standard", "NTSC"), args.get("aspect", "16:9")
+            if args.get("preset"):
+                try:
+                    res = presets.new(args["preset"], d, label=args.get("label"),
+                                      standard=args.get("standard"), aspect=args.get("aspect"),
+                                      force=True)
+                except OncemoreError as e:
+                    raise ToolError(e.message + (f"\n{e.hint}" if e.hint else ""))
+                return dict(self.read(d), slots=res["slots"])
             if args.get("test_disc"):
                 from . import testdisc
                 try:
@@ -442,12 +455,14 @@ class Server:
         @tool("project_templates", "Project templates",
               "The project templates (File > Save project as template, or `oncemore template "
               "save`): a project's menus, disc settings and title slots without its "
-              "recordings. Their ids are what import_from_template takes.",
+              "recordings. Their ids are what import_from_template takes. Also the built-in "
+              "presets (presets: their ids are what create_project's preset takes).",
               _obj({}), readonly=True)
         def project_templates(args):
             from . import projecttemplates
             return {"templates": projecttemplates.list_templates(),
-                    "folder": projecttemplates.library()}
+                    "folder": projecttemplates.library(),
+                    "presets": presets.list_presets()}
 
         @tool("import_from_template", "Import from a project template",
               "Bring parts of a project template into the project: its menus (default; with "

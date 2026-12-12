@@ -85,7 +85,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
 from .. import (__version__, build, burn, clipboard, clips, encode, graph, namelist, navscript,
-               png4, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
+               png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
@@ -1121,7 +1121,12 @@ class Handler(BaseHTTPRequestHandler):
         if standard not in ("NTSC", "PAL") or aspect not in ("4:3", "16:9") or \
                 fmt not in ("dvd", "bluray"):
             raise ValueError("bad standard/aspect/format")
-        if body.get("template"):
+        if body.get("preset"):
+            # File > New project, from a built-in preset (§218): the standard
+            # and aspect chosen in the dialog, its name when one was typed
+            presets.new(body["preset"], self.app.dir, label=body.get("label"),
+                        standard=standard, aspect=aspect, force=True)
+        elif body.get("template"):
             # File > New project, from a project template (§184): its titles
             # are empty slots until their recordings are added
             projecttemplates.new(body["template"], self.app.dir, force=True)
@@ -1729,7 +1734,8 @@ class Handler(BaseHTTPRequestHandler):
     # -- projects saved as templates (File > Save project as template, §184) -------
     def api_get_project_templates(self, q):
         self.json({"templates": projecttemplates.list_templates(),
-                   "folder": projecttemplates.library()})
+                   "folder": projecttemplates.library(),
+                   "presets": presets.list_presets()})
 
     def api_post_save_project_template(self, q):
         body = self.body_json()

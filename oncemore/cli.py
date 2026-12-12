@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 
-from . import __version__, build, burn, graph, scaffold, scenes, settings, testdisc, tools, web
+from . import __version__, build, burn, graph, presets, scaffold, scenes, settings, testdisc, tools, web
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
@@ -63,6 +63,43 @@ def cmd_init(args, rep):
         rel = res["project"]
     rep.result(res, f"Created {rel}\n\nNext:\n  oncemore iso {rel} -o "
                     f"{os.path.basename(os.path.abspath(args.dir)) or 'disc'}.iso")
+    return 0
+
+
+def cmd_new(args, rep):
+    """A new project: empty, or from a built-in preset (DECISIONS §218)."""
+    from . import presets
+    if args.list_presets:
+        items = presets.list_presets()
+        rep.result({"presets": items},
+                   "\n".join(f"{x['id']:<22} {x['name']['en']}\n{'':<22} {x['description']['en']}"
+                             for x in items))
+        return 0
+    if not args.folder:
+        raise OncemoreError("give the new project's folder",
+                            hint="oncemore new <folder> [--preset NAME]; "
+                                 "oncemore new --list-presets lists the presets.")
+    if args.preset:
+        res = presets.new(args.preset, args.folder, label=args.label, standard=args.standard,
+                          aspect=args.aspect, force=args.force)
+    else:
+        path = os.path.join(args.folder, PROJECT_FILENAME)
+        if os.path.exists(path) and not args.force:
+            raise OncemoreError(f"{args.folder} already has a project",
+                                hint="Choose an empty folder for the new project, or --force.")
+        os.makedirs(os.path.join(args.folder, "media"), exist_ok=True)
+        disc = {"label": (args.label or "").strip() or "MY_DISC",
+                "standard": args.standard or "NTSC", "aspect": args.aspect or "16:9",
+                "target": "DVD5"}
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "disc": disc, "titles": [], "menus": []}, f, indent=2,
+                      ensure_ascii=False)
+            f.write("\n")
+        res = {"project": path, "slots": [], "files": []}
+    empty = ", ".join(repr(x) for x in res["slots"])
+    rep.result(res, f"Created {res['project']}"
+               + (f"\n\nAdd the recording of title(s) {empty} (their source) before building."
+                  if res["slots"] else ""))
     return 0
 
 
@@ -700,6 +737,21 @@ def make_parser():
     s.add_argument("--aspect", choices=["16:9", "4:3"], default="16:9")
     s.add_argument("--force", action="store_true", help="overwrite an existing project file")
     s.set_defaults(func=cmd_init)
+
+    s = sub.add_parser("new", parents=[common],
+                       help="create a project: empty, or from a built-in preset (its titles "
+                            "wait for their recordings)")
+    s.add_argument("folder", nargs="?", help="the new project's folder (created if missing)")
+    s.add_argument("--preset", metavar="NAME",
+                   help="a built-in preset: " + ", ".join(x["id"] for x in presets.PRESETS)
+                        + " (--list-presets says what each holds)")
+    s.add_argument("--list-presets", action="store_true", help="list the built-in presets")
+    s.add_argument("--label", help="the disc's name (default: the preset's, or MY_DISC)")
+    s.add_argument("--standard", choices=["NTSC", "PAL"],
+                   help="TV standard (default: NTSC)")
+    s.add_argument("--aspect", choices=["16:9", "4:3"], help="picture shape (default: 16:9)")
+    s.add_argument("--force", action="store_true", help="overwrite a project in the folder")
+    s.set_defaults(func=cmd_new)
 
     s = sub.add_parser("testdisc", parents=[common],
                        help="create a disc project for testing a set-top player, with a checklist")

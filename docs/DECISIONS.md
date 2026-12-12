@@ -5954,3 +5954,58 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
+
+
+## 218. Built-in presets for kinds of discs, a high-fidelity concert among them
+
+Issue #169 asked for presets for kinds of users, loadable for a new project,
+and one for music: Blu-ray and DVD video carry uncompressed LPCM, and more
+players read them than read DVD-Audio. §184's project templates already are
+"a project's settings, its titles waiting for recordings"; a preset is one
+that comes with oncemore instead of a parallel system.
+
+* `oncemore/presets.py` holds five, settings only (no file, so nothing to
+  copy and nothing that can go missing; the menus are text on the theme's
+  colour): `recital-dvd` (one show, Play and Scenes, chapter menu of 8 a
+  page, AC-3 256k), `wedding-bluray` (ceremony then reception, Play all,
+  rounded thumbnails centred, `bluray.quality` 18), `concert-hifi-bluray`
+  and `concert-hifi-dvd` (`audio: {codec: lpcm, channels: 2}`, a chapter menu
+  of songs; the Blu-ray at quality 18), `home-movies` (`fit`, `loudness`
+  -23 so phone clips play at one level, 6 thumbnails a page). Each has a
+  name and a one-line description in English and Japanese. Only keys main
+  has are used, and a project made from one is an ordinary project: nothing
+  new is read when it is built.
+* The LPCM is 16-bit at 48 kHz today. §216 adds `lpcm_bits` and `dither` for
+  24-bit LPCM; when it is merged the high-fidelity presets gain
+  `lpcm_bits: 24` (the Blu-ray one certainly; the DVD one where §216 allows
+  it), and the Blu-ray preset's name gains "24-bit" ("LPCM 24-bit 48 kHz",
+  "LPCM 24 ビット 48 kHz"). Until then the name says only what is true.
+* `presets.new(id, folder, label, standard, aspect)` writes the project as
+  `projecttemplates.new` does (refusing a folder with a project unless
+  forced), the slots validation names (§184). The label, standard and aspect
+  given replace the preset's; the format is the preset's own, since that is
+  what it is for.
+* `oncemore new <folder> [--preset NAME] [--label] [--standard] [--aspect]
+  [--force]`, and `oncemore new --list-presets`. Without a preset it makes the
+  empty project the app's New project OK makes. Like `template` it is not a
+  contract capability (`init` stays `disc.create_project`); the contract is
+  unchanged.
+* MCP: `create_project` takes `preset`; `project_templates` also returns
+  `presets`. The server's `/api/project_templates` returns `presets` beside
+  `templates`, and `/api/new` takes `preset` with the dialog's label (MY_DISC
+  left out, as for a template), standard and aspect.
+* The app: File > New project's template list shows the presets first, in a
+  group *Built-in presets* (*組み込みのプリセット*), then *Your templates*;
+  the line under it says the chosen preset's description. The group is shown
+  whenever there are presets, so always now. A preset is never in the
+  template library, so the Library's Project templates, `template list`,
+  rename and delete never see it; its option value is `preset:<id>`, which
+  no template id can be.
+* `tests/test_presets.py`: the five presets and their names in both
+  languages; each is a valid project whose only issues are its slots, with
+  no file named; the hi-fi ones are LPCM with no §216 key; the CLI, the
+  server, MCP and the dialog (English and Japanese) make one with the name
+  and standard chosen; and each preset, with a generated 3-second clip in
+  its slots, validates and builds to a folder (the concert discs' sound is
+  `pcm_dvd` / `pcm_bluray` at 48 kHz). README, README.ja.md, SKILL.md and
+  both manuals say it.
