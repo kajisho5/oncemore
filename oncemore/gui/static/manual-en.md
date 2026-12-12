@@ -162,8 +162,11 @@ together, or a slideshow.
   **Playhead**, and say how many seconds it lasts). **Find** shows where each chapter falls; **OK** puts the chapters
   with their names in the title and makes a menu `program` with a button a
   name. **Save an Excel template** writes the list to fill in to the
-  project's exports folder. Afterwards drag a chapter mark to move it (its
-  name and its button go with it); adding or removing chapters in between
+  project's exports folder and says where under the button. **The menu's
+  look** shows page 1 of the menu with the names as they are. Closing the
+  dialog stops the reading of the recording. Afterwards drag a chapter mark
+  (its line or its label, with the mouse or a finger) to move it (its
+  name and its button go with it); a click on it moves the playhead there; adding or removing chapters in between
   shifts the buttons after it, so find again with another list or setting
   instead.
   Tick **No menu of names** to put in only the chapters and their names: no

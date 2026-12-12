@@ -141,9 +141,13 @@ h3 { font-size: 12px; margin: 18px 0 8px; color: var(--muted); text-transform: u
 .tl-clip.sub { background: var(--c-kind-subtitle); cursor: pointer; }
 .tl-clip.clip { background: var(--c-kind-title); cursor: pointer; border: 1px solid var(--c-line-strong); }
 .tl-clip.clip.alt { filter: brightness(0.82); }
-.tl-chapter { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-kind-chapter); cursor: ew-resize; z-index: 2; }
-.tl-chapter span { position: absolute; top: 2px; left: 4px; font-size: 10px; color: var(--c-kind-chapter); white-space: nowrap; pointer-events: none; }
-.tl-chapter.first { cursor: default; }
+/* a chapter mark is taken by its line, a few pixels either side of it, and its
+   label, with the mouse or a finger (DECISIONS §204) */
+.tl-chapter { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-kind-chapter); cursor: ew-resize; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tl-chapter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; width: 12px; }
+.tl-chapter span { position: absolute; top: 2px; left: 4px; font-size: 10px; color: var(--c-kind-chapter); white-space: nowrap; cursor: ew-resize; }
+.tl-chapter.first, .tl-chapter.first span { cursor: default; }
+.tl-chapter.dragging { z-index: 3; }
 .tl-poster-drag { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--focus); z-index: 3; pointer-events: none; }
 .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-danger); z-index: 4; pointer-events: none; }
 .kind-menu { background: var(--c-kind-menu); }
@@ -859,3 +863,8 @@ select.slot-empty { border-color: var(--c-warning); }
 /* the chapter menu's heading, reached from the button at the top of a title's Properties */
 #inspector h3.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { from { background: var(--accent); color: var(--c-text-on-accent); } to { background: transparent; } }
+
+/* the names dialog's look: page 1 of the menu as it will be (DECISIONS §204) */
+.nl-look-pv { margin: 6px 0 2px; }
+.nl-look-pv img { display: block; width: 100%; max-width: 480px; border: 1px solid var(--c-line-strong); }
+.nl-look-pv img:not([src]) { display: none; }

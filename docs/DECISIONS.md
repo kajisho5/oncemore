@@ -5448,3 +5448,49 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
+## 204. The names dialog and the timeline: what was left in §153 and §155
+
+Five things noted as not changed in §153, §155 and the notes of 1.6.0:
+
+* A chapter mark on the timeline was taken only by its line, 2 pixels wide;
+  its label let the pointer through. The whole mark is taken now: the line
+  and 5 pixels either side of it, and the label, with the mouse or a finger
+  (`touch-action: none`; a touch the system takes back puts the mark back).
+  It moves by as much as the pointer moved from where it was taken, so a
+  mark taken by its label does not jump. A click still moves the playhead
+  to it; the timeline's keys are as before.
+* Closing the names dialog left the recording being read to the end (its
+  result dropped). The dialog asks with an id (`plan`), and the server
+  reads under a cancel token of its own (§188's `CancelToken`): the
+  dialog closed, replaced by another, or its names or way changed during a
+  Find, it posts `/api/chapters_plan_cancel` and ffmpeg is stopped (the
+  reading's programs run through `tools.popen`, as a job's do; with no
+  token they run as before). A result that still comes is dropped: closing
+  counts as a change.
+* *Save an Excel template* opened the export's own dialog in place of the
+  names dialog. Where it was saved is said under the button, with *Show in
+  Finder*, and stays while the names are typed or a Find runs.
+* *The menu's look* had no preview. `/api/names_menu_preview` makes the
+  pages from the names as `--write` would (a chapter a name, a second
+  apart, on a copy) and renders the first as the menu preview does; the
+  dialog asks for it 0.4 s after a change while the look is open, and only
+  the last answer is shown.
+* A disc theme reached a page of names only when it was first written
+  (§163); a page written before kept its colours. A page now records the
+  colours it took from the theme (`theme_colors`, a new menu key, written
+  only when a theme gave one, so a project with no theme is as before).
+  When the theme's colours change in the app's disc settings, when a
+  project template brings a theme, and when the list is written again,
+  each colour still as recorded (or, on a page with no record, still the
+  built-in colour or the earlier theme's) becomes the new theme's, or the
+  built-in one when the theme has none; a colour set by hand stays and is
+  no longer the theme's. Read back for the dialog (§159), a colour from the
+  theme is not taken for the person's own.
+
+* `tests/test_app_168.py`: `TestThemeReachesNames` (recorded; written again
+  after the theme changed; a page with no record; a template's theme),
+  `TestReadingStopped` (the run and the API), and in the app the mark
+  dragged by its label and by a finger, the dialog closed during a Find
+  (the reading stopped; a late result dropped), the template's place said,
+  the look's preview and the theme changed in the disc settings. Each fails
+  without its change.
