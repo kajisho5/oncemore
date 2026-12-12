@@ -312,6 +312,7 @@ const I18N = {
     ptpl_saved: "Saved “{n}” to your project templates. File > New project can start from it.", lib_project_templates: "Project templates",
     ptpl_none: "File > Save project as template keeps this project's menus and settings, without its recordings, for the next disc like it.",
     ptpl_titles: "{n} titles", ptpl_rename: "Rename", ptpl_new_name: "New name for “{x}”",
+    np_presets: "Built-in presets", np_your_templates: "Your templates", np_builtin: "Built-in preset",
     np_template: "Template", np_from_template: "Create from template", np_template_hint: "The template's menus and settings, its titles waiting for this disc's recordings.",
     slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
     slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
@@ -828,6 +829,7 @@ const I18N = {
     ptpl_saved: "「{n}」をプロジェクトテンプレートに保存しました。ファイル > 新規プロジェクトから使えます。", lib_project_templates: "プロジェクトテンプレート",
     ptpl_none: "ファイル > プロジェクトをテンプレートとして保存 で、このプロジェクトのメニューと設定を録画なしで残し、同じようなディスクに使えます。",
     ptpl_titles: "タイトル {n}", ptpl_rename: "名前を変更", ptpl_new_name: "「{x}」の新しい名前",
+    np_presets: "組み込みのプリセット", np_your_templates: "自分のテンプレート", np_builtin: "組み込みのプリセット",
     np_template: "テンプレート", np_from_template: "テンプレートから作成", np_template_hint: "テンプレートのメニューと設定で作ります。タイトルは今回の録画を入れるまで空き枠です。",
     slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。ファイルを選ぶか、ここに動画をドロップしてください。",
     slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
@@ -2418,7 +2420,7 @@ function renderWelcome(m) {
         </fieldset>
         <fieldset class="group" id="np-tpl" hidden><legend>${t("np_template")}</legend>
           <div class="frow"><span class="fl">${t("np_template")}:</span><select id="np-template" class="shrink"></select> <button id="np-from-template">${t("np_from_template")}</button></div>
-          <div class="hint">${esc(t("np_template_hint"))}</div>
+          <div class="hint" id="np-tpl-desc">${esc(t("np_template_hint"))}</div>
         </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
@@ -2436,16 +2438,30 @@ function renderWelcome(m) {
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
     if (sample === "testdisc") alert(t("testdisc_done", { path: S.dir }));
   };
-  // (a project template: its menus and settings, its titles empty slots; §184)
+  // (a project template: its menus and settings, its titles empty slots; §184;
+  // the built-in presets first, marked as such, then the person's own; §218)
+  let presets = [];
+  const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
+  const describe = () => {
+    const v = $("#np-template")?.value || "", p = presets.find((x) => "preset:" + x.id === v);
+    if ($("#np-tpl-desc")) $("#np-tpl-desc").textContent = p ? `${t("np_builtin")}: ${loc(p.description)}` : t("np_template_hint");
+  };
   api("/api/project_templates").then((r) => {
     const sel = $("#np-template");
-    if (!sel || !r.templates.length) return;
-    sel.innerHTML = r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    presets = r.presets || [];
+    if (!sel || !(r.templates.length || presets.length)) return;
+    sel.innerHTML = (presets.length ? `<optgroup label="${esc(t("np_presets"))}">${presets.map((x) => `<option value="preset:${esc(x.id)}">${esc(loc(x.name))}</option>`).join("")}</optgroup>` : "")
+      + (r.templates.length ? `<optgroup label="${esc(t("np_your_templates"))}">${r.templates.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</optgroup>` : "");
+    sel.onchange = describe;
+    describe();
     $("#np-tpl").hidden = false;
   }, () => {});
   $("#np-from-template").onclick = async () => {
     let r;
-    try { r = await api("/api/new", { method: "POST", body: { template: $("#np-template").value, label: $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value } }); }
+    const v = $("#np-template").value, label = $("#np-label").value.trim() === "MY_DISC" ? "" : $("#np-label").value;
+    const body = v.startsWith("preset:") ? { preset: v.slice(7), label, standard: $("#np-std").value, aspect: $("#np-aspect").value }
+      : { template: v, label };
+    try { r = await api("/api/new", { method: "POST", body }); }
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };

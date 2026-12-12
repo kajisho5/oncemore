@@ -205,6 +205,14 @@ oncemore gui my-disc          # ブラウザで http://127.0.0.1:…/ が開き�
   でそこから作ると、空き枠のタイトルには動画を選ぶかドロップするまで「まだ録画がありません」と表示され、確認と
   ビルドはどのタイトルに録画が必要かを伝えます。ライブラリの**プロジェクトテンプレート**で名前の変更と削除が
   できます（`oncemore template list | rename | delete`）。
+* **組み込みのプリセット**（ファイル > 新規プロジェクトで、自分のテンプレートの上に表示。
+  `oncemore new <folder> --preset <name>`、`oncemore new --list-presets`、MCP の `create_project` の `preset`）：
+  oncemore に付属するプロジェクトテンプレートで、設定だけ（ファイルなし）を持ち、タイトルは同じく空き枠です。
+  `recital-dvd`（公演 1 本、再生とシーン、1 ページ 8 枚、AC-3 256 kbit/s）、`wedding-bluray`（挙式と披露宴、
+  すべて再生、角の丸いサムネイル、品質 18）、`concert-hifi-bluray` と `concert-hifi-dvd`（音声は非圧縮の
+  LPCM ステレオ 48 kHz、曲のチャプターメニュー）、`home-movies`（画面に収め、音量を -23 LUFS に揃え、
+  1 ページ 6 枚）。ダイアログで選んだ名前・方式・画面比（または `--label`、`--standard`、`--aspect`）が
+  プリセットのものに代わります。プリセットは名前の変更も削除もできず、自分のテンプレートの一覧には出ません。
   **ファイル > テンプレートから読み込む**（`oncemore template import <project> <template> [--menus] [--disc] [--titles]`、
   MCP の `import_from_template`）は、開いているプロジェクトにテンプレートの一部を取り込みます：メニュー（既定。
   同じ ID があれば `<id>-2` になり、メニュー内のリンクもそれに合わせます）、ディスクの設定、同じ ID のタイトルへの
@@ -365,6 +373,8 @@ oncemore chapters <project> --names チーム名.xlsx [--silence 5] [--noise -40
 oncemore chapters <project> --names チーム名.xlsx --marker アタック.wav [--match 0.6] [--marker-at start|end] [--write]   # 同じ BGM が流れるたびに区切る
 oncemore chapters <project> --names チーム名.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # 曲の見本は録画の中から取る
 oncemore chapters --template チーム名.xlsx         # 記入用の Excel テンプレート
+oncemore new <folder> [--preset recital-dvd] [--label 名前] [--standard PAL] [--aspect 4:3]   # 新規プロジェクト（空、または組み込みのプリセットから）
+oncemore new --list-presets                      # 組み込みのプリセット：発表会、結婚式、高音質のコンサート（Blu-ray・DVD）、ホームビデオ
 oncemore template save <project> "Recital"       # プロジェクトの形をテンプレートに（録画なし）
 oncemore template new recital 来年/              # そこから新規プロジェクト（タイトルは録画待ち）
 oncemore template list | rename <id> <名前> | delete <id>
@@ -477,7 +487,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 {"mcpServers": {"oncemore": {"command": "oncemore", "args": ["mcp"]}}}
 ```
 
-ツール：`project_format`（JSON Schema）、`create_project`、`read_project`、`write_project`、
+ツール：`project_format`（JSON Schema）、`create_project`（`preset` も）、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
 `import_psd`、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを

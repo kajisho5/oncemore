@@ -94,6 +94,13 @@ menus and subtitles you save as files).
 * **File > New project…** > **Create from template** starts a project from
   one. Its titles are empty slots: drop the recording on the dashed frame in
   the monitor. A project with an empty slot is not built.
+* The same list starts with the **built-in presets**, for the discs people
+  often make: a recital or stage show (DVD), a wedding or event (Blu-ray), a
+  concert with high-fidelity sound (uncompressed LPCM, on a Blu-ray or a
+  DVD) and home movies or a slideshow (DVD). Each comes with its menu,
+  chapter menu, colours and sound settings; the line under the list says
+  what it holds. The name, standard and aspect you chose above are used.
+  Presets cannot be renamed or deleted.
 * **File > Import from template…** brings parts of a template into the open
   project: its menus (ticked at first), its disc settings, its titles'
   settings. A menu whose name is taken is added as `top-2` and so on; the
