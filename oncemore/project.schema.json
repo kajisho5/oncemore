@@ -250,6 +250,15 @@
             "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
           }
         },
+        "output_folder": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the app writes its builds (the disc image, the disc folder, the web version, MP4 files): a folder relative to the project folder or an absolute path. Default output (DECISIONS §200). The command line writes where -o says."
+        },
+        "burn_speed": {
+          "anyOf": [{"const": "max"}, {"type": "integer", "minimum": 1, "maximum": 16}],
+          "description": "How fast the app's Build burns a disc: max, or a speed (1 to 16, times the disc's base speed; DVD 1x is 1.385 MB/s). Default: the writer chooses. A lower speed is often more reliable on cheap blanks (DECISIONS §200)."
+        },
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
@@ -568,6 +577,26 @@
               "type": "boolean",
               "default": false,
               "description": "Copy AC-3 audio (48 kHz, from the sources) onto the disc unchanged instead of re-encoding it."
+            },
+            "delay_ms": {
+              "type": "integer",
+              "minimum": -2000,
+              "maximum": 2000,
+              "default": 0,
+              "description": "Milliseconds the sound is moved against the picture, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, the chapters and the subtitles keep their times. DVD, Blu-ray and the web version; not with sound that is copied (passthrough, DTS) (DECISIONS §200)."
+            },
+            "gain_db": {
+              "type": "number",
+              "minimum": -20,
+              "maximum": 20,
+              "default": 0,
+              "description": "Decibels the sound is raised (negative: lowered), after loudness when both are given. Not with sound that is copied (DECISIONS §200)."
+            },
+            "loudness": {
+              "type": ["number", "null"],
+              "minimum": -31,
+              "maximum": -10,
+              "description": "Bring the sound to this loudness in LUFS (EBU R128): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. Not with sound that is copied (DECISIONS §200)."
             }
           }
         },
@@ -763,6 +792,11 @@
           "type": "string",
           "pattern": "^#[0-9A-Fa-f]{6}$",
           "description": "The colour of the bars around a fitted picture, #RRGGBB (default black). Not for a slideshow (it has its own)."
+        },
+        "tone_map": {
+          "type": "boolean",
+          "default": true,
+          "description": "An HDR recording (PQ or HLG in BT.2020, as phones make) is tone-mapped to SDR BT.709 for the disc, the web version and the thumbnails (with an ffmpeg that has zscale; without it only its colours are converted, with a warning). false: converted as any other picture, which looks washed out (DECISIONS §200)."
         },
         "scan": {
           "enum": ["auto", "progressive", "interlaced", "pulldown", "ivtc"],

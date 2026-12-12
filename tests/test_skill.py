@@ -66,7 +66,7 @@ class TestNamesWhatExists(unittest.TestCase):
         """Each `oncemore <command> ...` in SKILL.md is a real subcommand and
         each --option on it is one of that subcommand's options."""
         cmds = subcommands()
-        uses = re.findall(r"`oncemore ([a-z-]+)([^`]*)`", skill())
+        uses = re.findall(r"`oncemore ([a-z0-9-]+)([^`]*)`", skill())
         self.assertTrue(uses)
         for name, rest in uses:
             self.assertIn(name, cmds, f"SKILL.md names `oncemore {name}`, which does not exist")
@@ -75,7 +75,7 @@ class TestNamesWhatExists(unittest.TestCase):
                 self.assertIn(opt, opts, f"`oncemore {name}` has no option {opt}")
 
     def test_every_command_is_documented(self):
-        documented = set(re.findall(r"`oncemore ([a-z-]+)", skill()))
+        documented = set(re.findall(r"`oncemore ([a-z0-9-]+)", skill()))
         self.assertEqual(set(subcommands()) - documented, set())
         for cmd, _ in contract.COMMANDS.values():
             self.assertIn(cmd, documented)

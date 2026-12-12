@@ -375,6 +375,8 @@ class Disc:
     format: str = "dvd"           # the authoring mode: what a build makes unless told otherwise
     layer_break: tuple = None     # DVD9: (title id, chapter); None = the first that works
     thumbnail_offset: float = 1.0  # a chapter thumbnail: seconds after the chapter's start
+    output_folder: str = None     # where the app writes builds (None: <project>/output; §200)
+    burn_speed: object = None     # the app's burn: "max" or a speed (None: the writer's own)
 
     @property
     def width(self):
@@ -499,6 +501,10 @@ class Title:
     button_select: str = DEFAULT_SELECT             # ... and when pressed
     fit: str = "fit"         # a picture of another shape: "fit" (bars around) or "fill" (cropped)
     background_color: str = None   # the bars' colour, #RRGGBB (None: black)
+    audio_delay: int = 0     # ms the sound is moved later (negative: earlier; DECISIONS §200)
+    audio_gain: float = 0.0  # dB the sound is raised (negative: lowered)
+    loudness: float = None   # LUFS the sound is brought to (None: as it is)
+    tone_map: bool = True    # an HDR picture is tone-mapped to SDR
 
     @property
     def track_bps(self):
@@ -1115,6 +1121,8 @@ class _Builder:
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
             thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
+            output_folder=dd.get("output_folder"),
+            burn_speed=dd.get("burn_speed"),
         )
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
@@ -1426,7 +1434,16 @@ class _Builder:
             prohibit=self.prohibit(where, t),
             fit=t.get("fit", "fit"),
             background_color=t.get("background_color"),
+            audio_delay=int(audio.get("delay_ms", 0)),
+            audio_gain=float(audio.get("gain_db", 0)),
+            loudness=float(audio["loudness"]) if audio.get("loudness") is not None else None,
+            tone_map=t.get("tone_map", True),
         )
+        changed = [k for k in ("delay_ms", "gain_db", "loudness") if audio.get(k)]
+        if changed and title.audio_passthrough:
+            self.err(f"{where}.audio.{changed[0]}", "the sound is copied as it is "
+                     "(passthrough or DTS), so it cannot be moved or made louder",
+                     code="sound_copied")
         if show and ("fit" in t or "background_color" in t):
             self.err(f"{where}.fit" if "fit" in t else f"{where}.background_color",
                      "a slideshow has its own fit and background_color")

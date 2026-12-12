@@ -8,6 +8,7 @@ format and frame rate as the title (MPEG-4 + PCM, cached by everything it
 depends on).
 """
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -125,7 +126,11 @@ def render_preview(title, disc, out, log, on_progress=None):
     if saved != "pulldown":
         title.video_mode = "progressive"
     try:
-        inputs, graph, _ = encode.clip_graph(title, probes, disc, title.video_mode or
+        # (the sound as recorded: its delay, gain and loudness are the
+        # build's, so the preview needs no measuring; DECISIONS §200)
+        plain = dataclasses.replace(title, audio_delay=0, audio_gain=0.0, loudness=None) \
+            if dataclasses.is_dataclass(title) else title
+        inputs, graph, _ = encode.clip_graph(plain, probes, disc, plain.video_mode or
                                              "progressive")
     finally:
         title.video_mode = saved

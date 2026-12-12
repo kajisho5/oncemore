@@ -1,5 +1,6 @@
 """ffmpeg/ffprobe: probing, geometry, bitrate planning and MPEG-2 encoding."""
 
+import dataclasses
 import json
 import os
 import subprocess
@@ -80,6 +81,13 @@ def probe(path):
             "interlaced": v.get("field_order") in ("tt", "bb", "tb", "bt"),
             "field_order": v.get("field_order"),
         })
+        hdr = HDR_TRANSFERS.get(v.get("color_transfer"))
+        if hdr:
+            # a phone's HDR recording (PQ or HLG, BT.2020): tone-mapped to
+            # SDR when it is fitted (fit_filter; DECISIONS §200)
+            out["hdr"] = hdr
+            if v.get("color_range") == "pc":
+                out["hdr_full"] = True
         turn = _rotation(v)
         if turn:
             # a recording with rotation metadata (a phone held upright):
@@ -96,6 +104,10 @@ def probe(path):
     if out["duration"] is None and (v or a):
         out["duration"] = _stream_length(path, "v:0" if v else "a:0")
     return out
+
+
+# the transfer characteristics (ffprobe's color_transfer) of HDR video
+HDR_TRANSFERS = {"smpte2084": "pq", "arib-std-b67": "hlg"}
 
 
 def _rotation(stream):
@@ -241,14 +253,36 @@ def pad_color(color):
 
 
 def title_fit(title):
-    """fit_filter's fill and pad_color for a title's own `fit` and
-    `background_color` (DECISIONS §182)."""
+    """fit_filter's fill, pad_color and tone_map for a title's own `fit`,
+    `background_color` (DECISIONS §182) and `tone_map` (§200)."""
     return {"fill": getattr(title, "fit", "fit") == "fill",
-            "pad_color": pad_color(getattr(title, "background_color", None))}
+            "pad_color": pad_color(getattr(title, "background_color", None)),
+            "tone_map": getattr(title, "tone_map", True)}
+
+
+def tone_map_filter(info):
+    """The filters that bring an HDR picture (info["hdr"]: "pq" or "hlg",
+    BT.2020) to SDR BT.709, first in fit_filter's chain (DECISIONS §200).
+    With zscale (ffmpeg built with zimg): to linear light, the Hable curve
+    (tonemap), and back to BT.709. Without it no tone mapping is possible
+    here: only the BT.2020 matrix and primaries are read correctly (scale's
+    in_color_matrix), so the colours are right but the picture stays flat;
+    build.inspect warns of that."""
+    rng = "pc" if info.get("hdr_full") else "tv"
+    if tools.has_filter("zscale"):
+        # (the frames are tagged as the probe read them: zscale fails on a
+        # frame whose tags say nothing, whatever it is told it is)
+        tin = "smpte2084" if info["hdr"] == "pq" else "arib-std-b67"
+        return (f"setparams=color_primaries=bt2020:color_trc={tin}:colorspace=bt2020nc,"
+                f"zscale=tin={tin}:pin=bt2020:min=bt2020nc:rin={rng}:t=linear:npl=100,"
+                "format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+                "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+    return f"scale=in_color_matrix=bt2020:out_color_matrix=bt709:in_range={rng}:out_range=tv," \
+           "format=yuv420p"
 
 
 def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc=False,
-               fill=False):
+               fill=False, tone_map=True):
     """ffmpeg -vf chain that converts `info` (from probe) to the disc format.
 
     mode "interlaced" works on fields: the source is split into one picture
@@ -261,14 +295,16 @@ def fit_filter(info, disc, pad_color="black", fps=True, mode="progressive", ivtc
     back together (field matching, then the duplicate in every five frames
     dropped) instead of being deinterlaced. fill: a picture of another shape
     fills the frame, its edges cropped (fill_crop, after the deinterlacing)
-    instead of being fitted with bars of `pad_color` around it."""
+    instead of being fitted with bars of `pad_color` around it. tone_map:
+    an HDR picture (info["hdr"]) is tone-mapped to SDR first
+    (tone_map_filter); else it is converted as any other (washed out)."""
     crop = ""
     if fill:
         crop, info = fill_crop(info, disc.dar)
     w, h, px, py = fit_geometry(info["width"], info["height"], info.get("sar", 1),
                                 disc.width, disc.height, disc.dar)
     num, den = disc.fps
-    parts = []
+    parts = [tone_map_filter(info)] if tone_map and info.get("hdr") else []
     if mode == "interlaced":
         if info.get("interlaced"):
             parts.append("bwdif=mode=send_field")
@@ -481,6 +517,88 @@ def audio_args(codec, bitrate, framing=True, channels=2):
     return ["-c:a", "ac3", "-b:a", str(bitrate), "-ar", "48000", "-ac", str(channels)]
 
 
+# A title's own sound settings (DECISIONS §200): audio.delay_ms moves the
+# sound against the picture, audio.loudness brings it to a loudness (EBU
+# R128, two passes of loudnorm: measured first, then corrected with what was
+# measured, linearly when it can be) and audio.gain_db raises or lowers it.
+# The picture, the chapters and the subtitles keep their times.
+LOUDNESS_TP = -1.5       # the highest true peak loudnorm leaves (dBTP)
+LOUDNESS_LRA = 20        # the loudness range it keeps (1..20 in every ffmpeg)
+_LOUDNESS = {}
+_LOUDNESS_LOCK = threading.Lock()
+
+
+def shift_filter(ms):
+    """The sound `ms` milliseconds later (positive: silence before it) or
+    earlier (negative: its start cut off); "" for 0."""
+    if ms > 0:
+        return f"adelay=delays={int(ms)}:all=1"
+    if ms < 0:
+        return f"atrim=start={-ms / 1000:.3f},asetpts=PTS-STARTPTS"
+    return ""
+
+
+def _loudnorm(target, measured=None):
+    out = f"loudnorm=I={target:g}:TP={LOUDNESS_TP:g}:LRA={LOUDNESS_LRA}"
+    if measured is None:
+        return out + ":print_format=json"
+    return out + (f":measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
+                  f":measured_LRA={measured['input_lra']}"
+                  f":measured_thresh={measured['input_thresh']}"
+                  f":offset={measured['target_offset']}:linear=true")
+
+
+def measure_loudness(inputs, graph, label, target):
+    """loudnorm's first pass over the sound `label` of a filter graph: its
+    measured loudness (a dict of loudnorm's input_* values and
+    target_offset), or None for silence. Kept per command (the sources'
+    sizes and times are in it), as audio_rates is."""
+    key = (tuple(inputs), graph, label, target,
+           tuple((os.path.abspath(x), os.path.getsize(x), os.stat(x).st_mtime_ns)
+                 for x in inputs if os.path.isfile(x)))
+    with _LOUDNESS_LOCK:
+        if key in _LOUDNESS:
+            return _LOUDNESS[key]
+    fc = (graph + ";" if graph else "") + f"{label}{_loudnorm(target)}[lm]"
+    p = tools.run([tools.find("ffmpeg"), "-hide_banner", "-nostdin"] + list(inputs) +
+                  ["-filter_complex", fc, "-map", "[lm]", "-f", "null", "-"],
+                  what="ffmpeg (measuring the loudness)")
+    err = p.stderr.decode("utf-8", "replace") if isinstance(p.stderr, bytes) else p.stderr
+    start = err.rfind("{")
+    try:
+        m = json.loads(err[start:err.rfind("}") + 1])
+        float(m["input_i"]), float(m["input_tp"]), float(m["input_lra"])
+        float(m["input_thresh"]), float(m["target_offset"])
+    except (ValueError, KeyError):
+        m = None
+    if m is not None and not all(abs(float(m[k])) < 1e6 for k in ("input_i", "input_tp")):
+        m = None              # (-inf: silence, nothing to bring up)
+    with _LOUDNESS_LOCK:
+        _LOUDNESS[key] = m
+    return m
+
+
+def sound_filters(title, measure=None):
+    """The filters a title's sound settings add to a track's chain, each
+    with its comma first ("" for a title with none, so its commands are as
+    before). `measure()`: the track's measured loudness (measure_loudness),
+    asked for only with audio.loudness."""
+    parts = []
+    ms = getattr(title, "audio_delay", 0) or 0
+    if ms:
+        parts.append(shift_filter(ms))
+    target = getattr(title, "loudness", None)
+    if target is not None and measure is not None:
+        measured = measure()
+        if measured is not None:
+            # (loudnorm works at 192 kHz: back to the disc's 48)
+            parts += [_loudnorm(target, measured), "aresample=48000"]
+    gain = getattr(title, "audio_gain", 0) or 0
+    if gain:
+        parts.append(f"volume={gain:g}dB")
+    return "".join("," + x for x in parts)
+
+
 def audio_graph(title, probes):
     """Inputs and filter_complex mapping every audio track of a title.
 
@@ -501,7 +619,10 @@ def audio_graph(title, probes):
         idx = sources.index(tr.source)
         have = probes[tr.source].get("audio_streams", 0)
         if tr.stream < have:
-            chain = f"[{idx}:a:{tr.stream}]aresample=48000,apad"
+            src, stream = tr.source, tr.stream
+            fx = sound_filters(title, lambda: measure_loudness(
+                ["-i", src], "", f"[0:a:{stream}]", title.loudness))
+            chain = f"[{idx}:a:{tr.stream}]aresample=48000{fx},apad"
         else:
             layout = "5.1" if title.audio_channels == 6 else "stereo"
             chain = f"anullsrc=channel_layout={layout}:sample_rate=48000"
@@ -591,9 +712,18 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
     labels = ["[v]"] if video else []
     if audio:
         tail = "," + LPCM_FRAME_FILTER if title.audio_codec == "lpcm" else ""
-        chains.append(f"[cat]anull{tail}[a0]")
+        fx = sound_filters(title, lambda: _measure_clips(title, probes, disc, mode))
+        chains.append(f"[cat]anull{fx}{tail}[a0]")
         labels.append("[a0]")
     return inputs, ";".join(chains), labels
+
+
+def _measure_clips(title, probes, disc, mode):
+    """The measured loudness of a title's clips joined (their sound only)."""
+    plain = dataclasses.replace(title, audio_codec="ac3", audio_delay=0, audio_gain=0.0,
+                                loudness=None)
+    inputs, graph, _ = clip_graph(plain, probes, disc, mode, video=False)
+    return measure_loudness(inputs, graph, "[a0]", title.loudness)
 
 
 def sound_only(info, title, disc):

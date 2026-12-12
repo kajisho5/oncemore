@@ -43,7 +43,8 @@ the install hint from the output.
 | One verified DVD image per CSV row (`{{column}}` in the template's texts), with `manifest.json` | `oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache] --json` |
 | A disc from a typed build request (titles, named chapters, menu texts, subtitle tracks; `schema/build-request.schema.json`): check it and get its token | `oncemore request request.json --json` |
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
-| Burn the image (only on request) | `oncemore burn disc.iso [--device DEV] [--layer-break auto\|none\|SECTOR] --json` |
+| Burn the image (only on request) | `oncemore burn disc.iso [--device DEV] [--layer-break auto\|none\|SECTOR] [--speed max\|1-16] --json` |
+| The titles as MP4 to share, with chapters | `oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast] --json` (`--joined`: `-o show.mp4`, the whole show in one file) |
 | Delete the encode cache | `oncemore clean <project> --json` |
 | The same disc again next year: keep a project's menus and settings without its recordings, start the next from it | `oncemore template save <project> <name> --json`, then `oncemore template new <id> <folder> --json` (its titles are empty slots: set each `source`, validation names the missing ones); `oncemore template list --json`; parts of one into a project: `oncemore template import <project> <id> --json` with `--menus` (default), `--disc`, `--titles` |
 | What this skill declares | `oncemore contract --json` |

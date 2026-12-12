@@ -336,7 +336,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   highlights, Workspace…); in Oncemore.app it is the Mac's own menu bar,
   made from the same list. File opens, makes and saves projects (Open
   recent, Save as copies the project folder), imports a file as a menu, a
-  timeline, a slideshow or a pop-up menu, and builds DVD / Blu-ray images,
+  timeline, a slideshow or a pop-up menu (an imported file is copied into
+  `media/`; **Import as > Link a recording…** instead keeps a large
+  recording where it is, with a link to it in `media/`: the project then
+  needs that file there, and a copy of the project folder does not carry
+  it), and builds DVD / Blu-ray images,
   folders or discs; Edit cuts, copies and pastes objects or whole titles and
   menus, renames, edits originals; Object aligns (one object: to the safe
   area), distributes, arranges and adds a drop shadow or stroke; Menu adds
@@ -396,7 +400,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   each title, its length, video and audio rates and the space it takes (and
   the menus' and what is left), before anything is encoded (`oncemore
   validate` prints it too); **Build** writes the `.iso` (or a VIDEO_TS folder) into
-  `my-disc/output/`, with progress. The image is named after the disc's
+  `my-disc/output/` (or the folder its Output folder, `disc.output_folder`,
+  names), with progress. The image is named after the disc's
   label; a label in Japanese or other letters gives the name as written
   (`さくら幼稚園 2026.iso`, with `/` and `:` made `_`), not only its A–Z and 0–9.
   A greyed chapter command in the Timeline menu says why in its tooltip.
@@ -469,7 +474,8 @@ oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's 
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
+oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N] [--speed max|1-16]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
+oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
@@ -760,6 +766,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
+| `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says) | `output` |
+| `burn_speed` | how fast the app burns a disc: `"max"` or 1 to 16 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
@@ -789,11 +797,15 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match) | `false` |
+| `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
+| `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
+| `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. Not with copied sound | `0` |
 | `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
+| `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 coded for fields as 1080i; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
@@ -1281,6 +1293,15 @@ the folder, or put the folder on any web server; nothing else is needed.
 A browser plays one sound track (the first) and draws subtitles as text:
 picture subtitles are left out.
 
+**One MP4 to share.** `oncemore export-mp4 <project> -o mp4/` (or Build,
+Format: MP4 to share) writes each title as `<title id>.mp4`, made as the web
+version's titles are, with its chapters as MP4 chapter atoms (players and
+video sites list them). With `--joined` (the app: The whole show in one
+MP4) `-o show.mp4` is one file of the titles one after another, a chapter
+at every title (its name) and at each of its chapters; titles of different
+sizes are fitted to the first one's. `--title ID` (again for more) chooses
+titles and their order.
+
 ## How it works
 
 ```
@@ -1350,7 +1371,9 @@ By hand:
   `hdiutil burn` on macOS and `growisofs -dvd-compat` on Linux; any other
   burning tool works on the ISO as well. A dual-layer image gets its layer
   break (`-use-the-force-luke=break:N`); `hdiutil burn` has no such option
-  and chooses the place itself.
+  and chooses the place itself. `--speed max` or `--speed 4` (Build's Burn
+  speed, `disc.burn_speed`, in the app) sets how fast; a lower speed is often
+  more reliable on cheap blanks. Without it the writer chooses, as before.
 * **Many copies** — build the image once, then **File > Burn disc image…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),

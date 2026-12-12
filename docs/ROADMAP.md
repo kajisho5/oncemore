@@ -494,8 +494,8 @@ pages, read page by page against the code; most important first)
   changes (P69: Timeline > Add chapter points at scene changes, `oncemore
   scenes`)
 - [ ] ... and the best thumbnail frame near each chapter
-- [ ] Loudness: measure each title's loudness and offer to even them out
-  (EBU R128), so menus and titles do not jump in level
+- [x] Loudness: measure each title's loudness and bring it to a level
+  (EBU R128, `audio.loudness`), so menus and titles do not jump in level (§200)
 - [ ] Quality preview: encode a few seconds at the planned bitrate and show
   them next to the source before the whole build
 - [ ] Player test disc: one command builds a disc that exercises menus,

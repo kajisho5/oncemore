@@ -27,11 +27,37 @@ from .project import CAPACITY as DVD_CAPACITY
 DEVICES = ("/dev/dvd", "/dev/sr0")   # where Linux usually has the first DVD writer
 
 
-def command(iso, device=None, layer_break=None):
+SPEEDS = range(1, 17)        # a burn's speed: "max" or 1x..16x (DECISIONS §200)
+
+
+def check_speed(speed):
+    """A burn speed as given ("max", a number, None: the writer's own) made
+    "max", an int or None; anything else is refused."""
+    if speed in (None, ""):
+        return None
+    if str(speed).strip().lower() == "max":
+        return "max"
+    try:
+        n = int(str(speed).strip().rstrip("xX"))
+    except ValueError:
+        n = None
+    if n not in SPEEDS:
+        raise OncemoreError(f"a burn speed is max or 1 to 16, not {speed!r}",
+                            code="burn_speed", params={"speed": str(speed)})
+    return n
+
+
+def command(iso, device=None, layer_break=None, speed=None):
     """The command that writes `iso` (an absolute path) to a DVD, with the
-    layer break at sector `layer_break` (growisofs)."""
+    layer break at sector `layer_break` (growisofs), at `speed` ("max" or
+    a number; None: the writer chooses, as before 1.6.7). hdiutil takes
+    -speed max or a number; growisofs -speed=N, and goes as fast as it can
+    without one."""
+    speed = check_speed(speed)
     if tools.is_macos():
         cmd = [tools.find("hdiutil") or "hdiutil", "burn", iso, "-forceclose"]
+        if speed is not None:
+            cmd += ["-speed", str(speed)]
         return cmd + ["-device", device] if device else cmd
     if sys.platform.startswith("win"):
         raise OncemoreError("oncemore cannot burn discs on Windows",
@@ -48,7 +74,8 @@ def command(iso, device=None, layer_break=None):
             raise OncemoreError("no DVD writer found (looked for " + ", ".join(DEVICES) + ")",
                                 hint="Connect a DVD writer, or name its device.")
     lb = [f"-use-the-force-luke=break:{layer_break}"] if layer_break else []
-    return [exe, "-dvd-compat", *lb, "-Z", f"{device}={iso}"]
+    sp = [f"-speed={speed}"] if isinstance(speed, int) else []
+    return [exe, "-dvd-compat", *lb, *sp, "-Z", f"{device}={iso}"]
 
 
 def image_kind(iso):
@@ -213,9 +240,11 @@ def find_layer_break(iso, rep=None):
         return None
 
 
-def burn(iso, rep, device=None, log=None, layer_break="auto"):
+def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None):
     """Write the disc image `iso` to a blank DVD in the writer. `layer_break`:
-    a sector, "auto" (found in the image) or None."""
+    a sector, "auto" (found in the image) or None; `speed`: "max", a
+    number or None (the writer chooses)."""
+    speed = check_speed(speed)
     iso = os.path.abspath(iso)
     if not os.path.isfile(iso):
         raise OncemoreError(f"no disc image at {iso}")
@@ -224,7 +253,7 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
         layer_break = find_layer_break(iso, rep)
     if layer_break and tools.is_macos():
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself")
-    cmd = command(iso, device, layer_break)
+    cmd = command(iso, device, layer_break, speed)
     rep.step("burn", "Burning the disc")
 
     def output(text):
@@ -257,4 +286,5 @@ def burn(iso, rep, device=None, log=None, layer_break="auto"):
         problem, hint = failure_hint(text, e.details.get("log"))
         raise ToolFailedError(e.message, hint=hint,
                               details=dict(e.details, problem=problem)) from e
-    return {"burned": iso, "device": device, "burn_layer_break": layer_break}
+    return {"burned": iso, "device": device, "burn_layer_break": layer_break,
+            **({"speed": speed} if speed is not None else {})}
