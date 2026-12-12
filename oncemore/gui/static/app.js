@@ -429,6 +429,7 @@ const I18N = {
     err_web_audio_bitrate_range: "The sound bitrate is from 64k to 320k.", err_page_no_buttons: "Page {n} has no buttons.",
     err_duplicate_id: "The id \"{id}\" is used twice.", err_chapters_order: "Each chapter must come after the one before it.",
     err_ac3_bitrate_range: "The AC-3 bitrate is from 64k to 448k.", err_title_no_source: "Give the title a video, a slideshow or clips.",
+    err_lpcm_bits: "LPCM bits are auto, 16 or 24.", err_dither: "Dither is triangular, triangular_hp, shibata or none.",
     err_out_before_in: "The out point must be after the in point.", err_no_recording: "Title \"{title}\" has no recording yet. Add its video.",
     err_one_default_audio: "Only one audio track can be the default.", err_one_default_subtitle: "Only one subtitle track can be the default.",
     err_captions_ntsc: "Closed captions (line 21) are for NTSC discs.", err_pulldown_ntsc: "3:2 pulldown is for NTSC discs.",
@@ -463,12 +464,17 @@ const I18N = {
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
     warn_sound_limited: "Title “{title}”: {gain} dB after the loudness takes the peaks past full scale, so a limiter holds them under -1 dBFS (the loudest moments come out a little quieter). For a louder title without that, raise its loudness instead.",
     warn_sound_none: "Title “{title}” has no sound, so its sound settings ({keys}) do nothing.",
+    warn_lpcm_dvd_16: "Title “{title}”: a DVD's LPCM is 16-bit for now, so the {bits}-bit sound is reduced to 16 bits (dither {dither}).",
+    warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
     sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (-2000 to 2000 ms); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level. Volume is added after it (-20 to 20 dB).",
+    lpcm_bits: "LPCM bits", lpcm_bits_auto: "Auto (24 for a 24-bit source where the disc takes it)", bits_16: "16-bit", bits_24: "24-bit",
+    dither: "Dither", dither_triangular: "Triangular (default)", dither_triangular_hp: "Triangular, high-passed", dither_shibata: "Shibata (noise shaped)", dither_none: "None (rounded)",
+    lpcm_hint: "A Blu-ray keeps 24-bit sound at 24 bits. A DVD writes LPCM at 16 bits for now. When the sound is brought to fewer bits, it is dithered; a 16-bit source left as it is is written exactly.",
     sound_copied_hint: "The sound is copied as it is (passthrough or DTS), so its delay, volume and loudness cannot be changed.",
     tone_map: "Tone-map HDR to SDR", tone_map_hint: "A phone's HDR video (HLG or PQ) looks washed out on a DVD or Blu-ray unless it is tone-mapped. Leave it on; it does nothing to other video.",
     output_folder: "Output folder", output_folder_hint: "Where Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project, or a full path. Empty: output.",
@@ -946,6 +952,7 @@ const I18N = {
     err_web_audio_bitrate_range: "音声のビットレートは 64k から 320k までです。", err_page_no_buttons: "{n} ページ目にボタンがありません。",
     err_duplicate_id: "ID「{id}」が 2 か所で使われています。", err_chapters_order: "チャプターは前のチャプターより後ろに置いてください。",
     err_ac3_bitrate_range: "AC-3 のビットレートは 64k から 448k までです。", err_title_no_source: "タイトルに映像、スライドショー、クリップのどれかを入れてください。",
+    err_lpcm_bits: "LPCM のビット数は auto、16、24 のどれかです。", err_dither: "ディザーは triangular、triangular_hp、shibata、none のどれかです。",
     err_out_before_in: "アウト点はイン点より後ろにしてください。", err_no_recording: "タイトル「{title}」にはまだ映像がありません。映像を追加してください。",
     err_one_default_audio: "最初に流れる音声トラックは 1 つだけです。", err_one_default_subtitle: "最初に出る字幕トラックは 1 つだけです。",
     err_captions_ntsc: "クローズドキャプション（ライン 21）は NTSC のディスク用です。", err_pulldown_ntsc: "3:2 プルダウンは NTSC のディスク用です。",
@@ -980,12 +987,17 @@ const I18N = {
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
     warn_sound_limited: "タイトル「{title}」：ラウドネスをそろえたあとに {gain} dB 上げるとピークがフルスケールを超えるため、リミッターで -1 dBFS より下に抑えます（いちばん大きな部分は少し小さくなります）。抑えずに大きくするには、ラウドネスの値を上げてください。",
     warn_sound_none: "タイトル「{title}」には音声がないため、音声の設定（{keys}）は効きません。",
+    warn_lpcm_dvd_16: "タイトル「{title}」：DVD の LPCM は今のところ 16 ビットのため、{bits} ビットの音を 16 ビットに減らします（ディザー：{dither}）。",
+    warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
     sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（-2000〜2000 ミリ秒）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます。音量はそのあとに足します（-20〜20 dB）。",
+    lpcm_bits: "LPCM のビット数", lpcm_bits_auto: "自動（24 ビットの素材は、ディスクが対応していれば 24 ビットのまま）", bits_16: "16 ビット", bits_24: "24 ビット",
+    dither: "ディザー", dither_triangular: "三角分布（標準）", dither_triangular_hp: "三角分布・高域寄り", dither_shibata: "Shibata（ノイズシェーピング）", dither_none: "なし（丸めるだけ）",
+    lpcm_hint: "Blu-ray では 24 ビットの音を 24 ビットのまま書き込みます。DVD の LPCM は今のところ 16 ビットです。ビット数を減らすときはディザーをかけます。16 ビットの素材に手を加えないときは、そのまま書き込みます。",
     sound_copied_hint: "音声をそのままコピーするので（パススルーまたは DTS）、ずれ・音量・ラウドネスは変えられません。",
     tone_map: "HDR を SDR に変換（トーンマッピング）", tone_map_hint: "スマートフォンの HDR 動画（HLG・PQ）は、変換しないと DVD や Blu-ray で白っぽく色あせて見えます。オンのままにしてください。HDR でない動画には何もしません。",
     output_folder: "出力フォルダー", output_folder_hint: "ビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所です。プロジェクト内のフォルダー名か、フルパスで指定します。空欄は output。",
@@ -3615,6 +3627,16 @@ function soundHtml(audio) {
     </div>
     <div class="hint">${esc(t(copied ? "sound_copied_hint" : "sound_hint"))}</div>`;
 }
+// LPCM's bits and dither (DECISIONS §216): auto and triangular leave no key
+function lpcmHtml(audio) {
+  if (audio.codec !== "lpcm") return "";
+  const bits = audio.lpcm_bits == null || audio.lpcm_bits === "auto" ? "" : String(audio.lpcm_bits);
+  return `<div class="grid2">
+      <label class="field"><span>${t("lpcm_bits")}</span>${selectHtml("audio.lpcm_bits", [["", t("lpcm_bits_auto")], ["16", t("bits_16")], ["24", t("bits_24")]], bits, 'id="ti-lpcm-bits"')}</label>
+      <label class="field"><span>${t("dither")}</span>${selectHtml("audio.dither", [["", t("dither_triangular")], ["triangular_hp", t("dither_triangular_hp")], ["shibata", t("dither_shibata")], ["none", t("dither_none")]], audio.dither || "", 'id="ti-dither"')}</label>
+    </div>
+    <div class="hint">${esc(t("lpcm_hint"))}</div>`;
+}
 const burnSpeedOptions = () => [["__none__", t("speed_auto")], ["max", t("speed_max")], ...[1, 2, 4, 6, 8, 12, 16].map((n) => [String(n), `${n}×`])];
 
 function renderTitleInspector(el) {
@@ -3652,6 +3674,7 @@ function renderTitleInspector(el) {
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
+    ${lpcmHtml(audio)}
     ${soundHtml(audio)}
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -3719,7 +3742,7 @@ function renderTitleInspector(el) {
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
   bindFields(el, find, {
-    numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db"],
+    numeric: ["audio.channels", "audio.delay_ms", "audio.gain_db", "audio.lpcm_bits"],
     onAfter: (p, key, val) => {   // LPCM is stereo only; 2 (DTS: 6) is the default anyway
       const a = find(p).audio;
       // (the sound's own settings: in their ranges, 0 and "as recorded"
@@ -3733,6 +3756,9 @@ function renderTitleInspector(el) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && (key === "audio.codec" && (val === "lpcm" || val === "dts") || key === "audio.passthrough" && !val)) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      // (LPCM's bits and dither are LPCM's alone: §216)
+      if (a && key === "audio.codec" && val !== "lpcm") { delete a.lpcm_bits; delete a.dither; }
+      if (a && /^audio\.(lpcm_bits|dither)$/.test(key) && !Object.keys(a).length) delete find(p).audio;
       // (sound copied as it is cannot be moved or levelled, and its fields are
       // then disabled: settings made before would refuse the project; §206)
       if (a && (key === "audio.codec" && val === "dts" || key === "audio.passthrough" && val)) { delete a.delay_ms; delete a.gain_db; delete a.loudness; }
@@ -7130,6 +7156,7 @@ function titleFieldsBox(which) {
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
       if (a && key === "audio.codec" && (val === "lpcm" || val === "dts")) delete a.passthrough;
       if (a && key === "audio.codec" && val === "dts") delete a.bitrate;
+      if (a && key === "audio.codec" && val !== "lpcm") { delete a.lpcm_bits; delete a.dither; }
       if (a && !Object.keys(a).length) delete find(p).audio;
     },
   });

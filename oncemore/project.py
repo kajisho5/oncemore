@@ -352,6 +352,10 @@ def transition_key(button):
     return (button.transition, button.action, button.override, button.audio, button.subtitle)
 
 
+# LPCM's bits and dither (audio.lpcm_bits, audio.dither; encode.lpcm_plan)
+LPCM_BITS = ("auto", 16, 24)
+DITHERS = ("triangular", "triangular_hp", "shibata", "none")
+
 @dataclass
 class Disc:
     label: str
@@ -505,11 +509,18 @@ class Title:
     audio_gain: float = 0.0  # dB the sound is raised (negative: lowered)
     loudness: float = None   # LUFS the sound is brought to (None: as it is)
     tone_map: bool = True    # an HDR picture is tone-mapped to SDR
+    # LPCM (DECISIONS §216): the bits asked for ("auto", 16 or 24) and the
+    # dither (None: triangular when the sound is reduced); the bits and
+    # dither_method a build writes (build.inspect, encode.lpcm_plan)
+    lpcm_bits: object = "auto"
+    dither: str = None
+    lpcm_depth: int = 16
+    lpcm_dither: str = None
 
     @property
     def track_bps(self):
-        # LPCM 48 kHz / 16 bit / stereo (5.1 is AC-3 only)
-        return 1_536_000 if self.audio_codec == "lpcm" else self.audio_bitrate
+        # LPCM 48 kHz / 16 or 24 bit / stereo (5.1 is AC-3 only)
+        return 96_000 * self.lpcm_depth if self.audio_codec == "lpcm" else self.audio_bitrate
 
     @property
     def audio_bps(self):
@@ -1514,6 +1525,20 @@ class _Builder:
                                  "(384k or 448k recommended)")
         if codec == "lpcm" and "bitrate" in audio:
             self.warnings.append(f"{where}.audio.bitrate is ignored for lpcm (fixed 1536k)")
+        # (LPCM's bits and dither, DECISIONS §216)
+        lpcm_bits, dither = audio.get("lpcm_bits", "auto"), audio.get("dither")
+        if lpcm_bits not in LPCM_BITS or isinstance(lpcm_bits, bool):
+            self.err(f"{where}.audio.lpcm_bits", "must be auto, 16 or 24 (ffmpeg writes LPCM "
+                     "at 16 or 24 bits; a 20-bit source is kept whole at 24)",
+                     code="lpcm_bits")
+            lpcm_bits = "auto"
+        if dither is not None and dither not in DITHERS:
+            self.err(f"{where}.audio.dither", "must be triangular, triangular_hp, shibata or "
+                     "none", code="dither")
+            dither = None
+        for key in ("lpcm_bits", "dither"):
+            if key in audio and codec != "lpcm":
+                self.warnings.append(f"{where}.audio.{key} is for lpcm; it is ignored for {codec}")
         show = None
         clips = []
         if sum(k in t for k in ("source", "slideshow", "clips")) > 1:
@@ -1619,6 +1644,7 @@ class _Builder:
             audio_gain=float(audio.get("gain_db", 0)),
             loudness=float(audio["loudness"]) if audio.get("loudness") is not None else None,
             tone_map=t.get("tone_map", True),
+            lpcm_bits=lpcm_bits, dither=dither,
         )
         changed = [k for k in ("delay_ms", "gain_db", "loudness") if audio.get(k)]
         if changed and title.audio_passthrough:

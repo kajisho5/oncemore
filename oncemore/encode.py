@@ -67,7 +67,12 @@ def probe(path):
            "audio": [{"codec": s.get("codec_name"), "rate": int(s.get("sample_rate", 0) or 0),
                       "channels": int(s.get("channels", 0) or 0),
                       "bit_rate": int(s.get("bit_rate", 0) or 0),
-                      "profile": s.get("profile")}
+                      "profile": s.get("profile"),
+                      # (its bits per sample: 24 for 24-bit PCM or FLAC, 0
+                      # for a lossy codec, which decodes to float; §216)
+                      "sample_fmt": s.get("sample_fmt"),
+                      "bits": int(s.get("bits_per_raw_sample", 0) or 0)
+                      or int(s.get("bits_per_sample", 0) or 0)}
                      for s in streams if s.get("codec_type") == "audio"],
            "duration": _float(fmt.get("duration")) or (_float(v.get("duration")) if v else None),
            "bit_rate": int(fmt.get("bit_rate", 0) or 0),
@@ -603,6 +608,92 @@ def _color_args(disc):
 LPCM_FRAME_FILTER = ("aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,"
                      "asetnsamples=n=80:p=0")
 
+# LPCM's bit depth and dither (DECISIONS §216). audio.lpcm_bits: "auto"
+# keeps a 20- or 24-bit source at 24 bits where the disc takes it (a
+# Blu-ray: pcm_bluray writes 16 or 24 bits, and its stream attributes have
+# no bit depth), else 16. A DVD stays at 16 bits: vtskit writes 16-bit LPCM
+# into every audio attribute of the IFO. audio.dither: how the sound is
+# brought to fewer bits (ffmpeg's aresample dither_method); only when it is
+# (lpcm_reduces), triangular unless set, "none" to round as 1.6.11 did.
+# (LPCM_BITS and DITHERS, the values the keys take, are project.py's)
+DEFAULT_DITHER = "triangular"
+
+
+def stream_bits(a):
+    """Bits per sample a probed sound stream (encode.probe's "audio") brings
+    to the encoder: its own (16, 24 ...), or 32 for sound decoded to float
+    or 32-bit integers with no depth of its own (AAC, MP3, AC-3)."""
+    if a.get("bits"):
+        return a["bits"]
+    fmt = a.get("sample_fmt") or ""
+    return 32 if fmt.startswith(("flt", "dbl", "s32", "s64")) else 16
+
+
+def title_streams(title, probe):
+    """The probed sound streams an encoded title takes its sound from."""
+    if title.clips:
+        pairs = [(c.source, 0) for c in title.clips if not c.still]
+    else:
+        pairs = [(tr.source, tr.stream) for tr in title.audio_tracks]
+    out = []
+    for src, k in pairs:
+        streams = probe(src).get("audio") or []
+        if k < len(streams):
+            out.append(streams[k])
+    return out
+
+
+def lpcm_reduces(title, streams, bits):
+    """Whether the samples that reach the encoder have more than `bits`
+    bits: a deeper source, or sound oncemore changes (another rate, other
+    channels, a level, a fade between clips). Only then is there anything
+    to dither; a 16-bit stereo 48 kHz source left as it is stays exact."""
+    changed = bool(getattr(title, "audio_gain", 0)) or \
+        getattr(title, "loudness", None) is not None or \
+        any(getattr(c, "transition", "cut") == "fade" for c in title.clips[:-1])
+    return changed or any(stream_bits(a) > bits or a.get("rate") != 48000
+                          or (a.get("channels") or 2) > 2 for a in streams)
+
+
+def lpcm_plan(title, streams, bd):
+    """(bits, dither or None, deep) of an LPCM title: the bits written, the
+    dither_method that brings the sound to them, and whether a source is
+    deeper than 16 bits (20- or 24-bit PCM, FLAC ...)."""
+    deep = any(a.get("bits", 0) > 16 for a in streams)
+    want = getattr(title, "lpcm_bits", "auto")
+    bits = 24 if bd and (want == 24 or want == "auto" and deep) else 16
+    return (bits,) + lpcm_dither(title, streams, bits) + (deep,)
+
+
+def lpcm_dither(title, streams, bits):
+    """(dither_method, "none" or None,) for sound written at `bits`: None
+    when nothing is reduced."""
+    method = getattr(title, "dither", None) or DEFAULT_DITHER
+    if not lpcm_reduces(title, streams, bits):
+        return (None,)
+    return (method,)
+
+
+def lpcm_filter(title, bd=False):
+    """The end of an LPCM title's sound chain: 48 kHz stereo at the title's
+    bits (title.lpcm_depth, from lpcm_plan), dithered there when
+    title.lpcm_dither says so, and on a DVD cut into 80-sample frames. A
+    16-bit title without dither has 1.6.11's (LPCM_FRAME_FILTER; nothing on
+    a Blu-ray, whose encoder converts)."""
+    bits, dither = getattr(title, "lpcm_depth", 16), getattr(title, "lpcm_dither", None)
+    if bits == 16 and not dither:
+        return "" if bd else LPCM_FRAME_FILTER
+    # (in float first, so that the conversion to fewer bits is the dithered
+    # one, and not one that ffmpeg's format negotiation puts earlier in the
+    # chain: from 32-bit integers that one drops the low bits, rounding
+    # towards minus infinity, which is what 1.6.11 did to a 24-bit source;
+    # from float, "none" rounds to the nearest step)
+    head = "aresample=48000" if not dither else \
+        "aformat=sample_fmts=fltp,aresample=48000" + \
+        ("" if dither == "none" else f":dither_method={dither}")
+    tail = f"{head},aformat=sample_fmts={'s32' if bits == 24 else 's16'}:channel_layouts=stereo"
+    return tail if bd else tail + ",asetnsamples=n=80:p=0"
+
 
 # DTS is copied as its core stream: DTS-HD extensions (which neither disc
 # format takes as "DTS") are dropped; plain DTS passes unchanged
@@ -741,13 +832,14 @@ def limited(title):
         (getattr(title, "audio_gain", 0) or 0) > 0
 
 
-def audio_graph(title, probes):
+def audio_graph(title, probes, bd=False):
     """Inputs and filter_complex mapping every audio track of a title.
 
     Returns (extra_input_args, filter_complex, [output labels]). Input 0 is
     the title source; other sources are appended. Tracks whose stream does not
     exist (a source without audio) become silence; every track is padded so
-    the output can be cut to the video length with -t.
+    the output can be cut to the video length with -t. bd: for a
+    Blu-ray (LPCM without the DVD's frames: lpcm_filter).
     """
     sources = [title.source]
     for tr in title.audio_tracks:
@@ -768,8 +860,8 @@ def audio_graph(title, probes):
         else:
             layout = "5.1" if title.audio_channels == 6 else "stereo"
             chain = f"anullsrc=channel_layout={layout}:sample_rate=48000"
-        if title.audio_codec == "lpcm":
-            chain += "," + LPCM_FRAME_FILTER
+        if title.audio_codec == "lpcm" and lpcm_filter(title, bd):
+            chain += "," + lpcm_filter(title, bd)
         chains.append(f"{chain}[a{k}]")
         labels.append(f"[a{k}]")
     return extra, ";".join(chains), labels
@@ -796,7 +888,7 @@ def clip_fades(title):
     return [tuple(f) for f in out]
 
 
-def clip_graph(title, probes, disc, mode, video=True, audio=True):
+def clip_graph(title, probes, disc, mode, video=True, audio=True, bd=False):
     """Inputs and filter_complex joining a title's clips (see DECISIONS §36).
 
     Every clip is cut from its file (-ss / -t before -i), converted to the
@@ -807,7 +899,7 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
     A still picture is read as a video of its length (-loop 1) and fitted
     or cropped to the frame (fill_crop); it has no sound, so it gets silence.
     Returns (inputs, filter_complex, [output labels]): "[v]" for the
-    picture, then "[a0]" for the sound."""
+    picture, then "[a0]" for the sound. bd: for a Blu-ray (audio_graph)."""
     inputs, chains, pieces = [], [], []
     layout = "5.1" if title.audio_channels == 6 and title.audio_codec != "lpcm" else "stereo"
     fmt = f"aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts={layout}"
@@ -853,7 +945,8 @@ def clip_graph(title, probes, disc, mode, video=True, audio=True):
                   + "".join(outs))
     labels = ["[v]"] if video else []
     if audio:
-        tail = "," + LPCM_FRAME_FILTER if title.audio_codec == "lpcm" else ""
+        tail = lpcm_filter(title, bd) if title.audio_codec == "lpcm" else ""
+        tail = "," + tail if tail else ""
         fx = sound_filters(title, lambda: _measure_clips(title, probes, disc, mode))
         chains.append(f"[cat]anull{fx}{tail}[a0]")
         labels.append("[a0]")
