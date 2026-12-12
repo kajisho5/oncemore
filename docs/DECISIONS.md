@@ -5311,3 +5311,16 @@ listed six things. Each was checked on main (1.6.6) first.
 A project that sets none of the new keys gets the commands it got before:
 every new filter is added only when its key is set, and the encode cache
 keys gain an entry only then. The tests are in `tests/test_media_basics.py`.
+
+## 201. One build of an image at a time
+
+§198 removes what a crashed build of an image left (its hidden build folder
+and partial image) before the next build of that image starts. Two builds of
+the same image at once (two command lines, or one beside the app, which runs
+one job at a time of its own) would then let the second remove the first
+one's folder mid-build. An image build now takes a mark beside the image
+first, `.NAME.oncemore-lock` holding its process id, and gives it up when it
+ends. A second build that finds the mark of a running process stops at once
+(`image_busy`, said in English and Japanese) and removes nothing; a mark left
+by a process that is gone is taken over. A folder that cannot take the mark
+builds as before. `tests/test_jobs.py` `TestOneBuildOfAnImage`.

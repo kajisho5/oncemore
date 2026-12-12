@@ -1435,7 +1435,9 @@ By hand:
   removes its work folder (an image's `.NAME.oncemore-build/` and
   `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved
   to the temporary folder first. What a crash left is removed when the same
-  image is built next. The app runs one job at a time and says which one
+  image is built next. Only one build of an image runs at a time: a second
+  one (another window, another command line) stops at once and says so, and
+  never removes the first one's work. The app runs one job at a time and says which one
   runs (a build, a transcode or a burn). A failure says its cause: a full
   disk, a file that is not there, no permission, the disc writing library,
   the burn; a program is named only when nothing else is known.

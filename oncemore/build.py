@@ -991,6 +991,55 @@ def _remove_on_failure(path, err):
     shutil.rmtree(path, ignore_errors=True)
 
 
+class _ImageLock:
+    """One build of an image at a time: a mark beside it (`.NAME.oncemore-
+    lock`, the builder's process id) taken before an earlier build's leftovers
+    are removed, so a second build of the same image (two command lines, or
+    one beside the app) never removes the first one's build folder. A mark
+    left by a process that is gone is taken over (DECISIONS §201)."""
+
+    def __init__(self, out_iso):
+        d, name = os.path.split(out_iso)
+        self.path = os.path.join(d, f".{os.path.splitext(name)[0]}.oncemore-lock")
+        self.mine = False
+
+    def __enter__(self):
+        for _ in range(2):
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                try:
+                    with open(self.path, encoding="utf-8") as f:
+                        pid = int(f.read().strip() or 0)
+                except (OSError, ValueError):
+                    pid = 0
+                if pid and _pid_alive(pid):
+                    raise OncemoreError(
+                        f"{os.path.basename(self.path)[1:-len('.oncemore-lock')]} is being "
+                        "built already (another window or command line)", code="image_busy",
+                        params={"name": os.path.basename(self.path)[1:-len(".oncemore-lock")]})
+                try:
+                    os.remove(self.path)
+                except OSError:
+                    pass
+                continue
+            except OSError:
+                return self             # (a folder that takes no mark: built as before)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(str(os.getpid()))
+            self.mine = True
+            return self
+        return self
+
+    def __exit__(self, *exc):
+        if self.mine:
+            try:
+                os.remove(self.path)
+            except OSError:
+                pass
+        return False
+
+
 def _remove_stale(build_dir, part):
     """What an earlier build of the same image left when it crashed (its
     hidden build folder and partial image), removed before this one starts."""
@@ -1360,7 +1409,7 @@ def bluray_subtitles(project, title, plan, work, reporter):
     return sups
 
 
-def build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, build_dir=None,
+def _build_bluray_iso(project, out_iso, reporter, fast=False, keep_work=False, build_dir=None,
                      cache=True):
     """A Blu-ray disc image: the BDMV folder (build_bluray) written as UDF 2.50
     by the built-in writer."""
@@ -1507,7 +1556,7 @@ def partial_image(out_iso):
     return os.path.join(d, f".{os.path.splitext(name)[0]}.part.iso")
 
 
-def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
+def _build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool="auto",
               build_dir=None, cache=True):
     tools.require([], need_iso=True, iso_preference=iso_tool)
     out_iso = os.path.abspath(out_iso)
@@ -1559,3 +1608,16 @@ def build_iso(project, out_iso, reporter, fast=False, keep_work=False, iso_tool=
     if keep_work:
         result["build_dir"] = build_dir
     return result
+
+
+def build_iso(project, out_iso, reporter, **kw):
+    """A DVD image (VIDEO_TS, written as UDF 1.02 + ISO 9660): one build of
+    the same image at a time (_ImageLock)."""
+    with _ImageLock(os.path.abspath(out_iso)):
+        return _build_iso(project, out_iso, reporter, **kw)
+
+
+def build_bluray_iso(project, out_iso, reporter, **kw):
+    """A Blu-ray disc image: one build of the same image at a time (_ImageLock)."""
+    with _ImageLock(os.path.abspath(out_iso)):
+        return _build_bluray_iso(project, out_iso, reporter, **kw)
