@@ -5682,3 +5682,15 @@ Found, not changed:
 * **A link whose file has gone** is left out of the media list; linking the
   file again makes `NAME-2.ext` beside the broken link, and *Locate asset*
   then points the project at it. It works; the broken link stays in `media/`.
+
+## 207. 1.6.8: trim and join, copy and paste, the libraries, what was left
+
+1.6.8 carries §203 to §206; `docs/release-notes/v1.6.8.md` says it for the
+person using it. The update bot's pull requests #154, #161, #163, #164 and
+#166 are closed: this release carries the versions they offered or newer.
+Still waiting on vtskit (§203): still menus, the Return key and the 16:9
+letterbox highlights. Left as they are (§206): `gain_db` after `loudness`
+can take peaks past full scale (a limiter, with its delay counted, or a
+warning is a decision about the sound still to make), and a sound setting
+on a title without sound is accepted silently.
+
