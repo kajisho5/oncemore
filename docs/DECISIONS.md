@@ -5500,7 +5500,10 @@ its images as large as genisoimage's on purpose (data and 151 anchor
 sectors), so the fix is a choice there: udfkit 0.3.1 (branch
 `fix/16-sector`, not released yet) adds `ecc=True` to `dvd.write_image`
 and `dvd.plan_image` (`udfkit dvd --ecc`), which lengthens the tail of
-anchors by 0 to 15 sectors. oncemore will pass it once it takes 0.3.1.
+anchors by 0 to 15 sectors. udfkit 0.3.1 is released, and oncemore takes
+it and passes `ecc=True` for every DVD image it writes and plans
+(`discimage.write_dvd`, `plan_dvd`), so the layer break is worked out on
+the image as written.
 ## 204. The names dialog and the timeline: what was left in §153 and §155
 
 Five things noted as not changed in §153, §155 and the notes of 1.6.0:

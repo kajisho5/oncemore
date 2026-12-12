@@ -1562,7 +1562,8 @@ own folder in it, named after the project folder.
 * The built-in ISO writer lays the disc out like genisoimage `-dvd-video
   -udf` (same sector for every file on the test discs, files placed where
   the IFOs say, UDF 1.02 + ISO 9660 bridge). It keeps one timestamp for the
-  whole disc, not each file's.
+  whole disc, not each file's. The image ends on a whole 16-sector ECC
+  block (0 to 15 more anchor sectors at the end than genisoimage writes).
 * Highlights on a DVD are hard-edged (2-bit subpictures). Each text and button
   uses one font (the disc's or its own); every character must exist in it
   (drawtext has no fallback): oncemore checks the font's character map and
