@@ -6344,3 +6344,14 @@ So:
   the audio attributes vtskit writes; the fallbacks (`lpcm_fit_16`,
   `lpcm_rate_16`, `lpcm_rate`). `tests/test_lpcm_216.py`'s DVD tests now ask
   for 16 bits where they test dither, and its whole-disc DVD expects 24.
+
+
+## 223. 1.6.13: 24-bit LPCM on a DVD, still menus on the web
+
+1.6.13 carries §221 and §222; `docs/release-notes/v1.6.13.md` says it for
+the person using it. vtskit 0.6.0 (vtskit#49), made and released from this
+session, writes an LPCM stream's quantization and sample rate into the IFO
+(from the packets' format byte; dvdinfo ifo.html and lpcm.html, 96 kHz as
+dvdauthor writes it). A project that sets none of the new keys builds as
+1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
+(§222), and the web version's `player.js` holds a `still` menu (§221).
