@@ -1314,6 +1314,17 @@
           "maximum": 12,
           "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
         },
+        "theme_colors": {
+          "type": "object",
+          "description": "On a page of names: the colours it took from the disc theme when it was made, so that a theme changed later reaches them and not colours set by hand (DECISIONS §204).",
+          "properties": {
+            "background_color": {"$ref": "#/$defs/color"},
+            "highlight_color": {"$ref": "#/$defs/color"},
+            "select_color": {"$ref": "#/$defs/color"},
+            "text_color": {"$ref": "#/$defs/color"}
+          },
+          "additionalProperties": false
+        },
         "texts": {
           "type": "array",
           "items": {

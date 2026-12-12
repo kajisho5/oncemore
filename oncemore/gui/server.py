@@ -38,6 +38,8 @@ API (all JSON unless noted):
   POST /api/names?name=F.xlsx        raw body: the names of an Excel or CSV list
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
+                                     (`plan`: an id; /api/chapters_plan_cancel stops it)
+  POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
                                      &files=iso: and the disc images in it
@@ -278,6 +280,9 @@ class App:
         self.port = None
         self.jobs = {}
         self.jobs_lock = threading.Lock()
+        # (the recordings read for the names dialog, by the page's id for
+        # each: closed, the dialog stops its reading; DECISIONS §204)
+        self.plans = {}
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
@@ -1276,15 +1281,27 @@ class Handler(BaseHTTPRequestHandler):
         if marker_from is not None and not str(marker_from).strip():
             raise OncemoreError("give the time the jingle starts in the recording",
                                 hint="Play the recording to the jingle, then press Playhead.")
-        result = silencechapters.plan(video, names, float(body.get("silence", 5)),
-                                      float(body.get("noise", -40)),
-                                      float(preroll), marker=marker,
-                                      match=float(body.get("match", 0.6)), marker_at=at,
-                                      marker_from=(parse_time(marker_from)
-                                                   if marker_from is not None else None),
-                                      marker_length=float(body.get("marker_length", 8)),
-                                      stream=silencechapters.stream_of(title),
-                                      edge_start=edge_start, edge_end=edge_end)
+        # (stopped by /api/chapters_plan_cancel with the same `plan` id when
+        # the dialog closes: its programs too; DECISIONS §204)
+        plan_id = str(body.get("plan") or "") or None
+        token = tools.CancelToken()
+        if plan_id:
+            with self.app.jobs_lock:
+                self.app.plans[plan_id] = token
+        try:
+            with tools.cancellable(token):
+                result = silencechapters.plan(
+                    video, names, float(body.get("silence", 5)), float(body.get("noise", -40)),
+                    float(preroll), marker=marker, match=float(body.get("match", 0.6)),
+                    marker_at=at,
+                    marker_from=parse_time(marker_from) if marker_from is not None else None,
+                    marker_length=float(body.get("marker_length", 8)),
+                    stream=silencechapters.stream_of(title),
+                    edge_start=edge_start, edge_end=edge_end)
+        finally:
+            if plan_id:
+                with self.app.jobs_lock:
+                    self.app.plans.pop(plan_id, None)
         before = copy.deepcopy(data)
         # (`no_menu`: the chapters and their names only; §180)
         silencechapters.apply(data, title["id"], result, body.get("menu_id"),
@@ -1305,6 +1322,36 @@ class Handler(BaseHTTPRequestHandler):
                    "found": result.get("silences") or result.get("markers") or [],
                    "edge": result["edge"], "edge_start": result["edge_start"],
                    "edge_end": result["edge_end"], "effects": effects})
+
+    def api_post_chapters_plan_cancel(self, q):
+        """The names dialog closed: stop reading its recording (`plan`, the
+        id it was asked with; DECISIONS §204). Nothing to stop is no error."""
+        plan_id = str(self.body_json().get("plan") or "")
+        with self.app.jobs_lock:
+            token = self.app.plans.get(plan_id)
+        if token is not None:
+            token.cancel()
+        self.json({"cancelled": token is not None})
+
+    def api_post_names_menu_preview(self, q):
+        """The first page of the menu of names that `names` would make with
+        `menu_options`, rendered as the menu preview renders a menu, without
+        reading the recording (the names dialog's look; DECISIONS §204)."""
+        body = self.body_json()
+        data = copy.deepcopy(body.get("project") or self.app.load() or {})
+        title = next((t for t in data.get("titles") or [] if t.get("id") == body.get("title")),
+                     None)
+        if title is None:
+            raise ValueError(f"no title {body.get('title')!r}")
+        names = [str(n).strip() for n in body.get("names") or [] if str(n).strip()]
+        if not names:
+            raise ValueError("no names")
+        menu_options = silencechapters.menu_options(body.get("menu_options"))
+        silencechapters.check_names(data, names, menu_options.get("heading"))
+        # (a chapter a name, a second apart: the pages' buttons need them)
+        result = {"chapters": [float(i) for i in range(len(names))], "names": names}
+        silencechapters.apply(data, title["id"], result, options=menu_options)
+        self._render_preview(data, result["menu_id"], body)
 
     def api_get_probe(self, q):
         self.json(self.app.probe(self.app.resolve(q.get("path"))))
@@ -1744,15 +1791,17 @@ class Handler(BaseHTTPRequestHandler):
                        mimetypes.guess_type(full)[0] or "application/octet-stream")
 
     def api_post_preview(self, q):
-        from ..menu import MenuBuilder
         body = self.body_json()
-        data = body.get("project") or self.app.load()
+        self._render_preview(body.get("project") or self.app.load(), body.get("menu"), body)
+
+    def _render_preview(self, data, menu_id, body):
+        from ..menu import MenuBuilder
         # (a title with no recording yet does not stop a menu's preview: §191)
         project = build_project(data, self.app.path, check_files=True, slots=True)
         clips.thumbnail_times(project, self.app.probe)    # (as the disc's: §171)
-        menu = project.menu(body.get("menu"))
+        menu = project.menu(menu_id)
         if menu is None:
-            raise ValueError(f"no menu {body.get('menu')!r}")
+            raise ValueError(f"no menu {menu_id!r}")
         tools.require(["ffmpeg", "ffprobe"], need_drawtext=True)
         work = tempfile.mkdtemp(prefix="oncemore-gui-")
         try:

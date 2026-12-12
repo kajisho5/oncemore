@@ -22,7 +22,7 @@ import os
 import re
 import shutil
 
-from . import __version__, usertemplates
+from . import __version__, silencechapters, usertemplates
 from .errors import OncemoreError
 from .project import PROJECT_FILENAME, is_image
 
@@ -453,6 +453,7 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
                                       "why": "the project has no such link"})
     if disc:
         d = out["disc"]
+        old_theme = copy.deepcopy(d.get("theme") or {})
         for k in DISC_KEYS:
             if k not in tpl.get("disc", {}):
                 continue
@@ -463,5 +464,8 @@ def import_parts(tid, data, project_dir, menus=True, disc=False, titles=False, w
                 continue
             d[k] = usertemplates._walk(v, place)
             report["disc"].append(k)
+        if (d.get("theme") or {}) != old_theme:
+            # (the pages of names made with the earlier theme's colours; §204)
+            silencechapters.retheme_all(out, old_theme)
     report["files"] = sorted(set(placed.values()))
     return out, report

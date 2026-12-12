@@ -647,8 +647,14 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   11 names; a list is up to 50 pages, `program-2` to `program-50`, so 99
   names fit even at 2 a page), `heading` (the pages' heading, 1 to 60
   characters, Japanese too; default the disc's label) and `heading_size`
-  (16 to 48, default 36); in the app, **The menu's look** in the dialog. A
-  colour given again wins over the one the page had; a heading changed on
+  (16 to 48, default 36); in the app, **The menu's look** in the dialog,
+  which shows page 1 of the menu with the names as they are typed. A
+  colour given again wins over the one the page had; a colour a page took
+  from the disc's `theme` is recorded on it (`theme_colors`), so a theme
+  changed later (in the app's disc settings, by a project template, or
+  when the list is written again) reaches it, and a page written before
+  1.6.8 takes the theme where it still has the built-in colours; a colour
+  set by hand stays; a heading changed on
   the first page (in the menu editor, or by `heading` before) stays when
   the list is written again without `heading`.
   `--no-menu` (MCP `no_menu`; in the app *No menu of names*, ticked at
@@ -895,6 +901,7 @@ the menu's length too.
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
+| `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
 | `guides` | `{horizontal: [y…], vertical: [x…]}` guides for placing objects (View > New Guide; dragged in the editor; read from a Photoshop file's guides). Kept with the menu, never on the disc | none |

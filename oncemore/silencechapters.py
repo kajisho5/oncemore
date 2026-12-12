@@ -56,6 +56,24 @@ QUIET = -60            # dB: quieter than this at a marker's ends is no part of 
 BELOW = 30             # nor what is this much quieter than its loudest (a hall's noise)
 
 
+def _run(cmd, *, text=False, timeout=None):
+    """subprocess.run(cmd, capture_output=True), with the program started
+    through tools.popen: when the current CancelToken is cancelled (the
+    app's dialog closed while the recording is read; DECISIONS §204) the
+    program is stopped and Cancelled is raised. With no token, as before."""
+    kw = {"text": True, "errors": "replace"} if text else {}
+    p = tools.popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, **kw)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except BaseException:
+        tools.stop(p, 0)
+        tools.finished(p)
+        raise
+    tools.finished(p)
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
 def silences(path, seconds=5.0, noise=-40.0, stream=0):
     """[(start, end)] of the stretches of `path` (its audio `stream`) quieter than `noise` dB for
     at least `seconds`, and the file's duration."""
@@ -64,7 +82,7 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
     tools.require(["ffmpeg"])
     cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path, "-map", f"0:a:{stream}",
            "-af", f"silencedetect=noise={noise:g}dB:d={seconds:g}", "-f", "null", "-"]
-    p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=7200)
+    p = _run(cmd, text=True, timeout=7200)
     if p.returncode != 0:
         _check_sound(path, stream)
         raise OncemoreError(f"cannot read the sound of {path}",
@@ -153,19 +171,17 @@ def envelope(path, trim=False, stream=0, marker=None):
         quiet = QUIET
         if trim:
             # (by its own loudness: where the chapter falls is not the hall's)
-            p = subprocess.run([tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path,
-                                "-map", f"0:a:{stream}", "-af", "volumedetect", "-f", "null", "-"],
-                               capture_output=True, text=True, errors="replace", timeout=600)
+            p = _run([tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-i", path,
+                      "-map", f"0:a:{stream}", "-af", "volumedetect", "-f", "null", "-"], text=True, timeout=600)
             peak = re.search(r"max_volume:\s*(-?[0-9.]+) dB", p.stderr)
             if peak:
                 quiet = max(QUIET, float(peak.group(1)) - BELOW)
-        p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y", "-i", path,
-                            "-map", f"0:a:{stream}", "-af", "aformat=channel_layouts=mono" + (
-                                f",silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
-                                f"areverse,silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
-                                "areverse" if trim else ""),
-                            "-ar", "16000", "-c:a", "pcm_s16le", cut],
-                           capture_output=True, timeout=600)
+        p = _run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y", "-i", path,
+                  "-map", f"0:a:{stream}", "-af", "aformat=channel_layouts=mono" + (
+                      f",silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
+                      f"areverse,silenceremove=start_periods=1:start_threshold={quiet:g}dB,"
+                      "areverse" if trim else ""),
+                  "-ar", "16000", "-c:a", "pcm_s16le", cut], timeout=600)
         if p.returncode != 0 or not os.path.isfile(cut):
             _check_sound(path, stream)
             raise OncemoreError(f"cannot read the sound of {path}",
@@ -186,9 +202,8 @@ def _envelope(path, stream=0, pad=False):
                      f"lowpass=f={RATE / 2:g},aresample={RATE},"
                      f"aformat=sample_fmts=flt:sample_rates={RATE}:channel_layouts=mono[e{i}]")
     graph.append("".join(f"[e{i}]" for i in range(n)) + f"amerge=inputs={n}[out]")
-    p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-i", path, "-vn",
-                        "-filter_complex", ";".join(graph), "-map", "[out]", "-f", "f32le", "-"],
-                       capture_output=True, timeout=7200)
+    p = _run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-i", path, "-vn",
+              "-filter_complex", ";".join(graph), "-map", "[out]", "-f", "f32le", "-"], timeout=7200)
     if p.returncode != 0:
         _check_sound(path, stream)
         raise OncemoreError(f"cannot read the sound of {path}",
@@ -288,10 +303,9 @@ def cut_marker(path, start, length, folder, stream=0):
         raise OncemoreError("the jingle lasts a second or more")
     tools.require(["ffmpeg"])
     out = os.path.join(folder, "marker.wav")
-    p = subprocess.run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y",
-                        "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", path,
-                        "-map", f"0:a:{stream}", "-ac", "1", "-ar", "16000", out],
-                       capture_output=True, text=True, errors="replace", timeout=600)
+    p = _run([tools.find("ffmpeg"), "-v", "error", "-nostdin", "-y",
+              "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", path,
+              "-map", f"0:a:{stream}", "-ac", "1", "-ar", "16000", out], text=True, timeout=600)
     # (a second of 16 kHz 16-bit mono at least, after the 44-byte header)
     if p.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 44 + 32000:
         _check_sound(path, stream)
@@ -346,9 +360,8 @@ def _check_sound(path, stream):
     with the microphone off), or fewer audio streams than the title's track asks for, said as that,
     not as ffmpeg's "matches no streams"."""
     tools.require(["ffprobe"])
-    p = subprocess.run([tools.find("ffprobe"), "-v", "error", "-select_streams", "a",
-                        "-show_entries", "stream=index", "-of", "csv=p=0", path],
-                       capture_output=True, text=True, errors="replace", timeout=600)
+    p = _run([tools.find("ffprobe"), "-v", "error", "-select_streams", "a",
+              "-show_entries", "stream=index", "-of", "csv=p=0", path], text=True, timeout=600)
     if p.returncode != 0:
         return                          # (not a media file: ffmpeg's error says)
     count = len(p.stdout.split())
@@ -634,7 +647,11 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
     twelve, 50 at two, §180). `options` (menu_options) changes its labels,
     heading and colours, over the colours of the disc's `theme` (§163)."""
     o = dict(MENU_DEFAULTS, **{k: v for k, v in (theme or {}).items() if k in _THEMED})
-    o.update(menu_options(options))
+    asked = menu_options(options)
+    o.update(asked)
+    # (the colours that came from the theme, recorded on the page so that a
+    # theme changed later reaches them and not the person's own; §204)
+    themed = {k: (theme or {})[k] for k in _THEMED if (theme or {}).get(k) and k not in asked}
     k = height / 480
     a, b = (int(n) for n in aspect.split(":"))
     squeeze = 720 / (height * a / b)
@@ -696,8 +713,61 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                 "texts": texts, "buttons": buttons}
         if o["text_color"]:
             page["text_color"] = o["text_color"]
+        if themed:
+            page["theme_colors"] = dict(themed)
         out.append(page)
     return out
+
+
+def _same(a, b):
+    return (a.upper() if isinstance(a, str) else a) == (b.upper() if isinstance(b, str) else b)
+
+
+def retheme(page, theme, old_theme=None, asked=()):
+    """A page of names made before with the colours of a theme, given those
+    of `theme` now (DECISIONS §204): each colour the page still has from the
+    theme it was made with (its `theme_colors`, the record of them; on a
+    page with no record, the built-in colour or `old_theme`'s, else the
+    theme's now) becomes the theme's now, or the built-in one when the
+    theme has none; a colour set by hand stays and is no longer the
+    theme's. `asked`: colours given as options now, which are not the
+    theme's either. The record is updated (and left out when empty)."""
+    theme = theme or {}
+    rec = page.get("theme_colors")
+    rec = rec if isinstance(rec, dict) else None
+    now = {}
+    for k in _THEMED:
+        if k in asked:
+            continue
+        default = MENU_DEFAULTS[k]
+        if rec is not None:
+            was = [rec.get(k, default)]
+        else:
+            was = [default] + [t[k] for t in (old_theme or {}, theme) if t.get(k)]
+        if not any(_same(page.get(k), w) for w in was):
+            continue                            # (the person's own colour)
+        if theme.get(k):
+            page[k] = theme[k]
+            now[k] = theme[k]
+        elif default is None:
+            page.pop(k, None)
+        else:
+            page[k] = default
+    if now:
+        page["theme_colors"] = now
+    else:
+        page.pop("theme_colors", None)
+    return page
+
+
+def retheme_all(data, old_theme=None):
+    """retheme() every page of names in the project JSON `data` with its
+    disc's theme now: the theme changed (from `old_theme`)."""
+    theme = (data.get("disc") or {}).get("theme") or {}
+    for m in data.get("menus") or []:
+        if any(names_of(m, t.get("id")) for t in data.get("titles") or []):
+            retheme(m, theme, old_theme)
+    return data
 
 
 def names_of(m, title_id):
@@ -1050,11 +1120,14 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     before = {x["id"]: x for x in old if ours(x)}
     for m in made:
         if m["id"] in before:
+            m.pop("theme_colors", None)          # (the earlier page's record, if any)
             _added(before[m["id"]], m)
             # (a colour asked for now wins over the page's earlier one)
             for k in ("background_color", "highlight_color", "select_color", "text_color"):
                 if k in options:
                     m[k] = options[k]
+            # (the earlier theme's colours become the theme's now; §204)
+            retheme(m, disc.get("theme"), asked=[k for k in _THEMED if k in options])
     at = next((i for i, x in enumerate(old) if ours(x)), len(old))
     gone = {x["id"] for x in old if ours(x)} - {m["id"] for m in made}
     keep = [x for x in old if not ours(x)]
