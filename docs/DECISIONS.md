@@ -6355,3 +6355,29 @@ session, writes an LPCM stream's quantization and sample rate into the IFO
 dvdauthor writes it). A project that sets none of the new keys builds as
 1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
 (§222), and the web version's `player.js` holds a `still` menu (§221).
+
+## 224. "No attack": a name whose act the jingle does not announce
+
+At a real recital of 40 acts, 3 began without the attack jingle. The
+detection correctly found 37 parts, the names said 40, and OK stayed grey:
+both sides were right, and the dialog had no way to say so.
+
+In the "chapters from a list of names" dialog, when the acts are found by
+a jingle (either way, `--marker` or `--marker-from`), each name now has a
+"No attack" (「アタックなし」) checkbox under it. The first name's is
+disabled with a note: the first act is the recording start, which no
+jingle announces. A marked name is left out of the count (expected parts =
+names − marks), and the unmarked names pair with the found parts in order.
+A marked act gets no chapter and no menu button; no position is guessed.
+After OK writes the chapters, an alert lists the unplaced acts and says to
+play to each, add a chapter at the playhead, and add buttons in the menu
+editor.
+
+What does not change: a count mismatch still refuses (its message now
+hints that an act without the jingle can be marked); the silence way is
+untouched (the checkbox list is hidden there, and the server's plan()
+refuses marks with silence); nothing is ever placed by guessing. The marks
+are per title in the dialog session, like the pasted names, and are not
+saved in the project file. The CLI and MCP are unchanged (no flag).
+
+* Tests: `tests/test_names_no_attack.py`, nine tests.

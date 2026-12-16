@@ -261,6 +261,7 @@ const I18N = {
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
     nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 to 900).", nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 to 10).", nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.", nl_found_only: "{n} chapters with their names (no menu of names).",
+    nl_noattack: "\u201cNo attack\u201d marks", nl_noattack_one: "No attack", nl_noattack_first: "(the first name is the recording start)", nl_noattack_hint: "An act the jingle does not play before can be marked \u201cNo attack\u201d under the names: it is then not counted.", nl_unplaced_head: "No chapter was placed for the \u201cno attack\u201d act(s):", nl_unplaced_how: "Play the recording to each act and use \u201cAdd chapter at playhead\u201d, then add their buttons in the menu editor.",
     nl_no_sound: "Add the jingle's sound or video to the project first.", nl_none: "Write at least one name.",
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
     nl_mismatch: "{names} names, but the recording splits into {parts} parts.",
@@ -784,6 +785,7 @@ const I18N = {
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
     nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜900）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0〜10）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
+    nl_noattack: "「アタックなし」の印", nl_noattack_one: "アタックなし", nl_noattack_first: "（最初の名前は録画の先頭です）", nl_noattack_hint: "ジングルが流れない演目は、名前の下の「アタックなし」に印を付けると数に入れません。", nl_unplaced_head: "「アタックなし」の演目にはチャプターを置いていません：", nl_unplaced_how: "録画を各演目まで再生して「再生位置にチャプター」で追加し、メニューエディタでボタンを足してください。",
     nl_no_sound: "先に曲の音声か動画をプロジェクトに追加してください。", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
     nl_mismatch: "名前は {names} 個ですが、録画は {parts} 個に分かれました。",
@@ -8164,6 +8166,9 @@ function chaptersFromList() {
   // with none, the look of the list already written, §159)
   const ti = curTitle(), last = S.nlLast || { by: "silence", silence: 5, noise: -40, marker: "", match: 0.6, at: "start", from: "", length: 8, menu: nlLookOf(ti) };
   S.nlNames = S.nlNames || {};
+  // ("no attack" marks a title's own, like its names: indexes into the
+  // pasted list of acts the jingle does not play before)
+  S.nlNoAttack = S.nlNoAttack || {};
   const sounds = S.media.filter((m) => m.kind === "audio" || m.kind === "video").map((m) => m.path).filter((x) => x !== ti.source);
   // (chapters only, no menu of names: ticked when the title has a chapter
   // menu made from the names and no list's menu yet; §180)
@@ -8177,6 +8182,7 @@ function chaptersFromList() {
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
       <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden><div class="hint" id="nl-saved"></div></span></div>
+    <div class="field" id="nl-noattack" hidden><span>${t("nl_noattack")}</span><span><div id="nl-noattack-list" style="max-height:110px;overflow:auto"></div></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
       <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label>
@@ -8204,6 +8210,26 @@ function chaptersFromList() {
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`, "fixed-buttons");
   let found = null, asked = 0, reading = null;
   const names = () => pastedNames($("#nl-names").value);
+  // "no attack": the jingle ways only; a marked act is expected at no play
+  // of the jingle, so it is not counted (the first name is the recording
+  // start and cannot be one)
+  const marks = () => { const n = names().length; return (S.nlNoAttack[ti.id] || []).filter((i) => Number.isInteger(i) && i > 0 && i < n).sort((a, b) => a - b); };
+  const renderMarks = () => {
+    const box = $("#nl-noattack-list");
+    if (!box) return;
+    const list = names(), set = new Set(S.nlNoAttack[ti.id] = marks());   // (a name taken out drops its mark)
+    $("#nl-noattack").hidden = $("#nl-by").value === "silence" || !list.length;
+    box.innerHTML = list.map((n, i) =>
+      `<div><label><input type="checkbox" data-nlmark="${i}"${set.has(i) ? " checked" : ""}${i ? "" : " disabled"}> ${esc(t("nl_noattack_one"))}</label> <span class="mono">${String(i + 1).padStart(2, "0")}</span> ${esc(n)}${i ? "" : ` <span class="hint">${esc(t("nl_noattack_first"))}</span>`}</div>`).join("");
+  };
+  $("#nl-noattack-list").onchange = (ev) => {
+    const i = Number(ev.target.dataset.nlmark || NaN);
+    if (!Number.isInteger(i) || i < 1) return;
+    const set = new Set(marks());
+    if (ev.target.checked) set.add(i); else set.delete(i);
+    S.nlNoAttack[ti.id] = [...set].sort((a, b) => a - b);
+    reset();      // (like any other field: a found plan is for the old marks)
+  };
   // (the recording being read for a Find that is no longer wanted: stopped,
   // its programs too; what it would have found is dropped; §204)
   const stopReading = () => {
@@ -8240,12 +8266,12 @@ function chaptersFromList() {
   const num = (sel, d) => { const v = $(sel).value.trim(); return v === "" ? d : Number(v.normalize("NFKC")); };
   // (a number brought into its range, as the disc's fields are; §180)
   const inRange = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : v);
-  const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; };
+  const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; renderMarks(); };
   // (a change while the recording is read: what comes back is for the old
   // names or way, so it is dropped; §155)
   const reset = () => { asked++; found = null; stopReading(); $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; $("#nl-find").disabled = false; };
   mode();
-  $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; });
+  $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; renderMarks(); });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
   ["#nl-names", "#nl-seconds", "#nl-noise", "#nl-preroll", "#nl-sound", "#nl-match", "#nl-at", "#nl-from", "#nl-length", "#nl-edge-start", "#nl-edge-end", "#nl-no-menu"].forEach((s) => { if ($(s)) $(s).oninput = $(s).onchange = reset; });
   document.querySelectorAll("[data-nl], [data-nlc]").forEach((inp) => (inp.oninput = inp.onchange = () => {
@@ -8260,7 +8286,7 @@ function chaptersFromList() {
     if (!f) return;
     try {
       const r = await api(`/api/names?name=${encodeURIComponent(f.name)}`, { method: "POST", raw: f });
-      $("#nl-names").value = S.nlNames[ti.id] = r.names.join("\n"); reset(); lookPreview();
+      $("#nl-names").value = S.nlNames[ti.id] = r.names.join("\n"); reset(); renderMarks(); lookPreview();
       // (which sheet of a workbook the names came from, said)
       if (r.sheet) $("#nl-preview").textContent = t("nl_sheet", { s: r.sheet, n: r.names.length });
     } catch (e) { $("#nl-preview").textContent = nlError(e); }
@@ -8295,6 +8321,7 @@ function chaptersFromList() {
       preroll: inRange(num("#nl-preroll", 1), 0, 10),
       edge_start: inRange(num("#nl-edge-start", 1), 0, 900), edge_end: inRange(num("#nl-edge-end", 1), 0, 900), menu_options: nlMenuOptions() };
     if ($("#nl-no-menu").checked) body.no_menu = true;
+    if (by !== "silence") body.no_attack = marks();      // (the jingle ways only)
     stopReading();
     body.plan = reading = `nl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const sent = JSON.stringify(body.project), mine = ++asked;
@@ -8324,11 +8351,15 @@ function chaptersFromList() {
       found = null;
       // (the parts and the names not as many: said with the dialog's own words)
       const d = e.data || {};
+      // (with "no attack" marks, the count that must agree is the names
+      // less the marks: the server's "expected")
+      const expected = typeof d.expected === "number" ? d.expected : d.names;
       box.textContent = Array.isArray(d.parts) && typeof d.names === "number"
-        ? t("nl_mismatch", { names: d.names, parts: d.parts.length }) + " "
-          + t(d.parts.length > d.names ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
+        ? t("nl_mismatch", { names: expected, parts: d.parts.length }) + " "
+          + t(d.parts.length > expected ? (by === "silence" ? "nl_fewer_silence" : "nl_fewer_match") : (by === "silence" ? "nl_more_silence" : "nl_more_match"))
           + (typeof d.edge_start === "number" && d.edge_start !== d.edge_end ? " " + t("nl_edge_said2", { a: d.edge_start, b: d.edge_end })
             : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
+          + (by !== "silence" ? " " + t("nl_noattack_hint") : "")
         : nlError(e);
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
@@ -8346,6 +8377,11 @@ function chaptersFromList() {
       const x = p.titles.find((y) => y.id === ti.id);
       setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: c.poster == null ? null : parseTime(c.poster) })));
     });
+    // (the "no attack" names got no chapter: said after the write, with
+    // what to do by hand; no position is guessed for them)
+    if ((r.unplaced || []).length) alert(t("nl_unplaced_head") + "\n"
+      + r.unplaced.map((u) => `${String(u.index + 1).padStart(2, "0")}  ${u.name}`).join("\n")
+      + "\n\n" + t("nl_unplaced_how"));
   };
 }
 // File > Replace asset: every use of one file in the project points to another
