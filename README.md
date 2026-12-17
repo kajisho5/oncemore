@@ -191,7 +191,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   own (`name-2.srt` when the name is taken): the file the track read is
   never rewritten, so another track reading it, or Undo, keeps its times
   as they were. A file that cannot be written is said, and the track stays
-  as it was. The editor writes the cues
+  as it was. A time that is not a time (or an end before the start) is said
+  under the field, which keeps what was typed, and nothing is saved; ✕ on a
+  cue asks first, since the file is written at once and Undo does not bring
+  it back (§330). The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -268,7 +271,21 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
   not on the disc (a button's routes to it go too). On a menu with pages, ▲/▼
-  move a layer past the next one of its kind on the page shown.
+  move a layer past the next one of its kind on the page shown. ✕ deletes
+  a layer (Undo brings it back, as the status bar says), but never a menu's
+  last button (§331).
+* **What a change takes with it is said first** (§330, §331): deleting a
+  title, menu or playlist names the buttons and end actions that will stop
+  and the playlists left empty; *Clear chapter points* names the links that
+  will play the title from its start; ticking *Advance by hand* names the
+  music, transitions and seconds it drops. A key or button that does
+  nothing says why in the status bar (a menu's last button, a chapter within
+  half a second of another, the Delete key on a title, menu or playlist),
+  and an ID, the page-number format or the disc's label that a field
+  refuses is said under it: empty, a character an ID cannot have (letters,
+  digits, `-` and `_`, up to 40), or already used (§332). *Delete page* says
+  what went and that Undo brings it back. The new-project dialog's button
+  reads *Create empty project*; *Create from template* uses the template.
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
   fonts and music go to your template library (`ONCEMORE_TEMPLATES`, or
   `~/Library/Application Support/oncemore/templates` on a Mac); **My templates**
@@ -415,7 +432,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `name 2.ext`, `name 3.ext` … when the name is taken there), from where it
   can be put back; that folder is not listed. A file still in use is not
   removed: the app says how many times it is used and to point those uses at
-  another file with *Replace asset* first.
+  another file with *Replace asset* first. Several files chosen
+  (⌘ / Ctrl-click) go with one question, those in use left and named in it;
+  **File > Remove unused files…** takes every file nothing uses (§335).
 * **Edit menu in Photoshop** (Edit menu, Tools panel or Properties): opens a
   menu's `.psd`; when it is saved there, the Menu Viewer offers to import it
   again. **File > Project settings** shows the disc's settings; the **Window**
@@ -1067,7 +1086,7 @@ the menu's length too.
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
 | `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
-| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
+| `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture; the app greys those fields while it is ticked, §333). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
@@ -1728,7 +1747,9 @@ By hand:
   burn, then **Burn another copy** after each disc. Nothing is built again.
   While a burn runs, the command shows that burn again (its progress and
   Cancel) instead of choosing another image. When the app does not answer
-  once about a burn's progress, the page asks again, as it does for a build.
+  once about a burn's progress, the page asks again, as it does for a build;
+  after 30 times in a row it says the burn may still be running and keeps
+  asking every 5 seconds, never calling it failed (§334).
   An image bigger than the largest disc of its kind (DVD9, BD50) is refused
   before anything is written; a failed burn keeps its log (`output/burn.log`)
   and adds a plain hint (no writer, no blank disc, disc too small,
@@ -1800,7 +1821,10 @@ By hand:
   redraws only its buttons and the build's progress, so a field being typed
   in or a list left open there stays as it is. Build and Burn clicked twice
   before the server answers start one job (§263), and the step a job failed
-  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266). **Pause** holds a build or a
+  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266). A
+  build or transcode the page cannot reach the server about 30 times in a
+  row is said to be out of reach, not failed, and asked about every 5
+  seconds until the server answers or the page is opened again (§334). **Pause** holds a build or a
   transcode (its programs are stopped, SIGSTOP, and go on from where they
   were on **Resume**); the time gone by and the estimate leave the pause
   out, and so do the programs' time limits. A burn cannot be paused, and the
