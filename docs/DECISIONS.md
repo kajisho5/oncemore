@@ -7007,3 +7007,106 @@ lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
 flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
 it, and names what has not been tried on real writers and players: the test
 write, several writers at once, the hardware encoder and AVCHD.
+
+## 246. Link transitions oncemore makes
+
+Audit #253 item 15: a link transition (P45) was a video the person made in
+a video editor; the classic apps make the common ones themselves. A
+button's `transition_effect` (one of the slideshow's transitions, P41) and
+`transition_duration` (0.2–10 s, default 1) make one: the button's menu at
+rest going into the menu it links to at rest, or into black for a title,
+chapter, playlist or play all (the title's own picture would need its
+first frame decoded and fitted as a thumbnail is; black is what the
+classic apps' "fade" does too).
+
+* `linkfx.render`: each menu's base picture (`render_base`, so a motion
+  menu's first picture), scaled to square pixels at the disc's size, two
+  looped stills into ffmpeg's `xfade` from time 0 for the whole length;
+  FFV1 in Matroska, no sound (every encoder of a link transition adds
+  silence to a video without).
+* Made in `build.inspect`, once the font is known and only when it
+  prepares (validate and every build do; a quick status does not), into
+  `<cache>/linkfx/<key>.mkv`, the key holding both menus' cache keys and the
+  geometry (DVD or the HD frame, which the Blu-ray and the web version
+  draw on). The button's `transition` is then that file, in the project
+  the build goes on with, so the DVD's menu programs, the Blu-ray's titles,
+  the web version and their caches take it as they take a video. Before it
+  is made, `Project.link_effects` adds its length to the menus' budget.
+* A menu's cache key leaves out a made transition's path (it is made from
+  the menus themselves), so a menu stays cached across builds.
+* Not both `transition` and `transition_effect`; the effect needs a link
+  that leads somewhere (as `transition`). The flowchart and the simulator
+  name the effect.
+* What is left: transitions between the menus' moving pictures (the end of
+  one motion menu into the start of the next), and into a title's first
+  picture.
+* A project without `transition_effect` builds as 1.6.15 did.
+
+Tests: `tests/test_link_effects.py` (the model and its refusals; a DVD
+built with a wipe between two menus and a fade to black before a title,
+the clip's colours half way, played through by libdvdnav, cached on a
+second build; the same on a Blu-ray with libbluray), and the app's field
+in `tests/test_app_menus_246.py`.
+
+## 247. Key frames on a menu's texts and pictures
+
+Audit #253 item 16, ROADMAP "Animated menu objects with keyframes". §123
+gave the common case (comes in once) as one setting. `animate` now also
+takes `keys`, at least two `{t, dx, dy, opacity}` with rising times and
+nothing else beside them: at each time the object is (dx, dy) from where it
+is placed, at that opacity; linear between, held before the first and
+after the last. Coming in, waiting and going out is one list. The object
+as placed is still what the editor and the previews show, and moving it
+moves its whole path. `start` and `duration` are the first key's time and
+the span, so the loop-point reminder works as before.
+
+* Position: the overlay's x / y expressions of t, nested `if(lt(t,…))`
+  pieces of `clip()` (`menu._keyed`), as §123's are.
+* Opacity: ffmpeg has no expression of time for an alpha gain, and `fade`
+  goes one way once. `colorchannelmixer`'s `aa` takes commands (ffmpeg
+  4.4 and later; 6.1 here), so a `sendcmd` file sets it at every frame of
+  each change (`MenuBuilder.key_fade`); only when some key is less than
+  opaque.
+* The HD frame scales each key's distance (`bdmenu.scale_menu`), as for
+  `animate`.
+* Not done: buttons that move (a DVD's highlights are fixed for a menu
+  cell; buttons flying in would need their highlights to wait for the end,
+  as `buttons_at_loop` does), key frames for a picture's size or crop, and
+  shapes. The app edits keys as lines of four numbers (Properties > Comes
+  in > Key frames instead), not on a time line.
+
+Tests: `tests/test_menu_keyframes.py` (the model, the refusals, the
+expressions, HD scaling; a picture coming in from the left fading in, then
+going down fading out, read frame by frame; a text coming down and turning
+half clear), and the app's field in `tests/test_app_menus_246.py`.
+
+## 248. A pop-up menu with all of its menu
+
+Audit #253 item 17. A Blu-ray pop-up menu (P42) showed each button's area
+of the menu drawn on a transparent picture; texts, pictures and shapes
+outside the buttons were left out, since an interactive composition shows
+only its buttons' objects. A menu's `popup_shows: "all"` brings them:
+the rest of that same picture becomes buttons that cannot be chosen
+(`bdmenu.decoration_buttons`), each the same picture in its three states,
+with no commands, after the menu's own buttons (which keep their numbers),
+and nobody's arrow key leading to them (theirs lead back to the menu's
+default button).
+
+* `bdmenu.decorations`: the frame is cut into bands at the buttons' top and
+  bottom edges, each band's stretches between buttons cut at empty rows,
+  and each piece cut down to what is drawn; so no piece overlaps a button
+  (one button per overlap group, as bdmvkit writes them) or another piece.
+* The background stays out: a pop-up shows over the playing picture.
+* bdmvkit's `igs.ig_stream` gives every button three objects, so a piece
+  takes three times its size in the player's object memory; the README
+  says so. A number key could select a piece (every button has a number);
+  Enter on it does nothing and an arrow key goes back.
+* `buttons` (the default) writes the pop-up as 1.6.15 did. In the app:
+  the menu's Properties > As a pop-up menu, shown when a title uses the
+  menu as its pop-up.
+
+Tests: `tests/test_popup_all.py` (the pieces outside the buttons; one more
+button in the composition only with `all`; a Blu-ray read back by libbluray
+drawing the heading and the line with the pop-up, not without `all`, and
+the button still playing), and the app's field in
+`tests/test_app_menus_246.py`.

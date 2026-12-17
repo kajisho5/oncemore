@@ -17,7 +17,9 @@ A title's Menu-key menu (remote_menu) is its pop-up menu on Blu-ray: the
 menu drawn without its background on a transparent picture, each button's
 area of it (normal) and the same with the highlight shapes painted over
 (selected, activated) as the objects of a pop-up interactive composition,
-muxed into the title's clip (popup_stream).
+muxed into the title's clip (popup_stream). With `popup_shows: "all"` the
+rest of that picture (texts, pictures, shapes) comes too, as buttons that
+cannot be chosen (decoration_buttons, §248).
 
 The stream (composition, palette, objects) and the stream-type patch are
 bdmvkit's (igs, DECISIONS §110); the buttons' pictures are drawn here.
@@ -94,7 +96,10 @@ def scale_menu(menu, disc, probe):
 
     def moved(a):
         # (an animation's distance on the HD frame)
-        return a and dataclasses.replace(a, dx=round(a.dx * kx), dy=round(a.dy * ky))
+        return a and dataclasses.replace(
+            a, dx=round(a.dx * kx), dy=round(a.dy * ky),
+            keys=a.keys and tuple((t, round(dx * kx), round(dy * ky), o)
+                                  for t, dx, dy, o in a.keys))
 
     def styled(el, **kw):
         return dataclasses.replace(
@@ -188,6 +193,68 @@ def popup_states(menu, geoms, canvas, look):
     return out
 
 
+def decorations(look, rects, width, height):
+    """The parts of a pop-up menu's transparent picture `look` (RGBA bytes,
+    width x height) outside its buttons' rects [(x0, y0, x1, y1)] where
+    anything is drawn (texts, pictures, shapes): [(x0, y0, x1, y1)], none
+    overlapping a button or each other (§248).
+
+    The frame is cut into bands at the buttons' top and bottom edges; in a
+    band, each stretch between buttons is cut at the rows with nothing drawn,
+    and each part down to what is drawn in it."""
+    alpha = look[3::4]
+    edges = sorted({0, height} | {y for x0, y0, x1, y1 in rects for y in (y0, y1 + 1)})
+    out = []
+    for ya, yb in zip(edges, edges[1:]):
+        if ya >= yb or ya >= height:
+            continue
+        taken = sorted((x0, x1 + 1) for x0, y0, x1, y1 in rects if y0 <= ya and y1 >= yb - 1)
+        free, x = [], 0
+        for a, b in taken:
+            if a > x:
+                free.append((x, a))
+            x = max(x, b)
+        if x < width:
+            free.append((x, width))
+        for xa, xb in free:
+            piece = None                  # [left, top, right, bottom] being grown
+            for y in range(ya, yb):
+                row = alpha[y * width + xa:y * width + xb]
+                lead = len(row) - len(row.lstrip(b"\0"))
+                if lead == len(row):
+                    # (an empty row ends a piece: a heading and a line far
+                    # below it are two small pictures, not one large one)
+                    if piece:
+                        out.append(tuple(piece))
+                    piece = None
+                    continue
+                trail = len(row) - len(row.rstrip(b"\0"))
+                left, right = xa + lead, xb - 1 - trail
+                if piece is None:
+                    piece = [left, y, right, y]
+                else:
+                    piece = [min(piece[0], left), piece[1], max(piece[2], right), y]
+            if piece:
+                out.append(tuple(piece))
+    return out
+
+
+def decoration_buttons(look, rects, width, height, home):
+    """The drawn parts of a pop-up menu outside its buttons (decorations) as
+    buttons that cannot be chosen: each the same picture in every state, no
+    commands, every arrow key back to `home` (a real button). They come
+    after the menu's buttons, so its buttons keep their numbers (§248)."""
+    out = []
+    for k, (x0, y0, x1, y1) in enumerate(decorations(look, rects, width, height)):
+        w = x1 - x0 + 1
+        pic = b"".join(bytes(c for px in range(x0, x1 + 1)
+                             for c in straight(look[(y * width + px) * 4:(y * width + px) * 4 + 4]))
+                       for y in range(y0, y1 + 1))
+        out.append(igs.Button(f"~decoration{k}", x0, y0, w, y1 - y0 + 1, pic, pic, pic, [],
+                              {d: home for d in ("up", "down", "left", "right")}))
+    return out
+
+
 def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False, look=None):
     """The menu's buttons as an IG stream (.sup layout: "PG" segments), made
     by bdmvkit (igs.ig_stream) from each button's state pictures.
@@ -225,6 +292,10 @@ def ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection=False,
     # a menu links open on a particular button: the player's selection (which
     # its movie object sets) decides, not a fixed default
     default = menu.default_button if menu.default_button in ids else None
+    if look is not None and getattr(menu, "popup_shows", "buttons") == "all" and buttons:
+        # (the texts, pictures and shapes outside the buttons, shown with them)
+        buttons += decoration_buttons(look, [g.rect for g in geoms], canvas.width, canvas.height,
+                                      default or buttons[0].id)
     try:
         return igs.ig_stream(buttons, frame_rate, default=default, popup=look is not None,
                              button_offset=menu.button_offset,

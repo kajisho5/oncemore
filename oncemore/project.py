@@ -541,6 +541,9 @@ class Animate:
     dy: int = 0
     scale: float = 1.0
     fade: bool = False
+    # key frames instead (§247): ((t, dx, dy, opacity), ...), times rising;
+    # the object moves and fades between them, linearly, from where it is placed
+    keys: tuple = None
 
     @property
     def end(self):
@@ -689,6 +692,8 @@ class Button:
     audio: int = None          # audio stream (1-based) to switch to with the action
     subtitle: int = None       # subtitle stream (1-based, 0 = off) to switch to with the action
     transition: str = None     # video played after the button is pressed, before its link
+    transition_effect: str = None   # ... or one oncemore makes: a slideshow transition's name (§246)
+    transition_duration: float = 1.0  # ... its length, seconds
     rotate: float = 0.0        # its label or picture turned about its centre (degrees clockwise)
     flip: str = None           # ... and mirrored first: "horizontal" | "vertical" | "both"
     page: int = 0              # menus with pages: the page it is on (0 = every page)
@@ -731,6 +736,7 @@ class Menu:
     still: bool = False        # DVD: hold the picture, buttons live, instead of looping (§213)
     return_to: str = None      # DVD: the menu the remote's Return key goes to (§213)
     even_frames: bool = False  # a chapter menu: its label frames as high as the page's tallest (§229)
+    popup_shows: str = "buttons"  # Blu-ray pop-up: "buttons", or "all" (texts, pictures, shapes too; §248)
 
 
 @dataclass
@@ -785,6 +791,13 @@ class Project:
         """End-action overrides used by buttons, in a fixed order (1-based
         numbers in the override register)."""
         return sorted({b.override for m in self.menus for b in m.buttons if b.override})
+
+    @property
+    def link_effects(self):
+        """[(menu, button)] of the buttons whose link transition oncemore
+        makes (transition_effect) and has not made yet (§246)."""
+        return [(m, b) for m in self.menus for b in m.buttons
+                if b.transition_effect and not b.transition]
 
     @property
     def link_transitions(self):
@@ -1811,6 +1824,8 @@ class _Builder:
                           subtitle=b.get("subtitle"),
                           transition=self.file(f"{where}.buttons[{j}].transition",
                                                b.get("transition")),
+                          transition_effect=b.get("transition_effect"),
+                          transition_duration=float(b.get("transition_duration", 1.0)),
                           page=b.get("page", 0))
                    for j, b in enumerate(m["buttons"])]
         for j, (b, spec) in enumerate(zip(buttons, m["buttons"])):
@@ -1926,6 +1941,7 @@ class _Builder:
             highlight_width=m.get("highlight_width", self.themed("highlight_width")),
             themed_width="highlight_width" not in m,
             texts=texts, buttons=buttons, still=still, return_to=m.get("return_to"),
+            popup_shows=m.get("popup_shows", "buttons"),
         )
 
     def still_menu(self, where, m, loop):
@@ -2083,6 +2099,8 @@ class _Builder:
         `scales`: the object can grow (pictures)."""
         if not spec:
             return None
+        if "keys" in spec:
+            return self.key_frames(where, spec)
         if "scale" in spec and not scales:
             self.err(f"{where}.scale", "a text moves and fades in; only a picture grows")
         a = Animate(float(spec.get("start", 0)), float(spec.get("duration", 1)),
@@ -2092,6 +2110,31 @@ class _Builder:
             self.warnings.append(f"{where}: it neither moves, grows nor fades in")
             return None
         return a
+
+    def key_frames(self, where, spec):
+        """An Animate of key frames (`animate.keys`, §247): at each time the
+        object is (dx, dy) from where it is placed, at that opacity; between
+        two it moves and fades linearly; before the first and after the last
+        it stays as they say."""
+        others = sorted(k for k in spec if k != "keys")
+        if others:
+            self.err(f"{where}.keys", f"key frames say everything themselves: not with "
+                                      f"{', '.join(others)}", code="keys_and_more")
+            return None
+        keys = tuple((float(k.get("t", 0)), int(k.get("dx", 0)), int(k.get("dy", 0)),
+                      float(k.get("opacity", 1))) for k in spec["keys"])
+        if len(keys) < 2:
+            self.err(f"{where}.keys", "key frames need at least two (where it starts and "
+                                      "where it goes)", code="keys_too_few")
+            return None
+        if any(b[0] <= a[0] for a, b in zip(keys, keys[1:])):
+            self.err(f"{where}.keys", "each key frame's time (t) must be later than the one "
+                                      "before it", code="keys_order")
+            return None
+        if len({k[1:] for k in keys}) == 1:
+            self.warnings.append(f"{where}: its key frames neither move nor fade it")
+            return None
+        return Animate(keys[0][0], keys[-1][0] - keys[0][0], keys=keys)
 
     def adjust(self, where, spec):
         """An Adjust from the project's `adjust` object, None when it leaves
@@ -2437,6 +2480,15 @@ class _Builder:
                         self.err(f"{where}.buttons[{j}].override",
                                  "an override needs a title:... or chapter:... action")
                     check(f"{where}.buttons[{j}].override", b.override, allow_last=True)
+                if b.transition_effect:
+                    if b.transition:
+                        self.err(f"{where}.buttons[{j}].transition_effect",
+                                 "a button has a link transition video or one made here "
+                                 "(transition_effect), not both", code="transition_both")
+                    elif parse_action(b.action)[0] not in TRANSITION_ACTIONS:
+                        self.err(f"{where}.buttons[{j}].transition_effect",
+                                 "a link transition needs a link to a menu, title, chapter, "
+                                 "playlist or play all")
                 if b.transition:
                     if parse_action(b.action)[0] not in TRANSITION_ACTIONS:
                         self.err(f"{where}.buttons[{j}].transition",

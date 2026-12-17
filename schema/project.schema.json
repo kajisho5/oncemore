@@ -1113,6 +1113,34 @@
           "minLength": 1,
           "description": "Link transition: a short video played when the button is pressed, before its link (a menu, title, chapter, playlist or play all), e.g. the menu dissolving into the next one."
         },
+        "transition_effect": {
+          "enum": [
+            "crossfade",
+            "dissolve",
+            "fadeblack",
+            "fadewhite",
+            "wipeleft",
+            "wiperight",
+            "wipeup",
+            "wipedown",
+            "slideleft",
+            "slideright",
+            "slideup",
+            "slidedown",
+            "circleopen",
+            "circleclose",
+            "radial",
+            "pixelize"
+          ],
+          "description": "A link transition oncemore makes itself, instead of a video (transition): this menu's picture going into the linked menu's picture, or into black for a title, chapter, playlist or play all, with this effect (the slideshow's transitions). DECISIONS §246."
+        },
+        "transition_duration": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 10,
+          "default": 1,
+          "description": "The length of the transition_effect, seconds. Default 1."
+        },
         "size": {
           "type": "integer",
           "minimum": 8,
@@ -1299,6 +1327,14 @@
         "return_to": {
           "$ref": "#/$defs/id",
           "description": "DVD: the menu the remote's Return key goes to from this menu (a menu id). Default: none, Return does nothing. A Blu-ray leaves it out."
+        },
+        "popup_shows": {
+          "enum": [
+            "buttons",
+            "all"
+          ],
+          "default": "buttons",
+          "description": "Blu-ray: what this menu shows as a title's pop-up menu (the title's remote_menu), over the picture: its buttons, or all of it (its texts, pictures and shapes too; never its background). Default buttons (DECISIONS §248)."
         },
         "guides": {
           "type": "object",
@@ -1512,7 +1548,7 @@
     "animate": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The object comes in once: from start seconds into the menu, over duration, it moves from dx, dy pixels away (and grows from scale, pictures only, and fades in from clear) to where and as it is. The menu becomes a motion menu; set its loop point after the animation to play it once.",
+      "description": "The object comes in once (or follows its key frames, keys): from start seconds into the menu, over duration, it moves from dx, dy pixels away (and grows from scale, pictures only, and fades in from clear) to where and as it is. The menu becomes a motion menu; set its loop point after the animation to play it once.",
       "properties": {
         "start": {
           "type": "number",
@@ -1545,6 +1581,44 @@
         "fade": {
           "type": "boolean",
           "description": "Fades in from clear."
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 100,
+          "description": "Key frames instead of the other keys (DECISIONS §247): at each time t (seconds into the menu) the object is dx, dy pixels from where it is placed, at that opacity; between two it moves and fades in a straight line, before the first and after the last it stays. E.g. in from the left, still, then out to the right.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t"
+            ],
+            "properties": {
+              "t": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1800
+              },
+              "dx": {
+                "type": "integer",
+                "minimum": -1920,
+                "maximum": 1920,
+                "default": 0
+              },
+              "dy": {
+                "type": "integer",
+                "minimum": -1080,
+                "maximum": 1080,
+                "default": 0
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 1
+              }
+            }
+          }
         }
       }
     },

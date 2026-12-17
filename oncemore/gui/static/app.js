@@ -31,6 +31,7 @@ const I18N = {
     remember_button: "Come back to the button used last",
     menu_still: "Hold the picture", menu_still_hint: "Plays the menu once, then holds its last picture with the buttons working until the viewer acts, instead of looping. A menu with video or music plays through first. With a loop count, it holds for the menu's length each time. Not with a loop point or a fade-out.",
     return_to: "Return key goes to", return_to_hint: "DVD: the menu the remote's Return key opens from this one.",
+    popup_shows: "As a pop-up menu", popup_buttons: "Its buttons", popup_all: "All of it (but the background)", popup_shows_hint: "Blu-ray: what a title's pop-up menu shows over the picture. All of it adds the texts, pictures and shapes outside the buttons.",
     err_still_moving: "A menu that holds its picture plays once, so it has no loop point and no fade-out (it would hold a black picture). It has {what}.",
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
@@ -62,6 +63,7 @@ const I18N = {
     override: "Then (override)", override_none: "The title's own end action",
     override_hint: "Where to go when the title this button plays ends, instead of its own end action (only when started from this button).",
     transition: "Link transition", transition_hint: "A short video played when the button is pressed, before its link: for example this menu dissolving into the next one.",
+    transition_effect: "Made transition", transition_effect_hint: "Or one oncemore makes: this menu going into the next menu with this effect (into black before a title), no video editor needed.",
     thumb_section: "Thumbnail", thumb_on: "Show a picture of the linked title / chapter",
     thumb_time: "Frame at (s)", thumb_anim: "Play it (motion menus)",
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
@@ -232,6 +234,7 @@ const I18N = {
     order_dvd: "{o} (Blu-ray / web; a DVD plays in order)",
     animate: "Comes in", anim_on: "Comes in on a motion of its own", anim_start: "From (s)", anim_duration: "Over (s)",
     anim_dx: "From x away", anim_dy: "From y away", anim_scale: "Grows from %", anim_fade: "Fades in",
+    anim_keys: "Key frames instead", anim_keys_list: "Key frames", anim_keys_hint: "One a line: time (s), x away, y away, opacity (0 to 1). Between two it moves and fades in a straight line; before the first and after the last it stays. For example 0 -300 0 0, then 1 0 0 1, then 4 0 0 1, then 5 300 0 0: in from the left, still, out to the right.",
     anim_hint: "Once, from that time into the menu: it moves from that far away (and grows, a picture) to where and as it is on the menu. The menu becomes a motion menu; set its loop point after it to play it once.",
     adjust: "Adjust", adj_left: "Crop left %", adj_top: "Crop top %", adj_width: "Crop width %", adj_height: "Crop height %",
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
@@ -588,6 +591,7 @@ const I18N = {
     remember_button: "戻ってきたら前に使ったボタンを選ぶ",
     menu_still: "絵を止めて見せる", menu_still_hint: "ループさせずにメニューを 1 回再生し、そのあとは見る人が操作するまで最後の絵を止めて、ボタンを使えるようにします。動画や音楽のあるメニューは最後まで流れてから止まります。ループ回数を決めたときは、1 回ごとにメニューの長さだけ止めます。ループポイントやフェードアウトとは一緒に使えません。",
     return_to: "戻るキーで行くメニュー", return_to_hint: "DVD：このメニューでリモコンの「戻る」キーを押したときに開くメニュー。",
+    popup_shows: "ポップアップメニューに出すもの", popup_buttons: "ボタンだけ", popup_all: "背景以外のすべて", popup_shows_hint: "Blu-ray：タイトルのポップアップメニューで映像の上に出すもの。「背景以外のすべて」にすると、ボタンの外にある文字・画像・図形も出ます。",
     err_still_moving: "絵を止めて見せるメニューは 1 回だけ再生するので、ループポイントとフェードアウトは使えません（フェードアウトすると黒い画面で止まります）。このメニューには {what} があります。",
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
@@ -619,6 +623,7 @@ const I18N = {
     override: "終了後（上書き）", override_none: "タイトル自身の終了時アクション",
     override_hint: "このボタンで再生したタイトルが終わったときの行き先。タイトル自身の終了時アクションの代わりに使われます（このボタンから再生したときだけ）。",
     transition: "リンクトランジション", transition_hint: "ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニューへ溶けていく映像。",
+    transition_effect: "自動で作るトランジション", transition_effect_hint: "動画を用意しなくても、oncemore がこの効果で作ります。このメニューから次のメニューへ切り替わる映像です（タイトルへ行くときは黒へ）。",
     thumb_section: "サムネイル", thumb_on: "リンク先のタイトル／チャプターの絵を表示",
     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
@@ -789,6 +794,7 @@ const I18N = {
     order_dvd: "{o}（Blu-ray／Web 版。DVD は並び順に再生）",
     animate: "登場", anim_on: "動いて登場する", anim_start: "開始（秒）", anim_duration: "長さ（秒）",
     anim_dx: "開始時の横のずれ", anim_dy: "開始時の縦のずれ", anim_scale: "開始時の大きさ %", anim_fade: "フェードイン",
+    anim_keys: "キーフレームで動かす", anim_keys_list: "キーフレーム", anim_keys_hint: "1 行に 1 つ：時刻（秒）、横のずれ、縦のずれ、不透明度（0〜1）。2 つのあいだはまっすぐ動いて変わり、最初より前と最後より後はそのままです。たとえば「0 -300 0 0」「1 0 0 1」「4 0 0 1」「5 300 0 0」で、左から入り、止まり、右へ出ていきます。",
     anim_hint: "メニュー開始からその時刻に一度だけ、ずらした位置から（画像は小さい大きさから）メニュー上の位置と大きさへ動きます。メニューはモーションメニューになります。一度だけ再生するには、ループポイントをその後に置いてください。",
     adjust: "調整", adj_left: "切り抜き 左 %", adj_top: "切り抜き 上 %", adj_width: "切り抜き 幅 %", adj_height: "切り抜き 高さ %",
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
@@ -4542,7 +4548,9 @@ function animateHtml(it, kind) {
   const a = it.animate;
   return `<h3>${t("animate")}</h3><div data-nobind data-animate>
     <label class="field"><span></span><label><input type="checkbox" data-anim-on ${a ? "checked" : ""}> ${t("anim_on")}</label></label>
-    ${a ? `<div class="grid2">
+    ${a ? `<label class="field"><span></span><label><input type="checkbox" data-anim-keys ${a.keys ? "checked" : ""}> ${t("anim_keys")}</label></label>` : ""}
+    ${a && a.keys ? `<label class="field"><span>${t("anim_keys_list")}</span><textarea data-anim="keys" rows="${Math.min(8, a.keys.length + 1)}" class="mono">${esc(a.keys.map((k) => [k.t ?? 0, k.dx ?? 0, k.dy ?? 0, k.opacity ?? 1].join(" ")).join("\n"))}</textarea><div class="hint">${esc(t("anim_keys_hint"))}</div></label>` : ""}
+    ${a && !a.keys ? `<div class="grid2">
       <label class="field"><span>${t("anim_start")}</span><input type="number" data-anim="start" min="0" max="600" step="0.1" value="${a.start ?? 0}"></label>
       <label class="field"><span>${t("anim_duration")}</span><input type="number" data-anim="duration" min="0.1" max="60" step="0.1" value="${a.duration ?? 1}"></label>
       <label class="field"><span>${t("anim_dx")}</span><input type="number" data-anim="dx" min="-1920" max="1920" value="${a.dx ?? 0}"></label>
@@ -4558,8 +4566,32 @@ function bindAnimate(el, find) {
     const o = find(p);
     if (e.target.checked) o.animate = { start: 0, duration: 1, dy: 40, fade: true }; else delete o.animate;
   });
+  const keysBox = box.querySelector("[data-anim-keys]");
+  if (keysBox) keysBox.onchange = (e) => commit((p) => {
+    const o = find(p), a = o.animate;
+    // (from coming in to key frames and back: where it starts, and where it rests)
+    if (e.target.checked) o.animate = { keys: [{ t: a.start ?? 0, dx: a.dx ?? 0, dy: a.dy ?? 0, opacity: a.fade ? 0 : 1 }, { t: (a.start ?? 0) + (a.duration ?? 1) }] };
+    else { const k = a.keys[0]; o.animate = { start: k.t, duration: Math.max(0.1, a.keys[a.keys.length - 1].t - k.t), dx: k.dx || 0, dy: k.dy || 0, fade: (k.opacity ?? 1) < 1 }; }
+  });
   box.querySelectorAll("[data-anim]").forEach((inp) => (inp.onchange = () => commit((p) => {
     const a = find(p).animate, k = inp.dataset.anim;
+    if (k === "keys") {
+      // one key frame a line: time, x away, y away, opacity (0 to 1)
+      const inRange = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const keys = [];
+      for (const line of inp.value.split("\n")) {
+        const v = line.trim().split(/[\s,]+/).map(Number);
+        if (!line.trim() || v.some((n) => Number.isNaN(n))) continue;
+        const key = { t: inRange(v[0], 0, 1800) };
+        if (v[1]) key.dx = Math.round(inRange(v[1], -1920, 1920));
+        if (v[2]) key.dy = Math.round(inRange(v[2], -1080, 1080));
+        if (v.length > 3 && v[3] !== 1) key.opacity = inRange(v[3], 0, 1);
+        keys.push(key);
+      }
+      keys.sort((x, y) => x.t - y.t);
+      if (keys.length >= 2 && keys.every((x, i) => !i || x.t > keys[i - 1].t)) a.keys = keys;
+      return;
+    }
     if (k === "fade") { if (inp.checked) a.fade = true; else delete a.fade; return; }
     const v = Number(inp.value);
     if (inp.value === "" || Number.isNaN(v)) return;
@@ -4986,6 +5018,8 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__")}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
+        ${TRANSITION_RE.test(it.action || "") && !it.transition ? `<div class="grid2"><label class="field"><span>${t("transition_effect")}</span>${selectHtml("transition_effect", [["__none__", t("none")], ["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)])], it.transition_effect || "__none__")}</label>
+          ${it.transition_effect ? `<label class="field"><span>${t("transition_duration")}</span><input type="number" data-k="transition_duration" min="0.2" max="10" step="0.1" value="${it.transition_duration ?? 1}"></label>` : ""}</div><div class="hint">${esc(t("transition_effect_hint"))}</div>` : ""}
         ${streamsHtml(it)}
         <label class="field"><span></span><label><input type="checkbox" data-k="auto_activate" ${it.auto_activate ? "checked" : ""}> ${t("auto_activate")}</label></label>
         <label class="field" data-nobind><span>${t("image")}</span>${selectHtml("image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x])], it.image || "__none__")}
@@ -5052,7 +5086,7 @@ function renderMenuInspector(el) {
     };
     const at = { x: it.x, y: it.y };       // (where it was: a drawn highlight moves with it)
     bindFields(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i], {
-      numeric: ["x", "y", "size", "width", "height", "audio", "subtitle", "line_spacing"],
+      numeric: ["x", "y", "size", "width", "height", "audio", "subtitle", "line_spacing", "transition_duration"],
       onAfter: (p, key) => {
         const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
         for (const k of ["vertical", "underline", "strikethrough"]) if (key === k && !o[k]) delete o[k];
@@ -5066,7 +5100,10 @@ function renderMenuInspector(el) {
         if (key === "auto_activate" && !o.auto_activate) delete o.auto_activate;
         if (key === "action" && !/^(title|chapter):/.test(o.action)) { delete o.thumbnail; delete o.override; }   // need a title / chapter
         if (key === "action" && /^(audio|subtitle):/.test(o.action)) { delete o.audio; delete o.subtitle; }      // already a switch
-        if (key === "action" && !TRANSITION_RE.test(o.action)) delete o.transition;                           // nothing to lead into
+        if (key === "action" && !TRANSITION_RE.test(o.action)) { delete o.transition; delete o.transition_effect; }   // nothing to lead into
+        if (key === "transition" && o.transition) delete o.transition_effect;                                    // a video instead
+        if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
+        if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(10, Math.max(0.2, o.transition_duration));
       },
     });
     // a drawn highlight: its form, filled or not, where it is
@@ -5175,6 +5212,7 @@ function renderMenuInspector(el) {
     </div>
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
     <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>
+    ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
     ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}</label>` : ""}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
@@ -6674,7 +6712,7 @@ function dropRefs(p, gone, titleId) {
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) {
-      if (dead(b.action)) { b.action = "stop"; delete b.override; delete b.transition; }
+      if (dead(b.action)) { b.action = "stop"; delete b.override; delete b.transition; delete b.transition_effect; delete b.transition_duration; }
       if (dead(b.override)) delete b.override;
     }
     if (dead(m.end_action)) m.end_action = "stop";

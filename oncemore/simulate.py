@@ -496,9 +496,10 @@ class Simulator:
         if author.button_reg(m) and parse_action(g["action"])[0] not in ("audio", "subtitle"):
             s["remember"][m.id] = s["button"]
         b = next((x for x in m.buttons if x.id == g["id"]), None)
-        if b is not None and b.transition:
-            # (it plays out by itself, then the button does the rest)
-            self.note(s, f"transition {os.path.basename(b.transition)}")
+        if b is not None and (b.transition or b.transition_effect):
+            # (it plays out by itself, then the button does the rest; one
+            # made here is named by its effect: §246)
+            self.note(s, f"transition {b.transition_effect or os.path.basename(b.transition)}")
         if b is not None and b.audio:
             s["audio"] = b.audio
         if b is not None and b.subtitle is not None:

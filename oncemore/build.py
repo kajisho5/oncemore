@@ -12,7 +12,7 @@ import tempfile
 import threading
 
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
-               lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
+               linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
 from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
@@ -399,7 +399,8 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                       f"{menu_seconds(m, probe):.2f}s long"})
     if issues:
         raise ProjectError("media check failed", issues, code="media_check")
-    transitions = sum(probe(key[0])["duration"] for key in project.link_transitions)  # one each
+    transitions = sum(probe(key[0])["duration"] for key in project.link_transitions) \
+        + sum(b.transition_duration for _, b in project.link_effects)   # one each (§246)
     menu_total = sum(menu_seconds(m, probe) for m in project.menus) + transitions
     # (motion menus and transitions are encoded at a higher rate than still menus)
     motion_total = sum(menu_seconds(m, probe) for m in project.menus
@@ -422,6 +423,8 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                                 "a font that covers these characters.",
                                 code=e.code, params=e.params) from None
     check_element_fonts(project, font)
+    if prepare and project.link_effects:
+        _make_link_effects(project, font, bd, probe, reporter)
     if cues and not web:
         warnings += subtitle_fit(project, cues, sub_font or font, bd)
     if not bd:
@@ -478,6 +481,34 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
     plan["_probes"] = probes
     plan["_cues"] = cues
     return infos, plan
+
+
+def _make_link_effects(project, font, bd, probe, reporter):
+    """Render the link transitions oncemore makes (transition_effect, §246)
+    into the project's cache, unless there already, and give each button
+    its video as its `transition` (in the project itself, which the build
+    goes on with). bd: drawn on the HD frame (Blu-ray, the web version)."""
+    drawn = bdmenu.hd_project(project, probe) if bd else project
+    hd = {m.id: m for m in drawn.menus}
+    store = os.path.join(settings.cache_dir(project.base_dir), "linkfx")
+    for m in project.menus:
+        for i, b in enumerate(m.buttons):
+            if not b.transition_effect:
+                continue
+            hb = next(x for x in hd[m.id].buttons if x.id == b.id)
+            to = linkfx.target_menu(drawn, hb)
+            key = _cache_key("linkfx", {
+                "effect": b.transition_effect, "duration": b.transition_duration, "hd": bd,
+                "frame": project.disc.bluray_video if bd else None,
+                "from": menu_cache_key(drawn, hd[m.id], font),
+                "to": to and menu_cache_key(drawn, to, font)})
+            out = os.path.join(store, f"{key}.mkv")
+            if not os.path.isfile(out):
+                if reporter:
+                    reporter.step("menu", f"Making transition {b.transition_effect} of menu "
+                                          f"'{m.id}' button '{b.id}'", item=m.id)
+                linkfx.render(drawn, hd[m.id], hb, out, font)
+            m.buttons[i] = dataclasses.replace(b, transition=out)
 
 
 def _hardware_notes(project, codes):
@@ -1252,6 +1283,10 @@ def menu_cache_key(project, menu, font):
                    [clips.picture_key(t)] if clips.picture_key(t) else [])
               for t in (project.title(b.thumb.title_id) for b in menu.buttons if b.thumb)]
     shown = dataclasses.asdict(menu)
+    for b in shown["buttons"]:
+        if b.get("transition_effect"):
+            # (made from the menus themselves, wherever it was put: §246)
+            b.pop("transition")
     # (the Return key is not in the menu's video, and a menu that does not
     # hold keeps the key it had before there was `still`: §213)
     shown.pop("return_to")

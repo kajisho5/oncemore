@@ -1000,6 +1000,7 @@ the menu's length too.
 | `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
+| `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
@@ -1011,7 +1012,7 @@ the menu's length too.
 | `texts[]` | `{text, x, y, size?, color?, animate?}` decorative text, plus the text style keys below | `[]` |
 | `shapes[]` | `{x, y, w, h, color}` filled rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons | `[]` |
 | `images[]` | `{file, x, y, w, h, opacity, adjust}` pictures that are not buttons (logos, photos; PNG keeps its transparency), drawn over the rectangles and under texts and buttons; `adjust` as `background_adjust`, the cropped part filling `w` × `h`. In the app: Tools > Picture, or right-click an image > Place on the menu | `[]` |
-| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.05–1) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. In the app: the text's or picture's Properties > Comes in | none |
+| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.05–1) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (at least two, times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
 | `buttons[]` | 1–36 buttons | required |
 
 Text style (texts and text buttons): `font` (a font file for this element; it
@@ -1075,6 +1076,15 @@ main menu dissolving into the scene menu (render the dissolve as a short
 clip in a video editor). On a DVD it plays as a menu program of its own,
 on a Blu-ray as a title of its own; buttons with the same video and link
 share one copy.
+Without a video, `transition_effect` makes one: this menu's picture goes
+into the picture of the menu the button links to (into black before a
+title, chapter, playlist or play all) with one of the slideshow's
+transitions (`crossfade`, `dissolve`, `fadeblack`, `wipeleft`,
+`slideup`, `circleopen` ...), over `transition_duration` seconds (0.2–10,
+default 1). It is made before the build, from the menus as they are at
+rest (a motion menu's first picture), kept in the project's cache, and
+then played like a video (§246). In the app: the button's Properties >
+Made transition.
 `thumbnail` `{x, y, w, h, time, animated, mask, mask_image}` on a `title:` /
 `chapter:` button draws a frame of what it plays into that rectangle (`time`
 seconds into it, default 1; `animated` plays it in a motion menu). `mask`
@@ -1750,8 +1760,12 @@ own folder in it, named after the project folder.
 ## Known limitations
 
 * Motion menus loop one video (with an optional intro). Thumbnails play, and
-  texts and pictures can come in once (`animate`), but there are no keyframed
-  animations; a button's link transition is the way from one menu to another.
+  texts and pictures can come in once or follow key frames of place and
+  opacity (`animate`, §247), but buttons do not move, pictures do not grow or
+  get cropped along key frames, and a shape does not move. A button's link
+  transition is the way from one menu to another; one oncemore makes
+  (`transition_effect`, §246) goes between the two menus' still pictures,
+  not their moving ones.
 * A 16:9 DVD menu's highlights are written twice, for the wide picture and
   for the letterboxed one a 4:3 TV shows, and the two share the 36 buttons a
   menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
@@ -1797,7 +1811,10 @@ own folder in it, named after the project folder.
   (checked by the tests); playback is unaffected.
 * A Blu-ray pop-up menu shows the menu's buttons (whatever lies inside each
   button's area) over the picture; texts and pictures elsewhere on the menu
-  and its background are left out. 4:3 titles and menus are
+  come too with `popup_shows: "all"` (§248), its background never (it would
+  hide the picture). Each part is kept by the player in each of a button's
+  three states, so large pictures on a pop-up take three times their size
+  of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
 * Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or

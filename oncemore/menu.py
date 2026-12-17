@@ -16,6 +16,7 @@ import glob
 import math
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -327,6 +328,28 @@ def _progress(a, t="t"):
     """An ffmpeg expression of the time `t`: 0 before an animation, 1 after,
     linear between (used inside quotes, so its commas need no escape)."""
     return f"clip(({t}-{a.start:.3f})/{a.duration:.3f},0,1)"
+
+
+def _keyed(keys, i, k=1.0):
+    """An ffmpeg expression of t for value `i` of key frames ((t, dx, dy,
+    opacity), ...) times `k`: the first key's value before it, the last's
+    after it, linear between (§247; inside quotes, so commas need no escape)."""
+    expr = f"{round(keys[-1][i] * k)}"
+    for a, b in reversed(list(zip(keys, keys[1:]))):
+        v0, v1 = round(a[i] * k), round(b[i] * k)
+        expr = (f"if(lt(t,{b[0]:.3f}),{v0}+({v1 - v0})*clip((t-{a[0]:.3f})/"
+                f"{b[0] - a[0]:.3f},0,1),{expr})")
+    return expr
+
+
+def key_opacity(keys, t):
+    """The opacity key frames give at time t (linear between them)."""
+    if t <= keys[0][0]:
+        return keys[0][3]
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            return a[3] + (b[3] - a[3]) * (t - a[0]) / (b[0] - a[0])
+    return keys[-1][3]
 
 
 def _growing(a):
@@ -1236,7 +1259,13 @@ class MenuBuilder:
             grow = f",{_growing(a)}" if a and a.scale != 1 else ""
             entry = placed(p.file, p, "image", round(p.x * self.sx), p.y,
                            f"{adjust_filter(p.adjust, ',')}scale={w}:{h},format=rgba{grow}{fade}")
-            if a:
+            if a and a.keys:
+                # key frames: moved and faded by them (§247)
+                path, x, y, pre = entry
+                pre += self.key_fade(f"colorchannelmixer@{menu.id}_im{len(overlays)}", a.keys)
+                entry = (path, f"'{x}+{_keyed(a.keys, 1, self.sx)}'",
+                         f"'{y}+{_keyed(a.keys, 2)}'", pre, loop)
+            elif a:
                 path, x, y, pre = entry
                 if a.fade:
                     pre += f",fade=t=in:st={a.start:.3f}:d={a.duration:.3f}:alpha=1"
@@ -1294,6 +1323,13 @@ class MenuBuilder:
             a = el.animate
             layer = f"color=c=0x00000000:s={self.dw}x{H}:r={num}/{den}:d={dur:.3f},format=rgba,{text}"
             chain, x, y = self.turned_layer(layer, el, pivot) if pivot else (layer, 0, 0)
+            if a.keys:
+                chain += self.key_fade(f"colorchannelmixer@{menu.id}_tx{k}", a.keys)
+                chains.append(f"{chain}[come{k}]")
+                chains.append(f"[{cur}][come{k}]overlay=x='{x}+{_keyed(a.keys, 1, self.sx)}':"
+                              f"y='{y}+{_keyed(a.keys, 2)}'[cm{k}]")
+                cur = f"cm{k}"
+                continue
             if a.fade:
                 chain += f",fade=t=in:st={a.start:.3f}:d={a.duration:.3f}:alpha=1"
             chains.append(f"{chain}[come{k}]")
@@ -1302,6 +1338,29 @@ class MenuBuilder:
             cur = f"cm{k}"
         chains.append(f"[{cur}]{self._squeeze()}[out]")
         return inputs, ";".join(chains)
+
+    def key_fade(self, name, keys):
+        """Filters giving an RGBA stream the opacity of its key frames (§247):
+        colorchannelmixer's alpha gain, set for every frame of each change
+        by sendcmd (ffmpeg has no expression of time for it); "" when the
+        key frames never make it less than opaque."""
+        if all(k[3] == 1 for k in keys):
+            return ""
+        kind, _, own = name.partition("@")
+        name = f"{kind}@{re.sub(r'[^A-Za-z0-9_]', '_', own)}"
+        num, den = self.disc.fps
+        lines, t = [], keys[0][0]
+        for a, b in zip(keys, keys[1:]):
+            if a[3] == b[3]:
+                continue
+            n = max(1, round((b[0] - a[0]) * num / den))
+            lines += [f"{a[0] + (b[0] - a[0]) * j / n:.4f} {name} aa "
+                      f"{key_opacity(keys, a[0] + (b[0] - a[0]) * j / n):.4f};"
+                      for j in range(1, n + 1)]
+        path = os.path.join(self.work, f"{name.replace('@', '-')}.cmd")
+        with open(path, "w", encoding="ascii") as f:
+            f.write("\n".join(lines) + "\n")
+        return f",sendcmd=f={os.path.basename(path)},{name}=aa={keys[0][3]:.4f}"
 
     def render_base(self, menu):
         """First frame of the menu -> <id>.base.png (720 x H)."""
