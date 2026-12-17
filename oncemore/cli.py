@@ -668,6 +668,52 @@ def cmd_preview(args, rep):
     return 0
 
 
+def cmd_print_files(args, rep):
+    """A case insert and a disc label to print, as PDF files in the
+    project's exports/ (DECISIONS §239)."""
+    from . import printables
+    project = load_project(args.project, slots=True)
+    parts = (args.only,) if args.only else ("jacket", "label")
+    out_dir = args.output or os.path.join(project.base_dir, "exports")
+    res = printables.make(project, out_dir, parts, case=args.case, paper=args.paper)
+    rep.result({"files": res}, "\n".join(f"{k}: {v}" for k, v in res.items())
+               + "\n\nPrint at actual size (100 %), not fit to page.")
+    return 0
+
+
+def cmd_import_disc(args, rep):
+    """A disc's titles (a VIDEO_TS folder or a DVD .iso) as title sources of
+    a project, with their chapters (DECISIONS §240)."""
+    from . import discread
+    from .project import build_project, read_json
+    if args.list:
+        found = discread.read_disc(args.disc)
+        lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "
+                 f"chapter(s)  {t['standard']} {t['aspect']}  "
+                 + ", ".join(a["codec"] or "?" for a in t["audio"]) for t in found]
+        rep.result({"titles": found}, "\n".join(lines))
+        return 0
+    folder = os.path.abspath(args.project)
+    if folder.endswith(".json"):
+        folder = os.path.dirname(folder)
+    path = os.path.join(folder, PROJECT_FILENAME)
+    data = read_json(path) if os.path.exists(path) else {}
+    os.makedirs(folder, exist_ok=True)
+    data, report = discread.import_titles(args.disc, data, folder, args.title or None)
+    build_project(data, path, check_files=False)          # (never written invalid)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(path + ".tmp", path)
+    lines = []
+    for t in report["titles"]:
+        how = ("encoded: " + "; ".join(t["encoded"])) if t.get("encoded") else "used as it is"
+        lines.append(f"title {t['number']} -> {t['id']} ({t['source']}, {t['chapters']} "
+                     f"chapter(s)): {how}")
+    rep.result({"project": path, **report}, "\n".join(lines) + f"\n\nWritten to {path}")
+    return 0
+
+
 def cmd_gui(args, rep):
     from .gui.server import serve
 
@@ -1062,6 +1108,29 @@ def make_parser():
     s.add_argument("--outline", action="store_true", help="draw every button's hit area")
     s.add_argument("--keep-work", action="store_true")
     s.set_defaults(func=cmd_preview)
+
+    s = sub.add_parser("print-files", parents=[common],
+                       help="a case insert (jacket) and a disc label as PDF files to print, "
+                            "in the project's exports/")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--only", choices=["jacket", "label"], help="only this one (default: both)")
+    s.add_argument("--case", choices=["dvd", "bluray"],
+                   help="the case's size (default: the project's format)")
+    s.add_argument("--paper", choices=["a4", "letter"], default="a4",
+                   help="the paper printed on (default a4)")
+    s.add_argument("-o", "--output", metavar="DIR", help="the folder (default <project>/exports)")
+    s.set_defaults(func=cmd_print_files)
+
+    s = sub.add_parser("import-disc", parents=[common],
+                       help="a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a "
+                            "project, with their chapters")
+    s.add_argument("disc", help="a VIDEO_TS folder, a folder holding one, or a DVD .iso")
+    s.add_argument("project", nargs="?", default=".",
+                   help="the project (made when the folder has none; default: current folder)")
+    s.add_argument("--title", type=int, action="append", metavar="N",
+                   help="only this title, as players number them (repeat for several)")
+    s.add_argument("--list", action="store_true", help="only list the disc's titles")
+    s.set_defaults(func=cmd_import_disc)
 
     s = sub.add_parser("gui", parents=[common], help="open the authoring GUI in your browser")
     s.add_argument("project", nargs="?", default=".",

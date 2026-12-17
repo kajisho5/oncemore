@@ -549,6 +549,8 @@ oncemore request request.json                  # check a build request (titles, 
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
+oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
+oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
@@ -1472,6 +1474,37 @@ MP4) `-o show.mp4` is one file of the titles one after another, a chapter
 at every title (its name) and at each of its chapters; titles of different
 sizes are fitted to the first one's. `--title ID` (again for more) chooses
 titles and their order.
+
+**A case insert and a disc label to print.** `oncemore print-files
+<project>` (the app: File > Print files) writes two PDF files into the
+project's `exports/`, at their real sizes, for printing with the system at
+actual size (100 %, not fit to page): `<name>-jacket-dvd.pdf`, the insert of
+a DVD case (273 x 183 mm: back 129.5, spine 14, front 129.5; a Blu-ray
+case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray project),
+and `<name>-label.pdf`, the disc (120 mm, printed to the edge and from the
+22 mm hub, with the edge and the 15 mm hole drawn to cut along). The front
+and the disc show the first menu's picture (or a frame of its video, or its
+colour) with the disc's name; the back lists the titles and their named
+chapters with their times (in two columns, or cut short, when long); the
+spine carries the name. The paper is A4 (`--paper letter`; the app uses
+Letter where the browser's language is that of the United States or
+Canada). The text is drawn with the menus' font, so Japanese prints as it
+shows; each part is a 300 dpi picture in the PDF (DECISIONS §239).
+
+**Reading a disc back.** When the recordings of a disc are lost, `oncemore
+import-disc <disc> [<project>]` (the app: File > Import from disc) takes
+its titles back: `<disc>` is a VIDEO_TS folder, a folder holding one (a
+disc as the Finder shows it) or a DVD image (.iso, read as it is, nothing
+mounted). Each title (`--title N`, as players number them; default all) is
+copied into `media/<disc>/title-NN.vob` and added as a title with its
+chapters; in a folder with no project, a project is made (the disc's
+standard, aspect and name, the titles played one after another). A picture
+the project's DVD takes as it is (the check a build makes for `transcode:
+false`) is used without encoding again and its AC-3 sound copied
+(`audio.passthrough`), so the disc made again has the same picture and
+sound; another (another standard, say) is encoded, and the command says
+why. Not taken: the disc's menus, its subtitles (subpictures) and other
+angles than the first (DECISIONS §240).
 
 ## How it works
 

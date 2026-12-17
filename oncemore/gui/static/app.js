@@ -390,6 +390,10 @@ const I18N = {
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
     fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    m_print: "Print files", cmd_print_jacket: "Case insert (PDF)", cmd_print_label: "Disc label (PDF)",
+    cmd_import_disc: "Import from disc…", dk_hint: "Choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso). The titles you tick are copied into media/ with their chapters; a picture a DVD takes as it is is used without encoding again.",
+    dk_titles: "Titles on the disc", dk_none: "Not a DVD-Video folder or image.", dk_copying: "Copying the titles…", dk_ok: "Import",
+    dk_title: "Title {n}: {len}, {ch} chapter(s), {audio}", dk_done: "Added to the project", dk_as_is: "used as it is", dk_encoded: "encoded ({why})",
     bi_go: "Burn", bi_choose: "Choose another image", bi_burning: "Burning… (the writer ejects the disc when it is done)",
     bi_done_1: "1 copy burned", bi_done_n: "{n} copies burned", bi_failed: "Burning failed", bi_again: "Try again", bi_another: "Burn another copy",
     bi_insert: "Insert a blank disc in the writer, then press OK to burn the next copy.",
@@ -502,6 +506,9 @@ const I18N = {
     format_mp4: "MP4 to share", mp4_note: "The titles as MP4 (H.264 and AAC, the web version's size and quality) with their chapters, to send or put online. One sound track per title; no menus or subtitles.", mp4_titles: "One MP4 per title", mp4_joined: "The whole show in one MP4 (a chapter at every title and chapter)",
     cmd_link_files: "Link a recording…", link_ok: "Link", link_warn: "The file stays where it is and is not copied into the project. Keep it there: a copy of the project folder, or the project on another Mac, does not carry it (use Locate asset there).", linked_hint: "Linked: the file is kept outside the project",
     err_font_not_found: "The font {font} is not there.", err_font_lacks: "The font {font} has no characters for {chars}",
+    err_disc_not_found: "{path} is not there.", err_disc_no_video_ts: "This is not a DVD-Video disc: choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso).",
+    err_disc_no_iso9660: "This image has no ISO 9660 folders. Open it in the Finder and choose the VIDEO_TS folder of the disc it shows.",
+    err_disc_bad_ifo: "The disc's IFO files cannot be read.", err_disc_no_titles: "The disc has no titles.", err_disc_no_title: "The disc has no title {n} (it has {count}).",
     err_font_lacks_hint: "They would be drawn as empty boxes. Choose a font that has them.",
     err_no_font: "No font for the menu text was found.", err_no_font_hint: "Choose a font file (.ttf, .otf or .ttc) for the disc.",
     err_no_font_draws: "No installed font can draw {chars}", err_no_font_draws_hint: "Install a font that has them, or choose one for the disc. Emoji cannot be drawn.",
@@ -940,6 +947,10 @@ const I18N = {
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
     fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    m_print: "印刷用ファイル", cmd_print_jacket: "ケースのジャケット（PDF）", cmd_print_label: "ディスクのレーベル（PDF）",
+    cmd_import_disc: "ディスクから読み込む…", dk_hint: "VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選びます。チェックしたタイトルをチャプターごと media/ にコピーします。DVD にそのまま入る映像は、エンコードし直さずに使います。",
+    dk_titles: "ディスクのタイトル", dk_none: "DVD-Video のフォルダーやイメージではありません。", dk_copying: "タイトルをコピーしています…", dk_ok: "読み込む",
+    dk_title: "タイトル {n}：{len}、チャプター {ch} 個、{audio}", dk_done: "プロジェクトに追加しました", dk_as_is: "そのまま使います", dk_encoded: "エンコードします（{why}）",
     bi_go: "書き込む", bi_choose: "別のイメージを選ぶ", bi_burning: "書き込み中…（終わるとドライブがディスクを出します）",
     bi_done_1: "1 枚書き込みました", bi_done_n: "{n} 枚書き込みました", bi_failed: "書き込みに失敗しました", bi_again: "もう一度試す", bi_another: "もう 1 枚書き込む",
     bi_insert: "空のディスクをドライブに入れてから OK を押すと、次の 1 枚を書き込みます。",
@@ -1052,6 +1063,9 @@ const I18N = {
     format_mp4: "共有用 MP4", mp4_note: "タイトルを MP4（H.264・AAC、Web 版と同じ大きさと画質）にし、チャプターも入れます。送ったりネットに載せたりする用です。音声はタイトルごとに 1 本で、メニューと字幕は入りません。", mp4_titles: "タイトルごとに 1 本の MP4", mp4_joined: "公演全体を 1 本の MP4 に（タイトルとチャプターごとにチャプター）",
     cmd_link_files: "録画をリンク…", link_ok: "リンク", link_warn: "ファイルは今の場所に置いたままで、プロジェクトにはコピーしません。その場所から動かさないでください。プロジェクトのフォルダーをコピーしたり別の Mac で開いたりしても、このファイルは付いていきません（そのときは「アセットを探す」で指定し直します）。", linked_hint: "リンク：ファイルはプロジェクトの外にあります",
     err_font_not_found: "フォント {font} が見つかりません。", err_font_lacks: "フォント {font} には次の文字がありません（{chars}）。",
+    err_disc_not_found: "{path} が見つかりません。", err_disc_no_video_ts: "DVD-Video のディスクではありません。VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選んでください。",
+    err_disc_no_iso9660: "このイメージには ISO 9660 のフォルダーがありません。Finder で開き、表示されたディスクの VIDEO_TS フォルダーを選んでください。",
+    err_disc_bad_ifo: "ディスクの IFO ファイルを読めません。", err_disc_no_titles: "ディスクにタイトルがありません。", err_disc_no_title: "ディスクにタイトル {n} はありません（{count} 個です）。",
     err_font_lacks_hint: "このままでは空の四角で表示されます。これらの文字があるフォントを選んでください。",
     err_no_font: "メニューの文字に使えるフォントが見つかりません。", err_no_font_hint: "ディスクのフォントにフォントファイル（.ttf / .otf / .ttc）を選んでください。",
     err_no_font_draws: "次の文字を描けるフォントがありません（{chars}）。", err_no_font_draws_hint: "これらの文字があるフォントを入れるか、ディスクのフォントを選んでください。絵文字は使えません。",
@@ -6785,6 +6799,10 @@ const COMMANDS = {
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
   burn_image: { run: () => burnImageBox(), when: () => !!S.dir },
+  // File > Print files: the case insert and the disc label as PDF files in exports/ (§239)
+  print_jacket: { run: () => exportFile({ kind: "jacket", project: S.project, paper: paperSize() }), when: hasProject },
+  print_label: { run: () => exportFile({ kind: "label", project: S.project, paper: paperSize() }), when: hasProject },
+  import_disc: { run: () => importDiscBox(), when: hasProject },
   close_window: { app: true, key: "mod+w" },
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
@@ -6919,12 +6937,12 @@ const COMMANDS = {
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
   ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
-    ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
+    ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
     "project_settings", "rom_folder", "-", "preview", "check",
     ["m_build", ["build", "-", "build_dvd_iso", "build_dvd_folder", "build_dvd_disc", "-", "build_bd_iso", "build_bd_folder", "build_bd_disc", "-", "build_web"]],
-    "burn_image", "-", "reveal", "close_window"]],
+    "burn_image", ["m_print", ["print_jacket", "print_label"]], "-", "reveal", "close_window"]],
   ["m_edit", ["undo", "redo", "-", "cut", "copy", "paste", "delete", "duplicate", "-", "select_all", "deselect_all", "-",
     "rename", "edit_original", "edit_psd", "-", "preferences"]],
   ["m_object", [["m_align", ["align_left", "align_hcenter", "align_right", "-", "align_top", "align_vcenter", "align_bottom"]],
@@ -7655,6 +7673,77 @@ function colourSetBox() {
     <div class="dlg-buttons"><span class="spacer"></span><button id="cs-ok" class="primary">OK</button></div>`);
   bindColourSet($("#modal-body"), menu);
   $("#cs-ok").onclick = closeModal;
+}
+// the paper the print files are laid out on: Letter where it is the custom
+// (the United States, Canada), else A4
+function paperSize() {
+  return /^en-(US|CA)$|^es-US$|^fr-CA$/.test(navigator.language || "") ? "letter" : "a4";
+}
+// File > Import from disc (§240): a DVD's titles (a VIDEO_TS folder or an
+// .iso) as titles of this project, with their chapters; one undo step
+async function importDiscBox() {
+  openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="field"><span>${t("dk_titles")}</span><div id="dk-titles" class="hint">${esc(t("dk_none"))}</div></div>
+    <div class="hint">${esc(t("dk_hint"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("dk_ok")}</button></div>`);
+  let cur = null, asked = 0, disc = null;
+  const look = async (path) => {
+    const mine = asked;
+    disc = null; $("#fb-ok").disabled = true;
+    let r;
+    try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
+    if (mine !== asked) return;
+    if (!r || !r.titles.length) { $("#dk-titles").textContent = t("dk_none"); return; }
+    disc = r;
+    $("#dk-titles").innerHTML = r.titles.map((x) => `<label><input type="checkbox" data-n="${x.number}" checked> ${esc(t("dk_title", { n: x.number, len: fmtTime(x.duration, false), ch: x.chapters.length, audio: x.audio.map((a) => a.codec || "?").join(", ") || "-" }))}</label>`).join("<br>");
+    $("#dk-titles").querySelectorAll("input").forEach((b) => (b.onchange = () => { $("#fb-ok").disabled = !$("#dk-titles").querySelector("input:checked"); }));
+    $("#fb-ok").disabled = false;
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
+      if (mine !== asked) return;
+      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/";
+      $("#fb-list").innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
+      $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
+        b.onclick = () => {
+          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          look(base + b.dataset.iso);
+        };
+      });
+      look(r.path);
+    } catch (e) {
+      if (mine !== asked) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = errText(e);
+    }
+  };
+  $("#fb-path").onchange = () => {
+    const v = $("#fb-path").value.trim();
+    if (/\.iso$/i.test(v)) { ++asked; look(v); } else show(v);
+  };
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#fb-ok").onclick = async () => {
+    if (!disc) return;
+    const titles = [...$("#dk-titles").querySelectorAll("input:checked")].map((b) => +b.dataset.n);
+    $("#fb-ok").disabled = true; $("#fb-err").textContent = t("dk_copying");
+    let r;
+    try { r = await api("/api/import_disc", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
+    catch (e) { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; return; }
+    S.media = r.media;
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p>${esc(`${x.id} (${x.source}): ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
+  };
+  await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
 }
 // Save menu as file / Save frame as file / Export subtitles: a file in exports/
 async function exportFile(body) {

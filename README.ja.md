@@ -370,6 +370,8 @@ oncemore request request.json                  # ビルド依頼（タイトル�
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # それを作る（build --request も可）
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # イメージを空の DVD／BD に書き込み（macOS は hdiutil、他は growisofs）。N 枚、1 枚ごとに空のディスクを待つ。複数のドライブに同時に。テスト書き込み
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # 共有用にタイトルを MP4 に（チャプター付き）。--joined で公演全体を 1 本に
+oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # ケースのジャケットとディスクのレーベルを PDF で exports/ に
+oncemore import-disc <VIDEO_TS フォルダー | disc.iso> [<project>] [--title N] [--list]   # DVD のタイトルをチャプターごとプロジェクトのタイトルに
 oncemore clean <プロジェクト>                   # エンコードキャッシュを削除（次のビルドで作り直し）
 oncemore cache [<プロジェクト>] [--clear] [--limit GB|default]   # エンコードキャッシュの量と上限
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05〜0.95] [--min-gap 1〜300]   # シーンチェンジ（チャプター候補）
@@ -1060,6 +1062,27 @@ bd.iso --format bluray`、またはアプリのビルドパネルで「フォー
 （プレーヤーや動画サイトが一覧にします）。`--joined`（アプリでは「公演全体を 1 本の MP4 に」）なら `-o show.mp4` に
 タイトルを順につないだ 1 本を書き、各タイトルの頭（タイトル名）とそのチャプターごとにチャプターを付けます。
 大きさの違うタイトルは最初のタイトルの大きさに合わせます。`--title ID`（複数可）でタイトルとその順を選べます。
+
+**印刷用のジャケットとレーベル。** `oncemore print-files <project>`（アプリでは「ファイル > 印刷用ファイル」）で、
+プロジェクトの `exports/` に実寸の PDF を 2 つ書き出します。OS から「実際のサイズ」（100 %、用紙に合わせない）で
+印刷してください。`<名前>-jacket-dvd.pdf` は DVD ケースのジャケット（273 × 183 mm：裏 129.5、背 14、表 129.5。
+`--case bluray` か Blu-ray のプロジェクトでは Blu-ray ケースの 269 × 148 mm、背 12）、`<名前>-label.pdf` は
+ディスクのレーベル（直径 120 mm。端まで、内側は 22 mm のハブから印刷し、切り取り用に外周と 15 mm の穴を線で描きます）です。
+表とディスクには最初のメニューの背景画像（動画ならその 1 コマ、なければ背景色）とディスクの名前を、
+裏にはタイトルと名前のあるチャプターを時刻付きで（長いときは 2 段に、さらに長ければ途中まで）、背には名前を載せます。
+用紙は A4 です（`--paper letter`。アプリはブラウザーの言語が米国・カナダのものなら Letter）。
+文字はメニューと同じフォントで描くので、日本語も画面のとおりに印刷できます。各部分は 300 dpi の画像として PDF に入ります（DECISIONS §239）。
+
+**ディスクを読み込む。** ディスクの元の録画が失われたとき、`oncemore import-disc <disc> [<project>]`
+（アプリでは「ファイル > ディスクから読み込む」）でそのタイトルを取り戻せます。`<disc>` は VIDEO_TS フォルダー、
+それを含むフォルダー（Finder に見えるディスク）、または DVD イメージ（.iso。マウントせずにそのまま読みます）です。
+各タイトル（`--title N` はプレーヤーの番号。省略するとすべて）を `media/<ディスク>/title-NN.vob` にコピーし、
+チャプター付きのタイトルとして加えます。プロジェクトのないフォルダーなら、ディスクの方式・アスペクト比・名前で
+プロジェクトを作り、タイトルを順に再生するようにつなぎます。プロジェクトの DVD にそのまま入る映像
+（ビルドが `transcode: false` に対して行うのと同じチェック）はエンコードし直さずに使い、AC-3 の音声もそのまま
+コピーします（`audio.passthrough`）。そのため作り直したディスクの映像と音声は元と同じです。
+そうでないもの（方式が違うなど）はエンコードし、その理由をコマンドが表示します。
+ディスクのメニュー、字幕（サブピクチャー）、最初以外のアングルは読み込みません（DECISIONS §240）。
 
 ## 仕組み
 

@@ -62,7 +62,9 @@ API (all JSON unless noted):
   GET  /api/prefs                    the app's preferences (language, theme, panel sizes)
   POST /api/prefs                    change some of them ({name: value}; null removes)
   POST /api/save_as                  copy the project folder elsewhere and open it
-  POST /api/export                   a frame, a menu or subtitles as a file in exports/
+  POST /api/export                   a frame, a menu, subtitles, a jacket or a label as a file in exports/
+  GET  /api/disc_titles?path=        a DVD's titles (VIDEO_TS folder or .iso; File > Import from disc)
+  POST /api/import_disc              its chosen titles copied into media/ and added to the project
   GET  /api/project_templates        the project templates (File > Save project as template)
   POST /api/save_project_template    save the project as one; rename_ / delete_project_template
   POST /api/import_template          parts of one into the project (write: false shows what)
@@ -2416,6 +2418,41 @@ class Handler(BaseHTTPRequestHandler):
         Build panel's drive list; free text stays for one not listed)."""
         self.json({"drives": burn.drives()})
 
+    # -- File > Import from disc (DECISIONS §240) ---------------------------------
+    def _disc_arg(self, value):
+        """A disc to read: a full path to a folder (VIDEO_TS, or one holding
+        it) or a .iso, as the page's chooser gives it."""
+        full = self._folder_arg(value)
+        if os.path.isfile(full) and os.path.splitext(full)[1].lower() != ".iso":
+            raise ValueError("choose a VIDEO_TS folder or a disc image (.iso)")
+        if not os.path.exists(full):
+            raise FileNotFoundError(full)
+        return full
+
+    def api_get_disc_titles(self, q):
+        """The titles of a DVD (VIDEO_TS folder or .iso), for the person to choose."""
+        from .. import discread
+        path = self._disc_arg(q.get("path"))
+        titles = discread.read_disc(path)
+        self.json({"path": path, "label": discread.disc_label(path),
+                   "titles": [{k: t[k] for k in ("number", "duration", "chapters", "standard",
+                                                 "aspect", "audio", "bytes", "angles")}
+                              for t in titles]})
+
+    def api_post_import_disc(self, q):
+        """The chosen titles copied into media/<disc>/ and added to the project
+        the page is editing (it takes the project back as one undo step)."""
+        from .. import discread
+        body = self.body_json()
+        path = self._disc_arg(body.get("path"))
+        numbers = body.get("titles") or None
+        if numbers is not None and not (isinstance(numbers, list)
+                                        and all(isinstance(n, int) for n in numbers)):
+            raise ValueError("titles is a list of numbers")
+        data = body.get("project") or self.app.load() or {}
+        out, report = discread.import_titles(path, data, self.app.dir, numbers)
+        self.json({"project": out, "report": report, "media": self.app.media()})
+
     def api_get_disc_image(self, q):
         self.json(burn.image_info(self._image_arg(q.get("path"))))
 
@@ -2538,8 +2575,22 @@ class Handler(BaseHTTPRequestHandler):
                         else subtitles.to_srt(cues))
         elif kind == "names_template":
             out = namelist.write_template(self._export_path("チーム名テンプレート.xlsx"))
+        elif kind in ("jacket", "label"):
+            # File > Print files: the case insert or the disc label, a PDF (§239)
+            from .. import printables
+            project = build_project(body.get("project") or self.app.load(), self.app.path,
+                                    check_files=True, slots=True)
+            case = body.get("case")
+            if case not in (None, "dvd", "bluray"):
+                raise ValueError("case is dvd or bluray")
+            paper = body.get("paper") or "a4"
+            if paper not in printables.PAPERS:
+                raise ValueError("paper is a4 or letter")
+            out = printables.make(project, os.path.join(self.app.dir, EXPORT_DIR), (kind,),
+                                  case=case, paper=paper)[kind]
         else:
-            raise ValueError("kind must be frame, menu, subtitles or names_template")
+            raise ValueError("kind must be frame, menu, subtitles, names_template, jacket "
+                             "or label")
         self.json({"path": self.app.rel(out), "media": self.app.media()})
 
 
