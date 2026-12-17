@@ -1941,7 +1941,10 @@ function refreshEncodeStatus() {
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
     if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
-    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: { project: S.project } })).titles; }
+    // (the project as saved, when the page has nothing more: the server reads
+    // its own file, not the whole project sent again after each save; §297)
+    const saved = S.saveState === "saved" && !S.saving && !S.saveProblem;
+    try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: saved ? { dir: S.dir } : { project: S.project } })).titles; }
     catch (e) { S.encStatus = null; }
     // (the Build panel shows none of it: left as it is, with what is typed there; §260)
     if (S.leftTab !== "build") renderSidebar();
@@ -2761,10 +2764,18 @@ function scriptsHtml() {
       <div class="hint" data-scheck></div></div>`).join("")}
     <button class="small" id="add-script">${t("add_script")}</button></div>`;
 }
+// what the server said of each script text (it reads the text alone), so a
+// redraw of the Disc panel asks only for a text it has not read yet (§297)
+const SCRIPT_CHECKS = new Map();
 async function checkScript(row) {
   const out = row.querySelector("[data-scheck]"), text = row.querySelector("[data-stext]").value;
   try {
-    const r = await api("/api/script_check", { method: "POST", body: { text } });
+    let r = SCRIPT_CHECKS.get(text);
+    if (!r) {
+      r = await api("/api/script_check", { method: "POST", body: { text } });
+      if (SCRIPT_CHECKS.size >= 200) SCRIPT_CHECKS.delete(SCRIPT_CHECKS.keys().next().value);
+      SCRIPT_CHECKS.set(text, r);
+    }
     if (row.querySelector("[data-stext]").value !== text) return;          // (typed on since)
     out.className = r.ok ? "hint" : "hint warn";
     out.textContent = r.ok ? t("script_ok", { v: r.variables.map((v) => "$" + v).join(", ") || t("script_none"), a: r.actions.join(", ") }) : r.error;

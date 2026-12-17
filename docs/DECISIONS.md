@@ -7756,3 +7756,44 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 297. Audit issue #253, items 80, 83 and 87: what an edit asks again
+
+Measured first, with a project of 60 titles, 600 chapters, 20 menus and 10
+navigation scripts (25 KB of JSON) driven in Chromium through Playwright,
+counting the requests each edit sends and profiling the main thread.
+
+* **80, the snapshot and the redraw.** The audit took the full
+  `JSON.stringify` of the project in `commit()` for the cost of an edit. It
+  is not: it takes 0.03 to 0.3 ms on that project. An edit costs its redraw
+  (`renderAll`), mostly the panel the edit was made in (the Properties of a
+  title, the disc or a menu, each with several link lists of some 700
+  choices) and the Project panel, then layout and style: some 20 to 55 ms of
+  script at full speed, four times that at a quarter. Skipping the redraw
+  of panels that did not change was tried on the Timeline panel and gave no
+  difference the measurement could tell from noise, so it was not kept;
+  the snapshot, the redraw and Undo are as they were. What the redraw did
+  needlessly was item 87: on the Disc panel its ten requests were the
+  second cost of an edit after the panel itself (`fetch` 105 ms of main
+  thread per edit under the profiler, 18 to 23 ms after the change; all
+  script per edit 360 ms, 150 to 240 ms after).
+* **83, the transcode status.** After every save the page sent the whole
+  project to `POST /api/encode_status` (22.6 KB per edit on that project),
+  the same project the save had just written. When the page has nothing
+  more to save (saved, no save under way, no save problem) it now sends
+  only `{dir}` and the server reads its own file, as it already did for a
+  body without `project`; 34 bytes per edit. A page of another project
+  (another window opened one) gets `titles: null` instead of that
+  project's dots. With an edit not saved yet, or a save that failed, the
+  page sends its project as before.
+* **87, the script checks.** Every redraw of the Disc panel sent
+  `POST /api/script_check` once for each script: ten scripts, ten requests
+  per edit anywhere on the panel. The server's answer depends on the text
+  alone, so the page keeps it by text (`SCRIPT_CHECKS`, the last 200) and
+  asks only for a text it has not checked; a request that failed is not
+  kept. Typing in a script still checks the new text after 300 ms.
+
+`tests/test_app_297.py` counts the requests: three edits of the disc's
+name and an Undo send no script check, a new script text sends one, the
+transcode status after a save carries no project, and the server answers
+`null` for a page of another project.

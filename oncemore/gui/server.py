@@ -2160,6 +2160,10 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_encode_status(self, q):
         """Which titles are already transcoded (in the encode cache)."""
         body = self.body_json()
+        # (no project: the one saved; none for a page of another project; §297)
+        if not body.get("project") and body.get("dir") is not None and \
+                os.path.realpath(body["dir"]) != self.app.dir:
+            return self.json({"titles": None})
         project = self._project_from(body, check_files=True)
         self.json({"titles": build.encode_status(project, bool(body.get("fast")))})
 

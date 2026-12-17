@@ -375,7 +375,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a few lines of navigation for what a link cannot do (count presses,
   remember a choice, pick at random); **+ Script** adds one, the app says
   under the text which variables it uses and where it can go (or what is
-  wrong), and a button, a menu's time-out or a title's or playlist's end
+  wrong; each text is read once, not again at every redraw), and a button, a menu's time-out or a title's or playlist's end
   takes *Script: <name>* as its link. Renaming a script keeps its links, and
   renaming a menu or title updates the links inside the scripts; a button
   deleted (or made a text) that a script plays opens its menu instead, as
@@ -423,7 +423,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Transcode now**: titles are encoded when the disc is built, or ahead of
   time with *Transcode this title now* / *Transcode all titles now* (right-click
   a title, or the Disc menu); the build then reuses them. A filled dot next to
-  a title in the project panel means it is transcoded. A Blu-ray project's
+  a title in the project panel means it is transcoded (worked out after each
+  save from the project as saved, which the page does not send again). A Blu-ray project's
   titles are transcoded as its build makes them (subtitles and the pop-up
   menu drawn the same way), so the build takes them from the cache too. The
   timeline draws each sound track's waveform.
