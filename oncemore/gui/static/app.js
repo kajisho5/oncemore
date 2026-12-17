@@ -120,7 +120,7 @@ const I18N = {
     zoom_fit: "Fit", menu_px: "DVD px", menu_px_bd: "px (scaled to HD on the Blu-ray)", zoom_hint: "Zoom (+ / −)", safe_hint: "Action-safe and title-safe areas: TVs may cut off the edges",
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
-    whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, end actions, a button of a menu.",
+    whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, end actions, a button of a menu.", flow_move_hint: "{k}-drag a box to move it; the project keeps where it goes.", flow_reset: "Reset layout",
     pick_button: "Which button links there?", unused: "Not used",
     type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", col_chapters: "Chapters", col_transcode: "Transcode", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Transcoded", status_untranscoded: "Untranscoded", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
@@ -700,7 +700,7 @@ const I18N = {
     zoom_fit: "全体表示", menu_px: "DVD ピクセル", menu_px_bd: "ピクセル（Blu-ray では HD に拡大）", zoom_hint: "表示倍率（+ / −）", safe_hint: "アクションセーフ／タイトルセーフ：テレビでは端が切れることがあります",
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
-    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、終了時の動作、メニューのボタン。",
+    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、終了時の動作、メニューのボタン。", flow_move_hint: "{k} を押しながら箱をドラッグすると動かせます。置いた場所はプロジェクトに保存されます。", flow_reset: "配置を自動に戻す",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
     type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", col_chapters: "チャプター", col_transcode: "トランスコード", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "トランスコード済み", status_untranscoded: "未トランスコード", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
@@ -1734,6 +1734,18 @@ function renameRefs(p, kind, oldId, newId) {
   for (const pl of p.playlists || []) {
     pl.end_action = fix(pl.end_action);
     if (kind === "title") pl.items = pl.items.map((it) => (it === oldId || it.startsWith(oldId + ":") ? newId + it.slice(oldId.length) : it));
+  }
+  // (a box moved by hand in the Flowchart stays put under the new id, and so do the
+  // chapter menus a title makes, named after it; §350)
+  const ps = p.flowchart?.positions;
+  if (ps && ["menu", "title", "playlist"].includes(kind) && oldId !== newId) {
+    const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
+    const spec = kind === "title" && (p.titles || []).find((x) => x.id === oldId)?.auto_chapter_menu;
+    if (spec && (spec === true || !spec.id)) {
+      const auto = `chapters_${oldId}`;
+      for (const g of generatedMenus(p)) if (g.title === oldId && g.id.startsWith(auto)) mv(`menu:${g.id}`, `menu:chapters_${newId}${g.id.slice(auto.length)}`);
+    }
+    mv(`${kind}:${oldId}`, `${kind}:${newId}`);
   }
 }
 const mediaOf = (kind) => S.media.filter((m) => m.kind === kind).map((m) => m.path);
@@ -3443,7 +3455,11 @@ function renderSlideshow(m, ti) {
 
 // ---------------------------------------------------------------- flowchart
 async function renderFlow(m) {
-  m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+  // (drawn again after an edit: the flowchart stays scrolled where it was)
+  const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
+  const placed = P().flowchart?.positions || {};
+  m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
+    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : "disabled"}>${t("flow_reset")}</button></div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   let r;
   try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
@@ -3460,8 +3476,11 @@ async function renderFlow(m) {
   const usedRows = used.length ? Math.max(...used.map((n) => n.row)) + 1 : 0;
   const spareY = PAD + usedRows * RH + (unused.size ? 40 : 0);
   nodes.filter((n) => unused.has(n.id)).forEach((n, k) => (pos[n.id] = { x: PAD + k * CW, y: spareY }));
-  const width = PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW;
-  const height = (unused.size ? spareY + RH : PAD + usedRows * RH) + PAD;
+  // a box moved by hand stays where it was put (flowchart.positions; §350)
+  nodes.forEach((n) => { const at = placed[n.id]; if (Array.isArray(at)) pos[n.id] = { x: at[0], y: at[1] }; });
+  const far = (k) => Math.max(...nodes.filter((n) => Array.isArray(placed[n.id])).map((n) => pos[n.id][k]));
+  const width = Math.max(PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW, far("x") + CW + PAD);
+  const height = Math.max((unused.size ? spareY + RH : PAD + usedRows * RH) + PAD, far("y") + RH + PAD);
   const level = {};
   r.notes.forEach((x) => { if (x.level === "warning" || !level[x.path]) level[x.path] = x.level; });
   const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
@@ -3541,6 +3560,8 @@ async function renderFlow(m) {
       ${card(n)}</g>`).join("")}
   </svg>`;
   $("#flow").innerHTML = svg;
+  if (scroll) [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll;
+  const edgeEls = [...m.querySelectorAll("#flow path.edge")];
   $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}" title="${esc(x.path)}">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
   const open = (node) => {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
@@ -3548,12 +3569,47 @@ async function renderFlow(m) {
     else if (kind === "fp" || kind === "title_key") select("disc");
   };
   m.querySelectorAll("#flow-notes [data-node]").forEach((g) => (g.onclick = () => open(g.dataset.node)));
+  // Alt-drag (⌥ on a Mac) moves a box: plain drag already links (below), the way the
+  // pick whip works everywhere else, so moving takes the key (§350). Kept in the
+  // project on release, one step of Undo; an Alt-click without moving opens it.
+  const moveNode = (ev, g) => {
+    const id = g.dataset.node, p0 = { ...pos[id] }, x0 = ev.clientX, y0 = ev.clientY;
+    let moved = false;
+    const stop = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); g.classList.remove("moving"); };
+    const place = (x, y) => {
+      pos[id] = { x, y };
+      g.setAttribute("transform", `translate(${x},${y})`);
+      edges.forEach((e, k) => { if ((e.from === id || e.to === id) && edgeEls[k]) edgeEls[k].setAttribute("d", path(e, k)); });
+    };
+    const mv = (e) => {
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true; g.classList.add("moving");
+      place(Math.max(0, Math.round(p0.x + dx)), Math.max(0, Math.round(p0.y + dy)));
+    };
+    const up = () => {
+      stop();
+      if (!moved) return open(id);
+      const at = [pos[id].x, pos[id].y];
+      commit((p) => {
+        const ps = ((p.flowchart ||= {}).positions ||= {});
+        ps[id] = at;
+        // (an item deleted since leaves no place behind)
+        for (const k of Object.keys(ps)) if (/^(menu|title|playlist):/.test(k) && !byId[k]) delete ps[k];
+      });
+    };
+    const cancel = () => { stop(); if (moved) place(p0.x, p0.y); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", cancel);
+  };
+  const reset = $("#flow-reset");
+  if (reset) reset.onclick = () => commit((p) => { delete p.flowchart; });
   // click opens an item; dragging from it to another item links them (from one of a
   // menu's buttons listed under it: that button)
   m.querySelectorAll("#flow g.node[data-node]").forEach((g) => {
     g.onpointerdown = (ev) => {
       if (secondaryClick(ev)) return;
       ev.preventDefault();                        // (no text selection while dragging)
+      if (ev.altKey) return moveNode(ev, g);
       const x0 = ev.clientX, y0 = ev.clientY, src = g.dataset.node, row = ev.target.closest("[data-btn]");
       const move = (e) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
