@@ -906,7 +906,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
-| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8, each at least as long as the source, encoded with the title's settings and sound | `[]` |
+| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8 (9 angles with the source, the DVD format's limit), each at least as long as the source, encoded with the title's settings and sound | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
@@ -931,7 +931,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `prohibit` | remote keys that do nothing during this title (user operations), e.g. a notice that cannot be skipped: `["next", "fast_forward", "menu"]`; any of `next` `prev` (chapter skip), `fast_forward` `rewind`, `pause`, `stop`, `search` (number keys: title, chapter and time search), `menu` (Menu / Pop-up key), `title` (Title / Top Menu key), `audio`, `subtitle` | none |
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
-| `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}`: several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
+| `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}` on a DVD (and an AVCHD card), 1–32 on a Blu-ray (with bdmvkit 0.11.0 or later; §252): several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
 | `subtitles` | up to 32 `{file, lang?, default?, forced?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
@@ -1804,6 +1804,10 @@ own folder in it, named after the project folder.
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
   [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
+* Angles are for DVD; a Blu-ray build leaves them out. The public
+  descriptions of the Blu-ray format give a playlist's angle fields, but
+  not how a multi-angle clip must be interleaved on the disc for a player
+  to switch angles, so oncemore does not write one (§251).
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same

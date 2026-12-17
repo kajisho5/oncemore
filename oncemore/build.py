@@ -21,7 +21,8 @@ from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import Cancelled, OncemoreError, ProjectError, issue
-from .project import button_times, parse_action, retime_thumbs, title_fps
+from .project import (BD_AUDIO_TRACKS, audio_track_limit, button_times, parse_action,
+                      retime_thumbs, title_fps)
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
 
@@ -160,6 +161,13 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             warnings.append(f"{where}: {os.path.basename(hdr[0])} is HDR video; this ffmpeg "
                             "has no zscale filter (zimg), so it cannot be tone-mapped and "
                             "will look flat on the disc. Install an ffmpeg built with zimg.")
+        # (a Blu-ray project's 32 tracks: a DVD or an AVCHD card takes 8; §252)
+        most = audio_track_limit("avchd" if avchd else "bluray" if bd and not web else "dvd")
+        if len(t.audio_tracks) > most and not (web or t.clips):
+            issues.append({"path": f"{where}.audio_tracks",
+                           "message": f"{len(t.audio_tracks)} audio tracks; "
+                                      f"{'an AVCHD' if avchd else 'a DVD'} title has at most "
+                                      f"{most} (a Blu-ray {BD_AUDIO_TRACKS})"})
         t.dts_hd, t.audio_peak_bps = [None] * len(t.audio_tracks), 0
         peaks = [None] * len(t.audio_tracks)
         for j, tr in enumerate(t.audio_tracks):

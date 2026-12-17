@@ -7007,3 +7007,57 @@ lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
 flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
 it, and names what has not been tried on real writers and players: the test
 write, several writers at once, the hardware encoder and AVCHD.
+
+## 251. Angles: 9 on a DVD already, none on a Blu-ray for now
+
+Audit #253 item 20 read the app's limit of 8 angles as one short of the
+DVD format's 9. It is not: `angles` lists the views *besides* the title's
+own video (angle 1), so 8 of them make 9 angles, the format's limit
+(dvdinfo: an angle block of 2 to 9 cells; vtskit's titleset takes "2 to 9
+angles"). The READMEs now say "9 angles with the source"; nothing else
+changes. The classic apps' mixed angle blocks (an angle block inside a
+title that also plays one-angle parts, with a different number of angles
+in each) stay out: oncemore's angles cover the whole title.
+
+Blu-ray multi-angle is not written. The public descriptions give the
+playlist's side (a play item marked multi-angle, its number of angles and
+the clip of each, a flag for seamless switching), and libbluray can select
+an angle, so a disc could be written that libbluray reads. What they do not
+give is how the angles' clips must lie on the disc for a player to switch
+between them: seamless angles are interleaved in units whose size and
+alignment the descriptions leave out, and a disc that libbluray accepts
+but a player cannot switch on is worse than none. Writing it would need
+bdmvkit (the play item's angle fields, interleaved clips), udfkit (the
+file extents laid out interleaved) and oncemore (angles encoded for a
+Blu-ray) together, checked on a real player. Until then a Blu-ray build
+leaves angles out, as the app and the Known limitations say. Test:
+`tests/test_project.py` `TestAngles.test_nine_in_all`.
+
+## 252. Up to 32 sound tracks on a Blu-ray
+
+Audit #253 item 21: a Blu-ray title took 8 sound tracks, a DVD's limit.
+The 8 was oncemore's (the schema's `maxItems`, shared with the DVD), not
+the format's: a player's PSR 1 numbers the playing primary audio stream
+1 to 32 (US 8,655,145 B2, "may be set to a value ranging from 1 to 32").
+
+* **bdmvkit 0.11.0.** Trying 32 tracks found a bdmvkit fault: it read a
+  clip's program map table from its first packet only. ffmpeg writes the
+  table over several packets when its streams do not fit in one (more than
+  about 13 sound tracks, or 8 sound and 16 subtitle tracks, or 1 sound and
+  32 subtitle tracks), and bdmvkit 0.10.0 then missed tracks or failed with
+  an IndexError, so a Blu-ray with many subtitle tracks fails today. 0.11.0
+  reads and retypes the whole section, refuses a title with more than 32
+  sound tracks (`formats.MAX_AUDIO_TRACKS`), and libbluray reads 32 tracks
+  back and starts on track 32 when it is the default.
+* **oncemore.** The schema takes 1–32 `audio_tracks`, `audio:1`–`audio:32`
+  actions and a button's `audio` up to 32. The limit itself is
+  `project.audio_track_limit(format)`: 8 on a DVD and an AVCHD card (whose
+  own limit the public descriptions do not give), and on a Blu-ray the
+  vendored bdmvkit's `MAX_AUDIO_TRACKS`, or 8 while the vendored bdmvkit is
+  older than 0.11.0. The project refuses more for its own format
+  (`too_many_audio_tracks`); `inspect` refuses a Blu-ray project's extra
+  tracks when it is built as a DVD or for an AVCHD card. An `audio:9`
+  action on a DVD is refused as before (no such track).
+* **Unchanged.** A project with 8 tracks or fewer builds as it did.
+* Tests: `tests/test_audio_track_limit.py` (with the Blu-ray limit set to
+  32, so it runs before and after bdmvkit 0.11.0 is vendored).

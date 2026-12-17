@@ -19,6 +19,26 @@ from . import navscript, schemalite
 from . import slideshow
 from .errors import ProjectError, issue
 
+# A title's sound tracks: a DVD has 8 audio streams (dvdinfo's VTS_AST_ATRT
+# holds 8); a Blu-ray 32 (a player's PSR 1 numbers the playing track 1 to
+# 32), once bdmvkit reads a clip's program map table over several packets
+# (bdmvkit 0.11.0, MAX_AUDIO_TRACKS); with an older bdmvkit a Blu-ray keeps
+# the DVD's 8 (DECISIONS §252)
+DVD_AUDIO_TRACKS = 8
+try:
+    from ._vendor.bdmvkit.formats import MAX_AUDIO_TRACKS as BD_AUDIO_TRACKS
+except ImportError:
+    BD_AUDIO_TRACKS = DVD_AUDIO_TRACKS
+
+
+def audio_track_limit(fmt):
+    """The most sound tracks a title can have when built as `fmt` ("dvd",
+    "bluray", "avchd", "web"): 32 on a Blu-ray (see BD_AUDIO_TRACKS), 8 on
+    a DVD and an AVCHD card (whose own limit the public descriptions do not
+    give; the web version, which takes one track per title, is checked as
+    a DVD)."""
+    return BD_AUDIO_TRACKS if fmt == "bluray" else DVD_AUDIO_TRACKS
+
 PROJECT_FILENAME = "project.oncemore.json"
 
 STANDARDS = {
@@ -1627,6 +1647,12 @@ class _Builder:
             if sum(1 for a in tracks if a.default) > 1:
                 self.err(f"{where}.audio_tracks", "only one audio track can be the default",
                          code="one_default_audio")
+            most = audio_track_limit(self._disc.format)
+            if len(tracks) > most:
+                self.err(f"{where}.audio_tracks", f"{len(tracks)} audio tracks; a "
+                         f"{'Blu-ray' if self._disc.format == 'bluray' else 'DVD'} title "
+                         f"has at most {most}", code="too_many_audio_tracks",
+                         n=len(tracks), max=most)
         else:
             tracks = [AudioTrack(source=source, stream=0, lang=audio.get("lang"))]
         subs = [SubtitleTrack(file=self.file(f"{where}.subtitles[{j}].file", sub["file"]),
