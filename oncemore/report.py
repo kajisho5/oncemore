@@ -68,7 +68,9 @@ class Reporter:
             self._emit({"event": "work", "step": step,
                         "items": {k: round(float(v), 3) for k, v in items.items()}})
 
-    def progress(self, step, fraction, item=None):
+    def progress(self, step, fraction, item=None, detail=None):
+        """`detail`: what else the step said of its progress (a burn's
+        speed and buffers, DECISIONS §257), carried in the JSON event."""
         check_cancelled()
         fraction = max(0.0, min(1.0, fraction))
         key = (step, item)
@@ -84,6 +86,8 @@ class Reporter:
             d = {"event": "progress", "step": step, "fraction": round(fraction, 4)}
             if item is not None:
                 d["item"] = item
+            if detail:
+                d["detail"] = detail
             self._emit(d)
         elif self.err.isatty():
             label = f"{step} {item}" if item else step

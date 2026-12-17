@@ -7007,3 +7007,382 @@ lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
 flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
 it, and names what has not been tried on real writers and players: the test
 write, several writers at once, the hardware encoder and AVCHD.
+
+## 246. Link transitions oncemore makes
+
+Audit #253 item 15: a link transition (P45) was a video the person made in
+a video editor; the classic apps make the common ones themselves. A
+button's `transition_effect` (one of the slideshow's transitions, P41) and
+`transition_duration` (0.2–10 s, default 1) make one: the button's menu at
+rest going into the menu it links to at rest, or into black for a title,
+chapter, playlist or play all (the title's own picture would need its
+first frame decoded and fitted as a thumbnail is; black is what the
+classic apps' "fade" does too).
+
+* `linkfx.render`: each menu's base picture (`render_base`, so a motion
+  menu's first picture), scaled to square pixels at the disc's size, two
+  looped stills into ffmpeg's `xfade` from time 0 for the whole length;
+  FFV1 in Matroska, no sound (every encoder of a link transition adds
+  silence to a video without).
+* Made in `build.inspect`, once the font is known and only when it
+  prepares (validate and every build do; a quick status does not), into
+  `<cache>/linkfx/<key>.mkv`, the key holding both menus' cache keys and the
+  geometry (DVD or the HD frame, which the Blu-ray and the web version
+  draw on). The button's `transition` is then that file, in the project
+  the build goes on with, so the DVD's menu programs, the Blu-ray's titles,
+  the web version and their caches take it as they take a video. Before it
+  is made, `Project.link_effects` adds its length to the menus' budget.
+* A menu's cache key leaves out a made transition's path (it is made from
+  the menus themselves), so a menu stays cached across builds.
+* Not both `transition` and `transition_effect`; the effect needs a link
+  that leads somewhere (as `transition`). The flowchart and the simulator
+  name the effect.
+* What is left: transitions between the menus' moving pictures (the end of
+  one motion menu into the start of the next), and into a title's first
+  picture.
+* A project without `transition_effect` builds as 1.6.15 did.
+
+Tests: `tests/test_link_effects.py` (the model and its refusals; a DVD
+built with a wipe between two menus and a fade to black before a title,
+the clip's colours half way, played through by libdvdnav, cached on a
+second build; the same on a Blu-ray with libbluray), and the app's field
+in `tests/test_app_menus_246.py`.
+
+## 247. Key frames on a menu's texts and pictures
+
+Audit #253 item 16, ROADMAP "Animated menu objects with keyframes". §123
+gave the common case (comes in once) as one setting. `animate` now also
+takes `keys`, at least two `{t, dx, dy, opacity}` with rising times and
+nothing else beside them: at each time the object is (dx, dy) from where it
+is placed, at that opacity; linear between, held before the first and
+after the last. Coming in, waiting and going out is one list. The object
+as placed is still what the editor and the previews show, and moving it
+moves its whole path. `start` and `duration` are the first key's time and
+the span, so the loop-point reminder works as before.
+
+* Position: the overlay's x / y expressions of t, nested `if(lt(t,…))`
+  pieces of `clip()` (`menu._keyed`), as §123's are.
+* Opacity: ffmpeg has no expression of time for an alpha gain, and `fade`
+  goes one way once. `colorchannelmixer`'s `aa` takes commands (ffmpeg
+  4.4 and later; 6.1 here), so a `sendcmd` file sets it at every frame of
+  each change (`MenuBuilder.key_fade`); only when some key is less than
+  opaque.
+* The HD frame scales each key's distance (`bdmenu.scale_menu`), as for
+  `animate`.
+* Not done: buttons that move (a DVD's highlights are fixed for a menu
+  cell; buttons flying in would need their highlights to wait for the end,
+  as `buttons_at_loop` does), key frames for a picture's size or crop, and
+  shapes. The app edits keys as lines of four numbers (Properties > Comes
+  in > Key frames instead), not on a time line.
+
+Tests: `tests/test_menu_keyframes.py` (the model, the refusals, the
+expressions, HD scaling; a picture coming in from the left fading in, then
+going down fading out, read frame by frame; a text coming down and turning
+half clear), and the app's field in `tests/test_app_menus_246.py`.
+
+## 248. A pop-up menu with all of its menu
+
+Audit #253 item 17. A Blu-ray pop-up menu (P42) showed each button's area
+of the menu drawn on a transparent picture; texts, pictures and shapes
+outside the buttons were left out, since an interactive composition shows
+only its buttons' objects. A menu's `popup_shows: "all"` brings them:
+the rest of that same picture becomes buttons that cannot be chosen
+(`bdmenu.decoration_buttons`), each the same picture in its three states,
+with no commands, after the menu's own buttons (which keep their numbers),
+and nobody's arrow key leading to them (theirs lead back to the menu's
+default button).
+
+* `bdmenu.decorations`: the frame is cut into bands at the buttons' top and
+  bottom edges, each band's stretches between buttons cut at empty rows,
+  and each piece cut down to what is drawn; so no piece overlaps a button
+  (one button per overlap group, as bdmvkit writes them) or another piece.
+* The background stays out: a pop-up shows over the playing picture.
+* bdmvkit's `igs.ig_stream` gives every button three objects, so a piece
+  takes three times its size in the player's object memory; the README
+  says so. A number key could select a piece (every button has a number);
+  Enter on it does nothing and an arrow key goes back.
+* `buttons` (the default) writes the pop-up as 1.6.15 did. In the app:
+  the menu's Properties > As a pop-up menu, shown when a title uses the
+  menu as its pop-up.
+
+Tests: `tests/test_popup_all.py` (the pieces outside the buttons; one more
+button in the composition only with `all`; a Blu-ray read back by libbluray
+drawing the heading and the line with the pop-up, not without `all`, and
+the button still playing), and the app's field in
+`tests/test_app_menus_246.py`.
+
+## 249. Chapter files: read and written as text, OGM text or Matroska XML
+
+Audit #253 item 18. oncemore read chapter markers carried by a video
+(§240's import and Timeline > Import chapter markers from the source) and
+made chapters from a list of names (§144), but read and wrote no chapter
+list file. `oncemore/chapterfile.py` reads and writes the three forms other
+video tools use: `HH:MM:SS.mmm name` lines (`MM:SS`, `SS` and a comma before
+the fraction read too; blank lines and `#` lines skipped), OGM-style text
+(`CHAPTERnn=` / `CHAPTERnnNAME=`, in number order) and Matroska chapter XML
+(the edition with `EditionFlagDefault` 1, else the first; its top-level
+`ChapterAtom`s, hidden or disabled ones left out; the first
+`ChapterDisplay/ChapterString` is the name; a DOCTYPE is refused so no
+entity is expanded). The form is told from the text. Bytes are UTF-8 (BOM
+or not), UTF-16 with a BOM, else Shift_JIS. The same time twice is one
+chapter; a list not starting at 0 gets a chapter there with no name.
+
+* **Frames.** A time read is a time of the title, as a chapter typed by
+  hand: the build puts it on `project.frame_at`'s frame, as before. The
+  project keeps milliseconds, and a file can hold nanoseconds;
+  `keep_frame` rounds to the nearest millisecond unless that one starts
+  another frame (10.01004 s is frame 301 at 29.97, 10.010 frame 300), then
+  to the one on the other side. The frame rate is the title's in the
+  authoring mode (`title_fps`; on a 720p Blu-ray `bd_fps`'s doubled rate).
+  A file written and read again gives the same frames. A picture used as it
+  is (`transcode: false`) still starts chapters at its own key frames.
+* **Command line.** `oncemore import-chapters <project> FILE [--title ID]
+  [--format auto|text|ogm|xml]` replaces the title's chapters and names
+  (`--title` needed when the project has several titles) and writes the
+  project, never invalid: a link to a chapter the file no longer has stops
+  it with the project unchanged. `oncemore export-chapters <project>
+  [--title ID] [--format text|ogm|xml] [-o FILE]` prints the file or writes
+  it (xml for `-o *.xml`, else text); clip titles' chapters are their clip
+  starts, measured with ffprobe.
+* **App.** Timeline > Import chapters from a file… and Export chapters to a
+  file…, and **Import…** / **Export…** beside a title's Chapters heading
+  (not on a slideshow). Import posts the file to `/api/chapter_file?title=`,
+  which answers the chapters on the title's frames, and replaces them as the
+  other whole-list commands do (`replaceChapters`: links move to the new
+  chapter holding their start); chapters after the title's end are left out
+  and counted in the message. Export offers the three forms and writes
+  `<title>-chapters.txt` / `-ogm.txt` / `.xml` to `exports/` through
+  `/api/export` (`kind: chapters`), from the chapters as the page has them.
+  Errors carry codes (`chapter_file_*`) said in both languages.
+* Tests: `tests/test_chapter_files.py`.
+
+## 250. The planned rate over the show, in the Check dialog
+
+Audit #253 item 19 asked for a view of the bitrate over time. The app had
+the bit budget (§87's bar of the disc and a table of each title's rates
+and bytes) but nothing over time. oncemore plans one average video rate a
+title (`encode.plan_bitrate`, `bluray.plan`) and does not measure the
+encoder's moment-to-moment rate before encoding, so the smallest honest
+view is the plan laid out in time: under the budget bar, an SVG
+(`#rate-timeline`) with the titles one after another in the project's
+order, each as wide as it lasts and as high as its video rate, its sound
+on top, its chapters ticked below, and a dashed line at the disc's video
+rate (the shared average on a DVD, the peak on a Blu-ray); the top of the
+scale is written under it. A title with its own rate, or a picture used as
+it is, stands out from the shared rate. `build.budget` gives each title a
+`start` (seconds, the titles in the project's order) for it, so `validate
+--json` has it too. No new encode or probe; nothing changes in what is
+built. Tests: `tests/test_chapter_files.py` (`TestBudgetStart`,
+`TestApp.test_rate_timeline`).
+
+## 251. Angles: 9 on a DVD already, none on a Blu-ray for now
+
+Audit #253 item 20 read the app's limit of 8 angles as one short of the
+DVD format's 9. It is not: `angles` lists the views *besides* the title's
+own video (angle 1), so 8 of them make 9 angles, the format's limit
+(dvdinfo: an angle block of 2 to 9 cells; vtskit's titleset takes "2 to 9
+angles"). The READMEs now say "9 angles with the source"; nothing else
+changes. The classic apps' mixed angle blocks (an angle block inside a
+title that also plays one-angle parts, with a different number of angles
+in each) stay out: oncemore's angles cover the whole title.
+
+Blu-ray multi-angle is not written. The public descriptions give the
+playlist's side (a play item marked multi-angle, its number of angles and
+the clip of each, a flag for seamless switching), and libbluray can select
+an angle, so a disc could be written that libbluray reads. What they do not
+give is how the angles' clips must lie on the disc for a player to switch
+between them: seamless angles are interleaved in units whose size and
+alignment the descriptions leave out, and a disc that libbluray accepts
+but a player cannot switch on is worse than none. Writing it would need
+bdmvkit (the play item's angle fields, interleaved clips), udfkit (the
+file extents laid out interleaved) and oncemore (angles encoded for a
+Blu-ray) together, checked on a real player. Until then a Blu-ray build
+leaves angles out, as the app and the Known limitations say. Test:
+`tests/test_project.py` `TestAngles.test_nine_in_all`.
+
+## 252. Up to 32 sound tracks on a Blu-ray
+
+Audit #253 item 21: a Blu-ray title took 8 sound tracks, a DVD's limit.
+The 8 was oncemore's (the schema's `maxItems`, shared with the DVD), not
+the format's: a player's PSR 1 numbers the playing primary audio stream
+1 to 32 (US 8,655,145 B2, "may be set to a value ranging from 1 to 32").
+
+* **bdmvkit 0.11.0.** Trying 32 tracks found a bdmvkit fault: it read a
+  clip's program map table from its first packet only. ffmpeg writes the
+  table over several packets when its streams do not fit in one (more than
+  about 13 sound tracks, or 8 sound and 16 subtitle tracks, or 1 sound and
+  32 subtitle tracks), and bdmvkit 0.10.0 then missed tracks or failed with
+  an IndexError, so a Blu-ray with many subtitle tracks fails today. 0.11.0
+  reads and retypes the whole section, refuses a title with more than 32
+  sound tracks (`formats.MAX_AUDIO_TRACKS`), and libbluray reads 32 tracks
+  back and starts on track 32 when it is the default.
+* **oncemore.** The schema takes 1–32 `audio_tracks`, `audio:1`–`audio:32`
+  actions and a button's `audio` up to 32. The limit itself is
+  `project.audio_track_limit(format)`: 8 on a DVD and an AVCHD card (whose
+  own limit the public descriptions do not give), and on a Blu-ray the
+  vendored bdmvkit's `MAX_AUDIO_TRACKS`, or 8 while the vendored bdmvkit is
+  older than 0.11.0. The project refuses more for its own format
+  (`too_many_audio_tracks`); `inspect` refuses a Blu-ray project's extra
+  tracks when it is built as a DVD or for an AVCHD card. An `audio:9`
+  action on a DVD is refused as before (no such track).
+* **Unchanged.** A project with 8 tracks or fewer builds as it did.
+* Tests: `tests/test_audio_track_limit.py` (with the Blu-ray limit set to
+  32, so it runs before and after bdmvkit 0.11.0 is vendored).
+
+## 253. Navigation scripts read the player's settings
+
+Audit #253 item 22 asked for the whole DVD command set in scripts (general
+and system registers directly). What the language had: variables (`$name`,
+each a general register oncemore's own navigation leaves free), every Set
+operation but swap, random, comparisons joined by and / or, the stream,
+angle and button registers read and set, and links as `play <action>`.
+What vtskit.lang compiles beyond that: `gN` read and set, `sN` read, and
+raw `jump` / `call`. `gN` and raw links stay refused, since they would
+clobber the registers and program chains oncemore's navigation uses (play
+all, playlists, remembered buttons, the pads); a `$name` is the safe
+general register.
+
+* **Added: the system parameters, read only.** `s0` to `s23` as values in
+  expressions and conditions, and by name `menu_language` (s0),
+  `audio_language` (s16), `subtitle_language` (s18) and `region` (s20).
+  Names and meanings from dvdinfo's sprm.html (`navscript.SPRM_NAMES`). A
+  language is written `'ja'` (two lowercase letters); it is the first
+  letter in the high byte, which sprm.html does not say: the on-disc test
+  sets libdvdnav's preferred audio language (`dvdnav_audio_language_select`,
+  its public API) to `ja`, `de` and `aj` and only `ja` takes the branch.
+  Setting one (`s16 = …;`, `region += 1;`) is refused with a message: the
+  player keeps them, and vtskit.lang sets only the stream, angle and
+  button registers among them (the timer and karaoke mix are not wanted
+  here).
+* **The simulator** reads s1, s2, s3 and s8 from its state, the language
+  preferences as sprm.html's defaults (0xFFFF, extensions 0) and anything
+  else from an optional `"player": {"<n>": value}` in the state; without
+  one a script reading a player-specific setting (the region, the parental
+  level, the menu language) stops with a message naming it, rather than
+  guess a player.
+* **Not done.** Swap, the bitwise comparison and the counter mode of a
+  general register: vtskit.lang has no form for them (a vtskit change,
+  not made here). Blu-ray: the project has no scripts on a Blu-ray (a build
+  with one stops, as before); HDMV's own registers and commands would need
+  bdmvkit's movie objects to take command lists from oncemore, a feature
+  of its own. Unchanged: a project without these words builds the same.
+* Tests: `tests/test_navscript.py` (`TestPlayerParameters`, and
+  `TestOnDisc.test_player_language` under libdvdnav).
+
+## 254. The format's limits at input time
+
+Audit #253 item 25. Verified on 1.6.15: only the angles' Add button had a
+limit (a literal 8 in app.js); audio tracks, subtitles, buttons over a
+title, a menu's buttons, chapters, titles, menus and playlists were added
+without one, and the schema's maxItems refused the extra one at the check
+(`schema_invalid`, "This can have at most N items"), not at the build.
+
+* `project.input_limits()` reads those maxItems from the schema (one
+  source), per format (`dvd`, `bluray`; equal today, a limit of one format
+  only goes in its dict), and `/api/state` carries it as `limits`.
+* app.js: `limitOf`, `full`, `limitAttrs`, `limitNote`, `refuseAtLimit`.
+  The Add buttons for audio tracks, subtitles, angles, buttons over a
+  title, a menu's buttons (toolbar) and chapters (monitor, the `*` key) are
+  disabled at the limit with `data-limit` and a tooltip saying it, the
+  title panel's show a note under them; Insert > Button, New menu, New
+  playlist and a file made into a title say it in a message and add
+  nothing. Below the limit nothing changes. New strings: `limit_reached`
+  (English and Japanese).
+* Not guarded at input: chapters made in one go (every N minutes, scene
+  changes, a list) and pasted buttons; the check still reports them.
+* Tests: `tests/test_limits_254.py`.
+
+## 255. Named encode presets, exported and imported
+
+Audit #253 item 23 (section 2, item 9): the ROADMAP's "Named transcode
+presets (CBR, minimum / maximum bitrate, GOP length), exported and
+imported" was not started. oncemore has no CBR, minimum / maximum bitrate
+or GOP settings to keep (the encoder's rate control is its own, §188), so a
+preset keeps the encode settings a title does have: `video_bitrate`, `scan`,
+`fit`, `tone_map`, and of `audio` the `codec`, `bitrate`, `channels`,
+`passthrough`, `lpcm_bits`, `dither` and `loudness`. What belongs to one
+recording stays with the title: its sources, the sound's language, delay
+and gain. Tests: `tests/test_misc_255.py`.
+
+* **The library** (`oncemore/encodepresets.py`): one file per preset,
+  `<library>/<id>.json` = `{"oncemore_encode_preset": 1, "name", "settings"}`,
+  in `$ONCEMORE_ENCODE_PRESETS` or `encode-presets` beside the template
+  library (as My styles are). Every value is checked against the
+  project format's own title schema (and 1M–8M for the bitrate), so a
+  preset can never give a title what validation would refuse; a key that is
+  not an encode setting is refused by name. A damaged file is not listed.
+* **Export and import.** Export writes the same file to the project's
+  `exports/` (`<name>.oncemore-preset.json`, through `/api/export` like the
+  other exports, since the Mac app's web view has no downloads); Import
+  reads one picked in the dialog and saves it as a new preset (a name taken
+  gets `_2`, as styles do). Routes: `GET /api/encode_presets`, `POST
+  /api/save_encode_preset` (`{name, title}` or `{name, settings}`),
+  `/api/import_encode_preset` (`{text}`), `/api/delete_encode_preset`.
+* **Applying** (the app): the preset's keys replace the title's (a key the
+  preset leaves out goes back to the default); a picture copied as it is
+  gets no bitrate or scan, a slideshow no fit, and copied sound
+  (passthrough, DTS) loses its delay, gain and loudness as the fields do
+  (§206). *Apply* is for the title open, *Apply to all titles* for every
+  title of the project, one undo step each.
+* The app: *Encode presets…* under a title's sound settings opens the
+  dialog (`ep_*` strings, English and Japanese). A project is not changed
+  until a preset is applied; the library is outside every project.
+
+## 256. Choosing the pictures of a new slideshow
+
+Audit #253 item 24 (section 2, item 10), verified: *+ Slideshow* and
+Timeline > New slideshow put every picture in Media into the new title, in
+Media's order (File > Import slideshow made one of the files picked, as it
+still does). With two pictures or more, a dialog now shows them as
+thumbnails, all chosen and numbered in Media's order; a click leaves a
+picture out, a second click puts it back at the end, so clicking them in
+turn after *None* gives the order wanted. *All, by name* chooses them all in
+name order (numbers in names counted as numbers). OK (*Make slideshow (n)*)
+makes the title as before; with one picture there is nothing to choose and
+the title is made at once, as before. OK alone makes what 1.6.15 made. The
+slideshow editor's reordering and adding stay as they were. Strings
+`ss_pick_*`. Test: `tests/test_misc_255.py`.
+
+## 257. A burn's speed and buffers, as the writer says them
+
+Audit #253 item 26 (section 2, item 12): a burn showed its percentage and
+the time, or *Burning…* when the writer said none. The line growisofs
+prints, as oncemore's tests have pinned it since §188, "  1234/5678 (
+26.3%) @2.4x, remaining 5:12 RBU 100.0% UBU  99.8%", says more: the bytes
+written of all, the speed, and how full its ring buffer (RBU) and the
+drive's buffer (UBU) are. `burn.detail_of` reads each of those parts when
+the line has it, and nothing else; hdiutil's output is still relied on
+for nothing but `PERCENT:` (no form of its other lines is documented in
+the repository, and none is guessed). The writer's own "remaining" is not
+shown: the job's estimate (§188) is already beside it.
+
+* **The average rate** is worked out by oncemore, for any writer that gives
+  a percentage: the bytes the writer says it wrote, else the image's size
+  times the fraction, over the time since the writer was started (lead-in
+  included, so it is an average, and said so).
+* **The event.** `Reporter.progress` takes `detail`, carried in the JSON
+  `progress` event as `detail` (`written`, `total`, `speed`, `ring_buffer`,
+  `unit_buffer`, `rate`; only what is known) and only when there is one, so
+  every other event is as before.
+* **The app** shows it under the burn's bar, in the Build panel and in the
+  Burn disc image dialog: "Writing at 2.4× · on average 3.1 MiB/s · buffer
+  100 % · drive buffer 100 % · 1.15 GiB of 4.38 GiB" (`wd_*` strings). A Mac
+  burn shows the average rate only when hdiutil gives a percentage; one
+  that gives none still shows *Burning…* and the time. Test:
+  `tests/test_misc_255.py`.
+
+## 258. 1.6.16: audit issue #253, items 15–26
+
+1.6.16 carries §246–§257, items 15–26 of the audit in issue #253: the
+menus' made link transitions, key frames and pop-ups with all of the menu
+(§246–§248), chapter files in and out and the planned rate over the show
+(§249, §250), angles and up to 32 sound tracks on a Blu-ray (§251, §252),
+scripts that read the player's settings and Add buttons that stop at the
+format's limits (§253, §254), and encode presets, choosing a slideshow's
+pictures and the burn's details (§255–§257). It takes bdmvkit 0.11.0, which
+allows 32 sound tracks and reads a clip's stream table across packets: with
+0.10.0 a Blu-ray title with 16 or more subtitle tracks failed. Since the
+schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
+DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
+still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
+using it.

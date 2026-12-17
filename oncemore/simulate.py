@@ -27,6 +27,9 @@ requests):
               buttons (the player's resume information; None once the
               title ended, as the resume flag register says)
   vars        {variable: value} of the project's scripts (0 until set)
+  player      optional {"<n>": value}: the player's own system parameters
+              a script reads (s0 menu language, s16 audio language, s20
+              region, …), as the person trying the disc sets them
   time        seconds into the title (domain "title"): the start of its
               chapter, or where the key seek:<seconds> put it; the buttons
               over the title shown then answer the arrow keys, Enter and
@@ -41,6 +44,10 @@ from .project import parse_action
 
 KEYS = ("up", "down", "left", "right", "enter", "menu", "title", "next", "prev",
         "play", "end", "timeout", "seek", "return")
+
+
+# dvdinfo sprm.html's defaults for the player's language preferences
+PLAYER_DEFAULTS = {16: 0xFFFF, 17: 0, 18: 0xFFFF, 19: 0}
 
 
 class SimError(ValueError):
@@ -193,11 +200,27 @@ class Simulator:
                 s["angle"] = v
             self.note(s, f"{name} = {v}")
 
+        def param(n):
+            # the stream, angle and button registers as above; the player's
+            # preferences from the state's "player" ({"16": 0x6A61, …}), else
+            # dvdinfo's default where it gives one (sprm.html: 0xFFFF for the
+            # preferred audio and sub-picture languages, 0 for their
+            # extensions); what the rest hold is the player's own
+            if n in (1, 2, 3, 8):
+                return get({1: "audio", 2: "subtitle", 3: "angle", 8: "button"}[n])
+            player = s.get("player") or {}
+            if str(n) in player:
+                return int(player[str(n)])
+            if n in PLAYER_DEFAULTS:
+                return PLAYER_DEFAULTS[n]
+            raise SimError(f"script {sid}: s{n} ({navscript.SPRM_NAMES[n]}) is the player's "
+                           "own; the simulator does not know it (set it in the state's player)")
+
         self.note(s, f"script {sid}")
         s.setdefault("vars", {})
         try:
             navscript.run(self.p.scripts[sid], {"vars": s["vars"], "get": get, "set": put,
-                                                "play": play})
+                                                "param": param, "play": play})
         except navscript.ScriptError as e:
             raise SimError(f"script {sid}: {e}")
 
@@ -496,9 +519,10 @@ class Simulator:
         if author.button_reg(m) and parse_action(g["action"])[0] not in ("audio", "subtitle"):
             s["remember"][m.id] = s["button"]
         b = next((x for x in m.buttons if x.id == g["id"]), None)
-        if b is not None and b.transition:
-            # (it plays out by itself, then the button does the rest)
-            self.note(s, f"transition {os.path.basename(b.transition)}")
+        if b is not None and (b.transition or b.transition_effect):
+            # (it plays out by itself, then the button does the rest; one
+            # made here is named by its effect: §246)
+            self.note(s, f"transition {b.transition_effect or os.path.basename(b.transition)}")
         if b is not None and b.audio:
             s["audio"] = b.audio
         if b is not None and b.subtitle is not None:

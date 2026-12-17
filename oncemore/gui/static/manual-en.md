@@ -208,6 +208,11 @@ together, or a slideshow.
   the project's media).
 * **Timeline > Import chapter markers from the source**: the chapter markers
   an MP4, MOV or MKV file carries, with their names.
+* **Timeline > Import chapters from a file…** (or **Import…** beside
+  Chapters): a chapter list from another tool, as `HH:MM:SS.mmm name` lines,
+  `CHAPTER01=` text or Matroska XML; it replaces the title's chapters, each on
+  the frame its time falls on. **Export chapters to a file…** (**Export…**)
+  writes them in any of the three forms to `exports/`.
 * **Timeline > Clear all chapter points** removes them.
 * Each chapter can have a name and a **poster frame** (the picture its
   button shows): **Timeline > Set poster frame at playhead**, or ⌘⌥-drag
@@ -478,6 +483,9 @@ button, a menu's time-out, or the end of a title or playlist.
 * `if ($n >= 2) { … } else { … }`, `$n += 1;`, `$r = random(3);` (1 to 3).
 * `audio`, `subtitle`, `angle` and `button` are the player's own values (as
   dvdauthor reads them: the button is its number × 1024).
+* `audio_language`, `subtitle_language`, `menu_language` (compare with
+  `'ja'`, `'en'` …), `region` and `s0` to `s23` are the player's settings:
+  a script reads them and cannot change them.
 * Every way through a script ends with a `play` that goes somewhere.
 
 Example (the second press plays the film): `$n += 1; if ($n >= 2) { $n = 0; play title:film; } else play menu:main;`
@@ -541,7 +549,8 @@ The **Build** panel (next to Project) checks and builds the disc.
   anything is encoded: missing files, links that lead nowhere, overlapping
   buttons, characters the font does not have. The *bit budget* shows the
   whole disc and, for each title, its length, video and audio rates and the
-  space it takes.
+  space it takes; under it, the planned rates over the show (each title as
+  wide as it lasts and as high as its rate, chapters ticked).
 * **File > Build** writes a **DVD** or **Blu-ray** as a disc image (`.iso`),
   a folder (`VIDEO_TS` or `BDMV`) or a burned disc, or the **Web (HTML5)**
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,

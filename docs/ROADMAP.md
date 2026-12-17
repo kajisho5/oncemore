@@ -231,6 +231,7 @@ browser) and lands only with green CI.
 **P42 — Blu-ray pop-up menus** (done)
 - [x] A title's Menu-key menu is its pop-up menu on Blu-ray, shown over
   the picture with the Pop-up key
+- [x] `popup_shows: "all"`: the menu's texts, pictures and shapes too (§248)
 
 **P43 — Slideshows advanced by hand** (done)
 - [x] `advance: manual`: every picture held until Next / Play, on DVD and
@@ -244,6 +245,8 @@ browser) and lands only with green CI.
 - [x] `transition` on a button: a video played when it is pressed, before
   its link (menu, title, chapter, playlist, play all), on DVD and Blu-ray;
   drawn in the flowchart, played in the simulator
+- [x] `transition_effect`: one made by oncemore, the menu going into the
+  next menu (or black) with a slideshow transition (§246)
 
 **P65 — Random and shuffled playlists** (done)
 - [x] `order` on a playlist: sequential, random or shuffle; on Blu-ray the
@@ -429,8 +432,9 @@ against their published help, not from memory)
 - [ ] Menu sets chosen by the player's menu language
 - [x] Menu objects that come in once: texts and pictures moving, growing and
   fading in (§123)
-- [ ] Animated menu objects with keyframes: crop over time, buttons that fly
-  in
+- [x] Animated menu objects with key frames: texts and pictures moving and
+  fading along key frames (§247)
+- [ ] Key frames for crop and size, shapes; buttons that fly in
 - [x] Crop and adjust a menu's pictures: crop, brightness, contrast (§120)
 - [x] Masks for button thumbnails (the shape of a frame, a circle) (§121)
 - [ ] A flicker filter for menus on interlaced TVs (thin horizontal lines)
@@ -463,8 +467,9 @@ pages, read page by page against the code; most important first)
   of copied into media/; 96 kHz / 24-bit WAV sources; overriding a
   source's pixel aspect ratio; compliant sources marked "do not
   transcode" by themselves
-- [ ] Named transcode presets (CBR, minimum / maximum bitrate, GOP
-  length), exported and imported
+- [x] Named encode presets, exported and imported (#253 item 23, §255): a
+  title's encode settings; CBR, minimum / maximum bitrate and GOP length are
+  not settings oncemore has, so a preset does not hold them
 - [ ] DVD highlights in three colours per state and two highlight groups
   chosen per button; named colour sets shared between menus, made from a
   Photoshop file's highlight colours, exported and imported
@@ -602,7 +607,7 @@ thumbnails (P3) and objects that come in (§123).
 
 Still to do:
 
-* Keyframed animated buttons
+* Keyframed animated buttons (texts and pictures have key frames: §247)
 
 ## Phase 4 — building in the browser (not planned yet)
 

@@ -76,7 +76,8 @@ def build(project):
                       "generated": m.generated, "buttons": len(m.buttons),
                       "loop": m.loop})
         for b in m.buttons:
-            edge(node_id("menu", m.id), b.action, "button", b.id, b.transition)
+            edge(node_id("menu", m.id), b.action, "button", b.id,
+                 b.transition_effect or b.transition)
             # the title it plays then ends where the override says
             if b.override and parse_action(b.action)[0] in ("title", "chapter"):
                 edge(node_id("title", parse_action(b.action)[1]), b.override, "override",

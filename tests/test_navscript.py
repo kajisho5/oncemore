@@ -29,6 +29,7 @@ TOOLS_OK = (have("ffmpeg", "ffprobe") and tools.has_drawtext()
 
 TWICE = "# the second press plays title B\n$n += 1;\nif ($n >= 2) { $n = 0; play title:t2; }\nelse play menu:main;"
 DICE = "$r = random(1); if ($r == 1) play title:t1; else play title:t2;"
+LANG = "if (audio_language == 'ja') play title:t2; else play title:t1;"
 
 
 def data(scripts=None, **actions):
@@ -121,6 +122,69 @@ class TestLanguage(unittest.TestCase):
         with self.assertRaises(navscript.ScriptError) as e:
             navscript.run(navscript.parse("$n -= 1; play stop;"), {"vars": {"n": 0}})
         self.assertIn("not described", str(e.exception))
+
+
+class TestPlayerParameters(unittest.TestCase):
+    """The player's own parameters, read only (§253): s0 to s23, by name the
+    preferred languages and the region, and a language written 'ja'."""
+
+    def test_read_and_expand(self):
+        stmts = navscript.parse("$r = region & 2; if ($r != 0 or menu_language == 'en') "
+                                "play title:t2; else if (s13 <= 4 and subtitle_language != 'fr') "
+                                "play title:t1; else play stop;")
+        self.assertEqual(navscript.variables(stmts), ["r"])
+        self.assertEqual(navscript.expand(stmts, {"r": "g9"}, lambda a: a),
+                         "g9 = s20; g9 &= 2; if ((g9 != 0) or (s0 == 25966)) { title:t2 } else "
+                         "{ if ((s13 <= 4) and (s18 != 26226)) { title:t1 } else { stop } }")
+        self.assertEqual(navscript.expand(navscript.parse(LANG), {}, lambda a: a),
+                         "if (s16 == 27233) { title:t2 } else { title:t1 }")
+
+    def test_refused(self):
+        cases = [
+            ("s16 = 1; play stop;", "s16 is the player's"),
+            ("audio_language = 'ja'; play stop;", "audio_language is the player's"),
+            ("region += 1; play stop;", "region is the player's"),
+            ("$x = s24; play stop;", "s0 to s23"),
+            ("$x = g3; play stop;", "the disc's own registers are oncemore's"),
+            ("if ('ja' == 'en') play stop; else play stop;", "compares two numbers"),
+            ("$x = 'JA'; play stop;", "cannot read"),
+            ("$x = 'jpn'; play stop;", "cannot read"),
+        ]
+        for text, why in cases:
+            with self.assertRaises(navscript.ScriptError, msg=text) as e:
+                navscript.parse(text)
+            self.assertIn(why, str(e.exception), text)
+
+    def test_compiles(self):
+        d = data({"lang": LANG, "reg": "$r = s20 & 1; if ($r == 1) play title:t1; "
+                                       "else play menu:main;"}, b="commands:lang", ch="commands:reg")
+        p = project(d)
+        self.assertEqual(build.script_issues(p), [])
+
+    def test_simulator(self):
+        d = data({"lang": LANG, "reg": "if (region == 1) play title:t1; else play title:t2;"},
+                 b="commands:lang", ch="commands:reg")
+        sim = Simulator(project(d))
+        s = sim.start()
+        sim.press(s, "select:b")
+        sim.press(s, "enter")                           # (no preference: 0xFFFF)
+        self.assertEqual(s["title"], "t1")
+        s = sim.start()
+        s["player"] = {"16": ord("j") << 8 | ord("a")}
+        sim.press(s, "select:b")
+        sim.press(s, "enter")
+        self.assertEqual(s["title"], "t2")
+        s = sim.start()
+        sim.press(s, "select:ch")
+        with self.assertRaises(SimError) as e:          # (the region is the player's own)
+            sim.press(s, "enter")
+        self.assertIn("s20 (player region code)", str(e.exception))
+        s = sim.start()
+        s["player"] = {"20": 1}
+        sim.press(s, "select:ch")
+        sim.press(s, "enter")
+        self.assertEqual(s["title"], "t1")
+        json.dumps(s)
 
 
 class TestProject(unittest.TestCase):
@@ -263,8 +327,9 @@ class TestOnDisc(unittest.TestCase):
         with open(cls.path) as f:
             d = json.load(f)
         d["titles"][0]["chapters"] = [0]
-        d["scripts"] = {"twice": TWICE, "dice": DICE}
+        d["scripts"] = {"twice": TWICE, "dice": DICE, "lang": LANG}
         d["menus"][0]["buttons"][0]["action"] = "commands:dice"
+        d["menus"][0]["buttons"][1]["action"] = "commands:lang"
         d["menus"][0]["buttons"][2]["action"] = "commands:twice"
         with open(cls.path, "w") as f:
             json.dump(d, f)
@@ -298,6 +363,18 @@ class TestOnDisc(unittest.TestCase):
             d.wait_menu()
             d.activate(1)                                # random(1) == 1: title A
             self.assertEqual(d.wait_title(), (1, 1))
+
+    @unittest.skipUnless(LIBDVDNAV, "libdvdnav not installed")
+    def test_player_language(self):
+        """audio_language is the player's preferred audio language (SPRM 16),
+        'ja' its two letters with the first in the high byte (§253)."""
+        self.assertEqual(self.rc, 0, self.err + self.out)
+        for code, title in (("ja", 2), ("de", 1), ("aj", 1)):
+            with self.subTest(code=code), dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+                d.prefer_audio_lang(code)
+                d.wait_menu()
+                d.activate(2)
+                self.assertEqual(d.wait_title(), (title, 1))
 
 
 if __name__ == "__main__":

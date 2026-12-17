@@ -90,8 +90,9 @@ You can also run it from a checkout without installing: `python -m oncemore ...`
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
 `ONCEMORE_GENISOIMAGE`, `ONCEMORE_MKISOFS`, `ONCEMORE_XORRISO`, and the menu
 font with `ONCEMORE_FONT`. Folders: `ONCEMORE_CACHE` (the media cache),
-`ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles) and
-`ONCEMORE_CONFIG` (recent projects and settings).
+`ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles),
+`ONCEMORE_ENCODE_PRESETS` (encode presets) and `ONCEMORE_CONFIG` (recent
+projects and settings).
 If something is missing, oncemore says what and prints the install command.
 
 ## The Mac app
@@ -189,7 +190,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
-* **+ Slideshow** turns the pictures in the project into a title: set each picture's
+* **+ Slideshow** turns the pictures in the project into a title. With more
+  than one picture it first shows them all, chosen and numbered: click a
+  picture to leave it out, click it again to put it at the end (after
+  *None*, click them in the order wanted; *All, by name* chooses them all in
+  name order). Then set each picture's
   duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
@@ -303,6 +308,28 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (MP4, MOV, MKV …) brings them along, names included, when it becomes a
   title; Timeline > Import chapter markers from the source reads them again
   (for titles made of clips, the markers inside each clip).
+* **Chapter files**: Timeline > Import chapters from a file… (or
+  **Import…** beside a title's Chapters) reads a chapter list as other video
+  tools write it: `HH:MM:SS.mmm name` lines, OGM-style text
+  (`CHAPTER01=00:00:00.000` / `CHAPTER01NAME=Opening`) or Matroska chapter
+  XML (the default edition's chapters; hidden ones left out). It replaces the
+  title's chapters and names (links to a chapter go to the new one holding its
+  start); chapters after the title's end are left out, and UTF-8, UTF-16 and
+  Shift_JIS files are read. Each time goes on the frame it falls on, as a
+  chapter typed by hand; a time finer than the millisecond the project keeps
+  is rounded to a millisecond that starts the same frame. **Export…** (Timeline
+  > Export chapters to a file…) writes the title's chapters in any of the three
+  forms to `exports/`. `oncemore import-chapters` and `export-chapters` do
+  the same on the command line.
+* **Encode presets** (a title's Properties, under its sound: *Encode
+  presets…*): save the title's encode settings under a name (video bitrate,
+  scan, fit, HDR conversion, and the sound's codec, bitrate, channels,
+  passthrough, LPCM bits and dither, loudness) and apply them to another
+  title or to all the titles of any project; the sources, the sound's
+  language, delay and gain stay the title's own. *Export* writes a preset
+  to `exports/NAME.oncemore-preset.json`, *Import…* reads such a file back.
+  The presets are kept for every project, in `encode-presets` beside My
+  templates.
 * **My styles** (Library): save the look of a text, button or shape (font,
   size, colour, outline, shadow, bold, italic, spacing) under a name, and give it to other objects
   in any project; the font is kept with the style.
@@ -339,6 +366,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   takes *Script: <name>* as its link. Renaming a script keeps its links, and
   renaming a menu or title updates the links inside the scripts. Preview
   runs them and shows the variables. See [Navigation scripts](#navigation-scripts).
+* **The format's limits at input time**: the Add buttons stop where the
+  project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
+  title, 99 chapters, 99 buttons over a title, 36 buttons a menu, 99
+  titles, menus and playlists). There the button is greyed out and says the
+  limit, and a menu command or key that would add one says it instead. The
+  numbers come from the project schema, so the app and the check agree (§254).
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
   pages, turned with buttons to the next, previous or a given page; a
   heading or background shape can be on every page. Each page is a menu of
@@ -471,7 +504,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   and finds problems, with the bit budget: a bar of the whole disc and, for
   each title, its length, video and audio rates and the space it takes (and
   the menus' and what is left), before anything is encoded (`oncemore
-  validate` prints it too); **Build** writes the `.iso` (or a VIDEO_TS folder) into
+  validate` prints it too), and under the bar the planned rate over the show:
+  the titles one after another in the project's order, each as wide as it
+  lasts and as high as its video rate with its sound on top, its chapters
+  ticked, and a dashed line at the disc's video rate (the plan's average
+  rates, not the encoder's moment-to-moment rate; `validate --json` gives
+  each title's `start` in `budget.titles`); **Build** writes the `.iso` (or a VIDEO_TS folder) into
   `my-disc/output/` (or the folder its Output folder, `disc.output_folder`,
   names), with progress. The image is named after the disc's
   label; a label in Japanese or other letters gives the name as written
@@ -552,6 +590,8 @@ oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--cop
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
 oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
+oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--format auto|text|ogm|xml]   # a title's chapters and names from a chapter file
+oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # ... and out to one (printed without -o)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
@@ -752,7 +792,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   from the chapters' names. A menu of names written before is left as it
   is, and a `note:` says its buttons now play the new acts by number.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
-  for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
+  for GUIs and scripts: `step`, `progress` (`fraction` 0–1; a burn's also
+  `detail`: `speed`, `written`, `total`, `ring_buffer`, `unit_buffer`,
+  `rate` in bytes/s, what is known), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,
   3 missing tools, 4 an external tool failed.
 
@@ -906,7 +948,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
-| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8, each at least as long as the source, encoded with the title's settings and sound | `[]` |
+| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8 (9 angles with the source, the DVD format's limit), each at least as long as the source, encoded with the title's settings and sound | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
@@ -931,7 +973,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `prohibit` | remote keys that do nothing during this title (user operations), e.g. a notice that cannot be skipped: `["next", "fast_forward", "menu"]`; any of `next` `prev` (chapter skip), `fast_forward` `rewind`, `pause`, `stop`, `search` (number keys: title, chapter and time search), `menu` (Menu / Pop-up key), `title` (Title / Top Menu key), `audio`, `subtitle` | none |
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
-| `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}`: several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
+| `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}` on a DVD (and an AVCHD card), 1–32 on a Blu-ray (§252): several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
 | `subtitles` | up to 32 `{file, lang?, default?, forced?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
@@ -1000,6 +1042,7 @@ the menu's length too.
 | `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
+| `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
@@ -1011,7 +1054,7 @@ the menu's length too.
 | `texts[]` | `{text, x, y, size?, color?, animate?}` decorative text, plus the text style keys below | `[]` |
 | `shapes[]` | `{x, y, w, h, color}` filled rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons | `[]` |
 | `images[]` | `{file, x, y, w, h, opacity, adjust}` pictures that are not buttons (logos, photos; PNG keeps its transparency), drawn over the rectangles and under texts and buttons; `adjust` as `background_adjust`, the cropped part filling `w` × `h`. In the app: Tools > Picture, or right-click an image > Place on the menu | `[]` |
-| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.05–1) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. In the app: the text's or picture's Properties > Comes in | none |
+| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.05–1) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (at least two, times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
 | `buttons[]` | 1–36 buttons | required |
 
 Text style (texts and text buttons): `font` (a font file for this element; it
@@ -1075,6 +1118,15 @@ main menu dissolving into the scene menu (render the dissolve as a short
 clip in a video editor). On a DVD it plays as a menu program of its own,
 on a Blu-ray as a title of its own; buttons with the same video and link
 share one copy.
+Without a video, `transition_effect` makes one: this menu's picture goes
+into the picture of the menu the button links to (into black before a
+title, chapter, playlist or play all) with one of the slideshow's
+transitions (`crossfade`, `dissolve`, `fadeblack`, `wipeleft`,
+`slideup`, `circleopen` ...), over `transition_duration` seconds (0.2–10,
+default 1). It is made before the build, from the menus as they are at
+rest (a motion menu's first picture), kept in the project's cache, and
+then played like a video (§246). In the app: the button's Properties >
+Made transition.
 `thumbnail` `{x, y, w, h, time, animated, mask, mask_image}` on a `title:` /
 `chapter:` button draws a frame of what it plays into that rectangle (`time`
 seconds into it, default 1; `animated` plays it in a motion menu). `mask`
@@ -1182,6 +1234,14 @@ button over a title. Not at first play, the Title key or in an override.
   A condition compares two values (`== != < <= > >=`), one of them a
   `$name` or a player register, and joins comparisons with `and` or with
   `or` (one kind in a condition; put an `if` inside an `if` for both).
+* **The player's settings** are read, never set: `menu_language`,
+  `audio_language`, `subtitle_language` (the person's preferred languages,
+  compared with a language written `'ja'`, two letters of ISO 639),
+  `region` (a bit a region, 1 for region 1, 2 for region 2 …) and any
+  system parameter by number, `s0` to `s23` (as dvdinfo's sprm.html lists
+  them, e.g. `s13` the parental level). Example: `if (audio_language ==
+  'ja') play audio:2; play menu:main;`. A script cannot set them (the
+  player keeps them) nor the disc's own `gN`.
 * A script ends with a `play` that leaves (not a sound or subtitle switch)
   on every path, so the player always knows where to go; nothing may follow
   it in its block.
@@ -1189,7 +1249,10 @@ button over a title. Not at first play, the Title key or in an override.
 The project check reports a script it cannot read or the disc cannot hold,
 and a script nothing runs. The simulator runs scripts (its state shows the
 variables); a value outside 0 to 65535 or a division by 0 stops it there,
-since what a player does then is not described. The flowchart draws an edge
+since what a player does then is not described. The player's languages are
+"none" in the simulator (dvdinfo's default) and its other settings unknown,
+so a script reading one stops there unless the simulator's state gives it
+(`"player": {"20": 1}`). The flowchart draws an edge
 to each place a script can go. Blu-ray and the web version have no scripts.
 
 ### Slideshows
@@ -1680,7 +1743,10 @@ By hand:
   in, *about N min left*, from the encoding's progress (each title weighted
   by its length), smoothed so it does not jump. A burn's progress is read
   from the writer's output when it gives a percentage; otherwise the app
-  shows *Burning…* with the time gone by. Before a build or a transcode
+  shows *Burning…* with the time gone by. Under the bar the app shows what
+  else the writer says (growisofs: the speed, the bytes written, and how
+  full its buffer and the drive's buffer are) and the average rate since
+  the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
   it with both numbers, less than 10 % to spare is a warning. Importing a
@@ -1750,8 +1816,12 @@ own folder in it, named after the project folder.
 ## Known limitations
 
 * Motion menus loop one video (with an optional intro). Thumbnails play, and
-  texts and pictures can come in once (`animate`), but there are no keyframed
-  animations; a button's link transition is the way from one menu to another.
+  texts and pictures can come in once or follow key frames of place and
+  opacity (`animate`, §247), but buttons do not move, pictures do not grow or
+  get cropped along key frames, and a shape does not move. A button's link
+  transition is the way from one menu to another; one oncemore makes
+  (`transition_effect`, §246) goes between the two menus' still pictures,
+  not their moving ones.
 * A 16:9 DVD menu's highlights are written twice, for the wide picture and
   for the letterboxed one a 4:3 TV shows, and the two share the 36 buttons a
   menu can have. A page with more than 18 buttons keeps one set, as 1.6.10
@@ -1797,13 +1867,20 @@ own folder in it, named after the project folder.
   (checked by the tests); playback is unaffected.
 * A Blu-ray pop-up menu shows the menu's buttons (whatever lies inside each
   button's area) over the picture; texts and pictures elsewhere on the menu
-  and its background are left out. 4:3 titles and menus are
+  come too with `popup_shows: "all"` (§248), its background never (it would
+  hide the picture). Each part is kept by the player in each of a button's
+  three states, so large pictures on a pop-up take three times their size
+  of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
 * Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
   [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
+* Angles are for DVD; a Blu-ray build leaves them out. The public
+  descriptions of the Blu-ray format give a playlist's angle fields, but
+  not how a multi-angle clip must be interleaved on the disc for a player
+  to switch angles, so oncemore does not write one (§251).
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same

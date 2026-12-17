@@ -62,7 +62,9 @@ API (all JSON unless noted):
   GET  /api/prefs                    the app's preferences (language, theme, panel sizes)
   POST /api/prefs                    change some of them ({name: value}; null removes)
   POST /api/save_as                  copy the project folder elsewhere and open it
-  POST /api/export                   a frame, a menu, subtitles, a jacket or a label as a file in exports/
+  POST /api/export                   a frame, a menu, subtitles, a title's chapters (§249), a
+                                     jacket or a label as a file in exports/
+  POST /api/chapter_file?title=ID    raw body: a chapter file's chapters on the title's frames
   GET  /api/disc_titles?path=        a DVD's titles (VIDEO_TS folder or .iso; File > Import from disc)
   POST /api/import_disc              its chosen titles copied into media/ and added to the project
   GET  /api/project_templates        the project templates (File > Save project as template)
@@ -92,13 +94,13 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, graph, later, namelist,
+from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
-from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, output_name,
-                       parse_time, read_json, source_at)
+from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
+                       output_name, parse_time, read_json, source_at)
 from ..report import Eta, Reporter
 
 MEDIA_EXT = {
@@ -1200,6 +1202,8 @@ class Handler(BaseHTTPRequestHandler):
             "tools": {"ffmpeg": bool(tools.find("ffmpeg")), "drawtext": dr,
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
+            # (how many of each the Add buttons stop at: the schema's; §254)
+            "limits": input_limits(),
             # (a page opened again while a build runs picks it up)
             "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}),
                                    **({"queue": j.queue} if j.queue else {}))
@@ -1442,6 +1446,31 @@ class Handler(BaseHTTPRequestHandler):
                        "sheet": namelist.sheet_name(tmp) if ext in (".xlsx", ".xlsm") else None})
         finally:
             os.remove(tmp)
+
+    def _chapter_fps(self, data, tid):
+        """The frame rate a title's chapters fall on frames at (chapterfile.fps_of),
+        from the project as the page has it (or saved)."""
+        from .. import chapterfile
+        project = build_project(copy.deepcopy(data or self.app.load() or {}), self.app.path,
+                                check_files=False)
+        title = next((x for x in project.titles if x.id == tid), None)
+        if title is None:
+            raise ValueError(f"no title {tid!r}")
+        return chapterfile.fps_of(project, title)
+
+    def api_post_chapter_file(self, q):
+        """A chapter file sent as the body (text, OGM-style or Matroska XML;
+        DECISIONS §249): its chapters on the title `title`'s frames, as
+        [{time (seconds, to the millisecond), name}], and its form."""
+        from .. import chapterfile
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > self.NAMES_MAX:
+            raise ValueError("the file is larger than 10 MB")
+        text = chapterfile.decode(self.rfile.read(n))
+        found, fmt = chapterfile.parse(text)
+        fps = self._chapter_fps(None, q.get("title", ""))
+        self.json({"format": fmt, "chapters": [{"time": chapterfile.keep_frame(t, fps), "name": nm or ""}
+                                               for t, nm in found]})
 
     def api_post_chapter_rename(self, q):
         """A chapter's name changed by hand: the labels of the name buttons
@@ -1985,6 +2014,26 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_delete_style(self, q):
         userstyles.delete(self.body_json().get("style"))
         self.json({"styles": userstyles.list_styles()})
+
+    # -- the user's own encode presets (a title's Encode presets…; §255) ---------
+    def api_get_encode_presets(self, q):
+        self.json({"presets": encodepresets.list_presets(), "folder": encodepresets.library()})
+
+    def api_post_save_encode_preset(self, q):
+        body = self.body_json()
+        # (a title's own settings, or settings as given)
+        settings = body["settings"] if "settings" in body else \
+            encodepresets.settings_of(body.get("title"))
+        pid = encodepresets.save(settings, body.get("name"))
+        self.json({"id": pid, "presets": encodepresets.list_presets()})
+
+    def api_post_import_encode_preset(self, q):
+        pid = encodepresets.import_text(self.body_json().get("text") or "")
+        self.json({"id": pid, "presets": encodepresets.list_presets()})
+
+    def api_post_delete_encode_preset(self, q):
+        encodepresets.delete(self.body_json().get("preset"))
+        self.json({"presets": encodepresets.list_presets()})
 
     def api_post_proxy(self, q):
         full = self.app.resolve(q.get("path"))
@@ -2573,6 +2622,20 @@ class Handler(BaseHTTPRequestHandler):
             with open(out, "w", encoding="utf-8") as f:
                 f.write(subtitles.to_text_script(cues, self._standard()) if script
                         else subtitles.to_srt(cues))
+        elif kind == "chapters":
+            # Timeline > Export chapters: the title's chapters as the page has
+            # them, as a chapter file (§249)
+            from .. import chapterfile
+            fmt = body.get("format") or "text"
+            tid = str(body.get("title", ""))
+            fps = self._chapter_fps(body.get("project"), tid)
+            items = [(chapterfile.keep_frame(parse_time(c.get("time", 0)), fps), c.get("name") or None)
+                     for c in body.get("chapters") or []]
+            text = chapterfile.write(items, fmt)
+            out = self._export_path(f"{tid}-chapters{'-ogm' if fmt == 'ogm' else ''}"
+                                    f"{chapterfile.EXT.get(fmt, '.txt')}")
+            with open(out, "w", encoding="utf-8") as f:
+                f.write(text)
         elif kind == "names_template":
             out = namelist.write_template(self._export_path("チーム名テンプレート.xlsx"))
         elif kind in ("jacket", "label"):
@@ -2588,9 +2651,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("paper is a4 or letter")
             out = printables.make(project, os.path.join(self.app.dir, EXPORT_DIR), (kind,),
                                   case=case, paper=paper)[kind]
+        elif kind == "encode_preset":
+            # (the preset's own file, which Import reads back: §255)
+            pr = encodepresets.get(body.get("preset"))
+            out = self._export_path(f"{usertemplates._slug(pr['name'])}.oncemore-preset.json")
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(encodepresets.document(pr["name"], pr["settings"]), f, indent=2,
+                          ensure_ascii=False)
         else:
-            raise ValueError("kind must be frame, menu, subtitles, names_template, jacket "
-                             "or label")
+            raise ValueError("kind must be frame, menu, subtitles, chapters, names_template, "
+                             "jacket, label or encode_preset")
         self.json({"path": self.app.rel(out), "media": self.app.media()})
 
 
