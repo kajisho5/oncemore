@@ -16,7 +16,7 @@ const I18N = {
     save_failed_stop: "Not started, because the project could not be saved.", save_failed_leave: "Open the other project anyway? The changes not saved are lost.",
     err_save_conflict: "The project was changed elsewhere since this window read it.", err_save_other_project: "This window shows another project than the one open now.",
     err_io_error: "The disk could not be read or written ({detail}).",
-    issues: "{n} issue(s)", no_issues: "No issues", tools_missing: "Missing tools: {t}",
+    issues: "{n} issue(s)", issues_show: "Show {n} issue(s)", issues_replace: "Replace {file}…", no_issues: "No issues", tools_missing: "Missing tools: {t}",
     new_project: "New project", new_hint: "No project in {dir} yet.",
     label: "Disc label", standard: "TV standard", aspect: "Aspect ratio", target: "Disc size",
     first_play: "When the disc starts", video_bitrate: "Video bitrate",
@@ -27,7 +27,7 @@ const I18N = {
     codec: "Codec", bitrate: "Bitrate", language: "Language", end_action: "When it ends",
     title_key: "Title / Top Menu key opens", menu_key: "Menu key opens", menu_key_hint: "On a Blu-ray, a menu chosen here is this title's pop-up menu: the Pop-up key shows its buttons over the picture.", first_menu: "First menu",
     playback: "Playback", loop: "Plays", loop_forever: "Repeat forever", loop_n: "{n} time(s), then…",
-    loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "After the last time", default_button: "Button highlighted first",
+    loop_point: "Repeat from (s)", buttons_at_loop: "Buttons appear at the loop point (the intro plays out)", fade_in: "Fade in from black (s)", menu_end: "When it ends", default_button: "Button highlighted first",
     remember_button: "Come back to the button used last",
     menu_still: "Hold the picture", menu_still_hint: "Plays the menu once, then holds its last picture with the buttons working until the viewer acts, instead of looping. A menu with video or music plays through first. With a loop count, it holds for the menu's length each time. Not with a loop point or a fade-out.",
     return_to: "Return key goes to", return_to_hint: "DVD: the menu the remote's Return key opens from this one.",
@@ -36,7 +36,10 @@ const I18N = {
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
-    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced", sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
+    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size",
+    theme_duration: "Menu length (s)", theme_duration_hint: "For each still menu with no music or video whose own Menu length is empty (1 s or more; a DVD's menus up to 1800 s). Empty: 5 s.", theme_colour_bad: "Type a colour as #RRGGBB (or #RRGGBBAA, with its opacity), or pick one. This one is not saved.", thumb_offset: "Thumbnail offset (s)",
+    thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced",
+    sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
@@ -60,8 +63,8 @@ const I18N = {
     motion_bg: "Motion background", animated_thumbs: "Thumbnails play the chapter",
     set_audio: "Set audio", set_subtitle: "Set subtitles", no_change: "No change",
     last_menu: "Return to the last menu",
-    override: "Then (override)", override_none: "The title's own end action",
-    override_hint: "Where to go when the title this button plays ends, instead of its own end action (only when started from this button).",
+    override: "When it ends (override)", override_none: "The title's own “When it ends”",
+    override_hint: "Where to go when the title this button plays ends, instead of its own “When it ends” (only when started from this button).",
     transition: "Link transition", transition_hint: "A short video played when the button is pressed, before its link: for example this menu dissolving into the next one.",
     transition_effect: "Made transition", transition_effect_hint: "Or one oncemore makes: this menu going into the next menu with this effect (into black before a title), no video editor needed. Its length: 0.2 s or more (on a DVD at most 1800 s, as a menu).",
     thumb_section: "Thumbnail", thumb_on: "Show a picture of the linked title / chapter",
@@ -72,8 +75,13 @@ const I18N = {
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
-    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page", cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
-    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.", menu_duration_hint: "1 s or more; a DVD's menus up to 1800 s (they share one file that must stay under 1 GiB). Empty: the music's or the video's length.", menu_fade_hint: "0 or more. The fade-in ends at least 0.5 s before the end of the menu, the fade-out starts at the loop point or later: the build says when not.", adj_contrast_hint: "1 leaves it (-1000 to 1000). Under 0 the picture is a negative; over about 3 it is harsh.", slide_secs_hint: "0.5 s or more; a transition must be shorter than every picture.", pz_amount_hint: "0.1 to 900 % (ffmpeg zooms to 10 times at most). Over about 30 % the zoom is fast.", ss_td_hint: "0.1 s or more; every picture must be longer.", loudness_lufs: "LUFS", copies_hint: "1 or more.", sc_gap_hint: "1 s or more.", nl_length_hint: "1 s or more.", nl_heading_size_hint: "2 to 48 (it stays above the first row).",
+    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page",
+    cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
+    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
+    nl_thumb_hint: "The thumbnails of the title's chapter menu are taken {s} s after each chapter starts: set it in Disc, Thumbnail offset (s).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.",
+    cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.",
+    menu_fade_hint: "0 or more. The fade-in ends at least 0.5 s before the end of the menu, the fade-out starts at the loop point or later: the build says when not.", adj_contrast_hint: "1 leaves it (-1000 to 1000). Under 0 the picture is a negative; over about 3 it is harsh.", slide_secs_hint: "0.5 s or more; a transition must be shorter than every picture.",
+    pz_amount_hint: "0.1 to 900 % (ffmpeg zooms to 10 times at most). Over about 30 % the zoom is fast.", ss_td_hint: "0.1 s or more; every picture must be longer.", loudness_lufs: "LUFS", copies_hint: "1 or more.", sc_gap_hint: "1 s or more.", nl_length_hint: "1 s or more.", nl_heading_size_hint: "2 to 48 (it stays above the first row).",
     cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
     highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
@@ -81,7 +89,7 @@ const I18N = {
     scan_interlaced: "Interlaced (keep fields)", scan_pulldown: "Film, 3:2 pulldown (23.976)",
     scan_ivtc: "Telecined film (29.97i → 23.976 + pulldown)",
     scan_hint: "Automatic: on a DVD, interlaced and 60p video stays as fields and 23.976 film gets pulldown flags; on a Blu-ray, film stays 23.976; on a 1080 disc interlaced and 60p video keeps its fields in 1080i (25 / 29.97) and the rest becomes frames, on a 720 disc every field becomes a frame (50 / 59.94).",
-    no_transcode: "Don't transcode (the source already is disc video)", no_transcode_hint: "MPEG-2 at the disc's frame size and rate goes on the disc as it is (on a Blu-ray: H.264 that already is Blu-ray video); the sound is still made to the settings below. The build says why when the file does not qualify.", status_no_transcode: "Don't transcode",
+    no_transcode: "Don't transcode (the source already is disc video)", no_transcode_hint: "MPEG-2 at the disc's frame size and rate goes on the disc as it is (on a Blu-ray: H.264 that already is Blu-ray video); the sound is still made to the settings below. The build says why when the file does not qualify.", status_no_transcode: "Used as it is",
     auto_shared: "Automatic (share the disc)", passthrough: "Copy AC-3 unchanged",
     passthrough_hint: "For AC-3 (48 kHz) sources: no re-encoding. Channels must match the source.",
     ep_open: "Encode presets…", ep_open_hint: "Save this title's encode settings under a name, give them to other titles of any project, or export and import them",
@@ -95,12 +103,12 @@ const I18N = {
     dts_copy: "DTS (copy)", dts_hint: "DTS is copied from the sources as it is: a Blu-ray keeps DTS-HD whole (48, 96 or 192 kHz), a DVD takes the 48 kHz DTS core. Channels: Stereo for a stereo source, 5.1 for 5.1 or more.",
     layer_break: "Layer break", layer_break_hint: "Where a dual-layer disc goes on to its second layer: the start of a chapter past the middle of the disc. The built-in ISO writer puts it on an ECC block, and burning on Linux passes it to the writer (on a Mac, hdiutil chooses the place itself).", layer_break_at: "{t}, chapter {n}",
     rom_files: "Files for computers", rom_hint: "Files or folders (one per line, relative to the project) put next to VIDEO_TS (BDMV on a Blu-ray) for computers.",
-    no_cache: "Encode everything again (ignore the cache)",
+    no_cache: "Encode everything again (ignore the cache)", fast_cache_hint: "Fast encoding is for a trial disc. Encode everything again when an encoded title or menu looks wrong. Both are for this session only: they are off again when oncemore starts.",
     sub_bottom: "Bottom", sub_top: "Top", sub_color: "Own colour",
     add_slideshow: "+ Slideshow", slideshow: "Slideshow", slideshow_hint: "A title made from pictures",
     slideshow_need_images: "Add some pictures to the project first (drop them onto the window).",
     slideshow_preview_hint: "Render & play shows the slideshow as it will be on the disc.",
-    render_play: "Render & play", rendering: "Rendering…", ss_add_picture: "+ Add a picture…", seconds: "Seconds on screen",
+    render_play: "Render the slideshow & play", rendering: "Rendering…", ss_add_picture: "+ Add a picture…", seconds: "Seconds on screen",
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
     tr_dissolve: "Dissolve", tr_fadeblack: "Through black", tr_fadewhite: "Through white", tr_wipeleft: "Wipe left", tr_wiperight: "Wipe right", tr_wipeup: "Wipe up", tr_wipedown: "Wipe down",
     tr_slideleft: "Slide left", tr_slideright: "Slide right", tr_slideup: "Slide up", tr_slidedown: "Slide down", tr_circleopen: "Circle open", tr_circleclose: "Circle close", tr_radial: "Radial", tr_pixelize: "Pixelate", tr_random: "Random", tr_own: "Slideshow's transition", tr_next: "To the next picture",
@@ -108,9 +116,9 @@ const I18N = {
     routing: "Routing", routing_hint: "Show where the remote's arrow keys go from each button (solid: set by you, dashed: automatic)",
     link_hint: "Drag a title, menu or playlist from the project panel onto a button to link it, or onto the menu to add a button for it.",
     cmd_transcode_title: "Transcode this title now", cmd_transcode_all: "Transcode all titles now",
-    transcoding: "Transcoding", transcoded: "Transcoded: the build will reuse it", not_transcoded: "Not transcoded yet (encoded when the disc is built)",
+    transcoding: "Transcoding", transcoded: "Encoded: the build will reuse it", not_transcoded: "Not encoded yet (encoded when the disc is built)",
     m_object: "Object", m_menu: "Menu", m_timeline: "Timeline", m_view: "View", m_window: "Window",
-    cmd_preview: "Preview", cmd_set_link: "Set link…", cmd_routing: "Show button routing", cmd_safe_area: "Show safe area",
+    cmd_preview: "Try the disc (Project Preview)", cmd_set_link: "Set link…", cmd_routing: "Show button routing", cmd_safe_area: "Show safe area",
     cmd_tool_select: "Selection tool", cmd_tool_text: "Text tool", cmd_tool_zoom: "Zoom tool", cmd_zoom_in: "Zoom in", cmd_zoom_out: "Zoom out",
     cmd_align_left: "Align left edges", cmd_align_hcenter: "Align horizontal centres", cmd_align_right: "Align right edges",
     cmd_align_top: "Align top edges", cmd_align_vcenter: "Align vertical centres", cmd_align_bottom: "Align bottom edges",
@@ -120,9 +128,9 @@ const I18N = {
     zoom_fit: "Fit", menu_px: "DVD px", menu_px_bd: "px (scaled to HD on the Blu-ray)", zoom_hint: "Zoom (+ / −)", safe_hint: "Action-safe and title-safe areas: TVs may cut off the edges",
     subpictures: "Highlights:", subpictures_hint: "Show every button as it looks when not selected, selected or activated (the exact disc picture)",
     sp_normal: "Normal", sp_selected: "Selected", sp_activated: "Activated", overlap_hint: "This button's area overlaps another button: the remote may not reach one of them",
-    whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, end actions, a button of a menu.",
+    whip_hint: "Drag to a title, menu or playlist (project panel or flowchart) to link it", flow_link_hint: "Drag from an item to another to link it: first play, “When it ends”, a button of a menu.",
     pick_button: "Which button links there?", unused: "Not used",
-    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", col_chapters: "Chapters", col_transcode: "Transcode", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Transcoded", status_untranscoded: "Untranscoded", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
+    type_clips: "Timeline (clips)", type_timeline: "Timeline", type_chapter_menu: "Chapter menu", n_buttons: "{n} buttons", n_items: "{n} items", kind_video: "Video", kind_audio: "Audio", kind_image: "Still image", kind_subtitle: "Subtitles", kind_design: "Photoshop design", kind_font: "Font", col_name: "Name", col_type: "Type", col_duration: "Duration", col_buttons: "Buttons", col_first: "First play", fp_mark: "Played when the disc starts", col_chapters: "Chapters", col_transcode: "Encoding", buttons_of: "Buttons of {m}", chapters_of: "Chapters of {t}", status_transcoded: "Encoded", status_untranscoded: "At build", add_menu_short: "+ Menu", add_playlist_short: "+ Playlist", panel_menu: "Panel menu", menu_viewer: "Menu Viewer", layers_hint: "Open a menu to see its layers.", timelines: "Timelines", preferences: "Preferences", cmd_preferences: "Preferences…", appearance: "Appearance", brightness: "Brightness", brightness_hint: "Lighter or darker interface greys (the menu and video pictures are not changed).", darker: "Darker", lighter: "Lighter", default: "Default", welcome: "Welcome", new_project_basic: "Basic", authoring_mode: "Authoring mode",
     m_file: "File", m_edit: "Edit", m_disc: "Disc", m_help: "Help",
     cmd_import_files: "Import files…", cmd_import_psd: "Import Photoshop design…", cmd_check: "Check project",
     cmd_build: "Build disc…", cmd_reveal: "Show project folder", cmd_undo: "Undo", cmd_redo: "Redo",
@@ -138,7 +146,7 @@ const I18N = {
     trim_clip_hint: "Sets the in or out point of the clip at the playhead.", trim_dropped: "{n} chapters are outside the kept part and are dropped when the disc is built.",
     trim_order: "The end must be after the start.", trim_still: "A still picture has no start or end to set; how long it is shown is its seconds in the clip list.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
     cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title",
-    join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel). Each one starts a chapter.",
+    join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel; ▲ in the Join dialog moves one earlier). Each one starts a chapter.", join_up: "Play this file earlier",
     join_same: "They have the same picture size and frame rate.", join_converted: "{file} is {size} at {fps} fps. It is converted to the title's {to_size} at {to_fps} fps.",
     join_silent: "{file} has no sound. The title is silent while it plays.", join_no_video: "{file} has no picture and cannot be joined.", n_files: "{n} files",
     pasted_note: "Pasted {n} from another project. Files copied into media/ ({f}), recordings linked ({l}).",
@@ -153,13 +161,13 @@ const I18N = {
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
-    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)",
-    bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (1 to 51, 19 if empty; 0, lossless, is not Blu-ray video). Under about 16 the titles grow a lot for little to see; over about 28 the picture shows blocks. The disc's size still limits a long show.",
+    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)", bd_quality: "Quality (CRF; lower is better)",
+    bd_quality_hint: "Lower is better and bigger (1 to 51, 19 if empty; 0, lossless, is not Blu-ray video). Under about 16 the titles grow a lot for little to see; over about 28 the picture shows blocks. The disc's size still limits a long show.",
     bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
     warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
     warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
     err_bd_hw_bad: "Title “{title}”: the hardware encoder's picture is not Blu-ray video ({why}).",
-    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (1 to 51, 21 if empty). Under about 16 the files grow a lot for little to see; over about 28 the picture shows blocks.",
+    web_height: "Picture", web_quality: "Quality (CRF; lower is better)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (1 to 51, 21 if empty). Under about 16 the files grow a lot for little to see; over about 28 the picture shows blocks.",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
@@ -168,7 +176,7 @@ const I18N = {
     image_hint: "An image button shows the picture instead of the text (PNG with transparency works best).",
     chapter_name: "Name on the chapter menu", poster: "Poster", poster_hint: "Use the frame at the playhead as this chapter's thumbnail (click again to reset)",
     playlists: "Playlists", playlist: "Playlist", playlist_item: "Playlist: {p}", items: "Items", add_item: "+ Item",
-    from_chapter: "From chapter", to_chapter: "To chapter", to_end: "the end", playlist_end: "After the last item",
+    from_chapter: "From chapter", to_chapter: "To chapter", to_end: "the end", playlist_end: "When it ends",
     playlist_order: "Order", order_sequential: "As listed", order_random: "Random", order_shuffle: "Shuffle",
     order_hint: "Random plays as many items as there are, each picked at random (one can come again); Shuffle plays each once in a random order. On Blu-ray and the web version; a DVD plays them as listed.",
     playlist_hint: "A playlist plays titles and chapter ranges in this order. Point a button at it (“Playlist: …”).",
@@ -180,12 +188,11 @@ const I18N = {
     use_as_video_bg: "Use as motion menu background", add_sub_to: "Add as subtitles to",
     new_menu_with_bg: "New menu with this background",
     menu_props: "Menu", background: "Background image", background_video: "Background video",
-    background_color: "Background colour", music: "Music", duration: "Loop length (s)",
+    background_color: "Background colour", music: "Music", duration: "Menu length (s)", duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s, which share one file that must stay under 1 GiB). Empty: the music's or the video's length; a still menu with neither takes the disc's Menu length (Disc, Theme), else 5 s.",
     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
     advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 s or more; empty: 1).",
     add_music: "+ Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
-    font_size: "Text size", text_color: "Text colour", highlight: "Highlight", select_color: "Activated",
-    add_button: "+ Button", add_text: "+ Text", exact_preview: "Exact preview", hide_preview: "Hide preview", preview_stop: "Stop rendering ({s} s)",
+    font_size: "Text size", text_color: "Text colour", highlight: "Selected colour", select_color: "Activated colour", add_button: "+ Button", add_text: "+ Text", exact_preview: "Show as on the disc", hide_preview: "Hide the disc picture", preview_stop: "Stop rendering ({s} s)",
     safe_area: "Safe area", button: "Button", text: "Text", action: "Action", size: "Size", color: "Colour",
     nav: "Remote navigation", nav_auto: "auto", none: "None", stop: "Stop",
     playall: "Play all titles", resume: "Resume (the title the Menu key left)", channels: "Channels", stereo: "Stereo", surround: "5.1 surround",
@@ -214,7 +221,7 @@ const I18N = {
     nothing_selected: "Select a button or text on the menu, or edit the menu settings below.",
     rename_hint: "Changing an ID also updates everything that points to it.",
     flowchart: "Flowchart", menu: "Menu", title: "Title",
-    ws_author: "Author", ws_preview: "Preview", properties: "Properties", project: "Project", library: "Library",
+    ws_author: "Author", ws_preview: "Project Preview", properties: "Properties", project: "Project", library: "Library",
     lib_templates: "Menu templates", lib_backgrounds: "Backgrounds", lib_text_styles: "Text styles",
     lib_style_hint: "Select buttons or texts in a menu, then click a style.",
     style_plain: "Plain", style_outline: "Outline", style_shadow: "Shadow", style_outline_shadow: "Outline + shadow",
@@ -226,7 +233,7 @@ const I18N = {
     imported_n: "{n} button(s) imported.", psd_actions_hint: "Check each button's target in the right-hand panel; names like \"Play\", \"Scene 2\" or a title's name are linked automatically.",
     reimport: "Import again", reimport_hint: "After editing the file in Photoshop: updates the pictures and keeps the buttons' targets.",
     make_menu_from_psd: "Make a menu from this design",
-    flow_hint: "Everything a viewer can do on the disc: buttons, end actions, time-outs, playlists and the remote's Menu / Title keys. Click a box to edit it. Red boxes cannot be reached or cannot be left.",
+    flow_hint: "Everything a viewer can do on the disc: buttons, “When it ends”, time-outs, playlists and the remote's Menu / Title keys. Click a box to edit it. Red boxes cannot be reached or cannot be left.",
     sim_hint: "Play the disc with a remote before building: arrows, OK, Menu, Title, next / previous chapter. Nothing is encoded; the pictures are the exact menu previews. Keyboard: arrow keys, Enter, M, T, N, P.",
     fp: "First play", title_key_node: "Title key", stop_node: "Stop", play_all: "Play all",
     nav_ok: "No navigation problems.", restart: "Insert disc again", play_chapter: "Play chapter",
@@ -234,10 +241,10 @@ const I18N = {
     stopped: "Playback stopped.", audio_n: "Audio {n}", sub_off: "Subtitles off", sub_n: "Subtitles {n}",
     in_playall: "playing all", in_playlist: "playlist",
     disc_tips: "Coordinates are on the menu's 720-wide grid (a Blu-ray scales the menu up to HD). Text uses the disc's font, or an element's own; Auto picks one that has every character.",
-    ok: "OK", missing: "missing", tracks_hint: "Leave empty to use the video's own sound.",
+    ok: "OK", missing: "missing", tracks_hint: "Leave empty to use the video's own sound.", tracks_clips: "A title joined from clips takes no added sound track: each clip plays with its own sound.",
     stream: "Stream", file: "File", add_track: "+ Track", add_sub: "+ Subtitle file",
     limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
-    tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Pressed", tbtn_link: "Link", sim_time: "Time in the title",
+    tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Activated", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
     angles_bd: "This project is made for a Blu-ray: its build leaves angles out (they still go on a DVD).",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
@@ -253,7 +260,7 @@ const I18N = {
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
     scripts: "Navigation scripts", scripts_hint: "A few lines of navigation for what a link cannot do: count, remember, choose at random. A menu's or a title's button, a menu's time-out or the end of a title or playlist runs one when its link is “Script: …”. $name is a variable (0 when the disc starts); play <link>; goes somewhere, e.g. play menu:main; or play title:t1;. DVD only.", add_script: "+ Script", script_item: "Script: {s}", script_ok: "Variables: {v} · goes to: {a}", script_none: "none", sim_vars: "Variables",
-    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (DVD only; a Blu-ray build leaves them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.",
+    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (DVD only; a Blu-ray build leaves them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
     frame_err: "Cannot show this frame", preview_err: "Preview failed",
     confirm_delete: "Delete “{x}”?", chapter_at: "Chapter {n}", playhead: "Playhead",
     workspace: "Workspace", menu_bar: "Menu bar", drag_resize: "Drag to resize", close_window: "Close", ws_default: "Default", monitor: "Monitor", no_menus: "(no Menus)", no_timelines: "(no Timelines)",
@@ -284,9 +291,13 @@ const I18N = {
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
     nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
-    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 or more).", nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 or more; at most half the silence is taken).", nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 or more).",
+    nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 or more; at most half the silence is taken).",
+    nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look",
+    nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Selected colour",
+    nl_sel: "Activated colour", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.", nl_found_only: "{n} chapters with their names (no menu of names).",
-    nl_noattack: "\u201cNo attack\u201d marks", nl_noattack_one: "No attack", nl_noattack_first: "(the first name is the recording start)", nl_noattack_hint: "An act the jingle does not play before can be marked \u201cNo attack\u201d under the names: it is then not counted.", nl_unplaced_head: "No chapter was placed for the \u201cno attack\u201d act(s):", nl_unplaced_how: "Play the recording to each act and use \u201cAdd chapter at playhead\u201d, then add their buttons in the menu editor.",
+    nl_noattack: "\u201cNo attack\u201d marks", nl_noattack_one: "No attack", nl_noattack_first: "(the first name is the recording start)", nl_noattack_hint: "An act the jingle does not play before can be marked \u201cNo attack\u201d under the names: it is then not counted.", nl_noattack_why: "Can be marked when acts start where a jingle plays, once the names are typed.", nl_unplaced_head: "No chapter was placed for the \u201cno attack\u201d act(s):", nl_unplaced_how: "Play the recording to each act and use \u201cAdd chapter at playhead\u201d, then add their buttons in the menu editor.",
     nl_first_at_play: "The first name is at the first play of the jingle", nl_first_at_play_hint: "Tick it when the first act starts with the jingle too. The part before the first play (the opening) gets no name: it stays the title's first chapter, with no button in the menu of names, and the names start at chapter 2.", nl_head_row: "(before the first play: no name, no button)", nl_fewer_match_head: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (the part before the first play has no name).", nl_more_match_head: "For more parts, lower the match (e.g. 0.45). Or put the list right (the part before the first play has no name).",
     nl_no_sound: "Choose the jingle's sound or video file: it is added to the project's media.", nl_choose_sound: "Choose a file\u2026", nl_none: "Write at least one name.",
     nl_no_from: "Give the time the jingle starts (play the recording to it, then press Playhead).",
@@ -302,7 +313,7 @@ const I18N = {
     nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
     nl_fx_pages_removed: "Pages of the earlier list go: {pages}. Links to them go to “{menu}”.",
     nl_fx_names_menu_kept: "The menu of names {pages} is left as it is: its buttons play the chapters by number, now the new acts.",
-    nl_no_menu: "No menu of names (the chapters and their names only)", nl_no_menu_hint: "For a chapter menu made from the chapters' names (the title's chapter menu) and a top menu of your own: the disc's first play and the title's end action are left as they are.",
+    nl_no_menu: "No menu of names (the chapters and their names only)", nl_no_menu_hint: "For a chapter menu made from the chapters' names (the title's chapter menu) and a top menu of your own: the disc's first play and the title's “When it ends” are left as they are.",
     nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
@@ -318,7 +329,7 @@ const I18N = {
     nl_err_file: "This file cannot be read as a list. Save it from Excel as an Excel Workbook (.xlsx) or CSV; from Numbers or Google Sheets, export it as Excel or CSV.",
     nl_err_short: "The jingle has less than a second of sound. Start it at the jingle's first sound.",
     nl_more_match: "For more parts, lower the match (e.g. 0.45). Or put the list right (a name for the part before the first play).",
-    sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
+    sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold (lower finds more)", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
     sc_find: "Find", sc_looking: "Looking for scene changes…",
     sc_err_gap: "The least gap {v} s is not a number of seconds from 1.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
     sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.", sc_changed: "The settings changed: press Find again.", sc_stopped: "Stopped. Press Find to look again.",
@@ -337,9 +348,9 @@ const I18N = {
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
     ra_hint: "Every use in the project then points to the new file: titles, clips, audio and subtitle tracks, menu backgrounds, buttons, slideshows, music.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
-    colour_set: "Colour set", cs_normal: "Normal", 
+    colour_set: "Colour set", cs_normal: "Normal colour", 
     cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
-    cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Highlight (selected) and Activated (pressed).",
+    cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Selected and Activated.",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
     cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
     ptpl_hint: "Keeps this project's shape for next time: the disc settings, the menus with copies of their pictures, fonts and music, and the titles as empty slots with their settings. The recordings, chapters, subtitles and the menus a list of names made are not kept.",
@@ -351,7 +362,7 @@ const I18N = {
     slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
     slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
     imp_template: "Template", imp_bring: "Bring in", imp_menus: "Menus (with their pictures, fonts and music)",
-    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (end action, Menu key, chapter menu) on titles of the same id",
+    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (When it ends, Menu key, chapter menu) on titles of the same id",
     imp_hint: "This project's media, chapters, menus of names and subtitles are not changed. Undo takes it all back.",
     imp_added: "Menus added", imp_renamed: "“{a}” is added as “{b}” (this project has a “{a}”)", imp_disc_set: "Disc settings", imp_titles_set: "Title settings on",
     imp_skipped: "Not taken (this project has no such link)", imp_nothing: "Nothing to bring in.", imp_none: "No project templates yet: File > Save project as template makes one.",
@@ -403,7 +414,7 @@ const I18N = {
     guide_hint: "Guides help place objects in this menu; they are kept with it and never appear on the disc. Drag a guide to move it, off the menu to remove it.",
     transform: "Rotate and flip", rotation: "Rotation (° clockwise)", flip: "Flip", flip_none: "None", flip_horizontal: "Horizontal",
     flip_vertical: "Vertical", flip_both: "Both", transform_thumb_hint: "The label or picture turns with its highlight; the thumbnail stays as it is.",
-    cmd_view_normal: "Normal", cmd_view_selected: "Selected", cmd_view_activated: "Activated", cmd_exact_preview: "Exact preview",
+    cmd_view_normal: "Normal", cmd_view_selected: "Selected", cmd_view_activated: "Activated", cmd_exact_preview: "Show the menu as on the disc",
     cmd_reset_workspace: "Reset workspace", cmd_reload: "Reload", cmd_full_screen: "Enter full screen", cmd_minimize: "Minimise", cmd_zoom_window: "Zoom",
     cmd_help: "oncemore help", help_search: "Search the help", help_none: "Nothing found.",
     cmd_guide: "What do you want to do?", gd_tab_tasks: "Tasks", gd_tab_chart: "Writing out the disc", gd_tasks_hint: "Choose what you want to do: the app opens its dialog or shows its setting, lit for a moment.", gd_chart_hint: "Follow the arrows from what you want to make to how. A box at the end takes you there, with the format and the output already chosen.", gd_group_start: "Getting started", gd_group_chapters: "Chapters", gd_group_menus: "Menus", gd_group_sound: "Sound and subtitles", gd_group_write: "Check and write out", gd_out: "Write out the project", gd_burn_now: "Burn a disc now", gd_copies: "Many copies of one disc", gd_web_folder: "A folder to open in a browser", gd_avchd: "AVCHD for an SD card or a USB stick", gd_avchd_card: "In the Terminal", gd_have_iso: "An .iso disc image I already have", gd_one_disc: "One disc", gd_need_button: "Make a menu with a button first.", gd_need_recording: "This needs a title made from one recording (not a slideshow or joined clips).", gd_need_chapter_menu: "No title has a chapter menu yet. Make one first (Menu › Create chapter index…).", gd_not_now: "Not possible right now.", gd_add_videos: "Add my videos to the project", gd_make_title: "Make a title from a video", gd_slideshow: "Make a slideshow of pictures", gd_dvd_or_bd: "Make a Blu-ray instead of a DVD (or back)", gd_from_template: "Start a new project from a preset or a template", gd_save_template: "Keep this project's shape as a template", gd_import_template: "Bring menus or settings in from a template", gd_chapter_here: "Add a chapter where the playhead is", gd_chapters_names: "Make chapters from a list of names (a recital, a concert)", gd_chapters_jingle: "Make chapters where a jingle or a song plays", gd_chapters_scenes: "Make chapters at scene changes", gd_chapters_interval: "Make a chapter every few minutes", gd_new_menu: "Make a menu", gd_chapter_menu: "Make a chapter menu with thumbnails", gd_chapter_menu_settings: "Change a title's chapter menu", gd_chapters_per_page: "Change how many chapters a chapter menu page shows", gd_thumb_disc: "Change where thumbnails are taken (the whole disc)", gd_thumb_title: "Change where thumbnails are taken (one title's chapter menu)", gd_open_chapter_menu: "See a chapter menu as it will look", gd_names_look: "Change the look of the menu of names", gd_link_button: "Link a button to a title, a chapter or a menu", gd_first_play: "Choose what plays when the disc goes in", gd_menu_template: "Start a menu from a template", gd_sound_track: "Add another sound track (a language, a commentary)", gd_subtitles: "Add subtitles", gd_preview: "Try the disc with an on-screen remote", gd_check: "Check the project and its size before building", gd_write_out: "Write out the disc: DVD, Blu-ray, web or MP4", gd_burn_iso: "Burn a disc image I already have",
@@ -466,7 +477,7 @@ const I18N = {
     sub_offset_hint: "Taken off every subtitle's time: the start of the source's own timecode (e.g. 01;00;00;00)",
     why_no_project: "Open a project first.", why_no_timeline: "Open a timeline first (the Timelines tab).", why_slideshow: "Not for a slideshow, whose chapters are its slides.",
     why_no_recording: "This timeline has no recording yet.", why_clips: "Only for a timeline of one recording, not one made of clips.", why_no_length: "The recording is still being read.",
-    why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.",
+    why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.", why_join: "Choose two or more videos in the Project panel first: Cmd-click (Ctrl-click) each, in the order they are to play.",
     cmd_chapter_names: "Show chapter names", chapter_label: "Chapter {n}",
     button_number: "Number", number_on_remote: "{n} (number key {k})",
     button_number_hint: "The button's number: the remote's number keys select it by this number. The other buttons are numbered again to close up.",
@@ -523,7 +534,7 @@ const I18N = {
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     split_disc: "Split into two discs…", split_disc_hint: "Two new projects beside this one's folder, the titles shared between them so each fits",
-    split_ask: "Two new projects are written beside this project's folder (its name with -disc1 and -disc2), the titles shared between them at the place where both halves fit best. This project is not changed. A button or end action that leads to what went to the other disc opens a short notice instead.",
+    split_ask: "Two new projects are written beside this project's folder (its name with -disc1 and -disc2), the titles shared between them at the place where both halves fit best. This project is not changed. A button, or a When it ends setting, that leads to what went to the other disc opens a short notice instead.",
     split_next: "Continued on Disc 2", split_prev: "Continued from Disc 1", split_back: "Back",
     split_go: "Split", split_working: "Splitting…", split_done: "The project was split into two discs",
     split_disc_n: "Disc {n}", split_open: "Open disc {n}", split_nothing: "Nothing was written; the project is as it was.",
@@ -537,13 +548,13 @@ const I18N = {
     err_split_exists: "{folder} already exists. Move or rename it first.",
     err_split_invalid: "Disc {side} would not pass the project check ({detail}).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
-    err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
+    err_sound_copied: "The sound is copied as it is (AC-3 copied unchanged, or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
     sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (any number of ms; by the title's length or more it has no sound, and the build says so); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level (-70 to -5 LUFS; empty: off). Volume is added after it (-144 to 144 dB; past ±20 is rarely wanted).",
     lpcm_bits: "LPCM bits", lpcm_bits_auto: "Auto (24 for a 24-bit source where the disc takes it)", bits_16: "16-bit", bits_24: "24-bit",
     dither: "Dither", dither_triangular: "Triangular (default)", dither_triangular_hp: "Triangular, high-passed", dither_shibata: "Shibata (noise shaped)", dither_none: "None (rounded)",
     lpcm_hint: "A Blu-ray or a DVD keeps 24-bit sound at 24 bits. When the sound is brought to fewer bits, it is dithered; a 16-bit source left as it is is written exactly.",
-    sound_copied_hint: "The sound is copied as it is (passthrough or DTS), so its delay, volume and loudness cannot be changed.",
+    sound_copied_hint: "The sound is copied as it is (AC-3 copied unchanged, or DTS), so its delay, volume and loudness cannot be changed.",
     tone_map: "Tone-map HDR to SDR", tone_map_hint: "A phone's HDR video (HLG or PQ) looks washed out on a DVD or Blu-ray unless it is tone-mapped. Leave it on; it does nothing to other video.",
     output_folder: "Output folder", output_folder_hint: "Where Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project, or a full path. Empty: output.",
     burn_speed: "Burn speed", burn_speed_hint: "A lower speed is often more reliable on cheap blank discs. Automatic: the writer chooses. A writer goes no faster than it can, whatever is asked; a project can ask for any whole number from 1.", speed_auto: "Automatic", speed_max: "Max",
@@ -572,12 +583,12 @@ const I18N = {
     err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
     err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
     err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
-    err_nav_menu_unreached: "Menu \"{menu}\" cannot be reached: no button, end action or remote key leads to it.",
+    err_nav_menu_unreached: "Menu \"{menu}\" cannot be reached: no button, “When it ends” or remote key leads to it.",
     err_nav_menu_stuck: "Menu \"{menu}\" has no button that leaves it and no time-out.",
-    err_nav_menu_loops: "Menu \"{menu}\" loops forever, so its end action is never used.",
-    err_nav_title_unreached: "Title \"{title}\" cannot be reached: no button, playlist or end action plays it.",
+    err_nav_menu_loops: "Menu \"{menu}\" loops forever, so its “When it ends” is never used.",
+    err_nav_title_unreached: "Title \"{title}\" cannot be reached: no button, playlist or “When it ends” plays it.",
     err_nav_stops_after: "Playback stops after title \"{title}\" (choose a menu to return to).",
-    err_nav_playlist_unreached: "Playlist \"{playlist}\" is not started by any button, end action or remote key.",
+    err_nav_playlist_unreached: "Playlist \"{playlist}\" is not started by any button, “When it ends” or remote key.",
     err_schema_type: "This must be {want}, not {got}.", err_schema_enum: "This must be one of {list}.",
     err_schema_min: "This must be {n} or more.", err_schema_max: "This must be {n} or less.",
     err_schema_min_len: "This needs at least {n} characters.", err_schema_max_len: "This can have at most {n} characters.",
@@ -591,14 +602,13 @@ const I18N = {
     err_f_subtitles: "subtitle track {n}", err_f_clips: "clip {n}", err_f_angles: "angle {n}", err_f_audio: "sound",
     err_f_background: "background", err_f_background_video: "background video", err_f_video_bitrate: "video bitrate",
     err_f_texts: "text {n}", err_f_items: "item {n}", err_f_font: "font", err_f_fade_in: "fade-in", err_f_fade_out: "fade-out",
-    err_f_loop_point: "loop point", err_f_default_button: "first selected button", err_f_end_action: "end action",
+    err_f_loop_point: "loop point", err_f_default_button: "first selected button", err_f_end_action: "When it ends",
     err_f_action: "link", err_f_layer_break: "layer break", err_f_first_play: "first play",
     cm_menu_name: "Chapters ({t})", cm_back_to: "BACK button goes to", iso_builtin: "built in",
     cm_goto_on: "On: its settings…", cm_goto_off: "Off: its settings…", cm_goto_hint: "Go to this title's chapter menu settings, further down.", cm_open: "Open the menu",
-    sim_inserting: "Inserting the disc: reading the project…", sim_drawing_menu: "Drawing the menu “{m}”…", sim_loading_picture: "Fetching the picture…", sim_busy_secs: "{s} s", sim_pressing: "Pressing the key…",
-    simlog_fp: "First play → {a}", simlog_timeout: "Menu “{m}” timed out", simlog_resume: "Resume → {x}", simlog_script: "Script {s}", simlog_override: "Then → {a}",
+    sim_inserting: "Inserting the disc: reading the project…", sim_drawing_menu: "Drawing the menu “{m}”…", sim_loading_picture: "Fetching the picture…", sim_busy_secs: "{s} s", simlog_fp: "First play → {a}", simlog_timeout: "Menu “{m}” timed out", simlog_resume: "Resume → {x}", simlog_script: "Script {s}", simlog_override: "When it ends (override) → {a}", sim_pressing: "Pressing the key…",
     simlog_not_allowed: "The {k} key is not allowed here", simlog_no_button: "No button {n} here", simlog_at: "At {s} s, chapter {n}", simlog_chapter: "Chapter {n}", simlog_button: "Button {b} → {a}",
-    menu_key_edge: "Menu key", edge_chapter: "chapter {n}", edge_chapters: "chapters {a}–{b}", edge_after: "after {n} plays", edge_override: "when it ends (from {m} › {b})",
+    menu_key_edge: "Menu key", edge_chapter: "chapter {n}", edge_chapters: "chapters {a}–{b}", edge_after: "after {n} plays", edge_override: "When it ends (from {m} › {b})",
     no_titles_media: "No titles yet. Select a video in this list and press “{add}” in {props}.",
     next_title: "Next: make a title from your video.", next_chapters: "Next: chapters for “{t}”, so a viewer can go straight to each part.", next_skip: "No chapters",
     next_check: "Next: check the project before you build.", next_build: "Checked. Next: build the disc.", next_hide: "Hide this tip",
@@ -617,7 +627,7 @@ const I18N = {
     save_failed_stop: "プロジェクトを保存できなかったため、開始していません。", save_failed_leave: "このままほかのプロジェクトを開きますか？ 保存されていない変更は失われます。",
     err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトはいま開かれているものと違います。",
     err_io_error: "ディスクの読み書きができませんでした（{detail}）。",
-    issues: "問題 {n} 件", no_issues: "問題なし", tools_missing: "不足ツール：{t}",
+    issues: "問題 {n} 件", issues_show: "問題 {n} 件を表示", issues_replace: "{file} を置き換え…", no_issues: "問題なし", tools_missing: "不足ツール：{t}",
     new_project: "新規プロジェクト", new_hint: "{dir} にはまだプロジェクトがありません。",
     label: "ディスクラベル", standard: "テレビ方式", aspect: "アスペクト比", target: "ディスク容量",
     first_play: "ディスク挿入時", video_bitrate: "映像ビットレート",
@@ -628,7 +638,7 @@ const I18N = {
     codec: "形式", bitrate: "ビットレート", language: "言語", end_action: "再生終了後",
     title_key: "タイトル／トップメニューキーで開く", menu_key: "メニューキーで開く", menu_key_hint: "Blu-ray では、ここで選んだメニューがこのタイトルのポップアップメニューになり、ポップアップキーで映像の上にボタンが表示されます。", first_menu: "最初のメニュー",
     playback: "再生", loop: "再生回数", loop_forever: "ずっと繰り返す", loop_n: "{n} 回再生して…",
-    loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "最後の再生のあと", default_button: "最初に選ばれるボタン",
+    loop_point: "繰り返しの開始位置（秒）", buttons_at_loop: "ボタンを繰り返しの開始位置から表示（イントロは最後まで再生）", fade_in: "黒からのフェードイン（秒）", menu_end: "再生終了後", default_button: "最初に選ばれるボタン",
     remember_button: "戻ってきたら前に使ったボタンを選ぶ",
     menu_still: "絵を止めて見せる", menu_still_hint: "ループさせずにメニューを 1 回再生し、そのあとは見る人が操作するまで最後の絵を止めて、ボタンを使えるようにします。動画や音楽のあるメニューは最後まで流れてから止まります。ループ回数を決めたときは、1 回ごとにメニューの長さだけ止めます。ループポイントやフェードアウトとは一緒に使えません。",
     return_to: "戻るキーで行くメニュー", return_to_hint: "DVD：このメニューでリモコンの「戻る」キーを押したときに開くメニュー。",
@@ -637,7 +647,9 @@ const I18N = {
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕", sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "メニューの長さ（秒）", theme_duration_hint: "音楽も動画もない静止メニューで、メニュー自身の「メニューの長さ」が空欄のときに使います（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は 5 秒。",
+    theme_colour_bad: "色は #RRGGBB（不透明度も付けるなら #RRGGBBAA）で入力するか、左の色から選んでください。この値は保存していません。", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕",
+    sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
@@ -656,13 +668,13 @@ const I18N = {
     bold: "太字", italic: "斜体", letter_spacing: "文字間隔", size_hint: "2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。", thumb_size_hint: "高さがおよそ 40 ピクセルより小さい絵は、テレビでは見分けにくくなります。", style_hint: "境界線は 1〜150 px、影は 0〜720 px、文字間隔は -720〜720 px。", range_value: "数値", range_note: "{what}：{v} は {lo}〜{hi} の範囲外なので、{n} にしました。", range_note_min: "{what}：{v} は {lo} より小さいので、{n} にしました。", kerning: "カーニング",
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
     no_face: "このフォントファミリーにはこの書体がありません",
-    highlight_image: "ハイライト画像", highlight_image_hint: "任意：不透明な部分が選択時に光る画像。",
+    highlight_image: "ハイライト画像", highlight_image_hint: "任意：不透明な部分が選択中に光る画像。",
     new_menu: "新しいメニュー", blank_menu: "白紙", template_hint: "レイアウトから始められます。あとから全部編集できます。",
     motion_bg: "動く背景", animated_thumbs: "サムネイルでチャプターを再生",
     set_audio: "音声を切替", set_subtitle: "字幕を切替", no_change: "変更しない",
     last_menu: "直前のメニューに戻る",
-    override: "終了後（上書き）", override_none: "タイトル自身の終了時アクション",
-    override_hint: "このボタンで再生したタイトルが終わったときの行き先。タイトル自身の終了時アクションの代わりに使われます（このボタンから再生したときだけ）。",
+    override: "再生終了後（上書き）", override_none: "タイトル自身の「再生終了後」",
+    override_hint: "このボタンで再生したタイトルが終わったときの行き先。タイトル自身の「再生終了後」の代わりに使われます（このボタンから再生したときだけ）。",
     transition: "リンクトランジション", transition_hint: "ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニューへ溶けていく映像。",
     transition_effect: "自動で作るトランジション", transition_effect_hint: "動画を用意しなくても、oncemore がこの効果で作ります。このメニューから次のメニューへ切り替わる映像です（タイトルへ行くときは黒へ）。長さは 0.2 秒以上です（DVD ではメニューと同じく 1800 秒まで）。",
     thumb_section: "サムネイル", thumb_on: "リンク先のタイトル／チャプターの絵を表示",
@@ -673,8 +685,11 @@ const I18N = {
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
-    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし", cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
-    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。", menu_duration_hint: "1 秒以上。DVD のメニューは 1800 秒までです（すべてのメニューが 1 GiB 未満の 1 つのファイルに入るため）。空欄は音楽や動画の長さ。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。", adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
+    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
+    cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", thumb_disc_goto: "ディスクの設定へ…",
+    thumb_disc_goto_hint: "ディスクの「サムネイルの位置」へ移ります。タイトルのこの欄が空欄なら、その値を使います。", nl_thumb_hint: "タイトルのチャプターメニューのサムネイルは、各チャプターの始まりから {s} 秒後の絵です。ディスクの「サムネイルの位置（秒）」で変えられます。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。",
+    menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。", adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。",
+    pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
     cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
     highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
@@ -682,7 +697,7 @@ const I18N = {
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
     scan_ivtc: "テレシネ済みフィルム（29.97i → 23.976 + プルダウン）",
     scan_hint: "自動：DVD では、インターレースと 60p の映像はフィールドのまま、23.976 のフィルム素材はプルダウン指定で収録します。Blu-ray では、フィルムは 23.976 のまま。1080 のディスクでは、インターレースと 60p の映像はフィールドのまま 1080i（25／29.97）に、それ以外はフレームにします。720 のディスクでは、フィールドをそれぞれ 1 コマにします（50／59.94）。",
-    no_transcode: "トランスコードしない（素材がすでにディスク用の動画）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray 用になっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "トランスコードしない",
+    no_transcode: "トランスコードしない（素材がすでにディスク用の動画）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray 用になっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "変換しない",
     auto_shared: "自動（ディスク全体で配分）", passthrough: "AC-3 をそのままコピー",
     passthrough_hint: "AC-3（48kHz）素材向け：再エンコードしません。チャンネル数は素材と同じにしてください。",
     ep_open: "エンコードプリセット…", ep_open_hint: "このタイトルのエンコード設定に名前を付けて保存し、どのプロジェクトのタイトルにも適用したり、ファイルに書き出し・読み込みしたりできます",
@@ -696,12 +711,12 @@ const I18N = {
     dts_copy: "DTS（コピー）", dts_hint: "DTS は素材からそのままコピーします。Blu-ray では DTS-HD を丸ごと（48／96／192kHz）、DVD では 48kHz の DTS コア部分を収録します。チャンネル：ステレオの素材はステレオ、5.1ch 以上の素材は 5.1ch。",
     layer_break: "レイヤーブレーク", layer_break_hint: "2 層ディスクが 2 層目へ移る位置です。ディスクの中ほどより後のチャプターの先頭に置きます。内蔵の ISO 作成が ECC ブロック境界に合わせ、Linux での書き込みではドライブへ渡します（Mac では hdiutil が位置を自分で決めます）。", layer_break_at: "{t}、チャプター {n}",
     rom_files: "パソコン向けのファイル", rom_hint: "パソコン向けに VIDEO_TS（Blu-ray では BDMV）と並べて入れるファイル／フォルダー（1 行に 1 つ、プロジェクトからの相対パス）。",
-    no_cache: "すべてエンコードし直す（キャッシュを使わない）",
+    no_cache: "すべてエンコードし直す（キャッシュを使わない）", fast_cache_hint: "高速エンコードは試しに作るディスク向けです。エンコード済みのタイトルやメニューがおかしいときは、すべてエンコードし直してください。どちらも今回の起動中だけの設定で、oncemore を起動し直すとオフに戻ります。",
     sub_bottom: "下", sub_top: "上", sub_color: "色を指定",
     add_slideshow: "＋スライドショー", slideshow: "スライドショー", slideshow_hint: "写真から作るタイトル",
     slideshow_need_images: "先に写真をプロジェクトに読み込んでください（ウィンドウにドロップ）。",
     slideshow_preview_hint: "「書き出して再生」でディスクと同じ見え方を確認できます。",
-    render_play: "書き出して再生", rendering: "書き出し中…", ss_add_picture: "＋写真を追加…", seconds: "表示秒数",
+    render_play: "スライドショーを書き出して再生", rendering: "書き出し中…", ss_add_picture: "＋写真を追加…", seconds: "表示秒数",
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
     tr_dissolve: "ディゾルブ", tr_fadeblack: "黒を経由", tr_fadewhite: "白を経由", tr_wipeleft: "ワイプ（左へ）", tr_wiperight: "ワイプ（右へ）", tr_wipeup: "ワイプ（上へ）", tr_wipedown: "ワイプ（下へ）",
     tr_slideleft: "スライド（左へ）", tr_slideright: "スライド（右へ）", tr_slideup: "スライド（上へ）", tr_slidedown: "スライド（下へ）", tr_circleopen: "円形（開く）", tr_circleclose: "円形（閉じる）", tr_radial: "放射状", tr_pixelize: "ピクセル化", tr_random: "ランダム", tr_own: "スライドショーの設定に従う", tr_next: "次の写真への切り替え",
@@ -709,9 +724,9 @@ const I18N = {
     routing: "ルーティング", routing_hint: "各ボタンからリモコンの矢印キーで移る先を表示（実線：指定、破線：自動）",
     link_hint: "プロジェクトパネルのタイトル・メニュー・プレイリストをボタンにドラッグするとリンク、メニューの空いた所にドラッグするとそのボタンを追加します。",
     cmd_transcode_title: "このタイトルを今すぐトランスコード", cmd_transcode_all: "すべてのタイトルを今すぐトランスコード",
-    transcoding: "トランスコード中", transcoded: "トランスコード済み（ビルド時に再利用）", not_transcoded: "未トランスコード（ビルド時にエンコード）",
+    transcoding: "トランスコード中", transcoded: "変換済み（ビルド時に再利用）", not_transcoded: "まだ変換していません（ビルド時に変換します）",
     m_object: "オブジェクト", m_menu: "メニュー", m_timeline: "タイムライン", m_view: "表示", m_window: "ウィンドウ",
-    cmd_preview: "プレビュー", cmd_set_link: "リンクを設定…", cmd_routing: "ボタンのルーティングを表示", cmd_safe_area: "セーフエリアを表示",
+    cmd_preview: "ディスクを試す（プロジェクトプレビュー）", cmd_set_link: "リンクを設定…", cmd_routing: "ボタンのルーティングを表示", cmd_safe_area: "セーフエリアを表示",
     cmd_tool_select: "選択ツール", cmd_tool_text: "テキストツール", cmd_tool_zoom: "ズームツール", cmd_zoom_in: "ズームイン", cmd_zoom_out: "ズームアウト",
     cmd_align_left: "左端揃え", cmd_align_hcenter: "左右中央揃え", cmd_align_right: "右端揃え",
     cmd_align_top: "上端揃え", cmd_align_vcenter: "上下中央揃え", cmd_align_bottom: "下端揃え",
@@ -721,9 +736,9 @@ const I18N = {
     zoom_fit: "全体表示", menu_px: "DVD ピクセル", menu_px_bd: "ピクセル（Blu-ray では HD に拡大）", zoom_hint: "表示倍率（+ / −）", safe_hint: "アクションセーフ／タイトルセーフ：テレビでは端が切れることがあります",
     subpictures: "ハイライト：", subpictures_hint: "全ボタンを通常・選択中・決定時の見え方で表示（ディスクと同じ画）",
     sp_normal: "通常", sp_selected: "選択中", sp_activated: "決定時", overlap_hint: "このボタンの範囲が他のボタンと重なっています：リモコンでどちらかに移れないことがあります",
-    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、終了時の動作、メニューのボタン。",
+    whip_hint: "タイトル・メニュー・プレイリスト（プロジェクトパネルかフローチャート）までドラッグしてリンク", flow_link_hint: "項目から別の項目へドラッグしてリンク：ディスク挿入時の再生、「再生終了後」、メニューのボタン。",
     pick_button: "どのボタンからリンクしますか？", unused: "未使用",
-    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", col_chapters: "チャプター", col_transcode: "トランスコード", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "トランスコード済み", status_untranscoded: "未トランスコード", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
+    type_clips: "タイムライン（クリップ）", type_timeline: "タイムライン", type_chapter_menu: "チャプターメニュー", n_buttons: "ボタン {n}", n_items: "{n} 項目", kind_video: "動画", kind_audio: "音声", kind_image: "静止画", kind_subtitle: "字幕", kind_design: "Photoshop デザイン", kind_font: "フォント", col_name: "名前", col_type: "種類", col_duration: "長さ", col_buttons: "ボタン", col_first: "ディスク挿入時", fp_mark: "ディスク挿入時に再生", col_chapters: "チャプター", col_transcode: "変換", buttons_of: "{m} のボタン", chapters_of: "{t} のチャプター", status_transcoded: "変換済み", status_untranscoded: "ビルド時に変換", add_menu_short: "＋メニュー", add_playlist_short: "＋プレイリスト", panel_menu: "パネルメニュー", menu_viewer: "メニュービューア", layers_hint: "メニューを開くとレイヤーが表示されます。", timelines: "タイムライン", preferences: "環境設定", cmd_preferences: "環境設定…", appearance: "アピアランス", brightness: "明るさ", brightness_hint: "インターフェイスのグレーを明るく／暗くします（メニューや映像の画は変わりません）。", darker: "暗く", lighter: "明るく", default: "初期設定", welcome: "ようこそ", new_project_basic: "基本", authoring_mode: "オーサリングモード",
     m_file: "ファイル", m_edit: "編集", m_disc: "ディスク", m_help: "ヘルプ",
     cmd_import_files: "ファイルを読み込む…", cmd_import_psd: "Photoshop デザインを読み込む…", cmd_check: "プロジェクトをチェック",
     cmd_build: "ディスクをビルド…", cmd_reveal: "プロジェクトのフォルダーを表示", cmd_undo: "取り消す", cmd_redo: "やり直す",
@@ -739,7 +754,7 @@ const I18N = {
     trim_clip_hint: "再生ヘッドの位置にあるクリップのイン点・アウト点を設定します。", trim_dropped: "{n} 個のチャプターが使う部分の外にあり、ディスクを作るときに使われません。",
     trim_order: "終了は開始より後ろにしてください。", trim_still: "静止画には開始と終了を設定できません。表示する長さは、クリップの一覧にある秒数で決めます。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
     cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに",
-    join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。",
+    join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック。つなぐときのダイアログの ▲ で前へ移せます）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。", join_up: "このファイルを前へ",
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
     join_silent: "{file} には音声がありません。その間は無音になります。", join_no_video: "{file} には映像がないため、つなげません。", n_files: "{n} 個のファイル",
     pasted_note: "別のプロジェクトから {n} 個をペーストしました。media/ にコピーしたファイル {f} 個、リンクした動画 {l} 個。",
@@ -754,13 +769,12 @@ const I18N = {
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
-    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）",
-    bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（1〜51、空欄なら 19。0 は可逆圧縮で、Blu-ray の映像になりません）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。長い公演はディスク容量による上限がかかります。",
+    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）", bd_quality: "画質（CRF。小さいほど高画質）", bd_quality_hint: "小さいほど高画質で容量が増えます（1〜51、空欄なら 19。0 は可逆圧縮で、Blu-ray の映像になりません）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。長い公演はディスク容量による上限がかかります。",
     bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
     warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
     warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
     err_bd_hw_bad: "タイトル「{title}」：ハードウェアエンコーダーの映像が Blu-ray の映像になっていません（{why}）。",
-    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（1〜51、空欄なら 21）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。",
+    web_height: "映像", web_quality: "画質（CRF。小さいほど高画質）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（1〜51、空欄なら 21）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
@@ -769,7 +783,7 @@ const I18N = {
     image_hint: "画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。",
     chapter_name: "チャプターメニューに出す名前", poster: "ポスターフレーム", poster_hint: "再生位置のフレームをこのチャプターのポスターフレームにする（もう一度押すと解除）",
     playlists: "プレイリスト", playlist: "プレイリスト", playlist_item: "プレイリスト：{p}", items: "再生する内容", add_item: "＋追加",
-    from_chapter: "開始チャプター", to_chapter: "終了チャプター", to_end: "最後まで", playlist_end: "最後まで再生したら",
+    from_chapter: "開始チャプター", to_chapter: "終了チャプター", to_end: "最後まで", playlist_end: "再生終了後",
     playlist_order: "再生順", order_sequential: "並び順", order_random: "ランダム", order_shuffle: "シャッフル",
     order_hint: "ランダムは項目の数だけ、毎回ランダムに選んで再生します（同じ項目が続くこともあります）。シャッフルは全項目を 1 回ずつ、ランダムな順で再生します。Blu-ray と Web 版で有効です。DVD では並び順に再生します。",
     playlist_hint: "プレイリストはタイトルやチャプターの範囲をこの順に再生します。ボタンのリンク先に「プレイリスト：…」を選んでください。",
@@ -781,12 +795,12 @@ const I18N = {
     use_as_video_bg: "動画背景（モーションメニュー）に使う", add_sub_to: "字幕として追加：",
     new_menu_with_bg: "この背景で新しいメニュー",
     menu_props: "メニュー", background: "背景画像", background_video: "背景動画",
-    background_color: "背景色", music: "BGM", duration: "ループ長（秒）",
+    background_color: "背景色", music: "BGM", duration: "メニューの長さ（秒）", duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒までです。すべてのメニューが 1 GiB 未満の 1 つのファイルに入るため）。空欄は音楽や動画の長さ。どちらもない静止メニューはディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。",
     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
     advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5 秒以上。空欄は 1 秒）。",
     add_music: "＋BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
     font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
-    add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "正確なプレビュー", hide_preview: "プレビューを閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
+    add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "ディスクと同じ画で表示", hide_preview: "ディスクの画を閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
     safe_area: "セーフエリア", button: "ボタン", text: "テキスト", action: "リンク先", size: "サイズ", color: "色",
     nav: "リモコンの移動先", nav_auto: "自動", none: "なし", stop: "停止",
     playall: "全タイトルを連続再生", resume: "再生再開（メニューキーで中断したタイトル）", channels: "チャンネル", stereo: "ステレオ", surround: "5.1ch サラウンド",
@@ -815,7 +829,7 @@ const I18N = {
     nothing_selected: "メニュー上のボタンやテキストを選択するか、下のメニュー設定を編集してください。",
     rename_hint: "ID を変えると、それを参照している箇所もまとめて更新されます。",
     flowchart: "フローチャート", menu: "メニュー", title: "タイトル",
-    ws_author: "オーサリング", ws_preview: "プレビュー", properties: "プロパティ", project: "プロジェクト", library: "ライブラリ",
+    ws_author: "オーサリング", ws_preview: "プロジェクトプレビュー", properties: "プロパティ", project: "プロジェクト", library: "ライブラリ",
     lib_templates: "メニューテンプレート", lib_backgrounds: "背景", lib_text_styles: "文字スタイル",
     lib_style_hint: "メニューのボタンやテキストを選んでからスタイルをクリックします。",
     style_plain: "なし", style_outline: "縁取り", style_shadow: "影", style_outline_shadow: "縁取り＋影",
@@ -827,7 +841,7 @@ const I18N = {
     imported_n: "{n} 個のボタンを読み込みました。", psd_actions_hint: "各ボタンのリンク先を右パネルで確認してください。「Play」「Scene 2」やタイトル名などの名前は自動でリンクします。",
     reimport: "読み込み直す", reimport_hint: "Photoshop で編集した後に：画像を更新し、ボタンのリンク先はそのまま残します。",
     make_menu_from_psd: "このデザインからメニューを作る",
-    flow_hint: "ディスクで視聴者ができることの全体図です（ボタン、終了時の動作、タイムアウト、プレイリスト、リモコンのメニュー／タイトルキー）。箱をクリックすると編集できます。赤い箱はたどり着けないか、抜け出せない場所です。",
+    flow_hint: "ディスクで視聴者ができることの全体図です（ボタン、「再生終了後」、タイムアウト、プレイリスト、リモコンのメニュー／タイトルキー）。箱をクリックすると編集できます。赤い箱はたどり着けないか、抜け出せない場所です。",
     sim_hint: "ビルドする前にリモコンでディスクを操作できます（矢印・決定・メニュー・タイトル・前後のチャプター）。エンコードはせず、メニューは実レンダリングの画像です。キーボード：矢印、Enter、M、T、N、P。",
     fp: "ディスク挿入時", title_key_node: "タイトルキー", stop_node: "停止", play_all: "全タイトルを連続再生",
     nav_ok: "ナビゲーションの問題はありません。", restart: "ディスクを入れ直す", play_chapter: "チャプターを再生",
@@ -835,10 +849,10 @@ const I18N = {
     stopped: "再生が停止しました。", audio_n: "音声 {n}", sub_off: "字幕オフ", sub_n: "字幕 {n}",
     in_playall: "連続再生中", in_playlist: "プレイリスト",
     disc_tips: "座標はメニューの幅 720 の格子です（Blu-ray ではメニューを HD に拡大します）。文字はディスクのフォントか要素ごとのフォントで描きます。自動なら全文字を描けるフォントを選びます。",
-    ok: "OK", missing: "不足", tracks_hint: "空なら動画自体の音声を使います。",
+    ok: "OK", missing: "不足", tracks_hint: "空なら動画自体の音声を使います。", tracks_clips: "クリップをつないだタイトルには音声トラックを追加できません（各クリップは自身の音声で再生します）。",
     stream: "ストリーム", file: "ファイル", add_track: "＋トラック", add_sub: "＋字幕ファイル",
     limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
-    tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択時", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
+    tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択中", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
     angles_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではアングルを省きます（DVD には入ります）。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
@@ -854,7 +868,7 @@ const I18N = {
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
     scripts: "ナビゲーションスクリプト", scripts_hint: "リンクだけではできないこと（回数を数える、覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。メニューやタイトルのボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクを「スクリプト：…」にすると実行されます。$name は変数（ディスク開始時は 0）、play <リンク>; で移動します（例：play menu:main; play title:t1;）。DVD のみ。", add_script: "＋スクリプト", script_item: "スクリプト：{s}", script_ok: "変数：{v} · 行き先：{a}", script_none: "なし", sim_vars: "変数",
-    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（DVD のみ。Blu-ray のビルドでは省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。",
+    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（DVD のみ。Blu-ray のビルドでは省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
     frame_err: "このフレームを表示できません", preview_err: "プレビューに失敗",
     confirm_delete: "「{x}」を削除しますか？", chapter_at: "チャプター {n}", playhead: "再生位置",
     workspace: "ワークスペース", menu_bar: "メニューバー", drag_resize: "ドラッグしてサイズを変更", close_window: "閉じる", ws_default: "初期設定", monitor: "モニター", no_menus: "（メニューなし）", no_timelines: "（タイムラインなし）",
@@ -887,7 +901,7 @@ const I18N = {
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
     nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0 以上）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0 以上。無音の長さの半分までしか前にしません）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
-    nl_noattack: "「アタックなし」の印", nl_noattack_one: "アタックなし", nl_noattack_first: "（最初の名前は録画の先頭です）", nl_noattack_hint: "ジングルが流れない演目は、名前の下の「アタックなし」に印を付けると数に入れません。", nl_unplaced_head: "「アタックなし」の演目にはチャプターを置いていません：", nl_unplaced_how: "録画を各演目まで再生して「再生位置にチャプター」で追加し、メニューエディタでボタンを足してください。",
+    nl_noattack: "「アタックなし」の印", nl_noattack_one: "アタックなし", nl_noattack_first: "（最初の名前は録画の先頭です）", nl_noattack_hint: "ジングルが流れない演目は、名前の下の「アタックなし」に印を付けると数に入れません。", nl_noattack_why: "区切りが「同じ曲が流れたところ」のとき、名前を入れると印を付けられます。", nl_unplaced_head: "「アタックなし」の演目にはチャプターを置いていません：", nl_unplaced_how: "録画を各演目まで再生して「再生位置にチャプター」で追加し、メニューエディタでボタンを足してください。",
     nl_first_at_play: "最初の名前を、最初にジングルが流れたところに置く", nl_first_at_play_hint: "最初の演目の前にもジングルが流れるときに印を付けます。最初のジングルより前の部分（オープニングなど）には名前を付けません。タイトルの最初のチャプターとして残し、名前のメニューにボタンは作らず、名前はチャプター 2 から付けます。", nl_head_row: "（最初のジングルより前：名前とボタンなし）", nl_fewer_match_head: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。", nl_more_match_head: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。",
     nl_no_sound: "「ファイルを選ぶ…」で曲の音声か動画のファイルを選んでください。プロジェクトのメディアに追加されます。", nl_choose_sound: "ファイルを選ぶ…", nl_none: "名前を 1 つ以上書いてください。",
     nl_no_from: "曲の始まりの時刻を入れてください（録画を曲の始まりまで再生して「再生位置」を押します）。",
@@ -903,7 +917,7 @@ const I18N = {
     nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
     nl_fx_pages_removed: "前のリストのページ {pages} はなくなります。そこへのリンクは「{menu}」に付け替えます。",
     nl_fx_names_menu_kept: "名前のメニュー{pages}は残ります。ボタンはチャプターを番号で再生するので、押すと新しい演目が再生されます。",
-    nl_no_menu: "名前のメニューを作らない（チャプターと名前だけ入れる）", nl_no_menu_hint: "タイトルのチャプターメニュー（チャプター名から作るメニュー）と自分のトップメニューを使うときに選びます。ディスク挿入時の動作とタイトル終了時の動作は変えません。",
+    nl_no_menu: "名前のメニューを作らない（チャプターと名前だけ入れる）", nl_no_menu_hint: "タイトルのチャプターメニュー（チャプター名から作るメニュー）と自分のトップメニューを使うときに選びます。ディスク挿入時の動作とタイトルの「再生終了後」は変えません。",
     nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
@@ -919,7 +933,7 @@ const I18N = {
     nl_err_file: "このファイルはリストとして読めません。Excel で「Excel ブック（.xlsx）」か CSV で保存してください。Numbers や Google スプレッドシートからは Excel か CSV で書き出してください。",
     nl_err_short: "曲の音が 1 秒に足りません。曲の最初の音から始めてください。",
     nl_more_match: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
+    sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値（小さいほど細かく検出）", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…",
     sc_err_gap: "最小間隔 {v} 秒は 1 秒以上の数値にしてください。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
     sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。", sc_changed: "設定が変わりました。もう一度「検出」を押してください。", sc_stopped: "中止しました。もう一度探すには「検出」を押してください。",
@@ -1004,7 +1018,7 @@ const I18N = {
     guide_hint: "ガイドはこのメニューでオブジェクトを配置するための線です。メニューと一緒に保存され、ディスクには出ません。ドラッグで移動、メニューの外へドラッグで削除します。",
     transform: "回転と反転", rotation: "回転（時計回りの角度）", flip: "反転", flip_none: "なし", flip_horizontal: "水平",
     flip_vertical: "垂直", flip_both: "両方", transform_thumb_hint: "ラベルや画像はハイライトと一緒に回ります。サムネイルはそのままです。",
-    cmd_view_normal: "通常", cmd_view_selected: "選択", cmd_view_activated: "決定", cmd_exact_preview: "正確なプレビュー",
+    cmd_view_normal: "通常", cmd_view_selected: "選択", cmd_view_activated: "決定", cmd_exact_preview: "メニューをディスクと同じ画で表示",
     cmd_reset_workspace: "ワークスペースをリセット", cmd_reload: "再読み込み", cmd_full_screen: "フルスクリーンにする", cmd_minimize: "しまう", cmd_zoom_window: "拡大／縮小",
     cmd_help: "oncemore ヘルプ", help_search: "ヘルプを検索", help_none: "見つかりませんでした。",
     cmd_guide: "やりたいことから探す", gd_tab_tasks: "やりたいこと", gd_tab_chart: "ディスクの書き出し", gd_tasks_hint: "やりたいことを選ぶと、そのダイアログを開くか、その設定を表示して少しの間目立たせます。", gd_chart_hint: "作りたいものから矢印をたどります。右端の枠を押すと、フォーマットや出力先を選んだ状態でその画面を開きます。", gd_group_start: "はじめる", gd_group_chapters: "チャプター", gd_group_menus: "メニュー", gd_group_sound: "音声と字幕", gd_group_write: "チェックと書き出し", gd_out: "プロジェクトを書き出す", gd_burn_now: "今すぐディスクに焼く", gd_copies: "同じディスクを何枚も焼く", gd_web_folder: "ブラウザで開くフォルダー", gd_avchd: "SD カードや USB メモリー用の AVCHD", gd_avchd_card: "ターミナルで", gd_have_iso: "手元にある .iso ディスクイメージ", gd_one_disc: "1 枚だけ", gd_need_button: "先にボタンのあるメニューを作ってください。", gd_need_recording: "1 本の録画から作ったタイトルが必要です（スライドショーやクリップをつないだタイトルは使えません）。", gd_need_chapter_menu: "チャプターメニューのあるタイトルがまだありません。先に作ってください（メニュー › チャプターインデックスを作成…）。", gd_not_now: "今はできません。", gd_add_videos: "動画をプロジェクトに読み込みたい", gd_make_title: "動画からタイトルを作りたい", gd_slideshow: "写真でスライドショーを作りたい", gd_dvd_or_bd: "DVD ではなく Blu-ray にしたい（または DVD に戻したい）", gd_from_template: "プリセットやテンプレートから新しいプロジェクトを始めたい", gd_save_template: "このプロジェクトの形をテンプレートとして残したい", gd_import_template: "テンプレートからメニューや設定を取り込みたい", gd_chapter_here: "再生位置にチャプターを打ちたい", gd_chapters_names: "名前のリストからチャプターを作りたい（発表会、コンサート）", gd_chapters_jingle: "ジングルや曲が流れたところでチャプターを打ちたい", gd_chapters_scenes: "シーンチェンジでチャプターを打ちたい", gd_chapters_interval: "数分ごとにチャプターを打ちたい", gd_new_menu: "メニューを作りたい", gd_chapter_menu: "サムネイル付きのチャプターメニューを作りたい", gd_chapter_menu_settings: "タイトルのチャプターメニューを変えたい", gd_chapters_per_page: "チャプターメニュー 1 ページのチャプター数を変えたい", gd_thumb_disc: "サムネイルの位置を変えたい（ディスク全体）", gd_thumb_title: "サムネイルの位置を変えたい（タイトルのチャプターメニューだけ）", gd_open_chapter_menu: "チャプターメニューの仕上がりを見たい", gd_names_look: "名前のメニューの見た目を変えたい", gd_link_button: "ボタンをタイトル・チャプター・メニューにリンクしたい", gd_first_play: "ディスクを入れたときに再生するものを決めたい", gd_menu_template: "テンプレートからメニューを作りたい", gd_sound_track: "音声トラックを追加したい（別の言語、解説）", gd_subtitles: "字幕を付けたい", gd_preview: "画面上のリモコンでディスクを試したい", gd_check: "ビルドの前にプロジェクトと容量をチェックしたい", gd_write_out: "ディスクを書き出したい（DVD、Blu-ray、Web、MP4）", gd_burn_iso: "手元のディスクイメージを書き込みたい",
@@ -1067,7 +1081,7 @@ const I18N = {
     sub_offset_hint: "各字幕の時間から引く値：素材自身のタイムコードの開始（例 01;00;00;00）",
     why_no_project: "先にプロジェクトを開いてください。", why_no_timeline: "先にタイムラインを開いてください（「タイムライン」タブ）。", why_slideshow: "スライドショーでは使えません（スライドがそのままチャプターになります）。",
     why_no_recording: "このタイムラインにはまだ動画がありません。", why_clips: "1 本の動画でできたタイムラインでのみ使えます（クリップをつないだものは対象外です）。", why_no_length: "動画を読み込んでいる途中です。",
-    why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。",
+    why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。", why_join: "先にプロジェクトパネルで動画を 2 つ以上選んでください（Cmd／Ctrl を押しながら、再生する順にクリック）。",
     cmd_chapter_names: "チャプター名を表示", chapter_label: "チャプター {n}",
     button_number: "番号", number_on_remote: "{n}（数字キー {k}）",
     button_number_hint: "ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
@@ -1124,7 +1138,7 @@ const I18N = {
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     split_disc: "2 枚のディスクに分ける…", split_disc_hint: "このプロジェクトのフォルダの隣に新しいプロジェクトを 2 つ作り、それぞれ 1 枚に入るようにタイトルを分けます",
-    split_ask: "このプロジェクトのフォルダの隣に、新しいプロジェクトを 2 つ書き出します（フォルダ名の後ろに -disc1 と -disc2）。タイトルは、どちらも 1 枚に入り、いちばん均等になるところで分けます。このプロジェクト自体は変わりません。もう 1 枚のほうに移った内容へ進むボタンや終了時の動作は、その代わりに短いお知らせのメニューを開きます。",
+    split_ask: "このプロジェクトのフォルダの隣に、新しいプロジェクトを 2 つ書き出します（フォルダ名の後ろに -disc1 と -disc2）。タイトルは、どちらも 1 枚に入り、いちばん均等になるところで分けます。このプロジェクト自体は変わりません。もう 1 枚のほうに移った内容へ進むボタンや「再生終了後」の設定は、その代わりに短いお知らせのメニューを開きます。",
     split_next: "Disc 2 に続きます", split_prev: "Disc 1 からの続きです", split_back: "戻る",
     split_go: "分ける", split_working: "分けています…", split_done: "プロジェクトを 2 枚のディスクに分けました",
     split_disc_n: "Disc {n}", split_open: "Disc {n} を開く", split_nothing: "何も書き出していません。プロジェクトはそのままです。",
@@ -1138,13 +1152,13 @@ const I18N = {
     err_split_exists: "{folder} がすでにあります。先に移動するか名前を変えてください。",
     err_split_invalid: "Disc {side} がプロジェクトのチェックを通りません（{detail}）。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
-    err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
+    err_sound_copied: "音声をそのままコピーするので（「AC-3 をそのままコピー」または DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
     sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（ミリ秒。範囲はありませんが、タイトルの長さ以上ずらすと音がなくなり、ビルドがそう伝えます）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます（-70〜-5 LUFS、空欄はオフ）。音量はそのあとに足します（-144〜144 dB。±20 を超えることはまずありません）。",
     lpcm_bits: "LPCM のビット数", lpcm_bits_auto: "自動（24 ビットの素材は、ディスクが対応していれば 24 ビットのまま）", bits_16: "16 ビット", bits_24: "24 ビット",
     dither: "ディザー", dither_triangular: "三角分布（標準）", dither_triangular_hp: "三角分布・高域寄り", dither_shibata: "Shibata（ノイズシェーピング）", dither_none: "なし（丸めるだけ）",
     lpcm_hint: "Blu-ray でも DVD でも、24 ビットの音を 24 ビットのまま書き込みます。ビット数を減らすときはディザーをかけます。16 ビットの素材に手を加えないときは、そのまま書き込みます。",
-    sound_copied_hint: "音声をそのままコピーするので（パススルーまたは DTS）、ずれ・音量・ラウドネスは変えられません。",
+    sound_copied_hint: "音声をそのままコピーするので（「AC-3 をそのままコピー」または DTS）、ずれ・音量・ラウドネスは変えられません。",
     tone_map: "HDR を SDR に変換（トーンマッピング）", tone_map_hint: "スマートフォンの HDR 動画（HLG・PQ）は、変換しないと DVD や Blu-ray で白っぽく色あせて見えます。オンのままにしてください。HDR でない動画には何もしません。",
     output_folder: "出力フォルダー", output_folder_hint: "ビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所です。プロジェクト内のフォルダー名か、フルパスで指定します。空欄は output。",
     burn_speed: "書き込み速度", burn_speed_hint: "安い空ディスクでは、速度を落とすほうが失敗しにくくなります。「自動」はドライブに任せます。ドライブは指定に関係なく、出せる速度までしか出しません。プロジェクトでは 1 以上の整数を指定できます。", speed_auto: "自動", speed_max: "最大",
@@ -1173,12 +1187,12 @@ const I18N = {
     err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
     err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
     err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
-    err_nav_menu_unreached: "メニュー「{menu}」に行く方法がありません。ボタン、終了時の動作、リモコンのキーのどれもここに来ません。",
+    err_nav_menu_unreached: "メニュー「{menu}」に行く方法がありません。ボタン、「再生終了後」、リモコンのキーのどれもここに来ません。",
     err_nav_menu_stuck: "メニュー「{menu}」には出ていくボタンも時間切れもありません。",
-    err_nav_menu_loops: "メニュー「{menu}」はずっと繰り返すので、終了時の動作は使われません（繰り返す回数を決めてください）。",
-    err_nav_title_unreached: "タイトル「{title}」を再生する方法がありません。ボタン、プレイリスト、終了時の動作のどれも再生しません。",
+    err_nav_menu_loops: "メニュー「{menu}」はずっと繰り返すので、「再生終了後」は使われません（繰り返す回数を決めてください）。",
+    err_nav_title_unreached: "タイトル「{title}」を再生する方法がありません。ボタン、プレイリスト、「再生終了後」のどれもこのタイトルを再生しません。",
     err_nav_stops_after: "タイトル「{title}」の後で再生が止まります（戻るメニューを選べます）。",
-    err_nav_playlist_unreached: "プレイリスト「{playlist}」を始めるボタン、終了時の動作、リモコンのキーがありません。",
+    err_nav_playlist_unreached: "プレイリスト「{playlist}」を始めるボタン、「再生終了後」、リモコンのキーがありません。",
     err_schema_type: "{want}にしてください（今は{got}です）。", err_schema_enum: "{list} のどれかにしてください。",
     err_schema_min: "{n} 以上にしてください。", err_schema_max: "{n} 以下にしてください。",
     err_schema_min_len: "{n} 文字以上にしてください。", err_schema_max_len: "{n} 文字以内にしてください。",
@@ -1192,14 +1206,13 @@ const I18N = {
     err_f_subtitles: "字幕トラック {n}", err_f_clips: "クリップ {n}", err_f_angles: "アングル {n}", err_f_audio: "音声",
     err_f_background: "背景", err_f_background_video: "背景の動画", err_f_video_bitrate: "映像のビットレート",
     err_f_texts: "テキスト {n}", err_f_items: "項目 {n}", err_f_font: "フォント", err_f_fade_in: "フェードイン", err_f_fade_out: "フェードアウト",
-    err_f_loop_point: "ループ位置", err_f_default_button: "最初に選ばれるボタン", err_f_end_action: "終了時の動作",
+    err_f_loop_point: "ループ位置", err_f_default_button: "最初に選ばれるボタン", err_f_end_action: "再生終了後",
     err_f_action: "リンク先", err_f_layer_break: "レイヤーブレイク", err_f_first_play: "ディスク挿入時の再生",
     cm_menu_name: "チャプター（{t}）", cm_back_to: "BACK ボタンのリンク先", iso_builtin: "内蔵",
     cm_goto_on: "オン：設定へ…", cm_goto_off: "オフ：設定へ…", cm_goto_hint: "このタイトルのチャプターメニューの設定（下のほう）へ移ります。", cm_open: "メニューを開く",
-    sim_inserting: "ディスクを入れています（プロジェクトを読み込み中）…", sim_drawing_menu: "メニュー「{m}」を描いています…", sim_loading_picture: "画面を読み込んでいます…", sim_busy_secs: "{s} 秒", sim_pressing: "キーの操作を待っています…",
-    simlog_fp: "ディスク挿入時 → {a}", simlog_timeout: "メニュー「{m}」がタイムアウト", simlog_resume: "再生再開 → {x}", simlog_script: "スクリプト {s}", simlog_override: "終了後 → {a}",
+    sim_inserting: "ディスクを入れています（プロジェクトを読み込み中）…", sim_drawing_menu: "メニュー「{m}」を描いています…", sim_loading_picture: "画面を読み込んでいます…", sim_busy_secs: "{s} 秒", simlog_fp: "ディスク挿入時 → {a}", simlog_timeout: "メニュー「{m}」がタイムアウト", simlog_resume: "再生再開 → {x}", simlog_script: "スクリプト {s}", simlog_override: "再生終了後（上書き）→ {a}", sim_pressing: "キーの操作を待っています…",
     simlog_not_allowed: "ここでは {k} キーを使えません", simlog_no_button: "ボタン {n} はありません", simlog_at: "{s} 秒、チャプター {n}", simlog_chapter: "チャプター {n}", simlog_button: "ボタン {b} → {a}",
-    menu_key_edge: "メニューキー", edge_chapter: "チャプター {n}", edge_chapters: "チャプター {a}〜{b}", edge_after: "{n} 回再生後", edge_override: "終了後（{m} › {b} から）",
+    menu_key_edge: "メニューキー", edge_chapter: "チャプター {n}", edge_chapters: "チャプター {a}〜{b}", edge_after: "{n} 回再生後", edge_override: "再生終了後（{m} › {b} から）",
     no_titles_media: "タイトルがまだありません。この一覧の動画を選んで、{props}の「{add}」を押してください。",
     next_title: "次は動画からタイトルを作ります。", next_chapters: "次は「{t}」のチャプターです。見たい場面にすぐ移れるようになります。", next_skip: "チャプターなし",
     next_check: "次はビルドの前にプロジェクトをチェックします。", next_build: "チェックが済みました。次はビルドです。", next_hide: "このヒントを隠す",
@@ -2162,7 +2175,8 @@ function renderStatus() {
   const tl = S.tools, miss = [];
   if (!tl.ffmpeg) miss.push("ffmpeg"); else if (tl.drawtext === false) miss.push("drawtext");
   if (!tl.iso) miss.push("ISO");
-  bar.innerHTML = `<span class="${issues.length ? "err" : "ok"}" id="st-issues">${issues.length ? "⚠ " + t("issues", { n: issues.length }) : "✓ " + t("no_issues")}</span>
+  // (the issues are a button that opens them, not a coloured word; §327)
+  bar.innerHTML = `${issues.length ? `<button class="small err" id="st-issues">⚠ ${esc(t("issues_show", { n: issues.length }))}</button>` : `<span class="ok" id="st-issues">✓ ${esc(t("no_issues"))}</span>`}
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
@@ -2180,9 +2194,9 @@ function showIssues(issues, title) {
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
   openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${issues.map((i) =>
     `<li>${i.path ? `<span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span><br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
-    ${missing.length ? `<div class="dlg-buttons"><span class="spacer"></span><button id="issues-replace">${t("cmd_replace_asset")}</button></div>` : ""}`);
-  const b = $("#issues-replace");
-  if (b) b.onclick = () => replaceAssetBox(missing[0]);
+    ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
+  // (a button for each missing file, not the first alone; §327)
+  document.querySelectorAll("#modal-body [data-replace]").forEach((b) => (b.onclick = () => replaceAssetBox(missing[Number(b.dataset.replace)])));
 }
 function openModal(html, cls) {
   // (what had focus before the dialog gets it back when the dialog closes;
@@ -2383,7 +2397,7 @@ function renderMenusPanel(sb) {
   sb.innerHTML = `<div class="proj-table">
       <div class="prow phead"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_buttons")}</span><span class="c-len">${t("col_first")}</span></div>
       ${menus.map((m) => `<div class="nav-item prow ${v.view === "menu" && v.id === m.id ? "active" : ""}" data-view="menu" data-id="${esc(m.id)}">
-        <span class="c-name" title="${esc(m.id)}"><span class="ico k-menu">${ICONS.menu}</span>${esc(menuName(m.id))}</span><span class="c-type">${m.gen ? t("generated") : m.n}</span><span class="c-len">${P().disc.first_play === "menu:" + m.id ? "◉" : ""}</span></div>`).join("")}
+        <span class="c-name" title="${esc(m.id)}"><span class="ico k-menu">${ICONS.menu}</span>${esc(menuName(m.id))}</span><span class="c-type">${m.gen ? t("generated") : m.n}</span>${P().disc.first_play === "menu:" + m.id ? `<span class="c-len fp-mark" title="${esc(t("fp_mark"))}" aria-label="${esc(t("fp_mark"))}">◉</span>` : `<span class="c-len"></span>`}</div>`).join("")}
     </div>
     ${cur ? `<div class="sub-head">${esc(t("buttons_of", { m: cur.id }))}</div><div class="proj-table">
       ${cur.buttons.map((b, i) => `<div class="prow brow ${S.element?.kind === "button" && S.element.i === i ? "selected" : ""}" data-bi="${i}">
@@ -2592,6 +2606,17 @@ function renderInspector() {
   if (v === "flow") { el.innerHTML = `<h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_hint"))}</div>`; return; }
   if (v === "sim") { el.innerHTML = `<h2>${t("project_preview")}</h2><div class="hint">${esc(t("sim_hint"))}</div>`; return; }
   return renderDisc(el);
+}
+// Disc's properties, scrolled to one field, flashed and focused: the way
+// from a setting that overrides it, or a dialog that uses it (§322)
+function gotoDiscField(key) {
+  S.activeFrame = "props";
+  select("disc");
+  const inp = $(`#inspector [data-k="${key}"]`), f = inp?.closest(".field");
+  if (!f) return;
+  f.scrollIntoView({ block: "center", behavior: "smooth" });
+  f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
+  inp.focus({ preventScroll: true });
 }
 function renderToolsInfo(el) {
   el.insertAdjacentHTML("beforeend", `<h3>${t("tools")}</h3>
@@ -2894,10 +2919,10 @@ function renderDisc(m) {
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
     <div class="grid2">
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
-        `<label class="field"><span>${t(l)}</span><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></label>`).join("")}
+        `<label class="field" data-theme-colour="${k}"><span>${t(l)}</span><span class="row"><input type="color" class="shrink" data-theme-pick="${k}" value="${splitColour(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test((d.theme || {})[k] || "") ? d.theme[k] : ph).rgb}" title="${esc(t(l))}"><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></span><div class="hint warn" data-theme-bad hidden>${esc(t("theme_colour_bad"))}</div></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
-      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("menu_duration_hint"))}</div></label>
+      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("theme_duration_hint"))}</div></label>
     </div>
     <h3>${t("sub_style")}</h3>
     <div class="grid2">
@@ -2914,6 +2939,24 @@ function renderDisc(m) {
   ${scriptsHtml()}`;
   renderToolsInfo(m);
   bindScripts(m);
+  // the theme's colours: a picker beside the typed value; a value typed
+  // wrong is said there and not saved, rather than going back to the
+  // default without a word (the field's own change handler never sees it;
+  // §325)
+  m.querySelectorAll("[data-theme-colour]").forEach((f) => {
+    const k = f.dataset.themeColour, inp = f.querySelector(`[data-k="theme.${k}"]`), pick = f.querySelector("[data-theme-pick]"), bad = f.querySelector("[data-theme-bad]");
+    const ok = (v) => !v || /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v);
+    f.addEventListener("change", (e) => {
+      if (e.target !== inp || ok(inp.value.trim())) return;
+      e.stopPropagation(); bad.hidden = false;
+    }, true);
+    inp.addEventListener("input", () => { if (ok(inp.value.trim())) bad.hidden = true; });
+    pick.onchange = () => {
+      const v = inp.value.trim(), pct = ok(v) && v ? splitColour(v).pct : 100;
+      inp.value = joinColour(pick.value, pct);
+      inp.dispatchEvent(new Event("change"));
+    };
+  });
   bindFields(m, (p) => p.disc, {
     numeric: ["subtitle_style.size", "subtitle_style.margin", "subtitle_style.outline_width", "subtitle_style.line_spacing", "thumbnail_offset", "theme.font_size", "theme.menu_duration", "theme.highlight_width", "bluray.quality"],
     onAfter: (p, key, val) => {
@@ -4065,7 +4108,9 @@ function anglesHtml(ti) {
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="▲">▲</button>
       <button class="small danger shrink" data-del-angle="${i}">✕</button></div>`).join("")}
     <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0 && !isBD())}>${t("add_angle")}</button>
-    ${limitNote("angles", angles.length)}`;
+    ${limitNote("angles", angles.length)}
+    ${full("angles", angles.length) || isBD() ? "" : !ok ? `<div class="hint" id="angle-why">${esc(t("angles_none"))}</div>`
+      : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
 }
 function bindAngles(el, find) {
   el.querySelectorAll("[data-angle]").forEach((row) => {
@@ -4272,6 +4317,7 @@ function renderTitleInspector(el) {
         <button class="small danger shrink" data-del-track="${i}">✕</button></div>`).join("")}
     <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips)}>${t("add_track")}</button>
     ${limitNote("audio_tracks", tracks.length)}
+    ${ti.clips && !full("audio_tracks", tracks.length) ? `<div class="hint" id="track-why">${esc(t("tracks_clips"))}</div>` : ""}
     ${anglesHtml(ti)}
     ${titleButtonsHtml(ti)}
     <h3>${t("subtitles")}</h3>
@@ -4299,18 +4345,20 @@ function renderTitleInspector(el) {
     ${isBD() ? `<div class="hint warn">${esc(t("cc_bd"))}</div>` : ""}
     <h3 id="cm-head">${t("chapter_menu")}</h3>
     <label><input type="checkbox" id="cm-on" ${cm ? "checked" : ""}> ${t("chapter_menu_on")}</label>
-    <fieldset id="cm-settings" class="cm-settings" style="margin-top:8px;border:0;padding:0;min-width:0" data-nobind ${cm ? "" : "disabled"}>${cm ? "" : `<div class="hint" id="cm-off-hint">${esc(t("cm_off_hint"))}</div>`}<label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], cmo.back || "__none__", 'id="cm-back"')}</label>
+    <fieldset id="cm-settings" class="cm-settings" style="margin-top:8px;border:0;padding:0;min-width:0" data-nobind ${cm ? "" : "disabled"}>${cm ? "" : `<div class="hint" id="cm-off-hint">${esc(t("cm_off_hint"))}</div>`}
+      <label class="field" id="cm-per-page"><span>${t("cm_per_page")}</span><input type="number" data-cmn="chapters_per_page" min="1" max="12" step="1" style="width:90px" value="${cmo.chapters_per_page == null ? "" : cmo.chapters_per_page}" placeholder="6"></label>
+      <label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], cmo.back || "__none__", 'id="cm-back"')}</label>
       <label class="field"><span>${t("motion_bg")}</span>${selectHtml("cmbg", [["__none__", t("none")], ...mediaOf("video").map((v) => [v, v])], cmo.background_video || "__none__", 'id="cm-bgv"')}</label>
       <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
-      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", cmo.chapters_per_page > 6 ? 20 : 22, 2], ["nav_size", "cm_nav_size", 26, 2],
+      ${[["label_size", "cm_label_size", cmo.chapters_per_page > 6 ? 20 : 22, 2], ["nav_size", "cm_nav_size", 26, 2],
         ["heading_size", "cm_heading_size", 32, 2], ["margin", "cm_margin", 84, 0]].map(([k, l, ph, lo, hi]) =>
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : k === "margin" ? `<div class="hint">${esc(t("cm_fit_hint"))}</div>` : ""}</label>`).join("")}
       ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, null, 0.5],
         ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, isBD() ? "" : 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}">${k === "thumbnail_offset" ? ` <button class="small" id="cm-thumb-disc" title="${esc(t("thumb_disc_goto_hint"))}">${esc(t("thumb_disc_goto"))}</button>` : ""}<div class="hint">${esc(t(h))}</div></label>`).join("")}
       ${[["heading_align", "cm_heading_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
@@ -4328,6 +4376,8 @@ function renderTitleInspector(el) {
     head.classList.remove("flash"); void head.offsetWidth; head.classList.add("flash");
     el.querySelector("#cm-on")?.focus({ preventScroll: true });
   };
+  // (the disc's thumbnail offset, from the field that overrides it; §322)
+  el.querySelector("#cm-thumb-disc").onclick = (e) => { e.preventDefault(); gotoDiscField("thumbnail_offset"); };
   const cmOpen = el.querySelector("#ti-cm-open");
   if (cmOpen) cmOpen.onclick = () => { const g = generatedMenus().find((x) => x.title === ti.id); if (g) select("menu", g.id); };
   bindFields(el, find, {
@@ -5443,7 +5493,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
   const ask = S.previewAsk = (S.previewAsk || 0) + 1;
   const still = () => ask === S.previewAsk && S.sel.view === "menu"
     && (generated ? S.sel.id === menuId : !!curMenu() && pageId(curMenu()) === menuId);
-  // (while it renders, the Exact preview button says for how long and
+  // (while it renders, the Show as on the disc button says for how long and
   // stops it, on the server too; going elsewhere stops it as well: §289)
   const busy = S.previewBusy = { ask, still, t0: Date.now(), id: `pv-${ask}-${Math.random().toString(36).slice(2, 8)}` };
   busy.timer = setInterval(() => { if (!still()) stopPreview(); else showPreviewBusy(); }, 500);
@@ -5461,7 +5511,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
     if ($("#stage") && ask === S.previewAsk) $("#stage").style.opacity = 1;
   }
 }
-// the Exact preview button's words: Stop with the seconds while one renders
+// the Show as on the disc button's words: Stop with the seconds while one renders
 function exactLabel() {
   const b = S.previewBusy;
   if (b) return t("preview_stop", { s: Math.floor((Date.now() - b.t0) / 1000) });
@@ -5773,7 +5823,7 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
       <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="2" max="576" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
-      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"><div class="hint">${esc(t("menu_duration_hint"))}</div></label>
+      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"><div class="hint">${esc(t("duration_hint"))}</div></label>
     </div>
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
@@ -5857,18 +5907,25 @@ const joinChoice = () => mediaChoice().filter((x) => mediaOf("video").includes(x
 // Timeline > Join files into one title: the chosen videos, in the order
 // chosen, as the clips of a new title; the server says which are converted
 // (another size or frame rate than the first) or silent
-async function joinFilesBox() {
-  const paths = joinChoice();
+// (the order can be changed in the dialog: ▲ moves a file up, and the
+// dialog asks again for that order; §326)
+async function joinFilesBox(order, typed) {
+  const paths = Array.isArray(order) ? order : joinChoice();
   if (paths.length < 2) return;
   let r;
   try { r = await api("/api/join", { method: "POST", body: { paths } }); } catch (e) { alert(errText(e)); return; }
   const name = (x) => x.replace(/^media\//, "");
   const note = (n) => t(n.code, { file: name(n.file), size: (n.size || "").replace("x", "×"), fps: n.fps ?? "?", to_size: (n.to_size || "").replace("x", "×"), to_fps: n.to_fps ?? "?" });
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
-    <ol class="join-list">${paths.map((x) => `<li class="mono">${esc(name(x))}</li>`).join("")}</ol>
+    <ol class="join-list">${paths.map((x, i) => `<li class="mono">${esc(name(x))} <button class="small" data-join-up="${i}" ${i ? "" : "disabled"} title="${esc(t("join_up"))}" aria-label="${esc(t("join_up"))}">▲</button></li>`).join("")}</ol>
     ${r.notes.length ? `<ul class="join-notes">${r.notes.map((n) => `<li class="hint ${n.code === "join_no_video" ? "warn" : ""}" data-note="${esc(n.code)}">${esc(note(n))}</li>`).join("")}</ul>` : `<div class="hint" data-note="none">${esc(t("join_same"))}</div>`}
-    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
+    <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
     <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"}>OK</button></div>`);
+  document.querySelectorAll("[data-join-up]").forEach((b) => (b.onclick = () => {
+    const i = Number(b.dataset.joinUp), next = paths.slice();
+    [next[i - 1], next[i]] = [next[i], next[i - 1]];
+    joinFilesBox(next, $("#join-name").value);
+  }));
   $("#join-ok").onclick = () => {
     const title = $("#join-name").value.trim();
     closeModal();
@@ -6258,6 +6315,7 @@ function renderBuild(m, jobOnly = false) {
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
+      <div class="frow"><span class="fl"></span><span class="hint" id="fast-hint">${esc(t("fast_cache_hint"))}</span></div>
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
@@ -7717,7 +7775,7 @@ const COMMANDS = {
   clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1, why: () => whyChapter("some") },
   trim_start: { run: () => setTrim(curTitle(), "in", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
   trim_end: { run: () => setTrim(curTitle(), "out", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
-  join_files: { run: joinFilesBox, when: () => hasProject() && joinChoice().length >= 2 },
+  join_files: { run: joinFilesBox, when: () => hasProject() && joinChoice().length >= 2, why: () => (hasProject() ? "why_join" : "why_no_project") },
   set_poster: { run: setPosterFrame, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   save_frame: { run: saveFrame, when: () => inTitle() && !curTitle().slideshow && !!frameSource() },
   prev_chapter: { key: "pageup", run: () => jumpChapter(-1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
@@ -8037,13 +8095,16 @@ function driveFieldHtml(id, busy) {
   const list = S.drives || [], cur = S.recorder || "";
   const other = S.driveOther || (!!cur && !list.some((d) => d.device === cur));
   const off = busy ? "disabled" : "";
+  // (the device's own name is typed only for Other…, or with no drive in
+  // the list to choose: hidden otherwise; §324)
+  const typed = other || !list.length;
   return `<span class="row drive-field">
     <select id="${id}-pick" ${off} aria-label="${esc(t("recorder"))}">
       <option value="" ${!cur && !other ? "selected" : ""}>${esc(t(S.drives == null ? "drive_looking" : list.length ? "drive_first" : "drive_none"))}</option>
       ${list.map((d) => `<option value="${esc(d.device)}" ${d.device === cur && !other ? "selected" : ""} title="${esc(d.device)}">${esc(d.name)}</option>`).join("")}
       <option value="__other__" ${other ? "selected" : ""}>${esc(t("drive_other"))}</option></select>
     <button class="small shrink" id="${id}-scan" ${off} title="${esc(t("drive_rescan"))}" aria-label="${esc(t("drive_rescan"))}">↻</button></span>
-    <input id="${id}" class="mono" value="${esc(cur)}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" aria-label="${esc(t("drive_device"))}" title="${esc(t("drive_device"))}" ${off}>`;
+    <input id="${id}" class="mono" value="${esc(cur)}" placeholder="${S.platform === "darwin" ? "" : "/dev/sr0"}" aria-label="${esc(t("drive_device"))}" title="${esc(t("drive_device"))}" ${off} ${typed ? "" : "hidden"}>`;
 }
 function bindDriveField(id, rerender) {
   const pick = $(`#${id}-pick`), inp = $(`#${id}`);
@@ -8051,9 +8112,10 @@ function bindDriveField(id, rerender) {
   pick.onchange = () => {
     S.driveOther = pick.value === "__other__";
     if (!S.driveOther) S.recorder = inp.value = pick.value;
-    else inp.focus();
+    inp.hidden = !S.driveOther && !!(S.drives || []).length;
+    if (S.driveOther) inp.focus();
   };
-  // (the device field stays: the list fills it, or a device is typed there)
+  // (the list fills the device field, or a device is typed there)
   // (kept as it is typed: the list of drives can come in and redraw the field meanwhile)
   inp.oninput = inp.onchange = () => {
     S.recorder = inp.value.trim();
@@ -9720,7 +9782,7 @@ function chaptersFromList() {
     <label class="field"><span>${t("nl_names")}</span><textarea id="nl-names" rows="7" style="width:100%">${esc(S.nlNames[ti.id] || "")}</textarea></label>
     <div class="field"><span></span><span><button class="small" id="nl-open">${t("nl_open")}</button> <button class="small" id="nl-template">${t("nl_template")}</button>
       <input type="file" id="nl-file" accept=".xlsx,.xlsm,.csv,.txt" hidden><div class="hint" id="nl-saved"></div></span></div>
-    <div class="field" id="nl-noattack" hidden><span>${t("nl_noattack")}</span><span><div id="nl-noattack-list" style="max-height:110px;overflow:auto"></div></span></div>
+    <div class="field" id="nl-noattack"><span>${t("nl_noattack")}</span><span><div class="hint" id="nl-noattack-why" hidden>${esc(t("nl_noattack_why"))}</div><div id="nl-noattack-list" style="max-height:110px;overflow:auto"></div></span></div>
     <label class="field"><span>${t("nl_by")}</span>${selectHtml("nl-by", [["silence", t("nl_by_silence")], ["here", t("nl_by_here")], ["marker", t("nl_by_marker")]], last.by, 'id="nl-by"')}</label>
     <div class="field" id="nl-first-row"><span></span><span><label><input type="checkbox" id="nl-first-at-play" ${last.first_at_play ? "checked" : ""}> ${esc(t("nl_first_at_play"))}</label><div class="hint">${esc(t("nl_first_at_play_hint"))}</div></span></div>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
@@ -9736,6 +9798,7 @@ function chaptersFromList() {
     <label class="field"><span>${t("nl_edge_start")}</span><input id="nl-edge-start" type="number" min="0" step="0.5" value="${last.edge_start ?? last.edge ?? 1}" style="width:90px"></label>
     <label class="field"><span>${t("nl_edge_end")}</span><input id="nl-edge-end" type="number" min="0" step="0.5" value="${last.edge_end ?? last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
     <label class="field"><span></span><span><label><input type="checkbox" id="nl-no-menu" ${ti.auto_chapter_menu && !hasNames ? "checked" : ""}> ${esc(t("nl_no_menu"))}</label><div class="hint">${esc(t("nl_no_menu_hint"))}</div></span></label>
+    <div class="field" id="nl-thumb"><span></span><span><div class="hint">${esc(t("nl_thumb_hint", { s: (ti.auto_chapter_menu || {}).thumbnail_offset ?? P().disc?.thumbnail_offset ?? 1 }))}</div><button class="small" id="nl-thumb-disc">${esc(t("thumb_disc_goto"))}</button></span></div>
     <details id="nl-look"><summary>${t("nl_look")}</summary><div class="hint">${esc(t("nl_look_hint"))}</div>
       <label class="field"><span>${t("nl_heading")}</span><input data-nl="heading" maxlength="60" value="${esc((last.menu || {}).heading || "")}" placeholder="${esc(String(P().disc?.label ?? "PROGRAM").replaceAll("_", " "))}"></label>
       <label class="field"><span>${t("nl_heading_size")}</span><input data-nl="heading_size" type="number" min="2" max="48" step="1" value="${esc(String((last.menu || {}).heading_size || ""))}" placeholder="36" style="width:90px"><div class="hint">${esc(t("nl_heading_size_hint"))}</div></label>
@@ -9747,7 +9810,9 @@ function chaptersFromList() {
       <div class="hint">${esc(t("nl_look_preview"))}</div><div class="nl-look-pv"><img id="nl-look-img" alt="${esc(t("nl_look_preview"))}"></div><div class="hint" id="nl-look-msg"></div></details>
     <div class="hint" id="nl-preview"></div></div>
     <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`, "fixed-buttons");
-  let found = null, asked = 0, reading = null;
+  // (answered: what Find said is in the preview, so a change says why it
+  // went; §323)
+  let found = null, asked = 0, reading = null, answered = false;
   const names = () => pastedNames($("#nl-names").value);
   // "no attack": the jingle ways only; a marked act is expected at no play
   // of the jingle, so it is not counted (the first name is the recording
@@ -9760,10 +9825,13 @@ function chaptersFromList() {
     const box = $("#nl-noattack-list");
     if (!box) return;
     const list = names(), set = new Set(S.nlNoAttack[ti.id] = marks());   // (a name taken out drops its mark)
-    $("#nl-noattack").hidden = $("#nl-by").value === "silence" || !list.length;
+    // (shown greyed with when it can be used, not hidden; §323)
+    const off = $("#nl-by").value === "silence" || !list.length;
+    $("#nl-noattack").classList.toggle("off", off);
+    $("#nl-noattack-why").hidden = !off;
     const open0 = headOff();
     box.innerHTML = list.map((n, i) =>
-      `<div><label><input type="checkbox" data-nlmark="${i}"${set.has(i) ? " checked" : ""}${i || open0 ? "" : " disabled"}> ${esc(t("nl_noattack_one"))}</label> <span class="mono">${String(i + 1).padStart(2, "0")}</span> ${esc(n)}${i || open0 ? "" : ` <span class="hint">${esc(t("nl_noattack_first"))}</span>`}</div>`).join("");
+      `<div><label><input type="checkbox" data-nlmark="${i}"${set.has(i) ? " checked" : ""}${(i || open0) && !off ? "" : " disabled"}> ${esc(t("nl_noattack_one"))}</label> <span class="mono">${String(i + 1).padStart(2, "0")}</span> ${esc(n)}${i || open0 ? "" : ` <span class="hint">${esc(t("nl_noattack_first"))}</span>`}</div>`).join("");
   };
   $("#nl-noattack-list").onchange = (ev) => {
     const i = Number(ev.target.dataset.nlmark || NaN);
@@ -9812,7 +9880,9 @@ function chaptersFromList() {
   const mode = () => { const by = $("#nl-by").value; $("#nl-silence").hidden = by !== "silence"; $("#nl-marker").hidden = by !== "marker"; $("#nl-here").hidden = by !== "here"; $("#nl-matching").hidden = by === "silence"; $("#nl-first-row").hidden = by === "silence"; renderMarks(); };
   // (a change while the recording is read: what comes back is for the old
   // names or way, so it is dropped; §155)
-  const reset = () => { asked++; found = null; stopReading(); $("#nl-ok").disabled = true; $("#nl-preview").textContent = ""; $("#nl-find").disabled = false; };
+  // (a result Find showed, or one coming, is not dropped without a word:
+  // the scene dialog's line says to Find again; §323)
+  const reset = () => { const had = answered || reading; asked++; found = null; answered = false; stopReading(); $("#nl-ok").disabled = true; $("#nl-preview").textContent = had ? t("sc_changed") : ""; $("#nl-find").disabled = false; };
   mode();
   $("#nl-names").addEventListener("input", () => { S.nlNames[ti.id] = $("#nl-names").value; renderMarks(); });
   $("#nl-by").onchange = () => { mode(); reset(); S.nlLast = { ...last, ...(S.nlLast || {}), by: $("#nl-by").value }; };
@@ -9834,6 +9904,10 @@ function chaptersFromList() {
     if (inp.dataset.nl?.endsWith("_color")) document.querySelector(`[data-nlc="${inp.dataset.nl}"]`).checked = true;
     reset(); lookPreview();
   }));
+  // (the thumbnails' offset is the disc's: the way there; §322)
+  // (the field is focused before the dialog goes, so the dialog gives focus
+  // back to nothing behind it)
+  $("#nl-thumb-disc").onclick = () => { gotoDiscField("thumbnail_offset"); closeModal(); };
   $("#nl-playhead").onclick = () => { $("#nl-from").value = fmtTime(S.playhead[ti.id] || 0); reset(); };
   $("#nl-open").onclick = () => $("#nl-file").click();
   $("#nl-file").onchange = async () => {
@@ -9892,7 +9966,7 @@ function chaptersFromList() {
       const r = await api("/api/chapters_plan", { method: "POST", body });
       if (reading === body.plan) reading = null;
       if (!box.isConnected || mine !== asked) return;     // (closed, or changed, meanwhile)
-      found = { ...r, sent };
+      found = { ...r, sent }; answered = true;
       const clock = (x) => { x = Math.round(x); return `${Math.floor(x / 3600)}:${String(Math.floor(x % 3600 / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
       // (what OK changes besides the menu of names, before it is pressed: §176)
       const fx = (found.effects || []).map((x) => t("nl_fx_" + x.code, { ...x,
@@ -9905,7 +9979,7 @@ function chaptersFromList() {
     } catch (e) {
       if (reading === body.plan) reading = null;
       if (!box.isConnected || mine !== asked) return;
-      found = null;
+      found = null; answered = true;
       // (the parts and the names not as many: said with the dialog's own words)
       const d = e.data || {};
       // (with "no attack" marks, the count that must agree is the names

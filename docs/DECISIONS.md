@@ -8340,3 +8340,139 @@ command, label and help section it names must exist.
 * Tests: `tests/test_guide_318.py` (the table; every entry run in the app;
   the places of #201, #204 and #205 in Japanese; the chart's arrows,
   branches and ends; Japanese and both themes).
+
+## 322. The way to a setting, and why a button is grey
+
+Issues #201, #204, #215, #219 and #230 (the 2026-12-17 usability audit):
+settings that exist but were not found, and buttons greyed without a word.
+Nothing a project stores changes.
+
+* **#201, the thumbnail offset.** `disc.thumbnail_offset` is set in Disc
+  and overridden in a title's chapter menu. The title's field now has
+  *Disc setting…*, which opens the disc's Properties scrolled to *Thumbnail
+  offset (s)*, flashed and focused (`gotoDiscField`), and the names dialog
+  says how far into each chapter the thumbnails are taken and has the same
+  button. Already there: the field's placeholder is the disc's value and
+  its hint names the disc setting.
+* **#204, chapters a page.** The chapter menu's settings already show under
+  *Generate a chapter menu with thumbnails*, greyed until it is ticked
+  (§227); *Chapters a page* is now their first field, right under the box,
+  instead of after the motion background and five text fields.
+* **#215.** *+ Angle* greyed because the project has no other video, or
+  the title's source is not a single video, now says so under it (the BD
+  and the 8-angle limit were said already, §251, §254); *+ Track* greyed on
+  a title made of clips says that each clip plays with its own sound (the
+  check refuses `audio_tracks` there).
+* **#219.** *Fast encoding* and *Encode everything again* were already
+  labelled with what they do; a hint under them now says when to use each
+  and that both are for the session (they are off again at the next start).
+  They stay out of the preferences on purpose: a fast build kept by itself
+  would lower the quality of every later disc without a word.
+* **#230.** The ◉ in the Menus panel's *First play* column has the tooltip
+  *Played when the disc starts*.
+
+Test: `tests/test_app_322.py`.
+
+## 323. The names dialog: a Find result dropped says so; "No attack" shown greyed
+
+Issues #216 and #231. Any change in the names dialog after Find drops what
+Find showed (§155), and the preview went blank without a word; it now says
+the scene dialog's *The settings changed: press Find again.* (§279), when
+Find had answered or was still reading. A change before any Find still
+leaves the preview empty. The *No attack* marks were hidden for the silence
+way and before any name was typed, so the field was not there to be found;
+they are now always shown, greyed (their checkboxes disabled) with *Can be
+marked when acts start where a jingle plays, once the names are typed.*
+What is sent to the server is unchanged: the marks are still sent only for
+the jingle ways. Test: `tests/test_app_322.py`.
+
+## 324. The drive's device field only for Other…
+
+Issue #220. The Build panel's and the Burn disc image dialog's drive field
+always showed the free-text device field next to the list, whose
+placeholder `/dev/sr0` meant nothing to most people. It is now hidden
+while a listed drive (or *First drive*) is chosen and shown for *Other…*,
+for a device that is not in the list, and while the list is empty or still
+being read (then typing is the only way). The device sent with a build or a
+burn is unchanged. `tests/test_app_167.py` typed into the field with a
+listed drive chosen; it now chooses *Other…* first and checks that the
+field was hidden before. Test: `tests/test_app_322.py`.
+
+## 325. Theme colours: a picker, and a wrong value said
+
+Issue #228. The disc theme's four colours were typed by hand (`#RRGGBB` or
+`#RRGGBBAA`), and a value typed wrong was dropped, so the colour went back
+to the default without a word. Each now has a colour picker next to the
+typed value (choosing a colour keeps the opacity typed in the last two
+digits), and a value that is not a colour is said under the field (*Type a
+colour as #RRGGBB …, This one is not saved.*) and never reaches the
+project: the field's own change handler does not see it. The stored form
+and the clean-up of a valid value are unchanged. Test:
+`tests/test_app_322.py`.
+
+## 326. Join files: how to choose, and the order changed in the dialog
+
+Issue #226. *Timeline > Join files into one title* is greyed until two or
+more videos are chosen, and only the dialog's hint said how; the greyed
+command now says it (`why_join`, as the other commands' reasons, §174).
+The dialog listed the order (the order clicked) with no way to change it;
+each file after the first now has ▲, which moves it up and asks the server
+again for that order (its notes are about the first file's size and rate),
+keeping the name typed. Test: `tests/test_app_322.py`.
+
+## 327. The issues in the status bar are a button; Replace for each missing file
+
+Issue #229. *⚠ n issue(s)* was a red word that opened the issues when
+clicked; it is now a button, *Show n issue(s)*. The issues dialog had one
+*Replace asset…* button for the first missing file only; it now has one
+*Replace <file>…* button for each missing file, each opening Replace asset
+with that file chosen. *✓ No issues* stays a word. Test:
+`tests/test_app_322.py`.
+
+## 328. One word for one thing
+
+Issues #217, #218, #221, #222, #223 and #224: the same thing named several
+ways, or named in the encoder's words. App strings only (English and
+Japanese, the manuals, the READMEs); keys, error codes, the server's and
+the command line's English messages are unchanged.
+
+* **#221, when it ends.** A title's, a playlist's and a menu's setting were
+  *When it ends* / *After the last item* / *After the last time*, a button's
+  *Then (override)*, the check's field name *end action* (ja 「再生終了後」
+  「最後まで再生したら」「最後の再生のあと」「終了後（上書き）」「終了時の動作」).
+  All are now *When it ends* / 「再生終了後」 (the button's *When it ends
+  (override)* / 「再生終了後（上書き）」), in the field name of an error, the
+  flowchart's and Preview's log too.
+* **#222, states and highlight.** The states are *Selected* / *Activated*
+  (「選択中」／「決定時」) everywhere: the title buttons' colours said
+  *Selected* / *Pressed* (「選択時」), the names dialog's *Highlight* /
+  *Pressed*, the theme's and colour set's *Highlight* / *Activated*. The
+  colours are now *Selected colour* / *Activated colour* (*Normal colour*
+  in the colour set); *Highlight* names the shape only.
+* **#223, menu length.** *Still menu length (s)* (Disc theme), *Loop length
+  (s)* (a menu; ja 「ループ長」) and *Menu length (s)* (a title's chapter
+  menu) are all *Menu length (s)* / 「メニューの長さ（秒）」, and each says
+  what an empty one takes: a menu's own, else its music or video, else
+  (a still menu) the disc theme's, else 5 s.
+* **#224, previews.** *Preview* (⇧Space) is *Try the disc (Project
+  Preview)*; *Exact preview* (ja 「正確なプレビュー」, which made the others
+  sound inexact) is *Show as on the disc* (View > *Show the menu as on the
+  disc*); a slideshow's *Render & play* is *Render the slideshow & play*.
+  The test that looked for *Exact preview* in the Help reference now looks
+  for the new name.
+* **#218.** The Project panel's column *Transcode* with *Transcoded* /
+  *Untranscoded* (ja 「未トランスコード」, which read as a problem) is
+  *Encoding* with *Encoded* / *At build* / *Used as it is* (「変換」「変換済み」
+  「ビルド時に変換」「変換しない」). The copied-sound message names the
+  option (*AC-3 copied unchanged*) instead of "passthrough". Already plain
+  before this: loudness, dither, scan and the highlights' view.
+* **#217.** The quality fields keep CRF (lower is better), as the schema
+  and the encoders do; the label now says so: *Quality (CRF; lower is
+  better)* / 「画質（CRF。小さいほど高画質）」, and the scene dialog's
+  *Threshold (lower finds more)*. A scale turned round in the app only
+  would show a number that is not the one in the project file, the
+  command line and the encoder's log, so it was not done.
+
+`tests/test_app_167.py`'s glossary now says to use 「再生終了後」 for
+「再生後の動作」. Test: `tests/test_app_322.py` (the words in both
+languages, and that none of the old ones is left).

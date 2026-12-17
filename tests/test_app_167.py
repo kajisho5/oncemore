@@ -98,7 +98,7 @@ class TestGlossary(unittest.TestCase):
         ja = i18n("ja")
         text = "\n".join(ja.values())
         for word, use in (("デュレーション", "長さ"), ("ビデオ", "動画"), ("焼き", "書き込み"),
-                          ("最初の再生", "ディスク挿入時の再生"), ("再生後の動作", "終了時の動作"),
+                          ("最初の再生", "ディスク挿入時の再生"), ("再生後の動作", "再生終了後"),
                           ("決定の色", "決定時の色"), ("シミュレータ", "プロジェクトプレビュー"),
                           ("「素材」", "the Project panel"), ("素材に追加", "プロジェクトに読み込む"),
                           ("ファイル > 読み込み）", "ファイル › 読み込み › ファイルを読み込む…")):
@@ -317,7 +317,10 @@ class TestApp167(unittest.TestCase):
             page.select_option("#recorder-pick", "/dev/sr1")
             self.assertEqual(page.evaluate("S.recorder"), "/dev/sr1")
             self.assertEqual(page.input_value("#recorder"), "/dev/sr1")
-            # a device typed by hand: the list says Other
+            # a device typed by hand: the list says Other (the field is
+            # there once Other is chosen; §324)
+            self.assertTrue(page.is_hidden("#recorder"))
+            page.select_option("#recorder-pick", "__other__")
             page.fill("#recorder", "/dev/sg3")
             page.dispatch_event("#recorder", "change")
             self.assertEqual(page.evaluate("S.recorder"), "/dev/sg3")
