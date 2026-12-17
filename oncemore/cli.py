@@ -385,9 +385,14 @@ def cmd_chapters(args, rep):
                                   marker_at=args.marker_at, marker_from=marker_from,
                                   marker_length=args.marker_length,
                                   stream=silencechapters.stream_of(title),
-                                  edge_start=edge_start, edge_end=edge_end)
+                                  edge_start=edge_start, edge_end=edge_end,
+                                  first_at_play=getattr(args, "first_at_play", False))
     lines = [f"  {i + 1:02d}  {silencechapters._clock(t)}  {n}"
              for i, (t, n) in enumerate(zip(result["chapters"], result["names"]))]
+    if result.get("head"):
+        # (the part before the first play: a chapter with no name; §225)
+        lines.insert(0, f"  --  {silencechapters._clock(0)}  (before the first play: no name, "
+                        "no button)")
     import copy
     # (what the write changes besides the menu of names, said before it is
     # written as well as after: DECISIONS §176)
@@ -938,6 +943,10 @@ def make_parser():
                    help="how closely a play must match the marker (default 0.6)")
     s.add_argument("--marker-at", choices=["start", "end"], default="start",
                    help="the act starts where the marker starts (default) or after it")
+    s.add_argument("--first-at-play", action="store_true",
+                   help="with --marker or --marker-from: the first name is at the first play "
+                        "of the jingle, not at the recording's start; the part before it is "
+                        "a chapter with no name and no button")
     s.add_argument("--menu-id", help="the menu of names (default program; program_<title> "
                                     "when program is another title's)")
     s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",

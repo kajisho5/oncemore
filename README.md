@@ -179,7 +179,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
   it (a small preview copy is made the first time). Tick *Generate a
   chapter menu* for a thumbnail menu (a chapter's name under its picture
-  shortened to its column). Set what happens when it ends, audio
+  shortened to its column); its settings (chapters a page, label size,
+  the frame round the labels ...) are listed under the box even before it
+  is ticked, greyed until it is. Set what happens when it ends, audio
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
@@ -695,6 +697,17 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   button (nothing is guessed): after OK, an alert says to play to each, add
   a chapter at the playhead, and add buttons in the menu editor. A mismatch
   hints at the mark; neither the silence way nor the CLI has it.
+  When the jingle plays before the first act too, `--first-at-play` (in the
+  app *The first name is at the first play of the jingle*, under *Acts
+  start*; MCP `first_at_play`) puts the first name at the first play
+  instead of the recording's start: the part before it (the opening) gets
+  no name and stays the title's first chapter, at 0 as every title's first
+  chapter is, with no button in the menu of names, and the names start at
+  chapter 2. The count is then the names (less any marks), and the first
+  name can be marked *No attack* too. The silence way does not take it.
+  In the app the jingle's file can be any file on the disk: *Choose a
+  file…* next to the list copies it into the project's media, as File >
+  Import does, and chooses it.
   `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
@@ -917,7 +930,8 @@ motion chapter menu), `animated_thumbnails` (with a motion background, the
 thumbnails play their chapter), `still` and `return_to` (as a menu's, below;
 off unless given). `chapters_per_page` (1 to 12, default 6; the grid
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
-(10 to 40, default 22), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
+(6 to 40, default 22; under 12 is hard to read on a TV at 720 x 480, the
+app says so), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 84); a combination that leaves the pictures too small is an error.
 The generated menu keeps its heading, pictures, labels and buttons in the
@@ -927,7 +941,14 @@ labels are 20 (unless `label_size` says), and when a name is too wide for
 one line it takes two lines, as long as the pictures keep three quarters of
 their height; when two lines still cut a name, the labels are a size smaller
 (unless `label_size` says). The gaps hold with any menu font: the rows are
-spaced by the font's own line height.
+spaced by the font's own line height. `label_frame` sets the frame round
+each label that shows the selected chapter (and every chapter, in
+`normal_color`): `even` makes every label frame on a page as high as the
+tallest, at the same place under each picture; `fit` fits each frame to
+its own letters, as before 1.6.14; `none` draws no frame round the label
+or the picture, and the selected label's letters change colour instead.
+Left out, it is `even` when the labels take two lines and `fit` when not
+(in the app *Frame round the labels*, *Automatic*).
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,

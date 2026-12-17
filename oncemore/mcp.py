@@ -394,6 +394,12 @@ class Server:
                                             "(2-24, default 12), columns (1-3, "
                                             "default 2), heading (default the disc's "
                                             "label), heading_size (16-48, default 36)."},
+                    "first_at_play": {"type": "boolean", "default": False,
+                                      "description": "With marker or marker_from: the first "
+                                                     "name is at the first play of the jingle, "
+                                                     "not at the recording's start; the part "
+                                                     "before it is a chapter with no name and "
+                                                     "no button."},
                     "no_menu": {"type": "boolean", "default": False,
                                 "description": "The chapters and their names only: no menu of "
                                                "names, the disc's first play and the title's "
@@ -428,6 +434,7 @@ class Server:
                     marker_length=float(args.get("marker_length", 8)),
                     menu_id=None, write=bool(args.get("write")), template=None,
                     no_menu=bool(args.get("no_menu")),
+                    first_at_play=bool(args.get("first_at_play")),
                     edge=float(args.get("edge", 1)),
                     edge_start=(None if args.get("edge_start") is None
                                 else float(args["edge_start"])),

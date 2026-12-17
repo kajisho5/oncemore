@@ -359,24 +359,31 @@ def _check_count(names):
                             hint="Split the recording into two titles, and the list with it.")
 
 
-def check_no_attack(no_attack, names):
+def check_no_attack(no_attack, names, first_at_play=False):
     """The "no attack" marks, sorted without doubles: 0-based indexes into
     `names` of acts the jingle does not play before, so no part is looked
     for at them. The first name is the recording start (a chapter is
     always there), so index 0 is refused, as is anything not a name's
-    index."""
+    index; with `first_at_play` the first name is at the first play like
+    the others, so it can be marked too, but not every name
+    (DECISIONS §225)."""
     marks = []
+    low = 0 if first_at_play else 1
     for i in no_attack or ():
         if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < len(names):
             raise OncemoreError(f'"no attack" mark {i!r} is not the index of a name',
-                                hint=f"A whole number from 1 to {len(names) - 1} "
+                                hint=f"A whole number from {low} to {len(names) - 1} "
                                      "(0-based: the second name is 1).")
-        if i == 0:
+        if i == 0 and not first_at_play:
             raise OncemoreError('the first name cannot be marked "no attack"',
                                 hint="The first act starts at the recording's start, "
                                      "jingle or none.")
         marks.append(i)
-    return sorted(set(marks))
+    marks = sorted(set(marks))
+    if marks and len(marks) == len(names):
+        raise OncemoreError('every name is marked "no attack"',
+                            hint="At least one act is at a play of the jingle.")
+    return marks
 
 
 def _check_sound(path, stream):
@@ -400,7 +407,7 @@ def _check_sound(path, stream):
 
 def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=0.6,
          marker_at="start", marker_from=None, marker_length=8.0, stream=0, _cut=None,
-         edge=EDGE, edge_start=None, edge_end=None, no_attack=()):
+         edge=EDGE, edge_start=None, edge_end=None, no_attack=(), first_at_play=False):
     """{"chapters", "names", "silences" or "markers", "duration"} for
     `names`, or an OncemoreError listing what was found when the number of
     parts does not fit. With `marker` (a sound file), an act starts at each
@@ -416,16 +423,27 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     says. `no_attack` (the jingle ways only): 0-based indexes of names the
     jingle does not play before; those names are expected at no play, left
     out of the chapters, and returned in "unplaced" ([{"index", "name"}],
-    in list order), to be placed by hand (Task 22)."""
+    in list order), to be placed by hand (Task 22). `first_at_play` (the
+    jingle ways only): the first name is at the first play, not at the
+    recording's start; the part before it is a chapter with no name and no
+    button ("head": True in the result; DECISIONS §225)."""
     names = clean(names)
     _check_count(names)
+    jingle = bool(marker or marker_from is not None)
+    if first_at_play and not jingle:
+        raise OncemoreError("the first name at the first play is only for the jingle ways",
+                            hint="Chapters at pauses start at the recording's start.")
     # ("no attack" marks: the jingle ways only; the silence way counts
     # every act, so a mark there is a mistake, said as one)
     if no_attack and not (marker or marker_from is not None):
         raise OncemoreError('"no attack" marks are only for the jingle ways',
                             hint="Chapters at pauses count every act: take the marks out, "
                                  "or find the acts by the jingle (--marker).")
-    no_attack = check_no_attack(no_attack, names)
+    no_attack = check_no_attack(no_attack, names, first_at_play)
+    if first_at_play and len(names) - len(no_attack) + 1 > MAX_NAMES:
+        raise OncemoreError(f"{len(names) - len(no_attack)} names after the part before the "
+                            f"first play: a title holds at most {MAX_NAMES} chapters",
+                            hint="Split the recording into two titles, and the list with it.")
     first, last = edges(edge, edge_start, edge_end)
     # (said in a mismatch when it is not the default)
     ends = _ends_said(first, last)
@@ -436,7 +454,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
             return plan(path, names, seconds, noise, preroll,
                         cut_marker(path, float(marker_from), float(marker_length), tmp, stream),
                         match, marker_at, stream=stream, edge_start=first, edge_end=last,
-                        no_attack=no_attack,
+                        no_attack=no_attack, first_at_play=first_at_play,
                         _cut=f"the {float(marker_length):g} s at {_clock(float(marker_from))} "
                              f"in {os.path.basename(path)}")
         finally:
@@ -445,7 +463,10 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
         plays, length, duration = marker_plays(path, marker, match, stream,
                                                shown=_cut)
         # (a part starting within `edge` of either end is none)
-        starts = [0.0] + [round(t + (length if marker_at == "end" else 0), 3)
+        # (with `first_at_play`, the recording's start is no name's: the
+        # first name is at the first play; §225)
+        starts = ([] if first_at_play else [0.0]) + [
+                  round(t + (length if marker_at == "end" else 0), 3)
                           for t, _ in plays
                           if first < (t if marker_at == "start" else t + length)
                           < (duration or float("inf")) - last]
@@ -458,21 +479,27 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
                 f"{len(names)} name(s)"
                 + (f", {len(no_attack)} marked no attack ({expected} expected)" if no_attack
                    else "")
+                + (", the first at the first play" if first_at_play else "")
                 + f" but {len(starts)} part(s) at the plays of the marker "
                 f"(a match of {match:g} or more); plays: {listed}{ends}",
                 hint=("Fewer parts: a higher --match (e.g. 0.8)." if more else
                       "More parts: a lower --match (e.g. 0.45).")
-                + " Or put right the list (a name for the part before the first play).",
+                + (" Or put right the list (the part before the first play has no name)."
+                   if first_at_play else
+                   " Or put right the list (a name for the part before the first play)."),
                 details={"markers": [{"start": t, "score": s} for t, s in plays],
                          "parts": starts, "names": len(names), "expected": expected,
-                         "no_attack": list(no_attack), **said})
+                         "no_attack": list(no_attack), "first_at_play": bool(first_at_play),
+                         **said})
         marked = set(no_attack)
         return {"chapters": starts,
                 "names": [n for i, n in enumerate(names) if i not in marked],
                 "duration": duration,
                 "markers": [{"start": t, "score": s} for t, s in plays],
                 # (the marked names, for the person to place by hand)
-                "unplaced": [{"index": i, "name": names[i]} for i in no_attack], **said}
+                "unplaced": [{"index": i, "name": names[i]} for i in no_attack],
+                # (the part before the first play: a chapter with no name)
+                "head": bool(first_at_play), **said}
     found, duration = silences(path, seconds, noise, stream)
     starts = act_starts(found, duration, preroll, first, last)
     if len(starts) != len(names):
@@ -685,13 +712,15 @@ _THEMED = ("background_color", "highlight_color", "select_color", "text_color")
 
 
 def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None, options=None,
-         theme=None):
+         theme=None, first=1):
     """The menus of text buttons, one a name in order, each playing its
     chapter, and PLAY ALL from the start: a menu a page of twelve (two
     columns of six), turned with PREV / NEXT (DECISIONS §149: a menu a page,
     as a menu holds at most 36 buttons; a list of 99 names is 9 pages at
     twelve, 50 at two, §180). `options` (menu_options) changes its labels,
-    heading and colours, over the colours of the disc's `theme` (§163)."""
+    heading and colours, over the colours of the disc's `theme` (§163).
+    `first`: the chapter the first name plays (2 when the part before the
+    first play is a chapter of its own with no name; §225)."""
     o = dict(MENU_DEFAULTS, **{k: v for k, v in (theme or {}).items() if k in _THEMED})
     asked = menu_options(options)
     o.update(asked)
@@ -735,7 +764,7 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                          font)
             buttons.append({"id": f"act{i + 1}", "label": label, "x": LEFT + col * g["pitch"],
                             "y": top + row * dy, "size": size,
-                            "action": f"chapter:{title_id}:{i + 1}"})
+                            "action": f"chapter:{title_id}:{i + first}"})
         buttons.append({"id": "playall",
                         "label": _fit(o["playall_label"],
                                       prev_x - 30 - LEFT if pages > 1 else RIGHT - LEFT, size,
@@ -1101,10 +1130,14 @@ def _set_chapters(title, result):
                 posters.append((parse_time(c["poster"]), c["poster"]))
             except (TypeError, ValueError):
                 pass
-    starts = list(result["chapters"])
+    starts, names = list(result["chapters"]), list(result["names"])
+    if result.get("head"):
+        # (the part before the first play: the title's first chapter, at
+        # its start, with no name; the names from chapter 2; §225)
+        starts, names = [0.0] + starts, [None] + names
     title["chapters"] = []
-    for k, (t, n) in enumerate(zip(starts, result["names"])):
-        c = {"time": t, "name": n}
+    for k, (t, n) in enumerate(zip(starts, names)):
+        c = {"time": t, "name": n} if n is not None else {"time": t}
         end = starts[k + 1] if k + 1 < len(starts) else math.inf
         kept = next((raw for at, raw in posters if t <= at < end), None)
         if kept is not None:
@@ -1127,7 +1160,8 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     left, and result["menu_id"] is None (DECISIONS §180)."""
     options = menu_options(options)
     from .project import STANDARDS
-    _check_count(result["names"])
+    # (the part before the first play is a chapter too; §225)
+    _check_count(list(result["names"]) + ([None] if result.get("head") else []))
     _check_long(result["names"])
     title = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if title is None:
@@ -1162,7 +1196,8 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     font = label_font(result["names"], heading, disc.get("font"))
     _set_chapters(title, result)
     made = menu(menu_id, title_id, result["names"], heading, height,
-                disc.get("aspect", "16:9"), font, options, disc.get("theme"))
+                disc.get("aspect", "16:9"), font, options, disc.get("theme"),
+                first=2 if result.get("head") else 1)
     before = {x["id"]: x for x in old if ours(x)}
     for m in made:
         if m["id"] in before:
