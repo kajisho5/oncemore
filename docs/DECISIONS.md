@@ -7886,6 +7886,45 @@ first; all four were as the audit says.
 
 Test: `tests/test_app_289.py`.
 
+## 293. Cancel asked in the page; editing while a job runs, said
+
+Audit #253 items 79, 85, 89 and 90, each checked on 1.6.17 first.
+
+* **Item 89.** The browser's own `confirm` and `alert` stop every script of
+  the page until they are answered (in the Mac app too: WKWebView waits for
+  its panel's answer). While Cancel's question waited, a build's or a
+  transcode's progress stood still, and in the burn dialog every writer's
+  did too; a copy that was to start by itself after a disc (§233) did not
+  start, since the page starts it. Checked in Chromium: with the burn's question
+  held open 1.8 s, the page polled once (when it was answered) instead of
+  every 0.7 s. The questions and errors asked only while a
+  job runs now use `jobAsk` / `jobSay`, a small box in the page over the
+  dialogs (`.job-ask`, not modal): Cancel's question for a build, a
+  transcode, a burn (each writer) and a build in the queue, with **Keep
+  going** (the focus, and Esc) and **Stop** (`job_ask_keep`,
+  `job_ask_stop`), and the error when Cancel or Pause is refused. The
+  app's other `confirm`/`alert` calls are left as they were.
+* **Item 79, already there.** Closing the burn dialog does not stop the
+  burn, and **File > Burn disc image…** shows that burn's dialog again,
+  with its progress and Cancel, while it runs (§260, item 34; tested by
+  `test_burn_image_command_while_a_burn_runs_shows_it`). A build and burn
+  is shown in the Build panel. The README now says it next to Cancel.
+* **Item 85, not a bug.** `flushSave` repeats the save only while edits
+  come in during it (at most 20 rounds), and each round is shown: the top
+  bar says *Saving…* and Start is grey (§263). Checked in the browser with
+  a save held 1.5 s while Start was pressed. Nothing was changed.
+* **Item 90, documentation.** The README now says what the code does: the
+  project can be edited while a job runs and is saved as usual; only
+  opening or making another project, Save As and removing a file from
+  `media/` wait (`wait_job`). A build or transcode reads the saved project
+  once, when it is started (`start_job` reads it before the job's work,
+  so before a *Start at* wait too); later edits go into the next build. A
+  build in the queue reads the project when its turn comes. Media files are
+  read while the job runs.
+
+Test: `tests/test_app_293.py` (each of its three tests fails on 1.6.17: the
+question is a native dialog there).
+
 ## 309. Chapter-menu labels down to size 2
 
 §228 set the floor of `auto_chapter_menu.label_size` at 6 because that was

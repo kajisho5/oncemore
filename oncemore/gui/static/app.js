@@ -437,6 +437,7 @@ const I18N = {
     cancel_job: "Cancel", cancelling: "Stopping…", build_cancelled: "Stopped",
     cancel_confirm: "Stop this job? Titles already encoded are kept and used next time; the output being written is removed.",
     cancel_burn_confirm: "Stop burning? The disc being written will probably be unusable.",
+    job_ask_stop: "Stop", job_ask_keep: "Keep going",
     job_elapsed: "{t} elapsed", job_left_min: "about {n} min left", job_left_less: "less than a minute left",
     pause_job: "Pause", resume_job: "Resume", job_paused: "Paused",
     burn_no_pause: "A burn cannot be paused: a disc whose writing stops half way is ruined. The build before it can be.",
@@ -1017,6 +1018,7 @@ const I18N = {
     cancel_job: "キャンセル", cancelling: "止めています…", build_cancelled: "中止しました",
     cancel_confirm: "この処理を止めますか？ エンコードが済んだタイトルは残り、次に使われます。書きかけの出力は消します。",
     cancel_burn_confirm: "書き込みを止めますか？ 書きかけのディスクはおそらく使えなくなります。",
+    job_ask_stop: "止める", job_ask_keep: "続ける",
     job_elapsed: "経過 {t}", job_left_min: "残り約{n}分", job_left_less: "残り1分未満",
     pause_job: "一時停止", resume_job: "再開", job_paused: "一時停止中",
     burn_no_pause: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。その前のビルドは一時停止できます。",
@@ -6060,17 +6062,38 @@ function jobTimes(j) {
   if (j.remaining != null && !j.done) parts.push(j.remaining < 60 ? t("job_left_less") : t("job_left_min", { n: Math.ceil(j.remaining / 60) }));
   return parts.join(" · ");
 }
+// asked or said while a job runs, in the page and not in the browser's own
+// dialog, which stops the page until it is answered: the job's progress
+// goes on being shown, and the copy after a burn starts by itself (§293).
+// Resolves true for `yes`; Esc or the other button, false. (one at a time:
+// a second one answers the first with false)
+function jobAsk(text, yes, no) {
+  document.querySelector(".job-ask")?.answer(false);
+  const box = document.createElement("div");
+  box.className = "job-ask"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "false");
+  box.innerHTML = `<p class="job-ask-text">${esc(text)}</p><div class="dlg-buttons"><span class="spacer"></span>${no ? `<button id="job-ask-no">${esc(no)}</button>` : ""}<button class="primary" id="job-ask-yes">${esc(yes)}</button></div>`;
+  document.body.append(box);
+  return new Promise((done) => {
+    box.answer = (v) => { box.remove(); done(v); };
+    box.querySelector("#job-ask-yes").onclick = () => box.answer(true);
+    if (no) box.querySelector("#job-ask-no").onclick = () => box.answer(false);
+    box.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); box.answer(false); } };
+    (box.querySelector("#job-ask-no") || box.querySelector("#job-ask-yes")).focus({ preventScroll: true });
+  });
+}
+const jobSay = (text) => jobAsk(text, t("ok"));
+const jobAskStop = (burning) => jobAsk(t(burning ? "cancel_burn_confirm" : "cancel_confirm"), t("job_ask_stop"), t("job_ask_keep"));
 // Cancel (a build, a transcode, a burn), after asking
 async function cancelJob(burning, id) {
-  if (!confirm(t(burning ? "cancel_burn_confirm" : "cancel_confirm"))) return false;
+  if (!(await jobAskStop(burning))) return false;
   // (a burn among several names its job: §232)
   try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
-  catch (e) { alert(e.message); return false; }
+  catch (e) { jobSay(e.message); return false; }
 }
 // Pause / Resume (a build or a transcode; never a burn: §236)
 async function pauseJob(pause) {
   try { return (await api("/api/job/pause", { method: "POST", body: { pause } })).paused; }
-  catch (e) { alert(errText(e)); return null; }
+  catch (e) { jobSay(errText(e)); return null; }
 }
 // a job's hint: a burn's, by what went wrong (burn.py's PROBLEMS); else its code's
 function jobHint(e) {
@@ -6185,7 +6208,7 @@ function bindQueue() {
   box.querySelectorAll("[data-q-up]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qUp, step: -1 })));
   box.querySelectorAll("[data-q-down]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qDown, step: 1 })));
   box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
-  box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = () => { if (confirm(t("cancel_confirm"))) post("cancel", { id: b.dataset.qCancel }); }));
+  box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = async () => { if (await jobAskStop(false)) post("cancel", { id: b.dataset.qCancel }); }));
   if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
   if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }

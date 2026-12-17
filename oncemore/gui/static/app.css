@@ -370,6 +370,9 @@ table.clips td.act { white-space: nowrap; }
 #modal[hidden] { display: none; }
 .modal-card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: min(640px, 92vw); max-height: 85vh; overflow: auto; }
 .modal-close { position: absolute; right: 10px; top: 10px; }
+/* asked while a job runs, over the dialogs, without stopping the page (§293) */
+.job-ask { position: fixed; top: var(--sp-5); left: 50%; transform: translateX(-50%); z-index: 70; width: min(460px, 92vw); padding: var(--sp-4); background: var(--panel); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+.job-ask-text { margin: 0 0 var(--sp-3); }
 
 @media (max-width: 1000px) {
   #layout { grid-template-columns: 190px 0 minmax(0, 1fr); grid-template-rows: 1fr auto; }
