@@ -1015,8 +1015,8 @@ motion chapter menu), `animated_thumbnails` (with a motion background, the
 thumbnails play their chapter), `still` and `return_to` (as a menu's, below;
 off unless given). `chapters_per_page` (1 to 12, default 6; the grid
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
-(6 to 40, default 22; under 12 is hard to read on a TV at 720 x 480, the
-app says so), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
+(2 to 40, default 22; under 12 is hard to read on a TV at 720 x 480, the
+app says so; at 1 the letters draw no pixel and the build stops), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
 `heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
 default 84); a combination that leaves the pictures too small is an error.
 The generated menu keeps its heading, pictures, labels and buttons in the

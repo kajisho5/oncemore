@@ -7756,3 +7756,17 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 309. Chapter-menu labels down to size 2
+
+§228 set the floor of `auto_chapter_menu.label_size` at 6 because that was
+the size the person asked for; nothing in the formats needs it. The floor
+is 2 now (both schemas, the app's field). Built for real, labels of 2 to 5
+draw and the disc builds; at 1 the letters draw no pixel at all and the
+build stops with "label of button ... is empty" (`MenuBuilder.measure`), so
+1 is refused by the schema before a build starts. The hint under the field
+still says that under 12 is hard to read on a TV. Tests that pinned 6 (and
+its neighbour 5) now pin 2 (and 1).
+
+* Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
+  refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.

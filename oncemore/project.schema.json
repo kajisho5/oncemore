@@ -430,9 +430,9 @@
         },
         "label_size": {
           "type": "integer",
-          "minimum": 6,
+          "minimum": 2,
           "maximum": 40,
-          "description": "Size of the labels under the thumbnails, 6 to 40. Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
+          "description": "Size of the labels under the thumbnails, 2 to 40 (at 1 the letters draw no pixel; DECISIONS §309). Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
         },
         "label_frame": {
           "enum": ["even", "fit", "none"],
