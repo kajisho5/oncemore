@@ -16,7 +16,7 @@ const I18N = {
     save_failed_stop: "Not started, because the project could not be saved.", save_failed_leave: "Open the other project anyway? The changes not saved are lost.",
     err_save_conflict: "The project was changed elsewhere since this window read it.", err_save_other_project: "This window shows another project than the one open now.",
     err_io_error: "The disk could not be read or written ({detail}).",
-    issues: "{n} issue(s)", issues_show: "Show {n} issue(s)", issues_replace: "Replace {file}…", no_issues: "No issues", tools_missing: "Missing tools: {t}",
+    issues: "{n} issue(s)", no_issues: "No issues", n_warnings: "{n} warning(s)", tools_missing: "Missing tools: {t}", issues_show: "Show {n} issue(s)", issues_replace: "Replace {file}…",
     new_project: "New project", new_hint: "No project in {dir} yet.",
     label: "Disc label", standard: "TV standard", aspect: "Aspect ratio", target: "Disc size",
     first_play: "When the disc starts", video_bitrate: "Video bitrate",
@@ -658,7 +658,7 @@ const I18N = {
     save_failed_stop: "プロジェクトを保存できなかったため、開始していません。", save_failed_leave: "このままほかのプロジェクトを開きますか？ 保存されていない変更は失われます。",
     err_save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所で変更されました。", err_save_other_project: "このウインドウのプロジェクトはいま開かれているものと違います。",
     err_io_error: "ディスクの読み書きができませんでした（{detail}）。",
-    issues: "問題 {n} 件", issues_show: "問題 {n} 件を表示", issues_replace: "{file} を置き換え…", no_issues: "問題なし", tools_missing: "不足ツール：{t}",
+    issues: "問題 {n} 件", no_issues: "問題なし", n_warnings: "警告 {n} 件", tools_missing: "不足ツール：{t}", issues_show: "問題 {n} 件を表示", issues_replace: "{file} を置き換え…",
     new_project: "新規プロジェクト", new_hint: "{dir} にはまだプロジェクトがありません。",
     label: "ディスクラベル", standard: "テレビ方式", aspect: "アスペクト比", target: "ディスク容量",
     first_play: "ディスク挿入時", video_bitrate: "映像ビットレート",
@@ -1691,6 +1691,12 @@ function titleName(id) {
   const ti = (P()?.titles || []).find((x) => x.id === id);
   return ti ? ti.name || ti.id : id;
 }
+// a name quoted in a sentence, cut to n characters and "…" (§365): the
+// sentence keeps to a line or two, and its title shows the whole of it
+function shortName(s, n = 40) {
+  const c = [...String(s ?? "")];
+  return c.length > n ? c.slice(0, n - 1).join("").trimEnd() + "…" : c.join("");
+}
 // a link (menu:main, chapter:t1:2, playall …) said in words
 function actionLabel(a) {
   if (!a) return "";
@@ -1997,6 +2003,7 @@ function sendSave({ force = false, follows } = {}) {
       if (S.saveSeq !== id) return true;
       if (dir === S.dir) {         // (else: answered after another project was opened)
         S.check = r.check; S.rev = r.rev; S.saveProblem = null;
+        menuCheckLater();
         S.saveState = (S.edits || 0) === edits ? "saved" : "unsaved";
       }
       ok = true;
@@ -2274,15 +2281,35 @@ document.addEventListener("focusin", (ev) => {
   const f = ev.target.closest?.("[data-frame]");
   if (f && S.activeFrame !== f.dataset.frame) { S.activeFrame = f.dataset.frame; markFrame(); }
 });
+// The menus as validate and build lay them out (§364): texts and buttons
+// drawn off the picture or outside the title-safe area (warnings), buttons
+// that overlap (issues). The server draws each text for it, so it is asked a
+// moment after a save, and what it said last stays shown until it answers.
+function menuCheckLater() {
+  clearTimeout(S.menuCheckTimer);
+  if (!P() || !((P().menus || []).length || generatedMenus().length)) { S.menuCheck = null; return; }
+  const dir = S.dir;
+  S.menuCheckTimer = setTimeout(async () => {
+    try {
+      const r = await api("/api/menu_check", { method: "POST", body: {} });
+      if (dir !== S.dir || r.rev !== S.rev) return;      // (an earlier save's answer)
+      S.menuCheck = r;
+      renderStatus();
+    } catch (e) { console.error(e); }
+  }, 500);
+}
 function renderStatus() {
   const bar = $("#statusbar");
   if (!P()) { bar.textContent = S.dir; return; }
-  const issues = S.check?.issues || [];
+  const mc = S.menuCheck || {};
+  const issues = [...(S.check?.issues || []), ...(mc.issues || [])];
+  const warns = [...(S.check?.warnings || []), ...(mc.warnings || [])];
   const tl = S.tools, miss = [];
   if (!tl.ffmpeg) miss.push("ffmpeg"); else if (tl.drawtext === false) miss.push("drawtext");
   if (!tl.iso) miss.push("ISO");
   // (the issues are a button that opens them, not a coloured word; §327)
   bar.innerHTML = `${issues.length ? `<button class="small err" id="st-issues">⚠ ${esc(t("issues_show", { n: issues.length }))}</button>` : `<span class="ok" id="st-issues">✓ ${esc(t("no_issues"))}</span>`}
+    ${warns.length ? `<span class="warn" id="st-warnings" role="button" tabindex="0">⚠ ${esc(t("n_warnings", { n: warns.length }))}</span>` : ""}
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
@@ -2291,6 +2318,11 @@ function renderStatus() {
     ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
+  const sw = $("#st-warnings");
+  if (sw) sw.onclick = sw.onkeydown = (ev) => {
+    if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${warns.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`);
+  };
   const stop = $("#st-cancel");
   const ps = $("#st-pause");
   if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
@@ -2503,11 +2535,12 @@ function nextStepHtml() {
   const n = nextStep();
   if (!n || S.nextHidden === n.id) return "";
   const kind = n.id.split(":")[0];
-  const text = kind === "chapters" ? t("next_chapters", { t: titleName(n.title) }) : t("next_" + kind);
+  const text = kind === "chapters" ? t("next_chapters", { t: shortName(titleName(n.title)) }) : t("next_" + kind);
+  const whole = kind === "chapters" ? t("next_chapters", { t: titleName(n.title) }) : text;
   const buttons = kind === "chapters"
     ? `<button class="small" data-next="chapters_list">${esc(t("cmd_chapters_list"))}</button><button class="small" data-next="chapters_interval">${esc(t("cmd_chapters_interval"))}</button><button class="small" data-next="skip">${esc(t("next_skip"))}</button>`
     : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
-  return `<div class="next-step" id="next-step" role="note"><span class="next-text">${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">×</button></div>`;
+  return `<div class="next-step" id="next-step" role="note"><span class="next-text"${whole !== text ? ` title="${esc(whole)}"` : ""}>${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">×</button></div>`;
 }
 function bindNextStep(root) {
   root.querySelectorAll("[data-next]").forEach((b) => (b.onclick = () => {
@@ -2550,7 +2583,7 @@ function renderTimelinesPanel(sb) {
         <span class="c-name"><span class="ico k-title">${ICONS.timeline}</span>${esc(ti.name || ti.id)}</span><span class="c-type">${chaptersOf(ti).length}</span>
         <span class="c-len">${isSlot(ti) ? `<span class="slot-tag">${esc(t("status_slot"))}</span>` : ti.transcode === false ? t("status_no_transcode") : S.encStatus && ti.id in S.encStatus ? t(S.encStatus[ti.id] ? "status_transcoded" : "status_untranscoded") : ""}</span></div>`).join("")}
     </div>
-    ${cur ? `<div class="sub-head">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
+    ${cur ? `<div class="sub-head" title="${esc(t("chapters_of", { t: cur.name || cur.id }))}">${esc(t("chapters_of", { t: cur.name || cur.id }))}</div><div class="proj-table">
       ${chapterEntries(cur).map((c, i) => `<div class="prow crow" data-ct="${c.time}" data-link="chapter:${esc(cur.id)}:${i + 1}"><span class="c-name"><span class="ico k-chapter">◆</span>${i + 1}${c.name ? " · " + esc(c.name) : ""}</span><span class="c-type mono">${fmtTime(c.time)}</span><span class="c-len"></span></div>`).join("")}</div>` : ""}
     <div class="panel-foot"><button class="icon-text" id="add-slideshow">${t("add_slideshow")}</button></div>`;
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select("title", el.dataset.id)));
@@ -3338,7 +3371,7 @@ function renderTitle(m) {
       <input id="tc-input" class="tc-amber mono" value="${fmtTime(ph)}" title="${t("playhead")}">
     </div>
     <div class="monitor-extra">
-    <div class="meta-line"><b>${esc(ti.name || ti.id)}</b> <span class="muted">${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
+    <div class="meta-line"><b title="${esc(ti.name || ti.id)}">${esc(ti.name || ti.id)}</b> <span class="muted" title="${esc(join ? "" : ti.source)}">${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
@@ -4933,7 +4966,7 @@ function renderMenu(m) {
   const w = Math.round(DW * scale), h = Math.round(H * scale);
   if (gen) {
     const ti = P().titles.find((x) => x.id === gen.title);
-    m.innerHTML = `<div class="card"><div class="hint">${esc(t("generated_menu", { t: ti?.name || gen.title }))}
+    m.innerHTML = `<div class="card"><div class="hint" title="${esc(t("generated_menu", { t: ti?.name || gen.title }))}">${esc(t("generated_menu", { t: shortName(ti?.name || gen.title) }))}
       <button class="small" id="go-title">${t("go_to_title")}</button></div></div>
       <div class="stage-wrap"><div class="stage" style="width:${w}px;height:${h}px" id="stage"></div></div>`;
     $("#go-title").onclick = () => select("title", gen.title);
@@ -7494,6 +7527,7 @@ function applyTheme() {
 // ---------------------------------------------------------------- boot
 function applyState(r) {
   S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
+  S.menuCheck = null; menuCheckLater();
   S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
   S.limits = r.limits || null;
 }
