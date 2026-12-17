@@ -7756,3 +7756,63 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 285. Audit issue #253, item 76: a title plays from its own file when it can
+
+Play on a title waited for a 360-line copy of the whole recording (H.264
+or VP8, `.oncemore-cache/proxy`) before anything played; the button was
+greyed meanwhile, with the percentage in its tooltip (§174). The audit's
+description was right about the wait and partly wrong about the rest: the
+copy is made by the server in its own thread, so the person can scrub, add
+chapters and go to other views while it is made, and it goes on when they
+leave the title (Play there later finds it ready or further on).
+
+A recording most people bring already plays in a browser as it is: a
+phone's or camera's H.264 / AAC MP4 or MOV, or a VP8 / VP9 WebM. `POST
+/api/proxy` now answers `{"state": "ready", "fraction": 1.0, "direct":
+true}` at once for such a file (`App.plays_as_it_is`), and `GET
+/api/proxy` serves the file itself, with byte ranges; no copy is made. It
+is taken only when the picture looks in the browser as the frames the app
+draws from it: square pixels (an anamorphic picture would be shown at the
+wrong width), no rotation metadata, 8-bit 4:2:0, not HDR, not interlaced,
+and a first sound the browsers all decode (AAC or MP3 in MP4, Opus or
+Vorbis in WebM) or none. The page asks for MP4 or WebM by what it plays
+(as before), so a WebM is not offered to WebKit for MP4 nor the reverse.
+Any other recording, a slideshow and joined clips get the copy as before.
+
+Not done: playing a copy while it is still being made. The MP4 copy is
+written with `faststart` (its index at the front, written last) and served
+only when whole; playing a growing file would need a fragmented MP4 or
+WebM served while it grows, and a player that knows its length is not yet
+known. Test: `tests/test_app_285.py` (`TestDirectPlay`,
+`test_play_starts_without_a_copy`).
+
+## 286. Audit issue #253, item 82: the timeline's pictures as they are seen
+
+The timeline's picture strip asked for up to 200 frames (`/api/frame`, an
+ffmpeg each) at every zoom or redraw, all at once, and those of a zoom
+already left stayed in the browser's queue: zooming a 20-minute title in
+six times asked for 757 frames, most never seen, and the last zoom's
+waited behind them. Right. The strip's pictures are now `loading="lazy"`
+(asked for as they come near the view as the timeline scrolls), and before
+the strip is drawn again the old pictures lose their `src`, which drops
+their requests still waiting. The same six zooms now ask for 126 and drop
+the rest of the earlier zooms' (`tests/test_app_285.py`,
+`test_timeline_pictures_come_as_they_are_seen`).
+
+## 287. Audit issue #253, item 84: clips joined again only for their picture
+
+The page keyed a title's joined clips by all of its clips and its whole
+`audio`: a change of the sound's bit rate, gain or language replaced the
+Monitor with *Joining…* and asked `/api/clips` again, which probed every
+clip to hand back the same cached file (the server's cache key,
+`clips.preview_path`, holds no sound settings). Right, and the key also
+missed what does change the joined picture: the title's `fit` and
+`background_color`, so after changing them the Monitor went on showing
+the old join. `clipKey` is now made of what the server's key is made of:
+each clip's source, in, out, still duration and fit, its transition when
+it is not a cut, the disc's standard, the aspect ratio, and the title's
+fit and bars colour (`tests/test_app_285.py`,
+`test_clips_joined_again_only_for_their_picture`). The joined preview's
+sound follows the title's channels and LPCM setting (`encode.clip_graph`)
+that the server's key does not hold; that is left as it is.

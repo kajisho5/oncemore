@@ -1356,7 +1356,12 @@ function chapterEntries(title) {
 }
 // titles made of clips: the server joins them into one preview (cached) and
 // says where each clip starts on the title's timeline
-const clipKey = (ti) => JSON.stringify([ti.clips, P().disc.standard, ti.aspect || P().disc.aspect, ti.audio || {}]);
+// (keyed by what the joined picture is made of, as the server's cache is:
+// an edit of the sound's bit rate or a clip's other fields does not join
+// them again, a change of the title's fit or bars colour does; §287)
+const clipKey = (ti) => JSON.stringify([(ti.clips || []).map((c) => [c.source, c.in ?? null, c.out ?? null, c.duration ?? null, c.fit || null,
+  c.transition && c.transition !== "cut" ? [c.transition, c.transition_duration ?? null] : null]),
+  P().disc.standard, ti.aspect || P().disc.aspect, ti.fit || null, ti.background_color || null]);
 function clipJoin(ti) {
   S.clipJoins = S.clipJoins || {};
   const k = clipKey(ti);
@@ -6446,11 +6451,15 @@ async function renderTimeline() {
   const ticks = [];
   for (let x = 0; x <= dur; x += step) ticks.push(`<span class="tick" style="left:${x * pps}px">${fmtTime(x).replace(/\.\d+$/, "").replace(/^00:/, "")}</span>`);
   const thumbW = 78, nThumb = Math.min(200, Math.ceil(width / thumbW));
-  const thumbs = Array.from({ length: nThumb }, (_, k) => `<img src="${imgUrl("frame", { path: src, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px" alt="">`).join("");
+  // (asked for as they come into view, not all at once; §286)
+  const thumbs = Array.from({ length: nThumb }, (_, k) => `<img loading="lazy" src="${imgUrl("frame", { path: src, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px" alt="">`).join("");
   const entries = chapterEntries(ti);
   // View > Show chapter names: in the time ruler, for this timeline
   if ((S.chapterNames || {})[ti.id]) ticks.push(...entries.map((c, i) => `<span class="ch-name" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}">${esc(c.name || t("chapter_label", { n: i + 1 }))}</span>`));
   const tracks = ti.audio_tracks && ti.audio_tracks.length ? ti.audio_tracks : [{}];
+  // (the pictures of the timeline drawn before stop loading: a zoom or
+  // another title does not wait behind them; §286)
+  box.querySelectorAll(".tl-lane.video img").forEach((im) => im.removeAttribute("src"));
   // the sound drawn under its clip (the waveform is the length of the file)
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
