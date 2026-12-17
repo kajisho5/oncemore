@@ -7644,3 +7644,46 @@ choosing *Off* for loudness and *Auto* for LPCM bits already leave no key
 (the generic field binding deletes `"__none__"`, and an empty numeric field
 is `undefined`, not 0); checked in the app, nothing changed. Test:
 `tests/test_app_audit_271.py`.
+
+## 275. Audit items 59-66: a fade left behind, + Item with no title, Photoshop drops, layer order on a page, Show in Finder
+
+Audit #253 items 59-66 (suspected bugs read from app.js), each tried in the
+app first.
+
+* **59, a slideshow's fade.** Removing the last music took `audio` and
+  `fit_to_audio` away but left `audio_fade`; its field, greyed out without
+  music, kept showing the number and could not be emptied, and the key still
+  changed the render's cache key. The fade now goes with the last music, as
+  *Advance by hand* already took it.
+* **60, + Item in a playlist with no title.** The app never leaves a
+  playlist without titles (deleting the last title drops the playlists it
+  emptied), but a project written by hand can have one, and the server takes
+  it; *+ Item* then threw. It is greyed out when there is no title, and does
+  nothing if pressed anyway.
+* **61, the playhead before the video's metadata.** Does not reproduce:
+  setting `currentTime` before the metadata is the HTML standard's default
+  playback start position, and in the test browser the video started at the
+  playhead (5.07 s of 5). Left as it is.
+* **62, Photoshop files dropped one after another.** A second drop while the
+  first still uploaded replaced the set of files to make menus of, so the
+  first became only a picture. Drops (and File > Import of a Photoshop file)
+  now add to the set, and a file leaves it when its upload ends, failed or
+  not, so a later Alt drop of the same name is not made a menu.
+* **63, Cancel without a job id.** Not a bug: the server runs one job at a
+  time except burns on different writers (§232), and the burn dialog names
+  its job; the Build panel's and the transcode's Cancel stop the only job.
+* **64, a layer's ▲/▼ on a menu with pages.** The Layers panel lists the
+  page shown, but ▲/▼ swapped with the neighbour in the whole list, often
+  one on another page, so nothing seemed to change; their greying looked at
+  the whole list too. They now move the layer past the next one of its kind
+  on the page shown (as dragging does, with `spliceMove`), and are greyed
+  when there is none. A menu without pages behaves as before.
+* **65, Show in Finder.** `relPath` cut the project folder's path off any
+  path that started with it, so a build in an output folder beside the
+  project whose name starts with the project folder's (`my-disc-out` beside
+  `my-disc`) was asked for as `out/…` inside the project, and not found. It
+  now cuts only a path inside the project folder.
+* **66, Windows paths in `outputDir`.** Not applicable: oncemore is for the
+  Mac; on a Mac, `/` and `~` paths are told apart correctly.
+
+Test: `tests/test_misc_275.py`.
