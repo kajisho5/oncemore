@@ -7770,3 +7770,61 @@ its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
   refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 364. The status bar says the menu warnings of validate
+
+Audit (ordinary inputs, item 7): a 300-character menu text and button label
+drawn past the picture's edge made `validate` and `build` warn ("menu
+'main': text 1 (...) is drawn partly off the picture (720 x 480)"), but the
+app's status bar said *✓ No issues*. Reproduced: `/api/state`'s check runs
+the schema, references and flowchart, not `build.menu_checks` (build.py),
+which draws each text with ffmpeg to find its ink; the app showed none of
+the check's warnings either, only its issues.
+
+* `POST /api/menu_check` runs `build.menu_checks` on the project saved,
+  with the font `inspect` chooses for the menus' text, and answers its
+  issues (buttons that overlap), warnings (off the picture, outside the
+  title-safe area) and the revision it read. It is the same function and
+  the same words as `validate`; the answer is kept for the same menus,
+  disc, font and button pictures (their times), so an edit elsewhere costs
+  nothing. It is a request of its own, not part of `/api/state`'s check,
+  because it starts ffmpeg per text (seconds for a sample menu on a loaded
+  machine) and the state is read after every save.
+* The page asks for it half a second after the state or a save comes, when
+  the project has menus (its own or generated), and takes the answer only
+  for the revision it shows. The status bar adds *⚠ n warning(s)* (the
+  check's warnings and these), which lists them; the overlaps join the
+  issues. What it said last stays until the next answer, so it does not
+  flicker while a menu is dragged.
+* One difference is left: `validate` picks the font with the subtitles'
+  cues as well when they have no font of their own; the status bar picks
+  it for the menus' text alone. Both find the same font unless a cue has a
+  character the menus' font lacks.
+* Tests: `tests/test_live_checks_178.py` (`/api/menu_check` gives the
+  warning `/api/validate` gives; the status bar lists it).
+
+## 365. Long title names cut in the next-step hint and under the Monitor
+
+Audit (ordinary inputs, item 8): with a 300-character title name the
+next-step hint ("Next: chapters for "..."") quoted it whole. Measured with
+Playwright before the change (a project of two titles and a menu): the
+hint was 113 px (7 lines) at 1024 x 700 and 81 px at 1400 x 900 for the
+name in English, 210 px (13 lines) and 146 px in Japanese, and with the
+Japanese name at 1024 x 700 the project list was squeezed to 15 px, no row
+of it in sight. The title name above the chapters under the Monitor wrapped
+to 97 px (English) and 178 px (Japanese) and was cut mid-line by the panel.
+
+* The hint quotes the name cut to 40 characters (by code point, so a
+  Japanese name is not split in a surrogate pair) and "…"; its title holds
+  the whole sentence. The generated chapter menu's note quotes it the same
+  way. After: the hint is 32 px (English) or 49 px (Japanese) at
+  1024 x 700 and 32 px at 1400 x 900, and the project list keeps all its
+  rows in sight at both sizes.
+* The Monitor's name line is one line: the name and the source each cut
+  with "…" by CSS, each with its whole text as its title (16 px, one line).
+* The Timelines panel's *Chapters of ...* heading is one line with "…" and
+  its whole text as its title.
+* Tests: `tests/test_live_checks_178.py` (300-character English and
+  Japanese names, 1024 x 700 and 1400 x 900: hint at most 3.5 lines with the
+  name in its title, every project row in sight, the Monitor's name one
+  line).

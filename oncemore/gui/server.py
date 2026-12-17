@@ -13,6 +13,9 @@ API (all JSON unless noted):
                                      file is another project's or was changed since)
   POST /api/new                      create a project (empty, sample or player test)
   POST /api/validate                 full check incl. media probe and size plan
+  POST /api/menu_check               the menus laid out as built: texts and buttons off the
+                                     picture or outside the title-safe area (warnings),
+                                     buttons that overlap (issues), with the rev checked
   POST /api/upload?name=FILE         raw body -> media/FILE
   POST /api/link_media               {path}: a file kept where it is, linked into media/
   POST /api/join                     {paths}: the clips of one title joined from them, and notes
@@ -351,6 +354,8 @@ class App:
         self._drawtext = None
         self.sim_cache = {}        # menu signature -> layout / images for the simulator
         self.sim_lock = threading.Lock()
+        self.menu_checked = {}     # menus' signature -> what menu_check found (§364)
+        self.menu_check_lock = threading.Lock()
         self.clip_lock = threading.Lock()
 
     def busy(self):
@@ -589,6 +594,39 @@ class App:
             return {"valid": False,
                     "issues": e.issues or [dict({"path": "", "message": e.message}, **coded(e))],
                     "warnings": []}
+
+    def menu_check(self, data):
+        """What `validate` and `build` say of the menus as they lay them out
+        (build.menu_checks): texts and buttons drawn off the picture or
+        outside the title-safe area (warnings), buttons that overlap (issues).
+        It draws each text with ffmpeg, so it is not part of check(): the page
+        asks for it after a save, and the answer is kept for the same menus,
+        disc and pictures (DECISIONS §364). Never raises: what stops it is
+        said by check() or by Check / Build."""
+        none = {"issues": [], "warnings": []}
+        if data is None or not tools.find("ffmpeg"):
+            return none
+        from ..menu import find_font, menu_text
+        try:
+            p = build_project(data, self.path, check_files=True)
+            if not p.menus:
+                return none
+            font = find_font(p.disc.font, menu_text(p))
+            pictures = sorted({x for m in p.menus for b in m.buttons
+                               for x in (b.image, b.highlight_image) if x})
+            key = json.dumps([[dataclasses.asdict(m) for m in p.menus], dataclasses.asdict(p.disc),
+                              font, [(x, os.path.getmtime(x) if os.path.exists(x) else None)
+                                     for x in (os.path.join(self.dir, y) for y in pictures)]],
+                             sort_keys=True, default=str)
+            with self.menu_check_lock:      # (one at a time: each runs ffmpeg per text)
+                if key not in self.menu_checked:
+                    issues, warnings = build.menu_checks(p, font)
+                    if len(self.menu_checked) > 16:
+                        self.menu_checked.clear()
+                    self.menu_checked[key] = {"issues": issues, "warnings": warnings}
+                return self.menu_checked[key]
+        except (OncemoreError, OSError, ValueError, TypeError):
+            return none
 
     def probe(self, full):
         key = (full, os.path.getmtime(full))
@@ -1352,6 +1390,12 @@ class Handler(BaseHTTPRequestHandler):
                 disc["format"] = "bluray"
             self.app.save({"version": 1, "disc": disc, "titles": [], "menus": []})
         self.api_get_state(q)
+
+    def api_post_menu_check(self, q):
+        """build.menu_checks of the project saved, which validate and build
+        also run; the page shows them in the status bar (DECISIONS §364)."""
+        data, rev = self.app.load_rev()
+        self.json(dict(self.app.menu_check(data), rev=rev))
 
     def api_post_validate(self, q):
         project = build_project(self.app.load(), self.app.path, check_files=True)

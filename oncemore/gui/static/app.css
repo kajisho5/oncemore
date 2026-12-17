@@ -634,7 +634,8 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
   .prow .c-type { display: none; }
 }
 .sub-head { padding: 2px var(--sp-3); font-size: var(--fs-sm); color: var(--c-text); background: var(--raised);
-            border-top: 1px solid var(--c-bg-0); border-bottom: 1px solid var(--c-bg-0); }
+            border-top: 1px solid var(--c-bg-0); border-bottom: 1px solid var(--c-bg-0);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-foot { display: flex; align-items: center; gap: 1px; height: var(--foot-h); padding: 0 var(--sp-2); border-top: 1px solid var(--c-bg-0); background: var(--c-bg-1); flex: 0 0 auto; }
 .panel-foot button { padding: 0 8px; }
 .panel-foot .ficon { width: 24px; height: 20px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none;
@@ -697,7 +698,9 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .monitor-bar .micon svg { width: 14px; height: 14px; }
 .monitor-bar .chnum { min-width: 20px; text-align: center; color: var(--c-text); }
 .monitor-extra { padding: var(--sp-3); }
-.monitor-extra .meta-line { margin-bottom: var(--sp-3); }
+.monitor-extra .meta-line { margin-bottom: var(--sp-3); display: flex; gap: .4em; min-width: 0; white-space: nowrap; }
+/* (one line: a long name or file is cut with "…", its title says it whole; §365) */
+.monitor-extra .meta-line > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .menu-viewer { display: block; padding: 0; }
 .viewer-main .stage-wrap { max-height: none; padding: var(--sp-3); background: var(--c-bg-1); }
 .viewer-bar { border-radius: 0; margin: 0; padding: 3px var(--sp-3); gap: var(--sp-3); background: var(--c-bg-1); border: 0; border-top: 1px solid var(--c-bg-0);

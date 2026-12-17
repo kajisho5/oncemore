@@ -171,7 +171,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Titles**: select a video in the Project panel → *Add as title* in
   Properties (an empty project says where, with the menu bar's own names).
   A light line under the list then says what comes next (chapters, Check,
-  Build) with a button for it; × hides it.
+  Build) with a button for it; × hides it. A long title name is cut there
+  with "…" after 40 characters (the tooltip says it whole), and the name
+  above the chapters under the Monitor keeps to one line the same way.
   A title's Properties start with *Chapter menu*: a button to its settings
   further down, and *Open the menu* when it has one. A chapter menu the app
   makes is listed and linked by its title's name ("Chapters (Recital)"),
@@ -492,7 +494,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   lists them (a disc cannot be built with them). *Check project* (and
   `validate`) also warns about a text or button drawn partly off the
   picture, and, on a menu of your own, one outside the title-safe area
-  (10 % in from each edge), which a TV may cut off. Object > Rotate and Flip
+  (10 % in from each edge), which a TV may cut off. The status bar says
+  these too, a moment after each change: *⚠ n warning(s)* next to the
+  issues lists them, with the project's other warnings. Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's end action,
