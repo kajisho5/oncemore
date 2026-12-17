@@ -7386,3 +7386,373 @@ schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
 DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
 still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
 using it.
+
+## 259. A shifted track made SubRip, and a burn that does not answer once
+
+Audit #253 items 27 and 28, checked against the code before anything was
+changed.
+
+* **Item 27, an offset taken off twice.** The audit read the subtitle
+  editor as sending times with the offset taken off back to the file while
+  the track kept its `offset`. It does not: `GET /api/subtitles` says
+  `editable: false` for a track with an offset (and for anything but
+  SubRip), and the editor then saves nothing; its only write is *Convert to
+  .srt to edit*, which writes the times as the title shows them and takes
+  the `offset` key off the track. What did take an offset off twice was
+  that write's name: the file name with `.srt`, so a SubRip track with an
+  offset was rewritten in place. Another track (another title) reading the
+  same file was then shifted by an offset it never had, and Undo gave the
+  track its `offset` back over a file that already held it. The converted
+  cues now go to a file of their own when the name is taken (`name-2.srt`,
+  then `-3` …), so the file a track reads is never rewritten by it; a
+  `.vtt` or `.ass` whose `.srt` name is free is written as before.
+* **Item 28, a poll that fails once.** File > Burn disc image ended a lane
+  as failed (✕, and *Burn again* asking for a new blank disc) at the first
+  request about its job that failed, while the writer went on burning. It
+  now does what the build and the transcode already do (`JOB_MISSES`):
+  asked again each second, given up after 30 misses in a
+  row or at once when the server says the job is gone (404: running jobs
+  are never dropped from `jobs`, so the app was started again). The
+  transcode's own 404 and misses are that same rule, not a bug, and are
+  left as they are.
+
+Tests: `tests/test_audit_259.py` (the convert, the burn's misses).
+
+## 260. Joining clips says what goes; the Build panel keeps what is typed
+
+Audit #253 items 29 to 34.
+
+* **Item 29.** *Add a clip…* on a title from one video took its
+  `audio_tracks`, `angles` and `audio.passthrough` away without a word, and
+  left `audio.codec: "dts"`, which the check refuses on clips ("clips are
+  joined, so their sound is encoded again"). It now asks first, naming what
+  goes (the sound tracks and angles with their number, the AC-3 copy, the
+  DTS sound); No leaves the title as it was, Yes joins and also takes the
+  DTS codec off (the default, AC-3). A title with none of these is joined
+  without a question, as before.
+* **Item 30.** While a build ran, each poll (every half second) drew the
+  whole Build panel again, and so did the encode status after a save: a
+  destination being typed lost its focus, an open list closed.
+  `renderBuild(m, true)` now draws only the buttons at the top and the
+  job's cards (`#build-job`, `display: contents` so the layout is the
+  same); `pollJob` uses it, and the encode status, which the Build panel
+  does not show, no longer redraws that panel.
+* **Item 31.** A clip's In or Out that is not a time was stored as
+  `"NaN:NaN:0NaN"`. It is now said (`trim_bad_time`, as the title's start
+  and end) and not kept. An Out before the In is left to the check
+  (`out_before_in`), as it was.
+* **Item 32, not a bug.** The page asks before it is left with changes too
+  large to send as it goes (over `KEEPALIVE_BYTES`): `beforeunload` calls
+  `saveOnLeave()` and asks when it returns false (§192). Checked in the
+  browser: a 70 KB unsaved edit asks, a small one does not. `pagehide`
+  ignoring the result is right, since the question was asked before it.
+* **Item 33, not a bug.** The page cannot switch projects while a job runs:
+  `/api/switch` and `/api/save_as` refuse with `wait_job` while any job
+  (a burn too) runs, so `projectSwitched` (which clears `S.job`) is never
+  reached then, and there is no running job in the other project to pick
+  up. Checked against the server: both answer 422 `wait_job`.
+* **Item 34.** File > Burn disc image while a burn ran opened the image
+  chooser, and choosing an image replaced the dialog's burn: its progress,
+  Cancel and end were lost, and `busyKind()` no longer saw it (so the page
+  could be left, and the Mac kept awake no more). The command now shows the
+  running burn's dialog again (`S.burnImage.show()`), and `burnImageRun`
+  for another image while a burn runs does the same.
+
+Tests: `tests/test_audit_259.py`, each failing without its change (the
+test that joins a title with nothing to lose pins that no question is
+asked).
+
+## 263. Build and Burn clicked twice start one job
+
+Audit #253 item 35, verified. The server already refuses a second job while
+one runs (`start_job`, under its lock), so two builds never ran; but the
+app's Start (`startBuild`) and the Burn disc image dialog's Burn (`#bi-go`)
+stayed live until the server answered. A second click on Start then said
+"a build is already running" over the build it had just started. A second
+click on Burn was worse: the refusal came back to the same writer's lane,
+which set its job to none, so the burn that was running was no longer
+followed and the dialog said *✕ Burn failed* while the disc was being
+written. Both now start nothing while a start is on its way (`S.buildStarting`,
+the dialog's `B.starting`) and grey their button at once. A copy started by
+itself after a blank disc goes in (§233) is not a click and is as it was.
+Test: `tests/test_audit_263.py`.
+
+## 264. A video that cannot be read says so, and is read again
+
+Audit #253 items 36 and 37. A title's video is probed once and the answer
+kept (`S.probes`), an error too, so that the Monitor does not ask again and
+again. But the Monitor did not look at the error: it drew the title as one
+of 0 seconds and said nothing, and nothing but reloading the page asked
+again. It now says *<file> could not be read.* with the error, and **Read it
+again** forgets the answer kept and asks once more (the Monitor and the
+Timeline); a title made of clips keeps its clip editor under it. The
+Timeline panel says the same, and says why when the clips cannot be joined,
+instead of leaving the timeline of the title shown before. The audit's
+`info.fps` TypeError does not happen: `probe` returns an object for any
+title with a timeline (its source, or its joined clips), so `info` is never
+null there. Strings `probe_failed`, `probe_retry`. Test:
+`tests/test_audit_263.py`.
+
+## 265. Preview: a menu that failed is drawn again; an exact preview where it was asked
+
+Audit #253 items 38 and 39, verified. The player's menus (`simMenu`) were
+kept as the request made, a failed one too, and ⟲ Restart did not forget
+them, so a menu that failed once (a font briefly missing, a file being
+written) failed until the project changed. A failed request is now not
+kept, and Restart forgets every menu drawn. An exact preview
+(`requestPreview`) put its picture on whatever stage was there when the
+server answered: another menu's, or the same menu's after a later request
+(the special states' buttons). It is now shown only while the same menu,
+or page, is open and no later preview was asked for; an error for one no
+longer wanted is not shown either. Test: `tests/test_audit_263.py`.
+
+## 266. A failed job's last step, a title button's times, the layer break
+
+Audit #253 items 40–42.
+
+* **Item 40**, verified: the Build panel marked every step of a job that
+  had ended ✓ 100 %, the one it failed in too. That step now shows ✕ (in
+  the error colour) at the progress it had reached; a job that ends well
+  is as before.
+* **Item 41**: `parseTime` never throws (a word gives NaN), so nothing was
+  uncaught; but a start that was not a time became 0 without a word, and
+  an end became NaN, saved as `null`, which the schema refuses
+  (`titles[0].buttons[0].end`: expected number). An end not after the start was left to the project check
+  (`end_before_start`). The fields now refuse both as the trim's do
+  (`trim_bad_time`, `trim_order`) and show the times kept.
+* **Item 42**, verified: `disc.layer_break` is `<title>:<n>`, not a
+  `chapter:` link, so renaming a title (`renameRefs`) left it naming the old
+  id and deleting the title (`dropRefs`) left it naming none: the check
+  then stopped a DVD-9 build with *no title with id*. It now follows the
+  rename and goes with the title. Chapters added or deleted already moved
+  it (`relinkChapters`). Choosing DVD-5, or Blu-ray, removes it too: the
+  field is a DVD-9's and is hidden then, so the check's warning that it is
+  ignored was one the app gave no way to clear. A project without a layer
+  break is as before.
+
+Test: `tests/test_audit_263.py`.
+
+## 267. Chapter names, times and links the app kept wrong
+
+Audit #253 items 43–50, each tried before anything changed.
+
+* **A chapter's new name** (item 44). The app asks the server which name
+  buttons follow (§167) and then names the chapter by its number as it was
+  when the field changed. A chapter added or deleted while the server
+  answered (typing a name, then *Add chapter* at once) moved the numbers, so
+  another chapter took the name. The chapter is now found by its time; one
+  gone since keeps nothing. `nlError`, which the audit thought undefined,
+  is defined (it says the server's message in the app's language).
+* **Times carry** (item 45). `fmtTime` rounded the seconds alone, so
+  59.9996 s read "00:00:60.000" (in the chapter list, and in the project:
+  the reader took it as 60 s, so only the text was wrong). It rounds to the
+  millisecond first: "00:01:00.000". Every other time is written as before.
+* **Chapters replaced as a whole** (item 46: at intervals, at scene changes,
+  from the source, from a file). A link to a chapter the title did not have
+  (chapter 7 of three, from a project edited by hand) went silently to
+  chapter 1. It now stays as it is, and the check names it, as before the
+  replacement; a link to a chapter the title had follows its start as
+  before.
+* **A script's link to a lost button** (item 48). A button deleted or made
+  a text sends the links to it to its menu (the menus', the titles', the
+  disc's), but a script's `play menu:main:b;` stayed, and the check then
+  refused the project ("menu 'main' has no button 'b'"). Such a link inside
+  a script goes to the menu too, but only for a button the edit took away:
+  every edit runs this, and a script naming a button the person has not
+  made yet keeps it.
+* **A chapter menu the app makes stays selected** (item 49) when the
+  project is read again (changed elsewhere): the selection was kept only
+  for a menu in `menus`, so a generated chapter menu fell back to the disc.
+  It is looked up among every menu id (`allMenuIds`).
+
+Not changed, with what was found:
+
+* **Angles and buttons over a title** (item 43). The audit read dvdauthor's
+  manual; oncemore writes VIDEO_TS with vtskit, not dvdauthor (§105,
+  `oncemore/videots.py`). A disc built with the CLI and played through
+  libdvdnav (`tests/dvdnav_sim.py`) shows both as the app says:
+  `tests/test_e2e.py` `TestAngles` (two angles, switched, chapters kept)
+  and `tests/test_titlebuttons.py` `TestOnDisc` (the buttons offered from
+  2 s to 6 s only, their links run) pass, and a title with both an angle
+  and buttons, tried once, offers the same buttons at the same times in
+  either angle and runs their links. On a Blu-ray the app's words match the
+  build: angles are left out with a warning (§251), buttons over a title
+  stop it (`build.inspect`).
+* **`relinkChapters`' pattern** (item 47) escapes only `-`: an id is
+  `[A-Za-z0-9_-]{1,40}` (the schema; the app's rename and id fields replace
+  anything else with `_`), so no other character can need it.
+* **`thumbSrc`** (item 50) reads `b.thumbnail.time` only for buttons the
+  caller has already kept for having a `thumbnail`.
+
+Test: `tests/test_audit_267.py`.
+
+## 271. A still clip's start or end is said, not ignored
+
+Audit issue #253, item 52. On a title made of clips, *Set start here* /
+*Set end here* (and Timeline > Set start / end at playhead) set the in or
+out of the clip at the playhead. When that clip is a still picture there is
+nothing to set (its seconds in the clip list are its length), and `setTrim`
+returned without a word, so the button seemed broken. It now says so
+(`trim_still`) and changes nothing. A refused order (an end before the
+start) was already said. Test: `tests/test_app_audit_271.py`.
+
+Checked and left as they are (items 51 and 53 of the audit): the first
+*+ Track* adds two rows on purpose: no `audio_tracks` means the video's own
+sound, so the list starts with that sound (`{}`) and the new track after
+it, as Timeline > Add audio track does. A theme colour's change takes "the
+earlier theme" from the last Undo step, and that step is always the
+project as it was just before this change: `commit` pushes it before it
+calls the field's handler (seen in the app: two changes in a row each saw
+the theme before them).
+
+## 272. A subtitle file that cannot be written is said
+
+Audit issue #253, item 55. *Convert to .srt to edit* (and *+ New subtitle
+file*) wrote the file without catching a refusal, so a full disk or a
+read-only folder left an unhandled rejection and nothing on the screen.
+Both now say the server's error and leave the title's subtitle tracks as
+they were. Test: `tests/test_app_audit_271.py`.
+
+## 273. Typing in place where "plaintext-only" is refused
+
+Audit issue #253, item 56. Double-clicking a text or a button's words sets
+`contentEditable = "plaintext-only"`. A browser engine that does not know
+that value throws a SyntaxError when it is set (older Firefox releases, for
+one), and the double-click then did nothing. The app now falls back to
+`"true"`; the words are read back with `innerText` on blur either way, so
+what is saved is still plain text. The test makes Chromium refuse the value
+the way such an engine does. Test: `tests/test_app_audit_271.py`.
+
+## 274. A menu's loop point and fade-in, a slideshow's seconds, in range
+
+Audit issue #253, item 57. The fields next to them are brought into their
+range as they are typed (a fade-out 0 to 10 s, §181; a held picture 0.5 to
+5 s, §165); these four were stored as typed, and a number outside the
+schema made the project fail its check (the save was refused):
+
+* a menu's **fade-in**: 0 to 10 s (the check's `fade_max`), 0 leaves no key;
+* a menu's **loop point**: 0 or more, 0 leaves no key;
+* a slideshow picture's **seconds**: 0.5 to 600, the default 5 leaves no key;
+* a slideshow's **transition** length: 0.1 to 5 s, the default 1 leaves no
+  key.
+
+A 0 typed in the last two now means the shortest (0.5, 0.1) instead of the
+default. A project that sets none of these is unchanged. The comment on the
+disc's thumbnail offset said 0 to 10 s; the code has clamped to 120 s since
+§177 and the comment now says so (item 54: the code was right). Item 58:
+choosing *Off* for loudness and *Auto* for LPCM bits already leave no key
+(the generic field binding deletes `"__none__"`, and an empty numeric field
+is `undefined`, not 0); checked in the app, nothing changed. Test:
+`tests/test_app_audit_271.py`.
+
+## 275. Audit items 59-66: a fade left behind, + Item with no title, Photoshop drops, layer order on a page, Show in Finder
+
+Audit #253 items 59-66 (suspected bugs read from app.js), each tried in the
+app first.
+
+* **59, a slideshow's fade.** Removing the last music took `audio` and
+  `fit_to_audio` away but left `audio_fade`; its field, greyed out without
+  music, kept showing the number and could not be emptied, and the key still
+  changed the render's cache key. The fade now goes with the last music, as
+  *Advance by hand* already took it.
+* **60, + Item in a playlist with no title.** The app never leaves a
+  playlist without titles (deleting the last title drops the playlists it
+  emptied), but a project written by hand can have one, and the server takes
+  it; *+ Item* then threw. It is greyed out when there is no title, and does
+  nothing if pressed anyway.
+* **61, the playhead before the video's metadata.** Does not reproduce:
+  setting `currentTime` before the metadata is the HTML standard's default
+  playback start position, and in the test browser the video started at the
+  playhead (5.07 s of 5). Left as it is.
+* **62, Photoshop files dropped one after another.** A second drop while the
+  first still uploaded replaced the set of files to make menus of, so the
+  first became only a picture. Drops (and File > Import of a Photoshop file)
+  now add to the set, and a file leaves it when its upload ends, failed or
+  not, so a later Alt drop of the same name is not made a menu.
+* **63, Cancel without a job id.** Not a bug: the server runs one job at a
+  time except burns on different writers (§232), and the burn dialog names
+  its job; the Build panel's and the transcode's Cancel stop the only job.
+* **64, a layer's ▲/▼ on a menu with pages.** The Layers panel lists the
+  page shown, but ▲/▼ swapped with the neighbour in the whole list, often
+  one on another page, so nothing seemed to change; their greying looked at
+  the whole list too. They now move the layer past the next one of its kind
+  on the page shown (as dragging does, with `spliceMove`), and are greyed
+  when there is none. A menu without pages behaves as before.
+* **65, Show in Finder.** `relPath` cut the project folder's path off any
+  path that started with it, so a build in an output folder beside the
+  project whose name starts with the project folder's (`my-disc-out` beside
+  `my-disc`) was asked for as `out/…` inside the project, and not found. It
+  now cuts only a path inside the project folder.
+* **66, Windows paths in `outputDir`.** Not applicable: oncemore is for the
+  Mac; on a Mac, `/` and `~` paths are told apart correctly.
+
+Test: `tests/test_misc_275.py`.
+
+## 279. Audit issue #253, items 67–74: the app's small slips
+
+Items 67 to 74 of the audit were read from app.js; each was tried first
+(`tests/test_app_279.py`, every test failing on 1.6.16).
+
+* **67, `kind: "disc"` sent for the web version: not a bug.** The Build
+  panel keeps the output kind chosen for a disc (`S.buildKind`) while the
+  web version or MP4 is chosen, so going back to DVD finds it as it was. The
+  server makes a web or MP4 build a folder whatever kind it is sent
+  (`api_post_build`), and the panel hides the disc's fields for them. The
+  format and kind live in the session and the web and Blu-ray settings in
+  the project by design (Build starts on the project's authoring mode, §126);
+  nothing was changed.
+* **68, preferences.** A preference was sent 250 ms after it changed, and
+  at the next start the server's value won over the browser's. One changed
+  just before the page went was never sent, and one the server did not take
+  went back to the older value without a word. Now what is waiting is sent
+  as the page goes (`pagehide`, and the Mac app's `oncemoreFlush`) in a
+  request the browser finishes after it (`keepalive`), and each preference
+  not yet taken by the server is named in the browser's storage
+  (`oncemore.prefs-unsent`): at the next start the browser's value of those
+  wins and is sent again. A preference put back to its default (`null`) no
+  longer reads as `null` at start.
+* **69, the poster-frame drag.** ⌘ / Ctrl + Alt-drag from a chapter mark had
+  no `pointercancel`: a touch the system took back left the drag's marker on
+  the track and the handlers on the mark, so the next release set a poster
+  frame. It now ends as the chapter drag does: marker gone, nothing set.
+* **70, the Layers panel.** Shift / ⌘ / Ctrl-click on a layer always added
+  it; on the menu it toggles. The panel now takes a selected one out too.
+* **71, the routing cache.** The buttons' layout from `/api/routing` was
+  kept for every state of every menu the session had (the key is all of the
+  menu, so each edit added one). It keeps the last 8 (`ROUTING_KEPT`), the
+  one used last at the end, for both the overlap outlines and the routes.
+* **72, File > Render > Slideshows** went on when the project could not be
+  saved and rendered the older file. It now waits for the save as Build
+  does (`savedOrSay`): a save that fails is said and nothing is rendered.
+* **73, the scene dialog.** A setting changed after Find put the hint back
+  with no word of why OK went grey (`sc_changed` now says *The settings
+  changed: press Find again.*), and one changed while it looked was undone
+  by the answer for the old settings, which turned OK on. An answer for
+  older settings is now dropped, as the names dialog does (§155).
+* **74, the Burn disc image dialog opened again** while a burn ran counted
+  copies from 0, stopped the copies by themselves after that disc, and, when
+  the image could not be read, showed *Disc image · 0 B*. `POST
+  /api/burn_image` takes `copies` (the copies that writer burned before)
+  and `target` (the copies wanted when the next starts by itself), whole
+  numbers from 0, kept with the job and handed back with a test write's
+  `test` in `/api/state`'s `jobs` (only when given, so a burn started as
+  before is listed as before). The page counts on from them and starts the
+  next copy itself; its drive field (empty after a reload) names the writer
+  burning, so *Burn another copy* goes on that writer's count instead of a
+  new one at 0; an image not read is shown without a size.
+
+## 280. 1.6.17: audit issue #253, items 27–74
+
+1.6.17 carries §259–§279, items 27–74 of the audit in issue #253, the
+items the audit marked as possible bugs. Each was checked against the code
+or the running app before anything changed; those that did not reproduce,
+or were the app working as designed, are said in their entry with the
+evidence and left alone (32, 33, 43, 47, 50, 51, 53, 58, 61, 63, 66, 67).
+Item 66 is about Windows paths and does not apply to a Mac-only app. The
+numbers §261, §262, §268–§270, §276–§278 were set aside for this batch and
+not used. Where two of the batch's changes met in the same code they are
+both kept: a SubRip made from a shifted track goes to a file of its own
+(§259) and says when it cannot be written (§272); a burn picked up again is
+shown again rather than started over (§260) and keeps its copies and
+writer (§279); the Build panel's partial redraw (§260) marks a failed step
+✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.

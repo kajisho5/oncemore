@@ -186,7 +186,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
-  formats can be saved as a new `.srt` to edit. The editor writes the cues
+  formats can be saved as a new `.srt` to edit, and so can a track with an
+  `offset` (its times then hold the offset). That `.srt` is a file of its
+  own (`name-2.srt` when the name is taken): the file the track read is
+  never rewritten, so another track reading it, or Undo, keeps its times
+  as they were. A file that cannot be written is said, and the track stays
+  as it was. The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -195,7 +200,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture to leave it out, click it again to put it at the end (after
   *None*, click them in the order wanted; *All, by name* chooses them all in
   name order). Then set each picture's
-  duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
+  duration (0.5 to 600 s) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
@@ -204,14 +209,18 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   seconds you set, whole (fit) or filling the frame (fill), and a clip goes to
   the next with a cut or a fade through black. The title then
   shows and plays the joined result, the timeline shows each clip, and every
-  clip starts a chapter unless you set chapters yourself.
+  clip starts a chapter unless you set chapters yourself. Joined clips have
+  one sound track, encoded again: a title with more sound tracks, angles,
+  its AC-3 copied or DTS sound is asked about first, naming what goes. An
+  in or out that is not a time is refused, as a title's start and end are.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
   the show is left out. The preview still shows the whole recording, the part
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
-  of the clip at the playhead.
+  of the clip at the playhead; a still picture has none (its seconds are its
+  length), and saying so is all they do there.
 * **Join files into one title**: ⌘-click (Ctrl-click) several videos in the
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
@@ -229,7 +238,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
   setup; their texts and buttons sit inside title-safe, and a Japanese name is
   cut at its real width), then drag buttons, text and rectangles where you want them —
-  Shift-click (or ⌘-click) or a box dragged around them selects several, with
+  Shift-click (or ⌘-click) or a box dragged around them selects several (on
+  the menu or in the Layers panel; clicked again, one is taken out), with
   align / distribute buttons, snapping guides, arrow-key nudging and ⌘D to
   duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
@@ -257,7 +267,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one you have open, and a link in `media/` to a file that is not there (a
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
-  not on the disc (a button's routes to it go too).
+  not on the disc (a button's routes to it go too). On a menu with pages, ▲/▼
+  move a layer past the next one of its kind on the page shown.
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
   fonts and music go to your template library (`ONCEMORE_TEMPLATES`, or
   `~/Library/Application Support/oncemore/templates` on a Mac); **My templates**
@@ -314,7 +325,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (`CHAPTER01=00:00:00.000` / `CHAPTER01NAME=Opening`) or Matroska chapter
   XML (the default edition's chapters; hidden ones left out). It replaces the
   title's chapters and names (links to a chapter go to the new one holding its
-  start); chapters after the title's end are left out, and UTF-8, UTF-16 and
+  start; a link to a chapter the title did not have stays as it is, for the
+  check to name); chapters after the title's end are left out, and UTF-8, UTF-16 and
   Shift_JIS files are read. Each time goes on the frame it falls on, as a
   chapter typed by hand; a time finer than the millisecond the project keeps
   is rounded to a millisecond that starts the same frame. **Export…** (Timeline
@@ -357,14 +369,18 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   chapter, opens a menu (Resume comes back, as from the Menu key) or
   switches the sound or subtitles. Preview plays them (*Time in the title*;
   `seek:<seconds>` for `oncemore simulate`); the web version leaves them out
-  (a Blu-ray build stops on them).
+  (a Blu-ray build stops on them). A time that is not one, or an end not
+  after the start, is refused as the trim's are (§266).
 * **Navigation scripts** (the disc's Properties > Navigation scripts, DVD):
   a few lines of navigation for what a link cannot do (count presses,
   remember a choice, pick at random); **+ Script** adds one, the app says
   under the text which variables it uses and where it can go (or what is
   wrong), and a button, a menu's time-out or a title's or playlist's end
   takes *Script: <name>* as its link. Renaming a script keeps its links, and
-  renaming a menu or title updates the links inside the scripts. Preview
+  renaming a menu or title updates the links inside the scripts; a button
+  deleted (or made a text) that a script plays opens its menu instead, as
+  the other links to it do (a button the script names before it is made is
+  left as written). Preview
   runs them and shows the variables. See [Navigation scripts](#navigation-scripts).
 * **The format's limits at input time**: the Add buttons stop where the
   project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
@@ -379,14 +395,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Layer break** (Disc panel, DVD-9): the chapter where a dual-layer disc
   goes on to its second layer, or the first one past the middle of the disc.
   The built-in ISO writer puts it on an ECC block, `oncemore iso` reports its
-  sector, and burning passes it to growisofs.
+  sector, and burning passes it to growisofs. It follows its title when the
+  title is renamed, and goes (back to automatic) when the title is deleted
+  or the disc is made a DVD-5 or a Blu-ray (§266).
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
   seconds, replacing the chapters there are or adding to them.
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
   seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
-  lists them.
+  lists them. A setting changed after Find (or while it looks) drops what was
+  found and says *The settings changed: press Find again.*
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -414,10 +433,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title and a button that plays it (on a button: that button plays it; with
   Alt / ⌥: the motion background), a picture is placed where it lands (with
   Alt: the background), a sound is the menu's music. A layered Photoshop file
-  dropped into the window becomes a menu (with Alt: just a picture). *Routing* draws where the remote's arrow keys go from each
+  dropped into the window becomes a menu (with Alt: just a picture), each of
+  several dropped one after another while the first still uploads. *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
-  Double-click a text or a button's words to type them in place (Esc ends it).
+  Double-click a text or a button's words to type them in place (Esc ends it;
+  a browser too old for plain-text editing still types there).
   Ctrl + right click (⌘-Control-click on a Mac) lists the objects under the
   pointer, to pick one that is covered.
 * **Menus and shortcuts**: the menu bar is laid out the way disc authoring
@@ -511,7 +532,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   rates, not the encoder's moment-to-moment rate; `validate --json` gives
   each title's `start` in `budget.titles`); **Build** writes the `.iso` (or a VIDEO_TS folder) into
   `my-disc/output/` (or the folder its Output folder, `disc.output_folder`,
-  names), with progress. The image is named after the disc's
+  names; *Show in Finder* finds it there, also in a folder beside the project
+  whose name starts with the project folder's, such as `my-disc-out`), with progress. The image is named after the disc's
   label; a label in Japanese or other letters gives the name as written
   (`さくら幼稚園 2026.iso`, with `/` and `:` made `_`), not only its A–Z and 0–9.
   A greyed chapter command in the Timeline menu says why in its tooltip.
@@ -526,10 +548,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Edit > Preferences switches it, sets the brightness and the theme: Auto,
   the default, follows the system's light or dark appearance). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
-  stay whatever address the page has. On macOS the Mac does not sleep when
+  stay whatever address the page has; one changed just before the page goes
+  is sent as it goes, and one the config folder did not take is kept by the
+  browser and sent at the next start, not lost to the older one. On macOS the Mac does not sleep when
   idle while a job runs (`caffeinate`); leaving the page while one runs asks
   first, and the end of a build, transcode or burn is a browser notification
-  when you allow them and are in another tab or app. In Japanese, errors, the check's issues and the build's failures are said
+  when you allow them and are in another tab or app. A video that cannot be
+  read says so in the Monitor and the Timeline, with the error, and **Read
+  it again** tries once more (§264). Preview draws again on ⟲ Restart a menu
+  that failed to draw, and an exact preview comes only to the menu it was
+  asked for (§265). In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
 
@@ -1031,8 +1059,8 @@ the menu's length too.
 | `audio` | music file or `null` | the background video's sound, else silence |
 | `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
-| `loop_point` | repeats start here (time); the part before plays once as an intro | `0` |
-| `fade_in` | seconds the menu fades in from black (picture and sound), at most 10; played once, repeats start after it | `0` |
+| `loop_point` | repeats start here (time); the part before plays once as an intro (the app keeps it at 0 or more) | `0` |
+| `fade_in` | seconds the menu fades in from black (picture and sound), at most 10 (the app brings a larger number to 10); played once, repeats start after it | `0` |
 | `fade_out` | seconds the menu fades out to black and silence at the end of its length, at most 10; it starts at the loop point or later, and plays at the end of every repeat | `0` |
 | `buttons_at_loop` | the buttons appear (and work) only from the loop point (or the end of the fade-in) on, so the intro plays out | `false` |
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
@@ -1190,7 +1218,8 @@ items in order, also across titles with different formats; an item stops at the
 end of its last chapter. Title, chapter and play-all buttons leave playlist mode.
 `order` plays them shuffled (each once, in a random order) or at random (as many
 items as the playlist has, each picked at random, so one can come again) on a
-Blu-ray and in the web version; a DVD plays them as listed.
+Blu-ray and in the web version; a DVD plays them as listed. In a project with
+no title (a file written by hand), the app's *+ Item* is greyed out.
 
 ### Navigation scripts
 
@@ -1261,13 +1290,13 @@ to each place a script can go. Blu-ray and the web version have no scripts.
 "titles": [{
   "id": "holiday", "name": "Holiday",
   "slideshow": {
-    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds, default 5
+    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds (0.5–600), default 5
                { "image": "media/hills.png" }],
     "transition": "crossfade",        // dissolve, fadeblack, fadewhite, wipeleft/right/up/down,
                                       // slideleft/right/up/down, circleopen/close, radial,
                                       // pixelize, random, or "none" (cuts); a slide's own
                                       // "transition" sets the change to the next one
-    "transition_duration": 1,         // seconds, shorter than every slide
+    "transition_duration": 1,         // seconds (0.1–5), shorter than every slide
     "pan_zoom": true,                 // a slow zoom in / out on every picture, or
                                       // {"amount": 0.15, "direction": "in"}: how far
                                       // (0.02-0.30, default 0.10 = to 110 %) and which
@@ -1276,7 +1305,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
                                       // (up to 99), played one after another
     "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
-                                      // at most a quarter of the show)
+                                      // at most a quarter of the show); removed
+                                      // with the last music in the app
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
                                       // "manual_seconds": 1 with "manual": seconds each
@@ -1290,7 +1320,9 @@ to each place a script can go. Blu-ray and the web version have no scripts.
 The pictures are fitted on the disc's square-pixel canvas (854 × 480 for NTSC
 16:9) and rendered once into a lossless video in `.oncemore-cache/slideshow`;
 that video is then encoded like any other title (and re-rendered only when a
-picture, a duration or a setting changes). Slide *k* starts at the sum of the
+picture, a duration or a setting changes). **File > Render > Slideshows** in
+the app makes them all now, from the project as saved: when it cannot be
+saved, it says so and renders nothing, as Build does. Slide *k* starts at the sum of the
 earlier durations and is a chapter unless `chapters` is given. A slideshow
 can have up to 999 pictures; a DVD title has at most 99 chapters, so on a DVD
 the pictures after the 98th are part of chapter 99 (one advanced by hand has
@@ -1694,6 +1726,9 @@ By hand:
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
   burn, then **Burn another copy** after each disc. Nothing is built again.
+  While a burn runs, the command shows that burn again (its progress and
+  Cancel) instead of choosing another image. When the app does not answer
+  once about a burn's progress, the page asks again, as it does for a build.
   An image bigger than the largest disc of its kind (DVD9, BD50) is refused
   before anything is written; a failed burn keeps its log (`output/burn.log`)
   and adds a plain hint (no writer, no blank disc, disc too small,
@@ -1725,7 +1760,10 @@ By hand:
   next copy by itself*, with *Copies*) starts each copy after the first
   without Return or OK: the burn is tried every 5 seconds while the writer
   says there is no blank disc, for up to 30 minutes. Without it, as before:
-  Return (or OK) between copies.
+  Return (or OK) between copies. The app's page opened again (reloaded)
+  while a burn runs shows the dialog with the writers burning, each one's
+  count of copies and the copies still to come by themselves; an image it cannot read then is
+  shown without a size, not as 0 B.
 * **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
   burn dialog's *Start at*) waits until that time of day (tomorrow when it
   has gone by) before it starts. In the app the waiting job is the one job
@@ -1758,7 +1796,11 @@ By hand:
   one (another window, another command line) stops at once and says so, and
   never removes the first one's work. The app runs one job at a time (burns on several writers
   are the exception, above) and says which one
-  runs (a build, a transcode or a burn). **Pause** holds a build or a
+  runs (a build, a transcode or a burn). While a build runs, the Build panel
+  redraws only its buttons and the build's progress, so a field being typed
+  in or a list left open there stays as it is. Build and Burn clicked twice
+  before the server answers start one job (§263), and the step a job failed
+  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266). **Pause** holds a build or a
   transcode (its programs are stopped, SIGSTOP, and go on from where they
   were on **Resume**); the time gone by and the estimate leave the pause
   out, and so do the programs' time limits. A burn cannot be paused, and the
