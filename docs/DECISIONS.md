@@ -8981,6 +8981,37 @@ instead of 900.5 s, since an edge has no longest any more (§316); and
 SKILL.md lists `oncemore split-disc` (§305), which `test_skill` requires of
 every command.
 
+Seven browser checks failed on the Ubuntu run of the merged branch. Three met
+a later change and now check the same thing its way: `test_burn_options` and
+`test_jobs` answer the in-page Cancel question of §293 after pressing Cancel
+(`test_jobs` reads its words from that question, not from the browser's
+dialog), and `test_edit_168` reads each row of the Join dialog's list by its
+file name, since §326 gave the rows a ▲ button. `test_app_281` waited with a
+bare expression, which the browser evaluates again on each frame and the
+page's Content-Security-Policy refuses (no `eval`); it waits with a function
+now, as the other checks do. Three were the app's, and are fixed there:
+
+* **The guide landed before the dialog opened.** An entry whose command asks
+  the server first (New menu reads its templates, Import from template its
+  list) counted as landed at once; on a slow machine its dialog then opened
+  over the guide shown next, or wrote into a dialog already closed. The
+  guide now waits for such a command (up to 3 s, as for an entry's part).
+  Test: `test_guide_318.test_lands_once_its_dialog_is_open`.
+* **A row drag selected text.** Dragging a slide card to a new place
+  selected the text it passed over, and the next row pressed (a clip, in
+  `test_classic_reorder`) dragged that text instead of the row. A row drag
+  now clears the selection when it starts and as it goes.
+* **The drive field lost what was typed.** The list of writers comes in a
+  moment after the Build panel's disc output is chosen and draws the panel
+  again; a device being typed then lost the field's focus, so the rest of
+  it went nowhere and the device was not remembered (`test_gui`'s
+  conveniences, on the fast Ubuntu runner). The field drawn again keeps the
+  focus and the caret. Test: `test_app_322`, typing while the list comes in.
+
+The Ubuntu job was stopped at its 50-minute limit: the suite alone took 48
+minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
+(Ubuntu and macOS) now have 80 minutes.
+
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.

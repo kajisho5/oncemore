@@ -11,7 +11,9 @@ import os
 import re
 import shutil
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 from .test_gui import GuiServer
 
@@ -167,6 +169,29 @@ class TestGuideInTheApp(unittest.TestCase):
             page.evaluate("select('title', 't2')")     # (the Preview window, left open, covers the list)
             page.keyboard.press("Shift+F1")
             page.locator("#guide").wait_for()
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_lands_once_its_dialog_is_open(self):
+        """An entry whose command asks the server before its dialog opens
+        (New menu reads the templates) lands once the dialog is open, so
+        the guide opened next is not drawn over by it (§367)."""
+        from oncemore.gui import server
+        real = server.Handler.api_get_templates
+
+        def slow(handler, q):
+            time.sleep(1.0)
+            return real(handler, q)
+
+        with mock.patch.object(server.Handler, "api_get_templates", slow), sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            self.guide(page)
+            page.click("[data-guide=new_menu]")
+            self.landed(page, "new_menu")
+            self.assertTrue(page.is_visible(".template-list"))
+            self.guide(page)
+            page.wait_for_timeout(1500)
+            self.assertTrue(page.is_visible("[data-guide=chapter_menu]"))
             self.assertEqual(errors, [])
             browser.close()
 

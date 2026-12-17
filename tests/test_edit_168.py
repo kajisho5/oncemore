@@ -399,7 +399,9 @@ class TestEditApp(unittest.TestCase):
             page.wait_for_selector("#join-files")
             page.click("#join-files")
             page.wait_for_selector("#join-ok")
-            self.assertEqual(page.locator(".join-list li").all_inner_texts()[-2:],
+            # (each row's file name; its ▲ is the row's button, §326)
+            self.assertEqual(page.locator(".join-list li").evaluate_all(
+                "(ls) => ls.map((l) => l.firstChild.textContent.trim())")[-2:],
                              ["sample_b.mp4", "sample_a.mp4"])
             page.fill("#join-name", "The whole show")
             page.click("#join-ok")

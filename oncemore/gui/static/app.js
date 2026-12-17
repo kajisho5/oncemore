@@ -7622,6 +7622,9 @@ function dragReorder(rows, move) {
   const moveBy = (from, to) => { const l = rows.map((r) => r.at); return [l[from], l[to]]; };
   rows.forEach((r, k) => r.el.addEventListener("pointerdown", (ev) => {
     if (secondaryClick(ev) || ev.target.closest("button, input, select, textarea, a, [contenteditable=true]")) return;
+    // (text left selected would be dragged by the browser instead of the row)
+    const clearSel = () => { const sel = getSelection(); if (sel && !sel.isCollapsed) sel.removeAllRanges(); };
+    clearSel();
     const x0 = ev.clientX, y0 = ev.clientY, boxes = rows.map((x) => x.el.getBoundingClientRect());
     let to = k, started = false;
     const near = (e) => {
@@ -7632,7 +7635,7 @@ function dragReorder(rows, move) {
     const mv = (e) => {
       if (!started && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
       if (!started) { started = true; r.el.classList.add("reordering"); r.el.setPointerCapture?.(ev.pointerId); }
-      e.preventDefault();
+      e.preventDefault(); clearSel();       // (a row dragged selects no text on its way)
       rows[to]?.el.classList.remove("reorder-to");
       to = near(e);
       if (to !== k) rows[to].el.classList.add("reorder-to");
@@ -8552,7 +8555,15 @@ function bindDriveField(id, rerender) {
     S.driveOther = !!S.recorder && !(S.drives || []).some((d) => d.device === S.recorder);
     pick.value = S.driveOther ? "__other__" : S.recorder;
   };
-  const ask = () => api("/api/drives").then((r) => { S.drives = r.drives || []; }).catch(() => { S.drives = []; }).then(rerender);
+  // (the list coming in redraws the field: one being typed in keeps its
+  // focus and caret, so what is typed next is not lost; §367)
+  const redraw = () => {
+    const a = document.activeElement, at = a && a.id === id ? [a.selectionStart, a.selectionEnd] : null;
+    rerender();
+    const n = at && $(`#${id}`);
+    if (n && n !== a && !n.hidden) { n.focus({ preventScroll: true }); n.setSelectionRange(...at); }
+  };
+  const ask = () => api("/api/drives").then((r) => { S.drives = r.drives || []; }).catch(() => { S.drives = []; }).then(redraw);
   $(`#${id}-scan`).onclick = () => { S.drives = null; rerender(); ask(); };
   if (!S.drivesAsked) { S.drivesAsked = true; ask(); }
 }
@@ -9600,11 +9611,17 @@ async function guideGo(id, go) {
   }
   if (go.cmd) {
     if (go.burnAuto !== undefined) { S.burnAuto = go.burnAuto; if (go.burnAuto) S.burnTest = false; }
-    if (!runCommand(go.cmd, "menu")) {
+    const started = startCommand(go.cmd, "menu");
+    if (!started) {
       const c = COMMANDS[go.cmd], k = c.why ? c.why() : null;
       guideBox(null, t(k || (P() ? "gd_not_now" : "why_no_project"), {}) + " " + gdWhere(go));
       return;
     }
+    // (a command that asks the server first, as New menu does for its
+    // templates, opens its dialog a moment later: landed once it is open, up
+    // to 3 s, so that it is not drawn over what is opened next)
+    if (!go.at && started.ran instanceof Promise)
+      await Promise.race([started.ran.catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
   }
   if (!go.at) { S.guideLanded.ok = go.need === "chapter_menu" ? S.sel.view === "menu" : true; return; }
   // (a dialog may be drawn a moment later: wait for its part up to 3 s)
@@ -10638,11 +10655,15 @@ function newTitleFromMedia() {
   document.querySelectorAll("[data-newtl]").forEach((b) => (b.onclick = () => { closeModal(); mediaAction("title", b.dataset.newtl); }));
 }
 function runCommand(id, via = "menu") {
+  return !!startCommand(id, via);
+}
+// a command run: null when it cannot be now, else { ran: what its run
+// returned (a promise for one that asks the server before its dialog opens) }
+function startCommand(id, via = "menu") {
   const c = COMMANDS[id];
-  if (!c || !c.run || (c.when && !c.when())) return false;
+  if (!c || !c.run || (c.when && !c.when())) return null;
   closePopups();
-  c.run(via);
-  return true;
+  return { ran: c.run(via) };
 }
 window.oncemoreCommand = (id) => runCommand(id, "menu");
 function keyParts(spec) { return spec === "+" ? ["+"] : spec.split("+"); }

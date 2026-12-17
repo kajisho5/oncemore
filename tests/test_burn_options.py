@@ -396,6 +396,7 @@ class TestBurnOptionsApp(unittest.TestCase):
             page.locator(".bi-lane[data-lane='1'] .bi-cancel").wait_for()
             self.assertEqual(page.locator(".bi-lane").count(), 2)
             page.click(".bi-lane[data-lane='1'] .bi-cancel")
+            page.click("#job-ask-yes")        # (Cancel asks in the page, §293)
             page.locator(".bi-lane[data-lane='1'] .result-err").wait_for()
             self.assertEqual(page.locator(".bi-lane[data-lane='0'] .bi-cancel").count(), 1)
             self.burner.gates["/dev/sr1"].set()

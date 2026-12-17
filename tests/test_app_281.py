@@ -169,7 +169,7 @@ class TestSlideshowJobInApp(unittest.TestCase):
                 if (url.startsWith('/api/proxy?')) { window.proxyCalls++; return { state: 'running', fraction: 0.1 }; }
                 return real(url, o); }; }""")
             page.click("#ss-play")
-            page.wait_for_function("window.proxyCalls > 0", timeout=20000)
+            page.wait_for_function("() => window.proxyCalls > 0", timeout=20000)
             page.click(".nav-item[data-view=title][data-id=t1]")
             page.wait_for_timeout(700)
             n = page.evaluate("window.proxyCalls")

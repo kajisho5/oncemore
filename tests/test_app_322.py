@@ -188,6 +188,25 @@ class TestApp322(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_drive_field_typed_while_the_list_comes_in(self):
+        # the list of writers redraws the field: typing in it goes on (§367)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("""() => { const real = window.api; window.__drives = null; window.api = (url, o) => url === '/api/drives'
+                ? new Promise((r) => { window.__drives = r; }) : real(url, o); }""")
+            page.evaluate("S.buildKind = 'disc'; select('build')")
+            page.locator("#recorder").wait_for()
+            page.focus("#recorder")
+            page.keyboard.type("/dev/")
+            page.wait_for_function("() => !!window.__drives")
+            page.evaluate("window.__drives({drives: []})")
+            page.wait_for_function("() => Array.isArray(S.drives)")
+            page.keyboard.type("sr9")
+            self.assertEqual(page.input_value("#recorder"), "/dev/sr9")
+            self.assertEqual(page.evaluate("S.recorder"), "/dev/sr9")
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_theme_colours(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
