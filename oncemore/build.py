@@ -93,6 +93,8 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
 
     def probe(path):
         if path not in probes:
+            # (the app's check closed: no more files read; DECISIONS §289)
+            tools.check_cancelled()
             probes[path] = encode.probe(path)
         return probes[path]
 

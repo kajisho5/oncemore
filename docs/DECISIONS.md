@@ -7756,3 +7756,36 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 289. Scene detection, the exact preview, the check and the player's keys can be stopped
+
+Audit issue #253, items 78, 81, 86 and 88. Each was checked in the code
+first; all four were as the audit says.
+
+* **A request the page can stop.** `/api/scenes`, `/api/preview` and
+  `/api/validate` take a `stop_id` (any string the page makes); the server
+  runs the request with a CancelToken kept under it, and `POST /api/stop
+  {stop_id}` cancels it, its programs too, as `/api/chapters_plan_cancel`
+  does for the names dialog (§204; the same table, `plans`). Nothing to
+  stop is no error. A request sent without `stop_id` runs as before.
+  `scenes.detect` now starts ffmpeg through `tools.popen` (with no token, as
+  before: the command line is unchanged), and `build.inspect` checks the
+  token before each file it reads, so a check stops between files.
+* **78, scene detection.** While it looks, *Find* is **Stop**: it stops the
+  reading and says *Stopped. Press Find to look again.*; a setting changed
+  or the dialog closed stops it as well. An answer for older settings is
+  still dropped (§279).
+* **81, the player.** ⟲ Restart drops the keys still waiting and the answer
+  of the key on its way, and is sent at once instead of after them. A key
+  whose answer takes more than 0.2 s shows *Pressing the key…* on the
+  screen with the seconds, as inserting the disc does (§199). The key on its
+  way is not stopped on the server: `/api/sim` is a short computation with
+  no program of its own to stop.
+* **86, the exact preview.** While it renders, its button reads *Stop
+  rendering (n s)*; pressing it (or the menu command) stops it, on the
+  server too. A preview asked again, or one for a menu the person has left,
+  stops the one before it instead of letting it finish unseen.
+* **88, the check.** Its waiting dialog has **Cancel**; Cancel, ✕ or Esc
+  stop the check and no result dialog comes back later.
+
+Test: `tests/test_app_289.py`.

@@ -38,6 +38,8 @@ API (all JSON unless noted):
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
+  POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
+                                     check asked with that `stop_id` (its programs too; §289)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
   GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
@@ -75,6 +77,7 @@ API (all JSON unless noted):
 """
 
 import base64
+import contextlib
 import copy
 import dataclasses
 import hashlib
@@ -307,7 +310,8 @@ class App:
         # so a page opened again shows it, while the app runs
         self.queue = []
         # (the recordings read for the names dialog, by the page's id for
-        # each: closed, the dialog stops its reading; DECISIONS §204)
+        # each: closed, the dialog stops its reading; DECISIONS §204), and the
+        # scene detections, exact previews and checks by their `stop_id` (§289)
         self.plans = {}
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
@@ -1353,14 +1357,47 @@ class Handler(BaseHTTPRequestHandler):
             self.app.save({"version": 1, "disc": disc, "titles": [], "menus": []})
         self.api_get_state(q)
 
+    @contextlib.contextmanager
+    def _stoppable(self, body):
+        """Run the block with a CancelToken kept under the page's `stop_id`
+        (if it sent one), so /api/stop stops it, its programs too: the scene
+        dialog, the exact preview and the check (DECISIONS §289; the names
+        dialog's reading is stopped the same way, §204)."""
+        stop_id = str(body.get("stop_id") or "") or None
+        token = tools.CancelToken()
+        if stop_id:
+            with self.app.jobs_lock:
+                self.app.plans[stop_id] = token
+        try:
+            with tools.cancellable(token):
+                yield token
+        finally:
+            if stop_id:
+                with self.app.jobs_lock:
+                    if self.app.plans.get(stop_id) is token:
+                        self.app.plans.pop(stop_id, None)
+
+    def api_post_stop(self, q):
+        """The page no longer wants what it asked with `stop_id` (the scene
+        dialog's Stop, the exact preview's, the check's Cancel): stop it.
+        Nothing to stop is no error (DECISIONS §289)."""
+        stop_id = str(self.body_json().get("stop_id") or "")
+        with self.app.jobs_lock:
+            token = self.app.plans.get(stop_id) if stop_id else None
+        if token is not None:
+            token.cancel()
+        self.json({"cancelled": token is not None})
+
     def api_post_validate(self, q):
         project = build_project(self.app.load(), self.app.path, check_files=True)
-        fmt = self.body_json().get("format") or project.disc.format
+        body = self.body_json()
+        fmt = body.get("format") or project.disc.format
         if fmt == "mp4":
             fmt = "web"                     # (made as the web version's titles are; §200)
         if fmt not in ("dvd", "bluray", "web"):
             raise ValueError("format must be dvd, bluray or web")
-        infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
+        with self._stoppable(body):
+            infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
         self.json({"valid": True, "summary": build.summary(project, infos, plan)})
 
     def api_post_script_check(self, q):
@@ -1427,8 +1464,10 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("sensitivity is low, medium or high")
         threshold, gap = scenes.settings(level, body.get("threshold"), body.get("min_gap", 10))
         start, end = float(body.get("start") or 0), body.get("end")
-        self.json({"times": scenes.detect(full, threshold, gap, start,
-                                          float(end) if end is not None else None)})
+        with self._stoppable(body):
+            times = scenes.detect(full, threshold, gap, start,
+                                  float(end) if end is not None else None)
+        self.json({"times": times})
 
     NAMES_MAX = 10 << 20
 
@@ -2102,7 +2141,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_post_preview(self, q):
         body = self.body_json()
-        self._render_preview(body.get("project") or self.app.load(), body.get("menu"), body)
+        with self._stoppable(body):
+            self._render_preview(body.get("project") or self.app.load(), body.get("menu"), body)
 
     def _render_preview(self, data, menu_id, body):
         from ..menu import MenuBuilder

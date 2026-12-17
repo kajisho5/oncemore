@@ -185,7 +185,7 @@ const I18N = {
     advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 to 5 s; empty: 1).",
     add_music: "+ Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
     font_size: "Text size", text_color: "Text colour", highlight: "Highlight", select_color: "Activated",
-    add_button: "+ Button", add_text: "+ Text", exact_preview: "Exact preview", hide_preview: "Hide preview",
+    add_button: "+ Button", add_text: "+ Text", exact_preview: "Exact preview", hide_preview: "Hide preview", preview_stop: "Stop rendering ({s} s)",
     safe_area: "Safe area", button: "Button", text: "Text", action: "Action", size: "Size", color: "Colour",
     nav: "Remote navigation", nav_auto: "auto", none: "None", stop: "Stop",
     playall: "Play all titles", resume: "Resume (the title the Menu key left)", channels: "Channels", stereo: "Stereo", surround: "5.1 surround",
@@ -316,7 +316,7 @@ const I18N = {
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
     sc_find: "Find", sc_looking: "Looking for scene changes…",
     sc_err_gap: "The least gap {v} s is not from 1 to 300 seconds.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
-    sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.", sc_changed: "The settings changed: press Find again.",
+    sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.", sc_changed: "The settings changed: press Find again.", sc_stopped: "Stopped. Press Find to look again.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
@@ -574,7 +574,7 @@ const I18N = {
     err_f_action: "link", err_f_layer_break: "layer break", err_f_first_play: "first play",
     cm_menu_name: "Chapters ({t})", cm_back_to: "BACK button goes to", iso_builtin: "built in",
     cm_goto_on: "On: its settings…", cm_goto_off: "Off: its settings…", cm_goto_hint: "Go to this title's chapter menu settings, further down.", cm_open: "Open the menu",
-    sim_inserting: "Inserting the disc: reading the project…", sim_drawing_menu: "Drawing the menu “{m}”…", sim_loading_picture: "Fetching the picture…", sim_busy_secs: "{s} s",
+    sim_inserting: "Inserting the disc: reading the project…", sim_drawing_menu: "Drawing the menu “{m}”…", sim_loading_picture: "Fetching the picture…", sim_busy_secs: "{s} s", sim_pressing: "Pressing the key…",
     simlog_fp: "First play → {a}", simlog_timeout: "Menu “{m}” timed out", simlog_resume: "Resume → {x}", simlog_script: "Script {s}", simlog_override: "Then → {a}",
     simlog_not_allowed: "The {k} key is not allowed here", simlog_no_button: "No button {n} here", simlog_at: "At {s} s, chapter {n}", simlog_chapter: "Chapter {n}", simlog_button: "Button {b} → {a}",
     menu_key_edge: "Menu key", edge_chapter: "chapter {n}", edge_chapters: "chapters {a}–{b}", edge_after: "after {n} plays", edge_override: "when it ends (from {m} › {b})",
@@ -765,7 +765,7 @@ const I18N = {
     advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5〜5 秒。空欄は 1 秒）。",
     add_music: "＋BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
     font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
-    add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "正確なプレビュー", hide_preview: "プレビューを閉じる",
+    add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "正確なプレビュー", hide_preview: "プレビューを閉じる", preview_stop: "レンダリングを中止（{s} 秒）",
     safe_area: "セーフエリア", button: "ボタン", text: "テキスト", action: "リンク先", size: "サイズ", color: "色",
     nav: "リモコンの移動先", nav_auto: "自動", none: "なし", stop: "停止",
     playall: "全タイトルを連続再生", resume: "再生再開（メニューキーで中断したタイトル）", channels: "チャンネル", stereo: "ステレオ", surround: "5.1ch サラウンド",
@@ -896,7 +896,7 @@ const I18N = {
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…",
     sc_err_gap: "最小間隔 {v} 秒は 1〜300 秒の範囲外です。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
-    sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。", sc_changed: "設定が変わりました。もう一度「検出」を押してください。",
+    sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。", sc_changed: "設定が変わりました。もう一度「検出」を押してください。", sc_stopped: "中止しました。もう一度探すには「検出」を押してください。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
     cmd_edit_psd: "Photoshop でメニューを編集", cmd_win_project: "プロジェクト", cmd_win_menus: "メニュー", cmd_win_timelines: "タイムライン", cmd_win_build: "ビルド",
     cmd_win_monitor: "モニター", cmd_win_flowchart: "フローチャート", cmd_win_properties: "プロパティ", cmd_win_layers: "レイヤー", cmd_win_library: "ライブラリ",
@@ -1154,7 +1154,7 @@ const I18N = {
     err_f_action: "リンク先", err_f_layer_break: "レイヤーブレイク", err_f_first_play: "ディスク挿入時の再生",
     cm_menu_name: "チャプター（{t}）", cm_back_to: "BACK ボタンのリンク先", iso_builtin: "内蔵",
     cm_goto_on: "オン：設定へ…", cm_goto_off: "オフ：設定へ…", cm_goto_hint: "このタイトルのチャプターメニューの設定（下のほう）へ移ります。", cm_open: "メニューを開く",
-    sim_inserting: "ディスクを入れています（プロジェクトを読み込み中）…", sim_drawing_menu: "メニュー「{m}」を描いています…", sim_loading_picture: "画面を読み込んでいます…", sim_busy_secs: "{s} 秒",
+    sim_inserting: "ディスクを入れています（プロジェクトを読み込み中）…", sim_drawing_menu: "メニュー「{m}」を描いています…", sim_loading_picture: "画面を読み込んでいます…", sim_busy_secs: "{s} 秒", sim_pressing: "キーの操作を待っています…",
     simlog_fp: "ディスク挿入時 → {a}", simlog_timeout: "メニュー「{m}」がタイムアウト", simlog_resume: "再生再開 → {x}", simlog_script: "スクリプト {s}", simlog_override: "終了後 → {a}",
     simlog_not_allowed: "ここでは {k} キーを使えません", simlog_no_button: "ボタン {n} はありません", simlog_at: "{s} 秒、チャプター {n}", simlog_chapter: "チャプター {n}", simlog_button: "ボタン {b} → {a}",
     menu_key_edge: "メニューキー", edge_chapter: "チャプター {n}", edge_chapters: "チャプター {a}〜{b}", edge_after: "{n} 回再生後", edge_override: "終了後（{m} › {b} から）",
@@ -3620,19 +3620,35 @@ function flowLink(src, action, ev, btn = null) {
 // ---------------------------------------------------------------- disc simulator
 const SIM_KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", m: "menu", t: "title", n: "next", p: "prev" };
 // keys go one after another: each is sent with the state the one before
-// it left (a key pressed while the last is still on its way waits)
+// it left (a key pressed while the last is still on its way waits).
+// ⟲ Restart (simRestart) drops the keys still waiting and the answer on its
+// way, so it is not behind them (§289)
 function simCall(key) {
-  S.simQueue = (S.simQueue || Promise.resolve()).then(() => simSend(key));
+  const gen = S.simGen || 0;
+  S.simQueue = (S.simQueue || Promise.resolve()).then(() => (gen === (S.simGen || 0) ? simSend(key, gen) : undefined));
   return S.simQueue;
 }
-async function simSend(key) {
+function simRestart() {
+  const gen = S.simGen = (S.simGen || 0) + 1;
+  S.sim = null; S.simMenus = {};
+  S.simQueue = simSend(undefined, gen);
+  return S.simQueue;
+}
+async function simSend(key, gen) {
   const body = { project: S.project };
+  // (a key that takes a moment says so, as inserting the disc does: §289)
+  let slow = 0;
   if (!(key && S.sim)) simBusy(t("sim_inserting"));
+  else slow = setTimeout(() => simBusy(t("sim_pressing")), 200);
   if (key && S.sim) { body.state = S.sim.state; body.key = key; }
   else if (S.simFrom) { body.from_menu = S.simFrom; S.simFrom = null; }
-  try { S.sim = await api("/api/sim", { method: "POST", body }); S.simError = null; }
-  catch (e) { S.simError = errText(e); }
-  if (S.sel.view === "sim") renderSimScreen();
+  let r, err = null;
+  try { r = await api("/api/sim", { method: "POST", body }); }
+  catch (e) { err = errText(e); }
+  clearTimeout(slow);
+  if (gen !== (S.simGen || 0)) return;        // (restarted meanwhile)
+  if (err === null) { S.sim = r; S.simError = null; } else S.simError = err;
+  if (S.sel.view === "sim") renderSimScreen(); else simBusyEnd();
 }
 // The screen while the player prepares (the disc read, a menu drawn, a
 // picture fetched) says what it does, with a moving mark and the seconds
@@ -3676,7 +3692,7 @@ async function renderSim(m) {
     <div class="sim-status" id="sim-status"></div></div>`;
   m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => simCall(b.dataset.key)));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
-  $("#sim-restart").onclick = () => { S.sim = null; S.simMenus = {}; simCall(); };
+  $("#sim-restart").onclick = () => { simRestart(); };
   $("#sim-screen").onkeydown = async (e) => {
     // as on a player's remote: 0-9 press the button with that number (with
     // the menu's offset), Home the Title key,
@@ -4426,7 +4442,7 @@ function renderMenu(m) {
       <button class="small" id="new-guide" title="${esc(t("cmd_new_guide"))}">${t("new_guide")}</button>
       <span class="seg" title="${esc(t("subpictures_hint"))}"><span class="seg-label">${t("subpictures")}</span>${[["normal", "sp_normal"], ["highlight", "sp_selected"], ["select", "sp_activated"]].map(([k, l]) => `<button class="small ${S.spView === k ? "on" : ""}" data-sp="${k}">${t(l)}</button>`).join("")}</span>
       <span class="spacer"></span>
-      <button id="exact" class="small ${S.preview && !S.spView ? "" : "primary"}">${S.preview && !S.spView ? t("hide_preview") : t("exact_preview")}</button>
+      <button id="exact" class="small ${S.preview && !S.spView || S.previewBusy ? "" : "primary"}">${esc(exactLabel())}</button>
     </div>
     <div class="hint" style="text-align:center;margin-top:6px">${w}×${h} · 720×${H} ${esc(t(isBD() ? "menu_px_bd" : "menu_px"))} · ${esc(P().disc.aspect)} · ${esc(t("stage_keys"))}</div>
     <div class="hint" style="text-align:center">${esc(t("link_hint"))}</div>
@@ -4709,7 +4725,7 @@ function renderMenu(m) {
     requestPreview(pageId(menu), null, false, { every: true, state: b.dataset.sp });
     renderMain();
   }));
-  $("#exact").onclick = () => { S.spView = null; if (S.preview) { S.preview = null; renderMain(); } else requestPreview(pageId(menu), S.element && S.element.kind === "button" ? menu.buttons[S.element.i].id : null); };
+  $("#exact").onclick = () => { if (S.previewBusy) return stopPreview(); S.spView = null; if (S.preview) { S.preview = null; renderMain(); } else requestPreview(pageId(menu), S.element && S.element.kind === "button" ? menu.buttons[S.element.i].id : null); };
   if (S.preview && S.previewFor === pageId(menu)) drawPreview();
   stage.classList.toggle("tool-text", tool === "text");
   stage.classList.toggle("tool-zoom", tool === "zoom");
@@ -5152,6 +5168,7 @@ function cssColor(c) {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
 }
 async function requestPreview(menuId, button, generated = false, opts = null) {
+  stopPreview();               // (the one asked before is not wanted now)
   const stage = $("#stage");
   if (stage) stage.style.opacity = 0.6;
   // (an answer is shown only on the menu, or page, it was asked for, and
@@ -5159,15 +5176,48 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
   const ask = S.previewAsk = (S.previewAsk || 0) + 1;
   const still = () => ask === S.previewAsk && S.sel.view === "menu"
     && (generated ? S.sel.id === menuId : !!curMenu() && pageId(curMenu()) === menuId);
+  // (while it renders, the Exact preview button says for how long and
+  // stops it, on the server too; going elsewhere stops it as well: §289)
+  const busy = S.previewBusy = { ask, still, t0: Date.now(), id: `pv-${ask}-${Math.random().toString(36).slice(2, 8)}` };
+  busy.timer = setInterval(() => { if (!still()) stopPreview(); else showPreviewBusy(); }, 500);
+  showPreviewBusy();
   try {
-    const r = await api("/api/preview", { method: "POST", body: { project: S.project, menu: menuId, button, ...(opts || { outline: true }) } });
+    const r = await api("/api/preview", { method: "POST", body: { project: S.project, menu: menuId, button, ...(opts || { outline: true }), stop_id: busy.id } });
     if (!still()) return;
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
   } catch (e) {
     if (!still()) return;
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
-  } finally { if ($("#stage") && ask === S.previewAsk) $("#stage").style.opacity = 1; }
+  } finally {
+    if (S.previewBusy === busy) { clearInterval(busy.timer); S.previewBusy = null; showPreviewBusy(); }
+    if ($("#stage") && ask === S.previewAsk) $("#stage").style.opacity = 1;
+  }
+}
+// the Exact preview button's words: Stop with the seconds while one renders
+function exactLabel() {
+  const b = S.previewBusy;
+  if (b) return t("preview_stop", { s: Math.floor((Date.now() - b.t0) / 1000) });
+  return S.preview && !S.spView ? t("hide_preview") : t("exact_preview");
+}
+function showPreviewBusy() {
+  const ex = $("#exact");
+  if (!ex) return;
+  ex.textContent = exactLabel();
+  ex.classList.toggle("primary", !(S.preview && !S.spView) && !S.previewBusy);
+  ex.setAttribute("aria-busy", S.previewBusy ? "true" : "false");
+}
+// the preview rendering is not wanted: its answer is dropped and the server
+// stops making it (§289)
+function stopPreview() {
+  const b = S.previewBusy;
+  if (!b) return;
+  clearInterval(b.timer);
+  S.previewBusy = null;
+  if (b.ask === S.previewAsk) S.previewAsk++;
+  api("/api/stop", { method: "POST", body: { stop_id: b.id } }).catch(() => {});
+  if ($("#stage")) $("#stage").style.opacity = 1;
+  showPreviewBusy();
 }
 function drawPreview() {
   const stage = $("#stage");
@@ -5711,11 +5761,22 @@ function refuseAtLimit(k, n) {
 async function runCheck() {
   // (the server checks the project saved: never an older file than the page shows)
   if (!(await savedOrSay())) return;
-  openModal(`<h2>${t("check")}</h2><p class="muted">…</p>`);
+  // (Cancel, ✕ or Esc: the check is stopped on the server and its answer
+  // dropped, no dialog of its own coming back later; §289)
+  openModal(`<h2>${t("check")}</h2><p class="muted">…</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="check-cancel">${esc(t("cancel"))}</button></div>`);
+  const stopId = `ck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  let gone = false;
+  S.onModalGone = () => { gone = true; api("/api/stop", { method: "POST", body: { stop_id: stopId } }).catch(() => {}); };
+  $("#check-cancel").onclick = closeModal;
   const fmt = buildFormat();       // (checked as it is built: DVD, Blu-ray or the web version)
   try {
     const checked = JSON.stringify(S.project);
-    const r = await api("/api/validate", { method: "POST", body: { format: fmt } });
+    let r;
+    try { r = await api("/api/validate", { method: "POST", body: { format: fmt, stop_id: stopId } }); }
+    catch (e) { if (gone) return; throw e; }
+    if (gone) return;
+    S.onModalGone = null;
     const s = r.summary;
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     if (S.leftTab !== "build") renderSidebar();
@@ -5728,6 +5789,7 @@ async function runCheck() {
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
   } catch (e) {
+    S.onModalGone = null;
     if (e.data?.issues) showIssues(e.data.issues);
     else openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}`);
   }
@@ -8767,32 +8829,47 @@ function chaptersAtScenes() {
   };
   // (a setting changed: what was found, or is being looked for, is for the
   // old settings, so it is dropped, and said; §279)
-  let asked = 0;
+  let asked = 0, looking = null;
+  // (a look no longer wanted, Stop pressed, a setting changed or the dialog
+  // gone, is stopped on the server too, its ffmpeg with it; §289)
+  const stopLooking = () => {
+    if (!looking) return;
+    for (const id of looking) api("/api/stop", { method: "POST", body: { stop_id: id } }).catch(() => {});
+    looking = null;
+    if ($("#sc-find")) $("#sc-find").textContent = t("sc_find");
+  };
+  S.onModalGone = () => { asked++; stopLooking(); };
   const reset = () => {
-    const had = found !== null || $("#sc-find").disabled;
-    asked++; found = null; $("#sc-ok").disabled = true; $("#sc-find").disabled = false;
+    const had = found !== null || looking !== null;
+    asked++; stopLooking(); found = null; $("#sc-ok").disabled = true; $("#sc-find").disabled = false;
     $("#sc-preview").textContent = t(had ? "sc_changed" : "sc_hint");
   };
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
   $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length }); };
   $("#sc-find").onclick = async () => {
+    // (Find is Stop while it looks)
+    if (looking) { asked++; stopLooking(); $("#sc-preview").textContent = t("sc_stopped"); return; }
     // (an empty gap is 10 s; 0 or a number out of range goes to the
     // server, which refuses it, never silently 10)
     const g = $("#sc-gap").value.normalize("NFKC").trim(), level = $("#sc-level").value, gap = g === "" ? 10 : Number(g);
     // (a threshold of its own wins over the sensitivity; empty: by it; §161)
     const th = $("#sc-threshold").value.trim() === "" ? null : Number($("#sc-threshold").value.normalize("NFKC"));
-    $("#sc-find").disabled = true; $("#sc-preview").textContent = t("sc_looking");
-    const mine = ++asked;
+    $("#sc-find").textContent = t("stop"); $("#sc-preview").textContent = t("sc_looking");
+    const mine = ++asked, ps = parts();
+    const ids = looking = ps.map(() => `sc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     try {
-      const lists = await Promise.all(parts().map((x) => api("/api/scenes", { method: "POST", body: { path: x.path, sensitivity: level, threshold: th, min_gap: gap, start: x.start, end: x.end } })
+      const lists = await Promise.all(ps.map((x, i) => api("/api/scenes", { method: "POST", body: { path: x.path, sensitivity: level, threshold: th, min_gap: gap, start: x.start, end: x.end, stop_id: ids[i] } })
         .then((r) => r.times.map((tm) => tm - x.start + x.at))));
       if (mine !== asked || !$("#sc-ok")) return;
       found = lists.flat().sort((a, b) => a - b);
       S.scLast = { level, gap, threshold: th };
       $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length });
       $("#sc-ok").disabled = !found.length;
-    } catch (e) { if (mine === asked && $("#sc-preview")) $("#sc-preview").textContent = scError(e); }
-    finally { if (mine === asked && $("#sc-find")) $("#sc-find").disabled = false; }
+    } catch (e) {
+      if (mine !== asked) return;
+      stopLooking();           // (the other clips' looks too)
+      if ($("#sc-preview")) $("#sc-preview").textContent = scError(e);
+    } finally { if (mine === asked && looking === ids) { looking = null; if ($("#sc-find")) $("#sc-find").textContent = t("sc_find"); } }
   };
   $("#sc-ok").onclick = () => {
     const list = planned();
