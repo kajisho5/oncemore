@@ -7386,3 +7386,56 @@ schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
 DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
 still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
 using it.
+
+## 279. Audit issue #253, items 67–74: the app's small slips
+
+Items 67 to 74 of the audit were read from app.js; each was tried first
+(`tests/test_app_279.py`, every test failing on 1.6.16).
+
+* **67, `kind: "disc"` sent for the web version: not a bug.** The Build
+  panel keeps the output kind chosen for a disc (`S.buildKind`) while the
+  web version or MP4 is chosen, so going back to DVD finds it as it was. The
+  server makes a web or MP4 build a folder whatever kind it is sent
+  (`api_post_build`), and the panel hides the disc's fields for them. The
+  format and kind live in the session and the web and Blu-ray settings in
+  the project by design (Build starts on the project's authoring mode, §126);
+  nothing was changed.
+* **68, preferences.** A preference was sent 250 ms after it changed, and
+  at the next start the server's value won over the browser's. One changed
+  just before the page went was never sent, and one the server did not take
+  went back to the older value without a word. Now what is waiting is sent
+  as the page goes (`pagehide`, and the Mac app's `oncemoreFlush`) in a
+  request the browser finishes after it (`keepalive`), and each preference
+  not yet taken by the server is named in the browser's storage
+  (`oncemore.prefs-unsent`): at the next start the browser's value of those
+  wins and is sent again. A preference put back to its default (`null`) no
+  longer reads as `null` at start.
+* **69, the poster-frame drag.** ⌘ / Ctrl + Alt-drag from a chapter mark had
+  no `pointercancel`: a touch the system took back left the drag's marker on
+  the track and the handlers on the mark, so the next release set a poster
+  frame. It now ends as the chapter drag does: marker gone, nothing set.
+* **70, the Layers panel.** Shift / ⌘ / Ctrl-click on a layer always added
+  it; on the menu it toggles. The panel now takes a selected one out too.
+* **71, the routing cache.** The buttons' layout from `/api/routing` was
+  kept for every state of every menu the session had (the key is all of the
+  menu, so each edit added one). It keeps the last 8 (`ROUTING_KEPT`), the
+  one used last at the end, for both the overlap outlines and the routes.
+* **72, File > Render > Slideshows** went on when the project could not be
+  saved and rendered the older file. It now waits for the save as Build
+  does (`savedOrSay`): a save that fails is said and nothing is rendered.
+* **73, the scene dialog.** A setting changed after Find put the hint back
+  with no word of why OK went grey (`sc_changed` now says *The settings
+  changed: press Find again.*), and one changed while it looked was undone
+  by the answer for the old settings, which turned OK on. An answer for
+  older settings is now dropped, as the names dialog does (§155).
+* **74, the Burn disc image dialog opened again** while a burn ran counted
+  copies from 0, stopped the copies by themselves after that disc, and, when
+  the image could not be read, showed *Disc image · 0 B*. `POST
+  /api/burn_image` takes `copies` (the copies that writer burned before)
+  and `target` (the copies wanted when the next starts by itself), whole
+  numbers from 0, kept with the job and handed back with a test write's
+  `test` in `/api/state`'s `jobs` (only when given, so a burn started as
+  before is listed as before). The page counts on from them and starts the
+  next copy itself; its drive field (empty after a reload) names the writer
+  burning, so *Burn another copy* goes on that writer's count instead of a
+  new one at 0; an image not read is shown without a size.

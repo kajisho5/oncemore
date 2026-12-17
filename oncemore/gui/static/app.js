@@ -313,7 +313,7 @@ const I18N = {
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
     sc_find: "Find", sc_looking: "Looking for scene changes…",
     sc_err_gap: "The least gap {v} s is not from 1 to 300 seconds.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
-    sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.",
+    sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.", sc_changed: "The settings changed: press Find again.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
@@ -890,7 +890,7 @@ const I18N = {
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…",
     sc_err_gap: "最小間隔 {v} 秒は 1〜300 秒の範囲外です。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
-    sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。",
+    sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。", sc_changed: "設定が変わりました。もう一度「検出」を押してください。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
     cmd_edit_psd: "Photoshop でメニューを編集", cmd_win_project: "プロジェクト", cmd_win_menus: "メニュー", cmd_win_timelines: "タイムライン", cmd_win_build: "ビルド",
     cmd_win_monitor: "モニター", cmd_win_flowchart: "フローチャート", cmd_win_properties: "プロパティ", cmd_win_layers: "レイヤー", cmd_win_library: "ライブラリ",
@@ -1845,7 +1845,7 @@ async function flushSave() {
   return S.saveState === "saved";
 }
 // the Mac app calls this before it quits or closes the window, and waits
-window.oncemoreFlush = () => flushSave();
+window.oncemoreFlush = () => { prefFlush(); return flushSave(); };
 // before something that reads the saved project (Build, Check, Transcode):
 // false, and said, when the project cannot be saved; nothing then runs on
 // the older file
@@ -5998,16 +5998,38 @@ const store = { get(k, d) {
     try { const v = localStorage.getItem("oncemore." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("oncemore." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } prefSave(k, v); } };
 const prefWaiting = {};
+// the preferences the server has not taken yet, by name, in the browser's
+// storage: at the next start, the browser's value of each wins over the
+// server's older one and is sent again (§279)
+const PREF_UNSENT = "oncemore.prefs-unsent";
+function prefUnsent(add, done) {
+  try {
+    let keys = JSON.parse(localStorage.getItem(PREF_UNSENT) || "[]");
+    if (!Array.isArray(keys)) keys = [];
+    keys = [...new Set([...keys.filter((k) => !(done || []).includes(k)), ...(add || [])])];
+    if (keys.length) localStorage.setItem(PREF_UNSENT, JSON.stringify(keys)); else localStorage.removeItem(PREF_UNSENT);
+    return keys;
+  } catch (e) { return []; }
+}
 function prefSave(k, v) {
   if (PREFS) { if (v == null) delete PREFS[k]; else PREFS[k] = v; }
   prefWaiting[k] = v ?? null;
+  prefUnsent([k]);
   clearTimeout(S.prefTimer);
-  S.prefTimer = setTimeout(() => {
-    const body = Object.assign({}, prefWaiting);
-    for (const x of Object.keys(prefWaiting)) delete prefWaiting[x];
-    if (S.token) api("/api/prefs", { method: "POST", body }).catch(() => { /* an older engine: the browser's storage only */ });
-  }, 250);
+  S.prefTimer = setTimeout(prefFlush, 250);
 }
+// what is waiting, sent now (the page going: in a request the browser
+// finishes after it, as the project's save is; §279)
+function prefFlush() {
+  clearTimeout(S.prefTimer); S.prefTimer = null;
+  const body = Object.assign({}, prefWaiting);
+  for (const x of Object.keys(prefWaiting)) delete prefWaiting[x];
+  if (!S.token || !Object.keys(body).length) return Promise.resolve();
+  return api("/api/prefs", { method: "POST", body, keepalive: true })
+    .then(() => { prefUnsent([], Object.keys(body).filter((k) => !(k in prefWaiting))); })
+    .catch(() => { /* an older engine, or not taken: the browser's storage keeps it */ });
+}
+window.addEventListener("pagehide", prefFlush);
 function setLang(lang) {
   LANG = lang;
   try { localStorage.setItem("oncemore.lang", LANG); } catch (e) { /* storage blocked */ }
@@ -6018,16 +6040,18 @@ async function loadPrefs() {
   let got;
   try { got = await api("/api/prefs"); } catch (e) { return; }
   PREFS = got && typeof got === "object" ? got : {};
-  const missing = {};
+  const missing = {}, unsent = prefUnsent();
   for (const k of PREF_KEYS) {
-    if (k in PREFS) continue;
+    if (k in PREFS && !unsent.includes(k)) continue;
     let v = null;
     try { v = localStorage.getItem("oncemore." + k); } catch (e) { /* storage blocked */ }
     if (v == null) continue;
     if (k === "lang") PREFS[k] = missing[k] = v;
     else try { PREFS[k] = missing[k] = JSON.parse(v); } catch (e) { /* not ours */ }
+    if (PREFS[k] === null) delete PREFS[k];      // (one put back to its default)
   }
-  if (Object.keys(missing).length) api("/api/prefs", { method: "POST", body: missing }).catch(() => {});
+  if (Object.keys(missing).length) api("/api/prefs", { method: "POST", body: missing }).then(() => prefUnsent([], [...unsent, ...Object.keys(missing)])).catch(() => {});
+  else if (unsent.length) prefUnsent([], unsent);
   if (typeof PREFS.lang === "string" && I18N[PREFS.lang]) LANG = PREFS.lang;
   applyTheme(); applyBrightness(); initSplitters();
 }
@@ -6228,9 +6252,11 @@ function renderLayers() {
     r.onclick = (e) => {
       if (e.target.closest("button")) return;
       const key = { kind: k, i };
-      if (addsToSelection(e)) S.sels = [...(S.sels || []).filter((x) => !(x.kind === k && x.i === i)), key];
-      else S.sels = [key];
-      S.element = key; S.selectedMedia = null;
+      // (Shift / ⌘ / Ctrl-click: added, or taken out if it was in, as on the menu; §279)
+      const others = (S.sels || []).filter((x) => !(x.kind === k && x.i === i));
+      const out = addsToSelection(e) && others.length < (S.sels || []).length;
+      S.sels = !addsToSelection(e) ? [key] : out ? others : [...others, key];
+      S.element = out ? S.sels.at(-1) || null : key; S.selectedMedia = null;
       renderMain(); renderInspector();
     };
     r.querySelectorAll("[data-lmove]").forEach((b) => (b.onclick = () => {
@@ -6394,8 +6420,10 @@ async function renderTimeline() {
     place(ev);
     mk.setPointerCapture(ev.pointerId);
     mk.onpointermove = place;
+    // (a touch the system takes back: no poster frame, nothing left on the track; §279)
+    mk.onpointercancel = () => { mk.onpointermove = mk.onpointerup = mk.onpointercancel = null; ghost.remove(); };
     mk.onpointerup = () => {
-      mk.onpointermove = mk.onpointerup = null; ghost.remove();
+      mk.onpointermove = mk.onpointerup = mk.onpointercancel = null; ghost.remove();
       commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); list[i].poster = time; setChapters(x, list); });
     };
   }
@@ -6540,9 +6568,14 @@ function resumeJob(job) {
     // (every writer burning: several at once are one dialog; §232)
     const all = (S.runningJobs || []).filter((j) => j.kind === "burn_image" && j.path === job.path);
     const [first, ...more] = all.length ? all : [job];
-    api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
-      .then((info) => burnImageRun(info, 0, { id: first.id, device: first.device, done: false },
-        more.map((j) => ({ id: j.id, device: j.device, done: false }))));
+    // (the writers burning are those the dialog names, so another copy goes on their count)
+    if (first.device && !S.recorder) { S.recorder = first.device; S.burnAlso = more.map((j) => j.device).filter(Boolean); }
+    // (each writer's copies before the burn running and the copies wanted
+    // come back with it; an image that cannot be read now: no size made up; §279)
+    api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: null, kind: null }))
+      .then((info) => burnImageRun(info, first.copies || 0, { id: first.id, device: first.device, done: false },
+        more.map((j) => ({ id: j.id, device: j.device, done: false, copies: j.copies, target: j.target, test: j.test })),
+        { target: first.target, test: first.test }));
     return;
   }
   if (S.job && S.job.id === job.id) return;
@@ -6559,18 +6592,30 @@ function setTool(tool) {
 }
 // buttons whose areas overlap cannot both be reached reliably: outlined in red
 // (areas measured by the server exactly as the build lays them out)
+// The server's layout of a menu's buttons, kept for the last few states of
+// the menus (keyed by all of the menu: each edit is a new one), not for every
+// state a session went through (§279)
+const ROUTING_KEPT = 8;
+const routingKey = (menu) => JSON.stringify([menu, curPage(menu), P().disc.standard, P().disc.aspect]);
+async function routingOf(menu, k = routingKey(menu)) {
+  S.routing = S.routing || {};
+  let r = S.routing[k];
+  if (!r) r = await api("/api/routing", { method: "POST", body: { project: S.project, menu: pageId(menu) } });
+  delete S.routing[k]; S.routing[k] = r;            // (the newest last)
+  const keys = Object.keys(S.routing);
+  for (const old of keys.slice(0, Math.max(0, keys.length - ROUTING_KEPT))) delete S.routing[old];
+  return r;
+}
 async function checkOverlaps(stage, menu, scale, sx) {
   S.routing = S.routing || {};
-  const k = JSON.stringify([menu, curPage(menu), P().disc.standard, P().disc.aspect]);
+  const k = routingKey(menu);
   clearTimeout(S.overlapTimer);
   S.overlapTimer = setTimeout(async () => {
-    if (!S.routing[k]) {
-      try { S.routing[k] = await api("/api/routing", { method: "POST", body: { project: S.project, menu: pageId(menu) } }); }
-      catch (e) { return; }
-    }
+    let r;
+    try { r = await routingOf(menu, k); } catch (e) { return; }
     if (!document.body.contains(stage)) return;
     stage.querySelectorAll(".overlap").forEach((n) => n.remove());
-    const b = S.routing[k].buttons;
+    const b = r.buttons;
     const hit = new Set();
     for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
       const [a0, a1, a2, a3] = b[i].rect, [b0, b1, b2, b3] = b[j].rect;
@@ -6704,13 +6749,8 @@ function convertElement() {
 // (computed by the server from the real layout; set ones solid, automatic
 // ones dashed).
 async function drawRouting(stage, menu, scale, sx) {
-  S.routing = S.routing || {};
-  const k = JSON.stringify([menu, curPage(menu), P().disc.standard, P().disc.aspect]);
-  if (!S.routing[k]) {
-    try { S.routing[k] = await api("/api/routing", { method: "POST", body: { project: S.project, menu: pageId(menu) } }); }
-    catch (e) { return; }
-  }
-  const r = S.routing[k];
+  let r;
+  try { r = await routingOf(menu); } catch (e) { return; }
   if (!document.body.contains(stage) || stage.querySelector(".routing")) return;
   const byId = Object.fromEntries(r.buttons.map((b) => [b.id, b]));
   const X = (x) => x * sx * scale, Y = (y) => y * scale;
@@ -7535,9 +7575,16 @@ async function linkFilesBox(start) {
 // Cancel: one, or several when other listed writers are ticked (§232). A
 // test write (§231), the copies after the first started by themselves once
 // a blank disc is in, and a time to start at (§233) are asked here too.
-function burnLane(device, copies = 0, job = null) { return { device: device || null, copies, job, events: [], next: 0 }; }
-function burnImageRun(info, copies = 0, job = null, more = []) {
-  const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job), ...more.map((j) => burnLane(j.device, 0, j))] };
+// (run: a burn picked up again, what it was started with: the copies wanted
+// when the next starts by itself, a test write; §279)
+function burnLane(device, copies = 0, job = null, run = {}) {
+  const L = { device: device || null, copies, job, events: [], next: 0 };
+  if (run.test) L.test = true;
+  if (run.target != null) Object.assign(L, { auto: true, target: run.target });
+  return L;
+}
+function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
+  const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job, run), ...more.map((j) => burnLane(j.device, j.copies || 0, j, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
   const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
@@ -7575,7 +7622,7 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
     const also = S.burnAlso || [];
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
-      <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
+      <div class="field"><span></span><span id="bi-kind">${esc(kind)}${info.bytes != null ? ` · ${fmtBytes(info.bytes)}` : ""}</span></div>
       <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
       ${others().length ? `<div class="field"><span>${t("bi_also")}</span><span id="bi-also">${others().map((d) => `<label class="row"><input type="checkbox" class="bi-also" value="${esc(d.device)}" ${also.includes(d.device) ? "checked" : ""} ${off}> ${esc(d.name)}</label>`).join("")}</span></div>` : ""}
       <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${off}`)}</label>
@@ -7630,7 +7677,7 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
   const startLane = async (L, extra = {}) => {
     try {
       const sp = S.burnSpeed ?? $("#bi-speed")?.value;
-      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, ...extra } });
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, copies: L.copies || undefined, target: L.auto ? L.target : undefined, ...extra } });
       L.job = { id: r.job, done: false }; L.events = []; L.next = 0;
       render(); poll(L);
     } catch (e) {
@@ -7705,7 +7752,8 @@ function titleFieldsBox(which) {
 // File > Render > Slideshows: make every slideshow's video now
 async function renderSlideshows() {
   const list = (P().titles || []).filter((x) => x.slideshow);
-  clearTimeout(S.saveTimer); await save();
+  // (made from the project saved, as a build is: a save that fails stops it; §279)
+  if (!(await savedOrSay())) return;
   S.rendering = true;
   const errors = [];
   for (const [i, ti] of list.entries()) {
@@ -8577,7 +8625,14 @@ function chaptersAtScenes() {
     if (!out.length) out.push({ time: 0, name: "", poster: null });
     return out.sort((a, b) => a.time - b.time);
   };
-  const reset = () => { found = null; $("#sc-ok").disabled = true; $("#sc-preview").textContent = t("sc_hint"); };
+  // (a setting changed: what was found, or is being looked for, is for the
+  // old settings, so it is dropped, and said; §279)
+  let asked = 0;
+  const reset = () => {
+    const had = found !== null || $("#sc-find").disabled;
+    asked++; found = null; $("#sc-ok").disabled = true; $("#sc-find").disabled = false;
+    $("#sc-preview").textContent = t(had ? "sc_changed" : "sc_hint");
+  };
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
   $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length }); };
   $("#sc-find").onclick = async () => {
@@ -8587,15 +8642,17 @@ function chaptersAtScenes() {
     // (a threshold of its own wins over the sensitivity; empty: by it; §161)
     const th = $("#sc-threshold").value.trim() === "" ? null : Number($("#sc-threshold").value.normalize("NFKC"));
     $("#sc-find").disabled = true; $("#sc-preview").textContent = t("sc_looking");
+    const mine = ++asked;
     try {
       const lists = await Promise.all(parts().map((x) => api("/api/scenes", { method: "POST", body: { path: x.path, sensitivity: level, threshold: th, min_gap: gap, start: x.start, end: x.end } })
         .then((r) => r.times.map((tm) => tm - x.start + x.at))));
+      if (mine !== asked || !$("#sc-ok")) return;
       found = lists.flat().sort((a, b) => a - b);
       S.scLast = { level, gap, threshold: th };
       $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length });
       $("#sc-ok").disabled = !found.length;
-    } catch (e) { $("#sc-preview").textContent = scError(e); }
-    finally { if ($("#sc-find")) $("#sc-find").disabled = false; }
+    } catch (e) { if (mine === asked && $("#sc-preview")) $("#sc-preview").textContent = scError(e); }
+    finally { if (mine === asked && $("#sc-find")) $("#sc-find").disabled = false; }
   };
   $("#sc-ok").onclick = () => {
     const list = planned();

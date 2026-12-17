@@ -229,7 +229,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Menus**: *+ Add* starts blank or from a template (classic, banner, minimal,
   setup; their texts and buttons sit inside title-safe, and a Japanese name is
   cut at its real width), then drag buttons, text and rectangles where you want them —
-  Shift-click (or ⌘-click) or a box dragged around them selects several, with
+  Shift-click (or ⌘-click) or a box dragged around them selects several (on
+  the menu or in the Layers panel; clicked again, one is taken out), with
   align / distribute buttons, snapping guides, arrow-key nudging and ⌘D to
   duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
@@ -386,7 +387,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
   seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
-  lists them.
+  lists them. A setting changed after Find (or while it looks) drops what was
+  found and says *The settings changed: press Find again.*
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -526,7 +528,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Edit > Preferences switches it, sets the brightness and the theme: Auto,
   the default, follows the system's light or dark appearance). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
-  stay whatever address the page has. On macOS the Mac does not sleep when
+  stay whatever address the page has; one changed just before the page goes
+  is sent as it goes, and one the config folder did not take is kept by the
+  browser and sent at the next start, not lost to the older one. On macOS the Mac does not sleep when
   idle while a job runs (`caffeinate`); leaving the page while one runs asks
   first, and the end of a build, transcode or burn is a browser notification
   when you allow them and are in another tab or app. In Japanese, errors, the check's issues and the build's failures are said
@@ -1290,7 +1294,9 @@ to each place a script can go. Blu-ray and the web version have no scripts.
 The pictures are fitted on the disc's square-pixel canvas (854 × 480 for NTSC
 16:9) and rendered once into a lossless video in `.oncemore-cache/slideshow`;
 that video is then encoded like any other title (and re-rendered only when a
-picture, a duration or a setting changes). Slide *k* starts at the sum of the
+picture, a duration or a setting changes). **File > Render > Slideshows** in
+the app makes them all now, from the project as saved: when it cannot be
+saved, it says so and renders nothing, as Build does. Slide *k* starts at the sum of the
 earlier durations and is a chapter unless `chapters` is given. A slideshow
 can have up to 999 pictures; a DVD title has at most 99 chapters, so on a DVD
 the pictures after the 98th are part of chapter 99 (one advanced by hand has
@@ -1725,7 +1731,10 @@ By hand:
   next copy by itself*, with *Copies*) starts each copy after the first
   without Return or OK: the burn is tried every 5 seconds while the writer
   says there is no blank disc, for up to 30 minutes. Without it, as before:
-  Return (or OK) between copies.
+  Return (or OK) between copies. The app's page opened again (reloaded)
+  while a burn runs shows the dialog with the writers burning, each one's
+  count of copies and the copies still to come by themselves; an image it cannot read then is
+  shown without a size, not as 0 B.
 * **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
   burn dialog's *Start at*) waits until that time of day (tomorrow when it
   has gone by) before it starts. In the app the waiting job is the one job
