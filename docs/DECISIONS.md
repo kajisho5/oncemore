@@ -6747,8 +6747,10 @@ is another format that bdmvkit does not write, for other discs and players,
 and the discs oncemore is for play on DVD and Blu-ray players and in
 browsers; it would start in bdmvkit (§105). Writing TrueHD is not planned:
 a Blu-ray's lossless sound is LPCM or DTS-HD copied whole; ffmpeg's TrueHD
-encoder is experimental, and a Blu-ray's TrueHD track carries an AC-3
-version of the sound beside it, which bdmvkit does not write. Both READMEs'
+encoder is experimental, and a Blu-ray with a TrueHD track must also carry
+an AC-3 version of the same sound for players without TrueHD (whether that
+AC-3 sits inside the TrueHD stream or beside it, the public descriptions
+differ), which bdmvkit does not write. Both READMEs'
 *Known limitations* say the same in a few lines. Nothing in the code
 changes.
 
