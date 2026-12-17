@@ -774,6 +774,10 @@
                 "type": "boolean",
                 "description": "Show this track when the title starts."
               },
+              "forced": {
+                "type": "boolean",
+                "description": "Forced subtitles: each is shown even with subtitles off while this track is selected (DVD: forced subpictures, the stream marked forced; Blu-ray: the PGS forced flag). With no default track the disc starts with this one selected and subtitles off. Default false."
+              },
               "position": {
                 "enum": [
                   "bottom",

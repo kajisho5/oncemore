@@ -137,13 +137,14 @@ def cmd_validate(args, rep):
         return 0
     fmt = getattr(args, "format", None) or project.disc.format
     bd = fmt != "dvd"                       # (the web version is checked as it is built)
-    infos, plan = build.inspect(project, rep, bd=bd, web=fmt == "web")
+    infos, plan = build.inspect(project, rep, bd=bd, web=fmt == "web", avchd=fmt == "avchd")
     s = build.summary(project, infos, plan)
     s.update({"valid": True, "media_checked": True})
     for w in s["warnings"]:
         rep.warn(w)
     s["navigation"] = _navigation(project, rep)
-    size = "web" if fmt == "web" else project.disc.bluray_target if bd else project.disc.target
+    size = fmt if fmt in ("web", "avchd") else project.disc.bluray_target if bd \
+        else project.disc.target
     lines = [f"Project OK: {project.disc.label} ({project.disc.standard} {project.disc.aspect}, "
              f"{size})", ""]
     sizes = {x["id"]: x for x in s["budget"]["titles"]}
@@ -489,6 +490,12 @@ def cmd_build(args, rep):
         rep.result(res, f"Web version written to {res['web']} (open {res['index']}, "
                         f"{_gib(res['bytes'])})")
         return 0
+    if args.format == "avchd":
+        res = build.build_avchd(project, args.output, rep, fast=args.fast,
+                                keep_work=args.keep_work, cache=not args.no_cache)
+        rep.result(res, f"AVCHD written to {res['avchd']} ({_gib(res['bytes'])}); copy the "
+                        f"folder PRIVATE to the root of an SD card or USB stick")
+        return 0
     if args.format == "bluray":
         res = build.build_bluray(project, args.output, rep, fast=args.fast,
                                  keep_work=args.keep_work, cache=not args.no_cache)
@@ -766,9 +773,9 @@ def make_parser():
     s = sub.add_parser("validate", parents=[common], help="check project, media and size")
     s.add_argument("project", help=proj_help)
     s.add_argument("--no-media", action="store_true", help="only check the JSON (no file checks, no ffprobe)")
-    s.add_argument("--format", choices=["dvd", "bluray", "web"],
-                   help="check for a DVD, a Blu-ray or the web version (default: the project's "
-                        "disc.format)")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
+                   help="check for a DVD, a Blu-ray, the web version or an AVCHD card "
+                        "(default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("import-psd", parents=[common],
@@ -818,9 +825,10 @@ def make_parser():
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
     s.add_argument("-o", "--output", required=True, help="output directory")
-    s.add_argument("--format", choices=["dvd", "bluray", "web"],
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
                    help="dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays "
-                        "as the disc (index.html, MP4 titles, the menus). Default: the "
+                        "as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray "
+                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the "
                         "project's disc.format (dvd unless it says bluray)")
     build_opts(s)
     s.set_defaults(func=cmd_build)

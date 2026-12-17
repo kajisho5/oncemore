@@ -97,7 +97,7 @@ class HDFrame:
 # planning and encoding
 # --------------------------------------------------------------------------
 
-def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None):
+def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None, max_bps=None):
     """Highest video rate the titles may peak at so that they fit.
 
     items: (duration, audio bps) per title, or (duration, audio bps, video
@@ -106,7 +106,8 @@ def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None):
     overfilled. menu_seconds: the menus and link transitions, encoded at the
     same peak with AC-3 sound (MENU_AUDIO_BPS); other_bytes: files beside
     BDMV (disc.rom_files); bigger: the larger disc to suggest when it does
-    not fit (None: none). Returns {"max_bps", "estimated_bytes", "capacity",
+    not fit (None: none); max_bps: a lower cap than MAX_VIDEO_BPS (AVCHD's,
+    §243). Returns {"max_bps", "estimated_bytes", "capacity",
     "warnings", "budget"}."""
     items = [(d, a, rest[0] if rest else None) for d, a, *rest in items]
     if sum(d for d, _, _ in items) <= 0:
@@ -127,7 +128,7 @@ def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None):
                            f"{MIN_VIDEO_BPS / 1e6:.0f}). {use}", code="not_fit",
                            params={"minutes": f"{shared / 60:.1f}", "rate": f"{fit / 1e6:.2f}",
                                    "min": f"{MIN_VIDEO_BPS / 1e6:.0f}"})
-    peak = int(min(MAX_VIDEO_BPS, fit))
+    peak = int(min(max_bps or MAX_VIDEO_BPS, fit))
     # the bit budget: each title at most (pictures are encoded at a constant
     # quality, up to the peak rate), the menus, the files beside BDMV
     titles = [int(d * ((peak if v is None else v) + a) / 8 * (1 + DISC_SAFETY))
@@ -568,7 +569,10 @@ def program(project, clips=None, menus=None, popups=(), transitions=None):
             [_program.Audio(coding, channels, lang,
                             k < len(t.audio_tracks) and bool(t.audio_tracks[k].default), rate)
              for k, (coding, channels, lang, rate) in enumerate(audio_streams(t))],
-            [_program.Subtitle(lang3(s.lang), bool(s.default)) for s in t.subtitles],
+            # (a forced track: bdmvkit 0.10.0 selects it, not shown, as the
+            # title starts when none is the default; §241)
+            [_program.Subtitle(lang3(s.lang), bool(s.default), **({"forced": True} if s.forced else {}))
+             for s in t.subtitles],
             t.end_action, list(t.prohibit), popup=t.id in popups,
             hold=bool(t.slideshow and t.slideshow.advance == "manual")))
     out_menus = []

@@ -363,6 +363,16 @@ def default_subtitle(project):
     return None
 
 
+def forced_subtitle(project):
+    """0-based subtitle stream of forced subtitles to select (not shown)
+    from the start, so that its forced subtitles appear, or None (§241)."""
+    for t in project.titles:
+        for j, sub in enumerate(t.subtitles):
+            if sub.forced:
+                return j
+    return None
+
+
 def default_audio(project):
     """0-based audio stream to start with, or None (the player's choice)."""
     for t in project.titles:
@@ -378,6 +388,10 @@ def start_streams(project):
     pre = f"audio = {aud}; " if aud is not None else ""
     if sub is not None:
         pre += f"subtitle = {64 + sub}; "
+    elif forced_subtitle(project) is not None:
+        # the forced stream selected, subtitles off (no 64): its forced
+        # subpictures are shown all the same (§241)
+        pre += f"subtitle = {forced_subtitle(project)}; "
     elif project.disc.subtitles_off:
         pre += "subtitle = 0; "
     return pre
