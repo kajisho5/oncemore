@@ -136,7 +136,7 @@ const I18N = {
     trim: "Start and end", trim_start: "Start", trim_end: "End", set_start_here: "Set start here", set_end_here: "Set end here", trim_clear: "Keep all",
     trim_hint: "Only the part from the start to the end goes on the disc. Chapters, buttons and subtitles keep the recording's times; the ones outside that part are dropped.",
     trim_clip_hint: "Sets the in or out point of the clip at the playhead.", trim_dropped: "{n} chapters are outside the kept part and are dropped when the disc is built.",
-    trim_order: "The end must be after the start.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
+    trim_order: "The end must be after the start.", trim_still: "A still picture has no start or end to set; how long it is shown is its seconds in the clip list.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
     cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title",
     join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel). Each one starts a chapter.",
     join_same: "They have the same picture size and frame rate.", join_converted: "{file} is {size} at {fps} fps. It is converted to the title's {to_size} at {to_fps} fps.",
@@ -716,7 +716,7 @@ const I18N = {
     trim: "開始と終了", trim_start: "開始", trim_end: "終了", set_start_here: "ここを開始に", set_end_here: "ここを終了に", trim_clear: "すべて使う",
     trim_hint: "開始から終了までの部分だけがディスクに入ります。チャプター・ボタン・字幕の時刻は元の動画の時刻のままで、その部分の外にあるものは使われません。",
     trim_clip_hint: "再生ヘッドの位置にあるクリップのイン点・アウト点を設定します。", trim_dropped: "{n} 個のチャプターが使う部分の外にあり、ディスクを作るときに使われません。",
-    trim_order: "終了は開始より後ろにしてください。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
+    trim_order: "終了は開始より後ろにしてください。", trim_still: "静止画には開始と終了を設定できません。表示する長さは、クリップの一覧にある秒数で決めます。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
     cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに",
     join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。",
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
@@ -2705,7 +2705,7 @@ function renderDisc(m) {
       // (a number in its range, as the chapter menu's are; empty: the
       // default; DECISIONS §157, §158)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
-      // (0 to 10 s; DECISIONS §158)
+      // (0 to 120 s; DECISIONS §158, §177)
       if (key === "thumbnail_offset") { const v = inRange(val, 0, 120); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
       // (where the app's builds go, and how fast it burns; empty: output/
       // and the writer's own speed; DECISIONS §200)
@@ -3097,7 +3097,7 @@ function setTrim(ti, which, time) {
     if (!join || time == null) return false;
     const i = Math.max(0, join.clips.findIndex((j, k) => time < j.start + j.duration || k === join.clips.length - 1));
     const c = ti.clips[i];
-    if (isStill(c)) return false;
+    if (isStill(c)) { alert(t("trim_still")); return false; }   // (said, not silent: §271)
     const at = (c.in != null ? parseTime(c.in) : 0) + Math.max(0, time - join.clips[i].start);
     const a = which === "in" ? at : (c.in != null ? parseTime(c.in) : 0), b = which === "out" ? at : (c.out != null ? parseTime(c.out) : null);
     if (b != null && b <= a) { alert(t("trim_order")); return false; }
@@ -3187,7 +3187,9 @@ async function renderSubEditor(ti, playhead, seek) {
       const base = path.replace(/\.[^.]+$/, ""), used = new Set(S.media.map((x) => x.path));
       let name = base + ".srt";
       for (let n = 2; used.has(name); n++) name = `${base}-${n}.srt`;
-      await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues } });
+      // (a file that cannot be written is said, and the track stays as it was; §272)
+      try { await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues } }); }
+      catch (e) { alert(errText(e)); return; }
       await refreshMedia();
       // (written as the title shows them: the offset is in the times now)
       commit((p) => { const st = p.titles.find((x) => x.id === ti.id).subtitles[S.subTrack]; st.file = name; delete st.offset; });
@@ -3200,7 +3202,8 @@ async function renderSubEditor(ti, playhead, seek) {
       const used = new Set(S.media.map((x) => x.path));
       let n = 1, name;
       do { name = `media/${ti.id}-${n++}.srt`; } while (used.has(name));
-      await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues: [] } });
+      try { await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues: [] } }); }
+      catch (e) { alert(errText(e)); return; }
       await refreshMedia();
       commit((p) => { const x = p.titles.find((y) => y.id === ti.id); (x.subtitles = x.subtitles || []).push({ file: name }); });
       S.subTrack = (ti.subtitles || []).length;
@@ -3363,7 +3366,8 @@ function renderSlideshow(m, ti) {
   const edit = (fn) => commit((p) => { fn(p.titles.find((x) => x.id === ti.id).slideshow); });
   m.querySelectorAll("[data-slide]").forEach((card) => {
     const i = Number(card.dataset.slide);
-    card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value); if (v && v !== 5) x.slides[i].duration = v; else delete x.slides[i].duration; });
+    // (0.5 to 600 s, as the schema; 5, the default, leaves no key; §274)
+    card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.min(600, Math.max(0.5, v)) !== 5) x.slides[i].duration = Math.min(600, Math.max(0.5, v)); else delete x.slides[i].duration; });
     card.querySelector("[data-f=fit]").onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].fit = e.target.value; else delete x.slides[i].fit; });
     const tr = card.querySelector("[data-f=transition]");
     if (tr) tr.onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].transition = e.target.value; else delete x.slides[i].transition; });
@@ -3374,7 +3378,8 @@ function renderSlideshow(m, ti) {
     (a, b) => edit((x) => spliceMove(x.slides, a, b)));
   $("#ss-add").onchange = (e) => { if (e.target.value) edit((x) => { x.slides.push({ image: e.target.value }); }); };
   $("#ss-tr").onchange = (e) => edit((x) => { if (e.target.value === "crossfade") delete x.transition; else x.transition = e.target.value; });
-  $("#ss-td").onchange = (e) => edit((x) => { const v = Number(e.target.value); if (v && v !== 1) x.transition_duration = v; else delete x.transition_duration; });
+  // (0.1 to 5 s; 1, the default, leaves no key; §274)
+  $("#ss-td").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.min(5, Math.max(0.1, v)) !== 1) x.transition_duration = Math.min(5, Math.max(0.1, v)); else delete x.transition_duration; });
   // one file stays a string; several are a list, played one after another
   const setMusic = (x, list) => {
     if (!list.length) { delete x.audio; delete x.fit_to_audio; } else x.audio = list.length === 1 ? list[0] : list;
@@ -4466,7 +4471,10 @@ function renderMenu(m) {
     if (!e || !(k.kind === "text" || (k.kind === "button" && !e.image && !e.hl))) return;
     ev.preventDefault();
     const was = e.label;
-    node.contentEditable = "plaintext-only"; node.classList.add("editing"); node.focus();
+    // (an engine without "plaintext-only" refuses it with an error: plain
+    // "true" then, the words still read back as text; §273)
+    try { node.contentEditable = "plaintext-only"; } catch (e2) { node.contentEditable = "true"; }
+    node.classList.add("editing"); node.focus();
     getSelection().selectAllChildren(node);
     node.onkeydown = (e2) => {
       e2.stopPropagation();
@@ -5473,8 +5481,11 @@ function renderMenuInspector(el) {
       if (key === "button_offset" && !val) delete mm.button_offset;
       if (key === "still" && !val) delete mm.still;
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
-      if (key === "loop_point" && !val) { delete mm.loop_point; if (!mm.fade_in) delete mm.buttons_at_loop; }
-      if (key === "fade_in" && !val) { delete mm.fade_in; if (!mm.loop_point) delete mm.buttons_at_loop; }
+      // (a loop point from 0, a fade-in 0 to 10 s, as the fade-out; §274)
+      if (key === "loop_point" && Number.isFinite(val)) mm.loop_point = Math.max(0, val);
+      if (key === "fade_in" && Number.isFinite(val)) mm.fade_in = inRange(val, 0, 10);
+      if (key === "loop_point" && !mm.loop_point) { delete mm.loop_point; if (!mm.fade_in) delete mm.buttons_at_loop; }
+      if (key === "fade_in" && !mm.fade_in) { delete mm.fade_in; if (!mm.loop_point) delete mm.buttons_at_loop; }
     },
   });
   if ($("#psd-again")) $("#psd-again").onclick = () => { S.psdChanged = null; importPsd(menu.psd, menu.id); };

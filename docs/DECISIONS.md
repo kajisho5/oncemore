@@ -7585,3 +7585,62 @@ Not changed, with what was found:
   caller has already kept for having a `thumbnail`.
 
 Test: `tests/test_audit_267.py`.
+
+## 271. A still clip's start or end is said, not ignored
+
+Audit issue #253, item 52. On a title made of clips, *Set start here* /
+*Set end here* (and Timeline > Set start / end at playhead) set the in or
+out of the clip at the playhead. When that clip is a still picture there is
+nothing to set (its seconds in the clip list are its length), and `setTrim`
+returned without a word, so the button seemed broken. It now says so
+(`trim_still`) and changes nothing. A refused order (an end before the
+start) was already said. Test: `tests/test_app_audit_271.py`.
+
+Checked and left as they are (items 51 and 53 of the audit): the first
+*+ Track* adds two rows on purpose: no `audio_tracks` means the video's own
+sound, so the list starts with that sound (`{}`) and the new track after
+it, as Timeline > Add audio track does. A theme colour's change takes "the
+earlier theme" from the last Undo step, and that step is always the
+project as it was just before this change: `commit` pushes it before it
+calls the field's handler (seen in the app: two changes in a row each saw
+the theme before them).
+
+## 272. A subtitle file that cannot be written is said
+
+Audit issue #253, item 55. *Convert to .srt to edit* (and *+ New subtitle
+file*) wrote the file without catching a refusal, so a full disk or a
+read-only folder left an unhandled rejection and nothing on the screen.
+Both now say the server's error and leave the title's subtitle tracks as
+they were. Test: `tests/test_app_audit_271.py`.
+
+## 273. Typing in place where "plaintext-only" is refused
+
+Audit issue #253, item 56. Double-clicking a text or a button's words sets
+`contentEditable = "plaintext-only"`. A browser engine that does not know
+that value throws a SyntaxError when it is set (older Firefox releases, for
+one), and the double-click then did nothing. The app now falls back to
+`"true"`; the words are read back with `innerText` on blur either way, so
+what is saved is still plain text. The test makes Chromium refuse the value
+the way such an engine does. Test: `tests/test_app_audit_271.py`.
+
+## 274. A menu's loop point and fade-in, a slideshow's seconds, in range
+
+Audit issue #253, item 57. The fields next to them are brought into their
+range as they are typed (a fade-out 0 to 10 s, §181; a held picture 0.5 to
+5 s, §165); these four were stored as typed, and a number outside the
+schema made the project fail its check (the save was refused):
+
+* a menu's **fade-in**: 0 to 10 s (the check's `fade_max`), 0 leaves no key;
+* a menu's **loop point**: 0 or more, 0 leaves no key;
+* a slideshow picture's **seconds**: 0.5 to 600, the default 5 leaves no key;
+* a slideshow's **transition** length: 0.1 to 5 s, the default 1 leaves no
+  key.
+
+A 0 typed in the last two now means the shortest (0.5, 0.1) instead of the
+default. A project that sets none of these is unchanged. The comment on the
+disc's thumbnail offset said 0 to 10 s; the code has clamped to 120 s since
+§177 and the comment now says so (item 54: the code was right). Item 58:
+choosing *Off* for loudness and *Auto* for LPCM bits already leave no key
+(the generic field binding deletes `"__none__"`, and an empty numeric field
+is `undefined`, not 0); checked in the app, nothing changed. Test:
+`tests/test_app_audit_271.py`.

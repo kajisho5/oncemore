@@ -190,7 +190,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   `offset` (its times then hold the offset). That `.srt` is a file of its
   own (`name-2.srt` when the name is taken): the file the track read is
   never rewritten, so another track reading it, or Undo, keeps its times
-  as they were. The editor writes the cues
+  as they were. A file that cannot be written is said, and the track stays
+  as it was. The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -199,7 +200,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture to leave it out, click it again to put it at the end (after
   *None*, click them in the order wanted; *All, by name* chooses them all in
   name order). Then set each picture's
-  duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
+  duration (0.5 to 600 s) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
@@ -218,7 +219,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the show is left out. The preview still shows the whole recording, the part
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
-  of the clip at the playhead.
+  of the clip at the playhead; a still picture has none (its seconds are its
+  length), and saying so is all they do there.
 * **Join files into one title**: ⌘-click (Ctrl-click) several videos in the
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
@@ -431,7 +433,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   dropped into the window becomes a menu (with Alt: just a picture). *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
-  Double-click a text or a button's words to type them in place (Esc ends it).
+  Double-click a text or a button's words to type them in place (Esc ends it;
+  a browser too old for plain-text editing still types there).
   Ctrl + right click (⌘-Control-click on a Mac) lists the objects under the
   pointer, to pick one that is covered.
 * **Menus and shortcuts**: the menu bar is laid out the way disc authoring
@@ -1049,8 +1052,8 @@ the menu's length too.
 | `audio` | music file or `null` | the background video's sound, else silence |
 | `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
-| `loop_point` | repeats start here (time); the part before plays once as an intro | `0` |
-| `fade_in` | seconds the menu fades in from black (picture and sound), at most 10; played once, repeats start after it | `0` |
+| `loop_point` | repeats start here (time); the part before plays once as an intro (the app keeps it at 0 or more) | `0` |
+| `fade_in` | seconds the menu fades in from black (picture and sound), at most 10 (the app brings a larger number to 10); played once, repeats start after it | `0` |
 | `fade_out` | seconds the menu fades out to black and silence at the end of its length, at most 10; it starts at the loop point or later, and plays at the end of every repeat | `0` |
 | `buttons_at_loop` | the buttons appear (and work) only from the loop point (or the end of the fade-in) on, so the intro plays out | `false` |
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
@@ -1279,13 +1282,13 @@ to each place a script can go. Blu-ray and the web version have no scripts.
 "titles": [{
   "id": "holiday", "name": "Holiday",
   "slideshow": {
-    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds, default 5
+    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds (0.5–600), default 5
                { "image": "media/hills.png" }],
     "transition": "crossfade",        // dissolve, fadeblack, fadewhite, wipeleft/right/up/down,
                                       // slideleft/right/up/down, circleopen/close, radial,
                                       // pixelize, random, or "none" (cuts); a slide's own
                                       // "transition" sets the change to the next one
-    "transition_duration": 1,         // seconds, shorter than every slide
+    "transition_duration": 1,         // seconds (0.1–5), shorter than every slide
     "pan_zoom": true,                 // a slow zoom in / out on every picture, or
                                       // {"amount": 0.15, "direction": "in"}: how far
                                       // (0.02-0.30, default 0.10 = to 110 %) and which
