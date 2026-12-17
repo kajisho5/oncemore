@@ -1138,7 +1138,13 @@ Left out, it is `even` when the labels take two lines and `fit` when not
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,
-so their ends tell them apart ("第12回 さ...ひよこ組").
+so their ends tell them apart ("第12回 さ...ひよこ組"). A name that starts
+right to left (Hebrew, Arabic) has the "..." before it, which shows on its
+left, where it is cut. Names are one line: a line break or tab in a title's
+or chapter's name, a button's label or the heading is a space, and spaces at
+their ends are left out (a menu's texts keep their lines: they are
+paragraphs). A chapter named with spaces only has no name ("Chapter 1",
+and the MP4's chapter title is the default too).
 `heading_align` and `label_align` (`left`, the default, or `center`: the
 heading between the margins, each label under the middle of its picture),
 `page_format` (put after the heading on a title with more than one page:
