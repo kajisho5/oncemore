@@ -7291,3 +7291,82 @@ without one, and the schema's maxItems refused the extra one at the check
 * Not guarded at input: chapters made in one go (every N minutes, scene
   changes, a list) and pasted buttons; the check still reports them.
 * Tests: `tests/test_limits_254.py`.
+
+## 255. Named encode presets, exported and imported
+
+Audit #253 item 23 (section 2, item 9): the ROADMAP's "Named transcode
+presets (CBR, minimum / maximum bitrate, GOP length), exported and
+imported" was not started. oncemore has no CBR, minimum / maximum bitrate
+or GOP settings to keep (the encoder's rate control is its own, §188), so a
+preset keeps the encode settings a title does have: `video_bitrate`, `scan`,
+`fit`, `tone_map`, and of `audio` the `codec`, `bitrate`, `channels`,
+`passthrough`, `lpcm_bits`, `dither` and `loudness`. What belongs to one
+recording stays with the title: its sources, the sound's language, delay
+and gain. Tests: `tests/test_misc_255.py`.
+
+* **The library** (`oncemore/encodepresets.py`): one file per preset,
+  `<library>/<id>.json` = `{"oncemore_encode_preset": 1, "name", "settings"}`,
+  in `$ONCEMORE_ENCODE_PRESETS` or `encode-presets` beside the template
+  library (as My styles are). Every value is checked against the
+  project format's own title schema (and 1M–8M for the bitrate), so a
+  preset can never give a title what validation would refuse; a key that is
+  not an encode setting is refused by name. A damaged file is not listed.
+* **Export and import.** Export writes the same file to the project's
+  `exports/` (`<name>.oncemore-preset.json`, through `/api/export` like the
+  other exports, since the Mac app's web view has no downloads); Import
+  reads one picked in the dialog and saves it as a new preset (a name taken
+  gets `_2`, as styles do). Routes: `GET /api/encode_presets`, `POST
+  /api/save_encode_preset` (`{name, title}` or `{name, settings}`),
+  `/api/import_encode_preset` (`{text}`), `/api/delete_encode_preset`.
+* **Applying** (the app): the preset's keys replace the title's (a key the
+  preset leaves out goes back to the default); a picture copied as it is
+  gets no bitrate or scan, a slideshow no fit, and copied sound
+  (passthrough, DTS) loses its delay, gain and loudness as the fields do
+  (§206). *Apply* is for the title open, *Apply to all titles* for every
+  title of the project, one undo step each.
+* The app: *Encode presets…* under a title's sound settings opens the
+  dialog (`ep_*` strings, English and Japanese). A project is not changed
+  until a preset is applied; the library is outside every project.
+
+## 256. Choosing the pictures of a new slideshow
+
+Audit #253 item 24 (section 2, item 10), verified: *+ Slideshow* and
+Timeline > New slideshow put every picture in Media into the new title, in
+Media's order (File > Import slideshow made one of the files picked, as it
+still does). With two pictures or more, a dialog now shows them as
+thumbnails, all chosen and numbered in Media's order; a click leaves a
+picture out, a second click puts it back at the end, so clicking them in
+turn after *None* gives the order wanted. *All, by name* chooses them all in
+name order (numbers in names counted as numbers). OK (*Make slideshow (n)*)
+makes the title as before; with one picture there is nothing to choose and
+the title is made at once, as before. OK alone makes what 1.6.15 made. The
+slideshow editor's reordering and adding stay as they were. Strings
+`ss_pick_*`. Test: `tests/test_misc_255.py`.
+
+## 257. A burn's speed and buffers, as the writer says them
+
+Audit #253 item 26 (section 2, item 12): a burn showed its percentage and
+the time, or *Burning…* when the writer said none. The line growisofs
+prints, as oncemore's tests have pinned it since §188, "  1234/5678 (
+26.3%) @2.4x, remaining 5:12 RBU 100.0% UBU  99.8%", says more: the bytes
+written of all, the speed, and how full its ring buffer (RBU) and the
+drive's buffer (UBU) are. `burn.detail_of` reads each of those parts when
+the line has it, and nothing else; hdiutil's output is still relied on
+for nothing but `PERCENT:` (no form of its other lines is documented in
+the repository, and none is guessed). The writer's own "remaining" is not
+shown: the job's estimate (§188) is already beside it.
+
+* **The average rate** is worked out by oncemore, for any writer that gives
+  a percentage: the bytes the writer says it wrote, else the image's size
+  times the fraction, over the time since the writer was started (lead-in
+  included, so it is an average, and said so).
+* **The event.** `Reporter.progress` takes `detail`, carried in the JSON
+  `progress` event as `detail` (`written`, `total`, `speed`, `ring_buffer`,
+  `unit_buffer`, `rate`; only what is known) and only when there is one, so
+  every other event is as before.
+* **The app** shows it under the burn's bar, in the Build panel and in the
+  Burn disc image dialog: "Writing at 2.4× · on average 3.1 MiB/s · buffer
+  100 % · drive buffer 100 % · 1.15 GiB of 4.38 GiB" (`wd_*` strings). A Mac
+  burn shows the average rate only when hdiutil gives a percentage; one
+  that gives none still shows *Burning…* and the time. Test:
+  `tests/test_misc_255.py`.

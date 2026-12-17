@@ -94,7 +94,7 @@ NTSC, 576 PAL); times are seconds or `"HH:MM:SS"`.
 ## Output and exit codes
 
 With `--json` (before or after the command) stdout is JSON Lines: `step`,
-`progress` (`fraction` 0-1), `log`, then one final `result` (`ok: true`) or
+`progress` (`fraction` 0-1; a burn's may add `detail`), `log`, then one final `result` (`ok: true`) or
 `error` (`ok: false`, `message`, `hint`, and `issues` for an invalid
 project). Read the last line. Exit codes: `0` ok, `1` error, `2` invalid
 project (or bad arguments), `3` missing tools (also `doctor` not ready),
