@@ -8965,6 +8965,14 @@ used. Where two branches met in the same code both are kept:
   (`menu_duration_hint`) of §317 was left with nothing showing it once §328
   gave each length field a hint of its own, and was removed. The split's
   question (§305) says *When it ends* as §328 has it.
+* **Tests that met a later change.** `test_app_281` answers the in-page
+  Cancel question of §293 after pressing Cancel, and `test_app_289` looks
+  for *Show as on the disc*, §328's name for the button. The chart's test
+  (§318) found the Build panel's disc choice briefly unlit: the panel is
+  drawn again when the writers come in, and the light came back only on the
+  next 100 ms tick, which the merged app reached after the test looked. The light now also comes back in the same turn as
+  the redraw (a watch on the page's elements while it lasts), so it is never
+  seen unlit.
 
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).

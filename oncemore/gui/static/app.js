@@ -9629,12 +9629,16 @@ function guideFlash(el, sel) {
   box.scrollIntoView({ block: "center" });
   box.classList.remove("guide-flash"); void box.offsetWidth; box.classList.add("guide-flash");
   if (el.matches("input, select, textarea, button, summary") && !el.disabled) el.focus({ preventScroll: true });
-  clearInterval(S.guideFlashTimer);
-  S.guideFlashTimer = setInterval(() => {
+  clearInterval(S.guideFlashTimer); S.guideFlashWatch?.disconnect();
+  const relight = () => {
     const now = document.querySelector(sel), b = now && boxOf(now);
-    if (Date.now() > until) { clearInterval(S.guideFlashTimer); document.querySelectorAll(".guide-flash").forEach((x) => x.classList.remove("guide-flash")); return; }
+    if (Date.now() > until) { clearInterval(S.guideFlashTimer); S.guideFlashWatch?.disconnect(); document.querySelectorAll(".guide-flash").forEach((x) => x.classList.remove("guide-flash")); return; }
     if (b && !b.classList.contains("guide-flash")) b.classList.add("guide-flash");
-  }, 100);
+  };
+  S.guideFlashTimer = setInterval(relight, 100);
+  // (lit again in the same turn as the redraw, so it is never seen unlit)
+  S.guideFlashWatch = new MutationObserver(relight);
+  S.guideFlashWatch.observe(document.body, { childList: true, subtree: true });
 }
 function guideSay(text) {
   const p = $("#gd-said");

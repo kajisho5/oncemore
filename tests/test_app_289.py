@@ -210,7 +210,7 @@ class TestApp289(unittest.TestCase):
             page.click("#exact")
             page.locator("#exact", has_text="Stop rendering (1 s)").wait_for(timeout=2000)
             page.click("#exact")
-            self.assertEqual(page.inner_text("#exact"), "Exact preview")
+            self.assertEqual(page.inner_text("#exact"), "Show as on the disc")   # (§328)
             self.assertEqual(len(page.evaluate("window.__stops")), 1)
             page.wait_for_timeout(2000)
             self.assertIsNone(page.evaluate("S.preview"))
