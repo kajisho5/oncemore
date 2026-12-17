@@ -7007,3 +7007,67 @@ lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
 flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
 it, and names what has not been tried on real writers and players: the test
 write, several writers at once, the hardware encoder and AVCHD.
+
+## 249. Chapter files: read and written as text, OGM text or Matroska XML
+
+Audit #253 item 18. oncemore read chapter markers carried by a video
+(§240's import and Timeline > Import chapter markers from the source) and
+made chapters from a list of names (§144), but read and wrote no chapter
+list file. `oncemore/chapterfile.py` reads and writes the three forms other
+video tools use: `HH:MM:SS.mmm name` lines (`MM:SS`, `SS` and a comma before
+the fraction read too; blank lines and `#` lines skipped), OGM-style text
+(`CHAPTERnn=` / `CHAPTERnnNAME=`, in number order) and Matroska chapter XML
+(the edition with `EditionFlagDefault` 1, else the first; its top-level
+`ChapterAtom`s, hidden or disabled ones left out; the first
+`ChapterDisplay/ChapterString` is the name; a DOCTYPE is refused so no
+entity is expanded). The form is told from the text. Bytes are UTF-8 (BOM
+or not), UTF-16 with a BOM, else Shift_JIS. The same time twice is one
+chapter; a list not starting at 0 gets a chapter there with no name.
+
+* **Frames.** A time read is a time of the title, as a chapter typed by
+  hand: the build puts it on `project.frame_at`'s frame, as before. The
+  project keeps milliseconds, and a file can hold nanoseconds;
+  `keep_frame` rounds to the nearest millisecond unless that one starts
+  another frame (10.01004 s is frame 301 at 29.97, 10.010 frame 300), then
+  to the one on the other side. The frame rate is the title's in the
+  authoring mode (`title_fps`; on a 720p Blu-ray `bd_fps`'s doubled rate).
+  A file written and read again gives the same frames. A picture used as it
+  is (`transcode: false`) still starts chapters at its own key frames.
+* **Command line.** `oncemore import-chapters <project> FILE [--title ID]
+  [--format auto|text|ogm|xml]` replaces the title's chapters and names
+  (`--title` needed when the project has several titles) and writes the
+  project, never invalid: a link to a chapter the file no longer has stops
+  it with the project unchanged. `oncemore export-chapters <project>
+  [--title ID] [--format text|ogm|xml] [-o FILE]` prints the file or writes
+  it (xml for `-o *.xml`, else text); clip titles' chapters are their clip
+  starts, measured with ffprobe.
+* **App.** Timeline > Import chapters from a file… and Export chapters to a
+  file…, and **Import…** / **Export…** beside a title's Chapters heading
+  (not on a slideshow). Import posts the file to `/api/chapter_file?title=`,
+  which answers the chapters on the title's frames, and replaces them as the
+  other whole-list commands do (`replaceChapters`: links move to the new
+  chapter holding their start); chapters after the title's end are left out
+  and counted in the message. Export offers the three forms and writes
+  `<title>-chapters.txt` / `-ogm.txt` / `.xml` to `exports/` through
+  `/api/export` (`kind: chapters`), from the chapters as the page has them.
+  Errors carry codes (`chapter_file_*`) said in both languages.
+* Tests: `tests/test_chapter_files.py`.
+
+## 250. The planned rate over the show, in the Check dialog
+
+Audit #253 item 19 asked for a view of the bitrate over time. The app had
+the bit budget (§87's bar of the disc and a table of each title's rates
+and bytes) but nothing over time. oncemore plans one average video rate a
+title (`encode.plan_bitrate`, `bluray.plan`) and does not measure the
+encoder's moment-to-moment rate before encoding, so the smallest honest
+view is the plan laid out in time: under the budget bar, an SVG
+(`#rate-timeline`) with the titles one after another in the project's
+order, each as wide as it lasts and as high as its video rate, its sound
+on top, its chapters ticked below, and a dashed line at the disc's video
+rate (the shared average on a DVD, the peak on a Blu-ray); the top of the
+scale is written under it. A title with its own rate, or a picture used as
+it is, stands out from the shared rate. `build.budget` gives each title a
+`start` (seconds, the titles in the project's order) for it, so `validate
+--json` has it too. No new encode or probe; nothing changes in what is
+built. Tests: `tests/test_chapter_files.py` (`TestBudgetStart`,
+`TestApp.test_rate_timeline`).

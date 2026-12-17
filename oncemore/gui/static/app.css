@@ -352,6 +352,14 @@ table.clips td.act { white-space: nowrap; }
 .budget .seg.title.alt { background: var(--c-kind-title); opacity: .65; }
 .budget .seg.menus { background: var(--c-kind-menu); }
 .budget .seg.other { background: var(--c-text-2); }
+.rate-timeline { margin: 8px 0; }
+.rate-timeline svg { display: block; width: 100%; height: 90px; background: var(--bg); border-radius: 5px; }
+.rate-timeline .rt-video { fill: var(--c-kind-title); }
+.rate-timeline .alt .rt-video { opacity: .65; }
+.rate-timeline .rt-audio { fill: var(--c-kind-menu); }
+.rate-timeline .rt-ch { stroke: var(--c-text-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rate-timeline .rt-avg { stroke: var(--c-text-2); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.rate-timeline .rt-axis { display: flex; justify-content: space-between; font-size: 11px; }
 .budget-table { width: 100%; border-collapse: collapse; }
 .budget-table th { text-align: left; font-weight: normal; color: var(--c-text-2); }
 .budget-table td, .budget-table th { padding: 2px 6px 2px 0; }
