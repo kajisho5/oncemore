@@ -6994,3 +6994,16 @@ keys builds as 1.6.13 did, but for one deliberate change (§229): a
 generated chapter menu whose labels wrap to two lines now gives the frames
 of a page one height, since the ragged frames were the reported fault.
 §230–§243 are taken by work under way for 1.6.15 (audit issue #253).
+
+## 245. 1.6.15: the first part of audit issue #253
+
+1.6.15 carries §230–§243, items 1–14 of the audit in issue #253 (the
+features the audit found missing): the burn options (§230–§233), the
+Blu-ray transcode, the opt-in hardware encoder and job control
+(§234–§236), the queue of builds (§237), the print files and a DVD read
+back (§239, §240), forced subtitles and AVCHD (§241, §243), and the
+policies said in the READMEs (§238 UHD, HDR and TrueHD; §242 no parental
+lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
+flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
+it, and names what has not been tried on real writers and players: the test
+write, several writers at once, the hardware encoder and AVCHD.
