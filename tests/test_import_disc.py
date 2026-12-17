@@ -45,14 +45,6 @@ def streams_md5(vob):
 
 
 @unittest.skipUnless(TOOLS_OK, "needs ffmpeg (drawtext) and ffprobe")
-
-def _frames(path):
-    """The frames a title made from `path` has on the disc: the source's
-    length as probed, in whole NTSC frames (encode.py: `round(dur * num /
-    den)`), which depends on how long the ffmpeg in use made the file."""
-    from oncemore import encode
-    return round(encode.probe(path)["duration"] * 30000 / 1001)
-
 class TestImportDisc(unittest.TestCase):
     """A disc built by oncemore: two titles in one title set, chapters at
     frames 0, 120 and 285 of the first (4.004 and 9.509 s at 29.97)."""
@@ -66,8 +58,6 @@ class TestImportDisc(unittest.TestCase):
                             f"sine=d={dur}", "-c:v", "libx264", "-preset", "ultrafast",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
                             os.path.join(cls.dir, f"{n}.mp4")], check=True)
-        cls.lengths = [round(_frames(os.path.join(cls.dir, f"{n}.mp4")) * 1001 / 30000, 3)
-                       for n in "ab"]
         d = sample_project()
         d["titles"] = [{"id": "t1", "name": "One", "source": "a.mp4", "chapters": [0, 4, 9.5],
                         "end_action": "menu:main"},
@@ -103,9 +93,12 @@ class TestImportDisc(unittest.TestCase):
                 self.assertEqual([t["number"] for t in ts], [1, 2])
                 self.assertEqual(ts[0]["chapters"], [0.0, 4.004, 9.509])
                 self.assertEqual(ts[1]["chapters"], [0.0, 3.003])
-                # each title as long as its source in whole frames (the
-                # ffmpeg that made the sources may make one a frame longer)
-                self.assertEqual([t["duration"] for t in ts], self.lengths)
+                # each title's length from its cells: 14 s and 8 s of NTSC
+                # (420 and 240 frames), or a frame more where the disc's title
+                # runs to its sound's last AC-3 frame and that ends later
+                # (ffmpeg 9's encode of the test's AAC: 8.032 s, so 241 frames)
+                self.assertIn(ts[0]["duration"], (14.014, 14.047))
+                self.assertIn(ts[1]["duration"], (8.008, 8.041))
                 self.assertEqual({(t["standard"], t["aspect"], t["vts"]) for t in ts},
                                  {("NTSC", "16:9", 1)})
                 self.assertEqual(ts[0]["audio"], [{"codec": "ac3", "channels": 2, "lang": None}])
