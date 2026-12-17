@@ -178,7 +178,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the id on hover.
   On the title, scrub through it and
   press **◆ Add chapter here** wherever a chapter should start; **▶ Play** plays
-  it (a small preview copy is made the first time). Tick *Generate a
+  it: a recording the browser plays as it is (H.264 / AAC in MP4 or MOV,
+  VP8 / VP9 in WebM, square pixels, upright, not HDR or interlaced) plays at
+  once from its own file; any other gets a small preview copy the first
+  time, while you go on working. Tick *Generate a
   chapter menu* for a thumbnail menu (a chapter's name under its picture
   shortened to its column); its settings (chapters a page, label size,
   the frame round the labels ...) are listed under the box even before it
@@ -208,7 +211,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   different sizes, frame rates and sound (or none); a picture is shown for the
   seconds you set, whole (fit) or filling the frame (fill), and a clip goes to
   the next with a cut or a fade through black. The title then
-  shows and plays the joined result, the timeline shows each clip, and every
+  shows and plays the joined result (joined again only when its picture
+  changes, not for the sound's settings), the timeline shows each clip, and every
   clip starts a chapter unless you set chapters yourself. Joined clips have
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
@@ -426,7 +430,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a title in the project panel means it is transcoded. A Blu-ray project's
   titles are transcoded as its build makes them (subtitles and the pop-up
   menu drawn the same way), so the build takes them from the cache too. The
-  timeline draws each sound track's waveform.
+  timeline draws each sound track's waveform; its strip of pictures is
+  asked for as it comes into view, and a zoom changed drops those still
+  coming.
 * **Linking and routing**: drag a title, menu, playlist or chapter (from the
   Timelines panel) onto a button to link it, or onto an empty part of the
   menu to add a button for it. Assets drop onto a menu too: a video makes a

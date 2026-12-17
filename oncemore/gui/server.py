@@ -761,9 +761,33 @@ class App:
         name = hashlib.sha256(key.encode("utf-8", "surrogateescape")).hexdigest()[:24]
         return os.path.join(settings.cache_dir(self.dir), "proxy", f"{name}.{fmt}")
 
+    # A recording the browser plays as it is is played from the file itself,
+    # with no copy to wait for (DECISIONS §285): what every browser and
+    # WebKit decode, in a square-pixel, upright, 8-bit SDR picture, so it
+    # looks as the frames the app draws from it.
+    DIRECT_PLAY = {"mp4": ({".mp4", ".m4v", ".mov"}, {"h264"}, {"aac", "mp3"}),
+                   "webm": ({".webm"}, {"vp8", "vp9"}, {"opus", "vorbis"})}
+
+    def plays_as_it_is(self, full, fmt):
+        exts, vcodecs, acodecs = self.DIRECT_PLAY[fmt]
+        if os.path.splitext(full)[1].lower() not in exts:
+            return False
+        try:
+            info = self.probe(full)
+        except (OncemoreError, OSError):
+            return False
+        audio = info.get("audio") or []
+        return bool(info.get("has_video") and info.get("codec") in vcodecs
+                    and info.get("pix_fmt") in ("yuv420p", "yuvj420p")
+                    and str(info.get("sar") or "1") == "1" and not info.get("rotation")
+                    and not info.get("hdr") and not info.get("interlaced")
+                    and (not audio or audio[0].get("codec") in acodecs))
+
     def proxy_status(self, full, fmt="mp4", start=False):
         if fmt not in self.PROXY_FORMATS:
             raise ValueError(f"unknown preview format {fmt!r}")
+        if self.plays_as_it_is(full, fmt):
+            return {"state": "ready", "fraction": 1.0, "direct": True}, full
         out = self.proxy_path(full, fmt)
         with self.proxy_lock:
             st = self.proxies.get(out)
