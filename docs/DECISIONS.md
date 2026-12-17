@@ -7386,3 +7386,57 @@ schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
 DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
 still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
 using it.
+
+## 267. Chapter names, times and links the app kept wrong
+
+Audit #253 items 43–50, each tried before anything changed.
+
+* **A chapter's new name** (item 44). The app asks the server which name
+  buttons follow (§167) and then names the chapter by its number as it was
+  when the field changed. A chapter added or deleted while the server
+  answered (typing a name, then *Add chapter* at once) moved the numbers, so
+  another chapter took the name. The chapter is now found by its time; one
+  gone since keeps nothing. `nlError`, which the audit thought undefined,
+  is defined (it says the server's message in the app's language).
+* **Times carry** (item 45). `fmtTime` rounded the seconds alone, so
+  59.9996 s read "00:00:60.000" (in the chapter list, and in the project:
+  the reader took it as 60 s, so only the text was wrong). It rounds to the
+  millisecond first: "00:01:00.000". Every other time is written as before.
+* **Chapters replaced as a whole** (item 46: at intervals, at scene changes,
+  from the source, from a file). A link to a chapter the title did not have
+  (chapter 7 of three, from a project edited by hand) went silently to
+  chapter 1. It now stays as it is, and the check names it, as before the
+  replacement; a link to a chapter the title had follows its start as
+  before.
+* **A script's link to a lost button** (item 48). A button deleted or made
+  a text sends the links to it to its menu (the menus', the titles', the
+  disc's), but a script's `play menu:main:b;` stayed, and the check then
+  refused the project ("menu 'main' has no button 'b'"). Such a link inside
+  a script goes to the menu too, but only for a button the edit took away:
+  every edit runs this, and a script naming a button the person has not
+  made yet keeps it.
+* **A chapter menu the app makes stays selected** (item 49) when the
+  project is read again (changed elsewhere): the selection was kept only
+  for a menu in `menus`, so a generated chapter menu fell back to the disc.
+  It is looked up among every menu id (`allMenuIds`).
+
+Not changed, with what was found:
+
+* **Angles and buttons over a title** (item 43). The audit read dvdauthor's
+  manual; oncemore writes VIDEO_TS with vtskit, not dvdauthor (§105,
+  `oncemore/videots.py`). A disc built with the CLI and played through
+  libdvdnav (`tests/dvdnav_sim.py`) shows both as the app says:
+  `tests/test_e2e.py` `TestAngles` (two angles, switched, chapters kept)
+  and `tests/test_titlebuttons.py` `TestOnDisc` (the buttons offered from
+  2 s to 6 s only, their links run) pass, and a title with both an angle
+  and buttons, tried once, offers the same buttons at the same times in
+  either angle and runs their links. On a Blu-ray the app's words match the
+  build: angles are left out with a warning (§251), buttons over a title
+  stop it (`build.inspect`).
+* **`relinkChapters`' pattern** (item 47) escapes only `-`: an id is
+  `[A-Za-z0-9_-]{1,40}` (the schema; the app's rename and id fields replace
+  anything else with `_`), so no other character can need it.
+* **`thumbSrc`** (item 50) reads `b.thumbnail.time` only for buttons the
+  caller has already kept for having a `thumbnail`.
+
+Test: `tests/test_audit_267.py`.

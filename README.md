@@ -314,7 +314,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (`CHAPTER01=00:00:00.000` / `CHAPTER01NAME=Opening`) or Matroska chapter
   XML (the default edition's chapters; hidden ones left out). It replaces the
   title's chapters and names (links to a chapter go to the new one holding its
-  start); chapters after the title's end are left out, and UTF-8, UTF-16 and
+  start; a link to a chapter the title did not have stays as it is, for the
+  check to name); chapters after the title's end are left out, and UTF-8, UTF-16 and
   Shift_JIS files are read. Each time goes on the frame it falls on, as a
   chapter typed by hand; a time finer than the millisecond the project keeps
   is rounded to a millisecond that starts the same frame. **Export…** (Timeline
@@ -364,7 +365,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   under the text which variables it uses and where it can go (or what is
   wrong), and a button, a menu's time-out or a title's or playlist's end
   takes *Script: <name>* as its link. Renaming a script keeps its links, and
-  renaming a menu or title updates the links inside the scripts. Preview
+  renaming a menu or title updates the links inside the scripts; a button
+  deleted (or made a text) that a script plays opens its menu instead, as
+  the other links to it do (a button the script names before it is made is
+  left as written). Preview
   runs them and shows the variables. See [Navigation scripts](#navigation-scripts).
 * **The format's limits at input time**: the Add buttons stop where the
   project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
