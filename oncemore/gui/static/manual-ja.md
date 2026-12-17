@@ -336,6 +336,7 @@ oncemore は、動画や写真からメニュー付きの DVD と Blu-ray を作
   `play playlist:best;`、`play playall;`、`play stop;`、`play audio:2;`、`play subtitle:off;`。
 * `if ($n >= 2) { … } else { … }`、`$n += 1;`、`$r = random(3);`（1〜3）。
 * `audio`、`subtitle`、`angle`、`button` はプレーヤー自身の値です（dvdauthor と同じ読み方で、ボタンは番号 × 1024）。
+* `audio_language`、`subtitle_language`、`menu_language`（`'ja'`、`'en'` などと比べます）、`region`、`s0`〜`s23` はプレーヤーの設定です。スクリプトは読むだけで、変えられません。
 * スクリプトはどの経路でも、どこかへ移る `play` で終わります。
 
 例（2 回目に押すと本編）：`$n += 1; if ($n >= 2) { $n = 0; play title:film; } else play menu:main;`

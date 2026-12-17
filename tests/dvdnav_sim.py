@@ -95,6 +95,7 @@ def _declare(lib):
         "dvdnav_get_angle_info": (ctypes.c_int, [P, i32p, i32p]),
         "dvdnav_angle_change": (ctypes.c_int, [P, ctypes.c_int32]),
         "dvdnav_go_up": (ctypes.c_int, [P]),
+        "dvdnav_audio_language_select": (ctypes.c_int, [P, ctypes.c_char_p]),
         "dvdnav_get_highlight_area": (ctypes.c_int, [P, ctypes.c_int32, ctypes.c_int32,
                                                      ctypes.POINTER(HighlightArea)]),
     }
@@ -259,6 +260,12 @@ class DvdSim:
     @staticmethod
     def _lang(code):
         return None if code in (0, 0xFFFF) else chr(code >> 8) + chr(code & 0xFF)
+
+    def prefer_audio_lang(self, code):
+        """The player's preferred audio language (SPRM 16), as a person
+        sets it in the player's setup."""
+        if self.lib.dvdnav_audio_language_select(self.h, code.encode()) != DVDNAV_STATUS_OK:
+            raise NavError("audio_language_select failed: " + self._err())
 
     def audio_lang(self, stream):
         return self._lang(self.lib.dvdnav_audio_stream_to_lang(self.h, stream))

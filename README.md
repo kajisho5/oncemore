@@ -339,6 +339,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   takes *Script: <name>* as its link. Renaming a script keeps its links, and
   renaming a menu or title updates the links inside the scripts. Preview
   runs them and shows the variables. See [Navigation scripts](#navigation-scripts).
+* **The format's limits at input time**: the Add buttons stop where the
+  project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
+  title, 99 chapters, 99 buttons over a title, 36 buttons a menu, 99
+  titles, menus and playlists). There the button is greyed out and says the
+  limit, and a menu command or key that would add one says it instead. The
+  numbers come from the project schema, so the app and the check agree (§254).
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
   pages, turned with buttons to the next, previous or a given page; a
   heading or background shape can be on every page. Each page is a menu of
@@ -1182,6 +1188,14 @@ button over a title. Not at first play, the Title key or in an override.
   A condition compares two values (`== != < <= > >=`), one of them a
   `$name` or a player register, and joins comparisons with `and` or with
   `or` (one kind in a condition; put an `if` inside an `if` for both).
+* **The player's settings** are read, never set: `menu_language`,
+  `audio_language`, `subtitle_language` (the person's preferred languages,
+  compared with a language written `'ja'`, two letters of ISO 639),
+  `region` (a bit a region, 1 for region 1, 2 for region 2 …) and any
+  system parameter by number, `s0` to `s23` (as dvdinfo's sprm.html lists
+  them, e.g. `s13` the parental level). Example: `if (audio_language ==
+  'ja') play audio:2; play menu:main;`. A script cannot set them (the
+  player keeps them) nor the disc's own `gN`.
 * A script ends with a `play` that leaves (not a sound or subtitle switch)
   on every path, so the player always knows where to go; nothing may follow
   it in its block.
@@ -1189,7 +1203,10 @@ button over a title. Not at first play, the Title key or in an override.
 The project check reports a script it cannot read or the disc cannot hold,
 and a script nothing runs. The simulator runs scripts (its state shows the
 variables); a value outside 0 to 65535 or a division by 0 stops it there,
-since what a player does then is not described. The flowchart draws an edge
+since what a player does then is not described. The player's languages are
+"none" in the simulator (dvdinfo's default) and its other settings unknown,
+so a script reading one stops there unless the simulator's state gives it
+(`"player": {"20": 1}`). The flowchart draws an edge
 to each place a script can go. Blu-ray and the web version have no scripts.
 
 ### Slideshows

@@ -97,8 +97,8 @@ from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, 
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
-from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, output_name,
-                       parse_time, read_json, source_at)
+from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
+                       output_name, parse_time, read_json, source_at)
 from ..report import Eta, Reporter
 
 MEDIA_EXT = {
@@ -1200,6 +1200,8 @@ class Handler(BaseHTTPRequestHandler):
             "tools": {"ffmpeg": bool(tools.find("ffmpeg")), "drawtext": dr,
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
+            # (how many of each the Add buttons stop at: the schema's; §254)
+            "limits": input_limits(),
             # (a page opened again while a build runs picks it up)
             "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}),
                                    **({"queue": j.queue} if j.queue else {}))

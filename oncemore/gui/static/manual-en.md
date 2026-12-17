@@ -478,6 +478,9 @@ button, a menu's time-out, or the end of a title or playlist.
 * `if ($n >= 2) { … } else { … }`, `$n += 1;`, `$r = random(3);` (1 to 3).
 * `audio`, `subtitle`, `angle` and `button` are the player's own values (as
   dvdauthor reads them: the button is its number × 1024).
+* `audio_language`, `subtitle_language`, `menu_language` (compare with
+  `'ja'`, `'en'` …), `region` and `s0` to `s23` are the player's settings:
+  a script reads them and cannot change them.
 * Every way through a script ends with a `play` that goes somewhere.
 
 Example (the second press plays the film): `$n += 1; if ($n >= 2) { $n = 0; play title:film; } else play menu:main;`

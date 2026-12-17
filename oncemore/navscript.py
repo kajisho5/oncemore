@@ -34,6 +34,14 @@ switch) on every path, so the player always knows where to go.
 What a player does when a value leaves 0 to 65535 or is divided by 0 is
 not in the public descriptions, so the simulator stops there and says so.
 
+The player's own parameters are read, never set: `s0` to `s23` (the
+system parameters of dvdinfo's sprm.html) and by name `menu_language`
+(s0), `audio_language` (s16), `subtitle_language` (s18) and `region` (s20,
+a bit a region, bit 0 region 1). A language is written `'ja'` (two
+letters of ISO 639): the parameter holds the first letter in its high byte,
+as libdvdnav reads a language set through dvdnav_audio_language_select (a
+test plays it). `gN` stays oncemore's.
+
 `expand` writes a script in dvdauthor's language for vtskit.lang to
 compile; `run` plays it in the disc simulator.
 """
@@ -49,8 +57,20 @@ COMPARE = ("==", "!=", "<=", ">=", "<", ">")
 ARITH = ("+", "-", "*", "/", "%", "&", "|", "^")
 # what a number set into a player register may be (SetSTN, SetHL_BTNN)
 LIMITS = {"audio": (0, 7), "subtitle": (0, 127), "angle": (1, 9), "button": (1024, 36 * 1024)}
+# the player's parameters a script reads by name (dvdinfo sprm.html)
+PARAMS = {"menu_language": 0, "audio_language": 16, "subtitle_language": 18, "region": 20}
+# what dvdinfo's sprm.html calls each system parameter (for messages)
+SPRM_NAMES = ("preferred menu language", "audio stream number", "sub-picture stream number",
+              "angle number", "title number in volume", "title number in VTS", "PGC number",
+              "PTT number", "highlighted button number", "navigation timer",
+              "PGC jump for nav timer", "karaoke audio mixing mode",
+              "parental management country code", "parental level",
+              "video preference and current mode", "player audio capabilities",
+              "preferred audio language", "preferred audio language extension",
+              "preferred sub-picture language", "preferred sub-picture language extension",
+              "player region code", "reserved", "reserved", "reserved for extended playback mode")
 
-_TOKEN = re.compile(r"\s*(?:(\d+)|\$([A-Za-z_]\w*)|"
+_TOKEN = re.compile(r"\s*(?:(\d+)|'([a-z]{2})'|\$([A-Za-z_]\w*)|"
                     r"((?:menu|title|chapter|playlist|audio|subtitle):[A-Za-z0-9_:-]+)|"
                     r"([A-Za-z_]\w*)|(==|!=|<=|>=|\+=|-=|\*=|/=|%=|&=|\|=|\^=|&&|\|\||[-+*/%&|^<>=(){};]))")
 
@@ -73,6 +93,12 @@ class Var:
 @dataclass
 class Sys:
     name: str
+
+
+@dataclass
+class Param:
+    """A system parameter the player keeps (s0 to s23), read only."""
+    number: int
 
 
 @dataclass
@@ -132,9 +158,11 @@ def _tokens(text):
         if not m or m.end() == pos:
             raise ScriptError(f"cannot read {text[pos:pos + 20].strip()!r}")
         pos = m.end()
-        num, var, action, word, sym = m.groups()
+        num, lang, var, action, word, sym = m.groups()
         if num is not None:
             out.append(("num", int(num)))
+        elif lang is not None:
+            out.append(("num", ord(lang[0]) << 8 | ord(lang[1])))
         elif var is not None:
             out.append(("var", var))
         elif action is not None:
@@ -228,7 +256,10 @@ class _Parser:
                 _no_zero(op[0], value)
             self.take("sym", ";")
             return Set(target, op, value)
-        if k == "word" and (v in ("jump", "call") or re.fullmatch(r"[gs]\d+", v)):
+        if k == "word" and (v in PARAMS or re.fullmatch(r"s\d+", v)):
+            raise ScriptError(f"{v} is the player's: a script reads it but sets only audio, "
+                              "subtitle, angle and button")
+        if k == "word" and (v in ("jump", "call") or re.fullmatch(r"g\d+", v)):
             raise ScriptError(f"{v!r}: use play <action> for links and $names for values "
                               "(the disc's own registers are oncemore's)")
         raise ScriptError(f"cannot read the statement starting {v!r}")
@@ -299,6 +330,14 @@ class _Parser:
             return Var(v)
         if k == "word" and v in SYSTEM:
             return Sys(v)
+        if k == "word" and v in PARAMS:
+            return Param(PARAMS[v])
+        if k == "word" and re.fullmatch(r"s\d+", v):
+            if not 0 <= int(v[1:]) <= 23:
+                raise ScriptError(f"{v}: the player's parameters are s0 to s23")
+            return Param(int(v[1:]))
+        if k == "word" and re.fullmatch(r"g\d+", v):
+            raise ScriptError(f"{v!r}: the disc's own registers are oncemore's; use a $name")
         if (k, v) == ("word", "random"):
             self.take("sym", "(")
             _, n = self.take("num")
@@ -306,8 +345,9 @@ class _Parser:
             if not 1 <= n <= 65535:
                 raise ScriptError("random(n) takes n from 1 to 65535")
             return Rand(n)
-        raise ScriptError(f"{v!r} is not a value ($name, a number, random(n), audio, subtitle, "
-                          "angle or button)")
+        raise ScriptError(f"{v!r} is not a value ($name, a number, 'xx' (a language), "
+                          "random(n), audio, subtitle, angle, button, menu_language, "
+                          "audio_language, subtitle_language, region or s0 to s23)")
 
 
 def _chain(node):
@@ -421,6 +461,8 @@ def _expr(node, regs):
         return regs[node.name]
     if isinstance(node, Sys):
         return node.name
+    if isinstance(node, Param):
+        return f"s{node.number}"
     if isinstance(node, Rand):
         return f"random({node.n})"
     if isinstance(node, Op):
@@ -467,6 +509,10 @@ def _value(node, env):
         return env["vars"].get(node.name, 0)
     if isinstance(node, Sys):
         return env["get"](node.name)
+    if isinstance(node, Param):
+        if "param" not in env:
+            raise ScriptError(f"s{node.number} ({SPRM_NAMES[node.number]}) is not known here")
+        return env["param"](node.number)
     if isinstance(node, Rand):
         return env.get("rng", _random).randint(1, node.n)
     raise ScriptError(f"cannot work out {node!r}")
@@ -496,7 +542,8 @@ def _true(cond, env):
 def run(stmts, env):
     """Play a script in the simulator: `env` {"vars": {name: value}, "get":
     a player register's value, "set": set one, "play": run an action,
-    optionally "rng": a random.Random}. Returns True once an action that
+    optionally "param": a system parameter's value by number (s0 to s23),
+    "rng": a random.Random}. Returns True once an action that
     leaves has been played."""
     for s in stmts:
         if isinstance(s, Set) and isinstance(s.target, Sys):
