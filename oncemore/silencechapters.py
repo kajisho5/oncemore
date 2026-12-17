@@ -54,7 +54,7 @@ COARSE = 3             # frames between the first look at the correlation
 EDGE = 1.0             # seconds: a silence this close to either end bounds no act
 MAX_EDGE = 900         # seconds: the most either edge takes (a quarter hour of
                        # announcements before the curtain; DECISIONS §180)
-MAX_NAME = 120         # characters of a chapter's name (the schema's maxLength)
+MAX_ID = 100           # characters of a menu id (the schema's id; DECISIONS §310)
 FLOOR = 1e-6           # the least band energy (-60 dB): below it is no sound
 QUIET = -60            # dB: quieter than this at a marker's ends is no part of it,
 BELOW = 30             # nor what is this much quieter than its loudest (a hall's noise)
@@ -538,9 +538,26 @@ def _width(text, size, squeeze, font=None):
     return em * size * squeeze
 
 
+def _cut_to(text, room, size, squeeze, font=None):
+    """`text` up to the first of its characters that end past `room`, and
+    one more: a longer start is as much too wide (§310: a name of any length
+    is fitted in a moment, not cut a character at a time)."""
+    lo, hi = 1, len(text)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if _width(text[:mid], size, squeeze, font) > room:
+            hi = mid
+        else:
+            lo = mid + 1
+    return text[:lo + 1]
+
+
 def _fit(text, width, size, squeeze, font=None):
     if _width(text, size, squeeze, font) <= width:
         return text
+    if len(text) > 120:
+        # (past 120 characters, the most a name was before §310)
+        text = _cut_to(text, width + size, size, squeeze, font)
     while text and _width(text + "...", size, squeeze, font) > width:
         text = text[:-1]
     return text.rstrip() + "..."
@@ -588,21 +605,13 @@ def heading_of(disc):
 
 
 def check_names(data, names, heading=None):
-    """Refuse a list the menu cannot show (a name with an emoji) or a name
-    longer than a chapter's name can be, before the recording is read, as
-    writing it would (DECISIONS §155, §180)."""
+    """Refuse a list the menu cannot show (a name with an emoji), before
+    the recording is read, as writing it would (DECISIONS §155, §180). A
+    name of any length is kept; the menu cuts it where it does not fit
+    (DECISIONS §310)."""
     disc = data.get("disc") or {}
     names = clean(names)
-    _check_long(names)
     label_font(names, heading or heading_of(disc), disc.get("font"))
-
-
-def _check_long(names):
-    """A name longer than MAX_NAME refused by its number, not cut (§180)."""
-    for i, n in enumerate(names):
-        if len(n) > MAX_NAME:
-            raise OncemoreError(f"name {i + 1} ({n[:20]}...) is longer than {MAX_NAME} "
-                                "characters", hint="Make it shorter: it is the chapter's name.")
 
 
 def page_ids(menu_id, pages):
@@ -738,8 +747,8 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                             f"has at most {MAX_PAGES}",
                             hint=f"At least {least} a page.")
     ids = page_ids(menu_id, pages)
-    if len(ids[-1]) > 40:
-        raise OncemoreError(f"menu {ids[-1]!r}: a menu id is at most 40 characters",
+    if len(ids[-1]) > MAX_ID:
+        raise OncemoreError(f"menu {ids[-1]!r}: a menu id is at most {MAX_ID} characters",
                             hint=f"A shorter menu id for {pages} pages (--menu-id).")
     heading = o["heading"] or heading
     hsize = o["heading_size"]
@@ -1032,8 +1041,9 @@ def menu_id_for(data, title_id, pages=1):
             first = next((x for x in menus if x.get("id") == base), None)
             return base if first is not None and names_of(first, title_id) \
                 and is_page(mid, base, MAX_PAGES) else mid
-    # (38 at most: a page id <id>-9 is 40, the most a menu id is; with ten
-    # pages or more, 37: <id>-50; DECISIONS §180)
+    # (38 at most: a page id <id>-9 is 40, the most a menu id was; with ten
+    # pages or more, 37: <id>-50; DECISIONS §180. Ids may be 100 long now
+    # (§310), but a made id stays as it was made before.)
     room = 40 - len(f"-{max(pages, 9)}")
     for n in range(1, 100):
         suffix = f"_{n - 1}" if n > 2 else ""
@@ -1162,7 +1172,6 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     from .project import STANDARDS
     # (the part before the first play is a chapter too; §225)
     _check_count(list(result["names"]) + ([None] if result.get("head") else []))
-    _check_long(result["names"])
     title = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if title is None:
         raise OncemoreError(f"no title {title_id!r} in the project")

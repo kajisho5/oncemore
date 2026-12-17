@@ -48,12 +48,11 @@
       "type": "object",
       "maxProperties": 99,
       "propertyNames": {
-        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+        "pattern": "^[A-Za-z0-9_-]{1,100}$"
       },
       "additionalProperties": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 4000
+        "minLength": 1
       },
       "description": "Navigation commands written by hand (DVD): {script id: text}, run where an action names them (commands:<id>): a menu's or a title's button, a menu's time-out, a title's or a playlist's end. dvdauthor's command language with $name variables and play <action>; links; see the README (Navigation scripts)."
     }
@@ -71,8 +70,8 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,40}$",
-      "description": "Identifier used in actions, e.g. title:t1 or menu:main."
+      "pattern": "^[A-Za-z0-9_-]{1,100}$",
+      "description": "Identifier used in actions, e.g. title:t1 or menu:main: 1 to 100 letters, digits, _ and - (two ids and a suffix name a working file, which a file system keeps under 255 bytes; DECISIONS §310)."
     },
     "prohibit": {
       "type": "array",
@@ -115,7 +114,7 @@
     "action": {
       "type": "string",
       "description": "menu:<id> | menu:<id>:<button id> (that menu with the button highlighted) | title:<id> | chapter:<title id>:<n> (1-based) | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | page:next | page:prev | page:<n> (buttons of a menu with pages: that page of the same menu) | resume | commands:<script id> (a script of the project's scripts, DVD) | stop. playall plays every title in project order, then follows the last title's end_action. resume (menu buttons only) continues the title the remote's Menu / Title key interrupted, or plays the first title when there is nothing to resume.",
-      "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,40}|stop)$"
+      "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,100}|stop)$"
     },
     "disc": {
       "type": "object",
@@ -152,18 +151,18 @@
         },
         "layer_break": {
           "type": "string",
-          "pattern": "^(auto|[A-Za-z0-9_-]{1,40}:[1-9][0-9]{0,2})$",
+          "pattern": "^(auto|[A-Za-z0-9_-]{1,100}:[1-9][0-9]{0,2})$",
           "default": "auto",
           "description": "DVD9: where the disc goes on to its second layer. auto (the first chapter past the middle of the disc) or <title id>:<chapter>."
         },
         "first_play": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,40}|playall|playlist:[A-Za-z0-9_-]{1,40})$",
+          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "menu:<id> | title:<id> | playall | playlist:<id>. What starts when the disc is inserted. Default: first menu, or first title if there are no menus."
         },
         "title_key": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,40}|playall|playlist:[A-Za-z0-9_-]{1,40})$",
+          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "What the remote's Title / Top Menu key opens: menu:<id> | title:<id> | playall | playlist:<id>. Default: the first menu."
         },
         "font": {
@@ -230,7 +229,6 @@
         },
         "rom_files": {
           "type": "array",
-          "maxItems": 100,
           "items": {
             "type": "string"
           },
@@ -245,9 +243,9 @@
             "select_color": {"$ref": "#/$defs/color"},
             "text_color": {"$ref": "#/$defs/color"},
             "background_color": {"$ref": "#/$defs/color"},
-            "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
+            "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
             "menu_duration": {"type": "number", "minimum": 1, "maximum": 1800, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."},
-            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
+            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."}
           }
         },
         "output_folder": {
@@ -262,9 +260,8 @@
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 120,
           "default": 1,
-          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter, however large; DECISIONS §310), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
         },
         "subtitles_off": {
           "type": "boolean",
@@ -419,8 +416,7 @@
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 120,
-          "description": "Seconds after a chapter's start that its thumbnail is grabbed (DECISIONS §158). Default: disc.thumbnail_offset."
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed, no later than half way through the chapter (DECISIONS §158, §310). Default: disc.thumbnail_offset."
         },
         "chapters_per_page": {
           "type": "integer",
@@ -431,8 +427,7 @@
         "label_size": {
           "type": "integer",
           "minimum": 2,
-          "maximum": 40,
-          "description": "Size of the labels under the thumbnails, 2 to 40 (at 1 the letters draw no pixel; DECISIONS §309). Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
+          "description": "Size of the labels under the thumbnails, 2 or more (at 1 the letters draw no pixel; DECISIONS §309). Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
         },
         "label_frame": {
           "enum": ["even", "fit", "none"],
@@ -440,21 +435,18 @@
         },
         "nav_size": {
           "type": "integer",
-          "minimum": 10,
-          "maximum": 40,
-          "description": "Size of BACK / PREV / NEXT. Default 26."
+          "minimum": 2,
+          "description": "Size of BACK / PREV / NEXT, 2 or more (DECISIONS §310); one that leaves the pictures too small is an error. Default 26."
         },
         "heading_size": {
           "type": "integer",
-          "minimum": 10,
-          "maximum": 60,
-          "description": "Size of the heading (a larger one moves the thumbnails down). Default 32."
+          "minimum": 2,
+          "description": "Size of the heading, 2 or more (a larger one moves the thumbnails down; one that leaves them too small is an error; DECISIONS §310). Default 32."
         },
         "margin": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 100,
-          "description": "Left and right margin of the chapter menu's columns (storage pixels): the pictures, labels, heading and BACK are inside it. Default 84, which keeps them in the title-safe area (DECISIONS §197); a smaller one is warned about."
+          "description": "Left and right margin of the chapter menu's columns (storage pixels): the pictures, labels, heading and BACK are inside it. Default 84, which keeps them in the title-safe area (DECISIONS §197); a smaller one is warned about, and one that leaves the pictures too small is an error (DECISIONS §310)."
         },
         "heading_align": {
           "enum": ["left", "center"],
@@ -468,7 +460,6 @@
         },
         "page_format": {
           "type": "string",
-          "maxLength": 40,
           "description": "Put after the heading on a title with more than one page: {p} is the page, {pages} how many; no other {...}. Default \"  ({p}/{pages})\"."
         },
         "thumbnail_mask": {
@@ -558,8 +549,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 120,
-                    "description": "Shown on the chapter menu instead of \"Chapter n\"."
+                    "description": "Shown on the chapter menu instead of \"Chapter n\" (cut with ... where it does not fit; any length, DECISIONS §310)."
                   },
                   "poster": {
                     "$ref": "#/$defs/time",
@@ -637,7 +627,7 @@
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu | stop. lastmenu returns to the menu shown last. Default: first menu, or stop."
         },
         "remote_menu": {
@@ -667,7 +657,7 @@
               "height": {"type": "integer", "minimum": 2},
               "action": {
                 "type": "string",
-                "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+                "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
                 "description": "menu:<id>[:<button id>] | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | lastmenu | stop. A link leaves the title as its end action would; audio and subtitle switch the stream and the title plays on."
               }
             }
@@ -888,10 +878,10 @@
         },
         "line_spacing": {
           "type": "integer",
-          "minimum": -50,
-          "maximum": 200,
+          "minimum": -576,
+          "maximum": 576,
           "default": 0,
-          "description": "Pixels added between the lines of a paragraph."
+          "description": "Pixels added between the lines of a paragraph (negative: closer), up to the PAL frame's height either way (DECISIONS §310)."
         },
         "x": {
           "type": "integer",
@@ -905,8 +895,9 @@
         },
         "size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "Text size, 2 to 576 (the PAL frame's height; at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV. Default: the menu's font_size."
         },
         "color": {
           "$ref": "#/$defs/color"
@@ -922,8 +913,9 @@
         "outline_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10,
-          "default": 2
+          "maximum": 150,
+          "default": 2,
+          "description": "The outline's width in pixels, 1 to 150 (drawn 2.25 times as wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels; DECISIONS §310)."
         },
         "shadow": {
           "$ref": "#/$defs/color",
@@ -931,9 +923,10 @@
         },
         "shadow_offset": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 20,
-          "default": 3
+          "minimum": 0,
+          "maximum": 720,
+          "default": 3,
+          "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
         "bold": {
           "type": "boolean",
@@ -947,10 +940,10 @@
         },
         "letter_spacing": {
           "type": "integer",
-          "minimum": -20,
-          "maximum": 100,
+          "minimum": -720,
+          "maximum": 720,
           "default": 0,
-          "description": "Pixels added between its characters (tracking)."
+          "description": "Pixels added between its characters (tracking; negative: closer), up to the frame's width either way (DECISIONS §310)."
         },
         "kerning": {
           "type": "boolean",
@@ -959,13 +952,13 @@
         },
         "width": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 720,
           "description": "Lines broken to fit this many pixels across: at spaces, and between Japanese and Chinese characters, keeping closing brackets, stops and small kana off a line's start and opening brackets off its end."
         },
         "height": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 576,
           "description": "Vertical text: columns broken to fit this many pixels down, by the same rules."
         },
@@ -1044,7 +1037,7 @@
         },
         "width": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 720,
           "description": "Image buttons: width in menu pixels (720-wide grid); the height follows the picture's aspect. Default: the picture's own width."
         },
@@ -1105,7 +1098,7 @@
         },
         "override": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|stop)$",
           "description": "End action override: when the title this button plays (title:... / chapter:... action) ends, go here instead of the title's own end_action. Only for plays started from this button."
         },
         "transition": {
@@ -1143,8 +1136,9 @@
         },
         "size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "Text size, 2 to 576 (the PAL frame's height; at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV. Default: the menu's font_size."
         },
         "color": {
           "$ref": "#/$defs/color"
@@ -1164,8 +1158,9 @@
         "outline_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10,
-          "default": 2
+          "maximum": 150,
+          "default": 2,
+          "description": "The outline's width in pixels, 1 to 150 (drawn 2.25 times as wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels; DECISIONS §310)."
         },
         "shadow": {
           "$ref": "#/$defs/color",
@@ -1173,9 +1168,10 @@
         },
         "shadow_offset": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 20,
-          "default": 3
+          "minimum": 0,
+          "maximum": 720,
+          "default": 3,
+          "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
         "bold": {
           "type": "boolean",
@@ -1189,10 +1185,10 @@
         },
         "letter_spacing": {
           "type": "integer",
-          "minimum": -20,
-          "maximum": 100,
+          "minimum": -720,
+          "maximum": 720,
           "default": 0,
-          "description": "Pixels added between its characters (tracking)."
+          "description": "Pixels added between its characters (tracking; negative: closer), up to the frame's width either way (DECISIONS §310)."
         },
         "kerning": {
           "type": "boolean",
@@ -1211,8 +1207,8 @@
           "properties": {
             "x": {"type": "integer", "minimum": 0, "maximum": 719},
             "y": {"type": "integer", "minimum": 0, "maximum": 575},
-            "w": {"type": "integer", "minimum": 8, "maximum": 720},
-            "h": {"type": "integer", "minimum": 8, "maximum": 576},
+            "w": {"type": "integer", "minimum": 1, "maximum": 720},
+            "h": {"type": "integer", "minimum": 1, "maximum": 576},
             "time": {"$ref": "#/$defs/time", "description": "Frame to show (default: one second into the chapter)."},
             "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
             "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
@@ -1317,7 +1313,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 98,
-          "description": "Added to the buttons' numbers for the remote's number keys: with 10, the first button is selected with 11 (to match chapter numbers, say). Default 0."
+          "description": "Added to the buttons' numbers for the remote's number keys: with 10, the first button is selected with 11 (to match chapter numbers, say). The last button's number is at most 99 (a remote's number keys), so the offset is at most 99 less the buttons on a page; the check says so (DECISIONS §310). Default 0."
         },
         "still": {
           "type": "boolean",
@@ -1363,7 +1359,7 @@
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "What happens after the last loop (only with a loop count). Default: stop."
         },
         "default_button": {
@@ -1377,8 +1373,9 @@
         },
         "font_size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "The size of this menu's texts and buttons that set none, 2 to 576 (DECISIONS §310). Default: the theme's, else 32."
         },
         "text_color": {
           "$ref": "#/$defs/color"
@@ -1395,8 +1392,8 @@
         "highlight_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 12,
-          "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
+          "maximum": 576,
+          "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
         },
         "theme_colors": {
           "type": "object",
@@ -1417,7 +1414,6 @@
         },
         "shapes": {
           "type": "array",
-          "maxItems": 50,
           "items": {
             "$ref": "#/$defs/shape"
           },
@@ -1425,7 +1421,6 @@
         },
         "images": {
           "type": "array",
-          "maxItems": 50,
           "items": {
             "$ref": "#/$defs/picture"
           },
@@ -1473,13 +1468,13 @@
           "maxItems": 99,
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,40}(:[1-9][0-9]*(-[1-9][0-9]*)?)?$"
+            "pattern": "^[A-Za-z0-9_-]{1,100}(:[1-9][0-9]*(-[1-9][0-9]*)?)?$"
           },
           "description": "<title id> (whole title) | <title id>:<n> (one chapter) | <title id>:<first>-<last>."
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "After the last item: menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu (the menu shown last) | stop. Default: stop."
         },
         "order": {
@@ -1553,14 +1548,16 @@
         "start": {
           "type": "number",
           "minimum": 0,
-          "maximum": 600,
-          "default": 0
+          "maximum": 1800,
+          "default": 0,
+          "description": "Seconds into the menu it starts, up to 1800 (the longest menu; DECISIONS §310); after the menu's end it never comes in."
         },
         "duration": {
           "type": "number",
           "minimum": 0.1,
-          "maximum": 60,
-          "default": 1
+          "maximum": 1800,
+          "default": 1,
+          "description": "Seconds it takes, up to 1800 (the longest menu; DECISIONS §310)."
         },
         "dx": {
           "type": "integer",
@@ -1574,9 +1571,9 @@
         },
         "scale": {
           "type": "number",
-          "minimum": 0.05,
+          "minimum": 0.0001,
           "maximum": 1,
-          "description": "Pictures: its size at the start, as a fraction of its own (it grows to it about its centre)."
+          "description": "Pictures: its size at the start, as a fraction of its own (it grows to it about its centre); from 0.0001, the finest step the drawing takes (DECISIONS §310)."
         },
         "fade": {
           "type": "boolean",
@@ -1585,8 +1582,8 @@
         "keys": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 100,
-          "description": "Key frames instead of the other keys (DECISIONS §247): at each time t (seconds into the menu) the object is dx, dy pixels from where it is placed, at that opacity; between two it moves and fades in a straight line, before the first and after the last it stays. E.g. in from the left, still, then out to the right.",
+          "maxItems": 98,
+          "description": "Key frames instead of the other keys (DECISIONS §247), 2 to 98 (ffmpeg's expressions nest one level a key and stop at 99; DECISIONS §310): at each time t (seconds into the menu) the object is dx, dy pixels from where it is placed, at that opacity; between two it moves and fades in a straight line, before the first and after the last it stays. E.g. in from the left, still, then out to the right.",
           "items": {
             "type": "object",
             "additionalProperties": false,

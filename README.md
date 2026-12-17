@@ -735,9 +735,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   name a row in the order of the show. A Japanese Excel's readings of the
   names (furigana) are left out, a line break in a cell is a space, and a
   row hidden in Excel is passed over; a name Excel turned into a date (a
-  class "3-1"), with a character the menu font lacks (an emoji) or longer
-  than 120 characters (the most a chapter's name is) is refused with where
-  it is, not cut. The sound is the title's, or its first audio
+  class "3-1"), or with a character the menu font lacks (an emoji) is
+  refused with where it is. A name of any length is kept; a menu cuts it
+  with ... where it does not fit (§310). The sound is the title's, or its first audio
   track's file and stream when that is a separate recorder's or a second
   stream. Put a name
   first for the part before the first act (an MC) if it should be a
@@ -980,10 +980,10 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `font_size` is 2 to 576 (under 12 is hard to read on a TV); `highlight_width` (1 to 576 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or 1 to 16 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`). A lower speed is often more reliable on cheap blanks | the writer chooses |
-| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
+| `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
@@ -1001,7 +1001,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 
 | Key | Type / values | Default |
 |---|---|---|
-| `id` | `[A-Za-z0-9_-]{1,40}` | required |
+| `id` | `[A-Za-z0-9_-]{1,100}` (100 at most: two ids and a suffix name a working file, which a file system keeps under 255 bytes; §310) | required |
 | `name` | string | the id |
 | `source` | any video ffmpeg reads, an MPEG-2 elementary stream (`.m2v`) too (its sound from `audio_tracks`) | required to build (or `slideshow` / `clips`); a title with none is an empty slot of a project template, which validation names |
 | `slideshow` | a title made from pictures (below) | none |
@@ -1046,10 +1046,12 @@ motion chapter menu), `animated_thumbnails` (with a motion background, the
 thumbnails play their chapter), `still` and `return_to` (as a menu's, below;
 off unless given). `chapters_per_page` (1 to 12, default 6; the grid
 follows: 1 to 3 in a row, 4 as 2 x 2, up to 4 x 3 for 10 to 12), `label_size`
-(2 to 40, default 22; under 12 is hard to read on a TV at 720 x 480, the
-app says so; at 1 the letters draw no pixel and the build stops), `nav_size` (BACK/PREV/NEXT, 10 to 40, default 26),
-`heading_size` (10 to 60, default 32) and `margin` (left and right, 0 to 100,
-default 84); a combination that leaves the pictures too small is an error.
+(2 or more, default 22; under 12 is hard to read on a TV at 720 x 480, the
+app says so; at 1 the letters draw no pixel and the build stops), `nav_size` (BACK/PREV/NEXT, 2 or more, default 26),
+`heading_size` (2 or more, default 32) and `margin` (left and right, 0 or more,
+default 84); a combination that leaves the pictures too small is an error,
+and that is their only ceiling (§310). `page_format` and the chapters' names
+take any length; what does not fit is cut with ....
 The generated menu keeps its heading, pictures, labels and buttons in the
 title-safe area (10 % in from each edge), where every TV shows them; a
 smaller `margin` you set is kept, with a warning. From 7 chapters a page the
@@ -1082,7 +1084,7 @@ the menu's length too.
 
 | Key | Type / values | Default |
 |---|---|---|
-| `id` | identifier | required |
+| `id` | identifier: 1 to 100 letters, digits, `_` and `-` (every id in a project; two ids and a suffix name a working file, which a file system keeps under 255 bytes) | required |
 | `background` | still image or `null` | `null` |
 | `background_color` | `#RRGGBB` | `#000000` |
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
@@ -1097,14 +1099,14 @@ the menu's length too.
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
 | `default_button` | button id highlighted when the menu opens | the first |
 | `remember_button` | coming back highlights the button used last (menus 1–7) | `true` |
-| `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button) | `0` |
+| `button_offset` | added to the buttons' numbers (their order, 1, 2, …) for the remote's number keys: with 10 the first button is 11 (Properties > Number renumbers a button). The last button's number is 99 at most (a remote's number keys), so the offset is at most 99 less the buttons on the fullest page; the check says so | `0` |
 | `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
 | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
-| `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
+| `highlight_width` | how thick the highlight's frames and underlines are, 1 to 576 px; a width that makes buttons overlap is an error (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
 | `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
@@ -1113,7 +1115,7 @@ the menu's length too.
 | `texts[]` | `{text, x, y, size?, color?, animate?}` decorative text, plus the text style keys below | `[]` |
 | `shapes[]` | `{x, y, w, h, color}` filled rectangles (bars, panels; `#RRGGBBAA` for translucent) drawn under texts and buttons | `[]` |
 | `images[]` | `{file, x, y, w, h, opacity, adjust}` pictures that are not buttons (logos, photos; PNG keeps its transparency), drawn over the rectangles and under texts and buttons; `adjust` as `background_adjust`, the cropped part filling `w` × `h`. In the app: Tools > Picture, or right-click an image > Place on the menu | `[]` |
-| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.05–1) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (at least two, times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
+| `animate` (texts, images) | `{start, duration, dx, dy, scale, fade}`: the object **comes in** once, `start` seconds into the menu over `duration` (default 0 and 1): from `dx`, `dy` pixels away, growing from `scale` (pictures, 0.0001–1; `start` and `duration` up to 1800 s, the longest menu; one that starts after the menu ends never comes in) and fading in (`fade`), to where and as it is. The menu becomes a motion menu (DVD, Blu-ray and the web version); set its `loop_point` after the animation to play it once (the project check reminds you). Previews show the objects at rest. Or **key frames**, `{keys: [{t, dx, dy, opacity}, ...]}` (2 to 98: ffmpeg's expressions nest a level a key and stop at 99; times rising, nothing else beside them): at each time `t` (seconds into the menu) the object is `dx`, `dy` pixels from where it is placed, at that `opacity` (0–1, default 1); between two it moves and fades in a straight line, before the first and after the last it stays, so it can come in, wait and go out again (§247). In the app: the text's or picture's Properties > Comes in (and Key frames instead: one a line, time, x away, y away, opacity) | none |
 | `buttons[]` | 1–36 buttons | required |
 
 Text style (texts and text buttons): `font` (a font file for this element; it
@@ -1121,6 +1123,14 @@ must contain all its characters), `outline` + `outline_width`, `shadow` +
 `shadow_offset`, `bold` and `italic` (the bold or italic face of the font's
 family: its file next to the font, or installed), `letter_spacing` (pixels
 added between the characters) and `kerning` (`false`: no kerning pairs).
+A text's or button's `size` is 2 to 576 (at 1 no pixel is drawn; under 12
+is hard to read on a TV), `outline_width` 1 to 150 (drawn 2.25 times as
+wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels),
+`shadow_offset` 0 (right under the letters) to 720, `letter_spacing` and a
+paragraph's `line_spacing` up to the frame either way (±720, ±576), a box
+`width` / `height`, an image button's `width` and a thumbnail's `w` / `h`
+from 1 (§310). A menu's `shapes` and `images`, the disc's `rom_files` and
+the length of a navigation script have no count of their own.
 A button's `highlight_image` is a picture whose opaque pixels
 light up when it is selected, instead of the automatic highlight.
 A button's `highlight` says how it lights up: `shape` (its own pixels: an image

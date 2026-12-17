@@ -101,7 +101,9 @@ class TestThumbnailOffset(unittest.TestCase):
 
     def test_out_of_range(self):
         # (NaN and infinity pass "at least" and "at most": DECISIONS §171)
-        for bad in (-0.5, 120.5, "1", float("nan"), float("inf")):
+        # (120.5 was refused here; no ceiling since §310: the offset is
+        # never past half the chapter)
+        for bad in (-0.5, "1", float("nan"), float("inf")):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(project(thumbnail_offset=bad))
             data = project()

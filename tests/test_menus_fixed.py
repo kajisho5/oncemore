@@ -195,8 +195,8 @@ class TestChapterMenuLayout(unittest.TestCase):
         for bad in ("{n}", "{p", "p}", "{0}", "{pages.x}", "{}"):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(chaptered(page_format=bad))
-        with self.assertRaises(ProjectError):
-            build(chaptered(page_format="x" * 41))
+        # (over 40 characters was refused here; taken since §310)
+        build(chaptered(page_format=" " + "x" * 41 + " {p}"))
 
     def test_centred(self):
         p = build(chaptered(heading_align="center", label_align="center"))
@@ -241,7 +241,7 @@ class TestHighlightWidth(unittest.TestCase):
         p = build(d)
         self.assertEqual((p.menu("main").highlight_width, p.menu("chapters").highlight_width),
                          (2, 6))
-        for bad in (0, 13, 2.5):
+        for bad in (0, 577, 2.5):     # (13 before §310: 1 to 576 now)
             for where in ("theme", "menu"):
                 d = sample_project()
                 if where == "theme":
@@ -393,7 +393,7 @@ class TestAppFields(unittest.TestCase):
             cm = lambda d: d["titles"][0]["auto_chapter_menu"]
             for sel, value, key, want, select in (
                     ("[data-cmf=thumbnail_offset]", "45.5", "thumbnail_offset", 45.5, False),
-                    ("[data-cmf=thumbnail_offset]", "500", "thumbnail_offset", 120, False),
+                    ("[data-cmf=thumbnail_offset]", "500", "thumbnail_offset", 500, False),  # (no ceiling; §310)
                     ("[data-cmf=duration]", "1234.5", "duration", 1234.5, False),
                     ("[data-cmf=duration]", "9999", "duration", 1800, False),
                     ("[data-cms=heading_align]", "center", "heading_align", "center", True),
@@ -422,7 +422,7 @@ class TestAppFields(unittest.TestCase):
             self.assertEqual(page.get_attribute("#inspector [data-k=duration]", "step"), "0.1")
             for key, value, want in (("duration", "1500.5", 1500.5), ("duration", "5000", 1800),
                                      ("fade_out", "2.5", 2.5), ("fade_out", "50", 10),
-                                     ("fade_out", "0", None), ("highlight_width", "20", 12),
+                                     ("fade_out", "0", None), ("highlight_width", "20", 20), ("highlight_width", "1000", 576),
                                      ("highlight_width", "5", 5)):
                 self.set(page, f"#inspector [data-k={key}]", value)
                 self.until(page, lambda d, key=key: main(d).get(key), want, f"{key} {value}")

@@ -173,7 +173,7 @@ class TestProject(unittest.TestCase):
         self.assertEqual((t.bold, t.italic, t.letter_spacing, t.kerning), (True, True, 6, False))
         b = p.menus[0].buttons[0]
         self.assertEqual((b.bold, b.italic, b.letter_spacing, b.kerning), (True, False, -2, True))
-        data["menus"][0]["texts"][-1]["letter_spacing"] = 500
+        data["menus"][0]["texts"][-1]["letter_spacing"] = 721  # (the limit is ±720 since §310)
         with self.assertRaises(Exception):
             build_project(data, "/virtual/project.oncemore.json", check_files=False)
 

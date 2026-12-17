@@ -301,10 +301,14 @@ class Font:
         return pairs
 
     def kern(self, a, b):
-        """The kerning of a glyph pair, in font units."""
+        """The kerning of a glyph pair, in font units (each pair looked up
+        once: a long name is measured many times as it is fitted; §310)."""
         subtables = self._kern_subtables
         if subtables is None:
             return self._kern_table.get((a, b), 0)
+        known = self.__dict__.setdefault("_kerned", {})
+        if (a, b) in known:
+            return known[a, b]
         total = 0
         for subs in subtables:
             for st in subs:
@@ -312,6 +316,7 @@ class Font:
                 if v is not None:
                     total += v
                     break
+        known[a, b] = total
         return total
 
     def offsets(self, text, size, spacing=0, kerning=True):
