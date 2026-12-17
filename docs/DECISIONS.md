@@ -6473,3 +6473,14 @@ the app: *Frame round the labels* (Automatic, The same height on a page,
 Fitted to each label, None).
 
 * Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
+
+## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
+
+1.6.14 is a quick release for a person filming shows, ahead of their next
+one. It carries §224 (the "no attack" marks, PR #199) and §225–§229;
+`docs/release-notes/v1.6.14.md` says it for the person using it, and the
+in-app manual names each new control. A project that sets none of the new
+keys builds as 1.6.13 did, but for one deliberate change (§229): a
+generated chapter menu whose labels wrap to two lines now gives the frames
+of a page one height, since the ragged frames were the reported fault.
+§230–§243 are taken by work under way for 1.6.15 (audit issue #253).

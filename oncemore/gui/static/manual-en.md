@@ -199,6 +199,13 @@ together, or a slideshow.
   the sound** (0 to 10 s) says how long before the act's sound each chapter
   starts. Before **OK** the dialog lists what else changes, such as the
   chapters it replaces.
+  Tick **No attack** under the name of an act the jingle does not play
+  before (an opening, a finale): it is left out of the count and gets no
+  chapter, so add one by hand after **OK**. When the jingle also plays before
+  the first act, tick **The first name is at the first play of the jingle**:
+  the part before the first play stays a chapter with no name and no button.
+  **Choose a file…** picks the jingle's file from any folder (it is added to
+  the project's media).
 * **Timeline > Import chapter markers from the source**: the chapter markers
   an MP4, MOV or MKV file carries, with their names.
 * **Timeline > Clear all chapter points** removes them.
@@ -321,6 +328,10 @@ Viewer**.
   minimal, setup, or one of *My templates*). **Menu > Create chapter
   index…** makes a title's chapter menu, six chapters a page, with their
   names and poster frames.
+  In a title's properties, the settings of the generated chapter menu (how
+  many a page, the label size from 6 to 40, **Frame round the labels**: automatic, the
+  same height on a page, fitted to each label, or none) sit under its
+  checkbox and are used once it is ticked.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).

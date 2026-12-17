@@ -225,6 +225,17 @@ class TestDocs(unittest.TestCase):
         self.assertIn("label_frame", en)
         self.assertIn("label_frame", ja)
 
+    def test_manual(self):
+        # (the in-app manual names each new control by its label)
+        en = _read("oncemore/gui/static/manual-en.md")
+        ja = _read("oncemore/gui/static/manual-ja.md")
+        for word in ("**No attack**", "The first name is at the first play of the jingle",
+                     "**Choose a file…**", "**Frame round the labels**", "from 6 to 40"):
+            self.assertIn(word, en)
+        for word in ("**アタックなし**", "最初の名前を、最初にジングルが流れたところに置く",
+                     "**ファイルを選ぶ…**", "**ラベルの枠線**", "6〜40"):
+            self.assertIn(word, ja)
+
 
 @unittest.skipUnless(PLAYWRIGHT, "needs playwright")
 class TestApp(unittest.TestCase):
