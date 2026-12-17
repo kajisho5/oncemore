@@ -1322,7 +1322,11 @@ The pictures are fitted on the disc's square-pixel canvas (854 × 480 for NTSC
 that video is then encoded like any other title (and re-rendered only when a
 picture, a duration or a setting changes). **File > Render > Slideshows** in
 the app makes them all now, from the project as saved: when it cannot be
-saved, it says so and renders nothing, as Build does. Slide *k* starts at the sum of the
+saved, it says so and renders nothing, as Build does. It runs as a job,
+as Transcode does: the status bar names the slideshow being rendered and
+how far it is, with Pause and Cancel, and the app can be used meanwhile.
+**Render & play** renders its slideshow the same way (unless another job
+runs); leaving the title stops its waiting. Slide *k* starts at the sum of the
 earlier durations and is a chapter unless `chapters` is given. A slideshow
 can have up to 999 pictures; a DVD title has at most 99 chapters, so on a DVD
 the pictures after the 98th are part of chapter 99 (one advanced by hand has
