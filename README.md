@@ -1800,7 +1800,20 @@ By hand:
   redraws only its buttons and the build's progress, so a field being typed
   in or a list left open there stays as it is. Build and Burn clicked twice
   before the server answers start one job (§263), and the step a job failed
-  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266). **Pause** holds a build or a
+  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266).
+  Cancel's question (*Stop this job?*, *Stop burning?*) is asked in the
+  page, over the burn dialog when it is open, with **Keep going** (also
+  Esc) and **Stop**: while it waits, the progress goes on being shown and
+  the next copy of a burn still starts by itself (§293). While a job runs
+  you can go on editing the project, and it is saved as usual; only opening or
+  making another project, Save As and removing a file from `media/` wait until the job ends. A build or a
+  transcode reads the project once, as it was saved when it was started
+  (with *Start at*, too: not when it begins): edits made after that are
+  not in it and go into the next build. A build in the queue reads the
+  project when its turn comes. The videos, pictures and sound the project
+  uses are read while the job runs, so leave those files as they are until
+  it ends. Closing the burn dialog does not stop the burn: **File > Burn
+  disc image…** shows it again, with its progress and Cancel. **Pause** holds a build or a
   transcode (its programs are stopped, SIGSTOP, and go on from where they
   were on **Resume**); the time gone by and the estimate leave the pause
   out, and so do the programs' time limits. A burn cannot be paused, and the
