@@ -160,6 +160,7 @@ the frame count and first-frame pointer of every LPCM packet in place from the
 packet's byte position in its stream. The decoded audio is bit-identical
 before and after, and dvdauthor reports no warnings; the PAL/LPCM E2E test
 now asserts an empty warning list.
+
 ## 16. The empty disc title with hdiutil images is libdvdnav's, not the ISO's
 
 macOS CI showed libdvdnav logging an empty "DVD Title" for hdiutil images.
@@ -1926,46 +1927,6 @@ routing", and the keyboard tables):
   * the subtitles' composition is 1280×720;
   * libbluray reads the codes as 720p 59.94.
 
-## 104. Subtitle scripts as subtitling houses deliver them
-
-The classic app's manual (pp. 136–138) names three script forms besides the
-plain text script: the image script with a `Display_Area` and a `Directory`
-line, the FAB image script, and scripts saved as UTF-16. oncemore read the
-plain forms only.
-
-* **Image script headers**: `Display_Area (left top right bottom)` before
-  the first subtitle sets where every picture of the script is drawn;
-  `Directory <path>` names the pictures' folder. The manual's path is
-  absolute and written on the computer that made the script (a Windows
-  `C:\...` path in its example), so it is tried first and the script's own
-  folder after it; the GUI imports the pictures next to the script.
-* **FAB image scripts**: one line a picture, `name start end left top right
-  bottom`. Encore asks for the pictures' folder on import; oncemore takes
-  them from the script's folder (the project keeps them together). A file
-  name may hold spaces: the line is read from its end. A `.txt` script is
-  a FAB script when its first line is in that form.
-* **The place**: the numbers are frame pixels, 720 × 480 for NTSC and 720 ×
-  576 for PAL in the manual; the picture is scaled into that rectangle (a
-  delivered picture is usually that size already). On a Blu-ray the frame
-  is the HD frame and the rectangle is scaled with it, as a frame-sized
-  picture already was. A script whose numbers go past the DVD frame is read
-  as 1920 × 1080. A picture without a place is drawn as before (frame-sized:
-  the whole frame; smaller: centred at the margin).
-* **UTF-16**: a byte order mark, or a NUL in nearly every other byte (UTF-16
-  without one), selects UTF-16; other files are tried as UTF-8, Shift_JIS
-  and Latin-1 as before.
-* Written back (the subtitle editor's Export as text script), pictures that
-  each have a place are written as a FAB script, so the places survive.
-* **Map Colors** (eyedroppers choosing a picture's background, fill and
-  outline for the colour set) is not taken over: oncemore keeps a picture's
-  own colours (§78), keying out the corner colour of a picture without
-  transparency.
-* `tests/test_subtitle_deliveries.py` reads the manual's examples (headers
-  with a Windows folder that is not there, FAB lines with a space in a
-  name, UTF-16 with and without a byte order mark) and builds a DVD with a
-  UTF-16 FAB track and a Display_Area track, checking the picture's colour
-  inside its rectangle and nothing at the bottom centre.
-
 ## 101. The disc's starting audio track, and subtitles off from the start
 
 * A disc with several audio tracks played whichever the player picked (its
@@ -2022,6 +1983,96 @@ read. ffmpeg decodes all of these; what was missing was in oncemore.
   background, a Targa and a GIF slide) and checks the streams, the length
   and the rate.
 
+## 103. Typesetting menu texts: boxes, vertical text, underline
+
+The classic app's manual describes paragraph text in a box, vertical text
+and underline / strikethrough for Japanese menus. drawtext lays out one
+line of characters left to right and nothing more, so oncemore lays the
+text out itself (`oncemore/typeset.py`, `MenuBuilder._wrapped`,
+`_vertical`, `_lines`) and hands drawtext lines or single characters.
+
+* **Line breaks** (`width`, or `height` when vertical): a line may break at
+  a space between words, between two Japanese or Chinese characters, or
+  inside a word only when the word alone is wider than the box. A character
+  that may not start a line (stops, closing brackets, small kana, the long
+  vowel mark, iteration marks; JIS X 4051's line-start prohibited classes
+  without the optional ones) takes the character before it to the next line
+  (oidashi); an opening bracket at the end of a line goes down with what
+  follows. There is no hanging punctuation (burasage) and no justification:
+  the lines are left, centred or right as `align` says. Widths come from the
+  font's advances and kerning pairs (`fontfaces.Font.offsets`), the same
+  numbers letter spacing already uses.
+* **Vertical text**: each line is a column, the first on the right. Each
+  character is drawn alone in a square of the font size, centred across
+  the column, letter spacing added down the column; columns are as far
+  apart as the same text's lines would be across (line spacing added), so
+  a vertical paragraph is as open as a horizontal one. drawtext cannot use
+  a font's `vert` substitutions, so punctuation and brackets are drawn as
+  the characters of Unicode's Vertical Forms and CJK Compatibility Forms
+  blocks (︒ for 。, ﹁ for 「, ︱ for ー ...) when the font has them, and
+  as they are otherwise. Small kana are moved by a tenth of the size to the
+  upper right of their square, near where `vert` puts them in the CJK
+  fonts tried (Noto Sans CJK); this is an approximation, not the font's own
+  vertical glyph. Latin letters and digits stay upright, one per square.
+  The square's baseline is 0.88 of the size below its top, the ideographic
+  em box of CJK fonts (typo ascender 880 of 1000).
+* **Underline / strikethrough**: a bar of the text's colour, a fifteenth of
+  the size thick: under each line just below the baseline, or through it
+  at 0.3 of the size above the baseline; in vertical text on the right of
+  each column (the side Japanese puts a sideline on) or through its middle.
+  The bar has no outline or shadow.
+* **Formatting part of a text** (one word bold or coloured) is not done:
+  a text has one style. It stays in the roadmap.
+* The editor shows the same layout with CSS (`writing-mode: vertical-rl`,
+  `line-break: strict` in a box of the text's width, `text-decoration`).
+  The browser uses the font's own vertical glyphs and line-break rules, so
+  small details can differ from the disc; the build is what counts.
+* Blu-ray menus scale the box with the rest of the menu.
+* `tests/test_typeset.py`: the line-break rules, the vertical forms, the HD
+  box, ink measured on drawn menus (lines inside the box, a full-width bar
+  under or through the letters, two columns of the right lengths, right to
+  left), and the Properties fields and the stage in a browser.
+
+## 104. Subtitle scripts as subtitling houses deliver them
+
+The classic app's manual (pp. 136–138) names three script forms besides the
+plain text script: the image script with a `Display_Area` and a `Directory`
+line, the FAB image script, and scripts saved as UTF-16. oncemore read the
+plain forms only.
+
+* **Image script headers**: `Display_Area (left top right bottom)` before
+  the first subtitle sets where every picture of the script is drawn;
+  `Directory <path>` names the pictures' folder. The manual's path is
+  absolute and written on the computer that made the script (a Windows
+  `C:\...` path in its example), so it is tried first and the script's own
+  folder after it; the GUI imports the pictures next to the script.
+* **FAB image scripts**: one line a picture, `name start end left top right
+  bottom`. Encore asks for the pictures' folder on import; oncemore takes
+  them from the script's folder (the project keeps them together). A file
+  name may hold spaces: the line is read from its end. A `.txt` script is
+  a FAB script when its first line is in that form.
+* **The place**: the numbers are frame pixels, 720 × 480 for NTSC and 720 ×
+  576 for PAL in the manual; the picture is scaled into that rectangle (a
+  delivered picture is usually that size already). On a Blu-ray the frame
+  is the HD frame and the rectangle is scaled with it, as a frame-sized
+  picture already was. A script whose numbers go past the DVD frame is read
+  as 1920 × 1080. A picture without a place is drawn as before (frame-sized:
+  the whole frame; smaller: centred at the margin).
+* **UTF-16**: a byte order mark, or a NUL in nearly every other byte (UTF-16
+  without one), selects UTF-16; other files are tried as UTF-8, Shift_JIS
+  and Latin-1 as before.
+* Written back (the subtitle editor's Export as text script), pictures that
+  each have a place are written as a FAB script, so the places survive.
+* **Map Colors** (eyedroppers choosing a picture's background, fill and
+  outline for the colour set) is not taken over: oncemore keeps a picture's
+  own colours (§78), keying out the corner colour of a picture without
+  transparency.
+* `tests/test_subtitle_deliveries.py` reads the manual's examples (headers
+  with a Windows folder that is not there, FAB lines with a space in a
+  name, UTF-16 with and without a byte order mark) and builds a DVD with a
+  UTF-16 FAB track and a Display_Area track, checking the picture's colour
+  inside its rectangle and nothing at the bottom centre.
+
 ## 105. The libraries are made in their own repositories, released, and copied in
 
 The disc formats live in four libraries, each in its own repository and on
@@ -2076,56 +2127,6 @@ from. udfkit 0.1.0 is now on PyPI, so oncemore carries it
   `test_udfinfo`) stay and now test the copy oncemore carries; library
   calls raise `UdfError`. `test_promises` checks for udfkit's writer inside
   the package, as it checked for oncemore's.
-
-## 103. Typesetting menu texts: boxes, vertical text, underline
-
-The classic app's manual describes paragraph text in a box, vertical text
-and underline / strikethrough for Japanese menus. drawtext lays out one
-line of characters left to right and nothing more, so oncemore lays the
-text out itself (`oncemore/typeset.py`, `MenuBuilder._wrapped`,
-`_vertical`, `_lines`) and hands drawtext lines or single characters.
-
-* **Line breaks** (`width`, or `height` when vertical): a line may break at
-  a space between words, between two Japanese or Chinese characters, or
-  inside a word only when the word alone is wider than the box. A character
-  that may not start a line (stops, closing brackets, small kana, the long
-  vowel mark, iteration marks; JIS X 4051's line-start prohibited classes
-  without the optional ones) takes the character before it to the next line
-  (oidashi); an opening bracket at the end of a line goes down with what
-  follows. There is no hanging punctuation (burasage) and no justification:
-  the lines are left, centred or right as `align` says. Widths come from the
-  font's advances and kerning pairs (`fontfaces.Font.offsets`), the same
-  numbers letter spacing already uses.
-* **Vertical text**: each line is a column, the first on the right. Each
-  character is drawn alone in a square of the font size, centred across
-  the column, letter spacing added down the column; columns are as far
-  apart as the same text's lines would be across (line spacing added), so
-  a vertical paragraph is as open as a horizontal one. drawtext cannot use
-  a font's `vert` substitutions, so punctuation and brackets are drawn as
-  the characters of Unicode's Vertical Forms and CJK Compatibility Forms
-  blocks (︒ for 。, ﹁ for 「, ︱ for ー ...) when the font has them, and
-  as they are otherwise. Small kana are moved by a tenth of the size to the
-  upper right of their square, near where `vert` puts them in the CJK
-  fonts tried (Noto Sans CJK); this is an approximation, not the font's own
-  vertical glyph. Latin letters and digits stay upright, one per square.
-  The square's baseline is 0.88 of the size below its top, the ideographic
-  em box of CJK fonts (typo ascender 880 of 1000).
-* **Underline / strikethrough**: a bar of the text's colour, a fifteenth of
-  the size thick: under each line just below the baseline, or through it
-  at 0.3 of the size above the baseline; in vertical text on the right of
-  each column (the side Japanese puts a sideline on) or through its middle.
-  The bar has no outline or shadow.
-* **Formatting part of a text** (one word bold or coloured) is not done:
-  a text has one style. It stays in the roadmap.
-* The editor shows the same layout with CSS (`writing-mode: vertical-rl`,
-  `line-break: strict` in a box of the text's width, `text-decoration`).
-  The browser uses the font's own vertical glyphs and line-break rules, so
-  small details can differ from the disc; the build is what counts.
-* Blu-ray menus scale the box with the rest of the menu.
-* `tests/test_typeset.py`: the line-break rules, the vertical forms, the HD
-  box, ink measured on drawn menus (lines inside the box, a full-width bar
-  under or through the letters, two columns of the right lengths, right to
-  left), and the Properties fields and the stage in a browser.
 
 ## 107. Closed captions written by dvdcc
 
@@ -2670,7 +2671,6 @@ is the object as placed, so the editor and every preview show it there.
   text coming down and fading in; a DVD menu encoded with one (dark
   before, white after); the app's Comes in for a text and a picture.
 
-
 ## 124. 1.0: the Mac app signed and notarised
 
 The project has a Developer ID, so the release workflow's signing secrets
@@ -3186,7 +3186,6 @@ template project and a CSV with a row per session.
   in an image or another session's label fails verification, and that the
   CSV's problems are named by row before anything is built.
 
-
 ## 141. 1.4.0: one disc per session, in batch
 
 `oncemore batch` (§140), the per-cue caption warnings of dvdcc 0.2.0 (§139),
@@ -3197,7 +3196,6 @@ contract gains `disc.batch_images`; projects of 1.3 open unchanged.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its zips.
-
 
 ## 142. A disc from a typed build request
 
@@ -3470,7 +3468,6 @@ guessed. The app's dialog takes every page the server returns (`menus`).
   the longer list's pages. (`test_more_than_99_names`): 100 names refused by
   `plan` and `apply`.
 
-
 ## 150. 1.5.1: a menu a page released
 
 The fix of §149 goes out as 1.5.1, published by the release workflow run by
@@ -3584,7 +3581,6 @@ written.
   (each fails without its fix); `tests/test_silencechapters.py`
   (`test_dialog_says_it_plainly`): the dialog's messages, the names kept, a
   late result dropped.
-
 
 ## 152. 1.5.2: chapters from names, checked
 
@@ -3991,7 +3987,6 @@ the next picture's first frames as a flicker; one wanted a longer moment.
   2.5 s moving the durations and chapters; out of range and without
   `advance: manual` refused.
 
-
 ## 166. 1.6.0: settings that were fixed, chosen
 
 The settings of §157 to §165 and a chapter's name reaching its button
@@ -4275,7 +4270,6 @@ chapter whose span holds its time (start up to the next start; the last
 to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
-
 
 ## 180. A list of names: the limits that were fixed
 
@@ -5448,7 +5442,6 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
-
 ## 203. vtskit 0.4.2, bdmvkit 0.8.0 and dvdcc 0.2.1; what the menus still wait for
 
 oncemore takes the releases the update pull requests (#154, #161, #163,
@@ -5504,6 +5497,7 @@ anchors by 0 to 15 sectors. udfkit 0.3.1 is released, and oncemore takes
 it and passes `ecc=True` for every DVD image it writes and plans
 (`discimage.write_dvd`, `plan_dvd`), so the layer break is worked out on
 the image as written.
+
 ## 204. The names dialog and the timeline: what was left in §153 and §155
 
 Five things noted as not changed in §153, §155 and the notes of 1.6.0:
@@ -5550,6 +5544,7 @@ Five things noted as not changed in §153, §155 and the notes of 1.6.0:
   (the reading stopped; a late result dropped), the template's place said,
   the look's preview and the theme changed in the disc settings. Each fails
   without its change.
+
 ## 205. A title's start and end, files joined, copy and paste between projects
 
 An audit asked for three things a recital disc needs in the app. Each was
@@ -5616,6 +5611,7 @@ checked on main (1.6.7) first.
 A project that sets neither `in` nor `out` reads as before (no clip is made,
 the same commands), and copy and paste inside one project behave as before.
 Tests: `tests/test_edit_168.py`.
+
 ## 206. What the bug hunt on 1.6.7 found
 
 Real builds of what 1.6.7 added (the sound's delay, level and loudness with
@@ -5694,7 +5690,6 @@ can take peaks past full scale (a limiter, with its delay counted, or a
 warning is a decision about the sound still to make), and a sound setting
 on a title without sound is accepted silently.
 
-
 ## 208. A limiter on a raised level, sound settings without sound, a link made again
 
 Three things §206 left, decided by the owner; each was checked on 1.6.8
@@ -5741,7 +5736,6 @@ first (`tests/test_sound_169.py`, each test failing there).
   `test_media_basics`'s link test, which expected a second link to the same
   file, now expects the same link.
 
-
 ## 209. 1.6.9: the sound limiter, and the vtskit request
 
 1.6.9 carries §208; `docs/release-notes/v1.6.9.md` says it for the person
@@ -5750,7 +5744,6 @@ a limiter, with its delay compensated, when oncemore raises the level, and a
 warning for sound settings on a title without sound. The three menu items
 still waiting on vtskit (§203) were asked for on oncemore#75, where vtskit's
 plan is kept; the vtskit repository is not changed from here.
-
 
 ## 210. The seventh bug check: the keyboard, a narrow window, a playlist pasted
 
@@ -5809,7 +5802,6 @@ clips exported as MP4, alone and joined, start at the `in` point and carry
 the kept chapters with their names. Every dialog reached from the menus fits
 900 × 700 and 1280 × 720, takes focus and closes with Esc.
 
-
 ## 211. 1.6.10: the seventh bug check
 
 1.6.10 carries §210; `docs/release-notes/v1.6.10.md` says it for the person
@@ -5817,7 +5809,6 @@ using it. The check found Blu-ray 1080i and the MP4 export of trimmed and
 joined titles right as they are. Left for later: the Project panel's rows
 are reached with ↑/↓ once the panel has focus, not one by one with Tab, and
 there is no key that opens a right-click menu.
-
 
 ## 212. The right-click menu from the keyboard, the Project panel's rows, a double-click in the Finder
 
@@ -5874,7 +5865,6 @@ decision. `tests/test_keys_171.py` fails on 1.6.10 (all seven tests).
   (no Swift toolchain); the macos-app CI job compiles it.
   `test_mac_basics`'s Finder test, which expected no exported type, now
   expects this one and still no claim on `.json`.
-
 
 ## 213. Still menus, the Return key and 16:9 highlights, from vtskit 0.5.0
 
@@ -5944,7 +5934,6 @@ entry) and `tests/test_vendor.py`.
   (as 1.6.10's), the menu has no letterbox subpicture stream, and libdvdnav
   plays it with its 24 buttons.
 
-
 ## 214. 1.6.11: the keyboard, the Finder, and vtskit 0.5.1
 
 1.6.11 carries §212 and §213; `docs/release-notes/v1.6.11.md` says it for
@@ -5954,7 +5943,6 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
-
 
 ## 216. LPCM keeps 24 bits where the disc takes it, and is dithered, never cut off
 
@@ -6195,7 +6183,6 @@ entry's change).
   player does not know `still` (`web.py`, `webplayer/player.js`). Done in
   §221.
 
-
 ## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
 
 1.6.12 carries §216 to §219; `docs/release-notes/v1.6.12.md` says it for
@@ -6243,7 +6230,6 @@ player tests on its `player.js`).
   after 8 s (two plays of 1 s and 3 s), not 6.
 * The READMEs (the `still` row and *The web version*), both manuals and
   the schema's `still` descriptions (both copies) say the web version.
-
 
 ## 222. A DVD keeps 24-bit LPCM at 24 bits
 
@@ -6345,7 +6331,6 @@ So:
   `lpcm_rate_16`, `lpcm_rate`). `tests/test_lpcm_216.py`'s DVD tests now ask
   for 16 bits where they test dither, and its whole-disc DVD expects 24.
 
-
 ## 223. 1.6.13: 24-bit LPCM on a DVD, still menus on the web
 
 1.6.13 carries §221 and §222; `docs/release-notes/v1.6.13.md` says it for
@@ -6381,7 +6366,6 @@ are per title in the dialog session, like the pasted names, and are not
 saved in the project file. The CLI and MCP are unchanged (no flag).
 
 * Tests: `tests/test_names_no_attack.py`, nine tests.
-
 
 ## 225. The first name at the first play of the jingle
 
@@ -6473,6 +6457,89 @@ the app: *Frame round the labels* (Automatic, The same height on a page,
 Fitted to each label, None).
 
 * Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
+
+## 230. A burned disc's read-back, said to the person
+
+Audit #253 (1-1) asked for a read-back check after burning, having seen
+the `bp_verify` hint but no read-back in the code. There is one, and it was
+already on: `hdiutil burn` reads the disc back and compares it with the
+image unless told `-noverifyburn` (its man page: "verify defaults to on"),
+and oncemore has never passed that (`test_verification_stays_on`). A disc
+that does not match fails, and §186's `verify` problem gives the hint.
+What was missing is saying so when it passed, and saying it at all in the
+README and the manual.
+
+* `burn.verifies(cmd)`: an `hdiutil burn` command without `-noverifyburn`
+  or `-testburn`. `burn.burn`'s result has `"verified": true` then; growisofs
+  (Linux) does not check, and the result says nothing.
+* The burn dialog says *The writer read the whole disc back after writing
+  it, and it matches the image* (`bi_verified`), and `oncemore burn` adds
+  it to its line. hdiutil does not say which part differed, so neither do
+  we; oncemore's own read-back of the device was not added: hdiutil ejects
+  the disc and has already compared it, and the person's platform is the
+  Mac.
+* A project or a burn without any of this: the same command as 1.6.13.
+
+## 231. A test write
+
+ROADMAP "Burning options" planned a test write (audit 1-11). `hdiutil burn
+-testburn` ("don't turn on laser", its man page) runs the whole burn with
+nothing written; `-noverifyburn` goes with it, as there is nothing to read
+back. growisofs has no documented test mode (its man page leaves the
+`-use-the-force-luke` options undocumented), so a test write elsewhere is
+refused (`burn_test_mac`). `oncemore burn --test`, the burn dialog's *Test
+write*, `"test": true` in the result; a test write is no copy (not counted,
+and not with `--copies`). DVD-R blanks allow a test write; DVD+R and BD-R
+usually do not, and the writer says so (its own words in the log). Not tried
+on a Mac here.
+
+## 232. Several writers at once
+
+Audit 1-9. The app ran one job at a time (§188, §198). The exception:
+burns of an image (`burn_image`) may run together when each names a
+writer and no two name the same one. A burn with no writer named ("the
+first one") could be any of them, so it still waits; a build, a transcode,
+or a second burn on a busy writer are refused as before. Each burn is its
+own job: its own progress, result, Cancel (`POST /api/job/cancel` takes
+`{"job": id}`; without it, the first running, as before) and log
+(`output/burn-<writer>.log` when a writer is named; `burn.log` otherwise,
+as before). `/api/state` gains `jobs`, every job running, so a reloaded
+page shows them all. Finished jobs are the only ones dropped when more than
+`JOBS_KEPT` are kept (before, the oldest was dropped, which could have been
+a running one once two run).
+
+The dialog lists the other writers the Mac reports under *Also burn on*;
+each ticked writer is a lane with its own state and Cancel. With one writer
+it looks as before. `oncemore burn --device A --device B` burns on both in
+threads (`burn.burn_many`), each step and progress named by its device,
+one Ctrl-C stopping both; a failure on one does not stop the other, and the
+error names each writer that failed. Two `hdiutil burn` at once on two
+writers has not been tried on a Mac.
+
+## 233. A start at a time of day; the next copy by itself
+
+Audit 1-8. What there was: `oncemore burn --copies N` waits for Return
+between copies, and the app asks OK before each copy after the first.
+
+* **Start at** (`later.py`): `--at HH:MM` on `burn`, `iso` and `build`, and
+  *Start at* in Build and in the burn dialog (`at` in `/api/build` and
+  `/api/burn_image`). The time is today, or tomorrow when it has gone by.
+  The job waits inside itself, as the step `wait` ("Waiting until 22:30"):
+  it is the one job running, so the app keeps the Mac awake (§187) and
+  Cancel stops the wait; nothing is kept if the app is closed. A build is
+  checked and its project read when it is started, then built at the time.
+  On the command line `caffeinate -i` is the person's.
+* **The next copy by itself** ("insert the next disc" in burning tools): `burn.burn`
+  takes `wait_blank` (seconds). When the writer says there is no blank disc
+  (§186's `no_blank`: no disc, or the one just burned still in), it tries
+  again every 5 seconds for up to 30 minutes, said once as `wait_disc`, and
+  `burn` again once a try has run 8 seconds (a blank disc found). Whether
+  `hdiutil` waits for a disc by itself was not observed; either way this
+  works. `--copies N --auto` (no terminal needed), and in the dialog *Burn
+  the next copy by itself once a blank disc is in* with *Copies* (per
+  writer): the copies after the first start without OK.
+* Without `--at`, `--auto` or the new fields, the commands and the requests
+  are those of 1.6.13.
 
 ## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
 

@@ -544,7 +544,7 @@ oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's 
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N] [--speed max|1-16]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
+oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
@@ -1552,6 +1552,39 @@ By hand:
   and adds a plain hint (no writer, no blank disc, disc too small,
   verification failed, writer busy). In the Terminal:
   `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
+* **Read back** — on a Mac every disc is checked: `hdiutil burn` reads it
+  back after writing and compares it with the image unless told
+  `-noverifyburn`, which oncemore never passes. A burn that passed says so
+  (*the writer read the whole disc back and it matches the image*; JSON
+  `"verified": true`); one that did not fails with the *did not read back
+  correctly* hint. hdiutil does not say which part differed. growisofs
+  (Linux) does not check, and nothing is said there.
+* **Test write** — `--test` (the burn dialog's *Test write*) runs the whole
+  burn with the laser off (`hdiutil burn -testburn -noverifyburn`): nothing
+  is written, the disc stays blank and is not counted as a copy (JSON
+  `"test": true`). DVD-R blanks allow it; DVD+R and BD-R usually do not, and
+  the writer says so. Mac only: growisofs has no documented test mode. Not
+  tried on a Mac here.
+* **Several writers at once** — `--device A --device B` (the burn dialog's
+  *Also burn on*, when the Mac reports more than one writer) burns the same
+  image on all of them at the same time, each with its own progress, result,
+  Cancel and log (`output/burn-<writer>.log` in the app). This is the one
+  exception to "one job at a time": burns of an image may run together when
+  each names a writer of its own; a build, a transcode, or a burn on a
+  writer already burning is still refused. A failure on one writer does
+  not stop the others; the result names each one. Two writers burning at
+  once with `hdiutil` has not been tried on a Mac.
+* **Copies by themselves** — `--copies N --auto` (the burn dialog's *Burn the
+  next copy by itself*, with *Copies*) starts each copy after the first
+  without Return or OK: the burn is tried every 5 seconds while the writer
+  says there is no blank disc, for up to 30 minutes. Without it, as before:
+  Return (or OK) between copies.
+* **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
+  burn dialog's *Start at*) waits until that time of day (tomorrow when it
+  has gone by) before it starts. In the app the waiting job is the one job
+  running: the Mac is kept awake, Cancel stops it, and the app must stay
+  open; a build uses the project as saved when it was started. On the
+  command line, keep the Mac awake yourself (`caffeinate -i oncemore …`).
 * **Long jobs** — a build, a transcode or a burn can be stopped: **Cancel**
   in the app (after asking), Ctrl-C on the command line. Its programs
   (ffmpeg, hdiutil, …) are stopped, the titles already encoded stay in the
@@ -1573,7 +1606,8 @@ By hand:
   to the temporary folder first. What a crash left is removed when the same
   image is built next. Only one build of an image runs at a time: a second
   one (another window, another command line) stops at once and says so, and
-  never removes the first one's work. The app runs one job at a time and says which one
+  never removes the first one's work. The app runs one job at a time (burns on several writers
+  are the exception, above) and says which one
   runs (a build, a transcode or a burn). A failure says its cause: a full
   disk, a file that is not there, no permission, the disc writing library,
   the burn; a program is named only when nothing else is known.
