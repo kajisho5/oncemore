@@ -143,14 +143,15 @@ class TestSchemaAndProject(unittest.TestCase):
                          ["color", "margin", "outline", "outline_width", "size"])
 
     def test_out_of_range_refused(self):
-        for bad in ({"line_spacing": 0.5}, {"line_spacing": 3.5}, {"align": "middle"},
+        # (0.01 or more, no ceiling, since §314)
+        for bad in ({"line_spacing": 0.005}, {"line_spacing": 0}, {"align": "middle"},
                     {"font": 3}):
             d = sample_project()
             d["disc"]["subtitle_style"] = bad
             with self.assertRaises(ProjectError, msg=bad) as e:
                 _project(d)
             self.assertIn("subtitle_style", json.dumps(e.exception.issues), bad)
-        for ok in (0.8, 3.0, 1):
+        for ok in (0.8, 3.0, 1, 0.5, 3.5):
             d = sample_project()
             d["disc"]["subtitle_style"] = {"line_spacing": ok}
             _project(d)
@@ -184,9 +185,9 @@ class TestSchemaAndProject(unittest.TestCase):
         args, chains = slideshow.music_graph(show, 3)
         self.assertEqual(args.count("-i"), 30)
         self.assertIn("concat=n=30:v=0:a=1", chains[-1])
+        # §317: no cap on the number of songs; 100 are taken.
         d["titles"][0]["slideshow"]["audio"] = [f"media/song{k}.m4a" for k in range(100)]
-        with self.assertRaises(ProjectError):
-            _project(d)
+        self.assertEqual(len(_project(d).titles[0].slideshow.music), 100)
 
 
 @unittest.skipUnless(SANS and SERIF, "needs DejaVu Sans and Serif")
@@ -293,12 +294,15 @@ class TestAppFields(unittest.TestCase):
             self.assertEqual(page.input_value(sel), "__none__")
             page.select_option(sel, "media/Serif.ttf")
             self.wait(page, lambda: ss().get("font") == "media/Serif.ttf", "font not saved")
-            # the line pitch, brought into 0.8 to 3
+            # the line pitch, from 0.01 with no ceiling (§314)
             pitch = "#inspector input[data-k='subtitle_style.line_spacing']"
             self.assertEqual(page.get_attribute(pitch, "placeholder"), "1.25")
             page.fill(pitch, "5")
             page.locator(pitch).dispatch_event("change")
-            self.wait(page, lambda: ss().get("line_spacing") == 3, "pitch not clamped to 3")
+            self.wait(page, lambda: ss().get("line_spacing") == 5, "pitch not kept at 5")
+            page.fill(pitch, "0")
+            page.locator(pitch).dispatch_event("change")
+            self.wait(page, lambda: ss().get("line_spacing") == 0.01, "pitch not brought to 0.01")
             page.fill(pitch, "1.5")
             page.locator(pitch).dispatch_event("change")
             self.wait(page, lambda: ss().get("line_spacing") == 1.5, "pitch not saved")
@@ -311,19 +315,19 @@ class TestAppFields(unittest.TestCase):
             self.wait(page, lambda: "align" not in ss(), "centre not left out")
             self.assertEqual(ss(), {"font": "media/Serif.ttf", "line_spacing": 1.5})
             self.assertTrue(self.s.app.check(self.project())["valid"])
-            # the disc's video bitrate: auto, then 2 to 8 Mbit/s
+            # the disc's video bitrate: auto, then 1 to 8 Mbit/s, as the project takes (§316)
             vals = page.eval_on_selector_all(
                 "#inspector select[data-k=video_bitrate] option", "os => os.map((o) => o.value)")
-            self.assertEqual(vals, ["auto", "2M", "3M", "4M", "5M", "6M", "7M", "8M"])
+            self.assertEqual(vals, ["auto", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"])
             page.select_option("#inspector select[data-k=video_bitrate]", "2M")
             self.wait(page, lambda: self.project()["disc"].get("video_bitrate") == "2M",
                       "disc bitrate not saved")
-            # a title's: shared, then 2 to 8 Mbit/s
+            # a title's: shared, then 1 to 8 Mbit/s (§316)
             page.click(".nav-item[data-view=title][data-id=t1]")
             page.wait_for_selector("#inspector select[data-k=video_bitrate]")
             vals = page.eval_on_selector_all(
                 "#inspector select[data-k=video_bitrate] option", "os => os.map((o) => o.value)")
-            self.assertEqual(vals, ["__none__", "2M", "3M", "4M", "5M", "6M", "7M", "8M"])
+            self.assertEqual(vals, ["__none__", "1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"])
             label = page.eval_on_selector(
                 "#inspector select[data-k=video_bitrate] option[value='2M']", "o => o.textContent")
             self.assertEqual(label, "2 Mbit/s")

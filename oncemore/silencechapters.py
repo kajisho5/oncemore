@@ -52,8 +52,6 @@ BANDS = (125, 250, 500, 1000, 2000, 4000)    # octave bands (Hz) of the envelope
 RATE = 10              # envelope values a second
 COARSE = 3             # frames between the first look at the correlation
 EDGE = 1.0             # seconds: a silence this close to either end bounds no act
-MAX_EDGE = 900         # seconds: the most either edge takes (a quarter hour of
-                       # announcements before the curtain; DECISIONS §180)
 MAX_NAME = 120         # characters of a chapter's name (the schema's maxLength)
 FLOOR = 1e-6           # the least band energy (-60 dB): below it is no sound
 QUIET = -60            # dB: quieter than this at a marker's ends is no part of it,
@@ -114,14 +112,15 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
 
 
 def check_edge(edge, what="edge"):
-    """`edge` (seconds) as a number from 0 to MAX_EDGE, or OncemoreError;
+    """`edge` (seconds) as a number from 0 (no longest: an edge past the
+    recording's middle leaves only the first act; §316), or OncemoreError;
     `what` names it ("edge", "start edge" or "end edge")."""
     try:
         edge = float(edge)
     except (TypeError, ValueError):
         raise OncemoreError(f"the {what} is a number of seconds") from None
-    if not 0 <= edge <= MAX_EDGE:
-        raise OncemoreError(f"the {what} {edge:g} s is not from 0 to {MAX_EDGE} seconds",
+    if not 0 <= edge < float("inf"):
+        raise OncemoreError(f"the {what} {edge:g} s is not a number of seconds from 0",
                             hint="How close to the start (or the end) of the recording a "
                                  "pause or a jingle starts no act (default 1).")
     return edge
@@ -415,7 +414,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
     found by ear, with no other file needed. `stream`: which of the
-    file's audio streams is read. `edge` (seconds, 0 to 900): a pause or a
+    file's audio streams is read. `edge` (seconds, 0 or more): a pause or a
     play this close to either end of the recording starts no act;
     `edge_start` and `edge_end`, when given, set the start's and the end's
     apart (DECISIONS §162, §180). They are in the result ("edge_start",
@@ -626,7 +625,7 @@ MENU_DEFAULTS = {"playall_label": "PLAY ALL", "prev_label": "PREV", "next_label"
                  "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None,
                  "per_page": PER_PAGE, "columns": 2, "heading": None, "heading_size": 36}
 _NUMBERS = {"per_page": (2, 24), "columns": (1, 3),      # (DECISIONS §164)
-            "heading_size": (16, 48)}                    # (§180: clear of the first row)
+            "heading_size": (8, 48)}     # (§180: clear of the first row; 8, a text's least, §316)
 # pages of a list: <id>, <id>-2 ... <id>-50; 99 names at 2 a page (§180)
 MAX_PAGES = -(-MAX_NAMES // 2)
 MAX_ROWS = 11          # rows a column: more and the labels are under 12

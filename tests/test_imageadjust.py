@@ -45,7 +45,7 @@ class TestModel(unittest.TestCase):
         with self.assertRaises(ProjectError) as e:
             project(data(background_adjust={"crop": {"x": 0.6, "y": 0, "w": 0.5, "h": 1}}))
         self.assertIn("past the picture's edge", str(e.exception.issues))
-        bad = data(background_adjust={"contrast": 5})
+        bad = data(background_adjust={"contrast": 1001})     # (eq's -1000 to 1000 since §317; was 5)
         self.assertTrue(schemalite.validate(bad, load_schema()))
 
     def test_filters(self):

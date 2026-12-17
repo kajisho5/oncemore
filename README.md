@@ -200,7 +200,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture to leave it out, click it again to put it at the end (after
   *None*, click them in the order wanted; *All, by name* chooses them all in
   name order). Then set each picture's
-  duration (0.5 to 600 s) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
+  duration (0.5 s or more) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
@@ -403,7 +403,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
-  seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
+  seconds apart (1 or more; an empty field is 10); `oncemore scenes video.mp4`
   lists them. A setting changed after Find (or while it looks) drops what was
   found and says *The settings changed: press Find again.*
 * **Replace asset** (File menu, or right-click a file): every use of one file
@@ -622,7 +622,7 @@ oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--for
 oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # ... and out to one (printed without -o)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
-oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
+oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-]   # scene changes: chapter suggestions
 oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] [--write]   # chapters at the pauses, named from a list
 oncemore chapters <project> --names teams.xlsx --marker attack.wav [--match 0.6] [--marker-at start|end] [--write]   # ... at each play of a jingle
 oncemore chapters <project> --names teams.xlsx --marker-from 12:30 [--marker-length 8] [--write]   # ... the jingle taken from the recording itself
@@ -682,7 +682,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
   (`oncemore/build-request@1`): up to five titles in play order, each with
   its source, named chapters (a session per chapter) and subtitle tracks, a
-  menu heading and up to three lines, the label and the format. oncemore
+  menu heading and up to three lines, the label (taken as a project takes
+  it: normalised, and a longer one cut to 32 with a warning, §316) and the
+  format. oncemore
   makes the project from it (a menu with the heading and lines, PLAY or PLAY
   ALL and a button per title, which opens the title's chapter menu when it has
   chapters, a chapter menu of the chapter names), checks it
@@ -697,7 +699,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   quieter than `--noise` dB (default -40) for at least `--silence` seconds
   (default 5) in the title's recording (the first title, or `--title`), puts
   a chapter at the start and one a second (`--preroll`; in the app *Start
-  before the sound*, 0 to 10) before the sound comes back after each pause, and names them from `--names`: an Excel
+  before the sound*, 0 or more; at most half the pause is taken) before the sound comes back after each pause, and names them from `--names`: an Excel
   workbook (.xlsx or .xlsm, the sheet it opens on; the app says which) or a CSV or tab-separated text
   file (UTF-8, Shift_JIS or UTF-16), the column headed `チーム名` (or
   チーム, 団体名, 出演者, 演目, 曲名, Name, ...; else the first column), one
@@ -765,7 +767,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   once (in the app, play to it and press **Playhead**); a jingle file or
   cut starts at its first sound (what is 30 dB under its loudest, a hall's
   noise, is left out), and a chime of a second or two is enough.
-  A pause or a play of the jingle within `--edge` seconds (0 to 900, default
+  A pause or a play of the jingle within `--edge` seconds (0 or more, default
   1) of the start or the end of the recording starts no act;
   `--edge-start` and `--edge-end` set the two ends apart (a recording that
   starts ten minutes before the curtain, announcements and all:
@@ -802,7 +804,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   11 names; a list is up to 50 pages, `program-2` to `program-50`, so 99
   names fit even at 2 a page), `heading` (the pages' heading, 1 to 60
   characters, Japanese too; default the disc's label) and `heading_size`
-  (16 to 48, default 36); in the app, **The menu's look** in the dialog,
+  (8 to 48, default 36); in the app, **The menu's look** in the dialog,
   which shows page 1 of the menu with the names as they are typed. A
   colour given again wins over the one the page had; a colour a page took
   from the disc's `theme` is recorded on it (`theme_colors`), so a theme
@@ -951,20 +953,20 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
 | `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
-| `burn_speed` | how fast the app burns a disc: `"max"` or 1 to 16 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`). A lower speed is often more reliable on cheap blanks | the writer chooses |
+| `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
-| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
+| `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
 | `rom_files` | files / folders put next to VIDEO_TS (DVD-ROM content for computers) | none |
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
-| `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `bluray.quality` | 1–51: the Blu-ray titles' quality (x264 CRF; lower is better and bigger; 0 is lossless, which the High profile of Blu-ray video does not take; under about 16 the titles grow a lot for little to see, over about 28 the picture shows blocks, and the app says so under the field: §315). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
 | `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
-| `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
+| `web.quality` | 1–51: the web version's quality (x264 CRF; lower is better and bigger; as `bluray.quality`, §315); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
-| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `line_spacing`: from one line to the next, in font sizes (0.8–3.0); the last line stays at the same place whatever the spacing, and the lines above it move up. A cue that does not fit on the picture at its size is drawn smaller, and `validate` says which. `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
+| `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `size` 2 to 576 px (at 1 no pixel is drawn; under about 20 is hard to read on a TV), `outline_width` 0 to 576, `margin` 0 to less than the frame's height (479 NTSC, 575 PAL; more would put the lines off the picture and is refused). `line_spacing`: from one line to the next, in font sizes (0.01 or more; under 1 the lines overlap; §314); the last line stays at the same place whatever the spacing, and the lines above it move up. A cue that does not fit on the picture at its size is drawn smaller, and `validate` says which. `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
 
 **titles[]** (1–99)
 
@@ -985,10 +987,10 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.lpcm_bits` | LPCM only: `auto` \| `16` \| `24`, the bits a sample is written with (48 kHz stereo). `auto` keeps a 20- or 24-bit source (PCM, FLAC) at 24 bits on a Blu-ray or a DVD, and gives 16 bits, with a warning, when 24-bit sound would keep the titles from fitting, or on a DVD would leave the picture less than 1 of the 9.8 Mbit/s (four or more tracks; `24` is then an error); other sources get 16. A stereo track is 2.304 Mbit/s at 24 bits, 1.536 at 16, and a DVD's picture gets what the sound leaves. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 | `auto` |
 | `audio.dither` | LPCM only: how sound is brought to fewer bits when it is (a deeper source, or sound oncemore changes: another rate or channels, a level, a fade between clips): `triangular` (TPDF), `triangular_hp` (triangular, high-passed), `shibata` (noise shaped away from where hearing is keenest) or `none` (rounded to the nearest step). It is never cut off: 1.6.11 dropped a 24-bit source's low 8 bits. A 16-bit stereo 48 kHz source left as it is has nothing to reduce and is written exactly, with the commands it had before | `triangular` |
 | `audio.passthrough` | copy 48 kHz AC-3 from the sources unchanged (channels must match); turning it on in the app clears `delay_ms`, `gain_db` and `loudness`, which copied sound cannot have | `false` |
-| `audio.delay_ms` | the sound moved against the picture, -2000 to 2000 ms, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
-| `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
-| `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. When oncemore raises the level (`loudness`, or a positive `gain_db`), a limiter at the end (ffmpeg's `alimiter`, its delay taken back, so the sound stays in step) holds the peaks at -2 dBFS (-2.5 for the AAC of the web version and MP4), so what is decoded stays under -1 dBFS; a lower level alone is encoded as before. A gain over 1.5 dB after `loudness` would take the peaks past full scale: the check says the limiter will hold them (raise `loudness` instead for a louder title without that). A sound setting on a title with no sound is warned about. Not with copied sound | `0` |
-| `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
+| `audio.delay_ms` | the sound moved against the picture, any whole number of ms (by the title's length or more the title has no sound, and the check says so: §316), for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, chapters and subtitles keep their times; DVD, Blu-ray, the web version and MP4. Not with copied sound (`passthrough`, DTS) | `0` |
+| `audio.loudness` | bring the sound to this loudness, -70 to -5 LUFS (what `loudnorm` takes; EBU R128; in the app the list, or any value in the field beside it: §316): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
+| `audio.gain_db` | raise (or lower) the sound, -144 to 144 dB (the range of 24-bit sound; past ±20 is rarely wanted: §316), after `loudness` when both are set. When oncemore raises the level (`loudness`, or a positive `gain_db`), a limiter at the end (ffmpeg's `alimiter`, its delay taken back, so the sound stays in step) holds the peaks at -2 dBFS (-2.5 for the AAC of the web version and MP4), so what is decoded stays under -1 dBFS; a lower level alone is encoded as before. A gain over 1.5 dB after `loudness` would take the peaks past full scale: the check says the limiter will hold them (raise `loudness` instead for a louder title without that). A sound setting on a title with no sound is warned about. Not with copied sound | `0` |
+| `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 1 to 8); the other titles share the rest | shared |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
@@ -1055,13 +1057,13 @@ the menu's length too.
 | `background` | still image or `null` | `null` |
 | `background_color` | `#RRGGBB` | `#000000` |
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
-| `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` and `saturation` 0 to 3 (1: as it is; saturation 0 is grey). In the app: the menu's Properties > Adjust | none |
+| `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` -1000 to 1000 (ffmpeg's `eq`; 1: as it is; under 0 a negative picture, over about 3 harsh: §317) and `saturation` 0 to 3 (1: as it is; 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds (1 to 1800, fractions too). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800), else 5 |
+| `duration` | loop length, seconds (1 or more, fractions too; on a DVD at most 1800, refused by the check above it; a Blu-ray's menus have no longest, nor the length taken from their music or video: §317). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800 on a DVD), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro (the app keeps it at 0 or more) | `0` |
-| `fade_in` | seconds the menu fades in from black (picture and sound), at most 10 (the app brings a larger number to 10); played once, repeats start after it | `0` |
-| `fade_out` | seconds the menu fades out to black and silence at the end of its length, at most 10; it starts at the loop point or later, and plays at the end of every repeat | `0` |
+| `fade_in` | seconds the menu fades in from black (picture and sound), ending at least 0.5 s before the end of the menu (the check says when not: §317); played once, repeats start after it | `0` |
+| `fade_out` | seconds the menu fades out to black and silence at the end of its length (as long as the menu lets it: §317); it starts at the loop point or later, and plays at the end of every repeat | `0` |
 | `buttons_at_loop` | the buttons appear (and work) only from the loop point (or the end of the fade-in) on, so the intro plays out | `false` |
 | `end_action` | after the last loop: `menu:` \| `title:` \| `chapter:` \| `playall` \| `stop` | `stop` |
 | `default_button` | button id highlighted when the menu opens | the first |
@@ -1150,8 +1152,9 @@ Without a video, `transition_effect` makes one: this menu's picture goes
 into the picture of the menu the button links to (into black before a
 title, chapter, playlist or play all) with one of the slideshow's
 transitions (`crossfade`, `dissolve`, `fadeblack`, `wipeleft`,
-`slideup`, `circleopen` ...), over `transition_duration` seconds (0.2–10,
-default 1). It is made before the build, from the menus as they are at
+`slideup`, `circleopen` ...), over `transition_duration` seconds (0.2 or more,
+default 1; on a DVD at most 1800, as a menu, since it goes in the menus'
+file: §317). It is made before the build, from the menus as they are at
 rest (a motion menu's first picture), kept in the project's cache, and
 then played like a video (§246). In the app: the button's Properties >
 Made transition.
@@ -1290,27 +1293,27 @@ to each place a script can go. Blu-ray and the web version have no scripts.
 "titles": [{
   "id": "holiday", "name": "Holiday",
   "slideshow": {
-    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds (0.5–600), default 5
+    "slides": [{ "image": "media/beach.jpg", "duration": 6 },   // seconds (0.5 or more), default 5
                { "image": "media/hills.png" }],
     "transition": "crossfade",        // dissolve, fadeblack, fadewhite, wipeleft/right/up/down,
                                       // slideleft/right/up/down, circleopen/close, radial,
                                       // pixelize, random, or "none" (cuts); a slide's own
                                       // "transition" sets the change to the next one
-    "transition_duration": 1,         // seconds (0.1–5), shorter than every slide
+    "transition_duration": 1,         // seconds (0.1 or more), shorter than every slide
     "pan_zoom": true,                 // a slow zoom in / out on every picture, or
                                       // {"amount": 0.15, "direction": "in"}: how far
-                                      // (0.02-0.30, default 0.10 = to 110 %) and which
+                                      // (0.001-9, default 0.10 = to 110 %) and which
                                       // way (alternate, the default; in; out)
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
-                                      // (up to 99), played one after another
-    "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
+                                      // (any number), played one after another
+    "audio_fade": 2,                  // seconds the music fades out (0 or more, 0: none;
                                       // at most a quarter of the show); removed
                                       // with the last music in the app
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
                                       // "manual_seconds": 1 with "manual": seconds each
-                                      // plays before it is held (0.5-5)
+                                      // plays before it is held (0.5 or more)
     "background_color": "#000000"     // around pictures of another shape
   },
   "end_action": "menu:main"
@@ -1360,7 +1363,7 @@ sound track (`audio_tracks` and `audio.passthrough` are not available).
 Menu thumbnails and poster frames pick the clip that plays at that time.
 
 A still picture (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, `.webp`,
-`.gif` (its first picture), `.tga`) is shown for its `duration` (default 5 s, 0.5 s to 1 hour; no `in` / `out`) and
+`.gif` (its first picture), `.tga`) is shown for its `duration` (default 5 s, 0.5 s or more; no `in` / `out`) and
 is silent. `fit` shows all of it with bars (the title's `background_color`,
 black by default) where its shape differs from the frame; `fill` fills the
 frame and crops the edges. Without a `fit` of its own it takes the title's
@@ -1368,7 +1371,7 @@ frame and crops the edges. Without a `fit` of its own it takes the title's
 
 A clip goes to the next with a cut, or with `"transition": "fade"` through
 black: its picture and sound fade out over half of `transition_duration`
-(0.1 to 2 s, default 0.5) at its end and the next clip's fade in over the
+(0.1 s or more, default 0.5; a clip too short for its fades shares its length between them) at its end and the next clip's fade in over the
 other half at its start, which also takes away the click a cut can make in
 the sound. No clip gets longer or shorter, so the chapters at the clips'
 starts stay where they are. The last clip's `transition` does nothing; a
@@ -1808,7 +1811,7 @@ By hand:
   burn can be paused until its burn starts). Preferences > *Building and
   transcoding*: **Encoder threads** gives each ffmpeg that encodes at most
   that many threads (`-threads` for its decoding and encoding, and its
-  filters' limits; empty or 0: as many as it likes; `ONCEMORE_THREADS` too,
+  filters' limits; any whole number, empty or 0: as many as it likes; `ONCEMORE_THREADS` too,
   the command line included), and **Lower priority** runs a build's or a
   transcode's programs at niceness 10, the running job's at once (turned
   off, from its next program); a burn keeps its priority. More builds wait in its **queue**:
@@ -1839,7 +1842,7 @@ all made again by the next build).
 
 The encode cache holds at most **50 GB per project** (10^9 bytes; set it
 in Preferences > Media cache, with `oncemore cache --limit GB`, or
-`ONCEMORE_CACHE_LIMIT=GB`; 0 keeps everything; a value that is not a limit,
+`ONCEMORE_CACHE_LIMIT=GB`; 1 GB or more, with no highest (§316); 0 keeps everything; a value that is not a limit,
 such as `abc` or `0.5`, is not used, and `oncemore cache` says so). When a build or a transcode
 ends and no other job is using the cache, the encoded titles and menus used
 longest ago are removed until it is under the limit. What that job used

@@ -73,13 +73,14 @@ class ToolError(Exception):
 
 
 def _preroll(v):
-    """The preroll of chapters_from_names: 0 to 10 seconds (DECISIONS §180)."""
+    """The preroll of chapters_from_names: seconds from 0 (DECISIONS §180;
+    no longest, a chapter starts at most half the silence early: §316)."""
     try:
         v = float(v)
     except (TypeError, ValueError):
         v = None
-    if v is None or not 0 <= v <= 10:
-        raise ToolError("preroll is 0 to 10 seconds")
+    if v is None or not 0 <= v < float("inf"):
+        raise ToolError("preroll is a number of seconds from 0")
     return v
 
 
@@ -379,7 +380,7 @@ class Server:
                     "edge": {"type": "number", "default": 1,
                              "description": "Seconds: a pause or a jingle this close to the "
                                             "start or the end of the recording starts no act "
-                                            "(0 to 900)."},
+                                            "(0 or more)."},
                     "edge_start": {"type": "number",
                                    "description": "As edge, for the start only (the "
                                                   "announcements before the curtain; default "
@@ -393,7 +394,7 @@ class Server:
                                             "select_color, text_color (#RRGGBB), per_page "
                                             "(2-24, default 12), columns (1-3, "
                                             "default 2), heading (default the disc's "
-                                            "label), heading_size (16-48, default 36)."},
+                                            "label), heading_size (8-48, default 36)."},
                     "first_at_play": {"type": "boolean", "default": False,
                                       "description": "With marker or marker_from: the first "
                                                      "name is at the first play of the jingle, "

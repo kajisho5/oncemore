@@ -283,8 +283,8 @@ def cmd_cache(args, rep):
     res = {"limit_gb": gb, "env": env is not None}
     line = f"Limit: {f'{gb:g} GB per project' if gb else 'none'}"
     if bad is not None:
-        rep.warn(f"ONCEMORE_CACHE_LIMIT={bad!r} is not a limit (a number of GB from 1 to "
-                 f"{settings.CACHE_LIMIT_MAX_GB}, or 0 for none): not used")
+        rep.warn(f"ONCEMORE_CACHE_LIMIT={bad!r} is not a limit (a number of GB from 1, "
+                 "or 0 for none): not used")
     if args.project:
         path = os.path.abspath(args.project)
         base = path if os.path.isdir(path) else os.path.dirname(path)
@@ -581,9 +581,10 @@ def _layer_break_arg(v):
 
 
 def _copies_arg(v):
-    if v.isdigit() and 1 <= int(v) <= 999:
+    # (no most: as many as are asked for; §316)
+    if v.isdigit() and int(v) >= 1:
         return int(v)
-    raise argparse.ArgumentTypeError("a number of discs, 1 to 999")
+    raise argparse.ArgumentTypeError("a number of discs, 1 or more")
 
 
 def cmd_burn(args, rep):
@@ -1066,7 +1067,7 @@ def make_parser():
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
     s.add_argument("--speed", metavar="SPEED",
-                   help="max, or a speed from 1 to 16 (times the disc's base speed, passed to the "
+                   help="max, or a speed from 1 (times the disc's base speed, passed to the "
                         "burner's own speed option). Default: the "
                         "writer chooses. A lower speed is often more reliable on cheap blanks")
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
@@ -1106,7 +1107,7 @@ def make_parser():
                    help="instead of --sensitivity: the scene score a cut is over (lower finds "
                         "smaller changes; high is 0.2, medium 0.35, low 0.5)")
     s.add_argument("--min-gap", type=float, default=10.0, metavar="SECONDS",
-                   help="the least time between two cuts, 1 to 300 (default 10)")
+                   help="the least time between two cuts, 1 or more (default 10)")
     s.set_defaults(func=cmd_scenes)
 
     s = sub.add_parser("chapters", parents=[common],
@@ -1142,19 +1143,19 @@ def make_parser():
                                     "when program is another title's)")
     s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",
                    help="a pause or a jingle this close to the start or the end of the "
-                        "recording starts no act, 0 to 900 (default 1)")
+                        "recording starts no act, 0 or more (default 1)")
     s.add_argument("--edge-start", type=float, metavar="SECONDS",
                    help="as --edge, for the start only (the announcements before the "
-                        "curtain), 0 to 900 (default --edge)")
+                        "curtain), 0 or more (default --edge)")
     s.add_argument("--edge-end", type=float, metavar="SECONDS",
-                   help="as --edge, for the end only, 0 to 900 (default --edge)")
+                   help="as --edge, for the end only, 0 or more (default --edge)")
     s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
                    help="the menu of names: playall_label, prev_label, next_label, "
                         "label_format ({n} the number, {name} the name; default "
                         "\"{n:02d}  {name}\"), background_color, highlight_color, "
                         "select_color, text_color (#RRGGBB), per_page (2 to 24, default "
                         "12), columns (1 to 3, default 2), heading (default the disc's "
-                        "label), heading_size (16 to 48, default 36); again for each")
+                        "label), heading_size (8 to 48, default 36); again for each")
     s.add_argument("--no-menu", action="store_true",
                    help="the chapters and their names only: no menu of names, the disc's "
                         "first play and the title's end action left (a chapter menu made "

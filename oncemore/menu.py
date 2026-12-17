@@ -243,22 +243,26 @@ def link_font(src, directory):
     return os.path.basename(link)
 
 
-# the longest a menu plays before it repeats (30 minutes: a medley as its
-# music; DECISIONS §181)
+# the longest a DVD menu plays before it repeats (30 minutes: a medley as
+# its music; DECISIONS §181): every DVD menu goes in one file under 1 GiB.
+# A Blu-ray's menus have no such file and no longest (DECISIONS §317).
 MAX_MENU_SECONDS = 1800.0
 STILL_SECONDS = 1.0     # a DVD still menu's clip: its last picture is held (§213)
 
 
-def menu_seconds(menu, probe):
+def menu_seconds(menu, probe, longest=MAX_MENU_SECONDS):
     """Loop length of a menu: explicit, else the video / music length
-    (1-MAX_MENU_SECONDS), else 5 s. `probe` is a callable path -> probe dict."""
+    (from 1 s, at most `longest`: MAX_MENU_SECONDS on a DVD, None for no
+    longest on a Blu-ray), else 5 s. `probe` is a callable path -> probe
+    dict."""
     if menu.duration:
         return float(menu.duration)
     for path in (menu.background_video, menu.audio):
         if path:
             d = probe(path).get("duration")
             if d:
-                return min(max(d, 1.0), MAX_MENU_SECONDS)
+                d = max(d, 1.0)
+                return d if longest is None else min(d, longest)
     return 5.0
 
 
@@ -430,6 +434,9 @@ class MenuBuilder:
         self._glyphs = {}          # rendered texts: their glyph masks
         self._metrics = {}         # texts drawn a character at a time: (ascent, line pitch)
         self._align_warned = False
+        # (how long a menu taken from its music or video plays at most: a
+        # DVD's 1800 s; the Blu-ray menus set None, they have no longest; §317)
+        self.longest = MAX_MENU_SECONDS
 
     # -- font ------------------------------------------------------------------
     def font(self):
@@ -1402,7 +1409,7 @@ class MenuBuilder:
         return path
 
     def menu_duration(self, menu):
-        return menu_seconds(menu, self._probe)
+        return menu_seconds(menu, self._probe, self.longest)
 
     def encode(self, menu, assets, on_progress=None):
         """Encode the still menu (looping length); the button subpicture is

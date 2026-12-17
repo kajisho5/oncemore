@@ -7770,3 +7770,129 @@ its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
   refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 314. The subtitles' look: any size that draws, any outline, margin and pitch
+
+`disc.subtitle_style` kept its size to 12–80, its outline to 0–8, its margin
+to 0–200 and its line pitch to 0.8–3.0 (§183); none of these was a format
+rule. Each was tried with the subtitle renderer (`SubtitleRenderer`,
+DejaVu Sans, NTSC):
+
+* **`size` 2 to 576.** Size 2 and 4 draw (a 14 and 24 pixel wide picture);
+  at 1 no pixel is drawn (§309), so 2 is the floor. A cue too tall or too
+  wide is already drawn smaller until it fits (§197): size 576 came out at
+  162. The ceiling is the PAL frame's height; the hint says that under about
+  20 is hard to read on a TV.
+* **`outline_width` 0 to 576.** An outline of 40 at size 30 draws (the
+  letters filled in); the hint says so past about a third of the size.
+* **`margin` under the frame's height.** At 479 on NTSC the lines are
+  drawn at the top edge, smaller; at 480 or more nothing is drawn and the
+  cue is lost. The schema takes 0 to 575 and the check refuses a margin of
+  the frame's height or more (`subtitle_margin`), so a disc never loses its
+  subtitles without a word.
+* **`line_spacing` 0.01 or more.** 0.05 and 10 both place the lines (under 1
+  they overlap); the last line keeps its place (§197). The schema validator
+  has no exclusive minimum, so the floor is written 0.01.
+
+The app's fields take these ranges, and say them in the hint under each;
+a number typed outside is brought to the nearest end, which the hint
+states (the size, margin and outline were stored as typed, so a size of
+100 made the save fail). Test: `tests/test_limits_314.py`.
+
+## 315. Picture quality 1 to 51, a burn at any speed
+
+* **`disc.bluray.quality` and `disc.web.quality`** were 14–28 (§182 gave no
+  reason). x264's CRF goes to 51; 0 is lossless, which x264 refuses with the
+  High profile both builds ask for ("high profile doesn't support
+  lossless", tried), so the range is 1 to 51. CRF 1 and 51 encode with the
+  Blu-ray stream's settings (tried at 1080p). The hint says what happens
+  under about 16 (much bigger for little to see) and over about 28 (blocks).
+* **`disc.burn_speed`** was 1–16 (§200). A writer takes the speed it is
+  given as a most and goes no faster than it can, and DVD writers go to
+  24x, so any whole number from 1 is taken (`burn.check_speed`, the schema,
+  the command line's `--speed`). The app's list adds 20 and 24, and shows a
+  project's own speed when it is another number.
+
+A project that sets none of these builds as before. Test:
+`tests/test_limits_314.py`.
+
+## 316. Sound, the app's own settings, and two mismatches
+
+* **`audio.loudness`** was -31 to -10 LUFS; ffmpeg's `loudnorm` takes -70
+  to -5 (`ffmpeg -h filter=loudnorm`), so that is the range. The app keeps
+  its list (off, -23, -16) and has a field beside it for any other value.
+* **`audio.gain_db`** was ±20 dB; it is ±144, the range of 24-bit sound:
+  further down is silence, further up only the limiter (§208). ffmpeg's
+  `volume` and the limiter work at ±300 (tried).
+* **`audio.delay_ms`** was ±2000 ms; any whole number now. A delay of the
+  title's length or more moves all of its sound out of it: the check warns
+  (`sound_shifted_out`).
+* **`audio_tracks[].stream`** was 0–31, but it is an index into the source
+  file, not a disc stream; the check already refuses a stream the file does
+  not have (`inspect`), so the schema has no ceiling.
+* **The app's own settings.** Encoder threads (0–64) and the cache limit
+  (to 100000 GB) are limits a person sets, not values a tool refuses:
+  ffmpeg ran with 5000 threads. Both have no ceiling (a cache limit that
+  is not a finite number is not one). Copies of a burn (1–999), the scene
+  dialog's least gap (1–300 s), the names list's preroll (0–10 s; at most
+  half the silence is taken anyway), edges (0–900 s) and jingle length
+  (1–60 s) have no ceiling either; the command line, MCP and the server
+  agree. The names list's heading size goes down to 8, the least a menu
+  text takes in the schema (it was 16); 48 stays, where the heading still
+  ends above the first row (§180).
+* **Two mismatches.** The DVD video bitrate's list starts at 1 Mbit/s, as
+  the project does (it offered 2 to 8). A build request's `label` had a
+  most of 32 characters while a project takes a longer one, normalises it
+  and warns (§168); the request now takes it the same way.
+
+Test: `tests/test_limits_314.py`; `tests/test_media_basics.py` pinned a
+delay brought to 2000, a delay of 2500 and burn speeds of 17 and 99
+refused: they now pin a delay kept at 3000, a delay of 2500.5 (not a whole
+number) and speeds of 0 and -1 refused. Other tests that pinned an old
+ceiling now pin the value taken and the floor refused: encoder threads 65
+and 99 (`test_job_control`), a cache limit of 10**6 GB (`test_robust_167`),
+a least gap of 301 and 400 s and its message (`test_scenes`), an edge of 901 s, a
+preroll of 11 s and a heading size of 15 (`test_names_fixed`), a loudness
+of -50 (`test_misc_255`), and the bitrate list (`test_subs_fixed`).
+
+## 317. Fades and lengths bounded by what they belong to; Blu-ray menus without 1800 s
+
+Each of these had a ceiling of its own that no format sets; each is now
+bounded by the length it belongs to, which the code already checked:
+
+* a clip's **fade** (0.1–2 s): a clip too short for its fades already shares
+  its length between them (`encode.clip_fades`), so 0.1 s or more;
+* a still clip's **duration** (0.5 s to 1 hour): 0.5 s or more;
+* a menu's **fade-in** and **fade-out** (at most 10 s, `fade_max`): the
+  check already refuses a fade-in that ends less than 0.5 s before the end
+  of the menu and a fade-out that starts before the loop point, so the 10
+  s and its error code are gone;
+* a link **transition** oncemore makes (0.2–10 s): 0.2 s or more; on a DVD
+  it goes in the menus' file, so at most 1800 s there, as a menu;
+* a slideshow's **transition** (0.1–5 s): every slide must already be
+  longer; a slide's **duration** (to 600 s), the **held** seconds of one
+  advanced by hand (to 5 s), the **music fade** (to 10 s; a quarter of the
+  show stays the most, `music_graph`) and the number of **music files**
+  (99; one concat, §183) have no ceiling;
+* **pan & zoom**'s amount (0.02–0.30): 0.001 (the zoom is written to three
+  places) to 9, since ffmpeg's `zoompan` stops at 10 times (zoom 10 and 20
+  gave the same picture, tried);
+* **`adjust.contrast`** (0–3): ffmpeg's `eq` takes -1000 to 1000 (its
+  documentation; under 0 a negative). The app's slider is a number field
+  now (a slider could not hold the range, and moved a value outside it
+  silently), and the server's preview takes the same range.
+
+**Menus on a Blu-ray.** §181 kept every menu to 1800 s because a DVD puts
+them all in one file under 1 GiB; a Blu-ray has no such file. The schema
+has no ceiling for `menus[].duration`, `theme.menu_duration` and
+`auto_chapter_menu.duration`; a DVD build (and `validate` for a DVD)
+refuses a menu over 1800 s (`dvd_menu_too_long`), and a length taken from
+the music or the video is cut at 1800 s on a DVD only
+(`menu_seconds(..., longest)`; the Blu-ray and web menus pass none). The
+app's fields keep 1800 for a DVD project. A project that sets none of
+these keys builds as 1.6.17 did. Test: `tests/test_limits_314.py`. Tests
+that pinned the old ceilings now pin the values taken (a fade-in of 12 s
+and 15 s, a fade-out of 10.5 s and 50 s, a menu over 1800 s in the
+project, a clip fade of 3 s and 5 s, 100 songs, a slide of 900 s, a music
+fade of 10.5 s, 5.5 held seconds, a contrast of 5) and keep refusing what is
+outside the real range.

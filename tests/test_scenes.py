@@ -40,9 +40,10 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(scenes.settings(), (0.35, 10.0))
         self.assertEqual(scenes.settings("high", None, 4), (0.2, 4.0))
         self.assertEqual(scenes.settings("low", 0.12, 300), (0.12, 300.0))
+        self.assertEqual(scenes.settings("low", 0.12, 301), (0.12, 301.0))
         self.assertEqual(scenes.settings("medium", "0.05", "1"), (0.05, 1.0))
         for bad in ({"threshold": 0.04}, {"threshold": 0.96}, {"threshold": "x"},
-                    {"min_gap": 0.5}, {"min_gap": 301}, {"sensitivity": "max"}):
+                    {"min_gap": 0.5}, {"sensitivity": "max"}):      # (301 is taken: §316)
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
                 scenes.settings(**bad)
 
@@ -97,7 +98,7 @@ class TestDetect(unittest.TestCase):
         self.assertIn("threshold 0.99 is not from 0.05 to 0.95", err + out)
         rc, out, err = run_cli("scenes", self.video, "--min-gap", "0.5")
         self.assertEqual(rc, 1)
-        self.assertIn("is not from 1 to 300", err + out)
+        self.assertIn("is not a number of seconds from 1", err + out)   # (no 300 s ceiling: §316)
 
 
 @unittest.skipUnless(have("ffmpeg", "ffprobe"), "needs ffmpeg")
@@ -128,8 +129,8 @@ class TestEditor(unittest.TestCase):
                                                       "threshold": 0.99})
         self.assertNotEqual(code, 200)
         self.assertIn("threshold", r["error"])
-        code, r = self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4", "min_gap": 400})
-        self.assertNotEqual(code, 200)
+        code, r = self.s.call("/api/scenes", "POST", {"path": "media/cuts.mp4", "min_gap": 0.5})
+        self.assertNotEqual(code, 200)   # (400 is taken since §316; under 1 is not)
 
     @staticmethod
     def until(page, expr, seconds=120):

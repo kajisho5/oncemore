@@ -13,6 +13,7 @@ limit (cache_limit_gb, ONCEMORE_CACHE_LIMIT; 50 GB per project).
 
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -77,19 +78,19 @@ def set_cache_folder(path):
 
 
 # How much of a project's encode cache is kept (DECISIONS §198): past it, the
-# entries used longest ago are removed when a job ends. In GB (10^9 bytes).
+# entries used longest ago are removed when a job ends. In GB (10^9 bytes),
+# 1 or more (no highest: §316).
 CACHE_LIMIT_DEFAULT_GB = 50
-CACHE_LIMIT_MAX_GB = 100000
 
 
 def _limit_gb(v):
-    """A limit in GB from a setting: a number from 1 to 100000, or 0 for
-    none. Anything else is None (not set)."""
+    """A limit in GB from a setting: a number from 1, or 0 for none.
+    Anything else is None (not set)."""
     try:
         v = float(v)
     except (TypeError, ValueError):
         return None
-    if v != v or v < 0 or v > CACHE_LIMIT_MAX_GB or 0 < v < 1:
+    if not math.isfinite(v) or v < 0 or 0 < v < 1:
         return None
     return int(v) if v == int(v) else v
 
@@ -131,16 +132,15 @@ def set_cache_limit(gb):
         data.pop("cache_limit_gb", None)
     else:
         if isinstance(gb, bool) or _limit_gb(gb) is None:
-            raise ValueError(f"the cache limit is a number of GB from 1 to {CACHE_LIMIT_MAX_GB}, "
-                             "or 0 for none")
+            raise ValueError("the cache limit is a number of GB from 1, or 0 for none")
         data["cache_limit_gb"] = _limit_gb(gb)
     save(data)
 
 
 # How a job's programs share the computer (DECISIONS §236): at most so many
 # threads for ffmpeg's encoding (0: as many as it likes), and lower priority
-# (niceness 10) for the programs a build or a transcode runs.
-THREADS_MAX = 64
+# (niceness 10) for the programs a build or a transcode runs. A whole number
+# from 0, with no highest: it is a limit, ffmpeg takes any (§316).
 
 
 def encoder_threads():
@@ -152,7 +152,7 @@ def encoder_threads():
             n = int(v)
         except (TypeError, ValueError):
             continue
-        if 0 <= n <= THREADS_MAX:
+        if n >= 0:
             return n
     return 0
 
@@ -162,9 +162,8 @@ def set_encoder_threads(n):
     if n in (None, 0):
         data.pop("encoder_threads", None)
     else:
-        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= THREADS_MAX:
-            raise ValueError(f"encoder threads is a whole number from 1 to {THREADS_MAX}, "
-                             "or 0 for no limit")
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            raise ValueError("encoder threads is a whole number from 1, or 0 for no limit")
         data["encoder_threads"] = n
     save(data)
 

@@ -63,17 +63,17 @@ const I18N = {
     override: "Then (override)", override_none: "The title's own end action",
     override_hint: "Where to go when the title this button plays ends, instead of its own end action (only when started from this button).",
     transition: "Link transition", transition_hint: "A short video played when the button is pressed, before its link: for example this menu dissolving into the next one.",
-    transition_effect: "Made transition", transition_effect_hint: "Or one oncemore makes: this menu going into the next menu with this effect (into black before a title), no video editor needed.",
+    transition_effect: "Made transition", transition_effect_hint: "Or one oncemore makes: this menu going into the next menu with this effect (into black before a title), no video editor needed. Its length: 0.2 s or more (on a DVD at most 1800 s, as a menu).",
     thumb_section: "Thumbnail", thumb_on: "Show a picture of the linked title / chapter",
     thumb_time: "Frame at (s)", thumb_anim: "Play it (motion menus)",
     thumb_mask: "Shape", mask_rect: "Rectangle", mask_rounded: "Rounded corners", mask_ellipse: "Ellipse", mask_picture: "Picture…",
     thumb_mask_image: "Shape picture", thumb_mask_hint: "The thumbnail shows where the picture is opaque (a frame shape, a heart), stretched to its rectangle. Still thumbnails only.",
     sub_style: "Subtitle look (all tracks)", sub_margin: "Bottom margin", outline_w: "Outline width",
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
-    sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.8 to 3; empty: 1.25).", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
+    sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 to 40. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page", cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
-    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.",
+    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.", menu_duration_hint: "1 s or more; a DVD's menus up to 1800 s (they share one file that must stay under 1 GiB). Empty: the music's or the video's length.", menu_fade_hint: "0 or more. The fade-in ends at least 0.5 s before the end of the menu, the fade-out starts at the loop point or later: the build says when not.", adj_contrast_hint: "1 leaves it (-1000 to 1000). Under 0 the picture is a negative; over about 3 it is harsh.", slide_secs_hint: "0.5 s or more; a transition must be shorter than every picture.", pz_amount_hint: "0.1 to 900 % (ffmpeg zooms to 10 times at most). Over about 30 % the zoom is fast.", ss_td_hint: "0.1 s or more; every picture must be longer.", loudness_lufs: "LUFS", copies_hint: "1 or more.", sc_gap_hint: "1 s or more.", nl_length_hint: "1 s or more.", nl_heading_size_hint: "8 to 48 (it stays above the first row).",
     cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
     highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 12). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 12). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
@@ -104,7 +104,7 @@ const I18N = {
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
     tr_dissolve: "Dissolve", tr_fadeblack: "Through black", tr_fadewhite: "Through white", tr_wipeleft: "Wipe left", tr_wiperight: "Wipe right", tr_wipeup: "Wipe up", tr_wipedown: "Wipe down",
     tr_slideleft: "Slide left", tr_slideright: "Slide right", tr_slideup: "Slide up", tr_slidedown: "Slide down", tr_circleopen: "Circle open", tr_circleclose: "Circle close", tr_radial: "Radial", tr_pixelize: "Pixelate", tr_random: "Random", tr_own: "Slideshow's transition", tr_next: "To the next picture",
-    pan_zoom: "Slow zoom in / out (pan & zoom)", pz_amount: "Zoom", pz_alternate: "in, then out", pz_in: "in", pz_out: "out", audio_fade: "Fade out", audio_fade_hint: "Seconds the music fades out at the end (0: none; empty: 2).", slideshow_chapters: "Every picture starts a chapter.",
+    pan_zoom: "Slow zoom in / out (pan & zoom)", pz_amount: "Zoom", pz_alternate: "in, then out", pz_in: "in", pz_out: "out", audio_fade: "Fade out", audio_fade_hint: "Seconds the music fades out at the end (0: none; empty: 2). At most a quarter of the slideshow: a longer one is made that.", slideshow_chapters: "Every picture starts a chapter.",
     routing: "Routing", routing_hint: "Show where the remote's arrow keys go from each button (solid: set by you, dashed: automatic)",
     link_hint: "Drag a title, menu or playlist from the project panel onto a button to link it, or onto the menu to add a button for it.",
     cmd_transcode_title: "Transcode this title now", cmd_transcode_all: "Transcode all titles now",
@@ -153,13 +153,13 @@ const I18N = {
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
-    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
-    bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
+    clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)",
+    bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (1 to 51, 19 if empty; 0, lossless, is not Blu-ray video). Under about 16 the titles grow a lot for little to see; over about 28 the picture shows blocks. The disc's size still limits a long show.",
     bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
     warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
     warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
     err_bd_hw_bad: "Title “{title}”: the hardware encoder's picture is not Blu-ray video ({why}).",
-    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
+    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (1 to 51, 21 if empty). Under about 16 the files grow a lot for little to see; over about 28 the picture shows blocks.",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
@@ -182,7 +182,7 @@ const I18N = {
     menu_props: "Menu", background: "Background image", background_video: "Background video",
     background_color: "Background colour", music: "Music", duration: "Loop length (s)",
     sound_picture: "Picture", black: "Black", sound_picture_hint: "The source is sound only: this still is shown while it plays.",
-    advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 to 5 s; empty: 1).",
+    advance_manual: "Advance by hand (each picture stays until Next / Play)", manual_seconds: "Plays before it is held (s)", manual_seconds_hint: "How long each picture plays before it stays on screen (0.5 s or more; empty: 1).",
     add_music: "+ Add music…", fit_to_music: "Fit the pictures to the music (their seconds become proportions)", fitted_to: "Fitted: {d}",
     font_size: "Text size", text_color: "Text colour", highlight: "Highlight", select_color: "Activated",
     add_button: "+ Button", add_text: "+ Text", exact_preview: "Exact preview", hide_preview: "Hide preview",
@@ -279,7 +279,7 @@ const I18N = {
     nl_by_here: "where a jingle plays: as it plays in this recording", nl_from: "The jingle starts at",
     nl_from_playhead: "Playhead", nl_length: "and lasts (s)", nl_here_hint: "Before opening this dialog, play the recording to where the jingle (the attack video's music) starts: that place is filled in below (Playhead puts it in again). Or type the time.",
     nl_seconds: "Pause of at least (s)", nl_noise: "Quieter than (dB)", nl_sound: "Jingle (a sound or video file)",
-    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 to 900).", nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 to 10).", nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
+    nl_match: "Match (0–1)", nl_at: "Chapter", nl_at_start: "where the jingle starts", nl_at_end: "after the jingle", nl_edge_start: "Skip at the start (s)", nl_edge_end: "Skip at the end (s)", nl_edge_hint: "A pause or a jingle this close to the start (the announcements before the curtain) or to the end of the recording starts no act (0 or more).", nl_err_edge: "The start and the end to skip are 0 to 900 seconds.", nl_edge_said: "(Within {s} s of either end, none counts.)", nl_edge_said2: "(Within {a} s of the start and {b} s of the end, none counts.)", nl_preroll: "Start before the sound (s)", nl_preroll_hint: "Each chapter starts this long before the act's sound comes back (0 or more; at most half the silence is taken).", nl_err_preroll: "The start before the sound is 0 to 10 seconds.", nl_err_long: "Name {what} is longer than 120 characters. Make it shorter.", nl_heading: "Heading", nl_heading_size: "Heading size", nl_per_page: "Names a page", nl_columns: "Columns", nl_err_grid: "Too many names a page for the columns (at most 11 in a column): choose more columns or fewer names a page.", nl_look: "The menu's look", nl_look_hint: "Empty: as made (PLAY ALL, PREV, NEXT, “01  name”). The number and name: {n} (or {n:02d}) and {name}.", nl_look_preview: "Page 1 of the menu as these names and this look make it", nl_look_preview_none: "Type or open the names to see the menu here.", nl_playall: "PLAY ALL", nl_prev: "PREV", nl_next: "NEXT", nl_format: "Each name", nl_bg: "Background", nl_hl: "Highlight", nl_sel: "Pressed", nl_text: "Text",
     nl_find: "Find", nl_looking: "Reading the sound… (about half a minute an hour)", nl_found: "{n} chapters, and a menu with a button a name.", nl_found_only: "{n} chapters with their names (no menu of names).",
     nl_noattack: "\u201cNo attack\u201d marks", nl_noattack_one: "No attack", nl_noattack_first: "(the first name is the recording start)", nl_noattack_hint: "An act the jingle does not play before can be marked \u201cNo attack\u201d under the names: it is then not counted.", nl_unplaced_head: "No chapter was placed for the \u201cno attack\u201d act(s):", nl_unplaced_how: "Play the recording to each act and use \u201cAdd chapter at playhead\u201d, then add their buttons in the menu editor.",
     nl_first_at_play: "The first name is at the first play of the jingle", nl_first_at_play_hint: "Tick it when the first act starts with the jingle too. The part before the first play (the opening) gets no name: it stays the title's first chapter, with no button in the menu of names, and the names start at chapter 2.", nl_head_row: "(before the first play: no name, no button)", nl_fewer_match_head: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (the part before the first play has no name).", nl_more_match_head: "For more parts, lower the match (e.g. 0.45). Or put the list right (the part before the first play has no name).",
@@ -315,7 +315,7 @@ const I18N = {
     nl_more_match: "For more parts, lower the match (e.g. 0.45). Or put the list right (a name for the part before the first play).",
     sc_sensitivity: "Sensitivity", sc_low: "Low (clear cuts only)", sc_medium: "Medium", sc_high: "High (smaller changes too)", sc_gap: "At least (s) apart", sc_threshold: "Threshold", sc_threshold_ph: "by sensitivity", sc_threshold_hint: "0.05 to 0.95, instead of the sensitivity: lower finds smaller changes (high is 0.2, medium 0.35, low 0.5).",
     sc_find: "Find", sc_looking: "Looking for scene changes…",
-    sc_err_gap: "The least gap {v} s is not from 1 to 300 seconds.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
+    sc_err_gap: "The least gap {v} s is not a number of seconds from 1.", sc_err_threshold: "The threshold {v} is not from 0.05 to 0.95. Lower finds smaller changes (high is 0.2, low 0.5).",
     sc_err_number: "The threshold and the gap are numbers.", sc_err_read: "Cannot read {v} for scene changes.", sc_err_missing: "The file is not there: {v}", sc_found: "{n} scene changes found: {c} chapters.", sc_changed: "The settings changed: press Find again.",
     sc_hint: "Finds the cuts in the picture and puts a chapter at each, at least the given seconds apart.", cmd_replace_asset: "Replace asset…", cmd_project_settings: "Project settings…",
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
@@ -482,7 +482,7 @@ const I18N = {
     err_captions_ntsc: "Closed captions (line 21) are for NTSC discs.", err_pulldown_ntsc: "3:2 pulldown is for NTSC discs.",
     err_end_before_start: "The end must be after the start.", err_all_buttons_hidden: "Every button is hidden. A menu needs at least one.",
     err_y_too_low: "It must be higher than {max} (the bottom of a {standard} picture).", err_no_button_here: "There is no button \"{id}\" in this menu.",
-    err_fade_max: "A fade is at most 10 seconds.", err_playlist_empty: "A playlist needs at least one item.",
+    err_subtitle_margin: "The subtitles' bottom margin must be less than the frame's height ({h}): the lines would be off the picture.", err_dvd_menu_too_long: "A DVD menu or link transition is at most 1800 seconds (“{menu}”, {seconds} s): they share one file that must stay under 1 GiB. A Blu-ray's can be longer.", err_playlist_empty: "A playlist needs at least one item.",
     err_no_title: "There is no title \"{id}\".", err_no_menu: "There is no menu \"{id}\".", err_no_playlist: "There is no playlist \"{id}\".",
     err_no_script: "There is no script \"{id}\".", err_menu_no_button: "Menu \"{menu}\" has no button \"{button}\".",
     err_few_chapters: "Title \"{title}\" has only {n} chapters.", err_no_audio_stream: "There is no audio track {n} (the titles have {have}).",
@@ -510,7 +510,7 @@ const I18N = {
     warn_low_rate: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, split the show over two discs.",
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
     warn_sound_limited: "Title “{title}”: {gain} dB after the loudness takes the peaks past full scale, so a limiter holds them under -1 dBFS (the loudest moments come out a little quieter). For a louder title without that, raise its loudness instead.",
-    warn_sound_none: "Title “{title}” has no sound, so its sound settings ({keys}) do nothing.",
+    warn_sound_none: "Title “{title}” has no sound, so its sound settings ({keys}) do nothing.", warn_sound_shifted_out: "Title “{title}”: a delay of {ms} ms moves its sound out of the title, so it has no sound.",
     warn_lpcm_rate_16: "Title “{title}”: with 24-bit LPCM the picture would have less than a DVD needs of its rate, so its sound is written at 16 bits (dithered).",
     warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
@@ -518,14 +518,14 @@ const I18N = {
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
-    sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (-2000 to 2000 ms); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level. Volume is added after it (-20 to 20 dB).",
+    sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (any number of ms; by the title's length or more it has no sound, and the build says so); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level (-70 to -5 LUFS; empty: off). Volume is added after it (-144 to 144 dB; past ±20 is rarely wanted).",
     lpcm_bits: "LPCM bits", lpcm_bits_auto: "Auto (24 for a 24-bit source where the disc takes it)", bits_16: "16-bit", bits_24: "24-bit",
     dither: "Dither", dither_triangular: "Triangular (default)", dither_triangular_hp: "Triangular, high-passed", dither_shibata: "Shibata (noise shaped)", dither_none: "None (rounded)",
     lpcm_hint: "A Blu-ray or a DVD keeps 24-bit sound at 24 bits. When the sound is brought to fewer bits, it is dithered; a 16-bit source left as it is is written exactly.",
     sound_copied_hint: "The sound is copied as it is (passthrough or DTS), so its delay, volume and loudness cannot be changed.",
     tone_map: "Tone-map HDR to SDR", tone_map_hint: "A phone's HDR video (HLG or PQ) looks washed out on a DVD or Blu-ray unless it is tone-mapped. Leave it on; it does nothing to other video.",
     output_folder: "Output folder", output_folder_hint: "Where Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project, or a full path. Empty: output.",
-    burn_speed: "Burn speed", burn_speed_hint: "A lower speed is often more reliable on cheap blank discs. Automatic: the writer chooses.", speed_auto: "Automatic", speed_max: "Max",
+    burn_speed: "Burn speed", burn_speed_hint: "A lower speed is often more reliable on cheap blank discs. Automatic: the writer chooses. A writer goes no faster than it can, whatever is asked; a project can ask for any whole number from 1.", speed_auto: "Automatic", speed_max: "Max",
     format_mp4: "MP4 to share", mp4_note: "The titles as MP4 (H.264 and AAC, the web version's size and quality) with their chapters, to send or put online. One sound track per title; no menus or subtitles.", mp4_titles: "One MP4 per title", mp4_joined: "The whole show in one MP4 (a chapter at every title and chapter)",
     cmd_link_files: "Link a recording…", link_ok: "Link", link_warn: "The file stays where it is and is not copied into the project. Keep it there: a copy of the project folder, or the project on another Mac, does not carry it (use Locate asset there).", linked_hint: "Linked: the file is kept outside the project",
     err_font_not_found: "The font {font} is not there.", err_font_lacks: "The font {font} has no characters for {chars}",
@@ -643,17 +643,17 @@ const I18N = {
     override: "終了後（上書き）", override_none: "タイトル自身の終了時アクション",
     override_hint: "このボタンで再生したタイトルが終わったときの行き先。タイトル自身の終了時アクションの代わりに使われます（このボタンから再生したときだけ）。",
     transition: "リンクトランジション", transition_hint: "ボタンを押したとき、リンク先の前に再生する短い動画。たとえばこのメニューが次のメニューへ溶けていく映像。",
-    transition_effect: "自動で作るトランジション", transition_effect_hint: "動画を用意しなくても、oncemore がこの効果で作ります。このメニューから次のメニューへ切り替わる映像です（タイトルへ行くときは黒へ）。",
+    transition_effect: "自動で作るトランジション", transition_effect_hint: "動画を用意しなくても、oncemore がこの効果で作ります。このメニューから次のメニューへ切り替わる映像です（タイトルへ行くときは黒へ）。長さは 0.2 秒以上です（DVD ではメニューと同じく 1800 秒まで）。",
     thumb_section: "サムネイル", thumb_on: "リンク先のタイトル／チャプターの絵を表示",
     thumb_time: "フレーム位置（秒）", thumb_anim: "再生する（モーションメニュー）",
     thumb_mask: "形", mask_rect: "長方形", mask_rounded: "角丸", mask_ellipse: "楕円", mask_picture: "画像…",
     thumb_mask_image: "形の画像", thumb_mask_hint: "画像の不透明な部分にだけサムネイルを表示します（額縁の形、ハートなど）。サムネイルの長方形に合わせて伸ばします。静止したサムネイルのみ。",
     sub_style: "字幕の見た目（全トラック）", sub_margin: "下の余白", outline_w: "縁取りの太さ",
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
-    sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.8〜3、空欄は 1.25）。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
+    sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2〜40。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし", cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
-    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（最長 1800 秒）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。",
+    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。", menu_duration_hint: "1 秒以上。DVD のメニューは 1800 秒までです（すべてのメニューが 1 GiB 未満の 1 つのファイルに入るため）。空欄は音楽や動画の長さ。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。", adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "8〜48（最初の行より上に収まります）。",
     cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
     highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜12）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜12）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
@@ -684,7 +684,7 @@ const I18N = {
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
     tr_dissolve: "ディゾルブ", tr_fadeblack: "黒を経由", tr_fadewhite: "白を経由", tr_wipeleft: "ワイプ（左へ）", tr_wiperight: "ワイプ（右へ）", tr_wipeup: "ワイプ（上へ）", tr_wipedown: "ワイプ（下へ）",
     tr_slideleft: "スライド（左へ）", tr_slideright: "スライド（右へ）", tr_slideup: "スライド（上へ）", tr_slidedown: "スライド（下へ）", tr_circleopen: "円形（開く）", tr_circleclose: "円形（閉じる）", tr_radial: "放射状", tr_pixelize: "ピクセル化", tr_random: "ランダム", tr_own: "スライドショーの設定に従う", tr_next: "次の写真への切り替え",
-    pan_zoom: "ゆっくりズーム（パン＆ズーム）", pz_amount: "ズーム量", pz_alternate: "寄る・引くを交互", pz_in: "寄る", pz_out: "引く", audio_fade: "フェードアウト", audio_fade_hint: "最後に音楽を何秒でフェードアウトするか（0 はなし、空欄は 2 秒）。", slideshow_chapters: "写真ごとにチャプターになります。",
+    pan_zoom: "ゆっくりズーム（パン＆ズーム）", pz_amount: "ズーム量", pz_alternate: "寄る・引くを交互", pz_in: "寄る", pz_out: "引く", audio_fade: "フェードアウト", audio_fade_hint: "最後に音楽を何秒でフェードアウトするか（0 はなし、空欄は 2 秒）。スライドショーの長さの 4 分の 1 までで、それより長いときは 4 分の 1 にします。", slideshow_chapters: "写真ごとにチャプターになります。",
     routing: "ルーティング", routing_hint: "各ボタンからリモコンの矢印キーで移る先を表示（実線：指定、破線：自動）",
     link_hint: "プロジェクトパネルのタイトル・メニュー・プレイリストをボタンにドラッグするとリンク、メニューの空いた所にドラッグするとそのボタンを追加します。",
     cmd_transcode_title: "このタイトルを今すぐトランスコード", cmd_transcode_all: "すべてのタイトルを今すぐトランスコード",
@@ -733,13 +733,13 @@ const I18N = {
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
-    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
-    bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
+    clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）",
+    bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（1〜51、空欄なら 19。0 は可逆圧縮で、Blu-ray の映像になりません）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。長い公演はディスク容量による上限がかかります。",
     bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
     warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
     warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
     err_bd_hw_bad: "タイトル「{title}」：ハードウェアエンコーダーの映像が Blu-ray の映像になっていません（{why}）。",
-    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
+    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（1〜51、空欄なら 21）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
@@ -762,7 +762,7 @@ const I18N = {
     menu_props: "メニュー", background: "背景画像", background_video: "背景動画",
     background_color: "背景色", music: "BGM", duration: "ループ長（秒）",
     sound_picture: "画像", black: "黒", sound_picture_hint: "素材が音声のみなので、再生中はこの静止画を表示します。",
-    advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5〜5 秒。空欄は 1 秒）。",
+    advance_manual: "手動で送る（次へ／再生を押すまで写真を表示）", manual_seconds: "止まるまでの秒数", manual_seconds_hint: "各写真が静止するまでに再生する秒数（0.5 秒以上。空欄は 1 秒）。",
     add_music: "＋BGM を追加…", fit_to_music: "写真の表示時間を BGM の長さに合わせる（秒数は比率になります）", fitted_to: "調整後：{d}",
     font_size: "文字サイズ", text_color: "文字色", highlight: "選択中の色", select_color: "決定時の色",
     add_button: "＋ボタン", add_text: "＋テキスト", exact_preview: "正確なプレビュー", hide_preview: "プレビューを閉じる",
@@ -859,7 +859,7 @@ const I18N = {
     nl_by_here: "同じ曲が流れたところ（この録画の中の 1 回分で指定）", nl_from: "曲の始まり",
     nl_from_playhead: "再生位置", nl_length: "長さ（秒）", nl_here_hint: "このウィンドウを開く前に、録画を曲（アタック映像の BGM）が始まるところまで再生しておくと、その位置が下に入ります（「再生位置」で入れ直せます）。時刻を入力してもかまいません。",
     nl_seconds: "無音の長さ（秒以上）", nl_noise: "無音とみなす音量（dB 以下）", nl_sound: "曲（音声か動画のファイル）",
-    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0〜900）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0〜10）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
+    nl_match: "一致度（0〜1）", nl_at: "チャプターの位置", nl_at_start: "曲の始まり", nl_at_end: "曲の終わり", nl_edge_start: "始まりの除外（秒）", nl_edge_end: "終わりの除外（秒）", nl_edge_hint: "録画の始まり（開演前のアナウンスなど）と終わりからこの秒数以内の無音やジングルは、演目の区切りにしません（0 以上）。", nl_err_edge: "始まりと終わりの除外は 0〜900 秒で指定してください。", nl_edge_said: "（始まりと終わりから {s} 秒以内は数えていません。）", nl_edge_said2: "（始まりから {a} 秒以内と、終わりから {b} 秒以内は数えていません。）", nl_preroll: "音の何秒前から（秒）", nl_preroll_hint: "各チャプターを、演目の音が戻るこの秒数前から始めます（0 以上。無音の長さの半分までしか前にしません）。", nl_err_preroll: "「音の何秒前から」は 0〜10 秒で指定してください。", nl_err_long: "名前 {what} が 120 文字を超えています。短くしてください。", nl_heading: "見出し", nl_heading_size: "見出しの文字サイズ", nl_per_page: "1 ページの名前の数", nl_columns: "列の数", nl_err_grid: "列の数に対して 1 ページの名前が多すぎます（1 列に 11 個まで）。列を増やすか、1 ページの数を減らしてください。", nl_look: "メニューの見た目", nl_look_hint: "空欄はそのまま（PLAY ALL、PREV、NEXT、「01  名前」）。番号と名前は {n}（2 桁なら {n:02d}）と {name} で書きます。", nl_look_preview: "この名前と見た目で作るメニューの 1 ページ目", nl_look_preview_none: "名前を入力するか開くと、ここにメニューが表示されます。", nl_playall: "PLAY ALL の文字", nl_prev: "PREV の文字", nl_next: "NEXT の文字", nl_format: "名前の書き方", nl_bg: "背景の色", nl_hl: "選択中の色", nl_sel: "決定時の色", nl_text: "文字の色",
     nl_find: "検出", nl_looking: "音を読み取っています…（1 時間あたり 30 秒ほど）", nl_found: "チャプター {n} 個と、名前のメニューを作ります：", nl_found_only: "チャプター {n} 個と名前を入れます（名前のメニューは作りません）：",
     nl_noattack: "「アタックなし」の印", nl_noattack_one: "アタックなし", nl_noattack_first: "（最初の名前は録画の先頭です）", nl_noattack_hint: "ジングルが流れない演目は、名前の下の「アタックなし」に印を付けると数に入れません。", nl_unplaced_head: "「アタックなし」の演目にはチャプターを置いていません：", nl_unplaced_how: "録画を各演目まで再生して「再生位置にチャプター」で追加し、メニューエディタでボタンを足してください。",
     nl_first_at_play: "最初の名前を、最初にジングルが流れたところに置く", nl_first_at_play_hint: "最初の演目の前にもジングルが流れるときに印を付けます。最初のジングルより前の部分（オープニングなど）には名前を付けません。タイトルの最初のチャプターとして残し、名前のメニューにボタンは作らず、名前はチャプター 2 から付けます。", nl_head_row: "（最初のジングルより前：名前とボタンなし）", nl_fewer_match_head: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。", nl_more_match_head: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分には名前を付けません）。",
@@ -895,7 +895,7 @@ const I18N = {
     nl_more_match: "区切りを増やすには、一致度を下げてください（例：0.45）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
     sc_sensitivity: "感度", sc_low: "低（はっきりしたカットだけ）", sc_medium: "中", sc_high: "高（小さな変化も）", sc_gap: "最小間隔（秒）", sc_threshold: "しきい値", sc_threshold_ph: "感度のまま", sc_threshold_hint: "0.05〜0.95。感度の代わりに使います。小さいほど小さな変化も拾います（高 0.2、中 0.35、低 0.5）。",
     sc_find: "検出", sc_looking: "シーンチェンジを探しています…",
-    sc_err_gap: "最小間隔 {v} 秒は 1〜300 秒の範囲外です。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
+    sc_err_gap: "最小間隔 {v} 秒は 1 秒以上の数値にしてください。", sc_err_threshold: "しきい値 {v} は 0.05〜0.95 の範囲外です。小さいほど小さな変化まで見つけます（高は 0.2、低は 0.5）。",
     sc_err_number: "しきい値と最小間隔は数値で入力してください。", sc_err_read: "{v} からシーンチェンジを読み取れません。", sc_err_missing: "ファイルがありません：{v}", sc_found: "シーンチェンジが {n} か所見つかりました：チャプター {c} 個。", sc_changed: "設定が変わりました。もう一度「検出」を押してください。",
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
     cmd_edit_psd: "Photoshop でメニューを編集", cmd_win_project: "プロジェクト", cmd_win_menus: "メニュー", cmd_win_timelines: "タイムライン", cmd_win_build: "ビルド",
@@ -1062,7 +1062,7 @@ const I18N = {
     err_captions_ntsc: "クローズドキャプション（ライン 21）は NTSC のディスク用です。", err_pulldown_ntsc: "3:2 プルダウンは NTSC のディスク用です。",
     err_end_before_start: "終わりは始まりより後ろにしてください。", err_all_buttons_hidden: "ボタンがすべて隠れています。メニューには 1 つ以上のボタンが必要です。",
     err_y_too_low: "位置が下すぎます。{max} より上にしてください（{standard} の画面の下端）。", err_no_button_here: "このメニューにボタン「{id}」はありません。",
-    err_fade_max: "フェードは 10 秒までです。", err_playlist_empty: "プレイリストには 1 つ以上の項目が必要です。",
+    err_subtitle_margin: "字幕の下の余白は画面の高さ（{h}）より小さくしてください。行が画面の外に出てしまいます。", err_dvd_menu_too_long: "DVD のメニューとリンクの切り替え映像は 1800 秒までです（「{menu}」、{seconds} 秒）。すべてが 1 GiB 未満の 1 つのファイルに入るためです。Blu-ray ならもっと長くできます。", err_playlist_empty: "プレイリストには 1 つ以上の項目が必要です。",
     err_no_title: "タイトル「{id}」はありません。", err_no_menu: "メニュー「{id}」はありません。", err_no_playlist: "プレイリスト「{id}」はありません。",
     err_no_script: "スクリプト「{id}」はありません。", err_menu_no_button: "メニュー「{menu}」にボタン「{button}」はありません。",
     err_few_chapters: "タイトル「{title}」のチャプターは {n} 個だけです。", err_no_audio_stream: "音声トラック {n} はありません（タイトルの音声は {have} 本です）。",
@@ -1090,7 +1090,7 @@ const I18N = {
     warn_low_rate: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、2 枚のディスクに分けてください。",
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
     warn_sound_limited: "タイトル「{title}」：ラウドネスをそろえたあとに {gain} dB 上げるとピークがフルスケールを超えるため、リミッターで -1 dBFS より下に抑えます（いちばん大きな部分は少し小さくなります）。抑えずに大きくするには、ラウドネスの値を上げてください。",
-    warn_sound_none: "タイトル「{title}」には音声がないため、音声の設定（{keys}）は効きません。",
+    warn_sound_none: "タイトル「{title}」には音声がないため、音声の設定（{keys}）は効きません。", warn_sound_shifted_out: "タイトル「{title}」：{ms} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。",
     warn_lpcm_rate_16: "タイトル「{title}」：LPCM を 24 ビットにすると DVD の転送レートのうち映像に残る分が足りないため、16 ビットで書き込みます（ディザーをかけます）。",
     warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
@@ -1098,14 +1098,14 @@ const I18N = {
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
-    sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（-2000〜2000 ミリ秒）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます。音量はそのあとに足します（-20〜20 dB）。",
+    sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（ミリ秒。範囲はありませんが、タイトルの長さ以上ずらすと音がなくなり、ビルドがそう伝えます）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます（-70〜-5 LUFS、空欄はオフ）。音量はそのあとに足します（-144〜144 dB。±20 を超えることはまずありません）。",
     lpcm_bits: "LPCM のビット数", lpcm_bits_auto: "自動（24 ビットの素材は、ディスクが対応していれば 24 ビットのまま）", bits_16: "16 ビット", bits_24: "24 ビット",
     dither: "ディザー", dither_triangular: "三角分布（標準）", dither_triangular_hp: "三角分布・高域寄り", dither_shibata: "Shibata（ノイズシェーピング）", dither_none: "なし（丸めるだけ）",
     lpcm_hint: "Blu-ray でも DVD でも、24 ビットの音を 24 ビットのまま書き込みます。ビット数を減らすときはディザーをかけます。16 ビットの素材に手を加えないときは、そのまま書き込みます。",
     sound_copied_hint: "音声をそのままコピーするので（パススルーまたは DTS）、ずれ・音量・ラウドネスは変えられません。",
     tone_map: "HDR を SDR に変換（トーンマッピング）", tone_map_hint: "スマートフォンの HDR 動画（HLG・PQ）は、変換しないと DVD や Blu-ray で白っぽく色あせて見えます。オンのままにしてください。HDR でない動画には何もしません。",
     output_folder: "出力フォルダー", output_folder_hint: "ビルドがディスクイメージ、ディスクのフォルダー、Web 版、MP4 を書き出す場所です。プロジェクト内のフォルダー名か、フルパスで指定します。空欄は output。",
-    burn_speed: "書き込み速度", burn_speed_hint: "安い空ディスクでは、速度を落とすほうが失敗しにくくなります。「自動」はドライブに任せます。", speed_auto: "自動", speed_max: "最大",
+    burn_speed: "書き込み速度", burn_speed_hint: "安い空ディスクでは、速度を落とすほうが失敗しにくくなります。「自動」はドライブに任せます。ドライブは指定に関係なく、出せる速度までしか出しません。プロジェクトでは 1 以上の整数を指定できます。", speed_auto: "自動", speed_max: "最大",
     format_mp4: "共有用 MP4", mp4_note: "タイトルを MP4（H.264・AAC、Web 版と同じ大きさと画質）にし、チャプターも入れます。送ったりネットに載せたりする用です。音声はタイトルごとに 1 本で、メニューと字幕は入りません。", mp4_titles: "タイトルごとに 1 本の MP4", mp4_joined: "公演全体を 1 本の MP4 に（タイトルとチャプターごとにチャプター）",
     cmd_link_files: "録画をリンク…", link_ok: "リンク", link_warn: "ファイルは今の場所に置いたままで、プロジェクトにはコピーしません。その場所から動かさないでください。プロジェクトのフォルダーをコピーしたり別の Mac で開いたりしても、このファイルは付いていきません（そのときは「アセットを探す」で指定し直します）。", linked_hint: "リンク：ファイルはプロジェクトの外にあります",
     err_font_not_found: "フォント {font} が見つかりません。", err_font_lacks: "フォント {font} には次の文字がありません（{chars}）。",
@@ -1300,7 +1300,7 @@ function adjustHtml(a) {
   return `<h3>${t("adjust")}</h3><div class="hint">${esc(t("adj_hint"))}</div><div data-nobind data-adjust>
     <div class="grid2">${num("left", pc(c.x), 0, 99)}${num("top", pc(c.y), 0, 99)}${num("width", pc(c.w), 1, 100)}${num("height", pc(c.h), 1, 100)}</div>
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
-    <label class="field"><span>${t("adj_contrast")}</span><input type="range" data-adj="contrast" min="0" max="300" value="${pc(a.contrast ?? 1)}"></label>
+    <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
     <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
 }
@@ -1308,7 +1308,9 @@ function adjustHtml(a) {
 function bindAdjust(el, find, key) {
   const box = el.querySelector("[data-adjust]");
   if (!box) return;
-  const val = (k) => Number(box.querySelector(`[data-adj=${k}]`).value) / 100;
+  // (contrast is the factor itself, -1000 to 1000, eq's range; the others in %: §317)
+  const val = (k) => (k === "contrast" ? Math.min(1000, Math.max(-1000, Number(box.querySelector("[data-adj=contrast]").value) || 0))
+    : Number(box.querySelector(`[data-adj=${k}]`).value) / 100);
   const save = () => commit((p) => {
     const o = find(p);
     let x = Math.min(Math.max(val("left"), 0), 0.99), y = Math.min(Math.max(val("top"), 0), 0.99);
@@ -1382,12 +1384,12 @@ function clipEditorHtml(ti, join) {
       const j = join && join.clips[i];
       return `<tr data-clip="${i}"><td class="n">${i + 1}</td>
         <td class="src" ${j ? `data-cseek="${j.start}"` : ""}>${esc(c.source.replace(/^media\//, ""))}${j ? ` <span class="muted mono">${fmtTime(j.start)} · ${j.duration.toFixed(2)}s</span>` : ""}</td>
-        ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" max="3600" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s</td>
+        ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s</td>
         <td>${selectHtml("fit", [["", t("fit_title_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "", `data-cfit title="${esc(t("fit"))}"`)}</td>`
         : `<td><input class="mono" data-cf="in" value="${c.in != null ? fmtTime(parseTime(c.in)) : ""}" placeholder="00:00:00.000" title="${esc(t("clip_in"))}"></td>
         <td><input class="mono" data-cf="out" value="${c.out != null ? fmtTime(parseTime(c.out)) : ""}" placeholder="${esc(t("clip_end"))}" title="${esc(t("clip_out"))}"></td>`}
         <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
-          ? ` <input type="number" class="mono" data-ctd min="0.1" max="2" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}` : ""}</td>
+          ? ` <input type="number" class="mono" data-ctd min="0.1" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}` : ""}</td>
         <td class="act"><button class="small" data-cmv="-1" ${i ? "" : "disabled"}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : "disabled"}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : "disabled"}>✕</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
@@ -1443,13 +1445,15 @@ function bindClipEditor(m, ti, seek) {
     }));
     const cd = row.querySelector("[data-cd]");
     if (cd) cd.onchange = () => edit((x) => {
-      const v = Math.min(3600, Math.max(0.5, Number(cd.value) || 5));
+      // (0.5 s or more, no longest; §317)
+      const v = Math.max(0.5, Number(cd.value) || 5);
       if (v !== 5) x.clips[i].duration = v; else delete x.clips[i].duration;
     });
     const cf = row.querySelector("[data-cfit]");
     // (none: the title's scaling; DECISIONS §182)
     if (cf) cf.onchange = () => edit((x) => { if (cf.value) x.clips[i].fit = cf.value; else delete x.clips[i].fit; });
-    // the join to the next clip: a cut, or a fade through black of 0.1 to 2 s (0.5 if empty)
+    // the join to the next clip: a cut, or a fade through black of 0.1 s or
+    // more (0.5 if empty); a clip too short shares its length (§317)
     const ctr = row.querySelector("[data-ctr]");
     if (ctr) ctr.onchange = () => edit((x) => {
       if (ctr.value === "fade") x.clips[i].transition = "fade";
@@ -1457,7 +1461,7 @@ function bindClipEditor(m, ti, seek) {
     });
     const ctd = row.querySelector("[data-ctd]");
     if (ctd) ctd.onchange = () => edit((x) => {
-      const v = Number(ctd.value), n = ctd.value.trim() === "" || !Number.isFinite(v) ? 0.5 : Math.min(2, Math.max(0.1, Math.round(v * 10) / 10));
+      const v = Number(ctd.value), n = ctd.value.trim() === "" || !Number.isFinite(v) ? 0.5 : Math.max(0.1, Math.round(v * 10) / 10);
       if (n !== 0.5) x.clips[i].transition_duration = n; else delete x.clips[i].transition_duration;
     });
     row.querySelectorAll("[data-cmv]").forEach((b) => (b.onclick = () => edit((x) => {
@@ -2652,10 +2656,10 @@ function renderDisc(m) {
       <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
-      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
-      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
+      <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
     ${bd ? `<div class="hint">${esc(t("bd_note"))}</div>` : ""}
     ${!bd && d.target === "DVD9" ? `<label class="field"><span>${t("layer_break")}</span>${selectHtml("layer_break", [["__none__", t("auto")], ...(P().titles || []).flatMap((ti) => chaptersOf(ti).map((_, k) => [`${ti.id}:${k + 1}`, t("layer_break_at", { t: ti.name || ti.id, n: k + 1 })]))], d.layer_break || "__none__")}<div class="hint">${esc(t("layer_break_hint"))}</div></label>` : ""}
@@ -2673,16 +2677,16 @@ function renderDisc(m) {
         `<label class="field"><span>${t(l)}</span><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="12" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="8" max="200" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"></label>
-      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" max="1800" step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"></label>
+      <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" ${bd ? "" : 'max="1800"'} step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"><div class="hint">${esc(t("menu_duration_hint"))}</div></label>
     </div>
     <h3>${t("sub_style")}</h3>
     <div class="grid2">
-      <label class="field"><span>${t("size")}</span><input type="number" data-k="subtitle_style.size" min="12" max="80" value="${ss.size ?? ""}" placeholder="${pal ? 36 : 30}"></label>
-      <label class="field"><span>${t("sub_margin")}</span><input type="number" data-k="subtitle_style.margin" min="0" max="200" value="${ss.margin ?? ""}" placeholder="${pal ? 43 : 36}"></label>
+      <label class="field"><span>${t("size")}</span><input type="number" data-k="subtitle_style.size" min="2" max="576" value="${ss.size ?? ""}" placeholder="${pal ? 36 : 30}"><div class="hint">${esc(t("sub_size_hint"))}</div></label>
+      <label class="field"><span>${t("sub_margin")}</span><input type="number" data-k="subtitle_style.margin" min="0" max="${pal ? 575 : 479}" value="${ss.margin ?? ""}" placeholder="${pal ? 43 : 36}"><div class="hint">${esc(t("sub_margin_hint"))}</div></label>
       <label class="field"><span>${t("color")}</span><input type="color" data-k="subtitle_style.color" value="${esc((ss.color || "#FFFFFF").slice(0, 7))}"></label>
       <label class="field"><span>${t("outline")}</span><input type="color" data-k="subtitle_style.outline" value="${esc((ss.outline || "#000000").slice(0, 7))}"></label>
-      <label class="field"><span>${t("outline_w")}</span><input type="number" data-k="subtitle_style.outline_width" min="0" max="8" value="${ss.outline_width ?? ""}" placeholder="3"></label>
-      <label class="field"><span>${t("sub_pitch")}</span><input type="number" data-k="subtitle_style.line_spacing" min="0.8" max="3" step="0.05" value="${ss.line_spacing ?? ""}" placeholder="1.25"><div class="hint">${esc(t("sub_pitch_hint"))}</div></label>
+      <label class="field"><span>${t("outline_w")}</span><input type="number" data-k="subtitle_style.outline_width" min="0" max="576" value="${ss.outline_width ?? ""}" placeholder="3"><div class="hint">${esc(t("sub_outline_hint"))}</div></label>
+      <label class="field"><span>${t("sub_pitch")}</span><input type="number" data-k="subtitle_style.line_spacing" min="0.01" step="0.05" value="${ss.line_spacing ?? ""}" placeholder="1.25"><div class="hint">${esc(t("sub_pitch_hint"))}</div></label>
       <label class="field"><span>${t("para_align")}</span>${selectHtml("subtitle_style.align", [["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], ss.align || "center")}<div class="hint">${esc(t("sub_align_hint"))}</div></label>
     </div>
     <label class="field"><span>${t("sub_font")}</span>${selectHtml("subtitle_style.font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], ss.font || "__none__")}<div class="hint">${esc(t("sub_font_hint"))}</div></label>
@@ -2695,8 +2699,13 @@ function renderDisc(m) {
     onAfter: (p, key, val) => {
       const st = p.disc.subtitle_style;
       if (st && (key.endsWith(".color") || key.endsWith(".outline"))) st[key.split(".")[1]] = val.toUpperCase();
-      // (the line pitch 0.8 to 3 font sizes; centred is the default; §183)
-      if (st && key === "subtitle_style.line_spacing") { const v = Number.isFinite(val) ? Math.min(3, Math.max(0.8, val)) : undefined; if (v === undefined) delete st.line_spacing; else st.line_spacing = v; }
+      // (the size 2 to 576, the margin under the frame's height, the
+      // outline 0 to 576, the line pitch 0.01 font sizes or more, as the
+      // hints say; centred is the default; §183, §314)
+      if (st && key === "subtitle_style.line_spacing") { const v = Number.isFinite(val) ? Math.max(0.01, val) : undefined; if (v === undefined) delete st.line_spacing; else st.line_spacing = v; }
+      for (const [k, lo, hi] of [["size", 2, 576], ["margin", 0, discH() - 1], ["outline_width", 0, 576]]) {
+        if (st && key === "subtitle_style." + k && Number.isFinite(val)) st[k] = Math.min(hi, Math.max(lo, Math.round(val)));
+      }
       if (st && key === "subtitle_style.align" && val === "center") delete st.align;
       if (st && !Object.keys(st).length) delete p.disc.subtitle_style;
       if (key === "subtitles_off" && !val) delete p.disc.subtitles_off;
@@ -2710,15 +2719,16 @@ function renderDisc(m) {
       // (where the app's builds go, and how fast it burns; empty: output/
       // and the writer's own speed; DECISIONS §200)
       if (key === "output_folder") { const v = String(val ?? "").trim(); if (!v || v === "output") delete p.disc.output_folder; else p.disc.output_folder = v; }
-      if (key === "burn_speed" && val !== undefined && val !== "__none__" && val !== "max") p.disc.burn_speed = inRange(Number(val), 1, 16, true);
-      // (the theme: a colour #RRGGBB, a size 8 to 200, a length 1 to 1800 s,
-      // a highlight 1 to 12 px; §163, §181)
+      // (a whole number from 1: the writer goes no faster than it can; §315)
+      if (key === "burn_speed" && val !== undefined && val !== "__none__" && val !== "max") p.disc.burn_speed = inRange(Number(val), 1, Infinity, true);
+      // (the theme: a colour #RRGGBB, a size 8 to 200, a length from 1 s
+      // (1800 s at most on a DVD), a highlight 1 to 12 px; §163, §181, §317)
       const th = p.disc.theme;
       if (th && key.startsWith("theme.")) {
         const k = key.slice(6), v = th[k];
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
         if (k === "font_size") { const n = inRange(v, 8, 200, true); if (n === undefined) delete th[k]; else th[k] = n; }
-        if (k === "menu_duration") { const n = inRange(v, 1, 1800); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "menu_duration") { const n = inRange(v, 1, isBD() ? Infinity : 1800); if (n === undefined) delete th[k]; else th[k] = n; }
         if (k === "highlight_width") { const n = inRange(v, 1, 12, true); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
@@ -2735,10 +2745,10 @@ function renderDisc(m) {
       if ((key === "target" && val !== "DVD9") || (key === "format" && val && val !== "dvd")) delete p.disc.layer_break;
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
-      // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
+      // (a whole CRF from 1 to 51; empty or 19, the default, leaves no key; §182, §315)
       // (the hardware encoder: on, or no key at all; §235)
       if (key === "bluray.hardware_encoder" && p.disc.bluray && !val) delete p.disc.bluray.hardware_encoder;
-      if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 14, 28, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
+      if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 1, 51, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
@@ -3344,30 +3354,30 @@ function renderSlideshow(m, ti) {
     <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button></div>
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         <img src="${imgUrl("file", { path: s.image })}" alt="">
-        <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" max="600" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))}"> s <span class="muted" data-fitted></span></div>
+        <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s <span class="muted" data-fitted></span></div>
         <div class="row">${selectHtml("sfit", [["", t("fit_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], s.fit || "", `data-f="fit" title="${esc(t("fit"))}"`)}</div>
         ${i + 1 < slides.length && !manual ? `<div class="row">${selectHtml("str", [["", t("tr_own")], ...transitionOptions()], s.transition || "", `data-f="transition" title="${esc(t("tr_next"))}"`)}</div>` : ""}
         <div class="row"><button class="small" data-mv="-1" ${i ? "" : "disabled"}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : "disabled"}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : "disabled"}>✕</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
     <label style="display:block;margin-top:12px"><input type="checkbox" id="ss-manual" ${manual ? "checked" : ""}> ${t("advance_manual")}</label>
-    ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" max="5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
+    ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
     <div class="grid2" style="margin-top:12px${manual ? ";display:none" : ""}">
       <label class="field"><span>${t("ss_transition")}</span>${selectHtml("transition", transitionOptions(), sh.transition || "crossfade", 'id="ss-tr"')}</label>
-      <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" max="5" step="0.1" value="${sh.transition_duration || 1}"></label>
+      <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" step="0.1" value="${sh.transition_duration || 1}"><div class="hint">${esc(t("ss_td_hint"))}</div></label>
       <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono">${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}">✕</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
         <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : "disabled"}> ${t("fit_to_music")}</label>
-        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" max="10" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
+        <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
       <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
-        ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="2" max="30" step="1" style="width:60px" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
+        ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="0.1" max="900" step="1" style="width:60px" title="${esc(t("pz_amount_hint"))}" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
       <label class="field"><span>${t("fit")}</span>${selectHtml("fit", [["fit", t("fit_fit")], ["fill", t("fit_fill")]], sh.fit || "fit", 'id="ss-fit"')}</label>
     </div>
     <div class="hint">${esc(t("slideshow_chapters"))}</div></div>`;
   const edit = (fn) => commit((p) => { fn(p.titles.find((x) => x.id === ti.id).slideshow); });
   m.querySelectorAll("[data-slide]").forEach((card) => {
     const i = Number(card.dataset.slide);
-    // (0.5 to 600 s, as the schema; 5, the default, leaves no key; §274)
-    card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.min(600, Math.max(0.5, v)) !== 5) x.slides[i].duration = Math.min(600, Math.max(0.5, v)); else delete x.slides[i].duration; });
+    // (0.5 s or more, as the schema; 5, the default, leaves no key; §274, §317)
+    card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.max(0.5, v) !== 5) x.slides[i].duration = Math.max(0.5, v); else delete x.slides[i].duration; });
     card.querySelector("[data-f=fit]").onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].fit = e.target.value; else delete x.slides[i].fit; });
     const tr = card.querySelector("[data-f=transition]");
     if (tr) tr.onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].transition = e.target.value; else delete x.slides[i].transition; });
@@ -3378,8 +3388,9 @@ function renderSlideshow(m, ti) {
     (a, b) => edit((x) => spliceMove(x.slides, a, b)));
   $("#ss-add").onchange = (e) => { if (e.target.value) edit((x) => { x.slides.push({ image: e.target.value }); }); };
   $("#ss-tr").onchange = (e) => edit((x) => { if (e.target.value === "crossfade") delete x.transition; else x.transition = e.target.value; });
-  // (0.1 to 5 s; 1, the default, leaves no key; §274)
-  $("#ss-td").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.min(5, Math.max(0.1, v)) !== 1) x.transition_duration = Math.min(5, Math.max(0.1, v)); else delete x.transition_duration; });
+  // (0.1 s or more, shorter than every picture (the check says when not);
+  // 1, the default, leaves no key; §274, §317)
+  $("#ss-td").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.max(0.1, v) !== 1) x.transition_duration = Math.max(0.1, v); else delete x.transition_duration; });
   // one file stays a string; several are a list, played one after another
   const setMusic = (x, list) => {
     // (the fade goes with the last music: its field is greyed then; §275)
@@ -3394,24 +3405,24 @@ function renderSlideshow(m, ti) {
     for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom", "audio_fade"]) delete x[k];
     for (const s of x.slides) { delete s.duration; delete s.transition; }
   });
-  // (how long each picture plays before it is held, 0.5 to 5 s; empty: 1; §165)
+  // (how long each picture plays before it is held, 0.5 s or more; empty: 1; §165, §317)
   if ($("#ss-manual-s")) $("#ss-manual-s").onchange = (e) => edit((x) => {
     const v = Number(e.target.value.normalize("NFKC"));
-    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.manual_seconds; else x.manual_seconds = Math.min(5, Math.max(0.5, v));
+    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.manual_seconds; else x.manual_seconds = Math.max(0.5, v);
   });
   $("#ss-fitaudio").onchange = (e) => edit((x) => { if (e.target.checked) x.fit_to_audio = true; else delete x.fit_to_audio; });
   $("#ss-pz").onchange = (e) => edit((x) => { if (e.target.checked) x.pan_zoom = true; else delete x.pan_zoom; });
   // (how far and which way it zooms; both as made is true again; §160)
   const setPz = () => edit((x) => {
     const pct = Number(($("#ss-pza").value || "").normalize("NFKC")), dir = $("#ss-pzd").value, o = {};
-    if ($("#ss-pza").value.trim() !== "" && Number.isFinite(pct)) o.amount = Math.min(0.3, Math.max(0.02, Math.round(pct * 10) / 1000));
+    if ($("#ss-pza").value.trim() !== "" && Number.isFinite(pct)) o.amount = Math.min(9, Math.max(0.001, Math.round(pct * 10) / 1000));   // (0.1 to 900 %; §317)
     if (dir !== "alternate") o.direction = dir;
     x.pan_zoom = Object.keys(o).length ? o : true;
   });
   if ($("#ss-pza")) { $("#ss-pza").onchange = setPz; $("#ss-pzd").onchange = setPz; }
   $("#ss-afade").onchange = (e) => edit((x) => {
     const v = Number(e.target.value.normalize("NFKC"));
-    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.audio_fade; else x.audio_fade = Math.min(10, Math.max(0, v));
+    if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.audio_fade; else x.audio_fade = Math.max(0, v);   // (a quarter of the show at most, when made; §317)
   });
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   $("#ss-play").onclick = async () => {
@@ -3929,10 +3940,11 @@ function soundHtml(audio) {
   const loud = audio.loudness == null ? "__none__" : String(audio.loudness);
   const opts = [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")]];
   if (!opts.some(([v]) => v === loud)) opts.push([loud, `${loud} LUFS`]);
+  // (any loudness ffmpeg's loudnorm takes, -70 to -5, typed beside the list; §316)
   return `<div class="grid2">
-      <label class="field"><span>${t("audio_delay")}</span><input type="number" data-k="audio.delay_ms" id="ti-delay" min="-2000" max="2000" step="10" style="width:90px" value="${audio.delay_ms ?? ""}" placeholder="0" ${off}></label>
-      <label class="field"><span>${t("audio_gain")}</span><input type="number" data-k="audio.gain_db" id="ti-gain" min="-20" max="20" step="0.5" style="width:90px" value="${audio.gain_db ?? ""}" placeholder="0" ${off}></label>
-      <label class="field"><span>${t("loudness")}</span>${selectHtml("audio.loudness", opts, loud, `id="ti-loud" ${off}`)}</label>
+      <label class="field"><span>${t("audio_delay")}</span><input type="number" data-k="audio.delay_ms" id="ti-delay" step="10" style="width:90px" value="${audio.delay_ms ?? ""}" placeholder="0" ${off}></label>
+      <label class="field"><span>${t("audio_gain")}</span><input type="number" data-k="audio.gain_db" id="ti-gain" min="-144" max="144" step="0.5" style="width:90px" value="${audio.gain_db ?? ""}" placeholder="0" ${off}></label>
+      <label class="field"><span>${t("loudness")}</span><span class="row">${selectHtml("audio.loudness", opts, loud, `id="ti-loud" ${off}`)}<input type="number" data-k="audio.loudness" id="ti-loud-n" class="shrink" min="-70" max="-5" step="0.5" style="width:70px" value="${audio.loudness ?? ""}" aria-label="${esc(t("loudness"))} (${t("loudness_lufs")})" ${off}><span class="shrink">${t("loudness_lufs")}</span></span></label>
     </div>
     <div class="hint">${esc(t(copied ? "sound_copied_hint" : "sound_hint"))}</div>`;
 }
@@ -3946,7 +3958,8 @@ function lpcmHtml(audio) {
     </div>
     <div class="hint">${esc(t("lpcm_hint"))}</div>`;
 }
-const burnSpeedOptions = () => [["__none__", t("speed_auto")], ["max", t("speed_max")], ...[1, 2, 4, 6, 8, 12, 16].map((n) => [String(n), `${n}×`])];
+// (the usual speeds, and the project's own when it is another whole number; §315)
+const burnSpeedOptions = () => { const own = P()?.disc?.burn_speed, list = [1, 2, 4, 6, 8, 12, 16, 20, 24]; if (Number.isInteger(own) && !list.includes(own)) list.push(own); return [["__none__", t("speed_auto")], ["max", t("speed_max")], ...list.sort((a, b) => a - b).map((n) => [String(n), `${n}×`])]; };
 
 function renderTitleInspector(el) {
   const ti = curTitle();
@@ -3983,7 +3996,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
     ${lpcmHtml(audio)}
@@ -4037,8 +4050,8 @@ function renderTitleInspector(el) {
         ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 84, 0, 100]].map(([k, l, ph, lo, hi]) =>
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : ""}</label>`).join("")}
       ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, 120, 0.5],
-        ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" max="${hi}" step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
+        ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, isBD() ? "" : 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi === "" ? "" : `max="${hi}"`} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
       ${[["heading_align", "cm_heading_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
@@ -4065,9 +4078,11 @@ function renderTitleInspector(el) {
       // (the sound's own settings: in their ranges, 0 and "as recorded"
       // leave no key; DECISIONS §200)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
-      if (a && key === "audio.delay_ms") { const v = inRange(val, -2000, 2000, true); if (!v) delete a.delay_ms; else a.delay_ms = v; }
-      if (a && key === "audio.gain_db") { const v = inRange(val, -20, 20); if (!v) delete a.gain_db; else a.gain_db = Math.round(v * 10) / 10; }
-      if (a && key === "audio.loudness" && val !== "__none__") a.loudness = inRange(Number(val), -31, -10);
+      // (a delay of any whole ms, a gain -144 to 144 dB, a loudness -70 to
+      // -5 LUFS, what loudnorm takes; the hint says so; §316)
+      if (a && key === "audio.delay_ms") { const v = inRange(val, -Infinity, Infinity, true); if (!v) delete a.delay_ms; else a.delay_ms = v; }
+      if (a && key === "audio.gain_db") { const v = inRange(val, -144, 144); if (!v) delete a.gain_db; else a.gain_db = Math.round(v * 10) / 10; }
+      if (a && key === "audio.loudness" && val !== "__none__" && String(val ?? "").trim() !== "") { const v = inRange(Number(String(val).normalize("NFKC")), -70, -5); if (v === undefined) delete a.loudness; else a.loudness = v; }
       if (a && /^audio\.(delay_ms|gain_db|loudness)$/.test(key) && !Object.keys(a).length) delete find(p).audio;
       if (key === "tone_map") { const x = find(p); if (val) delete x.tone_map; else x.tone_map = false; }
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
@@ -4156,7 +4171,7 @@ function renderTitleInspector(el) {
   // the theme's; the layout's choices, the default left out; DECISIONS §181)
   el.querySelectorAll("[data-cmf]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value.trim() === "" ? undefined : Number(inp.value.normalize("NFKC"));
-    cmSet(inp.dataset.cmf, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+    cmSet(inp.dataset.cmf, v === undefined || !Number.isFinite(v) ? undefined : Math.min(inp.max === "" ? Infinity : Number(inp.max), Math.max(Number(inp.min), v)));
   }));
   el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
   // (the page number: spaces kept; {p} and {pages} and no other {...})
@@ -5265,7 +5280,7 @@ function renderMenuInspector(el) {
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__")}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") && !it.transition ? `<div class="grid2"><label class="field"><span>${t("transition_effect")}</span>${selectHtml("transition_effect", [["__none__", t("none")], ["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)])], it.transition_effect || "__none__")}</label>
-          ${it.transition_effect ? `<label class="field"><span>${t("transition_duration")}</span><input type="number" data-k="transition_duration" min="0.2" max="10" step="0.1" value="${it.transition_duration ?? 1}"></label>` : ""}</div><div class="hint">${esc(t("transition_effect_hint"))}</div>` : ""}
+          ${it.transition_effect ? `<label class="field"><span>${t("transition_duration")}</span><input type="number" data-k="transition_duration" min="0.2" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${it.transition_duration ?? 1}"></label>` : ""}</div><div class="hint">${esc(t("transition_effect_hint"))}</div>` : ""}
         ${streamsHtml(it)}
         <label class="field"><span></span><label><input type="checkbox" data-k="auto_activate" ${it.auto_activate ? "checked" : ""}> ${t("auto_activate")}</label></label>
         <label class="field" data-nobind><span>${t("image")}</span>${selectHtml("image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x])], it.image || "__none__")}
@@ -5349,7 +5364,7 @@ function renderMenuInspector(el) {
         if (key === "action" && !TRANSITION_RE.test(o.action)) { delete o.transition; delete o.transition_effect; }   // nothing to lead into
         if (key === "transition" && o.transition) delete o.transition_effect;                                    // a video instead
         if (!o.transition_effect || (key === "transition_duration" && o.transition_duration === 1)) delete o.transition_duration;
-        if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(10, Math.max(0.2, o.transition_duration));
+        if (key === "transition_duration" && Number.isFinite(o.transition_duration)) o.transition_duration = Math.min(isBD() ? Infinity : 1800, Math.max(0.2, o.transition_duration));   // (as a menu's length; §317)
       },
     });
     // a drawn highlight: its form, filled or not, where it is
@@ -5444,7 +5459,7 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
       <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
       <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="8" max="200" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"></label>
-      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="1800" step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"></label>
+      <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" ${isBD() ? "" : 'max="1800"'} step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"><div class="hint">${esc(t("menu_duration_hint"))}</div></label>
     </div>
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
@@ -5453,8 +5468,8 @@ function renderMenuInspector(el) {
     <div class="grid2">
       <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0"></label>
-      <label class="field"><span>${t("fade_in")}</span><input type="number" data-k="fade_in" min="0" max="10" step="0.1" value="${menu.fade_in ?? ""}" placeholder="0"></label>
-      <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" max="10" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0"></label>
+      <label class="field"><span>${t("fade_in")}</span><input type="number" data-k="fade_in" min="0" step="0.1" value="${menu.fade_in ?? ""}" placeholder="0"></label>
+      <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0"><div class="hint">${esc(t("menu_fade_hint"))}</div></label>
     </div>
     ${menu.loop_point || menu.fade_in ? `<label class="field"><span></span><label><input type="checkbox" id="btn-at-loop" ${menu.buttons_at_loop ? "checked" : ""}> ${t("buttons_at_loop")}</label></label>` : ""}
     <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div></label>
@@ -5472,10 +5487,11 @@ function renderMenuInspector(el) {
     numeric: ["font_size", "duration", "loop_point", "fade_in", "fade_out", "button_offset", "highlight_width"],
     onAfter: (p, key, val) => {
       const mm = find(p);
-      // (a number in its range, emptied for the default: a length 1 to
-      // 1800 s, a fade-out 0 to 10 s, a highlight 1 to 12 px; DECISIONS §181)
+      // (a number in its range, emptied for the default: a length from 1 s
+      // (1800 s at most on a DVD), a fade-out from 0 (the build checks it
+      // against the length), a highlight 1 to 12 px; DECISIONS §181, §317)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
-      for (const [k, lo, hi, whole] of [["duration", 1, 1800], ["fade_out", 0, 10], ["highlight_width", 1, 12, true]]) {
+      for (const [k, lo, hi, whole] of [["duration", 1, isBD() ? Infinity : 1800], ["fade_out", 0, Infinity], ["highlight_width", 1, 12, true]]) {
         if (key !== k) continue;
         const n = inRange(val, lo, hi, whole);
         if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
@@ -5483,9 +5499,9 @@ function renderMenuInspector(el) {
       if (key === "button_offset" && !val) delete mm.button_offset;
       if (key === "still" && !val) delete mm.still;
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
-      // (a loop point from 0, a fade-in 0 to 10 s, as the fade-out; §274)
+      // (a loop point from 0, a fade-in from 0, as the fade-out; §274, §317)
       if (key === "loop_point" && Number.isFinite(val)) mm.loop_point = Math.max(0, val);
-      if (key === "fade_in" && Number.isFinite(val)) mm.fade_in = inRange(val, 0, 10);
+      if (key === "fade_in" && Number.isFinite(val)) mm.fade_in = inRange(val, 0, Infinity);
       if (key === "loop_point" && !mm.loop_point) { delete mm.loop_point; if (!mm.fade_in) delete mm.buttons_at_loop; }
       if (key === "fade_in" && !mm.fade_in) { delete mm.fade_in; if (!mm.loop_point) delete mm.buttons_at_loop; }
     },
@@ -5844,7 +5860,7 @@ function renderBuild(m, jobOnly = false) {
       ${fmt === "web" ? `<div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_note"))}</span></div>
       <label class="frow"><span class="fl">${t("web_height")}</span><select id="webheight">
         ${[480, 720, 1080].map((v) => `<option value="${v}" ${(d.web?.height || 720) === v ? "selected" : ""}>${v}p</option>`).join("")}</select></label>
-      <label class="frow"><span class="fl">${t("web_quality")}</span><input type="number" id="webquality" min="14" max="28" step="1" style="width:90px" value="${d.web?.quality ?? ""}" placeholder="21"></label>
+      <label class="frow"><span class="fl">${t("web_quality")}</span><input type="number" id="webquality" min="1" max="51" step="1" style="width:90px" value="${d.web?.quality ?? ""}" placeholder="21"></label>
       <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
         ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
@@ -5896,7 +5912,7 @@ function renderBuild(m, jobOnly = false) {
   if ($("#webheight")) $("#webheight").onchange = (e) => setWeb("height", Number(e.target.value), 720);
   if ($("#webquality")) $("#webquality").onchange = (e) => {
     const v = Number(e.target.value);
-    setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(28, Math.max(14, Math.round(v))), 21);
+    setWeb("quality", e.target.value.trim() === "" || !Number.isFinite(v) ? undefined : Math.min(51, Math.max(1, Math.round(v))), 21);   // (1 to 51; §315)
   };
   if ($("#webaudio")) $("#webaudio").onchange = (e) => setWeb("audio_bitrate", e.target.value, "160k");
   if ($("#recorder")) bindDriveField("recorder", () => { if (S.leftTab === "build") renderSidebar(); });
@@ -6606,12 +6622,12 @@ function preferencesBox() {
       <button class="small shrink" id="pref-cache-set">${t("cache_use")}</button><button class="small shrink" id="pref-cache-def">${t("cache_in_project_short")}</button></div>
       <div class="hint" id="pref-cache-hint">${esc(t("cache_hint"))}</div></label>
     <label class="field"><span>${t("cache_limit")}</span>
-      <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
+      <div class="row"><input id="pref-cache-limit" type="number" min="0" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
       <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
       <div class="hint" id="pref-cache-limit-hint"></div></label>
     <h3>${t("jobs_heading")}</h3>
     <label class="field"><span>${t("enc_threads")}</span>
-      <div class="row"><input id="pref-threads" type="number" min="0" max="64" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
+      <div class="row"><input id="pref-threads" type="number" min="0" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
       <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
     <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>`);
   // the media cache: in the project folder, or one folder for every project
@@ -6635,9 +6651,9 @@ function preferencesBox() {
   const putLimit = (v) => api("/api/settings", { method: "PUT", body: { cache_limit_gb: v } }).then(showCache).catch((e) => alert(errText(e)));
   $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && v >= 0) putLimit(v); };
   $("#pref-cache-limit-def").onclick = () => putLimit(null);
-  // (a whole number 0 to 64, empty or 0: no limit)
+  // (a whole number from 0, empty or 0: no limit; §316)
   $("#pref-threads").onchange = (e) => {
-    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.min(64, Math.max(0, Math.round(v)));
+    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.max(0, Math.round(v));
     api("/api/settings", { method: "PUT", body: { encoder_threads: n } }).then(showCache).catch((err) => alert(errText(err)));
   };
   $("#pref-low").onchange = (e) => api("/api/settings", { method: "PUT", body: { low_priority: e.target.checked } }).then(showCache).catch((err) => alert(errText(err)));
@@ -7758,7 +7774,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       <label class="field"><span></span><span><input type="checkbox" id="bi-test" ${S.burnTest ? "checked" : ""} ${off}> ${esc(t("bi_test"))}</span></label>
       ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
       <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off}> ${esc(t("bi_auto"))}</span></label>
-      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" max="999" step="1" style="width:90px" value="${S.burnCopies || 2}" ${off}></label>` : ""}
+      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" step="1" style="width:90px" value="${S.burnCopies || 2}" title="${esc(t("copies_hint"))}" ${off}></label>` : ""}
       <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
       <div class="hint">${esc(t("start_at_hint"))}</div>
       ${solo ? laneHtml(B.lanes[0], true)
@@ -7776,7 +7792,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     }));
     $("#bi-test").onchange = (e) => { S.burnTest = e.target.checked; render(); };
     $("#bi-auto").onchange = (e) => { S.burnAuto = e.target.checked; render(); };
-    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (S.burnCopies = Math.min(999, Math.max(1, Math.round(Number(e.target.value)) || 2)));
+    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (S.burnCopies = Math.max(1, Math.round(Number(e.target.value)) || 2));
     $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
     const cancel = async (L) => { if (await cancelJob(true, L.job.id)) { L.job.cancelling = true; render(); } };
     if ($("#cancel-job")) $("#cancel-job").onclick = () => cancel(B.lanes[0]);
@@ -7866,7 +7882,7 @@ function titleFieldsBox(which) {
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
     : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
-      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
+      <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>`;
@@ -8744,7 +8760,7 @@ function chaptersAtScenes() {
   openModal(`<h2>${t("cmd_chapters_scenes")}</h2>
     <label class="field"><span>${t("sc_sensitivity")}</span>${selectHtml("sc-level", [["low", t("sc_low")], ["medium", t("sc_medium")], ["high", t("sc_high")]], last.level, 'id="sc-level"')}</label>
     <label class="field"><span>${t("sc_threshold")}</span><input id="sc-threshold" type="number" min="0.05" max="0.95" step="0.05" value="${last.threshold ?? ""}" placeholder="${t("sc_threshold_ph")}" style="width:90px"><div class="hint">${esc(t("sc_threshold_hint"))}</div></label>
-    <label class="field"><span>${t("sc_gap")}</span><input id="sc-gap" type="number" min="1" max="300" step="1" value="${last.gap}" style="width:90px"></label>
+    <label class="field"><span>${t("sc_gap")}</span><input id="sc-gap" type="number" min="1" step="1" value="${last.gap}" style="width:90px" title="${esc(t("sc_gap_hint"))}"></label>
     <label class="field"><span></span><label><input type="checkbox" id="sc-replace" checked> ${esc(t("ci_replace"))}</label></label>
     <div class="hint" id="sc-preview">${esc(t("sc_hint"))}</div>
     <div class="dlg-buttons"><button id="sc-find">${t("sc_find")}</button><span class="spacer"></span><button id="sc-ok" class="primary" disabled>OK</button></div>`);
@@ -8804,7 +8820,7 @@ function chaptersAtScenes() {
 // are English; one not known here keeps its hint)
 function scError(e) {
   const m = e.message || "";
-  const known = [[/the least gap (\S+) s is not from/, "sc_err_gap"], [/threshold (\S+) is not from/, "sc_err_threshold"],
+  const known = [[/the least gap (\S+) s is not/, "sc_err_gap"], [/threshold (\S+) is not from/, "sc_err_threshold"],
     [/the threshold and the gap are numbers/, "sc_err_number"], [/cannot read (.+) for scene changes/, "sc_err_read"], [/^not found: (.+)$/, "sc_err_missing"]];
   for (const [re, k] of known) { const hit = re.exec(m); if (hit) return t(k, { v: hit[1] || "" }); }
   return errText(e) + (hintText(e) ? " " + hintText(e) : "");
@@ -9023,20 +9039,20 @@ function chaptersFromList() {
     <div class="field" id="nl-first-row"><span></span><span><label><input type="checkbox" id="nl-first-at-play" ${last.first_at_play ? "checked" : ""}> ${esc(t("nl_first_at_play"))}</label><div class="hint">${esc(t("nl_first_at_play_hint"))}</div></span></div>
     <div id="nl-silence"><label class="field"><span>${t("nl_seconds")}</span><input id="nl-seconds" type="number" min="1" step="0.5" value="${last.silence}" style="width:90px"></label>
       <label class="field"><span>${t("nl_noise")}</span><input id="nl-noise" type="number" min="-90" max="0" step="1" value="${last.noise}" style="width:90px"></label>
-      <label class="field"><span>${t("nl_preroll")}</span><input id="nl-preroll" type="number" min="0" max="10" step="0.5" value="${last.preroll ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_preroll_hint"))}</div></label></div>
+      <label class="field"><span>${t("nl_preroll")}</span><input id="nl-preroll" type="number" min="0" step="0.5" value="${last.preroll ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_preroll_hint"))}</div></label></div>
     <div id="nl-here"><div class="hint">${esc(t("nl_here_hint"))}</div>
       <label class="field"><span>${t("nl_from")}</span><span><input id="nl-from" class="mono" value="${esc(S.playhead[ti.id] ? fmtTime(S.playhead[ti.id]) : last.from || fmtTime(0))}" style="width:110px"> <button class="small" id="nl-playhead">${t("nl_from_playhead")}</button></span></label>
-      <label class="field"><span>${t("nl_length")}</span><input id="nl-length" type="number" min="1" max="60" step="1" value="${last.length}" style="width:90px"></label></div>
+      <label class="field"><span>${t("nl_length")}</span><input id="nl-length" type="number" min="1" step="1" value="${last.length}" style="width:90px" title="${esc(t("nl_length_hint"))}"></label></div>
     <div id="nl-marker"><div class="field"><span>${t("nl_sound")}</span><span><select id="nl-sound" ${sounds.length ? "" : "hidden"}>${sounds.map((x) => `<option value="${esc(x)}" ${x === last.marker ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
       <button class="small" id="nl-sound-choose">${t("nl_choose_sound")}</button><div class="hint" id="nl-no-sound" ${sounds.length ? "hidden" : ""}>${esc(t("nl_no_sound"))}</div></span></div></div>
     <div id="nl-matching"><label class="field"><span>${t("nl_match")}</span><input id="nl-match" type="number" min="0.1" max="1" step="0.05" value="${last.match}" style="width:90px"></label>
       <label class="field"><span>${t("nl_at")}</span>${selectHtml("nl-at", [["start", t("nl_at_start")], ["end", t("nl_at_end")]], last.at, 'id="nl-at"')}</label></div>
-    <label class="field"><span>${t("nl_edge_start")}</span><input id="nl-edge-start" type="number" min="0" max="900" step="0.5" value="${last.edge_start ?? last.edge ?? 1}" style="width:90px"></label>
-    <label class="field"><span>${t("nl_edge_end")}</span><input id="nl-edge-end" type="number" min="0" max="900" step="0.5" value="${last.edge_end ?? last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
+    <label class="field"><span>${t("nl_edge_start")}</span><input id="nl-edge-start" type="number" min="0" step="0.5" value="${last.edge_start ?? last.edge ?? 1}" style="width:90px"></label>
+    <label class="field"><span>${t("nl_edge_end")}</span><input id="nl-edge-end" type="number" min="0" step="0.5" value="${last.edge_end ?? last.edge ?? 1}" style="width:90px"><div class="hint">${esc(t("nl_edge_hint"))}</div></label>
     <label class="field"><span></span><span><label><input type="checkbox" id="nl-no-menu" ${ti.auto_chapter_menu && !hasNames ? "checked" : ""}> ${esc(t("nl_no_menu"))}</label><div class="hint">${esc(t("nl_no_menu_hint"))}</div></span></label>
     <details id="nl-look"><summary>${t("nl_look")}</summary><div class="hint">${esc(t("nl_look_hint"))}</div>
       <label class="field"><span>${t("nl_heading")}</span><input data-nl="heading" maxlength="60" value="${esc((last.menu || {}).heading || "")}" placeholder="${esc(String(P().disc?.label ?? "PROGRAM").replaceAll("_", " "))}"></label>
-      <label class="field"><span>${t("nl_heading_size")}</span><input data-nl="heading_size" type="number" min="16" max="48" step="1" value="${esc(String((last.menu || {}).heading_size || ""))}" placeholder="36" style="width:90px"></label>
+      <label class="field"><span>${t("nl_heading_size")}</span><input data-nl="heading_size" type="number" min="8" max="48" step="1" value="${esc(String((last.menu || {}).heading_size || ""))}" placeholder="36" style="width:90px"><div class="hint">${esc(t("nl_heading_size_hint"))}</div></label>
       ${NL_LOOK.map(([k, l, ph]) => k.endsWith("_color")
         ? `<label class="field"><span>${t(l)}</span><span><input type="checkbox" data-nlc="${k}" ${(last.menu || {})[k] ? "checked" : ""}> <input type="color" data-nl="${k}" value="${esc((last.menu || {})[k] || ph)}"></span></label>`
         : `<label class="field"><span>${t(l)}</span><input data-nl="${k}" maxlength="40" value="${esc((last.menu || {})[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
@@ -9171,8 +9187,8 @@ function chaptersFromList() {
       marker: byMarker ? $("#nl-sound").value : null, match: by !== "silence" ? num("#nl-match", 0.6) : 0.6,
       marker_at: by !== "silence" ? $("#nl-at").value : "start",
       marker_from: byHere ? from : null, marker_length: num("#nl-length", 8),
-      preroll: inRange(num("#nl-preroll", 1), 0, 10),
-      edge_start: inRange(num("#nl-edge-start", 1), 0, 900), edge_end: inRange(num("#nl-edge-end", 1), 0, 900), menu_options: nlMenuOptions() };
+      preroll: inRange(num("#nl-preroll", 1), 0, Infinity),
+      edge_start: inRange(num("#nl-edge-start", 1), 0, Infinity), edge_end: inRange(num("#nl-edge-end", 1), 0, Infinity), menu_options: nlMenuOptions() };
     if ($("#nl-no-menu").checked) body.no_menu = true;
     if (by !== "silence") body.no_attack = marks();      // (the jingle ways only)
     if (by !== "silence" && $("#nl-first-at-play").checked) body.first_at_play = true;

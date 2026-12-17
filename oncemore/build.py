@@ -275,7 +275,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                "message": f"{os.path.basename(path)} is {a['duration']:.2f}s, shorter "
                                           f"than the title ({info['duration']:.2f}s); every angle "
                                           "plays as long as the source"})
-        warnings += _sound_notes(t, where, probe, codes)
+        warnings += _sound_notes(t, where, probe, codes, info.get("duration"))
         for j, sub in enumerate(t.subtitles):
             cues[(t.id, j)] = subtitles.shifted(
                 subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
@@ -386,32 +386,52 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                 codes[w] = {"code": "wide_menu_buttons",
                             "params": {"menu": m.id, "n": len(m.buttons), "max": most}}
                 warnings.append(w)
+    # (a link transition oncemore makes goes in the DVD's menu file too:
+    # as long as a menu at most there, §317)
+    for m, b in project.link_effects:
+        if not (bd or web) and b.transition_duration > menu_module.MAX_MENU_SECONDS:
+            issues.append(issue(f"menu {m.id!r} button {b.id!r}.transition_duration",
+                                f"a DVD's link transition is at most "
+                                f"{menu_module.MAX_MENU_SECONDS:g} s, as a menu is",
+                                code="dvd_menu_too_long", menu=b.id,
+                                seconds=round(b.transition_duration, 3)))
     for path in sorted({key[0] for key in project.link_transitions}):
         info = probe(path)
         if not (info.get("has_video") and info.get("duration")):
             issues.append(issue(f"transition {os.path.basename(path)!r}",
                                 "a link transition must be a video with a known duration",
                                 code="not_video"))
+    # (a Blu-ray's menus have no longest, nor the web version's; a DVD's
+    # 1800 s, §181, §317)
+    longest = None if bd or web else menu_module.MAX_MENU_SECONDS
     for m in project.menus:
-        if m.loop_point and m.loop_point >= menu_seconds(m, probe) - 0.5:
+        if longest is not None and m.duration and m.duration > longest:
+            issues.append(issue(f"menu {m.id!r}.duration",
+                                f"a DVD menu is at most {longest:g} s ({m.duration:g} s): every "
+                                "menu goes in one file that must stay under 1 GiB; a Blu-ray's "
+                                "menus can be longer", code="dvd_menu_too_long",
+                                menu=m.id, seconds=round(m.duration, 3)))
+            continue
+        if m.loop_point and m.loop_point >= menu_seconds(m, probe, longest) - 0.5:
             what = "fade_in" if m.fade_in == m.loop_point else "loop_point"
             name = "the fade-in ending at" if what == "fade_in" else "loop point"
             issues.append({"path": f"menu {m.id!r}.{what}",
                            "message": f"{name} {m.loop_point:.2f}s must be at least 0.5 s "
-                                      f"before the end of the menu ({menu_seconds(m, probe):.2f}s)"})
-        if m.fade_out and menu_seconds(m, probe) - m.fade_out < m.loop_point:
+                                      f"before the end of the menu "
+                                      f"({menu_seconds(m, probe, longest):.2f}s)"})
+        if m.fade_out and menu_seconds(m, probe, longest) - m.fade_out < m.loop_point:
             # (the fade-out is in the part that repeats; DECISIONS §181)
             issues.append({"path": f"menu {m.id!r}.fade_out",
                            "message": f"the fade-out of {m.fade_out:.2f}s starts before the "
                                       f"loop point {m.loop_point:.2f}s: the menu is "
-                                      f"{menu_seconds(m, probe):.2f}s long"})
+                                      f"{menu_seconds(m, probe, longest):.2f}s long"})
     if issues:
         raise ProjectError("media check failed", issues, code="media_check")
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions) \
         + sum(b.transition_duration for _, b in project.link_effects)   # one each (§246)
-    menu_total = sum(menu_seconds(m, probe) for m in project.menus) + transitions
+    menu_total = sum(menu_seconds(m, probe, longest) for m in project.menus) + transitions
     # (motion menus and transitions are encoded at a higher rate than still menus)
-    motion_total = sum(menu_seconds(m, probe) for m in project.menus
+    motion_total = sum(menu_seconds(m, probe, longest) for m in project.menus
                        if m.background_video or menu_module.animated(m)) + transitions
     rom = rom_bytes(project)
     font = sub_font = None
@@ -610,11 +630,12 @@ def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings
     return out
 
 
-def _sound_notes(t, where, probe, codes):
+def _sound_notes(t, where, probe, codes, length=None):
     """Warnings about a title's sound settings (DECISIONS §208): settings on
-    a title with no sound do nothing, and a gain after the loudness that
-    takes the peaks past full scale is held by the limiter. `codes` gets each
-    one's code and values."""
+    a title with no sound do nothing, a delay of the title's `length` or
+    more moves all of its sound out of it (§316), and a gain after the
+    loudness that takes the peaks past full scale is held by the limiter.
+    `codes` gets each one's code and values."""
     out = []
     keys = [k for k, on in (("delay_ms", t.audio_delay), ("loudness", t.loudness is not None),
                             ("gain_db", t.audio_gain)) if on]
@@ -628,6 +649,11 @@ def _sound_notes(t, where, probe, codes):
     if not sound:
         w = f"{where}.audio: the title has no sound, so {', '.join(keys)} do nothing"
         codes[w] = {"code": "sound_none", "params": {"title": name, "keys": ", ".join(keys)}}
+        out.append(w)
+    elif length and abs(t.audio_delay) / 1000 >= length:
+        w = (f"{where}.audio.delay_ms: {t.audio_delay} ms moves the sound out of the title "
+             f"({length:.2f}s long), so it has no sound")
+        codes[w] = {"code": "sound_shifted_out", "params": {"title": name, "ms": t.audio_delay}}
         out.append(w)
     elif t.loudness is not None and t.audio_gain > -encode.LOUDNESS_TP:
         gain = f"{t.audio_gain:g}"
