@@ -31,6 +31,31 @@ except ImportError:
     BD_AUDIO_TRACKS = DVD_AUDIO_TRACKS
 
 
+# how a message names a title of each format: "a DVD title has at most ..."
+FORMAT_NAMES = {"dvd": "a DVD", "bluray": "a Blu-ray", "avchd": "an AVCHD"}
+DISC_NAMES = {"dvd": "a DVD", "bluray": "a Blu-ray", "avchd": "an AVCHD card"}
+
+# Titles a disc and chapters a title can have (§358): 99 on a DVD (and an
+# AVCHD card, whose own limit the public descriptions do not give); on a
+# Blu-ray what the vendored bdmvkit allows (plan.MAX_TITLES, MAX_CHAPTERS:
+# 999, the counts players are known to accept), which the schema allows.
+DVD_TITLES = DVD_CHAPTERS = 99
+try:
+    from ._vendor.bdmvkit.plan import MAX_CHAPTERS as BD_CHAPTERS, MAX_TITLES as BD_TITLES
+except ImportError:
+    BD_TITLES = BD_CHAPTERS = DVD_TITLES
+
+
+def title_limit(fmt):
+    """The most titles a disc built as `fmt` can have."""
+    return BD_TITLES if fmt == "bluray" else DVD_TITLES
+
+
+def chapter_limit(fmt):
+    """The most chapters a title built as `fmt` can have."""
+    return BD_CHAPTERS if fmt == "bluray" else DVD_CHAPTERS
+
+
 def audio_track_limit(fmt):
     """The most sound tracks a title can have when built as `fmt` ("dvd",
     "bluray", "avchd", "web"): 32 on a Blu-ray (see BD_AUDIO_TRACKS), 8 on
@@ -264,9 +289,22 @@ def parse_bitrate(value):
     return int(round(float(m.group(1)) * mult))
 
 
+def _plain(text):
+    """Accented letters as their plain letters ("Café" -> "Cafe", with the
+    accent written as one character or as a mark after the letter, §361)."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(c)).translate(_LETTERS)
+
+
+# letters that are not a plain letter with a mark, as their plain letters
+_LETTERS = str.maketrans({"Æ": "AE", "æ": "ae", "Ø": "O", "ø": "o", "Œ": "OE", "œ": "oe",
+                          "Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "ı": "i"})
+
+
 def normalize_label(label):
-    """ISO 9660 / DVD volume label: A-Z 0-9 _, at most 32 characters."""
-    s = re.sub(r"[^A-Z0-9_]", "_", label.upper())
+    """ISO 9660 / DVD volume label: A-Z 0-9 _, at most 32 characters (an
+    accented letter becomes its plain letter, §361)."""
+    s = re.sub(r"[^A-Z0-9_]", "_", _plain(label).upper())
     s = re.sub(r"_+", "_", s).strip("_") or "DVD_VIDEO"
     return s[:32]
 
@@ -277,10 +315,17 @@ def disc_name(label):
     printable characters without emoji (what udfkit writes as the UDF
     logical volume name, DECISIONS §168), else None. Other spaces (the
     full-width one a Japanese input method types, a no-break space) become
-    plain ones (DECISIONS §171)."""
-    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label).strip()
-    if (1 <= len(name) <= 32 and name.isprintable()
-            and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
+    plain ones (DECISIONS §171). A character the name cannot hold (an
+    emoji, or a rare kanji such as 𠮷, past U+FFFF) is left out and the
+    rest kept: "発表会 🎂" is "発表会" (§361)."""
+    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label
+                   if ord(c) <= 0xFFFF)
+    if len(name) < len(label):
+        # (what a left-out emoji leaves: its variation selector, its joiner,
+        # the spaces either side of it made one)
+        name = re.sub(" {2,}", " ", re.sub("[\u200d\ufe0f]", "", name))
+    name = name.strip()
+    if (1 <= len(name) <= 32 and name.isprintable() and name != normalize_label(name)):
         return name
     return None
 
@@ -376,6 +421,9 @@ def transition_key(button):
 LPCM_BITS = ("auto", 16, 24)
 DITHERS = ("triangular", "triangular_hp", "shibata", "none")
 
+# a chapter menu's keys that are one title's alone: never in disc.chapter_menu (§338)
+CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset")
+
 @dataclass
 class Disc:
     label: str
@@ -384,6 +432,7 @@ class Disc:
     target: str
     first_play: str
     name: str = None           # the label in any letters, for computers (disc_name)
+    written: str = None        # the label as written, its spaces made one (the web version's page title)
     font: str = None
     video_bitrate: int = None  # None = auto
     subtitle_style: dict = None
@@ -442,6 +491,7 @@ class SubtitleTrack:
     color: str = None
     offset: float = 0.0        # seconds taken off every subtitle's time
     forced: bool = False       # forced subtitles: shown with subtitles off (DECISIONS §241)
+    style: dict = None         # this track's own size, margin, outline width, pitch, alignment (§338)
 
 
 @dataclass
@@ -493,6 +543,7 @@ class Title:
     audio_codec: str = "ac3"
     audio_bitrate: int = 192_000
     audio_channels: int = 2  # 2 = stereo, 6 = 5.1 (AC-3 or DTS)
+    audio_channels_given: bool = False   # audio.channels written (no 5.1 note: §363)
     end_action: str = "stop"
     number: int = 0  # 1-based title number on the disc
     audio_tracks: list = field(default_factory=list)
@@ -503,6 +554,7 @@ class Title:
     remote_menu: str = None  # menu id the Menu key opens during this title
     slideshow: object = None  # slideshow.Slideshow when made from pictures
     video_bitrate: int = None   # this title's own video bitrate (None = shared)
+    web_quality: int = None     # its own x264 CRF in the web version and MP4 (None = disc.web; §338)
     audio_passthrough: bool = False   # copy AC-3 (DTS: always) from the sources
     chapter_names: list = field(default_factory=list)    # per chapter, or None
     chapter_posters: list = field(default_factory=list)  # thumbnail time per chapter, or None
@@ -950,6 +1002,11 @@ def input_limits(schema=None):
         # the schema allows a Blu-ray's 32; a DVD keeps 8 (audio_track_limit, §252)
         dvd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("dvd"))
         bd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("bluray"))
+    # (the schema allows a Blu-ray's 999 titles and chapters; a DVD keeps 99: §358)
+    for name, limit in (("titles", title_limit), ("chapters", chapter_limit)):
+        if name in out:
+            dvd[name] = min(out[name], limit("dvd"))
+            bd[name] = min(out[name], limit("bluray"))
     return {"dvd": dvd, "bluray": bd}
 
 
@@ -971,11 +1028,13 @@ def read_json(path):
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
 
 
-def load_project(path, check_files=True, slots=False):
-    """Load and validate a project. Raises ProjectError listing all issues."""
+def load_project(path, check_files=True, slots=False, fmt=None):
+    """Load and validate a project. Raises ProjectError listing all issues.
+    `fmt`: the format it is built as when not its own disc.format (the
+    command's --format), whose limits it is checked against (§358)."""
     path = resolve_project_path(path)
     data = read_json(path)
-    return build_project(data, path, check_files=check_files, slots=slots)
+    return build_project(data, path, check_files=check_files, slots=slots, fmt=fmt)
 
 
 
@@ -998,6 +1057,19 @@ def _page_format_ok(fmt):
     except (ValueError, KeyError, IndexError, TypeError):
         return False
     return True
+
+
+_BREAKS = re.compile(r"\r\n|[\n\r\t\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
+def one_line(text):
+    """A name as one line: a line break or tab in it a space, and the spaces
+    at its ends left out. Names (a title's, a chapter's, a button's label,
+    a chapter menu's heading) are drawn as one line; only a menu's texts
+    are paragraphs (DECISIONS §355)."""
+    if not isinstance(text, str):
+        return text
+    return _BREAKS.sub(" ", text).strip()
 
 
 def _label_width(text, size, disc):
@@ -1070,12 +1142,44 @@ def _fit_apart(texts, width, size, disc, lines=1):
     return labels
 
 
+def _ends(text, room, size, disc):
+    """`text` as its first characters wider than `room` at `size` and its
+    last ones as wide: what a label can show of it, start or end. A text of
+    120 characters or fewer (the most a chapter's name was before §310) is
+    as it is."""
+    if len(text) <= 120:
+        return text
+    from .silencechapters import _cut_to
+    head = _cut_to(text, room, size, disc.width / _display_width(disc), _label_font(disc))
+    tail = _cut_to(text[::-1], room, size, disc.width / _display_width(disc),
+                   _label_font(disc))[::-1]
+    return text if len(head) + len(tail) >= len(text) else head + tail
+
+
+def _display_width(disc):
+    from . import menu
+    return menu.display_width(disc)
+
+
 def _cut_middle(text, at, width, size, disc, keep=1, lines=1):
     """`text` as its start, "..." and its end from `at`, in `width`: the
     most of the start that fits (at least `keep` characters), or None when
     the end is too long for that."""
     tail = text[at:].strip()
     head = text[:at].rstrip()
+    font = _label_font(disc) if lines <= 1 else None
+    if font is not None and tail:
+        # (each head the loop below would try, measured in one pass:
+        # DECISIONS §354)
+        from . import menu
+        squeeze = disc.width / menu.display_width(disc)
+        widths = font.cut_widths(head, size, "..." + tail)
+        k = len(head)
+        while k and (head[k - 1].isspace() or widths[k] * squeeze > width):
+            k -= 1
+        head = head[:k]
+        return f"{head}...{tail}" if len(head) >= max(1, keep) else None
+    head = _longest(head, lambda x: _fits_lines(f"{x}...{tail}", width, size, disc, lines))
     while head and not _fits_lines(f"{head}...{tail}", width, size, disc, lines):
         head = head[:-1].rstrip()
     return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
@@ -1167,11 +1271,33 @@ def _label_lines(text, width, size, disc, lines=1):
     "..." when it is too long (DECISIONS §197)."""
     if lines <= 1:
         return _fit_label(text, width, size, disc)
+    from .silencechapters import ellipsized, right_to_left
     if _fits_lines(text, width, size, disc, lines):
         return text
-    while text and not _fits_lines(text + "...", width, size, disc, lines):
-        text = text[:-1]
-    return text.rstrip() + "..."
+    rtl = right_to_left(text)
+    text = _longest(text, lambda x: _fits_lines(("..." + x) if rtl else (x + "..."),
+                                                width, size, disc, lines))
+    k = len(text)
+    while k and not _fits_lines(("..." + text[:k]) if rtl else (text[:k] + "..."),
+                                width, size, disc, lines):
+        k -= 1
+    return ellipsized(text, k)
+
+
+def _longest(text, fits):
+    """Past 120 characters (a name of any length, §310): `text` cut, by
+    halves, to one character more than the longest start that `fits`, for
+    the cut a character at a time that follows; shorter, as it is."""
+    if len(text) <= 120:
+        return text
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if fits(text[:mid]):
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo + 1]
 
 
 def _wrap_label(text, width, size, disc):
@@ -1193,16 +1319,20 @@ def _chapter_label(fmt, n):
     except (KeyError, IndexError, ValueError):
         return fmt.replace("{n}", str(n))
 
-def build_project(data, path, check_files=True, slots=False):
+def build_project(data, path, check_files=True, slots=False, fmt=None):
     """`slots`: a title with no recording yet (a project from a project
     template) is a warning even where files are checked: for what needs the
-    menus' files but no title (a menu's preview, §191)."""
+    menus' files but no title (a menu's preview, §191). `fmt`: the format
+    it is built as ("dvd", "bluray", "avchd", "web", "mp4"; None: its own
+    disc.format), whose limits on titles, chapters and sound tracks apply
+    (§358)."""
     base = os.path.dirname(os.path.abspath(path))
     issues = [{"path": p, "message": m} for p, m in schemalite.validate(data, load_schema())]
     if issues:
         raise ProjectError(f"{path}: does not match the project schema", issues,
                            code="schema_invalid")
     b = _Builder(data, path, base, check_files, slots)
+    b.fmt = fmt
     project = b.build()
     if b.issues:
         raise ProjectError(f"{path}: invalid project", b.issues, code="project_invalid")
@@ -1212,6 +1342,7 @@ def build_project(data, path, check_files=True, slots=False):
 class _Builder:
     def __init__(self, data, path, base, check_files, slots=False):
         self.slots = slots
+        self.fmt = None
         self.data = data
         self.path = path
         self.base = base
@@ -1228,6 +1359,14 @@ class _Builder:
                 self.err(f"{where}.prohibit", f"{n!r} is not a remote key oncemore can turn off "
                                               f"({', '.join(NAMES)})")
         return [n for n in NAMES if n in names]
+
+    def built_as(self):
+        """The format whose limits apply: the one it is built as (the
+        command's --format), else disc.format. The web version and an MP4
+        are checked as the project's own disc (§358)."""
+        if self.fmt in ("dvd", "bluray", "avchd"):
+            return self.fmt
+        return self.data.get("disc", {}).get("format", "dvd")
 
     def err(self, where, msg, code=None, **params):
         self.issues.append(issue(where, msg, code, **params))
@@ -1248,9 +1387,16 @@ class _Builder:
         name = disc_name(dd["label"])
         if label != dd["label"]:
             self.warnings.append(f"disc.label normalised to {label!r}")
+        wide = [c for c in dd["label"] if ord(c) > 0xFFFF]
         if name:
             self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
                                  f"read; a computer shows {name!r}")
+            if wide:
+                # (the rest of the name is kept: §361)
+                self.warnings.append(f"disc.label: a computer shows {name!r}: it has "
+                                     f"{', '.join(map(repr, dict.fromkeys(wide)))}, which a "
+                                     "disc's name cannot hold (an emoji, or a rare kanji such "
+                                     "as 𠮷), so that is left out")
         elif label != dd["label"] and not dd["label"].isascii():
             wide = next((c for c in dd["label"] if ord(c) > 0xFFFF), None)
             why = (f"it has {wide!r}, which a disc's name cannot hold (an emoji, or a rare "
@@ -1263,6 +1409,7 @@ class _Builder:
         disc = Disc(
             label=label,
             name=name,
+            written=" ".join(dd["label"].split()) or None,
             standard=dd["standard"],
             aspect=dd["aspect"],
             target=dd.get("target", "DVD5"),
@@ -1288,6 +1435,16 @@ class _Builder:
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
         self._theme = dict(dd.get("theme") or {})
+        # the titles' sound where a title says nothing (DECISIONS §338)
+        self._disc_audio = dict(dd.get("audio") or {})
+        # the chapter menus' look where a title's says nothing (DECISIONS §338);
+        # what names one title's menu is that title's alone
+        self._disc_cm = dict(dd.get("chapter_menu") or {})
+        for k in CM_OWN_KEYS:
+            if k in self._disc_cm:
+                self.err(f"disc.chapter_menu.{k}", "is a title's own (give it in the title's "
+                                                    "auto_chapter_menu)")
+                del self._disc_cm[k]
         lb = dd.get("layer_break", "auto")
         if lb != "auto":
             tid, _, ch = lb.rpartition(":")
@@ -1307,6 +1464,12 @@ class _Builder:
         else:
             style.pop("font", None)
         disc.subtitle_style = style
+        # (a margin of the frame's height or more puts every line off the
+        # picture, where nothing is drawn; DECISIONS §314)
+        if style["margin"] >= STANDARDS[disc.standard][1]:
+            self.err("disc.subtitle_style.margin", f"must be less than the frame's height "
+                     f"({STANDARDS[disc.standard][1]}): the lines would be off the picture",
+                     code="subtitle_margin", h=STANDARDS[disc.standard][1])
         if disc.video_bitrate is not None and not 1_000_000 <= disc.video_bitrate <= 8_000_000:
             self.err("disc.video_bitrate", "must be between 1M and 8M", code="video_bitrate_range")
         if not 64_000 <= disc.web_audio_bitrate <= 320_000:
@@ -1315,6 +1478,12 @@ class _Builder:
 
         titles = []
         self._disc = disc
+        most = title_limit(self.built_as())
+        if len(d["titles"]) > most:
+            self.err("titles", f"{len(d['titles'])} titles; {DISC_NAMES[self.built_as()]} "
+                               f"has at most {most}"
+                     + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_TITLES})"),
+                     code="too_many_titles", n=len(d["titles"]), max=most)
         for i, t in enumerate(d["titles"]):
             titles.append(self.title(i, t))
         self.unique([t.id for t in titles], "titles")
@@ -1342,8 +1511,8 @@ class _Builder:
         for i, t in enumerate(d["titles"]):
             spec = t.get("auto_chapter_menu")
             if spec:
-                menus.extend(self.chapter_menus(i, titles[i], {} if spec is True else spec,
-                                                disc, default_menu))
+                spec = {**self._disc_cm, **({} if spec is True else spec)}
+                menus.extend(self.chapter_menus(i, titles[i], spec, disc, default_menu))
         self.unique([m.id for m in menus], "menus")
         for m in menus:
             ends = [x.animate.end for x in list(m.images) + list(m.texts) if x.animate]
@@ -1558,6 +1727,12 @@ class _Builder:
         if "in" in t or "out" in t:
             t = self.trimmed(where, t)
         chapters, names, posters = [], [], []
+        most = chapter_limit(self.built_as())
+        if len(t.get("chapters", [])) > most:
+            self.err(f"{where}.chapters", f"{len(t['chapters'])} chapters; "
+                     f"{FORMAT_NAMES[self.built_as()]} title has at most {most}"
+                     + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_CHAPTERS})"),
+                     code="too_many_chapters", n=len(t["chapters"]), max=most)
         for j, c in enumerate(t.get("chapters", [])):
             spec = c if isinstance(c, dict) else {"time": c}
             try:
@@ -1566,7 +1741,7 @@ class _Builder:
             except ValueError as e:
                 self.err(f"{where}.chapters[{j}]", str(e))
                 continue
-            names.append(spec.get("name") or None)
+            names.append(one_line(spec.get("name")) or None)
         if not chapters or chapters[0] != 0.0:
             if chapters and min(chapters) > 0:
                 chapters.insert(0, 0.0)
@@ -1577,7 +1752,7 @@ class _Builder:
         if any(b <= a for a, b in zip(chapters, chapters[1:])):
             self.err(f"{where}.chapters", "chapter times must be strictly increasing",
                      code="chapters_order")
-        audio = t.get("audio", {})
+        audio = self.title_audio(t)
         codec = audio.get("codec", "ac3")
         if codec not in ("ac3", "lpcm", "dts"):
             self.err(f"{where}.audio.codec", "must be ac3, lpcm or dts")
@@ -1643,8 +1818,9 @@ class _Builder:
                     except ValueError as e:
                         self.err(f"{cw}.duration", str(e))
                         clip.hold = STILL_DEFAULT
-                    if not 0.5 <= clip.hold <= 3600:
-                        self.err(f"{cw}.duration", "must be from 0.5 s to 1 hour")
+                    # (no longest: a picture is held as long as it is asked; §317)
+                    if clip.hold < 0.5:
+                        self.err(f"{cw}.duration", "must be 0.5 s or more")
                     clip.start, clip.end, clip.fit = 0.0, None, c.get("fit")
                 elif "duration" in c or "fit" in c:
                     self.err(cw, "duration and fit are for still pictures; a video is "
@@ -1694,12 +1870,14 @@ class _Builder:
             if sum(1 for a in tracks if a.default) > 1:
                 self.err(f"{where}.audio_tracks", "only one audio track can be the default",
                          code="one_default_audio")
-            most = audio_track_limit(self._disc.format)
+            # (the format it is built as: --format bluray takes a DVD
+            # project's 9 tracks; §358)
+            most = audio_track_limit(self.built_as())
             if len(tracks) > most:
-                self.err(f"{where}.audio_tracks", f"{len(tracks)} audio tracks; a "
-                         f"{'Blu-ray' if self._disc.format == 'bluray' else 'DVD'} title "
-                         f"has at most {most}", code="too_many_audio_tracks",
-                         n=len(tracks), max=most)
+                self.err(f"{where}.audio_tracks", f"{len(tracks)} audio tracks; "
+                         f"{FORMAT_NAMES[self.built_as()]} title has at most {most}"
+                         + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_AUDIO_TRACKS})"),
+                         code="too_many_audio_tracks", n=len(tracks), max=most)
         else:
             tracks = [AudioTrack(source=source, stream=0, lang=audio.get("lang"))]
         subs = [SubtitleTrack(file=self.file(f"{where}.subtitles[{j}].file", sub["file"]),
@@ -1707,18 +1885,29 @@ class _Builder:
                               position=sub.get("position", "bottom"), color=sub.get("color"),
                               offset=self.subtitle_offset(f"{where}.subtitles[{j}].offset",
                                                           sub.get("offset", 0)),
-                              forced=bool(sub.get("forced")))
+                              forced=bool(sub.get("forced")),
+                              style=dict(sub["style"]) if sub.get("style") else None)
                 for j, sub in enumerate(t.get("subtitles", []))]
+        # (a track's own margin as the disc's: the frame's height or more
+        # puts every line off the picture; DECISIONS §314, §338)
+        frame_h = STANDARDS[self._disc.standard][1]
+        for j, sub in enumerate(subs):
+            if sub.style and isinstance(sub.style.get("margin"), int) and sub.style["margin"] >= frame_h:
+                self.err(f"{where}.subtitles[{j}].style.margin", f"must be less than the frame's "
+                         f"height ({frame_h}): the lines would be off the picture",
+                         code="subtitle_margin", h=frame_h)
         if sum(1 for sub in subs if sub.default) > 1:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",
                      code="one_default_subtitle")
         title = Title(
-            id=t["id"], name=t.get("name", t["id"]), source=source,
+            id=t["id"], name=one_line(t.get("name", t["id"])), source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
+            audio_channels_given="channels" in audio,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
             remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
             slideshow=show, clips=clips, clip_chapters=bool(clips) and "chapters" not in t,
             video_bitrate=parse_bitrate(t["video_bitrate"]) if "video_bitrate" in t else None,
+            web_quality=t.get("web_quality"),
             audio_passthrough=bool(audio.get("passthrough")) or codec == "dts",
             aspect=t.get("aspect"),
             scan=t.get("scan", "auto"),
@@ -1836,6 +2025,15 @@ class _Builder:
         return theme[key] if key in theme else \
             (built_in if built_in is not None else self._BUILT_IN[key])
 
+    def default_highlight(self, m, b):
+        """A button's highlight when it gives none: the menu's
+        highlight_style, else the theme's, else frame for a picture and
+        underline for text; a picture never takes underline (DECISIONS §338)."""
+        style = m.get("highlight_style") or getattr(self, "_theme", {}).get("highlight_style")
+        if b.get("image"):
+            return style if style in ("shape", "frame") else "frame"
+        return style or "underline"
+
     def themed_duration(self, m):
         """A menu's loop length: its own, else (a still menu with no music)
         the theme's menu_duration, else None (the video / music, or 5 s)."""
@@ -1867,7 +2065,7 @@ class _Builder:
             if not m["buttons"]:
                 self.err(f"{where}.buttons", "every button is hidden: a menu needs at least one",
                          code="all_buttons_hidden")
-        buttons = [Button(id=b["id"], label=b.get("label", ""), x=b["x"], y=b["y"],
+        buttons = [Button(id=b["id"], label=one_line(b.get("label", "")), x=b["x"], y=b["y"],
                           action=b["action"], size=b.get("size", size),
                           color=b.get("color", tcolor), nav=dict(b.get("nav", {})),
                           image=self.file(f"{where}.buttons[{j}].image", b.get("image")),
@@ -1878,7 +2076,7 @@ class _Builder:
                           width=b.get("width"),
                           highlight=b.get("highlight") or (
                               "drawn" if "highlight_area" in b
-                              else "frame" if b.get("image") else "underline"),
+                              else self.default_highlight(m, b)),
                           area=self.highlight_area(f"{where}.buttons[{j}]", b, disc),
                           override=b.get("override"), audio=b.get("audio"),
                           subtitle=b.get("subtitle"),
@@ -1933,8 +2131,8 @@ class _Builder:
                 fade_in = parse_time(m["fade_in"])
             except ValueError as e:
                 self.err(f"{where}.fade_in", str(e))
-            if fade_in > 10:
-                self.err(f"{where}.fade_in", "a fade-in is at most 10 s", code="fade_max")
+        # (a fade is as long as the menu lets it be: the build checks it
+        # against the menu's length; DECISIONS §317)
         # the fade plays once: repeats start after it at the earliest
         loop_point = max(loop_point, fade_in)
         fade_out = 0.0
@@ -1943,8 +2141,6 @@ class _Builder:
                 fade_out = parse_time(m["fade_out"])
             except ValueError as e:
                 self.err(f"{where}.fade_out", str(e))
-            if fade_out > 10:
-                self.err(f"{where}.fade_out", "a fade-out is at most 10 s", code="fade_max")
         if "end_action" in m and loop is None:
             self.warnings.append(f"{where}.end_action is only used with a loop count")
         if m.get("buttons_at_loop") and not loop_point:
@@ -2091,9 +2287,33 @@ class _Builder:
                      mask=None if mask == "rectangle" else mask, mask_image=mask_image,
                      offset=self._disc.thumbnail_offset)
 
+    def title_audio(self, t):
+        """A title's audio settings, with disc.audio's codec and loudness
+        where the title says nothing of them (DECISIONS §338). Sound that is
+        copied (passthrough, DTS) takes neither; a title of 5.1 or with an
+        AC-3 bitrate of its own keeps AC-3 when the disc's codec is LPCM; a
+        title's loudness null keeps its sound as recorded."""
+        own = t.get("audio", {})
+        dflt = self._disc_audio
+        if not dflt:
+            return own
+        own = dict(own)
+        if own.get("passthrough") or own.get("codec") == "dts":
+            return own
+        if "codec" in dflt and "codec" not in own and not (
+                dflt["codec"] == "lpcm" and (own.get("channels") == 6 or "bitrate" in own)):
+            own["codec"] = dflt["codec"]
+        if "loudness" in dflt and "loudness" not in own:
+            own["loudness"] = dflt["loudness"]
+        return own
+
     def slideshow(self, where, spec):
+        # (a picture's own pan and zoom, or None: the slideshow's; §338)
+        own_pz = lambda s: (None if "pan_zoom" not in s else dict(s["pan_zoom"])
+                            if isinstance(s["pan_zoom"], dict) else bool(s["pan_zoom"]))
         slides = [slideshow.Slide(self.file(f"{where}.slideshow.slides[{j}].image", s["image"]),
-                                  float(s.get("duration", 5)), s.get("fit"), s.get("transition"))
+                                  float(s.get("duration", 5)), s.get("fit"), s.get("transition"),
+                                  own_pz(s))
                   for j, s in enumerate(spec["slides"])]
         show = slideshow.Slideshow(
             slides=slides, transition=spec.get("transition", "crossfade"),
@@ -2218,7 +2438,7 @@ class _Builder:
         """Rotation (degrees clockwise, kept within 0-360) and flip of an object."""
         return {"rotate": float(spec.get("rotate", 0) or 0) % 360, "flip": spec.get("flip")}
 
-    ITEM_RE = re.compile(r"^([A-Za-z0-9_-]{1,40})(?::([1-9][0-9]*)(?:-([1-9][0-9]*))?)?$")
+    ITEM_RE = re.compile(r"^([A-Za-z0-9_-]{1,100})(?::([1-9][0-9]*)(?:-([1-9][0-9]*))?)?$")
 
     def playlist(self, i, pl):
         where = f"playlists[{i}]"
@@ -2234,7 +2454,7 @@ class _Builder:
                 items.append(PlaylistItem(tid))
             else:
                 items.append(PlaylistItem(tid, int(a), int(b) if b else int(a)))
-        return Playlist(pl["id"], pl.get("name", pl["id"]), items, pl.get("end_action", "stop"),
+        return Playlist(pl["id"], one_line(pl.get("name", pl["id"])), items, pl.get("end_action", "stop"),
                         pl.get("order", "sequential"))
 
     @staticmethod
@@ -2291,6 +2511,12 @@ class _Builder:
             self.err(where, str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
             per_page = CHAPTERS_PER_PAGE
+        # (a name of any length (§310): past 120 characters only its first
+        # and last characters can show in two lines of a label, so the rest
+        # is left out before the labels are fitted, which would otherwise
+        # take minutes)
+        names = [_ends(x, 4 * grid["label_w"] + 4 * label_size, max(2, label_size - 2), disc)
+                 for x in names]
         # (a label too long for one line takes two, when the pictures keep
         # three quarters of their height or more for it: the names of
         # teams, not "Chapter 1". When two lines still cut a name, a size
@@ -2336,7 +2562,7 @@ class _Builder:
         nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
-        heading = spec.get("title", title.name)
+        heading = one_line(spec.get("title", title.name))
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
             self.warnings.append(f"{where}.animated_thumbnails needs background_video; "
                                  "the thumbnails stay still")

@@ -7756,3 +7756,1262 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 281. Audit issue #253, items 75 and 77: slideshows rendered as a job
+
+Both items were checked on 1.6.17 first; both were right.
+
+* **75, File > Render > Slideshows** called `POST /api/slideshow` for each
+  slideshow in turn, each request held open until its render ended, behind
+  a dialog that only named the one being rendered: no progress, no Cancel,
+  the app blocked for as long as it took. It now uses the job machinery the
+  app already has, as Transcode does, rather than a mechanism of its own:
+  `POST /api/slideshows` (`{titles?}`, all by default) starts a job of kind
+  `slideshows` (`render_slideshows` in `gui/server.py`: a `work` event
+  weighted by each slideshow's length, a `step` and `progress` events for
+  each, one already rendered said as such; result `{"slideshows": {id:
+  "rendered" | "cached"}}`). The page follows it with `followTranscode`
+  (now taking the kind): the status bar says *Rendering 1 of 3: name… 40%*
+  with the time left, Pause and Cancel; it is picked up again after a
+  reload, the Mac app asks before quitting while it runs (*Rendering
+  slideshows*), and another job is refused while it runs
+  (`busy_slideshows`). The first slideshow that fails ends the job, as a
+  build does (it went on to the next before). When it ends well the status
+  bar says *N slideshows rendered.* for a few seconds instead of a dialog.
+* **77, a slideshow's Render & play** polled the playback copy with no check
+  that the title was still shown: it went on after the title was left, put
+  the copy into a `<video>` no longer on the page (which can still play its
+  sound) and reached for `#ss-hint`, which was gone. It now stops at each
+  wait when the title is no longer shown, as a title's Play does (§174),
+  and renders through the same job (progress and Cancel in the status bar;
+  Cancel says *Stopped* under the picture). While another job runs it
+  renders as before, in the request. The playback copy itself is made by
+  the server as for any title and is not stopped by leaving.
+
+Tests: `tests/test_app_281.py` (the job, its refusal of a second job and its
+Cancel; Render slideshows and Render & play in the app; the title left while
+it waits), each failing on 1.6.17. The item 72 test (§279) also counts the
+new request.
+
+## 285. Audit issue #253, item 76: a title plays from its own file when it can
+
+Play on a title waited for a 360-line copy of the whole recording (H.264
+or VP8, `.oncemore-cache/proxy`) before anything played; the button was
+greyed meanwhile, with the percentage in its tooltip (§174). The audit's
+description was right about the wait and partly wrong about the rest: the
+copy is made by the server in its own thread, so the person can scrub, add
+chapters and go to other views while it is made, and it goes on when they
+leave the title (Play there later finds it ready or further on).
+
+A recording most people bring already plays in a browser as it is: a
+phone's or camera's H.264 / AAC MP4 or MOV, or a VP8 / VP9 WebM. `POST
+/api/proxy` now answers `{"state": "ready", "fraction": 1.0, "direct":
+true}` at once for such a file (`App.plays_as_it_is`), and `GET
+/api/proxy` serves the file itself, with byte ranges; no copy is made. It
+is taken only when the picture looks in the browser as the frames the app
+draws from it: square pixels (an anamorphic picture would be shown at the
+wrong width), no rotation metadata, 8-bit 4:2:0, not HDR, not interlaced,
+and a first sound the browsers all decode (AAC or MP3 in MP4, Opus or
+Vorbis in WebM) or none. The page asks for MP4 or WebM by what it plays
+(as before), so a WebM is not offered to WebKit for MP4 nor the reverse.
+Any other recording, a slideshow and joined clips get the copy as before.
+
+Not done: playing a copy while it is still being made. The MP4 copy is
+written with `faststart` (its index at the front, written last) and served
+only when whole; playing a growing file would need a fragmented MP4 or
+WebM served while it grows, and a player that knows its length is not yet
+known. Test: `tests/test_app_285.py` (`TestDirectPlay`,
+`test_play_starts_without_a_copy`).
+
+## 286. Audit issue #253, item 82: the timeline's pictures as they are seen
+
+The timeline's picture strip asked for up to 200 frames (`/api/frame`, an
+ffmpeg each) at every zoom or redraw, all at once, and those of a zoom
+already left stayed in the browser's queue: zooming a 20-minute title in
+six times asked for 757 frames, most never seen, and the last zoom's
+waited behind them. Right. The strip's pictures are now `loading="lazy"`
+(asked for as they come near the view as the timeline scrolls), and before
+the strip is drawn again the old pictures lose their `src`, which drops
+their requests still waiting. The same six zooms now ask for 126 and drop
+the rest of the earlier zooms' (`tests/test_app_285.py`,
+`test_timeline_pictures_come_as_they_are_seen`).
+
+## 287. Audit issue #253, item 84: clips joined again only for their picture
+
+The page keyed a title's joined clips by all of its clips and its whole
+`audio`: a change of the sound's bit rate, gain or language replaced the
+Monitor with *Joining…* and asked `/api/clips` again, which probed every
+clip to hand back the same cached file (the server's cache key,
+`clips.preview_path`, holds no sound settings). Right, and the key also
+missed what does change the joined picture: the title's `fit` and
+`background_color`, so after changing them the Monitor went on showing
+the old join. `clipKey` is now made of what the server's key is made of:
+each clip's source, in, out, still duration and fit, its transition when
+it is not a cut, the disc's standard, the aspect ratio, and the title's
+fit and bars colour (`tests/test_app_285.py`,
+`test_clips_joined_again_only_for_their_picture`). The joined preview's
+sound follows the title's channels and LPCM setting (`encode.clip_graph`)
+that the server's key does not hold; that is left as it is.
+
+## 289. Scene detection, the exact preview, the check and the player's keys can be stopped
+
+Audit issue #253, items 78, 81, 86 and 88. Each was checked in the code
+first; all four were as the audit says.
+
+* **A request the page can stop.** `/api/scenes`, `/api/preview` and
+  `/api/validate` take a `stop_id` (any string the page makes); the server
+  runs the request with a CancelToken kept under it, and `POST /api/stop
+  {stop_id}` cancels it, its programs too, as `/api/chapters_plan_cancel`
+  does for the names dialog (§204; the same table, `plans`). Nothing to
+  stop is no error. A request sent without `stop_id` runs as before.
+  `scenes.detect` now starts ffmpeg through `tools.popen` (with no token, as
+  before: the command line is unchanged), and `build.inspect` checks the
+  token before each file it reads, so a check stops between files.
+* **78, scene detection.** While it looks, *Find* is **Stop**: it stops the
+  reading and says *Stopped. Press Find to look again.*; a setting changed
+  or the dialog closed stops it as well. An answer for older settings is
+  still dropped (§279).
+* **81, the player.** ⟲ Restart drops the keys still waiting and the answer
+  of the key on its way, and is sent at once instead of after them. A key
+  whose answer takes more than 0.2 s shows *Pressing the key…* on the
+  screen with the seconds, as inserting the disc does (§199). The key on its
+  way is not stopped on the server: `/api/sim` is a short computation with
+  no program of its own to stop.
+* **86, the exact preview.** While it renders, its button reads *Stop
+  rendering (n s)*; pressing it (or the menu command) stops it, on the
+  server too. A preview asked again, or one for a menu the person has left,
+  stops the one before it instead of letting it finish unseen.
+* **88, the check.** Its waiting dialog has **Cancel**; Cancel, ✕ or Esc
+  stop the check and no result dialog comes back later.
+
+Test: `tests/test_app_289.py`.
+
+## 293. Cancel asked in the page; editing while a job runs, said
+
+Audit #253 items 79, 85, 89 and 90, each checked on 1.6.17 first.
+
+* **Item 89.** The browser's own `confirm` and `alert` stop every script of
+  the page until they are answered (in the Mac app too: WKWebView waits for
+  its panel's answer). While Cancel's question waited, a build's or a
+  transcode's progress stood still, and in the burn dialog every writer's
+  did too; a copy that was to start by itself after a disc (§233) did not
+  start, since the page starts it. Checked in Chromium: with the burn's question
+  held open 1.8 s, the page polled once (when it was answered) instead of
+  every 0.7 s. The questions and errors asked only while a
+  job runs now use `jobAsk` / `jobSay`, a small box in the page over the
+  dialogs (`.job-ask`, not modal): Cancel's question for a build, a
+  transcode, a burn (each writer) and a build in the queue, with **Keep
+  going** (the focus, and Esc) and **Stop** (`job_ask_keep`,
+  `job_ask_stop`), and the error when Cancel or Pause is refused. The
+  app's other `confirm`/`alert` calls are left as they were.
+* **Item 79, already there.** Closing the burn dialog does not stop the
+  burn, and **File > Burn disc image…** shows that burn's dialog again,
+  with its progress and Cancel, while it runs (§260, item 34; tested by
+  `test_burn_image_command_while_a_burn_runs_shows_it`). A build and burn
+  is shown in the Build panel. The README now says it next to Cancel.
+* **Item 85, not a bug.** `flushSave` repeats the save only while edits
+  come in during it (at most 20 rounds), and each round is shown: the top
+  bar says *Saving…* and Start is grey (§263). Checked in the browser with
+  a save held 1.5 s while Start was pressed. Nothing was changed.
+* **Item 90, documentation.** The README now says what the code does: the
+  project can be edited while a job runs and is saved as usual; only
+  opening or making another project, Save As and removing a file from
+  `media/` wait (`wait_job`). A build or transcode reads the saved project
+  once, when it is started (`start_job` reads it before the job's work,
+  so before a *Start at* wait too); later edits go into the next build. A
+  build in the queue reads the project when its turn comes. Media files are
+  read while the job runs.
+
+Test: `tests/test_app_293.py` (each of its three tests fails on 1.6.17: the
+question is a native dialog there).
+
+## 297. Audit issue #253, items 80, 83 and 87: what an edit asks again
+
+Measured first, with a project of 60 titles, 600 chapters, 20 menus and 10
+navigation scripts (25 KB of JSON) driven in Chromium through Playwright,
+counting the requests each edit sends and profiling the main thread.
+
+* **80, the snapshot and the redraw.** The audit took the full
+  `JSON.stringify` of the project in `commit()` for the cost of an edit. It
+  is not: it takes 0.03 to 0.3 ms on that project. An edit costs its redraw
+  (`renderAll`), mostly the panel the edit was made in (the Properties of a
+  title, the disc or a menu, each with several link lists of some 700
+  choices) and the Project panel, then layout and style: some 20 to 55 ms of
+  script at full speed, four times that at a quarter. Skipping the redraw
+  of panels that did not change was tried on the Timeline panel and gave no
+  difference the measurement could tell from noise, so it was not kept;
+  the snapshot, the redraw and Undo are as they were. What the redraw did
+  needlessly was item 87: on the Disc panel its ten requests were the
+  second cost of an edit after the panel itself (`fetch` 105 ms of main
+  thread per edit under the profiler, 18 to 23 ms after the change; all
+  script per edit 360 ms, 150 to 240 ms after).
+* **83, the transcode status.** After every save the page sent the whole
+  project to `POST /api/encode_status` (22.6 KB per edit on that project),
+  the same project the save had just written. When the page has nothing
+  more to save (saved, no save under way, no save problem) it now sends
+  only `{dir}` and the server reads its own file, as it already did for a
+  body without `project`; 34 bytes per edit. A page of another project
+  (another window opened one) gets `titles: null` instead of that
+  project's dots. With an edit not saved yet, or a save that failed, the
+  page sends its project as before.
+* **87, the script checks.** Every redraw of the Disc panel sent
+  `POST /api/script_check` once for each script: ten scripts, ten requests
+  per edit anywhere on the panel. The server's answer depends on the text
+  alone, so the page keeps it by text (`SCRIPT_CHECKS`, the last 200) and
+  asks only for a text it has not checked; a request that failed is not
+  kept. Typing in a script still checks the new text after 300 ms.
+
+`tests/test_app_297.py` counts the requests: three edits of the disc's
+name and an Undo send no script check, a new script text sends one, the
+transcode status after a save carries no project, and the server answers
+`null` for a page of another project.
+
+## 301. Audit issue #253, item 91: Quick disc
+
+The audit's idea 91: a person with a recording gets a playable disc with
+as few decisions as possible, from parts the app already has. Every part
+was there (File > New project with a built-in preset, §218, or the dialog's
+OK; uploads; a slot filled, §184; *Add as title*; Timeline > Add chapter
+points at intervals / at scene changes; a title's *Chapter menu* box; Menu
+> New menu from the *Classic* template; Build), so the change is one
+dialog in the page that takes them one after another, with no new server
+endpoint and no new project key.
+
+* **The dialog** (File > Quick disc, *Quick disc…* in the New project
+  dialog, or video files dropped on that dialog): the files (dropped or
+  chosen; only the server's video kinds, `QD_VIDEO` kept equal to
+  `MEDIA_EXT["video"]` by a test), DVD or Blu-ray, the standard and
+  aspect (NTSC, 16:9), a preset (*Basic*), the chapters (every 5 minutes,
+  or at scene changes) and *Burn a disc when it is built* (off). The choices
+  are kept for the next time in the session.
+* **The presets offered** are those of the format chosen with as many
+  titles as there are files, so a preset's titles are filled one each in
+  order and none is left empty (an empty slot fails the check) or overfull.
+  *Basic* takes any number: a title of each file with its chapter menu, and
+  a top menu from the *Classic* template made after them, so it has their
+  buttons and their chapter menus'.
+* **The chapters** are those of the two Timeline dialogs with their first
+  settings (replacing; medium sensitivity, 10 s apart). The dialogs' and
+  Quick disc's planning is one function (`chaptersWith`, `everyTimes`),
+  so they cannot drift apart.
+* **Build** is the Build panel's (`startBuild`: saved first, the project's
+  authoring mode), with the output a disc image, or a disc when *Burn* was
+  ticked (`S.buildKind`, as the panel's radio sets it), and the Build panel
+  shown.
+* With a project open, Quick disc asks for a new folder first (the New
+  project folder box, which now takes what to do after it); the open project
+  is left as it was. A step that fails stops the chain, says why, and keeps
+  what was made, an ordinary project to go on with.
+* The upload answers each list the media as they were when that upload
+  ended, and can arrive out of order; Quick disc reads the list again once
+  all are in (the files themselves are taken from the uploads' paths), so a
+  title is never dropped for a stale list.
+
+Test: `tests/test_quick_disc.py` (two recordings with *Basic* built to a
+disc image; one with the Recital preset and scene changes from the File
+menu with a project open; the drop on the welcome screen and the presets
+offered; the video kinds).
+
+## 305. Audit item 92: a DVD too full for one disc made into two
+
+Item 92 of the audit (issue #253, an idea) asked for a DVD-5 that is too
+full to be made into two discs. Before, oncemore said so and stopped: the
+check (`encode.plan_bitrate`) raises `not_fit`, `not_fit_full` or
+`estimate_too_big`, and warns `low_rate` / `low_rate_bigger` ("split the show
+over two discs") when the picture gets less than about 4.5 Mbit/s. In the
+app, Check project showed those errors as *0 problems* with an empty list:
+the server sends `issues: []` with them, and the page took any list, even an
+empty one, for a list of problems. It now shows the error's own message
+(`err_estimate_too_big` and the others, already translated) when the list is
+empty.
+
+`oncemore/splitdisc.py` (`oncemore split-disc`, and *Split into two discs…*
+in the check's dialog for a DVD that does not fit or has the low-rate
+warning, `POST /api/split_disc`) writes two new projects beside the
+project's folder, `<folder>-disc1` and `<folder>-disc2`, and never changes
+the project; their paths are made relative to the new folders (the paths
+the project check reads, found by recording `_Builder.file`), so the
+recordings are not copied.
+
+* **The cut.** Between two titles first, where the two halves are most even
+  in length; then, only when none of those fits, at a chapter of one title,
+  again the most even first. A title is cut at a chapter only when trimming
+  can take it (§205: one recording, no clips, slideshow, angles, own audio
+  tracks, copied sound or picture) and it has no buttons over its picture;
+  the parts are the same title id with `out` / `in` at the chapter, so links
+  stay valid, and chapter links are counted again on the second disc. Each
+  candidate's halves are loaded and checked as Check project does
+  (`build.inspect`, `prepare=False`); the first where both fit is taken. To
+  know the titles' lengths of a project that does not fit, `inspect` takes a
+  `capacity` (the split asks with `float("inf")`); left out, it plans as
+  before.
+* **The menus.** Every menu stays on both discs (a title's chapter menus go
+  with it). A link to a title, chapter, playlist or chapter menu on the other
+  disc (a menu button, a title's end action, buttons over a title, a menu's
+  time-out, `return_to`, `remote_menu`, a chapter menu's back) goes to a
+  notice menu added to that disc (`continued`, or `continued_2` … when taken):
+  a centred line, *Continued on Disc 2* or *Continued from Disc 1*, and a
+  Back button to the first-play menu (or the first menu; `stop` on a disc
+  without menus). The app sends the texts in its language; the command
+  line takes `--next-text`, `--prev-text`, `--back-text`. Such a button
+  loses its `thumbnail`, `override`, `audio` and `subtitle` (a thumbnail
+  needs a title link), and the thumbnail is said as a warning. A title cut
+  at a chapter ends on the first disc's notice. End actions left out are
+  written as they played, so the notice never becomes a title's default end;
+  a disc without menus keeps starting with its first title.
+* **Refused, writing nothing**, with a reason the app says in its language
+  (`split_*` codes): a Blu-ray project, navigation scripts (they may jump to
+  either disc), a title with no recording, no cut (one title that cannot be
+  cut, or playlists holding titles of both ends), no cut that fits, a half
+  that the project check does not accept (the first issue is named), a
+  folder that is already there, and a project that fits with a good picture
+  (`--even-if-fits` splits it anyway).
+
+A project that is not split is built as before. Test:
+`tests/test_split_disc.py` (the cut on small projects, the command with the
+recordings said to be 30 minutes long, and the app's check offering the
+split in Japanese).
+
+## 309. Chapter-menu labels down to size 2
+
+§228 set the floor of `auto_chapter_menu.label_size` at 6 because that was
+the size the person asked for; nothing in the formats needs it. The floor
+is 2 now (both schemas, the app's field). Built for real, labels of 2 to 5
+draw and the disc builds; at 1 the letters draw no pixel at all and the
+build stops with "label of button ... is empty" (`MenuBuilder.measure`), so
+1 is refused by the schema before a build starts. The hint under the field
+still says that under 12 is hard to read on a TV. Tests that pinned 6 (and
+its neighbour 5) now pin 2 (and 1).
+
+* Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
+  refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 310. Text sizes, styles, the chapter menu's numbers, counts and ids, freed
+
+Audit of the limits (ARBITRARY items 1–6, 11–19, 27, 38–41, 43–46, and the
+app's mismatches with them). A limit stays only where the formats need it,
+where things stop working, or for safety; everything else is free, with a
+hint where a value is unwise. Each new extreme was built for real (a `--fast`
+DVD and Blu-ray of `oncemore init`'s sample with all of them at once), and
+where one broke, the limit is the last value that works:
+
+* **Text sizes** (`text.size`, `button.size`, `menus[].font_size`,
+  `theme.font_size`): 2 to 576 (8 to 200 before). At 1 no pixel draws
+  (§309); 576 is the PAL frame's height, and a text that size draws (clipped
+  at the frame's edge, as any text off it). The app's fields say that under
+  12 is hard to read on a TV.
+* **The chapter menu** (`nav_size`, `heading_size` from 2, 10 before;
+  `label_size`, `nav_size`, `heading_size` and `margin` with no ceiling):
+  §157's "pictures too small" error already refuses a layout that does not
+  fit, and is now their only ceiling. `page_format` and a chapter's `name`
+  (the project and the build request) take any length: what does not fit
+  is cut with "...". The menu of names no longer refuses a name past 120
+  characters. Measuring a long name took minutes (a 600-character name at
+  size 2: over 60 s, the kerning looked up again for every pair of every
+  cut); the font now keeps each pair's kerning, a name past 120 characters
+  is first cut to the start and end a label can show, and its cut is
+  found by halves. Names of 120 characters or fewer are fitted as before.
+* **Text style**: `outline_width` 1 to 150 (10 before). ffmpeg's drawtext
+  crashed (a segmentation fault) at about 430 pixels in our tests, at any
+  size, and a Blu-ray draws the outline 2.25 times as wide: 150 is 338 there,
+  which builds. `shadow_offset` 0 to 720 (1 to 20 before; 0 puts the shadow
+  right under the letters, and the Blu-ray menu now keeps 0 as 0 instead of
+  making it 1). `letter_spacing` -720 to 720 and a paragraph's
+  `line_spacing` -576 to 576: beyond the frame either way nothing more can
+  show. A text box's `width` / `height`, an image button's `width` and a
+  thumbnail's `w` / `h` from 1 (8 before; the image box already draws at
+  least 2 pixels). `highlight_width` (the theme's and a menu's) 1 to 576 (12
+  before): §191's overlap error is the real limit.
+* **Thumbnail offset** (`disc.thumbnail_offset`, the chapter menu's): no
+  ceiling (120 before); the code takes it no later than half way through
+  the chapter.
+* **Animation**: `start` and `duration` up to 1800 s, the longest menu
+  (600 and 60 before; key frames already went to 1800); `scale` from 0.0001
+  (0.05 before), the step the drawing writes (four decimals). Key frames
+  2 to 98, not 100: each key nests one `if()` in ffmpeg's expression, which
+  stops at 99 levels, so 99 or 100 key frames passed the check and then
+  failed the build. The app's key-frame list keeps the first 98 and says so.
+* **Counts**: a menu's `shapes` and `images` (50 before), `disc.rom_files`
+  (100) and a navigation script's length (4000 characters) have no limit;
+  300 shapes built. A script is still limited by the DVD's 128 commands a
+  program chain (vtskit says so at build).
+* **Ids**: 1 to 100 characters (40 before), every id and action in the
+  schema, the navigation scripts' parser, the app's renames and the server.
+  Two ids and a suffix name a working file (`<menu>.<button>.label.wrapped.v1.2.txt`,
+  27 characters of suffix), and a file system keeps a name under 255 bytes:
+  100 leaves room. An id the names tool makes is made as before (38 at
+  most), so a project gets the ids it got.
+* **The app** takes what the project takes: the inspector's size, X, Y, box,
+  line spacing, outline, shadow, letter spacing and thumbnail fields, the
+  menu's font size, highlight width and button offset, the theme's, the
+  chapter menu's numbers, the animation's fields and the Drop Shadow dialog
+  (which allowed an outline of 20 against the schema's 10, saved and then
+  refused) bring a value into the range and say so in the status bar
+  (`clampSay`, *Size: 1000 is outside 2 to 576, so 576 is kept.*), never
+  silently. The `maxlength` on a chapter's name and on the page number is
+  gone. **The button offset** keeps the schema's 98, but the field and the
+  schema now say the real rule the check applies: the last button's
+  number on the fullest page is 99 at most, so the offset is 99 less those
+  buttons, and the field brings a larger one to that and says so.
+
+A project that sets none of these keys builds as before. Tests that pinned
+the old limits now pin the new ones (`test_chapter_grid`, `test_names_fixed`,
+`test_app_round5`, `test_app_audit_271`, `test_textstyle`, `test_theme`,
+`test_menus_fixed`;
+`test_thumbnail_offset` no longer refuses 120.5 s, there being no ceiling). Test: `tests/test_limits_310.py`.
+
+## 314. The subtitles' look: any size that draws, any outline, margin and pitch
+
+`disc.subtitle_style` kept its size to 12–80, its outline to 0–8, its margin
+to 0–200 and its line pitch to 0.8–3.0 (§183); none of these was a format
+rule. Each was tried with the subtitle renderer (`SubtitleRenderer`,
+DejaVu Sans, NTSC):
+
+* **`size` 2 to 576.** Size 2 and 4 draw (a 14 and 24 pixel wide picture);
+  at 1 no pixel is drawn (§309), so 2 is the floor. A cue too tall or too
+  wide is already drawn smaller until it fits (§197): size 576 came out at
+  162. The ceiling is the PAL frame's height; the hint says that under about
+  20 is hard to read on a TV.
+* **`outline_width` 0 to 576.** An outline of 40 at size 30 draws (the
+  letters filled in); the hint says so past about a third of the size.
+* **`margin` under the frame's height.** At 479 on NTSC the lines are
+  drawn at the top edge, smaller; at 480 or more nothing is drawn and the
+  cue is lost. The schema takes 0 to 575 and the check refuses a margin of
+  the frame's height or more (`subtitle_margin`), so a disc never loses its
+  subtitles without a word.
+* **`line_spacing` 0.01 or more.** 0.05 and 10 both place the lines (under 1
+  they overlap); the last line keeps its place (§197). The schema validator
+  has no exclusive minimum, so the floor is written 0.01.
+
+The app's fields take these ranges, and say them in the hint under each;
+a number typed outside is brought to the nearest end, which the hint
+states (the size, margin and outline were stored as typed, so a size of
+100 made the save fail). Test: `tests/test_limits_314.py`.
+
+## 315. Picture quality 1 to 51, a burn at any speed
+
+* **`disc.bluray.quality` and `disc.web.quality`** were 14–28 (§182 gave no
+  reason). x264's CRF goes to 51; 0 is lossless, which x264 refuses with the
+  High profile both builds ask for ("high profile doesn't support
+  lossless", tried), so the range is 1 to 51. CRF 1 and 51 encode with the
+  Blu-ray stream's settings (tried at 1080p). The hint says what happens
+  under about 16 (much bigger for little to see) and over about 28 (blocks).
+* **`disc.burn_speed`** was 1–16 (§200). A writer takes the speed it is
+  given as a most and goes no faster than it can, and DVD writers go to
+  24x, so any whole number from 1 is taken (`burn.check_speed`, the schema,
+  the command line's `--speed`). The app's list adds 20 and 24, and shows a
+  project's own speed when it is another number.
+
+A project that sets none of these builds as before. Test:
+`tests/test_limits_314.py`.
+
+## 316. Sound, the app's own settings, and two mismatches
+
+* **`audio.loudness`** was -31 to -10 LUFS; ffmpeg's `loudnorm` takes -70
+  to -5 (`ffmpeg -h filter=loudnorm`), so that is the range. The app keeps
+  its list (off, -23, -16) and has a field beside it for any other value.
+* **`audio.gain_db`** was ±20 dB; it is ±144, the range of 24-bit sound:
+  further down is silence, further up only the limiter (§208). ffmpeg's
+  `volume` and the limiter work at ±300 (tried).
+* **`audio.delay_ms`** was ±2000 ms; any whole number now. A delay of the
+  title's length or more moves all of its sound out of it: the check warns
+  (`sound_shifted_out`).
+* **`audio_tracks[].stream`** was 0–31, but it is an index into the source
+  file, not a disc stream; the check already refuses a stream the file does
+  not have (`inspect`), so the schema has no ceiling.
+* **The app's own settings.** Encoder threads (0–64) and the cache limit
+  (to 100000 GB) are limits a person sets, not values a tool refuses:
+  ffmpeg ran with 5000 threads. Both have no ceiling (a cache limit that
+  is not a finite number is not one). Copies of a burn (1–999), the scene
+  dialog's least gap (1–300 s), the names list's preroll (0–10 s; at most
+  half the silence is taken anyway), edges (0–900 s) and jingle length
+  (1–60 s) have no ceiling either; the command line, MCP and the server
+  agree. The names list's heading size goes down to 2, the least a menu
+  text takes in the schema once §310 lowered it (it was 16; 8 on this
+  branch before the two were merged for 1.6.18); 48 stays, where the
+  heading still ends above the first row (§180). The app's field, its
+  hint, and the dialog's reading of a heading already on a page take the
+  same 2 to 48.
+* **Two mismatches.** The DVD video bitrate's list starts at 1 Mbit/s, as
+  the project does (it offered 2 to 8). A build request's `label` had a
+  most of 32 characters while a project takes a longer one, normalises it
+  and warns (§168); the request now takes it the same way.
+
+Test: `tests/test_limits_314.py`; `tests/test_media_basics.py` pinned a
+delay brought to 2000, a delay of 2500 and burn speeds of 17 and 99
+refused: they now pin a delay kept at 3000, a delay of 2500.5 (not a whole
+number) and speeds of 0 and -1 refused. Other tests that pinned an old
+ceiling now pin the value taken and the floor refused: encoder threads 65
+and 99 (`test_job_control`), a cache limit of 10**6 GB (`test_robust_167`),
+a least gap of 301 and 400 s and its message (`test_scenes`), an edge of 901 s, a
+preroll of 11 s and a heading size of 1 (`test_names_fixed`), a loudness
+of -50 (`test_misc_255`), and the bitrate list (`test_subs_fixed`).
+
+## 317. Fades and lengths bounded by what they belong to; Blu-ray menus without 1800 s
+
+Each of these had a ceiling of its own that no format sets; each is now
+bounded by the length it belongs to, which the code already checked:
+
+* a clip's **fade** (0.1–2 s): a clip too short for its fades already shares
+  its length between them (`encode.clip_fades`), so 0.1 s or more;
+* a still clip's **duration** (0.5 s to 1 hour): 0.5 s or more;
+* a menu's **fade-in** and **fade-out** (at most 10 s, `fade_max`): the
+  check already refuses a fade-in that ends less than 0.5 s before the end
+  of the menu and a fade-out that starts before the loop point, so the 10
+  s and its error code are gone;
+* a link **transition** oncemore makes (0.2–10 s): 0.2 s or more; on a DVD
+  it goes in the menus' file, so at most 1800 s there, as a menu;
+* a slideshow's **transition** (0.1–5 s): every slide must already be
+  longer; a slide's **duration** (to 600 s), the **held** seconds of one
+  advanced by hand (to 5 s), the **music fade** (to 10 s; a quarter of the
+  show stays the most, `music_graph`) and the number of **music files**
+  (99; one concat, §183) have no ceiling;
+* **pan & zoom**'s amount (0.02–0.30): 0.001 (the zoom is written to three
+  places) to 9, since ffmpeg's `zoompan` stops at 10 times (zoom 10 and 20
+  gave the same picture, tried);
+* **`adjust.contrast`** (0–3): ffmpeg's `eq` takes -1000 to 1000 (its
+  documentation; under 0 a negative). The app's slider is a number field
+  now (a slider could not hold the range, and moved a value outside it
+  silently), and the server's preview takes the same range.
+
+**Menus on a Blu-ray.** §181 kept every menu to 1800 s because a DVD puts
+them all in one file under 1 GiB; a Blu-ray has no such file. The schema
+has no ceiling for `menus[].duration`, `theme.menu_duration` and
+`auto_chapter_menu.duration`; a DVD build (and `validate` for a DVD)
+refuses a menu over 1800 s (`dvd_menu_too_long`), and a length taken from
+the music or the video is cut at 1800 s on a DVD only
+(`menu_seconds(..., longest)`; the Blu-ray and web menus pass none). The
+app's fields keep 1800 for a DVD project. A project that sets none of
+these keys builds as 1.6.17 did. Test: `tests/test_limits_314.py`. Tests
+that pinned the old ceilings now pin the values taken (a fade-in of 12 s
+and 15 s, a fade-out of 10.5 s and 50 s, a menu over 1800 s in the
+project, a clip fade of 3 s and 5 s, 100 songs, a slide of 900 s, a music
+fade of 10.5 s, 5.5 held seconds, a contrast of 5) and keep refusing what is
+outside the real range.
+
+## 318. Help > What do you want to do?
+
+Issue #205 (after #201 and #204): settings that exist were not found
+(the thumbnail offset, a title's chapter menu), and a link added for each
+one does not keep up as settings grow. **Help > What do you want to do?**
+(Shift+F1; the Mac app's Help menu has it too, from the same menu list)
+lists tasks by what the person wants to do, in five groups (getting
+started, chapters, menus, sound and subtitles, check and write out), with
+a search field. Pressing one goes where it is done, the way the chapter
+menu's button at the top of a title's Properties already did (§199):
+
+* a dialog opened: the command of the menu bar that opens it, run as the
+  menu runs it (greyed there, it says why here instead);
+* a setting shown: what it belongs to chosen first (the title open, else
+  the last one opened, else the first that fits; a title made from one
+  recording for the names dialog; a menu's button for its link; the
+  generated chapter menu), then the setting scrolled into view, focused
+  and lit for 2.4 s (`.guide-flash`, lit again if its panel is drawn anew
+  meanwhile, as the Build panel is when the writers are listed);
+* a dialog with a part of it chosen: the names dialog with *where a jingle
+  plays* chosen, or with *The menu's look* open.
+
+Each says where it lands in the app's own words, never written twice: the
+menu path of its command (from `MENUBAR`) and the labels of the fields it
+goes through (`where`, I18N keys), so a renamed label renames the help.
+
+The *Writing out the disc* tab is a chart, as the owner asked: what to make
+(DVD, Blu-ray, the web version, MP4, AVCHD, an .iso already made), then
+how (a disc image, a folder, a disc burned now, several copies; one MP4 a
+title or the whole show; one disc or several), then where the app takes
+you: the Build panel with the format and the output already chosen
+(`buildAs`, `S.mp4Joined`), or File > Burn disc image… with *Burn the next
+copy by itself* ticked for several copies and not for one. Several copies
+of a project are two steps, numbered: build the image, then burn it. AVCHD
+is made in the Terminal only, so its end opens the help's new AVCHD part.
+The chart is a grid of buttons (a column for each step, a box across the
+rows of what follows it) with its arrows drawn over it in SVG from where
+the boxes are, so it holds in both languages and both themes (tokens
+only); a box chosen keeps its way and what follows it and dims the rest.
+
+The entries are one table (`GUIDE`, `GUIDE_CHART`) next to the help code
+rather than declared beside each part of the app: the parts are drawn as
+HTML strings in many places that other changes edit at the same time, and
+one table is read and checked in one place. What keeps it from going stale
+is the test: every entry is run in the app and must land (its command run,
+its setting or dialog part found, shown in view and lit), and every
+command, label and help section it names must exist.
+
+* Tests: `tests/test_guide_318.py` (the table; every entry run in the app;
+  the places of #201, #204 and #205 in Japanese; the chart's arrows,
+  branches and ends; Japanese and both themes).
+
+## 322. The way to a setting, and why a button is grey
+
+Issues #201, #204, #215, #219 and #230 (the 2026-12-17 usability audit):
+settings that exist but were not found, and buttons greyed without a word.
+Nothing a project stores changes.
+
+* **#201, the thumbnail offset.** `disc.thumbnail_offset` is set in Disc
+  and overridden in a title's chapter menu. The title's field now has
+  *Disc setting…*, which opens the disc's Properties scrolled to *Thumbnail
+  offset (s)*, flashed and focused (`gotoDiscField`), and the names dialog
+  says how far into each chapter the thumbnails are taken and has the same
+  button. Already there: the field's placeholder is the disc's value and
+  its hint names the disc setting.
+* **#204, chapters a page.** The chapter menu's settings already show under
+  *Generate a chapter menu with thumbnails*, greyed until it is ticked
+  (§227); *Chapters a page* is now their first field, right under the box,
+  instead of after the motion background and five text fields.
+* **#215.** *+ Angle* greyed because the project has no other video, or
+  the title's source is not a single video, now says so under it (the BD
+  and the 8-angle limit were said already, §251, §254); *+ Track* greyed on
+  a title made of clips says that each clip plays with its own sound (the
+  check refuses `audio_tracks` there).
+* **#219.** *Fast encoding* and *Encode everything again* were already
+  labelled with what they do; a hint under them now says when to use each
+  and that both are for the session (they are off again at the next start).
+  They stay out of the preferences on purpose: a fast build kept by itself
+  would lower the quality of every later disc without a word.
+* **#230.** The ◉ in the Menus panel's *First play* column has the tooltip
+  *Played when the disc starts*.
+
+Test: `tests/test_app_322.py`.
+
+## 323. The names dialog: a Find result dropped says so; "No attack" shown greyed
+
+Issues #216 and #231. Any change in the names dialog after Find drops what
+Find showed (§155), and the preview went blank without a word; it now says
+the scene dialog's *The settings changed: press Find again.* (§279), when
+Find had answered or was still reading. A change before any Find still
+leaves the preview empty. The *No attack* marks were hidden for the silence
+way and before any name was typed, so the field was not there to be found;
+they are now always shown, greyed (their checkboxes disabled) with *Can be
+marked when acts start where a jingle plays, once the names are typed.*
+What is sent to the server is unchanged: the marks are still sent only for
+the jingle ways. Test: `tests/test_app_322.py`.
+
+## 324. The drive's device field only for Other…
+
+Issue #220. The Build panel's and the Burn disc image dialog's drive field
+always showed the free-text device field next to the list, whose
+placeholder `/dev/sr0` meant nothing to most people. It is now hidden
+while a listed drive (or *First drive*) is chosen and shown for *Other…*,
+for a device that is not in the list, and while the list is empty or still
+being read (then typing is the only way). The device sent with a build or a
+burn is unchanged. `tests/test_app_167.py` typed into the field with a
+listed drive chosen; it now chooses *Other…* first and checks that the
+field was hidden before. Test: `tests/test_app_322.py`.
+
+## 325. Theme colours: a picker, and a wrong value said
+
+Issue #228. The disc theme's four colours were typed by hand (`#RRGGBB` or
+`#RRGGBBAA`), and a value typed wrong was dropped, so the colour went back
+to the default without a word. Each now has a colour picker next to the
+typed value (choosing a colour keeps the opacity typed in the last two
+digits), and a value that is not a colour is said under the field (*Type a
+colour as #RRGGBB …, This one is not saved.*) and never reaches the
+project: the field's own change handler does not see it. The stored form
+and the clean-up of a valid value are unchanged. Test:
+`tests/test_app_322.py`.
+
+## 326. Join files: how to choose, and the order changed in the dialog
+
+Issue #226. *Timeline > Join files into one title* is greyed until two or
+more videos are chosen, and only the dialog's hint said how; the greyed
+command now says it (`why_join`, as the other commands' reasons, §174).
+The dialog listed the order (the order clicked) with no way to change it;
+each file after the first now has ▲, which moves it up and asks the server
+again for that order (its notes are about the first file's size and rate),
+keeping the name typed. Test: `tests/test_app_322.py`.
+
+## 327. The issues in the status bar are a button; Replace for each missing file
+
+Issue #229. *⚠ n issue(s)* was a red word that opened the issues when
+clicked; it is now a button, *Show n issue(s)*. The issues dialog had one
+*Replace asset…* button for the first missing file only; it now has one
+*Replace <file>…* button for each missing file, each opening Replace asset
+with that file chosen. *✓ No issues* stays a word. Test:
+`tests/test_app_322.py`.
+
+## 328. One word for one thing
+
+Issues #217, #218, #221, #222, #223 and #224: the same thing named several
+ways, or named in the encoder's words. App strings only (English and
+Japanese, the manuals, the READMEs); keys, error codes, the server's and
+the command line's English messages are unchanged.
+
+* **#221, when it ends.** A title's, a playlist's and a menu's setting were
+  *When it ends* / *After the last item* / *After the last time*, a button's
+  *Then (override)*, the check's field name *end action* (ja 「再生終了後」
+  「最後まで再生したら」「最後の再生のあと」「終了後（上書き）」「終了時の動作」).
+  All are now *When it ends* / 「再生終了後」 (the button's *When it ends
+  (override)* / 「再生終了後（上書き）」), in the field name of an error, the
+  flowchart's and Preview's log too.
+* **#222, states and highlight.** The states are *Selected* / *Activated*
+  (「選択中」／「決定時」) everywhere: the title buttons' colours said
+  *Selected* / *Pressed* (「選択時」), the names dialog's *Highlight* /
+  *Pressed*, the theme's and colour set's *Highlight* / *Activated*. The
+  colours are now *Selected colour* / *Activated colour* (*Normal colour*
+  in the colour set); *Highlight* names the shape only.
+* **#223, menu length.** *Still menu length (s)* (Disc theme), *Loop length
+  (s)* (a menu; ja 「ループ長」) and *Menu length (s)* (a title's chapter
+  menu) are all *Menu length (s)* / 「メニューの長さ（秒）」, and each says
+  what an empty one takes: a menu's own, else its music or video, else
+  (a still menu) the disc theme's, else 5 s.
+* **#224, previews.** *Preview* (⇧Space) is *Try the disc (Project
+  Preview)*; *Exact preview* (ja 「正確なプレビュー」, which made the others
+  sound inexact) is *Show as on the disc* (View > *Show the menu as on the
+  disc*); a slideshow's *Render & play* is *Render the slideshow & play*.
+  The test that looked for *Exact preview* in the Help reference now looks
+  for the new name.
+* **#218.** The Project panel's column *Transcode* with *Transcoded* /
+  *Untranscoded* (ja 「未トランスコード」, which read as a problem) is
+  *Encoding* with *Encoded* / *At build* / *Used as it is* (「変換」「変換済み」
+  「ビルド時に変換」「変換しない」). The copied-sound message names the
+  option (*AC-3 copied unchanged*) instead of "passthrough". Already plain
+  before this: loudness, dither, scan and the highlights' view.
+* **#217.** The quality fields keep CRF (lower is better), as the schema
+  and the encoders do; the label now says so: *Quality (CRF; lower is
+  better)* / 「画質（CRF。小さいほど高画質）」, and the scene dialog's
+  *Threshold (lower finds more)*. A scale turned round in the app only
+  would show a number that is not the one in the project file, the
+  command line and the encoder's log, so it was not done.
+
+`tests/test_app_167.py`'s glossary now says to use 「再生終了後」 for
+「再生後の動作」. Test: `tests/test_app_322.py` (the words in both
+languages, and that none of the old ones is left).
+
+## 330. What a change takes with it is said before it is made
+
+Issues #208, #209, #210 and #211. The app's Undo covers every change to the
+project, so a question is asked only where the change is wide and easy to
+miss, and named in that question; a file the app writes at once, which
+Undo cannot bring back, is asked about first.
+
+* **#208, the subtitle editor.** A cue time that was not a time (or ended
+  before it started) was said in an alert and the editor was drawn again
+  from the file, so what was typed was gone. The field now keeps what was
+  typed, the reason (*Subtitle n: its start and end must be times …*) is
+  under it until it is typed in again, and the file is not written. ✕ on a
+  cue writes the file at once, outside Undo: it now asks first, naming the
+  cue. *Convert to .srt to edit* was made undoable in §259 and is left.
+* **#209, Delete and Clear chapter points.** Deleting a title, menu or
+  playlist rewrote what pointed at it to Stop and dropped playlists left
+  empty, with only *Delete “x”?* asked. The change is now worked out first
+  on a copy of the project (`linkEffects`, the same rewrite as `dropRefs`
+  by construction) and the question lists the buttons, end actions, the
+  disc's start and title key that will stop, and the playlists removed.
+  *Clear chapter points* lists the links to its chapters that will play
+  the title from its start. Nothing is listed when nothing else changes.
+* **#210, a slideshow advanced by hand** drops its music, transitions,
+  pictures' seconds and pan and zoom. Ticking it now asks, naming those it
+  has; declined, the box is left unticked. Undo brings them back as before.
+* **#211, the new-project dialog's primary button** read *OK* and made an
+  empty project whatever template was chosen. It reads *Create empty
+  project* now (the string was in the dictionary, unused), with a tooltip
+  pointing to *Create from template*.
+
+* Tests: `tests/test_confirms_330.py`; `tests/test_gui.py`'s slideshow and
+  subtitle editor test now answers the two questions yes.
+
+## 331. Guards that did nothing say why; deletes say the way back
+
+Issues #213 and #214. A short note in the status bar (where a paste's
+report goes, `sayNote`, ten seconds) says why a key or button did nothing,
+instead of an alert for something done in passing:
+
+* the menu's last button, with Delete, the stage's Delete key, the
+  Properties' Delete or the Layers panel's ✕: *A menu keeps at least one
+  button …*. The Layers ✕ deleted the last button outright, which every
+  other path refused (the real bug in #213); it now refuses it too;
+* ◆ Add chapter with a chapter point within half a second;
+* the Delete key with a title, menu or playlist chosen (§174 kept it from
+  deleting those): it says to use Edit > Delete, the trash button or the
+  right-click menu;
+* New project / Save As with no name: said in the dialog (*Type a name
+  first.*).
+
+Delete Page and the Layers ✕ stay without a question, as the other deletes
+of objects (Undo brings them back), and now say what went and that Undo
+brings it back (*Deleted page 2 and the 3 object(s) on it …*).
+
+## 332. A value a field refuses is said under it
+
+Issue #212. A title's or menu's ID, a navigation script's ID, a title
+button's ID, the chapter menu's page-number format and the disc's label
+went back to what they were with no word, and Rename turned characters an
+ID cannot have into `_` and said *That id is empty or already used* for an
+empty one. One check (`idProblem`) now says which it is: empty, a
+character it cannot have or more than 100 (§310; with the ID it could be,
+the old `_` form), or used. The field shows the value kept and the reason under it
+(`refuseField`) until it is typed in again; Rename says it in the dialog
+and changes nothing. The disc's label, emptied, is kept and said. A title
+button's ID that is already another button's is refused (it was taken).
+
+## 333. A menu that holds its picture greys its loop point and fade-out
+
+Issue #225. *Hold the picture* refuses a loop point, a fade-out and buttons
+at the loop point (`still_moving`), found only at Check. While it is ticked
+the two fields are greyed, with the reason as their tooltip; one that
+still holds a value stays open to be cleared, and the clash is said under
+the box in the words of the check (`err_still_moving`). The project is not
+changed by ticking it.
+
+## 334. A job the server stops answering about is not called failed
+
+Issue #227. After `JOB_MISSES` (30) polls in a row that did not reach the
+server, a build, a transcode and a burn were ended as failed, though the
+job may still run (a sleep, a network drop). §259 made one miss be asked
+again; now the misses past 30 say *The app's server is not answering. The
+job may still be running …* (the Build panel, the Burn dialog's lane, the
+status bar for a transcode) and keep asking every 5 s (`JOB_LOST_POLL`);
+when the server answers, the job goes on being shown as it is, and
+reopening the page picks it up again (`resumeJob`). A job the server says
+it does not know (404) still ends at once.
+
+## 335. Several files, or every unused one, removed with one question
+
+Issue #243. Delete, the trash button and the right-click menu's *Remove
+from project* take every file chosen (Cmd / Ctrl-click) with one question
+listing them; files still used are left and named in it (one file alone in
+use is refused as before, §174). File > *Remove unused files…* takes every
+listed file nothing in the project uses (`assetRefs`), with the same
+question; it is greyed when there is none. Each goes through
+`POST /api/media_remove` as before, to `removed/`.
+
+* Tests (§330–§335): `tests/test_confirms_330.py`, each failing without
+  its change.
+
+## 338. Defaults for what was set item by item, and bulk actions (issues #232–#252)
+
+The usability audit of 2026-12-17 listed settings that exist per item with
+no default or bulk action, or the reverse. Each follows the pattern oncemore
+already had (the disc's thumbnail offset with a title's own; the theme with
+a menu's own): a key a project leaves out changes nothing, so a project that
+sets none of the new keys builds as 1.6.17 did. Rendered-file cache keys that
+hash whole dataclasses (a Blu-ray title's subtitles, a slideshow's code)
+change once with the new fields; the output does not.
+
+* **#240, the disc's sound.** `disc.audio {codec, loudness}` fills a title's
+  `audio` where it says nothing (`Project.title_audio`). Copied sound
+  (passthrough, DTS) takes neither; LPCM is not given to a 5.1 title or one
+  with an AC-3 bitrate of its own (it would refuse or warn); a title's
+  `loudness: null` stays as recorded. DTS is not a disc default (clips refuse
+  it). The app's Disc settings have the two fields; a title's codec and
+  loudness offer *The disc's (…)*. The encode presets (§255) still copy the
+  whole set to all titles.
+* **#235, chapter menus.** `disc.chapter_menu` (an `auto_chapter_menu`
+  object) is merged under each title's. `id`, `title`, `back`, `return_to`
+  and `thumbnail_offset` name or place one title's menu and are refused
+  there (the disc already has `thumbnail_offset`). *Use for every title*
+  moves a title's look to the disc; empty fields show the disc's values.
+* **#244, highlight style.** `theme.highlight_style` and a menu's
+  `highlight_style` (`underline`, `shape`, `frame`) for buttons that give
+  none; a picture button never takes `underline`. With one set, the button's
+  choice keeps any kind it is given, and *The menu's (…)* is no key.
+* **#234, a subtitle track's look.** `subtitles[].style {size, margin,
+  outline_width, line_spacing, align}` over `disc.subtitle_style`, used by
+  the DVD and Blu-ray renderers and the fit warnings (`build.track_style`).
+  Not its font (each font must be checked against the cues and linked per
+  track) nor its outline colour (the DVD palette counts one): left for later.
+* **#247, a slide's pan and zoom.** `slides[].pan_zoom`: false, true or
+  `{amount, direction}`, what it leaves out the slideshow's; in the slide
+  card as *Zoom: the slideshow's / on / in / out / none*.
+* **#252, a title's web quality.** `titles[].web_quality` (CRF 14–28) for
+  the web version and an MP4, in Transcode settings. An MP4 of titles of
+  different frame sizes is joined by encoding once more, at the disc's.
+* **#236, #237, #238, #245, #249, #250, #251, bulk actions in the app.**
+  *To all* by a clip's join and by a picture clip's or slide's seconds;
+  *Add each as a title* for several videos; *Apply to all titles* / *menus*
+  under the remote keys; *Export all* subtitles; *Show all* and *Hide others*
+  in the Layers panel (the page shown; hidden is "not on the disc", so hiding
+  others leaves them off the disc until shown); View > Show chapter names is
+  one switch for every title (a title's own entry, if a page has one, still
+  wins).
+* **#242.** Add audio track lists the source's sound streams from the probe
+  (number, codec, channels; the probe has no language) beside the stream
+  number, which stays for a stream the probe does not list, and marks those
+  already a track; *Add all* adds the rest within the track limit.
+* **#232.** With several objects selected, size, colour and font for the
+  texts and text buttons among them (mixed values shown as such).
+* **#233, generated chapter menus, stays open.** Turning them into ordinary
+  menus needs a writer from the expanded `Menu` (thumbnails, masks, page
+  buttons, label frames, the heading) back to project JSON, which oncemore
+  does not have; more than a day's work. Their look can now be set once for
+  all titles (#235).
+* **Merged with §310–§317 for 1.6.18.** The new keys were written against
+  the older limits; they take the freed ones: `disc.audio.loudness` -70 to
+  -5 LUFS as a title's (§316), a title's `web_quality` 1 to 51 as
+  `disc.web.quality` (§315), a subtitle track's `style` what
+  `disc.subtitle_style` takes (size 2 to 576, outline to 576, margin to
+  575, line spacing from 0.01; §314), and a slide's own pan & zoom amount
+  0.001 to 9 (§317). A track's own margin of the frame's height or more is
+  refused as the disc's is (`subtitle_margin`). The app's fields follow
+  (the track's size and margin, the title's web quality, the size of
+  several objects at once, which takes 2 to 576 as one text's does, §310),
+  and the still clip's and slide's seconds and a clip's fade have no
+  ceiling in their fields (§317). `test_defaults_338` pinned a disc
+  loudness of -5 and a web quality of 30 refused; it now pins -5, -70, 1,
+  30 and 51 taken and -4, -71, 0 and 52 refused.
+
+Tests: `tests/test_defaults_338.py`, `tests/test_app_338.py`.
+
+## 350. Flowchart boxes moved by hand, kept in the project
+
+Issue #248: the Flowchart placed every box from the graph's columns and
+rows, and a drag on a box always made a link (`startWhip`), so a large
+project whose lines crossed could not be tidied. Now Alt-drag (⌥ on a Mac)
+moves a box. A plain drag stays the link: it is how the pick whip works in
+the Project panel, the menu editor and the Flowchart alike, and a menu's
+button rows under its box are themselves drag handles, so a body that moved
+and a handle that linked would split one box into two gestures that look
+the same. Alt is not taken on a Flowchart box by anything else
+(`secondaryClick` is the right button, or Control-click on a Mac). An Alt-click without
+moving still opens the item.
+
+* **Kept**: the optional top-level `flowchart.positions`, `{node id: [x,
+  y]}` in whole pixels from the chart's top left (both schemas; ids `fp`,
+  `title_key`, `playall`, `stop`, `lastmenu`, `menu:`, `title:`,
+  `playlist:<id>`). A box named there is drawn there; every other box is
+  placed as before, and the chart grows to hold the boxes moved. A project
+  without the key draws exactly as 1.6.17 did; nothing the build, the check
+  or the simulator reads depends on it.
+* **Undo**: the move is one `commit` on release, so it is one step of
+  Edit > Undo. A drag the system cancels (`pointercancel`) puts the box back
+  and keeps nothing. On release, places of menus, titles and playlists that
+  are no longer in the chart are dropped, so deleted items leave none.
+* **Renames**: `renameRefs` moves the place of the renamed menu, title or
+  playlist to its new id, and, for a title whose chapter menu takes its name
+  (`chapters_<title>`, no `id` of its own), those menus' places too.
+* **Reset layout**, above the chart (off while nothing was moved), removes
+  the key: one step of Undo as well.
+* The chart keeps its scroll when it is drawn again after an edit, so a box
+  moved down the chart is still in view after the release.
+
+* Tests: `tests/test_flow_layout_350.py` (the schemas; Alt-drag moves and
+  keeps, no link changes, Undo, a renamed title and its chapter menu keep
+  their places, Reset layout; a plain drag still links).
+
+## 354. Long names are measured once
+
+Finding 1 of the ordinary-input audit (issue #253): a 100-character
+Japanese title name and three chapter names of 115 characters took 69 s to
+validate, a recital of 99 chapters of 30 characters 216 s, and the app,
+which builds the project for every state it fetches, hung for minutes.
+Three things multiplied: `Font.glyph` read the cmap's groups one by one
+(15,286 in Noto Sans CJK, about 4 ms a character) with nothing kept;
+`_fit` cut a character at a time and measured the whole string again each
+time; and `_cut_middle` did the same for each start it tried.
+
+* `Font` keeps each character's glyph, each glyph's advance and each pair's
+  kerning once looked up, and finds a code point among a format-12 cmap's
+  groups by halving (they are sorted, as the OpenType specification says).
+  Checked against the old scan for every code point below U+3000 and 40,000
+  above, in Noto Sans CJK Bold and DejaVu Sans Bold: the same glyphs.
+* `Font.cut_widths(text, size, tail)` gives the width of `text[:k] + tail`
+  for every k in one pass, each the same sum in the same order as
+  `offsets()` makes it, so `_fit` (silencechapters) and the one-line
+  `_cut_middle` (project) take the longest cut that fits from that list and
+  give the labels cutting one character at a time gave, to the bit.
+* The 69 s and 216 s cases now validate in under a second; the menus of
+  seven projects of long Latin and Japanese names (labels cut at the end
+  and in the middle) are identical to 1.6.17's.
+
+Test: `tests/test_names_354.py` counts the glyph lookups and the cmap groups
+read against the characters of the names (before: about 100 lookups and
+7,000 groups a character), and compares `_fit` and `_cut_middle` with the
+old loops over many texts, sizes, widths and both fonts.
+
+## 355. Names are one line, without spaces at their ends
+
+Findings 2 and 11 of the audit: a line break in a title's name was drawn on
+two lines, the second over the chapter menu's first row of pictures, a
+chapter's label wrapped, a tab was a space, and `"   padded   "` was drawn
+indented, its highlight box no longer round the letters. A title's and a
+chapter's name, a playlist's name, a button's label and a chapter menu's own
+`title` (its heading) are drawn as one line, so `project.one_line` makes
+them one: each line break (`\r\n`, `\n`, `\r` and the Unicode line and
+paragraph separators) and tab is a space, and the spaces at the ends are
+left out, when the project is read. A menu's `texts` are left alone: they are
+paragraphs (README "Paragraphs", `align`), meant to have several lines. A
+name without these characters is as before.
+
+## 356. A chapter named with spaces only has no name
+
+Finding 3 of the audit: a chapter named `"   "` stopped the build with
+"menu 'chapters': label of button 'ch1' is empty", a button the person never
+made, and the MP4's chapter was titled with spaces. Read through
+`one_line` (§355), the name is empty and taken as none: the label is
+`label_format`'s ("Chapter 1") and the MP4's chapter title the default.
+
+## 357. "..." on the side a right-to-left name is cut
+
+Finding 12 of the audit: an Arabic chapter name cut to its label came out
+as "مرحبا با..." with the "..." next to its first word. Observed with this
+ffmpeg's drawtext (libfribidi): a line is laid out left to right, the
+Hebrew or Arabic in it right to left, so "..." written after such a text
+shows on its right, where the text starts; written before it, on its left,
+where it was cut. A right-to-left mark (U+200F) before the "..." changed
+nothing. So a label whose first strong letter is right to left
+(`silencechapters.right_to_left`) is cut as "..." and its start
+(`ellipsized`), in `_fit` and in labels of two lines; a text that starts
+left to right is cut as before. A cut in the middle ("head...tail") is left
+as it is: between two right-to-left words the "..." is taken into their run
+and shows between them (observed: "אבג...דהו" is drawn with the dots
+where "אבג דהו" has its space).
+
+## 358. The format's limits follow the format built (extremes audit 4, 5)
+
+The audit of ordinary edge cases found that `validate --format bluray` (and
+`build --format bluray`) refused a DVD project's 9 sound tracks: the project
+check took the limit from `disc.format` while the project was read, before
+the command's format applied. `build_project` and `load_project` now take
+`fmt`, the format the project is built as (the command's `--format`, the
+queue's, the app's Build format through `start_job`); the DVD, Blu-ray and
+AVCHD limits are checked against it, and the web version and an MP4 as the
+project's own disc. The message names the format ("a DVD title has at most
+8 (a Blu-ray 32)").
+
+A Blu-ray was also held to 99 titles and 99 chapters a title by the schema,
+although the vendored bdmvkit allows 999 of each (`plan.MAX_TITLES`,
+`MAX_CHAPTERS`: what players are known to accept; it writes the counts as
+16-bit fields). The schema allows 999 (both copies); the project check holds
+a DVD and an AVCHD card to 99 (`too_many_titles`, `too_many_chapters`, "a
+DVD title has at most 99 (a Blu-ray 999)"), counting the chapters as written,
+so 99 written with the 0 added are part of chapter 99 as before (build.py).
+`input_limits` gives the app's Add buttons 99 on a DVD and 999 on a Blu-ray.
+Built for real: a Blu-ray of one title with 150 chapters reads back with
+150 chapter marks in libbluray, and one of 100 titles lists 100 titles and
+plays title 100 from first play. The names list (`chapters --names`) keeps
+its 99 (`silencechapters.MAX_NAMES`): its pages are DVD menus.
+
+* Test: `tests/test_ordinary_358.py` (`TestLimitsFollowTheFormat`,
+  `TestBluRayBeyond99`).
+
+## 359. A letter the menu font lacks is said where it is (audit 6)
+
+"no installed font can draw: 🎂" named no place, and told the person to
+install a font, which does not help with an emoji. The disc's menu font is
+now found through `menu.disc_font`: when none draws a character, the error
+names each text it is in, as the project's field where a chapter menu draws
+it (`titles[0].name (the heading of its chapter menu)`, `titles[0].chapters:
+the name of chapter 2`, `auto_chapter_menu.label_format`) and as the menu
+and its text or button otherwise. When every such character is an emoji
+(or a part of one), the error is `menu_emoji`: "the menu font cannot draw
+emoji ... in ...", with the hint to take them out.
+
+* Test: `tests/test_ordinary_358.py` (`TestMissingLettersSaidWhere`).
+
+## 360. The web version's title and summary (audit 9)
+
+The web version's page showed the volume label ("DVD_VIDEO" for a Japanese
+one) as the browser tab's title, and `index.html` said "Disc". The page's
+title is now the label as written (`Disc.written`, its spaces made one;
+`web.disc_title`), in `index.html` and as `DISC.name`, which the player
+sets. `validate --format web` printed a bitrate of 40 Mbit/s, a size "of"
+itself and no free space: the web version has no disc and is encoded at a
+constant quality. Its summary gives the picture and sound settings instead;
+`--json` is unchanged.
+
+* Test: `tests/test_ordinary_358.py` (`TestWebVersion`).
+
+## 361. The disc label keeps its letters (audit 10)
+
+`normalize_label` dropped an accented letter ("Café" gave `CAF`, and "Café
+Amélie" written with combining accents `CAFE_AME_LIE_E`). It now takes the
+plain letters first (NFKD, combining marks dropped, and Æ Ø Œ Ł Đ ı as their
+plain letters). `disc_name` gave up the whole name for one emoji ("発表会 🎂"
+showed as `DVD_VIDEO`); it now leaves out what a name cannot hold (past
+U+FFFF, with the joiner and variation selector an emoji leaves) and keeps
+the rest, with a warning naming what was left out. `test_disc_name` pinned
+the old None for such a name, and `test_usability_166` the image name
+"2026" for "発表会 💃 2026"; they now expect "発表会" and "発表会 2026".
+
+* Test: `tests/test_ordinary_358.py` (`TestDiscLabel`), `tests/test_disc_name.py`.
+
+## 362. A read-only output folder (audit 13)
+
+A build into a folder that may not be written in stopped before encoding,
+but with exit code 4 ("an external tool failed") and the name of
+oncemore's hidden work folder (`.x.oncemore-build`, `.web.part`). It is
+oncemore's own write, so `tools.os_failure` now gives an `OncemoreError`
+(exit 1); when the path is not there and the nearest folder above it may not
+be written in, the error names that folder: "cannot write in …: the folder
+is read-only" (`folder_read_only`). Tried with the permissions applied
+(`setpriv` dropping the override capabilities) for `build`, `iso`, the web
+version, the Blu-ray and `export-mp4 --joined`.
+
+* Test: `tests/test_ordinary_358.py` (`TestReadOnlyFolder`).
+
+## 363. Smaller items and notes on odd sources (audit 14, suggestions)
+
+* A chapter `{"at": 0}` was told "expected number, got object; or expected
+  string, got object". `schemalite` now reports, of an `anyOf`, a branch the
+  value's type matches before those that only say its type is wrong:
+  "missing required property 'time'" and "at: unknown property".
+* `export-mp4 --joined -o out/joined` wrote a file with no extension; a path
+  without one gets `.mp4`.
+* Warned, never refused (`build.source_notes`, with codes for the app): a
+  title shorter than a second (`title_very_short`: a source of one frame made
+  a 0.03 s title); sound with no picture and no `picture` (`sound_only_black`);
+  surround sound mixed to stereo because `audio.channels` was not written
+  (`surround_to_stereo`; 5.1 stays a choice, §23, and writing 2 or 6 quiets it).
+
+* Test: `tests/test_ordinary_358.py` (`TestSmallerItems`, `TestSourceNotes`).
+
+## 364. The status bar says the menu warnings of validate
+
+Audit (ordinary inputs, item 7): a 300-character menu text and button label
+drawn past the picture's edge made `validate` and `build` warn ("menu
+'main': text 1 (...) is drawn partly off the picture (720 x 480)"), but the
+app's status bar said *✓ No issues*. Reproduced: `/api/state`'s check runs
+the schema, references and flowchart, not `build.menu_checks` (build.py),
+which draws each text with ffmpeg to find its ink; the app showed none of
+the check's warnings either, only its issues.
+
+* `POST /api/menu_check` runs `build.menu_checks` on the project saved,
+  with the font `inspect` chooses for the menus' text, and answers its
+  issues (buttons that overlap), warnings (off the picture, outside the
+  title-safe area) and the revision it read. It is the same function and
+  the same words as `validate`; the answer is kept for the same menus,
+  disc, font and button pictures (their times), so an edit elsewhere costs
+  nothing. It is a request of its own, not part of `/api/state`'s check,
+  because it starts ffmpeg per text (seconds for a sample menu on a loaded
+  machine) and the state is read after every save.
+* The page asks for it half a second after the state or a save comes, when
+  the project has menus (its own or generated), and takes the answer only
+  for the revision it shows. The status bar adds *⚠ n warning(s)* (the
+  check's warnings and these), which lists them; the overlaps join the
+  issues. What it said last stays until the next answer, so it does not
+  flicker while a menu is dragged.
+* One difference is left: `validate` picks the font with the subtitles'
+  cues as well when they have no font of their own; the status bar picks
+  it for the menus' text alone. Both find the same font unless a cue has a
+  character the menus' font lacks.
+* Tests: `tests/test_live_checks_178.py` (`/api/menu_check` gives the
+  warning `/api/validate` gives; the status bar lists it).
+
+## 365. Long title names cut in the next-step hint and under the Monitor
+
+Audit (ordinary inputs, item 8): with a 300-character title name the
+next-step hint ("Next: chapters for "..."") quoted it whole. Measured with
+Playwright before the change (a project of two titles and a menu): the
+hint was 113 px (7 lines) at 1024 x 700 and 81 px at 1400 x 900 for the
+name in English, 210 px (13 lines) and 146 px in Japanese, and with the
+Japanese name at 1024 x 700 the project list was squeezed to 15 px, no row
+of it in sight. The title name above the chapters under the Monitor wrapped
+to 97 px (English) and 178 px (Japanese) and was cut mid-line by the panel.
+
+* The hint quotes the name cut to 40 characters (by code point, so a
+  Japanese name is not split in a surrogate pair) and "…"; its title holds
+  the whole sentence. The generated chapter menu's note quotes it the same
+  way. After: the hint is 32 px (English) or 49 px (Japanese) at
+  1024 x 700 and 32 px at 1400 x 900, and the project list keeps all its
+  rows in sight at both sizes.
+* The Monitor's name line is one line: the name and the source each cut
+  with "…" by CSS, each with its whole text as its title (16 px, one line).
+* The Timelines panel's *Chapters of ...* heading is one line with "…" and
+  its whole text as its title.
+* Tests: `tests/test_live_checks_178.py` (300-character English and
+  Japanese names, 1024 x 700 and 1400 x 900: hint at most 3.5 lines with the
+  name in its title, every project row in sight, the Monitor's name one
+  line).
+
+## 366. The Burn disc image dialog closed before its folder list comes
+
+Found while testing §318: File > *Burn disc image…* asks the server for
+the folders of `output` (and, when that is not there, of the project's
+folder) and wrote the answer into the dialog. Closed before the answer
+came (Esc, ✕, or another dialog opened over it), the answer wrote into
+nothing and the page threw *Cannot set properties of null (setting
+'textContent')*; with another dialog open, its error line could be
+overwritten. `burnImageBox` now keeps its own folder list and, when an
+answer (the folder list's or a chosen image's) comes after the list has
+left the page, does nothing. Left open, the dialog fills as before. Nothing
+the person sees changes otherwise.
+
+* Test: `tests/test_app_366.py` (closed with Esc, with ✕, and with another
+  dialog over it, the folder list held back until then: no page error, the
+  other dialog's text kept; left open, the list comes).
+
+## 367. 1.6.18: issues #201–#252 and audit issue #253, items 75–92
+
+1.6.18 carries §281–§366: items 75–92 of the audit in issue #253 (§281–§305),
+the chapter-menu label floor (§309), the limits no format needs (§310,
+§314–§317), the usability issues #201–#252 (§318–§350; #233 stays open, as
+§338 says, and #239, #241 and #246 were not bugs or done before), the
+ordinary-input and extremes audits (§354–§365), and the Burn disc image fix
+(§366). The numbers between them were set aside for these branches and not
+used. Where two branches met in the same code both are kept:
+
+* **Limits.** §310 (text sizes 2 to 576, ids to 100, chapter names of any
+  length), §314–§317 (sound, quality, fades, Blu-ray menus past 1800 s on a
+  Blu-ray only) and §358 (999 titles and chapters on a Blu-ray, 99 on a DVD)
+  hold together in both schemas, and §309's label floor of 2 with them.
+  The names list's heading floor, 8 in §316 because that was the least a
+  menu text took, is 2 with §310 (field, hint, command line, MCP, README).
+  The keys §338 added take the freed limits (see there), and the id check
+  of §332 says 100 characters, not 40 (`test_confirms_330` types 101).
+* **Long names.** §310's and §354's speed-ups are both in: the font keeps
+  each glyph, advance and kerning pair once (§354's cache, which also covers
+  the fonts §310's covered); `_fit` and the one-line `_cut_middle` measure
+  every cut in one pass when a font is known (§354), and otherwise first cut
+  a name past 120 characters by halves (`_cut_to`, `_longest`, §310); the
+  right-to-left "..." of §357 goes through both; `_ends` (§310) is kept for
+  the names list.
+* **The app.** The check's dialog keeps both its Cancel (§289) and the split
+  offer (§305); the new-project dialog both Quick disc (§301) and *Create
+  empty project* (§330); the status bar both the issues button (§327) and
+  the menu warnings (§364); the server both `/api/stop` and
+  `/api/menu_check`. A menu's length, fade and highlight fields take §317's
+  and §310's ranges with §328's words and §333's greying; the chapter menu's
+  fields keep §322's order and button and §338's disc values. One hint
+  (`menu_duration_hint`) of §317 was left with nothing showing it once §328
+  gave each length field a hint of its own, and was removed. The split's
+  question (§305) says *When it ends* as §328 has it.
+* **Tests that met a later change.** `test_app_281` answers the in-page
+  Cancel question of §293 after pressing Cancel, and `test_app_289` looks
+  for *Show as on the disc*, §328's name for the button. The chart's test
+  (§318) found the Build panel's disc choice briefly unlit: the panel is
+  drawn again when the writers come in, and the light came back only on the
+  next 100 ms tick, which the merged app reached after the test looked. The light now also comes back in the same turn as
+  the redraw (a watch on the page's elements while it lasts), so it is never
+  seen unlit.
+
+Three checks found on the macOS run of the merged branch, where the branches
+had not looked: `test_clips` now expects a still clip's new message ("must be
+0.5 s or more", §317); `test_names_edge` refuses an infinite and a NaN edge
+instead of 900.5 s, since an edge has no longest any more (§316); and
+SKILL.md lists `oncemore split-disc` (§305), which `test_skill` requires of
+every command.
+
+Seven browser checks failed on the Ubuntu run of the merged branch. Three met
+a later change and now check the same thing its way: `test_burn_options` and
+`test_jobs` answer the in-page Cancel question of §293 after pressing Cancel
+(`test_jobs` reads its words from that question, not from the browser's
+dialog), and `test_edit_168` reads each row of the Join dialog's list by its
+file name, since §326 gave the rows a ▲ button. `test_app_281` waited with a
+bare expression, which the browser evaluates again on each frame and the
+page's Content-Security-Policy refuses (no `eval`); it waits with a function
+now, as the other checks do. Three were the app's, and are fixed there:
+
+* **The guide landed before the dialog opened.** An entry whose command asks
+  the server first (New menu reads its templates, Import from template its
+  list) counted as landed at once; on a slow machine its dialog then opened
+  over the guide shown next, or wrote into a dialog already closed. The
+  guide now waits for such a command (up to 3 s, as for an entry's part).
+  Test: `test_guide_318.test_lands_once_its_dialog_is_open`.
+* **A row drag selected text.** Dragging a slide card to a new place
+  selected the text it passed over, and the next row pressed (a clip, in
+  `test_classic_reorder`) dragged that text instead of the row. A row drag
+  now clears the selection when it starts and as it goes.
+* **The drive field lost what was typed.** The list of writers comes in a
+  moment after the Build panel's disc output is chosen and draws the panel
+  again; a device being typed then lost the field's focus, so the rest of
+  it went nowhere and the device was not remembered (`test_gui`'s
+  conveniences, on the fast Ubuntu runner). The field drawn again keeps the
+  focus and the caret. Test: `test_app_322`, typing while the list comes in.
+
+The Ubuntu job was stopped at its 50-minute limit: the suite alone took 48
+minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
+(Ubuntu and macOS) now have 80 minutes.
+
+Checked with each merged branch's own tests and the suites they touch
+(project, chapter grid, names, menus, text style, theme, silence chapters).
+`docs/release-notes/v1.6.18.md` says it for the person using it.

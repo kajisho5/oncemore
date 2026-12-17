@@ -10,6 +10,8 @@ your Mac, to Downloads, checked against its SHA-256; you replace the app).
 
 Press **F1** anywhere in the app to open the part of this help about what you
 are working on. **Help > Keyboard shortcuts** (or **?**) lists every key.
+**Help > What do you want to do?** (⇧F1) takes you to the place where a
+task is done: see [What do you want to do?](#guide).
 
 ## Getting started {#start}
 
@@ -27,12 +29,32 @@ are working on. **Help > Keyboard shortcuts** (or **?**) lists every key.
    **Timeline > New title from a video…**. Add chapters where scenes start.
 4. Make a menu: **Menu > New menu…** starts from a blank page or a template.
    Add buttons and link each one to a title, a chapter or another menu.
-5. Press **Preview** (⇧Space) to play the disc with an on-screen remote.
+5. Press **Try the disc (Project Preview)** (⇧Space) to play the disc with an on-screen remote.
 6. **File > Check project** estimates the size and lists problems; **File >
    Build** writes the disc.
 
 Everything you change is saved by itself in `project.oncemore.json` in the
 project folder. Undo (⌘Z / Ctrl+Z) goes back step by step.
+
+## What do you want to do? {#guide}
+
+**Help > What do you want to do?** (⇧F1) lists tasks by what you want to
+do (add videos, make chapters from a list of names or where a jingle
+plays, change where thumbnails are taken, make a chapter menu and choose
+how many chapters a page shows, change the look of the menu of names, link
+a button, add sound tracks and subtitles, preview, check). Each says where
+it is done, in the app's own words, and pressing it takes you there: the
+dialog opens, or the setting is shown in Properties and lit for a moment.
+When the task needs a title, a recording or a menu's button, the one open
+is used, else the last one opened, else the first that fits. The search
+field narrows the list.
+
+The **Writing out the disc** tab is a chart: from what you want to make
+(DVD, Blu-ray, the web version, MP4, AVCHD, or a disc image you already
+have) to how (a disc image, a folder, a disc burned now, several copies).
+Press a box to follow its branch; a box at the end takes you there: the
+Build panel with the format and the output already chosen, or **File >
+Burn disc image…** (with *Copies* ticked for several copies).
 
 ## The workspace {#workspace}
 
@@ -154,8 +176,8 @@ together, or a slideshow.
 * **▶ Play** (Space) plays it; the first time a small preview copy is made.
   Drag the playhead in the ruler, or use ← / → for a frame, Home / End, and
   PgUp / PgDn for the previous and next chapter.
-* In **Properties**: the title's name, what happens when it ends (its *end
-  action*: a menu, another title, the last menu, stop…), the menu the
+* In **Properties**: the title's name, what happens when it ends (its *When it
+  ends*: a menu, another title, the last menu, stop…), the menu the
   remote's Menu key opens, and the remote keys it turns off.
 * **File > Transcode > Transcode settings…**: the title's video bitrate (or
   a share of the disc's), its sound (AC-3, LPCM, or DTS copied as it is,
@@ -192,7 +214,7 @@ together, or a slideshow.
   shifts the buttons after it, so find again with another list or setting
   instead.
   Tick **No menu of names** to put in only the chapters and their names: no
-  menu `program` is made, and first play and the title's end action stay as
+  menu `program` is made, and first play and the title's *When it ends* stay as
   they are (it starts ticked on a title with a chapter menu of its own).
   **Skip at the start** and **Skip at the end** (0 to 900 s each) keep the
   announcements before the curtain from counting as acts, and **Start before
@@ -284,7 +306,8 @@ becomes one title with **Join files into one title**: ⌘-click (Ctrl-click)
 the videos in the Project panel in the order they play, then press the
 button in Properties (or **Timeline > Join files into one title**). Before
 OK it says which files have another picture size or frame rate (they are
-converted to the title's) or no sound. Each file starts a chapter.
+converted to the title's) or no sound; ▲ there moves a file earlier. Each
+file starts a chapter.
 
 ### Buttons over a title {#title-buttons}
 
@@ -292,8 +315,8 @@ A title can have buttons over its picture (DVD): areas the viewer selects
 with the arrow keys and presses with OK while the title plays, each from a
 start to an end, such as a "skip intro" over the opening or "next episode"
 over the credits. Draw what they look like into the video; the disc lights
-the area in the highlight colour when one is selected and the select colour
-when it is pressed.
+the area in the *Selected colour* when one is selected and the *Activated
+colour* when it is pressed.
 
 * In **Properties > Buttons over the title**, **+ Button** adds one at the
   playhead. Set its link (a menu, a title or chapter, play all, a playlist,
@@ -321,7 +344,7 @@ when it is pressed.
 * *Fit the pictures to the music* makes the slideshow last exactly as long as
   its music.
 * *Advance by hand* holds each picture until the viewer presses Next or Play.
-* **Render & play** (or **File > Render > Slideshows**) shows it as it will
+* **Render the slideshow & play** (or **File > Render > Slideshows**) shows it as it will
   be on the disc. Every picture starts a chapter.
 
 ## Menus {#menus}
@@ -352,7 +375,7 @@ Viewer**.
   and music) in your template library for any project; **Save menu as file**
   saves its picture in `exports/`.
 * A menu can wait for a while and then go on by itself (Properties: loop
-  count or time-out, and its end action); a motion menu repeats from its
+  count or time-out, and its *When it ends*); a motion menu repeats from its
   loop point.
 * **Hold the picture** (Properties) plays a menu once and then keeps its
   last picture on the screen, buttons working, until the viewer acts,
@@ -412,17 +435,18 @@ Viewer**.
 
 ### Button highlights and colours {#highlights}
 
-When the viewer moves to a button it lights up in the *highlight* colour;
-when they press OK it shows the *activated* colour.
+When the viewer moves to a button it lights up in the *Selected colour*;
+when they press OK it shows the *Activated colour*. *Highlight* is the
+shape that lights up.
 
 * A button's **Highlight** (Properties): its own pixels (the letters, or a
   picture's opaque pixels), a frame, a line under it, or a rectangle or
   ellipse drawn on the menu. A highlight picture can replace it.
 * **Menu > Edit menu colour set…**: the Normal colour (buttons while not
-  selected, optional), the Highlight and the Activated colour, each with its
+  selected, optional), the Selected and the Activated colour, each with its
   opacity.
 * **View > Show highlights** shows every button as the disc will in the
-  Normal, Selected or Activated state; **View > Exact preview** renders the
+  Normal, Selected or Activated state; **View > Show the menu as on the disc** renders the
   menu exactly as the disc will show it, with the buttons' hit areas.
 * Buttons whose areas overlap are outlined in red: the remote could not tell
   them apart, so **Check project** lists them and a disc cannot be built
@@ -462,7 +486,7 @@ where the disc goes next.
   dashed: automatic); drag an arrow onto another button to send that key
   there.
 * A button can play a short clip before it goes (a **link transition**), and
-  can change where the title it starts goes when it ends (*Then (override)*).
+  can change where the title it starts goes when it ends (*When it ends (override)*).
 * **Remote keys**: a title or menu can turn off keys (for example a notice
   that cannot be skipped). What the **Title** key opens is a disc setting;
   what the **Menu** key opens is set for each title.
@@ -514,7 +538,7 @@ on the menu, and its background, are left out.
 ## Flowchart {#flowchart}
 
 The **Flowchart** shows the whole disc: first play, menus, titles, playlists
-and every link between them (buttons, end actions, time-outs, the Menu and
+and every link between them (buttons, *When it ends*, time-outs, the Menu and
 Title keys).
 
 * Boxes a viewer can never reach, and menus they cannot leave, are outlined
@@ -522,10 +546,14 @@ Title keys).
 * Click a box to edit it. Drag from one item to another to link them; a
   title, menu or playlist dragged in from the Project panel links by where
   it lands.
+* Hold Alt (⌥ on a Mac) and drag a box to move it. A plain drag stays the
+  link, so moving takes the key. The project keeps where the box goes, also
+  when the item is renamed; **Edit > Undo** puts it back, and **Reset
+  layout** above the chart places every box automatically again.
 
 ## Project Preview {#preview}
 
-**Preview** (⇧Space, or **File > Preview**) plays the disc with an on-screen
+**Try the disc (Project Preview)** (⇧Space, or **File > Try the disc (Project Preview)**) plays the disc with an on-screen
 remote before anything is encoded: arrows, OK, Menu, Title, previous and
 next chapter, play to the end, and letting a menu time out. Menus are shown
 exactly as on the disc with their real highlights; titles show their
@@ -675,6 +703,13 @@ work as on the DVD, and a title's Menu-key menu becomes its pop-up menu. The
 disc size (BD-25 or BD-50) caps the video rate so the titles fit. Buttons
 over a title, angles, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
+
+### AVCHD: an SD card or a USB stick {#avchd}
+
+The Blu-ray for a memory card, in the layout camcorders use, is made in the
+Terminal: `oncemore build <project> -o card/ --format avchd` writes
+`card/PRIVATE/AVCHD/BDMV`; copy the `PRIVATE` folder to the card. `oncemore
+validate <project> --format avchd` checks the project for it first.
 
 ## The web version {#web}
 

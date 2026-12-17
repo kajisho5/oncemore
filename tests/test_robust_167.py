@@ -73,7 +73,7 @@ class TestCacheLimit(Temp):
         self.assertEqual(settings.cache_limit_gb(), 20)
         settings.set_cache_limit(0)
         self.assertIsNone(settings.cache_limit_bytes())          # (0: no limit)
-        for bad in (-1, 0.5, "x", True, 10**6):
+        for bad in (-1, 0.5, "x", True, float("inf")):   # (10**6 is taken since §316)
             with self.assertRaises(ValueError):
                 settings.set_cache_limit(bad)
         with mock.patch.dict(os.environ, {"ONCEMORE_CACHE_LIMIT": "7"}):
@@ -155,7 +155,7 @@ class TestCacheLimit(Temp):
         self.assertEqual(settings.load()["cache_limit_gb"], 12)
         rc, out, err = run_cli("cache", "--limit", "0.2", env=env)
         self.assertNotEqual(rc, 0)
-        self.assertIn("from 1 to", err)
+        self.assertIn("from 1", err)
         rc, out, err = run_cli("cache", os.path.join(self.tmp, "p"), "--clear", env=env)
         self.assertEqual(rc, 0, err)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "p", ".oncemore-cache")))

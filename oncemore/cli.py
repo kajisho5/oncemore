@@ -12,6 +12,7 @@ from . import __version__, build, burn, graph, later, presets, scaffold, scenes,
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
+from .splitdisc import TEXTS as TEXTS_HELP
 
 
 def _gib(n):
@@ -126,7 +127,9 @@ def _navigation(project, rep):
 
 
 def cmd_validate(args, rep):
-    project = load_project(args.project, check_files=not args.no_media)
+    # (checked against the limits of the format asked for: §358)
+    project = load_project(args.project, check_files=not args.no_media,
+                           fmt=getattr(args, "format", None))
     if args.no_media:
         data = {"valid": True, "media_checked": False, "warnings": project.warnings,
                 "titles": [t.id for t in project.titles], "menus": [m.id for m in project.menus]}
@@ -148,19 +151,52 @@ def cmd_validate(args, rep):
     lines = [f"Project OK: {project.disc.label} ({project.disc.standard} {project.disc.aspect}, "
              f"{size})", ""]
     sizes = {x["id"]: x for x in s["budget"]["titles"]}
+    d = project.disc
     for t in s["titles"]:
         b = sizes[t["id"]]
-        lines.append(f"  title {t['number']} {t['id']:<10} {t['duration']:8.1f}s  "
-                     f"{len(t['chapters'])} chapter(s)  {t['audio']}  -> {t['end_action']}  "
-                     f"[{b['video_bps'] / 1e6:.2f} + {b['audio_bps'] / 1e3:.0f}k, "
-                     f"{_size(b['bytes'])}]")
+        # (the web version: H.264 at a constant quality and AAC, no disc to
+        # fill, so no bitrate, size or space; §360)
+        line = f"  title {t['number']} {t['id']:<10} {t['duration']:8.1f}s  " \
+               f"{len(t['chapters'])} chapter(s)  "
+        if fmt == "web":
+            lines.append(line + f"-> {t['end_action']}")
+        else:
+            lines.append(line + f"{t['audio']}  -> {t['end_action']}  "
+                         f"[{b['video_bps'] / 1e6:.2f} + {b['audio_bps'] / 1e3:.0f}k, "
+                         f"{_size(b['bytes'])}]")
     for m in s["menus"]:
         gen = " (generated)" if m["generated"] else ""
         lines.append(f"  menu  {m['number']} {m['id']:<10} {len(m['buttons'])} button(s){gen}")
-    lines += ["", f"  video bitrate: {s['video_bps'] / 1e6:.2f} Mbit/s average",
-              f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}",
-              f"  menus {_size(s['budget']['menus'])}, free {_size(s['budget']['free'])}"]
+    if fmt == "web":
+        lines += ["", f"  web version: {d.web_height}p H.264 at quality {d.web_quality}, "
+                      f"AAC {d.web_audio_bitrate // 1000}k; its size follows the pictures "
+                      "(no disc to fill)"]
+    else:
+        lines += ["", f"  video bitrate: {s['video_bps'] / 1e6:.2f} Mbit/s average",
+                  f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}",
+                  f"  menus {_size(s['budget']['menus'])}, free {_size(s['budget']['free'])}"]
     rep.result(s, "\n".join(lines))
+    return 0
+
+
+def cmd_split_disc(args, rep):
+    """A DVD too full for one disc as two projects beside it (DECISIONS §305)."""
+    from . import splitdisc
+    texts = {k: v for k, v in (("next", args.next_text), ("prev", args.prev_text),
+                               ("back", args.back_text)) if v}
+    res = splitdisc.split(args.project, into=args.into, texts=texts, force=args.even_if_fits,
+                          reporter=rep)
+    for n in res["notes"]:
+        rep.warn(n)
+    cut = res["cut"]
+    where = (f"after title {cut['after']!r}" if cut["kind"] == "title"
+             else f"in title {cut['title']!r} at the chapter at {cut['at']:g} s")
+    lines = [f"Split {where}; the project itself is unchanged.", ""]
+    for n, d in enumerate(res["discs"], 1):
+        lines.append(f"  disc {n}: {d['project']}  ({', '.join(d['titles'])}; "
+                     f"{_gib(d['estimated_bytes'])} of {_gib(d['capacity_bytes'])}, "
+                     f"{d['video_bps'] / 1e6:.2f} Mbit/s)")
+    rep.result(res, "\n".join(lines))
     return 0
 
 
@@ -283,8 +319,8 @@ def cmd_cache(args, rep):
     res = {"limit_gb": gb, "env": env is not None}
     line = f"Limit: {f'{gb:g} GB per project' if gb else 'none'}"
     if bad is not None:
-        rep.warn(f"ONCEMORE_CACHE_LIMIT={bad!r} is not a limit (a number of GB from 1 to "
-                 f"{settings.CACHE_LIMIT_MAX_GB}, or 0 for none): not used")
+        rep.warn(f"ONCEMORE_CACHE_LIMIT={bad!r} is not a limit (a number of GB from 1, "
+                 "or 0 for none): not used")
     if args.project:
         path = os.path.abspath(args.project)
         base = path if os.path.isdir(path) else os.path.dirname(path)
@@ -451,7 +487,7 @@ def _project_of(args):
     if args.confirm:
         raise ProjectError("--confirm goes with --request", [{"path": "--confirm",
                            "message": "a project is built as it is; only a build request is confirmed"}])
-    return load_project(args.project), None
+    return load_project(args.project, fmt=getattr(args, "format", None)), None
 
 
 def cmd_request(args, rep):
@@ -581,9 +617,10 @@ def _layer_break_arg(v):
 
 
 def _copies_arg(v):
-    if v.isdigit() and 1 <= int(v) <= 999:
+    # (no most: as many as are asked for; §316)
+    if v.isdigit() and int(v) >= 1:
         return int(v)
-    raise argparse.ArgumentTypeError("a number of discs, 1 to 999")
+    raise argparse.ArgumentTypeError("a number of discs, 1 or more")
 
 
 def cmd_burn(args, rep):
@@ -940,6 +977,22 @@ def make_parser():
                         "(default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
 
+    s = sub.add_parser("split-disc", parents=[common],
+                       help="a DVD too full for one disc as two projects beside it "
+                            "(<folder>-disc1, -disc2); the project is not changed")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--into", metavar="DIR",
+                   help="where the two project folders go (default: beside the project's folder)")
+    s.add_argument("--even-if-fits", action="store_true",
+                   help="split a project that fits on one disc too")
+    s.add_argument("--next-text", metavar="TEXT",
+                   help=f"the first disc's notice (default: {TEXTS_HELP['next']!r})")
+    s.add_argument("--prev-text", metavar="TEXT",
+                   help=f"the second disc's notice (default: {TEXTS_HELP['prev']!r})")
+    s.add_argument("--back-text", metavar="TEXT",
+                   help=f"the notice's button (default: {TEXTS_HELP['back']!r})")
+    s.set_defaults(func=cmd_split_disc)
+
     s = sub.add_parser("import-psd", parents=[common],
                        help="make a menu from a layered Photoshop file")
     s.add_argument("project", help=proj_help)
@@ -1066,7 +1119,7 @@ def make_parser():
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
                         "one) or none")
     s.add_argument("--speed", metavar="SPEED",
-                   help="max, or a speed from 1 to 16 (times the disc's base speed, passed to the "
+                   help="max, or a speed from 1 (times the disc's base speed, passed to the "
                         "burner's own speed option). Default: the "
                         "writer chooses. A lower speed is often more reliable on cheap blanks")
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
@@ -1106,7 +1159,7 @@ def make_parser():
                    help="instead of --sensitivity: the scene score a cut is over (lower finds "
                         "smaller changes; high is 0.2, medium 0.35, low 0.5)")
     s.add_argument("--min-gap", type=float, default=10.0, metavar="SECONDS",
-                   help="the least time between two cuts, 1 to 300 (default 10)")
+                   help="the least time between two cuts, 1 or more (default 10)")
     s.set_defaults(func=cmd_scenes)
 
     s = sub.add_parser("chapters", parents=[common],
@@ -1142,19 +1195,19 @@ def make_parser():
                                     "when program is another title's)")
     s.add_argument("--edge", type=float, default=1.0, metavar="SECONDS",
                    help="a pause or a jingle this close to the start or the end of the "
-                        "recording starts no act, 0 to 900 (default 1)")
+                        "recording starts no act, 0 or more (default 1)")
     s.add_argument("--edge-start", type=float, metavar="SECONDS",
                    help="as --edge, for the start only (the announcements before the "
-                        "curtain), 0 to 900 (default --edge)")
+                        "curtain), 0 or more (default --edge)")
     s.add_argument("--edge-end", type=float, metavar="SECONDS",
-                   help="as --edge, for the end only, 0 to 900 (default --edge)")
+                   help="as --edge, for the end only, 0 or more (default --edge)")
     s.add_argument("--menu-option", action="append", metavar="KEY=VALUE",
                    help="the menu of names: playall_label, prev_label, next_label, "
                         "label_format ({n} the number, {name} the name; default "
                         "\"{n:02d}  {name}\"), background_color, highlight_color, "
                         "select_color, text_color (#RRGGBB), per_page (2 to 24, default "
                         "12), columns (1 to 3, default 2), heading (default the disc's "
-                        "label), heading_size (16 to 48, default 36); again for each")
+                        "label), heading_size (2 to 48, default 36); again for each")
     s.add_argument("--no-menu", action="store_true",
                    help="the chapters and their names only: no menu of names, the disc's "
                         "first play and the title's end action left (a chapter menu made "

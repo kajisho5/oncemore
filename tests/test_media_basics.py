@@ -186,7 +186,7 @@ class TestAudioDelay(Media):
 
     def test_checked(self):
         with self.assertRaises(ProjectError) as e:
-            self.project({"audio": {"delay_ms": 2500}})
+            self.project({"audio": {"delay_ms": 2500.5}})   # (2500 is taken since §316)
         self.assertIn("titles[0].audio.delay_ms", str(e.exception.issues))
         with self.assertRaises(ProjectError) as e:
             self.project({"audio": {"passthrough": True, "delay_ms": 100}})
@@ -369,7 +369,7 @@ class TestBurnSpeed(unittest.TestCase):
             # (growisofs goes as fast as it can without -speed)
             self.assertEqual(burn.command("/x.iso", "/dev/sr0", speed="max"),
                              burn.command("/x.iso", "/dev/sr0"))
-        for bad in (0, 17, "fast", "2.5"):
+        for bad in (0, -1, "fast", "2.5"):   # (17 is taken since §315)
             with self.assertRaises(OncemoreError):
                 burn.check_speed(bad)
 
@@ -476,7 +476,7 @@ class TestAppApi(unittest.TestCase):
             self.assertEqual(code, 200, r)
             self.finish(r["job"], 100)
             code, r = self.s.call("/api/burn_image", "POST", {"path": "output/x.iso",
-                                                              "speed": "99"})
+                                                              "speed": "0"})   # (§315: 99 is taken now)
             self.assertEqual((code, r["code"]), (422, "burn_speed"), r)
         self.assertEqual(seen[0]["speed"], "max")
 
@@ -517,7 +517,8 @@ class TestMediaApp(unittest.TestCase):
             self.assertTrue(page.is_checked("#ti-tonemap"))
             page.fill("#ti-delay", "3000")
             page.press("#ti-delay", "Tab")
-            self.until(page, lambda d: d["titles"][0]["audio"].get("delay_ms") == 2000, "delay")
+            # (any whole number of ms since §316; it was brought to 2000)
+            self.until(page, lambda d: d["titles"][0]["audio"].get("delay_ms") == 3000, "delay")
             page.fill("#ti-gain", "4.5")
             page.press("#ti-gain", "Tab")
             self.until(page, lambda d: d["titles"][0]["audio"].get("gain_db") == 4.5, "gain")

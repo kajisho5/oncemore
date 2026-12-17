@@ -115,10 +115,10 @@ class TestProject(unittest.TestCase):
         self.assertEqual((menu.fade_in, menu.loop_point), (1.5, 1.5))   # repeats skip the fade
         m["loop_point"] = 3
         self.assertEqual(build(d).menus[0].loop_point, 3.0)              # a later loop point stays
+        # (no 10 s ceiling since §317: the build checks the fade against the
+        # menu's length, tests/test_limits_314.py)
         m["fade_in"] = 12
-        with self.assertRaises(ProjectError) as cm:
-            build(d)
-        self.assertIn("a fade-in is at most 10 s", json.dumps(cm.exception.issues))
+        self.assertEqual(build(d).menus[0].fade_in, 12.0)
 
     def test_buttons_at_loop_needs_a_loop_point(self):
         d = copy.deepcopy(self.data)

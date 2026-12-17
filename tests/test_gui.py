@@ -1194,7 +1194,7 @@ class TestGuiBrowser(unittest.TestCase):
             page.fill("#help-search", "")
             page.click("a[data-help=reference]")
             ref = page.locator("#help-reference").inner_text()
-            for word in ("File", "Timeline", "Help", "Add chapter at playhead", "Exact preview"):
+            for word in ("File", "Timeline", "Help", "Add chapter at playhead", "Show the menu as on the disc"):
                 self.assertIn(word, ref)
             # a link inside the text goes to its section
             page.keyboard.press("Escape")
@@ -2259,6 +2259,8 @@ class TestGuiBrowser(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US")
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            # (manual advance and deleting a cue ask first now: yes; §330)
+            page.on("dialog", lambda d: d.accept())
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.click("#np-sample")
             page.locator(".nav-item[data-view=title][data-id=t1]").wait_for(timeout=120000)

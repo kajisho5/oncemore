@@ -35,6 +35,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 
 from . import tools
 from .errors import OncemoreError
@@ -52,9 +53,7 @@ BANDS = (125, 250, 500, 1000, 2000, 4000)    # octave bands (Hz) of the envelope
 RATE = 10              # envelope values a second
 COARSE = 3             # frames between the first look at the correlation
 EDGE = 1.0             # seconds: a silence this close to either end bounds no act
-MAX_EDGE = 900         # seconds: the most either edge takes (a quarter hour of
-                       # announcements before the curtain; DECISIONS §180)
-MAX_NAME = 120         # characters of a chapter's name (the schema's maxLength)
+MAX_ID = 100           # characters of a menu id (the schema's id; DECISIONS §310)
 FLOOR = 1e-6           # the least band energy (-60 dB): below it is no sound
 QUIET = -60            # dB: quieter than this at a marker's ends is no part of it,
 BELOW = 30             # nor what is this much quieter than its loudest (a hall's noise)
@@ -114,14 +113,15 @@ def silences(path, seconds=5.0, noise=-40.0, stream=0):
 
 
 def check_edge(edge, what="edge"):
-    """`edge` (seconds) as a number from 0 to MAX_EDGE, or OncemoreError;
+    """`edge` (seconds) as a number from 0 (no longest: an edge past the
+    recording's middle leaves only the first act; §316), or OncemoreError;
     `what` names it ("edge", "start edge" or "end edge")."""
     try:
         edge = float(edge)
     except (TypeError, ValueError):
         raise OncemoreError(f"the {what} is a number of seconds") from None
-    if not 0 <= edge <= MAX_EDGE:
-        raise OncemoreError(f"the {what} {edge:g} s is not from 0 to {MAX_EDGE} seconds",
+    if not 0 <= edge < float("inf"):
+        raise OncemoreError(f"the {what} {edge:g} s is not a number of seconds from 0",
                             hint="How close to the start (or the end) of the recording a "
                                  "pause or a jingle starts no act (default 1).")
     return edge
@@ -415,7 +415,7 @@ def plan(path, names, seconds=5.0, noise=-40.0, preroll=1.0, marker=None, match=
     silence. With `marker_from` (seconds), the marker is the recording's own
     sound from there, `marker_length` seconds long: one play of the jingle,
     found by ear, with no other file needed. `stream`: which of the
-    file's audio streams is read. `edge` (seconds, 0 to 900): a pause or a
+    file's audio streams is read. `edge` (seconds, 0 or more): a pause or a
     play this close to either end of the recording starts no act;
     `edge_start` and `edge_end`, when given, set the start's and the end's
     apart (DECISIONS §162, §180). They are in the result ("edge_start",
@@ -538,12 +538,68 @@ def _width(text, size, squeeze, font=None):
     return em * size * squeeze
 
 
+def _cut_to(text, room, size, squeeze, font=None):
+    """`text` up to the first of its characters that end past `room`, and
+    one more: a longer start is as much too wide (§310: a name of any length
+    is fitted in a moment, not cut a character at a time)."""
+    lo, hi = 1, len(text)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if _width(text[:mid], size, squeeze, font) > room:
+            hi = mid
+        else:
+            lo = mid + 1
+    return text[:lo + 1]
+
+
+def right_to_left(text):
+    """Whether `text` starts right to left: its first letter of a strong
+    direction is Hebrew, Arabic or another right-to-left script."""
+    for ch in text:
+        kind = unicodedata.bidirectional(ch)
+        if kind in ("R", "AL"):
+            return True
+        if kind == "L":
+            return False
+    return False
+
+
+def ellipsized(text, k):
+    """`text` cut to its first `k` characters, with "...": after them, or,
+    for a text that starts right to left, before them. drawtext lays a line
+    out left to right, so "..." written after Hebrew or Arabic shows on
+    the right, next to the words the text starts with; written before
+    them it shows on the left, where the cut is (observed, DECISIONS
+    §357)."""
+    if right_to_left(text):
+        return "..." + text[:k].rstrip()
+    return text[:k].rstrip() + "..."
+
+
 def _fit(text, width, size, squeeze, font=None):
     if _width(text, size, squeeze, font) <= width:
         return text
-    while text and _width(text + "...", size, squeeze, font) > width:
-        text = text[:-1]
-    return text.rstrip() + "..."
+    rtl = right_to_left(text)
+    if font is not None:
+        # (every cut measured in one pass, the longest that fits taken: the
+        # same label as cutting one character at a time, DECISIONS §354)
+        if rtl:
+            widths = font.cut_widths("..." + text, size)[3:]
+        else:
+            widths = font.cut_widths(text, size, "...")
+        k = len(text)
+        while k and widths[k] * squeeze > width:
+            k -= 1
+        return ellipsized(text, k)
+    if len(text) > 120:
+        # (past 120 characters, the most a name was before §310: first cut
+        # to the start a label can show, then a character at a time)
+        text = _cut_to(text, width + size, size, squeeze, font)
+    k = len(text)
+    while k and _width(("..." + text[:k]) if rtl else (text[:k] + "..."),
+                       size, squeeze, font) > width:
+        k -= 1
+    return ellipsized(text, k)
 
 
 def label_font(names, heading, explicit=None):
@@ -588,21 +644,13 @@ def heading_of(disc):
 
 
 def check_names(data, names, heading=None):
-    """Refuse a list the menu cannot show (a name with an emoji) or a name
-    longer than a chapter's name can be, before the recording is read, as
-    writing it would (DECISIONS §155, §180)."""
+    """Refuse a list the menu cannot show (a name with an emoji), before
+    the recording is read, as writing it would (DECISIONS §155, §180). A
+    name of any length is kept; the menu cuts it where it does not fit
+    (DECISIONS §310)."""
     disc = data.get("disc") or {}
     names = clean(names)
-    _check_long(names)
     label_font(names, heading or heading_of(disc), disc.get("font"))
-
-
-def _check_long(names):
-    """A name longer than MAX_NAME refused by its number, not cut (§180)."""
-    for i, n in enumerate(names):
-        if len(n) > MAX_NAME:
-            raise OncemoreError(f"name {i + 1} ({n[:20]}...) is longer than {MAX_NAME} "
-                                "characters", hint="Make it shorter: it is the chapter's name.")
 
 
 def page_ids(menu_id, pages):
@@ -626,7 +674,7 @@ MENU_DEFAULTS = {"playall_label": "PLAY ALL", "prev_label": "PREV", "next_label"
                  "highlight_color": "#FFD400", "select_color": "#FF5A00", "text_color": None,
                  "per_page": PER_PAGE, "columns": 2, "heading": None, "heading_size": 36}
 _NUMBERS = {"per_page": (2, 24), "columns": (1, 3),      # (DECISIONS §164)
-            "heading_size": (16, 48)}                    # (§180: clear of the first row)
+            "heading_size": (2, 48)}     # (§180: clear of the first row; 2, a text's least, §310, §316)
 # pages of a list: <id>, <id>-2 ... <id>-50; 99 names at 2 a page (§180)
 MAX_PAGES = -(-MAX_NAMES // 2)
 MAX_ROWS = 11          # rows a column: more and the labels are under 12
@@ -738,8 +786,8 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
                             f"has at most {MAX_PAGES}",
                             hint=f"At least {least} a page.")
     ids = page_ids(menu_id, pages)
-    if len(ids[-1]) > 40:
-        raise OncemoreError(f"menu {ids[-1]!r}: a menu id is at most 40 characters",
+    if len(ids[-1]) > MAX_ID:
+        raise OncemoreError(f"menu {ids[-1]!r}: a menu id is at most {MAX_ID} characters",
                             hint=f"A shorter menu id for {pages} pages (--menu-id).")
     heading = o["heading"] or heading
     hsize = o["heading_size"]
@@ -1032,8 +1080,9 @@ def menu_id_for(data, title_id, pages=1):
             first = next((x for x in menus if x.get("id") == base), None)
             return base if first is not None and names_of(first, title_id) \
                 and is_page(mid, base, MAX_PAGES) else mid
-    # (38 at most: a page id <id>-9 is 40, the most a menu id is; with ten
-    # pages or more, 37: <id>-50; DECISIONS §180)
+    # (38 at most: a page id <id>-9 is 40, the most a menu id was; with ten
+    # pages or more, 37: <id>-50; DECISIONS §180. Ids may be 100 long now
+    # (§310), but a made id stays as it was made before.)
     room = 40 - len(f"-{max(pages, 9)}")
     for n in range(1, 100):
         suffix = f"_{n - 1}" if n > 2 else ""
@@ -1162,7 +1211,6 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     from .project import STANDARDS
     # (the part before the first play is a chapter too; §225)
     _check_count(list(result["names"]) + ([None] if result.get("head") else []))
-    _check_long(result["names"])
     title = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if title is None:
         raise OncemoreError(f"no title {title_id!r} in the project")

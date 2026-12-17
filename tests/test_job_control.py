@@ -179,7 +179,7 @@ class TestThreads(unittest.TestCase):
         self.assertEqual(settings.encoder_threads(), 3)
         with mock.patch.dict(os.environ, {"ONCEMORE_THREADS": "5"}):
             self.assertEqual(settings.encoder_threads(), 5)
-        for bad in (-1, 65, 2.5, True, "4"):
+        for bad in (-1, 2.5, True, "4"):   # (65 is taken since §316)
             with self.assertRaises(ValueError):
                 settings.set_encoder_threads(bad)
         settings.set_encoder_threads(0)
@@ -263,7 +263,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(code, 200, r)
         self.assertEqual((r["encoder_threads"], r["low_priority"]), (4, True))
         self.assertTrue(job.token.low)                 # (the job running too)
-        self.assertEqual(self.s.call("/api/settings", "PUT", {"encoder_threads": 99})[0], 400)
+        self.assertEqual(self.s.call("/api/settings", "PUT", {"encoder_threads": -1})[0], 400)   # (99 is taken since §316)
 
 
 @unittest.skipUnless(PLAYWRIGHT, "needs Playwright")

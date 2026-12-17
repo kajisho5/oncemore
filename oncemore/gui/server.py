@@ -13,6 +13,9 @@ API (all JSON unless noted):
                                      file is another project's or was changed since)
   POST /api/new                      create a project (empty, sample or player test)
   POST /api/validate                 full check incl. media probe and size plan
+  POST /api/menu_check               the menus laid out as built: texts and buttons off the
+                                     picture or outside the title-safe area (warnings),
+                                     buttons that overlap (issues), with the rev checked
   POST /api/upload?name=FILE         raw body -> media/FILE
   POST /api/link_media               {path}: a file kept where it is, linked into media/
   POST /api/join                     {paths}: the clips of one title joined from them, and notes
@@ -35,9 +38,12 @@ API (all JSON unless noted):
   POST /api/clips                    a title made of clips: lengths + joined preview
   POST /api/routing                  a menu's computed remote-control routing
   POST /api/transcode                encode titles now (job), ahead of the build
+  POST /api/slideshows               render slideshows now (job): {titles?}
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
+  POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
+                                     check asked with that `stop_id` (its programs too; §289)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
   GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
@@ -75,6 +81,7 @@ API (all JSON unless noted):
 """
 
 import base64
+import contextlib
 import copy
 import dataclasses
 import hashlib
@@ -146,11 +153,36 @@ def busy(kind):
     """Refuse a job while another runs, naming the one that runs (§198)."""
     if kind == "transcode":
         raise OncemoreError("a transcode is already running", code="busy_transcode")
+    if kind == "slideshows":
+        raise OncemoreError("slideshows are being rendered", code="busy_slideshows")
     if kind == "burn_image":
         raise OncemoreError("a burn is already running", code="busy_burn")
     if kind == "disc":
         raise OncemoreError("a build and burn is already running", code="busy_build_burn")
     raise OncemoreError("a build is already running", code="busy")
+
+
+def render_slideshows(project, rep, ids=None):
+    """Render the project's slideshows (all, or those `ids` names) that are
+    not rendered yet, one after another, each reported as a step of
+    "slideshow" with its progress (DECISIONS §281)."""
+    shows = [t for t in project.titles if t.slideshow and (ids is None or t.id in ids)]
+    unknown = set(ids or []) - {t.id for t in shows}
+    if unknown:
+        raise OncemoreError(f"no slideshow title {sorted(unknown)[0]!r}")
+    for t in shows:
+        slideshow.apply(t, project.disc_for(t), encode.probe)      # (fitted to its music)
+    rep.work("slideshow", {t.id: t.slideshow.duration for t in shows})
+    done = {}
+    for t in shows:
+        if slideshow.ensure(t, project.disc_for(t),
+                            os.path.join(os.path.dirname(t.source), f"{t.id}.log"), rep):
+            done[t.id] = "rendered"
+        else:
+            rep.step("slideshow", f"Slideshow '{t.id}' already rendered", item=t.id)
+            rep.progress("slideshow", 1.0, t.id)
+            done[t.id] = "cached"
+    return {"slideshows": done}
 
 
 class JobReporter(Reporter):
@@ -307,7 +339,8 @@ class App:
         # so a page opened again shows it, while the app runs
         self.queue = []
         # (the recordings read for the names dialog, by the page's id for
-        # each: closed, the dialog stops its reading; DECISIONS §204)
+        # each: closed, the dialog stops its reading; DECISIONS §204), and the
+        # scene detections, exact previews and checks by their `stop_id` (§289)
         self.plans = {}
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
@@ -351,6 +384,8 @@ class App:
         self._drawtext = None
         self.sim_cache = {}        # menu signature -> layout / images for the simulator
         self.sim_lock = threading.Lock()
+        self.menu_checked = {}     # menus' signature -> what menu_check found (§364)
+        self.menu_check_lock = threading.Lock()
         self.clip_lock = threading.Lock()
 
     def busy(self):
@@ -590,6 +625,39 @@ class App:
                     "issues": e.issues or [dict({"path": "", "message": e.message}, **coded(e))],
                     "warnings": []}
 
+    def menu_check(self, data):
+        """What `validate` and `build` say of the menus as they lay them out
+        (build.menu_checks): texts and buttons drawn off the picture or
+        outside the title-safe area (warnings), buttons that overlap (issues).
+        It draws each text with ffmpeg, so it is not part of check(): the page
+        asks for it after a save, and the answer is kept for the same menus,
+        disc and pictures (DECISIONS §364). Never raises: what stops it is
+        said by check() or by Check / Build."""
+        none = {"issues": [], "warnings": []}
+        if data is None or not tools.find("ffmpeg"):
+            return none
+        from ..menu import find_font, menu_text
+        try:
+            p = build_project(data, self.path, check_files=True)
+            if not p.menus:
+                return none
+            font = find_font(p.disc.font, menu_text(p))
+            pictures = sorted({x for m in p.menus for b in m.buttons
+                               for x in (b.image, b.highlight_image) if x})
+            key = json.dumps([[dataclasses.asdict(m) for m in p.menus], dataclasses.asdict(p.disc),
+                              font, [(x, os.path.getmtime(x) if os.path.exists(x) else None)
+                                     for x in (os.path.join(self.dir, y) for y in pictures)]],
+                             sort_keys=True, default=str)
+            with self.menu_check_lock:      # (one at a time: each runs ffmpeg per text)
+                if key not in self.menu_checked:
+                    issues, warnings = build.menu_checks(p, font)
+                    if len(self.menu_checked) > 16:
+                        self.menu_checked.clear()
+                    self.menu_checked[key] = {"issues": issues, "warnings": warnings}
+                return self.menu_checked[key]
+        except (OncemoreError, OSError, ValueError, TypeError):
+            return none
+
     def probe(self, full):
         key = (full, os.path.getmtime(full))
         if key not in self.probe_cache:
@@ -735,9 +803,33 @@ class App:
         name = hashlib.sha256(key.encode("utf-8", "surrogateescape")).hexdigest()[:24]
         return os.path.join(settings.cache_dir(self.dir), "proxy", f"{name}.{fmt}")
 
+    # A recording the browser plays as it is is played from the file itself,
+    # with no copy to wait for (DECISIONS §285): what every browser and
+    # WebKit decode, in a square-pixel, upright, 8-bit SDR picture, so it
+    # looks as the frames the app draws from it.
+    DIRECT_PLAY = {"mp4": ({".mp4", ".m4v", ".mov"}, {"h264"}, {"aac", "mp3"}),
+                   "webm": ({".webm"}, {"vp8", "vp9"}, {"opus", "vorbis"})}
+
+    def plays_as_it_is(self, full, fmt):
+        exts, vcodecs, acodecs = self.DIRECT_PLAY[fmt]
+        if os.path.splitext(full)[1].lower() not in exts:
+            return False
+        try:
+            info = self.probe(full)
+        except (OncemoreError, OSError):
+            return False
+        audio = info.get("audio") or []
+        return bool(info.get("has_video") and info.get("codec") in vcodecs
+                    and info.get("pix_fmt") in ("yuv420p", "yuvj420p")
+                    and str(info.get("sar") or "1") == "1" and not info.get("rotation")
+                    and not info.get("hdr") and not info.get("interlaced")
+                    and (not audio or audio[0].get("codec") in acodecs))
+
     def proxy_status(self, full, fmt="mp4", start=False):
         if fmt not in self.PROXY_FORMATS:
             raise ValueError(f"unknown preview format {fmt!r}")
+        if self.plays_as_it_is(full, fmt):
+            return {"state": "ready", "fraction": 1.0, "direct": True}, full
         out = self.proxy_path(full, fmt)
         with self.proxy_lock:
             st = self.proxies.get(out)
@@ -787,11 +879,18 @@ class App:
             later.wait_until(when, rep)
             return buildqueue.build_output(project, kind, fmt, rep, fast=fast, cache=cache,
                                            device=device, joined=joined)
-        return self.start_job(kind, work)
+        return self.start_job(kind, work, fmt=fmt)
 
     def start_transcode(self, titles, fast):
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
+
+    def start_slideshows(self, titles=None):
+        """File > Render > Slideshows and a slideshow's Render & play: the
+        slideshows (all, or the `titles` named) rendered as a job, with its
+        progress, Cancel and Pause (DECISIONS §281)."""
+        return self.start_job("slideshows",
+                              lambda project, rep: render_slideshows(project, rep, titles))
 
     def start_burn(self, iso, device=None, speed=None, test=False, wait_blank=False, at=None):
         """File > Burn disc image: an image already made, written to a blank
@@ -846,13 +945,14 @@ class App:
         return job
 
     def start_job(self, kind, work, project=True, path=None, device=None,
-                  project_path=None, entry=None):
+                  project_path=None, entry=None, fmt=None):
         """Run work(project, reporter) in the background; one job at a time,
         except burns of an image on writers each named and different from
         the others' (§232). project=False: work(None, reporter), whatever
         state the project is in.
         project_path: the project file to build (default: the one open now);
-        entry: the queue's entry the job builds (§237)."""
+        entry: the queue's entry the job builds (§237); fmt: the format it is
+        built as, whose limits the project is checked against (§358)."""
         project_path = project_path or self.path
         with self.jobs_lock:
             for running in (j for j in self.jobs.values() if not j.done):
@@ -876,7 +976,7 @@ class App:
             try:
                 with tools.cancellable(job.token):
                     res = work(build_project(read_json(project_path), project_path,
-                                             check_files=True)
+                                             check_files=True, fmt=fmt)
                                if project else None, rep)
                 rep.result(res)
                 job.ok = True
@@ -1262,7 +1362,7 @@ class Handler(BaseHTTPRequestHandler):
                    # how the jobs share the computer (§236)
                    "encoder_threads": settings.encoder_threads(),
                    "threads_env": bool(os.environ.get("ONCEMORE_THREADS")),
-                   "threads_max": settings.THREADS_MAX, "cpus": os.cpu_count() or 1,
+                   "cpus": os.cpu_count() or 1,
                    "low_priority": settings.low_priority()})
 
     def api_put_settings(self, q):
@@ -1353,15 +1453,64 @@ class Handler(BaseHTTPRequestHandler):
             self.app.save({"version": 1, "disc": disc, "titles": [], "menus": []})
         self.api_get_state(q)
 
+    @contextlib.contextmanager
+    def _stoppable(self, body):
+        """Run the block with a CancelToken kept under the page's `stop_id`
+        (if it sent one), so /api/stop stops it, its programs too: the scene
+        dialog, the exact preview and the check (DECISIONS §289; the names
+        dialog's reading is stopped the same way, §204)."""
+        stop_id = str(body.get("stop_id") or "") or None
+        token = tools.CancelToken()
+        if stop_id:
+            with self.app.jobs_lock:
+                self.app.plans[stop_id] = token
+        try:
+            with tools.cancellable(token):
+                yield token
+        finally:
+            if stop_id:
+                with self.app.jobs_lock:
+                    if self.app.plans.get(stop_id) is token:
+                        self.app.plans.pop(stop_id, None)
+
+    def api_post_stop(self, q):
+        """The page no longer wants what it asked with `stop_id` (the scene
+        dialog's Stop, the exact preview's, the check's Cancel): stop it.
+        Nothing to stop is no error (DECISIONS §289)."""
+        stop_id = str(self.body_json().get("stop_id") or "")
+        with self.app.jobs_lock:
+            token = self.app.plans.get(stop_id) if stop_id else None
+        if token is not None:
+            token.cancel()
+        self.json({"cancelled": token is not None})
+
+    def api_post_menu_check(self, q):
+        """build.menu_checks of the project saved, which validate and build
+        also run; the page shows them in the status bar (DECISIONS §364)."""
+        data, rev = self.app.load_rev()
+        self.json(dict(self.app.menu_check(data), rev=rev))
+
     def api_post_validate(self, q):
         project = build_project(self.app.load(), self.app.path, check_files=True)
-        fmt = self.body_json().get("format") or project.disc.format
+        body = self.body_json()
+        fmt = body.get("format") or project.disc.format
         if fmt == "mp4":
             fmt = "web"                     # (made as the web version's titles are; §200)
         if fmt not in ("dvd", "bluray", "web"):
             raise ValueError("format must be dvd, bluray or web")
-        infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
+        with self._stoppable(body):
+            infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
         self.json({"valid": True, "summary": build.summary(project, infos, plan)})
+
+    def api_post_split_disc(self, q):
+        """Check > Split into two discs: the saved project as two projects
+        beside its folder (splitdisc.split; DECISIONS §305). {texts: {next,
+        prev, back}} in the app's language -> the result."""
+        from .. import splitdisc
+        body = self.body_json()
+        texts = {k: str(v) for k, v in (body.get("texts") or {}).items()
+                 if k in splitdisc.TEXTS and str(v or "").strip()}
+        self.json(splitdisc.split(self.app.path, texts=texts, force=bool(body.get("force"))))
 
     def api_post_script_check(self, q):
         """A navigation script's text read as the project would: {text} ->
@@ -1427,8 +1576,10 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("sensitivity is low, medium or high")
         threshold, gap = scenes.settings(level, body.get("threshold"), body.get("min_gap", 10))
         start, end = float(body.get("start") or 0), body.get("end")
-        self.json({"times": scenes.detect(full, threshold, gap, start,
-                                          float(end) if end is not None else None)})
+        with self._stoppable(body):
+            times = scenes.detect(full, threshold, gap, start,
+                                  float(end) if end is not None else None)
+        self.json({"times": times})
 
     NAMES_MAX = 10 << 20
 
@@ -1511,9 +1662,10 @@ class Handler(BaseHTTPRequestHandler):
         edge_start, edge_end = silencechapters.edges(body.get("edge", silencechapters.EDGE),
                                                      body.get("edge_start"), body.get("edge_end"))
         preroll = body.get("preroll", 1)
+        # (no longest: a chapter starts at most half the silence early; §316)
         if isinstance(preroll, bool) or not isinstance(preroll, (int, float)) \
-                or not 0 <= preroll <= 10:
-            raise OncemoreError("the preroll is 0 to 10 seconds",
+                or not 0 <= preroll < float("inf"):
+            raise OncemoreError("the preroll is a number of seconds from 0",
                                 hint="How long before the act's sound its chapter starts "
                                      "(default 1).")
         video = self.app.resolve(silencechapters.sound_of(title))
@@ -1629,7 +1781,8 @@ class Handler(BaseHTTPRequestHandler):
             x, y, w, h = (min(1.0, max(0.0, float(v))) for v in q["crop"].split(","))
             crop = (x, y, max(0.01, min(w, 1 - x)), max(0.01, min(h, 1 - y)))
         a = Adjust(crop, min(1.0, max(-1.0, float(q.get("b", 0)))),
-                   min(3.0, max(0.0, float(q.get("c", 1)))), min(3.0, max(0.0, float(q.get("s", 1)))))
+                   min(1000.0, max(-1000.0, float(q.get("c", 1)))),     # (eq's range; §317)
+                   min(3.0, max(0.0, float(q.get("s", 1)))))
         data = self.app.adjusted(full, float(q.get("t", 0)), a, width)
         self._send(HTTPStatus.OK, data, "image/png", {"Cache-Control": "private, max-age=600"})
 
@@ -1932,7 +2085,7 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(full):
             raise FileNotFoundError(full)
         mid = body.get("menu") or ""
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", mid):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", mid):
             raise ValueError("bad menu id")
         data = body.get("project") or self.app.load()
         menu, notes = psdmenu.import_psd(full, data, mid,
@@ -2102,7 +2255,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_post_preview(self, q):
         body = self.body_json()
-        self._render_preview(body.get("project") or self.app.load(), body.get("menu"), body)
+        with self._stoppable(body):
+            self._render_preview(body.get("project") or self.app.load(), body.get("menu"), body)
 
     def _render_preview(self, data, menu_id, body):
         from ..menu import MenuBuilder
@@ -2157,9 +2311,21 @@ class Handler(BaseHTTPRequestHandler):
         job = self.app.start_transcode(titles, bool(body.get("fast")))
         self.json({"job": job.id})
 
+    def api_post_slideshows(self, q):
+        """Render slideshows now (all, or `titles`) as a job (DECISIONS §281)."""
+        titles = self.body_json().get("titles")
+        if titles is not None and not (isinstance(titles, list) and
+                                       all(isinstance(x, str) for x in titles)):
+            raise ValueError("titles must be a list of title ids")
+        self.json({"job": self.app.start_slideshows(titles).id})
+
     def api_post_encode_status(self, q):
         """Which titles are already transcoded (in the encode cache)."""
         body = self.body_json()
+        # (no project: the one saved; none for a page of another project; §297)
+        if not body.get("project") and body.get("dir") is not None and \
+                os.path.realpath(body["dir"]) != self.app.dir:
+            return self.json({"titles": None})
         project = self._project_from(body, check_files=True)
         self.json({"titles": build.encode_status(project, bool(body.get("fast")))})
 

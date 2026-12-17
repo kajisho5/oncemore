@@ -105,7 +105,8 @@ def scale_menu(menu, disc, probe):
         return dataclasses.replace(
             el, size=max(4, round(el.size * ky)),
             outline_width=max(1, round(el.outline_width * ky)) if el.outline else el.outline_width,
-            shadow_offset=max(1, round(el.shadow_offset * ky)),
+            # (a shadow right under the letters stays there; DECISIONS §310)
+            shadow_offset=max(1, round(el.shadow_offset * ky)) if el.shadow_offset else 0,
             letter_spacing=round(el.letter_spacing * ky), **kw)
 
     buttons = []
@@ -340,6 +341,7 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
     project / menu: the HD project and its (scaled) menu (hd_project).
     Returns {"m2ts", "still", "loop_point", "audio"}."""
     mb = MenuBuilder(project, work, font=font)
+    mb.longest = None      # (a Blu-ray menu is as long as its music or video; §317)
     geoms = mb.layout(menu)
     canvas = mb.highlight_canvas(geoms)
     disc = project.disc

@@ -75,14 +75,48 @@ def script_issues(project, bd=False):
     return out
 
 
-def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False):
+# a title shorter than this is warned about: over before it is seen (§363)
+SHORT_TITLE = 1.0
+
+
+def source_notes(t, info, probe, where):
+    """What a title's source makes of it that is allowed but may not be
+    meant, as (warning, its code): a title over in a moment (a source of a
+    frame or two), and 5.1 sound mixed to stereo because audio.channels
+    was not written (5.1 is chosen, DECISIONS §23). Said, not refused (§363)."""
+    out = []
+    name = t.name or t.id
+    d = info.get("duration")
+    if d is not None and d < SHORT_TITLE and not t.slideshow:
+        out.append((f"{where}: the title is {d:.2f} s long; it is over before it can be "
+                    "seen",
+                    {"code": "title_very_short", "params": {"title": name,
+                                                            "seconds": f"{d:.2f}"}}))
+    if t.audio_codec == "ac3" and t.audio_channels == 2 and not t.audio_channels_given \
+            and not t.audio_passthrough and not (t.clips or t.slideshow):
+        for j, tr in enumerate(t.audio_tracks):
+            streams = probe(tr.source).get("audio") or []
+            n = streams[tr.stream].get("channels", 0) if tr.stream < len(streams) else 0
+            if n > 2:
+                out.append((f"{where}: {os.path.basename(tr.source)} has surround sound "
+                            f"({n} channels); it is mixed to stereo (set "
+                            f"{where}.audio.channels to 6 for 5.1, or to 2 for stereo)",
+                            {"code": "surround_to_stereo", "params": {"title": name, "n": n}}))
+                break
+    return out
+
+
+def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False,
+            capacity=None):
     """Probe every source and plan the bitrate. Used by validate and build.
     With prepare=False slideshows that are not rendered yet are planned from
     their settings instead of being rendered (for a quick status). bd: plan
     for a Blu-ray instead of a DVD; web (with bd): for the web version, which
     plays a title without its buttons over the picture; avchd (with bd): for
     an AVCHD card, a folder like the web version's with the picture capped
-    at AVCHD's rate (§243)."""
+    at AVCHD's rate (§243). capacity: a DVD planned for a disc of that many
+    bytes instead of its target's (split-disc measures a project that does
+    not fit with float("inf"): §305)."""
     tools.require(["ffprobe"])
     issues = []
     infos = {}
@@ -93,6 +127,8 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
 
     def probe(path):
         if path not in probes:
+            # (the app's check closed: no more files read; DECISIONS §289)
+            tools.check_cancelled()
             probes[path] = encode.probe(path)
         return probes[path]
 
@@ -147,12 +183,22 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             if not info.get("has_video") and info.get("has_audio"):
                 # music: the sound, with a still picture (or black) to look at
                 info = encode.sound_only(info, t, project.disc_for(t))
+                if not t.picture:
+                    # (said, not refused: §363)
+                    w = (f"{where}: {os.path.basename(t.source)} has sound and no picture; "
+                         "the title shows a black picture (give it a still: "
+                         f"{where}.picture, or make it a slideshow)")
+                    warnings.append(w)
+                    codes[w] = {"code": "sound_only_black", "params": {"title": t.name or t.id}}
             elif t.picture:
                 warnings.append(f"{where}.picture: the source has a picture of its own; "
                                 "the still is not used")
             if info.get("has_video") and info.get("fps"):
                 t.video_mode = encode.video_mode(t, info, project.disc)
         infos[t.id] = info
+        for w, c in source_notes(t, info, probe, where):
+            warnings.append(w)
+            codes[w] = c
         # an HDR recording (a phone's): tone-mapped to SDR, which needs
         # ffmpeg's zscale; without it only its colours are converted (§200)
         hdr = [s for s in ([c.source for c in t.clips if not c.still] or [t.source])
@@ -275,7 +321,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                                "message": f"{os.path.basename(path)} is {a['duration']:.2f}s, shorter "
                                           f"than the title ({info['duration']:.2f}s); every angle "
                                           "plays as long as the source"})
-        warnings += _sound_notes(t, where, probe, codes)
+        warnings += _sound_notes(t, where, probe, codes, info.get("duration"))
         for j, sub in enumerate(t.subtitles):
             cues[(t.id, j)] = subtitles.shifted(
                 subtitles.load_subtitles(sub.file, project.disc.standard), sub.offset)
@@ -386,32 +432,52 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                 codes[w] = {"code": "wide_menu_buttons",
                             "params": {"menu": m.id, "n": len(m.buttons), "max": most}}
                 warnings.append(w)
+    # (a link transition oncemore makes goes in the DVD's menu file too:
+    # as long as a menu at most there, §317)
+    for m, b in project.link_effects:
+        if not (bd or web) and b.transition_duration > menu_module.MAX_MENU_SECONDS:
+            issues.append(issue(f"menu {m.id!r} button {b.id!r}.transition_duration",
+                                f"a DVD's link transition is at most "
+                                f"{menu_module.MAX_MENU_SECONDS:g} s, as a menu is",
+                                code="dvd_menu_too_long", menu=b.id,
+                                seconds=round(b.transition_duration, 3)))
     for path in sorted({key[0] for key in project.link_transitions}):
         info = probe(path)
         if not (info.get("has_video") and info.get("duration")):
             issues.append(issue(f"transition {os.path.basename(path)!r}",
                                 "a link transition must be a video with a known duration",
                                 code="not_video"))
+    # (a Blu-ray's menus have no longest, nor the web version's; a DVD's
+    # 1800 s, §181, §317)
+    longest = None if bd or web else menu_module.MAX_MENU_SECONDS
     for m in project.menus:
-        if m.loop_point and m.loop_point >= menu_seconds(m, probe) - 0.5:
+        if longest is not None and m.duration and m.duration > longest:
+            issues.append(issue(f"menu {m.id!r}.duration",
+                                f"a DVD menu is at most {longest:g} s ({m.duration:g} s): every "
+                                "menu goes in one file that must stay under 1 GiB; a Blu-ray's "
+                                "menus can be longer", code="dvd_menu_too_long",
+                                menu=m.id, seconds=round(m.duration, 3)))
+            continue
+        if m.loop_point and m.loop_point >= menu_seconds(m, probe, longest) - 0.5:
             what = "fade_in" if m.fade_in == m.loop_point else "loop_point"
             name = "the fade-in ending at" if what == "fade_in" else "loop point"
             issues.append({"path": f"menu {m.id!r}.{what}",
                            "message": f"{name} {m.loop_point:.2f}s must be at least 0.5 s "
-                                      f"before the end of the menu ({menu_seconds(m, probe):.2f}s)"})
-        if m.fade_out and menu_seconds(m, probe) - m.fade_out < m.loop_point:
+                                      f"before the end of the menu "
+                                      f"({menu_seconds(m, probe, longest):.2f}s)"})
+        if m.fade_out and menu_seconds(m, probe, longest) - m.fade_out < m.loop_point:
             # (the fade-out is in the part that repeats; DECISIONS §181)
             issues.append({"path": f"menu {m.id!r}.fade_out",
                            "message": f"the fade-out of {m.fade_out:.2f}s starts before the "
                                       f"loop point {m.loop_point:.2f}s: the menu is "
-                                      f"{menu_seconds(m, probe):.2f}s long"})
+                                      f"{menu_seconds(m, probe, longest):.2f}s long"})
     if issues:
         raise ProjectError("media check failed", issues, code="media_check")
     transitions = sum(probe(key[0])["duration"] for key in project.link_transitions) \
         + sum(b.transition_duration for _, b in project.link_effects)   # one each (§246)
-    menu_total = sum(menu_seconds(m, probe) for m in project.menus) + transitions
+    menu_total = sum(menu_seconds(m, probe, longest) for m in project.menus) + transitions
     # (motion menus and transitions are encoded at a higher rate than still menus)
-    motion_total = sum(menu_seconds(m, probe) for m in project.menus
+    motion_total = sum(menu_seconds(m, probe, longest) for m in project.menus
                        if m.background_video or menu_module.animated(m)) + transitions
     rom = rom_bytes(project)
     font = sub_font = None
@@ -419,9 +485,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
     # the subtitles' own font (disc.subtitle_style.font) must cover the cues,
     # and the disc's font then only the menus (DECISIONS §183)
     own = (project.disc.subtitle_style or {}).get("font")
-    text = menu_text(project) + ("" if own else cue_text)
     if project.menus or cues:
-        font = find_font(project.disc.font, text)
+        # (one that cannot be found says where its missing letters are; §359)
+        font = menu_module.disc_font(project, menu_text(project), "" if own else cue_text)
     if own and cues:
         try:
             sub_font = find_font(own, cue_text)
@@ -479,7 +545,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
               t.video_bitrate if t.transcode else encode.source_video_bps(infos[t.id]),
               not t.transcode)
              for t in project.titles],
-            project.disc.capacity, menu_total, project.disc.video_bitrate,
+            capacity or project.disc.capacity, menu_total, project.disc.video_bitrate,
             motion_seconds=motion_total, other_bytes=rom,
             bigger=None if project.disc.target == "DVD9" else "DVD9"), probe, warnings)
     plan["font"] = font
@@ -610,11 +676,12 @@ def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings
     return out
 
 
-def _sound_notes(t, where, probe, codes):
+def _sound_notes(t, where, probe, codes, length=None):
     """Warnings about a title's sound settings (DECISIONS §208): settings on
-    a title with no sound do nothing, and a gain after the loudness that
-    takes the peaks past full scale is held by the limiter. `codes` gets each
-    one's code and values."""
+    a title with no sound do nothing, a delay of the title's `length` or
+    more moves all of its sound out of it (§316), and a gain after the
+    loudness that takes the peaks past full scale is held by the limiter.
+    `codes` gets each one's code and values."""
     out = []
     keys = [k for k, on in (("delay_ms", t.audio_delay), ("loudness", t.loudness is not None),
                             ("gain_db", t.audio_gain)) if on]
@@ -628,6 +695,11 @@ def _sound_notes(t, where, probe, codes):
     if not sound:
         w = f"{where}.audio: the title has no sound, so {', '.join(keys)} do nothing"
         codes[w] = {"code": "sound_none", "params": {"title": name, "keys": ", ".join(keys)}}
+        out.append(w)
+    elif length and abs(t.audio_delay) / 1000 >= length:
+        w = (f"{where}.audio.delay_ms: {t.audio_delay} ms moves the sound out of the title "
+             f"({length:.2f}s long), so it has no sound")
+        codes[w] = {"code": "sound_shifted_out", "params": {"title": name, "ms": t.audio_delay}}
         out.append(w)
     elif t.loudness is not None and t.audio_gain > -encode.LOUDNESS_TP:
         gain = f"{t.audio_gain:g}"
@@ -668,17 +740,26 @@ def _clip_info(project, t, probe, issues, where):
     return first
 
 
+def track_style(project, sub, k=1.0):
+    """A subtitle track's style: disc.subtitle_style with the track's own
+    over it (DECISIONS §338), its sizes scaled by `k` (a Blu-ray's frame)."""
+    style = dict(project.disc.subtitle_style)
+    style.update(sub.style or {})
+    if k != 1.0:
+        for key in ("size", "margin", "outline_width"):
+            style[key] = round(style[key] * k)
+    return style
+
+
 def subtitle_fit(project, cues, font, bd):
     """Warnings for subtitle cues too tall or too wide for the picture at
     subtitle_style's size: they are drawn smaller (subtitles.cue_layout;
     DECISIONS §197). `cues`: inspect's {(title id, track): [Cue]}."""
     from . import fontfaces
-    disc, style = project.disc, dict(project.disc.subtitle_style)
+    disc, k = project.disc, 1.0
     if bd:
         disc = bluray.hd_frame(project.disc)
         k = disc.height / project.disc.height
-        for key in ("size", "margin", "outline_width"):
-            style[key] = round(style[key] * k)
     try:
         face = fontfaces.font(font) if font else None
     except (OSError, fontfaces.FontError):
@@ -686,11 +767,12 @@ def subtitle_fit(project, cues, font, bd):
     out = []
     for i, t in enumerate(project.titles):
         for j, sub in enumerate(t.subtitles):
+            style = track_style(project, sub, k)
             small = subtitles.unfit(cues.get((t.id, j)) or [], style, disc.height,
                                     display_width(disc), face, sub.position)
             if small:
                 out.append(f"titles[{i}].subtitles[{j}]: {len(small)} cue(s) do not fit on "
-                           f"the picture at size {project.disc.subtitle_style['size']} (the "
+                           f"the picture at size {track_style(project, sub)['size']} (the "
                            f"first at {subtitles._ts(small[0].start)}); they are drawn smaller")
     return out
 
@@ -917,6 +999,7 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
         cues = plan["_cues"][(cues_id, j)]
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
+        renderer.style = track_style(project, sub)        # (its own over the disc's; §338)
         xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color,
                                         forced=sub.forced))
     # (a title's subpictures share 16 colours, transparent included: text
@@ -2004,6 +2087,7 @@ def bluray_subtitles(project, title, plan, work, reporter):
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
         times = pgs.timeline(cues)
+        style = renderer.style = track_style(project, sub, k)   # (its own over the disc's; §338)
         workers = min(8, os.cpu_count() or 2)
         def draw(nc):
             n, cue = nc

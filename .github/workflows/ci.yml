@@ -8,7 +8,7 @@ on:
 
 jobs:
   ubuntu:
-    timeout-minutes: 50   # the suite alone is near 30 (1182 tests, every tool installed)
+    timeout-minutes: 80   # the suite alone was 48 min at 1.6.18 (1913 tests, every tool installed)
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -42,7 +42,7 @@ jobs:
           cd "$RUNNER_TEMP" && oncemore --version && oncemore validate --no-media "$GITHUB_WORKSPACE/examples/basic"
 
   macos:
-    timeout-minutes: 50   # the suite alone was 28 min at 1.6.11 and is over 30 at 1.6.12
+    timeout-minutes: 80   # the suite alone was 48 min at 1.6.18 (28 at 1.6.11)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6

@@ -331,9 +331,12 @@ class TestFadeAndZoom(unittest.TestCase):
                                         "audio_fade": 0}), "/v/p.json", check_files=False)
         s = p.titles[-1].slideshow
         self.assertEqual((s.pan_zoom, s.audio_fade), ({"amount": 0.15, "direction": "out"}, 0.0))
-        for bad in ({"pan_zoom": {"amount": 0.01}}, {"pan_zoom": {"amount": 0.31}},
+        # (the amount 0.001 to 9 and the fade from 0 with no ceiling since §317)
+        p = P.build_project(self._data({"audio_fade": 10.5}), "/v/p.json", check_files=False)
+        self.assertEqual(p.titles[-1].slideshow.audio_fade, 10.5)
+        for bad in ({"pan_zoom": {"amount": 0.0009}}, {"pan_zoom": {"amount": 9.01}},
                     {"pan_zoom": {"direction": "left"}}, {"pan_zoom": {"speed": 1}},
-                    {"audio_fade": -1}, {"audio_fade": 10.5}):
+                    {"audio_fade": -1}):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 P.build_project(self._data(bad), "/v/p.json", check_files=False)
 
@@ -368,8 +371,9 @@ class TestManualSeconds(unittest.TestCase):
         self.assertEqual(t.slideshow.duration, 7.5)
 
     def test_refused(self):
+        # (no 5 s ceiling since §317)
+        self.assertEqual(self.build(advance="manual", manual_seconds=5.5).slideshow.slides[0].duration, 5.5)
         for extra in ({"advance": "manual", "manual_seconds": 0.4},
-                      {"advance": "manual", "manual_seconds": 5.5},
                       {"manual_seconds": 2}):
             with self.subTest(**extra), self.assertRaises(ProjectError):
                 self.build(**extra)

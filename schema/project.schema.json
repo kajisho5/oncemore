@@ -24,7 +24,7 @@
     "titles": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 99,
+      "maxItems": 999,
       "items": {
         "$ref": "#/$defs/title"
       }
@@ -48,14 +48,38 @@
       "type": "object",
       "maxProperties": 99,
       "propertyNames": {
-        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+        "pattern": "^[A-Za-z0-9_-]{1,100}$"
       },
       "additionalProperties": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 4000
+        "minLength": 1
       },
       "description": "Navigation commands written by hand (DVD): {script id: text}, run where an action names them (commands:<id>): a menu's or a title's button, a menu's time-out, a title's or a playlist's end. dvdauthor's command language with $name variables and play <action>; links; see the README (Navigation scripts)."
+    },
+    "flowchart": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "type": "object",
+          "maxProperties": 1000,
+          "propertyNames": {
+            "pattern": "^(fp|title_key|playall|stop|lastmenu|(menu|title|playlist):[A-Za-z0-9_-]{1,60})$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          "description": "Where boxes were moved by hand in the app's Flowchart: {node id: [x, y]} in pixels from its top left (fp is the disc, title_key the Title key). A box not named here is placed automatically; nothing on the disc depends on it."
+        }
+      },
+      "description": "The app's Flowchart as the person arranged it (DECISIONS §350). Optional; without it every box is placed automatically."
     }
   },
   "$defs": {
@@ -71,8 +95,8 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,40}$",
-      "description": "Identifier used in actions, e.g. title:t1 or menu:main."
+      "pattern": "^[A-Za-z0-9_-]{1,100}$",
+      "description": "Identifier used in actions, e.g. title:t1 or menu:main: 1 to 100 letters, digits, _ and - (two ids and a suffix name a working file, which a file system keeps under 255 bytes; DECISIONS §310)."
     },
     "prohibit": {
       "type": "array",
@@ -115,7 +139,7 @@
     "action": {
       "type": "string",
       "description": "menu:<id> | menu:<id>:<button id> (that menu with the button highlighted) | title:<id> | chapter:<title id>:<n> (1-based) | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | page:next | page:prev | page:<n> (buttons of a menu with pages: that page of the same menu) | resume | commands:<script id> (a script of the project's scripts, DVD) | stop. playall plays every title in project order, then follows the last title's end_action. resume (menu buttons only) continues the title the remote's Menu / Title key interrupted, or plays the first title when there is nothing to resume.",
-      "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,40}|stop)$"
+      "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,100}|stop)$"
     },
     "disc": {
       "type": "object",
@@ -152,18 +176,18 @@
         },
         "layer_break": {
           "type": "string",
-          "pattern": "^(auto|[A-Za-z0-9_-]{1,40}:[1-9][0-9]{0,2})$",
+          "pattern": "^(auto|[A-Za-z0-9_-]{1,100}:[1-9][0-9]{0,2})$",
           "default": "auto",
           "description": "DVD9: where the disc goes on to its second layer. auto (the first chapter past the middle of the disc) or <title id>:<chapter>."
         },
         "first_play": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,40}|playall|playlist:[A-Za-z0-9_-]{1,40})$",
+          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "menu:<id> | title:<id> | playall | playlist:<id>. What starts when the disc is inserted. Default: first menu, or first title if there are no menus."
         },
         "title_key": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,40}|playall|playlist:[A-Za-z0-9_-]{1,40})$",
+          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "What the remote's Title / Top Menu key opens: menu:<id> | title:<id> | playall | playlist:<id>. Default: the first menu."
         },
         "font": {
@@ -191,9 +215,9 @@
           "properties": {
             "size": {
               "type": "integer",
-              "minimum": 12,
-              "maximum": 80,
-              "description": "Font size in pixels. Default 30 (NTSC) / 36 (PAL)."
+              "minimum": 2,
+              "maximum": 576,
+              "description": "Font size in pixels, 2 (at 1 no pixel is drawn) to 576 (the frame's height). Default 30 (NTSC) / 36 (PAL). Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller (DECISIONS §314)."
             },
             "color": {
               "$ref": "#/$defs/color"
@@ -204,13 +228,14 @@
             "outline_width": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 8
+              "maximum": 576,
+              "description": "Pixels of outline round the letters (default 3). Wider than about a third of the size fills the letters in (DECISIONS §314)."
             },
             "margin": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 200,
-              "description": "Distance of the last line from the bottom."
+              "maximum": 575,
+              "description": "Distance of the last line from the bottom (the first from the top for a cue at the top), less than the frame's height (DECISIONS §314)."
             },
             "font": {
               "type": "string",
@@ -218,9 +243,8 @@
             },
             "line_spacing": {
               "type": "number",
-              "minimum": 0.8,
-              "maximum": 3.0,
-              "description": "Distance from one line to the next, in font sizes. Default 1.25."
+              "minimum": 0.01,
+              "description": "Distance from one line to the next, in font sizes. Default 1.25; 0.01 or more. Under 1 the lines overlap; a cue too tall for the picture is drawn smaller (DECISIONS §314)."
             },
             "align": {
               "enum": ["center", "left", "right"],
@@ -230,7 +254,6 @@
         },
         "rom_files": {
           "type": "array",
-          "maxItems": 100,
           "items": {
             "type": "string"
           },
@@ -245,9 +268,10 @@
             "select_color": {"$ref": "#/$defs/color"},
             "text_color": {"$ref": "#/$defs/color"},
             "background_color": {"$ref": "#/$defs/color"},
-            "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
-            "menu_duration": {"type": "number", "minimum": 1, "maximum": 1800, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."},
-            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
+            "font_size": {"type": "integer", "minimum": 2, "maximum": 576, "description": "The text size of every menu (default 32): 2 to 576, the PAL frame's height (at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV."},
+            "menu_duration": {"type": "number", "minimum": 1, "description": "The loop length of a still menu with no music or video of its own (default 5 s); at most 1800 s on a DVD (DECISIONS §181, §317)."},
+            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 576, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181), up to the PAL frame's height (DECISIONS §310); a width that makes buttons overlap is an error on a menu laid out by hand (DECISIONS §191)."},
+            "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
           }
         },
         "output_folder": {
@@ -256,15 +280,27 @@
           "description": "Where the app writes its builds (the disc image, the disc folder, the web version, MP4 files): a folder relative to the project folder or an absolute path. Default output (DECISIONS §200). The command line writes where -o says."
         },
         "burn_speed": {
-          "anyOf": [{"const": "max"}, {"type": "integer", "minimum": 1, "maximum": 16}],
-          "description": "How fast the app's Build burns a disc: max, or a speed (1 to 16, times the disc's base speed; DVD 1x is 1.385 MB/s). Default: the writer chooses. A lower speed is often more reliable on cheap blanks (DECISIONS §200)."
+          "anyOf": [{"const": "max"}, {"type": "integer", "minimum": 1}],
+          "description": "How fast the app's Build burns a disc: max, or a speed (a whole number from 1, times the disc's base speed; DVD 1x is 1.385 MB/s). Default: the writer chooses. A lower speed is often more reliable on cheap blanks (DECISIONS §200)."
         },
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 120,
           "default": 1,
-          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter, however large; DECISIONS §310), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+        },
+        "chapter_menu": {
+          "$ref": "#/$defs/chapter_menu",
+          "description": "The look of every chapter menu the titles make (auto_chapter_menu) where a title's own says nothing: its layout, labels, sizes, colours, background. id, title, back, return_to and thumbnail_offset are a title's own and are refused here (disc.thumbnail_offset is the disc's) (DECISIONS §338)."
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The titles' sound where a title's own audio says nothing (DECISIONS §338): its codec and loudness. Sound that is copied (passthrough, DTS) takes neither; a title of 5.1 or with an AC-3 bitrate of its own stays AC-3 when this codec is lpcm; a title's audio.loudness null keeps its sound as recorded.",
+          "properties": {
+            "codec": {"enum": ["ac3", "lpcm"], "description": "ac3 or lpcm for the titles that give no codec (default: ac3)."},
+            "loudness": {"type": "number", "minimum": -70, "maximum": -5, "description": "LUFS the titles' sound is brought to when a title gives no loudness of its own (EBU R128, -70 to -5 as audio.loudness; DECISIONS §316)."}
+          }
         },
         "subtitles_off": {
           "type": "boolean",
@@ -299,10 +335,10 @@
         },
         "quality": {
           "type": "integer",
-          "minimum": 14,
-          "maximum": 28,
+          "minimum": 1,
+          "maximum": 51,
           "default": 19,
-          "description": "The titles' picture quality (x264 CRF): lower is better and bigger. The disc's size still caps the rate (a long show gets less than the quality asks for); a fast build uses 24."
+          "description": "The titles' picture quality (x264 CRF, 1 to 51; 0, lossless, is not Blu-ray video): lower is better and bigger; under about 16 the titles get much bigger for little to see, over about 28 the picture shows blocks (DECISIONS §315). The disc's size still caps the rate (a long show gets less than the quality asks for); a fast build uses 24."
         },
         "hardware_encoder": {
           "type": "boolean",
@@ -323,10 +359,10 @@
             },
             "quality": {
               "type": "integer",
-              "minimum": 14,
-              "maximum": 28,
+              "minimum": 1,
+              "maximum": 51,
               "default": 21,
-              "description": "The picture quality (x264 CRF): lower is better and bigger. A fast build uses 26."
+              "description": "The picture quality (x264 CRF, 1 to 51; 0, lossless, is not the High profile the web version plays with): lower is better and bigger; under about 16 the files get much bigger for little to see, over about 28 the picture shows blocks (DECISIONS §315). A fast build uses 26."
             },
             "audio_bitrate": {
               "$ref": "#/$defs/bitrate",
@@ -405,7 +441,7 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 1800
+          "description": "The menu's loop length in seconds; at most 1800 on a DVD (DECISIONS §181, §317)."
         },
         "background_video": {
           "type": "string",
@@ -419,8 +455,7 @@
         "thumbnail_offset": {
           "type": "number",
           "minimum": 0,
-          "maximum": 120,
-          "description": "Seconds after a chapter's start that its thumbnail is grabbed (DECISIONS §158). Default: disc.thumbnail_offset."
+          "description": "Seconds after a chapter's start that its thumbnail is grabbed, no later than half way through the chapter (DECISIONS §158, §310). Default: disc.thumbnail_offset."
         },
         "chapters_per_page": {
           "type": "integer",
@@ -430,9 +465,8 @@
         },
         "label_size": {
           "type": "integer",
-          "minimum": 6,
-          "maximum": 40,
-          "description": "Size of the labels under the thumbnails, 6 to 40. Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
+          "minimum": 2,
+          "description": "Size of the labels under the thumbnails, 2 or more (at 1 the letters draw no pixel; DECISIONS §309). Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
         },
         "label_frame": {
           "enum": ["even", "fit", "none"],
@@ -440,21 +474,18 @@
         },
         "nav_size": {
           "type": "integer",
-          "minimum": 10,
-          "maximum": 40,
-          "description": "Size of BACK / PREV / NEXT. Default 26."
+          "minimum": 2,
+          "description": "Size of BACK / PREV / NEXT, 2 or more (DECISIONS §310); one that leaves the pictures too small is an error. Default 26."
         },
         "heading_size": {
           "type": "integer",
-          "minimum": 10,
-          "maximum": 60,
-          "description": "Size of the heading (a larger one moves the thumbnails down). Default 32."
+          "minimum": 2,
+          "description": "Size of the heading, 2 or more (a larger one moves the thumbnails down; one that leaves them too small is an error; DECISIONS §310). Default 32."
         },
         "margin": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 100,
-          "description": "Left and right margin of the chapter menu's columns (storage pixels): the pictures, labels, heading and BACK are inside it. Default 84, which keeps them in the title-safe area (DECISIONS §197); a smaller one is warned about."
+          "description": "Left and right margin of the chapter menu's columns (storage pixels): the pictures, labels, heading and BACK are inside it. Default 84, which keeps them in the title-safe area (DECISIONS §197); a smaller one is warned about, and one that leaves the pictures too small is an error (DECISIONS §310)."
         },
         "heading_align": {
           "enum": ["left", "center"],
@@ -468,7 +499,6 @@
         },
         "page_format": {
           "type": "string",
-          "maxLength": 40,
           "description": "Put after the heading on a title with more than one page: {p} is the page, {pages} how many; no other {...}. Default \"  ({p}/{pages})\"."
         },
         "thumbnail_mask": {
@@ -531,16 +561,16 @@
               "source": {"type": "string", "description": "Video file or still picture (.png, .jpg, .jpeg, .bmp, .tif, .tiff, .webp, .gif (its first picture), .tga), relative to the project file."},
               "in": {"$ref": "#/$defs/time", "description": "Start inside the video file (default: its beginning). Not for pictures."},
               "out": {"$ref": "#/$defs/time", "description": "End inside the video file (default: its end). Not for pictures."},
-              "duration": {"$ref": "#/$defs/time", "description": "A still picture: how long it is shown, 0.5 s to 1 hour (default 5 s)."},
+              "duration": {"$ref": "#/$defs/time", "description": "A still picture: how long it is shown, 0.5 s or more (default 5 s)."},
               "fit": {"enum": ["fit", "fill"], "description": "A still picture of another shape than the frame: fit shows all of it with bars around (in the title's background_color); fill fills the frame and crops what is outside. Default: the title's fit."},
               "transition": {"enum": ["cut", "fade"], "default": "cut", "description": "How this clip goes to the next: cut, or fade through black (picture and sound fade out at the end of this clip and in at the start of the next; no clip gets longer or shorter, so the chapters stay where they are). Nothing for the last clip."},
-              "transition_duration": {"type": "number", "minimum": 0.1, "maximum": 2, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in."}
+              "transition_duration": {"type": "number", "minimum": 0.1, "default": 0.5, "description": "A fade: seconds in all, half fading out and half fading in; a clip too short for its fades shares its length between them (DECISIONS §317)."}
             }
           }
         },
         "chapters": {
           "type": "array",
-          "maxItems": 99,
+          "maxItems": 999,
           "items": {
             "anyOf": [
               {
@@ -558,8 +588,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 120,
-                    "description": "Shown on the chapter menu instead of \"Chapter n\"."
+                    "description": "Shown on the chapter menu instead of \"Chapter n\" (cut with ... where it does not fit; any length, DECISIONS §310)."
                   },
                   "poster": {
                     "$ref": "#/$defs/time",
@@ -615,29 +644,27 @@
             },
             "delay_ms": {
               "type": "integer",
-              "minimum": -2000,
-              "maximum": 2000,
               "default": 0,
-              "description": "Milliseconds the sound is moved against the picture, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, the chapters and the subtitles keep their times. DVD, Blu-ray and the web version; not with sound that is copied (passthrough, DTS) (DECISIONS §200)."
+              "description": "Milliseconds the sound is moved against the picture, for a recording whose sound is out of sync: positive plays it later, negative earlier. The picture, the chapters and the subtitles keep their times. DVD, Blu-ray and the web version; not with sound that is copied (passthrough, DTS) (DECISIONS §200). Any number; moved by the title's length or more, the title has no sound, and the build says so (DECISIONS §316)."
             },
             "gain_db": {
               "type": "number",
-              "minimum": -20,
-              "maximum": 20,
+              "minimum": -144,
+              "maximum": 144,
               "default": 0,
-              "description": "Decibels the sound is raised (negative: lowered), after loudness when both are given. A raised level goes through a limiter that keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
+              "description": "Decibels the sound is raised (negative: lowered), after loudness when both are given; -144 to 144, the range of 24-bit sound (past it a lower level is silence and a higher one all limiter). A raised level goes through a limiter that keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
             },
             "loudness": {
               "type": ["number", "null"],
-              "minimum": -31,
-              "maximum": -10,
-              "description": "Bring the sound to this loudness in LUFS (EBU R128): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. A limiter then keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
+              "minimum": -70,
+              "maximum": -5,
+              "description": "Bring the sound to this loudness in LUFS (EBU R128), -70 to -5 (what ffmpeg's loudnorm takes; DECISIONS §316): measured first, then corrected (ffmpeg loudnorm, two passes, true peak at most -1.5 dBTP). -23 is the broadcast level, -16 suits the web. null or none: as recorded. A limiter then keeps the peaks under -1 dBFS (DECISIONS §208). Not with sound that is copied (DECISIONS §200)."
             }
           }
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu | stop. lastmenu returns to the menu shown last. Default: first menu, or stop."
         },
         "remote_menu": {
@@ -667,7 +694,7 @@
               "height": {"type": "integer", "minimum": 2},
               "action": {
                 "type": "string",
-                "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+                "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
                 "description": "menu:<id>[:<button id>] | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | lastmenu | stop. A link leaves the title as its end action would; audio and subtitle switch the stream and the title plays on."
               }
             }
@@ -709,8 +736,7 @@
               "stream": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 31,
-                "description": "Index among that file's audio streams. Default 0."
+                "description": "Index among that file's audio streams. Default 0. A stream the file does not have is refused when the build reads it (DECISIONS §316)."
               },
               "lang": {
                 "$ref": "#/$defs/lang"
@@ -783,6 +809,18 @@
                 "type": "boolean",
                 "description": "Show this track when the title starts."
               },
+              "style": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "This track's own look over disc.subtitle_style (DECISIONS §338): what it leaves out is the disc's. Its colours stay the track's color and the disc's outline.",
+                "properties": {
+                  "size": {"type": "integer", "minimum": 2, "maximum": 576},
+                  "margin": {"type": "integer", "minimum": 0, "maximum": 575},
+                  "outline_width": {"type": "integer", "minimum": 0, "maximum": 576},
+                  "line_spacing": {"type": "number", "minimum": 0.01},
+                  "align": {"enum": ["center", "left", "right"]}
+                }
+              },
               "forced": {
                 "type": "boolean",
                 "description": "Forced subtitles: each is shown even with subtitles off while this track is selected (DVD: forced subpictures, the stream marked forced; Blu-ray: the PGS forced flag). With no default track the disc starts with this one selected and subtitles off. Default false."
@@ -812,6 +850,12 @@
         "video_bitrate": {
           "$ref": "#/$defs/bitrate",
           "description": "This title's own average video bitrate (1-8 Mbit/s); the other titles share what is left on the disc."
+        },
+        "web_quality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 51,
+          "description": "This title's own picture quality in the web version and an MP4 (x264 CRF, 1 to 51 as disc.web.quality, lower is better and bigger; DECISIONS §315); default: disc.web.quality. A fast build uses 26 (DECISIONS §338)."
         },
         "picture": {
           "type": "string",
@@ -888,10 +932,10 @@
         },
         "line_spacing": {
           "type": "integer",
-          "minimum": -50,
-          "maximum": 200,
+          "minimum": -576,
+          "maximum": 576,
           "default": 0,
-          "description": "Pixels added between the lines of a paragraph."
+          "description": "Pixels added between the lines of a paragraph (negative: closer), up to the PAL frame's height either way (DECISIONS §310)."
         },
         "x": {
           "type": "integer",
@@ -905,8 +949,9 @@
         },
         "size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "Text size, 2 to 576 (the PAL frame's height; at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV. Default: the menu's font_size."
         },
         "color": {
           "$ref": "#/$defs/color"
@@ -922,8 +967,9 @@
         "outline_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10,
-          "default": 2
+          "maximum": 150,
+          "default": 2,
+          "description": "The outline's width in pixels, 1 to 150 (drawn 2.25 times as wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels; DECISIONS §310)."
         },
         "shadow": {
           "$ref": "#/$defs/color",
@@ -931,9 +977,10 @@
         },
         "shadow_offset": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 20,
-          "default": 3
+          "minimum": 0,
+          "maximum": 720,
+          "default": 3,
+          "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
         "bold": {
           "type": "boolean",
@@ -947,10 +994,10 @@
         },
         "letter_spacing": {
           "type": "integer",
-          "minimum": -20,
-          "maximum": 100,
+          "minimum": -720,
+          "maximum": 720,
           "default": 0,
-          "description": "Pixels added between its characters (tracking)."
+          "description": "Pixels added between its characters (tracking; negative: closer), up to the frame's width either way (DECISIONS §310)."
         },
         "kerning": {
           "type": "boolean",
@@ -959,13 +1006,13 @@
         },
         "width": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 720,
           "description": "Lines broken to fit this many pixels across: at spaces, and between Japanese and Chinese characters, keeping closing brackets, stops and small kana off a line's start and opening brackets off its end."
         },
         "height": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 576,
           "description": "Vertical text: columns broken to fit this many pixels down, by the same rules."
         },
@@ -1044,7 +1091,7 @@
         },
         "width": {
           "type": "integer",
-          "minimum": 8,
+          "minimum": 1,
           "maximum": 720,
           "description": "Image buttons: width in menu pixels (720-wide grid); the height follows the picture's aspect. Default: the picture's own width."
         },
@@ -1105,7 +1152,7 @@
         },
         "override": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|stop)$",
           "description": "End action override: when the title this button plays (title:... / chapter:... action) ends, go here instead of the title's own end_action. Only for plays started from this button."
         },
         "transition": {
@@ -1137,14 +1184,14 @@
         "transition_duration": {
           "type": "number",
           "minimum": 0.2,
-          "maximum": 10,
           "default": 1,
-          "description": "The length of the transition_effect, seconds. Default 1."
+          "description": "The length of the transition_effect, seconds. Default 1 (DECISIONS §317)."
         },
         "size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "Text size, 2 to 576 (the PAL frame's height; at 1 the letters draw no pixel; DECISIONS §310). Under 12 is hard to read on a TV. Default: the menu's font_size."
         },
         "color": {
           "$ref": "#/$defs/color"
@@ -1164,8 +1211,9 @@
         "outline_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10,
-          "default": 2
+          "maximum": 150,
+          "default": 2,
+          "description": "The outline's width in pixels, 1 to 150 (drawn 2.25 times as wide on a Blu-ray; ffmpeg's drawtext crashed at about 430 pixels; DECISIONS §310)."
         },
         "shadow": {
           "$ref": "#/$defs/color",
@@ -1173,9 +1221,10 @@
         },
         "shadow_offset": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 20,
-          "default": 3
+          "minimum": 0,
+          "maximum": 720,
+          "default": 3,
+          "description": "How far the shadow falls right and down, in pixels: 0 (right under the letters) to 720, the frame's width (DECISIONS §310)."
         },
         "bold": {
           "type": "boolean",
@@ -1189,10 +1238,10 @@
         },
         "letter_spacing": {
           "type": "integer",
-          "minimum": -20,
-          "maximum": 100,
+          "minimum": -720,
+          "maximum": 720,
           "default": 0,
-          "description": "Pixels added between its characters (tracking)."
+          "description": "Pixels added between its characters (tracking; negative: closer), up to the frame's width either way (DECISIONS §310)."
         },
         "kerning": {
           "type": "boolean",
@@ -1211,8 +1260,8 @@
           "properties": {
             "x": {"type": "integer", "minimum": 0, "maximum": 719},
             "y": {"type": "integer", "minimum": 0, "maximum": 575},
-            "w": {"type": "integer", "minimum": 8, "maximum": 720},
-            "h": {"type": "integer", "minimum": 8, "maximum": 576},
+            "w": {"type": "integer", "minimum": 1, "maximum": 720},
+            "h": {"type": "integer", "minimum": 1, "maximum": 576},
             "time": {"$ref": "#/$defs/time", "description": "Frame to show (default: one second into the chapter)."},
             "animated": {"type": "boolean", "default": false, "description": "Play the chapter in a motion menu."},
             "mask": {"enum": ["rectangle", "rounded", "ellipse"], "default": "rectangle", "description": "The shape the picture is cut to: its rectangle, the rectangle with rounded corners, or the ellipse in it; the rest shows the menu."},
@@ -1285,8 +1334,7 @@
         "duration": {
           "type": "number",
           "minimum": 1,
-          "maximum": 1800,
-          "description": "Loop length in seconds (up to 30 minutes). Default 5, or the music length (up to 1800 s)."
+          "description": "Loop length in seconds. Default 5, or the music length. A DVD's menus are at most 1800 s (30 minutes; DECISIONS §181): a longer one is refused when a DVD is built, and the music's length is cut there. A Blu-ray's are not (DECISIONS §317)."
         },
         "loop": {
           "description": "How many times the menu plays before its end_action: \"forever\" (default) or a count.",
@@ -1317,7 +1365,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 98,
-          "description": "Added to the buttons' numbers for the remote's number keys: with 10, the first button is selected with 11 (to match chapter numbers, say). Default 0."
+          "description": "Added to the buttons' numbers for the remote's number keys: with 10, the first button is selected with 11 (to match chapter numbers, say). The last button's number is at most 99 (a remote's number keys), so the offset is at most 99 less the buttons on a page; the check says so (DECISIONS §310). Default 0."
         },
         "still": {
           "type": "boolean",
@@ -1355,15 +1403,15 @@
         },
         "fade_in": {
           "$ref": "#/$defs/time",
-          "description": "Seconds the menu fades in from black (picture and sound) when it starts, at most 10. It plays once: repeats start at the end of the fade, or at loop_point if that is later. Default 0 (none)."
+          "description": "Seconds the menu fades in from black (picture and sound) when it starts, ending at least 0.5 s before the end of the menu (DECISIONS §317). It plays once: repeats start at the end of the fade, or at loop_point if that is later. Default 0 (none)."
         },
         "fade_out": {
           "$ref": "#/$defs/time",
-          "description": "Seconds the menu fades out to black (picture and sound) at the end of its length, at most 10; it starts no earlier than the loop point. Default 0 (none; DECISIONS §181)."
+          "description": "Seconds the menu fades out to black (picture and sound) at the end of its length, at most the menu's length (DECISIONS §317); it starts no earlier than the loop point. Default 0 (none; DECISIONS §181)."
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "What happens after the last loop (only with a loop count). Default: stop."
         },
         "default_button": {
@@ -1377,8 +1425,9 @@
         },
         "font_size": {
           "type": "integer",
-          "minimum": 8,
-          "maximum": 200
+          "minimum": 2,
+          "maximum": 576,
+          "description": "The size of this menu's texts and buttons that set none, 2 to 576 (DECISIONS §310). Default: the theme's, else 32."
         },
         "text_color": {
           "$ref": "#/$defs/color"
@@ -1395,8 +1444,12 @@
         "highlight_width": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 12,
-          "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
+          "maximum": 576,
+          "description": "How thick the highlight's frames and underlines are, in pixels, up to the PAL frame's height (DECISIONS §310); one that makes buttons overlap is an error (DECISIONS §191). Default: the theme's, else 3."
+        },
+        "highlight_style": {
+          "enum": ["underline", "shape", "frame"],
+          "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
         },
         "theme_colors": {
           "type": "object",
@@ -1417,7 +1470,6 @@
         },
         "shapes": {
           "type": "array",
-          "maxItems": 50,
           "items": {
             "$ref": "#/$defs/shape"
           },
@@ -1425,7 +1477,6 @@
         },
         "images": {
           "type": "array",
-          "maxItems": 50,
           "items": {
             "$ref": "#/$defs/picture"
           },
@@ -1473,13 +1524,13 @@
           "maxItems": 99,
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,40}(:[1-9][0-9]*(-[1-9][0-9]*)?)?$"
+            "pattern": "^[A-Za-z0-9_-]{1,100}(:[1-9][0-9]*(-[1-9][0-9]*)?)?$"
           },
           "description": "<title id> (whole title) | <title id>:<n> (one chapter) | <title id>:<first>-<last>."
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "After the last item: menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu (the menu shown last) | stop. Default: stop."
         },
         "order": {
@@ -1553,14 +1604,16 @@
         "start": {
           "type": "number",
           "minimum": 0,
-          "maximum": 600,
-          "default": 0
+          "maximum": 1800,
+          "default": 0,
+          "description": "Seconds into the menu it starts, up to 1800 (the longest menu; DECISIONS §310); after the menu's end it never comes in."
         },
         "duration": {
           "type": "number",
           "minimum": 0.1,
-          "maximum": 60,
-          "default": 1
+          "maximum": 1800,
+          "default": 1,
+          "description": "Seconds it takes, up to 1800 (the longest menu; DECISIONS §310)."
         },
         "dx": {
           "type": "integer",
@@ -1574,9 +1627,9 @@
         },
         "scale": {
           "type": "number",
-          "minimum": 0.05,
+          "minimum": 0.0001,
           "maximum": 1,
-          "description": "Pictures: its size at the start, as a fraction of its own (it grows to it about its centre)."
+          "description": "Pictures: its size at the start, as a fraction of its own (it grows to it about its centre); from 0.0001, the finest step the drawing takes (DECISIONS §310)."
         },
         "fade": {
           "type": "boolean",
@@ -1585,8 +1638,8 @@
         "keys": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 100,
-          "description": "Key frames instead of the other keys (DECISIONS §247): at each time t (seconds into the menu) the object is dx, dy pixels from where it is placed, at that opacity; between two it moves and fades in a straight line, before the first and after the last it stays. E.g. in from the left, still, then out to the right.",
+          "maxItems": 98,
+          "description": "Key frames instead of the other keys (DECISIONS §247), 2 to 98 (ffmpeg's expressions nest one level a key and stop at 99; DECISIONS §310): at each time t (seconds into the menu) the object is dx, dy pixels from where it is placed, at that opacity; between two it moves and fades in a straight line, before the first and after the last it stays. E.g. in from the left, still, then out to the right.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1667,9 +1720,9 @@
         },
         "contrast": {
           "type": "number",
-          "minimum": 0,
-          "maximum": 3,
-          "description": "0 to 3; 1 (default) leaves it."
+          "minimum": -1000,
+          "maximum": 1000,
+          "description": "-1000 to 1000 (ffmpeg's eq); 1 (default) leaves it, under 0 the picture is a negative, over about 3 it is harsh (DECISIONS §317)."
         },
         "saturation": {
           "type": "number",
@@ -1769,7 +1822,6 @@
               "duration": {
                 "type": "number",
                 "minimum": 0.5,
-                "maximum": 600,
                 "default": 5
               },
               "fit": {
@@ -1779,6 +1831,20 @@
               "transition": {
                 "enum": ["crossfade", "dissolve", "fadeblack", "fadewhite", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "radial", "pixelize", "random", "none"],
                 "description": "The change from this picture to the next (default: the slideshow's)."
+              },
+              "pan_zoom": {
+                "anyOf": [
+                  {"type": "boolean"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {"type": "number", "minimum": 0.001, "maximum": 9, "default": 0.1},
+                      "direction": {"enum": ["alternate", "in", "out"], "default": "alternate"}
+                    }
+                  }
+                ],
+                "description": "This picture's own slow zoom: false for none, true, or {amount, direction}, what it leaves out taken from the slideshow's (default: the slideshow's pan_zoom; DECISIONS §338)."
               }
             }
           }
@@ -1810,8 +1876,8 @@
         "transition_duration": {
           "type": "number",
           "minimum": 0.1,
-          "maximum": 5,
-          "default": 1
+          "default": 1,
+          "description": "Seconds of each change; every picture must be longer (DECISIONS §317)."
         },
         "pan_zoom": {
           "anyOf": [
@@ -1820,7 +1886,7 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "amount": {"type": "number", "minimum": 0.02, "maximum": 0.3, "default": 0.1, "description": "How far it zooms: 0.10 is to 110 %."},
+                "amount": {"type": "number", "minimum": 0.001, "maximum": 9, "default": 0.1, "description": "How far it zooms: 0.10 is to 110 %; 0.001 to 9 (ffmpeg's zoompan goes to 10 times). Over about 0.3 the zoom is fast (DECISIONS §317)."},
                 "direction": {"enum": ["alternate", "in", "out"], "default": "alternate", "description": "In on one picture and out on the next (alternate), or in on all, or out on all."}
               }
             }
@@ -1831,7 +1897,6 @@
         "audio_fade": {
           "type": "number",
           "minimum": 0,
-          "maximum": 10,
           "default": 2,
           "description": "Seconds the music fades out at the end of the slideshow (at most a quarter of it); 0: no fade (DECISIONS §160)."
         },
@@ -1843,7 +1908,7 @@
         "audio": {
           "anyOf": [
             {"type": "string"},
-            {"type": "array", "minItems": 1, "maxItems": 99, "items": {"type": "string"}}
+            {"type": "array", "minItems": 1, "items": {"type": "string"}}
           ],
           "description": "Music: one file, or several played one after another; cut to the slideshow's length and faded out."
         },
@@ -1855,7 +1920,6 @@
         "manual_seconds": {
           "type": "number",
           "minimum": 0.5,
-          "maximum": 5,
           "default": 1,
           "description": "With advance manual: how long each picture plays before it is held on screen (DECISIONS §165)."
         },

@@ -46,6 +46,7 @@ class Slide:
     duration: float = 5.0
     fit: str = None          # "fit" | "fill" (None = the slideshow's)
     transition: str = None   # to the next picture (None = the slideshow's)
+    pan_zoom: object = None  # False, True or {amount, direction} (None = the slideshow's; §338)
 
 
 @dataclass
@@ -75,11 +76,24 @@ class Slideshow:
     def duration(self):
         return sum(s.duration for s in self.slides)
 
+    def pan_zoom_of(self, k):
+        """Picture `k`'s pan and zoom: its own if it has one, else the
+        slideshow's (DECISIONS §338)."""
+        own = self.slides[k].pan_zoom
+        if own is None:
+            return self.pan_zoom
+        if own is False:
+            return False
+        # (what its own leaves out, how far or which way, is the slideshow's)
+        base = self.pan_zoom if isinstance(self.pan_zoom, dict) else {}
+        return {**base, **(own if isinstance(own, dict) else {})} or True
+
     def zoom(self, k, frames):
         """zoompan's zoom for picture `k` over its `frames`: in on the even
         pictures and out on the odd (alternate), or every one in or out, by
         `amount` (default 0.10: to 110 %)."""
-        pz = self.pan_zoom if isinstance(self.pan_zoom, dict) else {}
+        mine = self.pan_zoom_of(k)
+        pz = mine if isinstance(mine, dict) else {}
         a = pz.get("amount", 0.10)
         way = pz.get("direction", "alternate")
         grow = k % 2 == 0 if way == "alternate" else way == "in"
@@ -139,7 +153,8 @@ def output_path(base_dir, show, disc):
     """Where the rendered slideshow lives (keyed by everything it depends on)."""
     key = json.dumps({"v": CACHE_VERSION, "code": _code(),
                       "slides": [[_sig(s.image), s.duration] + ([s.fit] if s.fit else []) +
-                                 ([s.transition] if s.transition else [])
+                                 ([s.transition] if s.transition else []) +
+                                 ([{"pz": s.pan_zoom}] if s.pan_zoom is not None else [])
                                  for s in show.slides],
                       "t": [show.transition, show.transition_duration, show.pan_zoom,
                             show.background_color] + ([show.audio_fade]
@@ -199,7 +214,8 @@ def graph(show, disc, part=None):
         # running on under the next transition
         frames = max(1, at[k + 1] - at[k] + fade_frames[k])
         length = frames * den / num
-        if show.pan_zoom:
+        zoomed = show.pan_zoom_of(k)
+        if zoomed:
             # one picture in, `frames` pictures out; drawn at twice the size so
             # the slow zoom does not wobble on whole-pixel steps
             args += tools.still_input(sl.image) + ["-i", sl.image]
@@ -219,7 +235,7 @@ def graph(show, disc, part=None):
             else f"trim=end_frame={last}"
         # (zoompan makes its frames at the rate already; an fps filter after it
         # would drop the last one)
-        rate = "" if show.pan_zoom else f",fps={num}/{den}"
+        rate = "" if zoomed else f",fps={num}/{den}"
         chains.append(chain + f"{rate},format=yuv420p,settb=AVTB,"
                               f"setpts=PTS-STARTPTS,{trim}[s{i}]")
     if len(shown) == 1:

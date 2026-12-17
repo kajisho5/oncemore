@@ -214,7 +214,7 @@ class TestApp279(unittest.TestCase):
             page.on("dialog", lambda d: (said.append(d.message), d.accept()))
             page.evaluate("""() => { window.slideCalls = 0; const real = window.api; window.api = async (url, o) => {
                 if (url === '/api/project' && o && o.method === 'PUT') throw new Error('the disk is full');
-                if (url === '/api/slideshow') { window.slideCalls++; return {}; }
+                if (url === '/api/slideshow' || url === '/api/slideshows') { window.slideCalls++; return {}; }
                 return real(url, o); }; }""")
             page.evaluate("commit((p) => { p.disc.label = 'CHANGED'; })")
             page.evaluate("renderSlideshows()")
@@ -222,7 +222,7 @@ class TestApp279(unittest.TestCase):
             page.wait_for_timeout(300)
             self.assertIn("the disk is full", said[0])
             self.assertEqual(page.evaluate("window.slideCalls"), 0)
-            self.assertFalse(page.evaluate("S.rendering"))
+            self.assertFalse(page.evaluate("S.rendering || S.transcoding"))
             self.assertEqual(errors, [])
             browser.close()
 

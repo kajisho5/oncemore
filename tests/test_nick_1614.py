@@ -145,14 +145,14 @@ class TestLabelSize(unittest.TestCase):
                             check_files=False)
         self.assertEqual({b.size for b in p.menu("chapters").buttons if b.thumb}, {6})
         with self.assertRaises(ProjectError):
-            P.build_project(chaptered(["A", "B"], label_size=5), "/virtual/p.json",
+            P.build_project(chaptered(["A", "B"], label_size=1), "/virtual/p.json",
                             check_files=False)
 
     def test_schemas(self):
         for rel in ("schema/project.schema.json", "oncemore/project.schema.json"):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
                 props = json.load(f)["$defs"]["chapter_menu"]["properties"]
-            self.assertEqual(props["label_size"]["minimum"], 6, rel)
+            self.assertEqual(props["label_size"]["minimum"], 2, rel)
             self.assertEqual(props["label_frame"]["enum"], ["even", "fit", "none"], rel)
 
 
@@ -326,7 +326,7 @@ class TestApp(unittest.TestCase):
             self.until(page, lambda: not page.is_disabled("[data-cmn=label_size]"),
                        "the settings stay greyed")
             # N4: six, not brought up to ten
-            self.assertEqual(page.get_attribute("[data-cmn=label_size]", "min"), "6")
+            self.assertEqual(page.get_attribute("[data-cmn=label_size]", "min"), "2")
             page.fill("[data-cmn=label_size]", "6")
             page.press("[data-cmn=label_size]", "Tab")
             cm = lambda: self.project()["titles"][0].get("auto_chapter_menu")

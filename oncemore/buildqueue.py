@@ -102,7 +102,7 @@ def run(projects, rep, kind="iso", fmt=None, fast=False, cache=True):
                  item=os.path.dirname(path))
         entry = {"project": os.path.dirname(path)}
         try:
-            project = load_project(path)
+            project = load_project(path, fmt=fmt)
             res = build_output(project, kind, fmt, rep, fast=fast, cache=cache)
             entry.update(ok=True, output=output_of(res), result=res)
         except Cancelled:

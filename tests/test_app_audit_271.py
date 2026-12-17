@@ -18,12 +18,14 @@ except ImportError:  # pragma: no cover
 
 class TestThumbnailOffsetComment(unittest.TestCase):
     def test_comment_says_120(self):
-        # §274 (item 54): the clamp is 0 to 120 s (§177); its comment said 10
+        # §274 (item 54): the comment says what the clamp does; its comment
+        # said 10. Since §310 it is 0 s or more (the code keeps it in the
+        # first half of the chapter)
         path = os.path.join(os.path.dirname(__file__), "..", "oncemore", "gui", "static", "app.js")
         with open(path, encoding="utf-8") as f:
             src = f.read()
-        at = src.index('if (key === "thumbnail_offset") { const v = inRange(val, 0, 120);')
-        self.assertIn("0 to 120 s", src[at - 120:at])
+        at = src.index('if (key === "thumbnail_offset") { const v = clampSay(val, 0, undefined,')
+        self.assertIn("0 s or more", src[at - 120:at])
         self.assertNotIn("0 to 10 s", src[at - 120:at])
 
 
@@ -143,7 +145,8 @@ class TestAppAudit271(unittest.TestCase):
             browser, page, errors, said = self.open(p, ".nav-item[data-view=menu][data-id=main]")
             menu = lambda: self.project()["menus"][0]
             self.fill(page, "input[data-k=fade_in]", "15")
-            self.until(page, lambda: menu().get("fade_in") == 10, f"fade-in 15: {menu()}")
+            # (no 10 s ceiling since §317: the build checks it against the length)
+            self.until(page, lambda: menu().get("fade_in") == 15, f"fade-in 15: {menu()}")
             self.fill(page, "input[data-k=fade_in]", "-2")
             self.until(page, lambda: "fade_in" not in menu(), f"fade-in -2: {menu()}")
             self.fill(page, "input[data-k=loop_point]", "2.5")
@@ -164,13 +167,14 @@ class TestAppAudit271(unittest.TestCase):
             browser, page, errors, said = self.open(p, ".nav-item[data-view=title][data-id=ss]")
             first = "[data-slide='0'] [data-f=duration]"
             self.fill(page, first, "900")
-            self.until(page, lambda: sh()["slides"][0].get("duration") == 600, f"900 s: {sh()}")
+            # (no 600 s or 5 s ceilings since §317)
+            self.until(page, lambda: sh()["slides"][0].get("duration") == 900, f"900 s: {sh()}")
             self.fill(page, first, "-1")
             self.until(page, lambda: sh()["slides"][0].get("duration") == 0.5, f"-1 s: {sh()}")
             self.fill(page, first, "5")
             self.until(page, lambda: "duration" not in sh()["slides"][0], f"5 s: {sh()}")
             self.fill(page, "#ss-td", "9")
-            self.until(page, lambda: sh().get("transition_duration") == 5, f"td 9: {sh()}")
+            self.until(page, lambda: sh().get("transition_duration") == 9, f"td 9: {sh()}")
             self.fill(page, "#ss-td", "-4")
             self.until(page, lambda: sh().get("transition_duration") == 0.1, f"td -4: {sh()}")
             self.fill(page, "#ss-td", "1")

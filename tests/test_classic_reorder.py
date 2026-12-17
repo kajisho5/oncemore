@@ -74,6 +74,8 @@ class TestClassicReorder(unittest.TestCase):
             page.locator("[data-slide='1']").wait_for(timeout=60000)
             drag("[data-slide='1']", "[data-slide='0']", at=(4, 4))
             until(lambda: [s["image"] for s in self.title("pics")["slideshow"]["slides"]] == ["media/second.png", "media/menu_bg.png"], "slides")
+            # (no text selected on the way: the browser would drag that instead of the next row; §367)
+            self.assertTrue(page.evaluate("getSelection().isCollapsed"))
             # a timeline's clips (by the number)
             page.click(".nav-item[data-view=title][data-id=joined]")
             page.locator("tr[data-clip='1'] td.n").wait_for(timeout=60000)

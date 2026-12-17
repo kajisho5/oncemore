@@ -1,7 +1,7 @@
 """Chapters from a list of names: the limits that were fixed (DECISIONS
 §180). The start and the end of the recording skipped apart, up to 900 s;
 up to 50 pages and any number of names a page the grid holds; chapter
-names up to 120 characters, a longer one refused by its number, not cut;
+names of any length (up to 120 before §310, a longer one refused);
 the pages' heading as an option, kept when the list is written again; the
 preroll from the app and MCP."""
 
@@ -71,7 +71,9 @@ class TestEdges(unittest.TestCase):
         r = planned(["Opening", "A"], edge=900)
         self.assertEqual((r["chapters"], r["edge"]), ([0.0, 1509.0], 900.0))
         self.assertEqual(sc.edges(5), (5.0, 5.0))
-        for bad in ({"edge_start": 900.5}, {"edge_end": -1}, {"edge": 901}, {"edge_start": "x"}):
+        # (no ceiling since §316: 901 is taken, below 0 is not)
+        self.assertEqual(sc.edges(901), (901.0, 901.0))
+        for bad in ({"edge_start": -0.5}, {"edge_end": -1}, {"edge": -2}, {"edge_start": "x"}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError) as cm:
                 planned(["A"], **bad)
             self.assertRegex(cm.exception.message, r"^the (start |end )?edge ")
@@ -157,9 +159,11 @@ class TestPages(unittest.TestCase):
         sc.apply(d, "t" * 40, r, options={"per_page": 2})
         self.assertEqual(len(r["menu_id"]), 37)
         self.assertTrue(all(len(m["id"]) <= 40 for m in d["menus"]))
+        # (a menu id is 100 at most since §310, 40 before; a made one stays as made)
+        sc.menu("p" * 38, "show", names(30), "S", options={"per_page": 2})
         with self.assertRaises(OncemoreError) as cm:
-            sc.menu("p" * 38, "show", names(30), "S", options={"per_page": 2})
-        self.assertIn("at most 40 characters", cm.exception.message)
+            sc.menu("p" * 98, "show", names(30), "S", options={"per_page": 2})
+        self.assertIn("at most 100 characters", cm.exception.message)
 
     def test_written_again_shorter(self):
         d = project()
@@ -188,6 +192,7 @@ class TestPages(unittest.TestCase):
 class TestLongNames(unittest.TestCase):
 
     def test_up_to_120(self):
+        # (§310: a name of any length is kept; 121 was refused before)
         long = "あ" * 120
         d = project()
         sc.check_names(d, ["A", long])
@@ -195,17 +200,14 @@ class TestLongNames(unittest.TestCase):
         self.assertEqual(d["titles"][0]["chapters"][1]["name"], long)
         build_project(d, "/v/project.oncemore.json", check_files=False)
         d["titles"][0]["chapters"][1]["name"] += "い"
-        from oncemore.errors import ProjectError
-        with self.assertRaises(ProjectError):
-            build_project(d, "/v/project.oncemore.json", check_files=False)
+        build_project(d, "/v/project.oncemore.json", check_files=False)
 
-    def test_longer_refused_by_number(self):
-        with self.assertRaises(OncemoreError) as cm:
-            sc.check_names(project(), ["A", "B", "x" * 121])
-        self.assertEqual(cm.exception.message,
-                         "name 3 (xxxxxxxxxxxxxxxxxxxx...) is longer than 120 characters")
-        with self.assertRaises(OncemoreError):
-            sc.apply(project(), "show", {"chapters": [0.0], "names": ["y" * 121]})
+    def test_longer_kept(self):
+        # (§310: refused by its number before, past 120 characters)
+        sc.check_names(project(), ["A", "B", "x" * 121])
+        d = project()
+        sc.apply(d, "show", {"chapters": [0.0], "names": ["y" * 500]})
+        self.assertEqual(d["titles"][0]["chapters"][0]["name"], "y" * 500)
 
 
 class TestHeading(unittest.TestCase):
@@ -217,7 +219,7 @@ class TestHeading(unittest.TestCase):
         self.assertEqual(sc.menu("p", "show", names(3), "RECITAL")[0]["texts"][0],
                          {"text": "RECITAL", "x": sc.LEFT, "y": 48, "size": 36})
         for bad in ({"heading": ""}, {"heading": "x" * 61}, {"heading_size": 50},
-                    {"heading_size": 15}, {"heading": 3}):
+                    {"heading_size": 1}, {"heading": 3}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
                 sc.menu_options(bad)
 
@@ -288,9 +290,10 @@ class TestChaptersOnly(unittest.TestCase):
         self.assertNotIn("end_action", d["titles"][0])
         codes = [e["code"] for e in sc.effects(before, d, "show", None)]
         self.assertEqual(codes, ["chapters_replaced"])
-        with self.assertRaises(OncemoreError):
-            sc.apply(self.own(), "show", {"chapters": [0.0], "names": ["n" * 121]},
-                     names_menu=False)
+        # (a name over 120 characters was refused here; taken since §310)
+        d2 = self.own()
+        sc.apply(d2, "show", {"chapters": [0.0], "names": ["n" * 121]}, names_menu=False)
+        self.assertEqual(d2["titles"][0]["chapters"][0]["name"], "n" * 121)
 
     def test_a_menu_of_names_already(self):
         d = self.own()
@@ -347,13 +350,12 @@ class TestFromTheRecording(unittest.TestCase):
         for got, want in zip([c["time"] for c in chs], [0.0, 24.0, 44.0]):
             self.assertAlmostEqual(got, want, delta=0.3)
         self.assertEqual(self.load()["menus"][0]["texts"][0]["text"], HEADING)
-        # (a name too long: refused before the recording is read, by its number)
+        # (a name of any length is taken since §310; 121 characters was
+        # refused before the recording was read)
         with open(listed, "w", encoding="utf-8") as f:
             f.write("Opening\n" + "z" * 121 + "\n")
         rc, out, err = run_cli("chapters", self.dir, "--names", listed)
-        self.assertNotEqual(rc, 0)
-        self.assertIn("name 2 (zzzzzzzzzzzzzzzzzzzz...) is longer than 120 characters",
-                      err + out)
+        self.assertNotIn("longer than 120", err + out)
 
     def test_chapters_only(self):
         data = self.load()
@@ -486,9 +488,9 @@ class TestFromTheRecording(unittest.TestCase):
             self.assertAlmostEqual(got, want, delta=0.3)
         self.assertEqual((r["edge_start"], r["edge_end"], r["edge"]), (15.0, 1.0, None))
         self.assertEqual(r["menu"]["texts"][0]["text"], HEADING)
-        code, r = s.call("/api/chapters_plan", "POST", dict(body, preroll=11))
-        self.assertNotEqual(code, 200)
-        self.assertIn("preroll is 0 to 10", json.dumps(r))
+        code, r = s.call("/api/chapters_plan", "POST", dict(body, preroll=-1))
+        self.assertNotEqual(code, 200)   # (no 10 s ceiling since §316; below 0 is refused)
+        self.assertIn("a number of seconds from 0", json.dumps(r))
         # (the pages of a list of 50 pages, and only those)
         data = self.load()
         data["menus"] = [{"id": "program-12", "buttons": [
@@ -514,11 +516,12 @@ class TestFromTheRecording(unittest.TestCase):
             self.assertEqual(page.input_value("#nl-edge-end"), "1")
             self.assertIn("9", page.eval_on_selector_all("[data-nl=per_page] option",
                                                          "os => os.map((o) => o.value)"))
-            # a name over 120 characters: said by its number, in Japanese
+            # a name over 120 characters: taken since §310 (refused by its
+            # number before); the recording is looked at
             page.fill("#nl-names", "Opening\n" + "z" * 121)
             page.click("#nl-find")
-            self.said(page, "120")
-            self.assertIn("名前 2 が 120 文字を超えています", page.inner_text("#nl-preview"))
+            self.said(page, "名前は 2 個")
+            self.assertNotIn("120 文字", page.inner_text("#nl-preview"))
             # the ends apart, said in a mismatch
             page.fill("#nl-names", "Opening\nTeam 1\nTeam 2\nTeam 3")
             page.fill("#nl-edge-end", "30")
@@ -561,8 +564,8 @@ class TestFromTheRecording(unittest.TestCase):
             self.assertEqual(page.evaluate("nlMenuOptions()"),
                              {"heading": HEADING, "heading_size": 30})
             page.evaluate("closeModal()")
-            # the chapter name field takes 120 characters
-            self.assertEqual(page.get_attribute("[data-ch-name='1']", "maxlength"), "120")
+            # the chapter name field takes any length (120 before §310)
+            self.assertIsNone(page.get_attribute("[data-ch-name='1']", "maxlength"))
             self.assertEqual(errors, [])
             browser.close()
 

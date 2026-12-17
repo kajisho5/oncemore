@@ -71,7 +71,7 @@ class TestEncodePresets(PresetLibrary):
     def test_refused(self):
         for settings in ({"source": "x.mp4"}, {"audio": {"lang": "en"}}, {"scan": "sideways"},
                          {"video_bitrate": "20M"}, {"audio": {"channels": 5}},
-                         {"audio": {"loudness": -50}}, {"tone_map": "no"}, []):
+                         {"audio": {"loudness": -80}}, {"tone_map": "no"}, []):
             with self.assertRaises(ValueError, msg=settings):
                 encodepresets.save(settings, "x")
         for text in ("not json", "[]", '{"name": "x", "settings": {}}',

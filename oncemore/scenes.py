@@ -15,7 +15,7 @@ from .errors import OncemoreError
 
 SENSITIVITY = {"low": 0.5, "medium": 0.35, "high": 0.2}
 THRESHOLD = (0.05, 0.95)     # a threshold given as a number (DECISIONS §161)
-MIN_GAP = (1.0, 300.0)       # seconds
+MIN_GAP = 1.0                # seconds, the least (no longest: §316)
 
 
 def settings(sensitivity="medium", threshold=None, min_gap=10.0):
@@ -33,9 +33,9 @@ def settings(sensitivity="medium", threshold=None, min_gap=10.0):
         raise OncemoreError(f"threshold {threshold:g} is not from {THRESHOLD[0]} to "
                             f"{THRESHOLD[1]}", hint="Lower finds smaller changes "
                                                     "(high is 0.2, low 0.5).")
-    if not MIN_GAP[0] <= min_gap <= MIN_GAP[1]:
-        raise OncemoreError(f"the least gap {min_gap:g} s is not from {MIN_GAP[0]:g} to "
-                            f"{MIN_GAP[1]:g} seconds")
+    if not MIN_GAP <= min_gap < float("inf"):
+        raise OncemoreError(f"the least gap {min_gap:g} s is not a number of seconds from "
+                            f"{MIN_GAP:g}")
     return threshold, min_gap
 _TIME = re.compile(r"pts_time:\s*([0-9]+(?:\.[0-9]+)?)")
 
@@ -55,7 +55,18 @@ def detect(path, threshold=SENSITIVITY["medium"], min_gap=10.0, start=0.0, end=N
     cmd += ["-i", path]
     cmd += ["-an", "-sn", "-dn", "-vf",
             f"scale=320:-2,select='gt(scene\\,{threshold:.3f})',showinfo", "-f", "null", "-"]
-    p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=3600)
+    # (started through tools.popen: the app's dialog stops it with the
+    # current CancelToken; with none, as subprocess.run; DECISIONS §289)
+    proc = tools.popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, text=True, errors="replace")
+    try:
+        so, se = proc.communicate(timeout=3600)
+    except BaseException:
+        tools.stop(proc, 0)
+        tools.finished(proc)
+        raise
+    tools.finished(proc)
+    p = subprocess.CompletedProcess(cmd, proc.returncode, so, se)
     if p.returncode != 0:
         raise OncemoreError(f"cannot read {path} for scene changes",
                             details={"output": tools.tail(p.stderr)})

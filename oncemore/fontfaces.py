@@ -46,6 +46,10 @@ class Font:
         except struct.error:
             raise FontError("not a TrueType/OpenType font") from None
         self.path = path
+        # (a character's glyph, a glyph's advance and a pair's kerning are
+        # looked up once: a long name is measured many times while it is
+        # cut to its label, DECISIONS §354)
+        self._glyphs, self._advances, self._kerns = {}, {}, {}
         try:
             self._read()
         except struct.error:
@@ -115,11 +119,25 @@ class Font:
 
     def glyph(self, ch):
         """The glyph of a character (0: none)."""
-        d, off, cp = self.data, self._cmap, ord(ch)
+        g = self._glyphs.get(ch)
+        if g is None:
+            g = self._glyphs[ch] = self._lookup(ord(ch))
+        return g
+
+    def _lookup(self, cp):
+        """The glyph of a code point, read from the cmap subtable."""
+        d, off = self.data, self._cmap
         if _u16(d, off) == 12:
-            for i in range(_u32(d, off + 12)):
-                s, e, g = struct.unpack_from(">III", d, off + 16 + 12 * i)
-                if s <= cp <= e:
+            # (the groups are sorted by their first code point)
+            lo, hi = 0, _u32(d, off + 12)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                s, e, g = struct.unpack_from(">III", d, off + 16 + 12 * mid)
+                if cp < s:
+                    hi = mid
+                elif cp > e:
+                    lo = mid + 1
+                else:
                     return g + cp - s
             return 0
         if cp > 0xFFFF:
@@ -143,6 +161,12 @@ class Font:
 
     def advance(self, glyph):
         """A glyph's advance width, in font units."""
+        a = self._advances.get(glyph)
+        if a is None:
+            a = self._advances[glyph] = self._advance(glyph)
+        return a
+
+    def _advance(self, glyph):
         d = self.data
         hhea, hmtx = self._table(b"hhea"), self._table(b"hmtx")
         if hhea is None or hmtx is None:
@@ -301,7 +325,14 @@ class Font:
         return pairs
 
     def kern(self, a, b):
-        """The kerning of a glyph pair, in font units."""
+        """The kerning of a glyph pair, in font units (each pair looked up
+        once: a long name is measured many times as it is fitted; §310, §354)."""
+        k = self._kerns.get((a, b))
+        if k is None:
+            k = self._kerns[(a, b)] = self._kern(a, b)
+        return k
+
+    def _kern(self, a, b):
         subtables = self._kern_subtables
         if subtables is None:
             return self._kern_table.get((a, b), 0)
@@ -329,6 +360,33 @@ class Font:
             x += self.advance(g) * scale
             prev = g
         return out, x
+
+    def cut_widths(self, text, size, tail="", spacing=0, kerning=True):
+        """The width of `text[:k] + tail` for each k from 0 to len(text),
+        each the same number offsets() gives for that string (the sums made
+        in the same order), from one pass over `text` (DECISIONS §354)."""
+        scale = size / self.upem
+        tail_glyphs = [self.glyph(ch) for ch in tail]
+        out, x, prev = [], 0.0, None
+        for k in range(len(text) + 1):
+            if k:
+                g = self.glyph(text[k - 1])
+                if prev is not None:
+                    if kerning:
+                        x += self.kern(prev, g) * scale
+                    x += spacing
+                x += self.advance(g) * scale
+                prev = g
+            w, p = x, prev
+            for g in tail_glyphs:
+                if p is not None:
+                    if kerning:
+                        w += self.kern(p, g) * scale
+                    w += spacing
+                w += self.advance(g) * scale
+                p = g
+            out.append(w)
+        return out
 
 
 @functools.lru_cache(maxsize=64)
