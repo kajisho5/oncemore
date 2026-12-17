@@ -14,6 +14,7 @@ import os
 import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -142,6 +143,24 @@ def has_filter(name, ffmpeg=None):
                 out = subprocess.run([ffmpeg, "-hide_banner", "-filters"], capture_output=True,
                                      text=True, timeout=30).stdout
                 ok = re.search(rf"^\s*\S+\s+{re.escape(name)}\s", out, re.M) is not None
+            except (OSError, subprocess.SubprocessError):
+                ok = False
+        _cache[key] = ok
+    return _cache[key]
+
+
+def has_encoder(name, ffmpeg=None):
+    """Whether this ffmpeg has the encoder `name` (`ffmpeg -encoders`;
+    h264_videotoolbox: a Mac's ffmpeg)."""
+    key = ("encoder", name, ffmpeg)
+    if key not in _cache:
+        ffmpeg = ffmpeg or find("ffmpeg")
+        ok = False
+        if ffmpeg:
+            try:
+                out = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True,
+                                     text=True, timeout=30).stdout
+                ok = re.search(rf"^\s*\S{{6}}\s+{re.escape(name)}\s", out, re.M) is not None
             except (OSError, subprocess.SubprocessError):
                 ok = False
         _cache[key] = ok
@@ -330,35 +349,152 @@ def failed(label, why, output, details=None):
 # progress report) raises Cancelled, so the job ends within a second or two.
 
 class CancelToken:
+    """A job's controls: Cancel (DECISIONS §188), and Pause / Resume and a
+    lower priority for its programs (§236). Paused, its programs are stopped
+    (SIGSTOP) and continued (SIGCONT) on Resume, a program started meanwhile
+    waits, and the job's own steps wait at their next check. A burn cannot
+    be paused (`unpausable`): a writer stopped half way spoils the disc."""
     # (a program asked to stop that is still running after this long is killed)
     TERM_GRACE = 2.0
+    LOW_NICE = 10                  # (Lower priority: the programs' niceness)
 
-    def __init__(self):
+    def __init__(self, low=False):
         self.cancelled = False
+        self.low = bool(low)
         self._procs = set()
         self._lock = threading.Lock()
+        self._running = threading.Event()      # (set while not paused)
+        self._running.set()
+        self._paused_at = None
+        self._paused_total = 0.0
+        self._unpausable = 0
+
+    @property
+    def paused(self):
+        return self._paused_at is not None
+
+    @property
+    def pausable(self):
+        return self._unpausable == 0
+
+    def clock(self, now=None):
+        """Seconds of the monotonic clock without the time spent paused: a
+        job's elapsed time, its estimate of the time left and its programs'
+        time limits count in it."""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            held = (now - self._paused_at) if self._paused_at is not None else 0.0
+            return now - self._paused_total - held
 
     def cancel(self):
         with self._lock:
             self.cancelled = True
             procs = list(self._procs)
+        self.resume()                          # (a stopped program cannot end itself)
         for p in procs:
             stop(p, self.TERM_GRACE)
+
+    def pause(self):
+        """Stop the job's programs; False when it cannot be paused now (a
+        burn) or was stopped."""
+        with self._lock:
+            if self.cancelled or self._unpausable:
+                return False
+            if self._paused_at is None:
+                self._paused_at = time.monotonic()
+                self._running.clear()
+            procs = list(self._procs)
+        for p in procs:
+            _signal(p, "SIGSTOP")
+        return True
+
+    def resume(self):
+        with self._lock:
+            if self._paused_at is None:
+                return
+            self._paused_total += time.monotonic() - self._paused_at
+            self._paused_at = None
+            procs = list(self._procs)
+        for p in procs:
+            _signal(p, "SIGCONT")
+        self._running.set()
+
+    def set_low(self, low):
+        """Lower priority on or off. On: the programs running now and those
+        started later run at niceness LOW_NICE. Off: those started later run
+        as usual (a program's niceness cannot be lowered again without
+        privileges)."""
+        with self._lock:
+            self.low = bool(low)
+            procs = list(self._procs) if low else []
+        for p in procs:
+            _lower(p, self.LOW_NICE)
+
+    def wait_running(self):
+        """Wait while the job is paused (not when it was stopped)."""
+        while not self._running.wait(0.5):
+            if self.cancelled:
+                return
+
+    @contextlib.contextmanager
+    def unpausable(self):
+        """A block that is never paused (a burn): it waits for a pause to
+        end before it starts."""
+        while True:
+            self.wait_running()
+            self.check()
+            with self._lock:
+                if self._paused_at is None:
+                    self._unpausable += 1
+                    break
+        try:
+            yield self
+        finally:
+            with self._lock:
+                self._unpausable -= 1
 
     def register(self, proc):
         with self._lock:
             self._procs.add(proc)
             late = self.cancelled
+            paused = self._paused_at is not None
+            low = self.low and not self._unpausable     # (a burn keeps its priority)
+        if low:
+            _lower(proc, self.LOW_NICE)
         if late:
             stop(proc, self.TERM_GRACE)
+        elif paused:
+            _signal(proc, "SIGSTOP")
 
     def unregister(self, proc):
         with self._lock:
             self._procs.discard(proc)
 
     def check(self):
+        self.wait_running()
         if self.cancelled:
             raise Cancelled("stopped")
+
+
+def _signal(proc, name):
+    sig = getattr(signal, name, None)
+    if sig is None or proc.poll() is not None:
+        return
+    try:
+        os.kill(proc.pid, sig)
+    except OSError:
+        pass
+
+
+def _lower(proc, nice):
+    """Run a program at niceness `nice` (or nicer than it is)."""
+    if not hasattr(os, "setpriority"):
+        return
+    try:
+        if os.getpriority(os.PRIO_PROCESS, proc.pid) < nice:
+            os.setpriority(os.PRIO_PROCESS, proc.pid, nice)
+    except OSError:
+        pass
 
 
 _token = contextvars.ContextVar("oncemore_cancel_token", default=None)
@@ -435,12 +571,47 @@ def finished(proc):
 
 def _wait(proc, timeout):
     """proc.wait; the program is killed when the wait is left by an
-    exception (Ctrl-C on the command line, a timeout)."""
+    exception (Ctrl-C on the command line, a timeout). The time limit does
+    not count the time the job was paused (§236)."""
     try:
-        return proc.wait(timeout)
+        clock = _clock()
+        if timeout is None or clock is time.monotonic:
+            return proc.wait(timeout)
+        end = clock() + timeout
+        while True:
+            left = end - clock()
+            if left <= 0:
+                raise subprocess.TimeoutExpired(proc.args, timeout)
+            try:
+                return proc.wait(min(left, 1.0))
+            except subprocess.TimeoutExpired:
+                continue
     except BaseException:
         _kill(proc)
         raise
+
+
+def _clock():
+    """The current job's clock without its pauses (CancelToken.clock), or
+    the monotonic clock outside a job."""
+    tok = _token.get()
+    return tok.clock if tok is not None else time.monotonic
+
+
+def _communicate(p, timeout):
+    """p.communicate with a time limit that does not count pauses."""
+    clock = _clock()
+    if timeout is None or clock is time.monotonic:
+        return p.communicate(timeout=timeout)
+    end = clock() + timeout
+    while True:
+        left = end - clock()
+        if left <= 0:
+            raise subprocess.TimeoutExpired(p.args, timeout)
+        try:
+            return p.communicate(timeout=min(left, 1.0))
+        except subprocess.TimeoutExpired:
+            continue
 
 
 def _kill(proc):
@@ -534,7 +705,7 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
                   stdout=stdout if stdout is not None else subprocess.PIPE,
                   stderr=subprocess.PIPE)
         try:
-            out, err = p.communicate(timeout=timeout)
+            out, err = _communicate(p, timeout)
         except subprocess.TimeoutExpired:
             _kill(p)
             finished(p)
@@ -556,16 +727,21 @@ def run(cmd, *, cwd=None, env=None, stdin=None, stdout=None, log=None, what=None
 def _stream(p, lf, on_output, timeout):
     """Copy a program's output to the log and to on_output as it comes;
     its exit code, or None when it ran longer than `timeout` (then killed)."""
-    deadline = time.monotonic() + timeout if timeout else None
     timer = None
     late = threading.Event()
-    if deadline:
-        def too_long():
-            late.set()
-            _kill(p)
-        timer = threading.Timer(timeout, too_long)
-        timer.daemon = True
-        timer.start()
+    if timeout:
+        # (the time limit does not count the job's pauses: §236)
+        clock = _clock()
+        end = clock() + timeout
+        timer = threading.Event()
+
+        def watch():
+            while not timer.wait(0.5):
+                if clock() >= end:
+                    late.set()
+                    _kill(p)
+                    return
+        threading.Thread(target=watch, daemon=True).start()
     try:
         for piece in _pieces(p.stdout):
             lf.write(piece)
@@ -578,7 +754,7 @@ def _stream(p, lf, on_output, timeout):
         raise
     finally:
         if timer:
-            timer.cancel()
+            timer.set()
     return None if late.is_set() else rc
 
 

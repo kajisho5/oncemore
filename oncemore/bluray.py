@@ -405,6 +405,117 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=F
     return args
 
 
+# -- the Mac's hardware encoder (disc.bluray.hardware_encoder, DECISIONS §235) --
+# ffmpeg's h264_videotoolbox. It has none of x264's Blu-ray settings
+# (bluray-compat, slices, nal-hrd, fake-interlaced, a constant quality), so:
+# only progressive pictures (1080p 23.976, 720p) are given to it; it is asked
+# for High profile level 4.1, a key frame at least every second and at each
+# chapter, no B-frames (it cannot be told how many may follow each other),
+# an average of 3/4 of the peak rate and the peak as its data rate limit; and
+# what it made is read back (check_hardware_output) before it is kept.
+HW_ENCODER = "h264_videotoolbox"
+HW_AVERAGE = 0.75
+
+
+def hardware_asked(disc):
+    return bool(getattr(disc, "bluray_hardware", False))
+
+
+def hardware_blocked(title, disc):
+    """Why a title's picture cannot be made by the hardware encoder even on
+    a Mac (None when it can): the picture is copied, or goes on the disc as
+    1080i, which it cannot make."""
+    if title.bd_copy:
+        return "copy"
+    if interlaced_format(title_fps(title, disc), disc):
+        return "interlaced"
+    return None
+
+
+def hardware_for(title, disc):
+    """Whether a title's picture is encoded with the hardware encoder: it is
+    asked for, this ffmpeg has it, and the title can use it."""
+    return hardware_asked(disc) and hardware_blocked(title, disc) is None and \
+        tools.has_encoder(HW_ENCODER)
+
+
+def hardware_video_args(title, disc, max_bps):
+    """ffmpeg's options for a title's picture made by h264_videotoolbox."""
+    fps = title_fps(title, disc)
+    rate = bd_fps(fps, disc)
+    gop = round(rate[0] / rate[1])
+    # (the level as 41: the encoder's own option takes "4.1" by name and 41
+    # as a number; ffmpeg's general one takes only the number)
+    args = ["-c:v", HW_ENCODER, "-profile:v", "high", "-level", "41",
+            "-b:v", str(int(max_bps * HW_AVERAGE)), "-maxrate", str(max_bps),
+            "-bufsize", str(VBV_BUFFER), "-g", str(gop), "-bf", "0",
+            "-r", f"{rate[0]}/{rate[1]}", "-pix_fmt", "yuv420p", "-aspect", "16:9",
+            "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    keys = key_times(title.chapters, rate)
+    if keys:
+        args += ["-force_key_frames", encode.key_frame_list(keys)]
+    return args
+
+
+def idr_slices(path):
+    """How many slices the first key picture of a file's H.264 video has
+    (None when it cannot be read)."""
+    cmd = [tools.find("ffmpeg"), "-v", "error", "-i", path, "-map", "0:v:0", "-c:v", "copy",
+           "-bsf:v", "h264_mp4toannexb", "-frames:v", "1", "-f", "h264", "-"]
+    try:
+        data = subprocess.run(cmd, capture_output=True, timeout=120).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    n = sum(1 for nal in data.replace(b"\0\0\0\1", b"\0\0\1").split(b"\0\0\1")[1:]
+            if nal and nal[0] & 0x1F == 5)
+    return n or None
+
+
+def hardware_problems(info, gop, max_bps, fps, disc):
+    """What keeps a hardware-encoded picture (`info`: its probe; `gop`: its
+    longest group of pictures) off a Blu-ray: [] when nothing does."""
+    out = []
+    if info.get("codec") != "h264":
+        out.append(f"the video is {info.get('codec')}, not H.264")
+    if info.get("profile") not in ("High", "Main"):
+        out.append(f"the H.264 profile is {info.get('profile')}, not High")
+    if (info.get("level") or 0) > 41:
+        out.append(f"the H.264 level is {info['level'] / 10:.1f} (at most 4.1)")
+    if info.get("pix_fmt") and info["pix_fmt"] != "yuv420p":
+        out.append(f"the picture is {info['pix_fmt']}, not 4:2:0")
+    w, h = frame_size(disc)
+    if (info.get("width"), info.get("height")) != (w, h):
+        out.append(f"the frame is {info.get('width')}x{info.get('height')}, not {w}x{h}")
+    rate = bd_fps(fps, disc)
+    if not gop:
+        out.append("its key frames cannot be found")
+    elif gop > round(rate[0] / rate[1]):
+        out.append(f"a group of pictures is {gop} frames long (a key frame at least every "
+                   "second)")
+    vbps = info.get("video_bit_rate") or 0
+    if vbps > max_bps * 1.05:
+        out.append(f"the video averages {vbps / 1e6:.1f} Mbit/s, over the "
+                   f"{max_bps / 1e6:.1f} it was given")
+    return out
+
+
+def check_hardware_output(title, path, disc, max_bps, probe=None, gop=None, slices=None):
+    """Read back a title the hardware encoder made: an error when it is not
+    Blu-ray video (the title is then not kept: turn the hardware encoder off),
+    and the number of slices (x264 writes 4; one is played by most players
+    but not by every one) for the caller's warning."""
+    info = (probe or encode.probe)(path)
+    gop = gop if gop is not None else encode.longest_gop(path)
+    bad = hardware_problems(info, gop, max_bps, title_fps(title, disc), disc)
+    if bad:
+        raise OncemoreError(f"title {title.id!r}: the hardware encoder's picture is not "
+                            f"Blu-ray video: {'; '.join(bad)}",
+                            hint="Turn off the hardware encoder (disc.bluray.hardware_encoder) "
+                                 "to encode it with x264.",
+                            code="bd_hw_bad", params={"title": title.id, "why": "; ".join(bad)})
+    return slices if slices is not None else idr_slices(path)
+
+
 def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_progress=None,
                  probes=None, sups=(), popup=None):
     """Encode one title to a Blu-ray transport stream (.m2ts); `sups` are its
@@ -473,6 +584,7 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     if sups or popup:
         acodec += ["-c:s", "copy"]
     video = ["-c:v", "copy", "-bsf:v", COPY_BSF] if title.bd_copy else \
+        hardware_video_args(title, disc, max_bps) if hardware_for(title, disc) else \
         video_args(title, disc, max_bps, fast)
     encode.run_ffmpeg(inputs + maps + video + acodec + pids +
                       ["-t", f"{duration:.3f}"] + m2ts_args(out_path),

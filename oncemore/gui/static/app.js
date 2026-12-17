@@ -142,6 +142,10 @@ const I18N = {
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
     bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
+    bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
+    warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
+    warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
+    err_bd_hw_bad: "Title “{title}”: the hardware encoder's picture is not Blu-ray video ({why}).",
     web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
@@ -223,7 +227,7 @@ const I18N = {
     angles_bd: "This project is made for a Blu-ray: its build leaves angles out (they still go on a DVD).",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
-    transcode_bd: "Transcode now makes the DVD's video. A Blu-ray's titles are encoded when it is built.",
+    transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
     cs_dvd: "A DVD player has 16 levels of opacity.",
     order_dvd: "{o} (Blu-ray / web; a DVD plays in order)",
     animate: "Comes in", anim_on: "Comes in on a motion of its own", anim_start: "From (s)", anim_duration: "Over (s)",
@@ -407,6 +411,12 @@ const I18N = {
     cancel_confirm: "Stop this job? Titles already encoded are kept and used next time; the output being written is removed.",
     cancel_burn_confirm: "Stop burning? The disc being written will probably be unusable.",
     job_elapsed: "{t} elapsed", job_left_min: "about {n} min left", job_left_less: "less than a minute left",
+    pause_job: "Pause", resume_job: "Resume", job_paused: "Paused",
+    burn_no_pause: "A burn cannot be paused: a disc whose writing stops half way is ruined. The build before it can be.",
+    err_pause_burn: "A burn cannot be paused: a disc whose writing stops half way is ruined.",
+    jobs_heading: "Building and transcoding", enc_threads: "Encoder threads", enc_threads_unit: "of {n} (empty or 0 for all)",
+    enc_threads_hint: "At most this many threads for each ffmpeg that encodes (its decoding, filters and encoder), so that the Mac stays usable during a long build. Fewer threads take longer.",
+    low_priority: "Lower priority", low_priority_hint: "Builds and transcodes run their programs at a lower priority, so that other work comes first. Turned on during a job, it applies at once; turned off, from the next program. A burn keeps its priority.",
     no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
     bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
@@ -675,6 +685,10 @@ const I18N = {
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
     bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
+    bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
+    warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
+    warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
+    err_bd_hw_bad: "タイトル「{title}」：ハードウェアエンコーダーの映像が Blu-ray の映像になっていません（{why}）。",
     web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
@@ -756,7 +770,7 @@ const I18N = {
     angles_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではアングルを省きます（DVD には入ります）。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
-    transcode_bd: "「今すぐトランスコード」は DVD 用の映像を作ります。Blu-ray のタイトルはビルドのときにエンコードします。",
+    transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
     cs_dvd: "DVD プレーヤーの不透明度は 16 段階です。",
     order_dvd: "{o}（Blu-ray／Web 版。DVD は並び順に再生）",
     animate: "登場", anim_on: "動いて登場する", anim_start: "開始（秒）", anim_duration: "長さ（秒）",
@@ -940,6 +954,12 @@ const I18N = {
     cancel_confirm: "この処理を止めますか？ エンコードが済んだタイトルは残り、次に使われます。書きかけの出力は消します。",
     cancel_burn_confirm: "書き込みを止めますか？ 書きかけのディスクはおそらく使えなくなります。",
     job_elapsed: "経過 {t}", job_left_min: "残り約{n}分", job_left_less: "残り1分未満",
+    pause_job: "一時停止", resume_job: "再開", job_paused: "一時停止中",
+    burn_no_pause: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。その前のビルドは一時停止できます。",
+    err_pause_burn: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。",
+    jobs_heading: "ビルドとトランスコード", enc_threads: "エンコードのスレッド数", enc_threads_unit: "（{n} のうち。空欄か 0 ですべて）",
+    enc_threads_hint: "エンコードする ffmpeg ごとに（デコード、フィルター、エンコーダーを合わせて）この数までのスレッドを使います。長いビルドの間も Mac を使いやすくするためのものです。少ないほど時間がかかります。",
+    low_priority: "優先度を下げる", low_priority_hint: "ビルドとトランスコードのプログラムを低い優先度で動かし、ほかの作業を優先させます。ジョブの途中でオンにするとすぐに効き、オフにすると次のプログラムから元に戻ります。ディスクへの書き込みの優先度は変えません。",
     no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
     bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
@@ -1819,8 +1839,8 @@ window.addEventListener("pagehide", () => { saveOnLeave(); });
 function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
-    // (a Blu-ray's titles are encoded when it is built: no status to show)
-    if (!P() || S.check?.issues?.length || isBD()) { S.encStatus = null; renderSidebar(); return; }
+    // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; renderSidebar(); return; }
     try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: { project: S.project } })).titles; }
     catch (e) { S.encStatus = null; }
     renderSidebar();
@@ -1848,7 +1868,7 @@ async function followTranscode(id) {
       continue;
     }
     S.transcoding.next = j.next;
-    Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling });
+    Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling, paused: j.paused, pausable: j.pausable });
     for (const ev of j.events) {
       if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
       if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
@@ -1973,11 +1993,14 @@ function renderStatus() {
   bar.innerHTML = `<span class="${issues.length ? "err" : "ok"}" id="st-issues">${issues.length ? "⚠ " + t("issues", { n: issues.length }) : "✓ " + t("no_issues")}</span>
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
+      ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const stop = $("#st-cancel");
+  const ps = $("#st-pause");
+  if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
   if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
 }
 function showIssues(issues, title) {
@@ -2527,7 +2550,8 @@ function renderDisc(m) {
       <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
-      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>` :
+      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
@@ -2608,6 +2632,8 @@ function renderDisc(m) {
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
       // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
+      // (the hardware encoder: on, or no key at all; §235)
+      if (key === "bluray.hardware_encoder" && p.disc.bluray && !val) delete p.disc.bluray.hardware_encoder;
       if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 14, 28, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
@@ -5399,7 +5425,9 @@ function renderBuild(m) {
   m.innerHTML = `<div class="build-panel">
     <div class="build-top"><button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
+      ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
       ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>
+    ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
@@ -5496,6 +5524,10 @@ function renderBuild(m) {
   if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
     if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
   };
+  if ($("#pause-job")) $("#pause-job").onclick = async () => {
+    const r = await pauseJob(!S.job.paused);
+    if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
+  };
   $("#btn-check").onclick = runCheck;
   const rv = $("#reveal");
   if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
@@ -5530,6 +5562,7 @@ function fmtClock(sec) {
 function jobTimes(j) {
   if (!j || j.elapsed == null) return "";
   const parts = [t("job_elapsed", { t: fmtClock(j.elapsed) })];
+  if (j.paused && !j.done) return [t("job_paused"), ...parts].join(" · ");
   if (j.remaining != null && !j.done) parts.push(j.remaining < 60 ? t("job_left_less") : t("job_left_min", { n: Math.ceil(j.remaining / 60) }));
   return parts.join(" · ");
 }
@@ -5539,6 +5572,11 @@ async function cancelJob(burning, id) {
   // (a burn among several names its job: §232)
   try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
   catch (e) { alert(e.message); return false; }
+}
+// Pause / Resume (a build or a transcode; never a burn: §236)
+async function pauseJob(pause) {
+  try { return (await api("/api/job/pause", { method: "POST", body: { pause } })).paused; }
+  catch (e) { alert(errText(e)); return null; }
 }
 // a job's hint: a burn's, by what went wrong (burn.py's PROBLEMS); else its code's
 function jobHint(e) {
@@ -5556,7 +5594,7 @@ async function pollJob() {
   try {
     const r = await api(`/api/jobs/${S.job.id}?since=${S.jobNext}`);
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
-    Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+    Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling, paused: r.paused, pausable: r.pausable });
     S.job.misses = 0;
     if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message);
   } catch (e) {
@@ -6047,7 +6085,12 @@ function preferencesBox() {
     <label class="field"><span>${t("cache_limit")}</span>
       <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
       <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
-      <div class="hint" id="pref-cache-limit-hint"></div></label>`);
+      <div class="hint" id="pref-cache-limit-hint"></div></label>
+    <h3>${t("jobs_heading")}</h3>
+    <label class="field"><span>${t("enc_threads")}</span>
+      <div class="row"><input id="pref-threads" type="number" min="0" max="64" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
+      <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
+    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>`);
   // the media cache: in the project folder, or one folder for every project
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
@@ -6056,6 +6099,11 @@ function preferencesBox() {
     $("#pref-cache-limit").value = r.cache_limit_gb;
     $("#pref-cache-limit").disabled = !!r.cache_limit_env;
     $("#pref-cache-limit-hint").textContent = t("cache_limit_hint", { n: ((r.encode_cache_bytes || 0) / 1e9).toFixed(1) });
+    // (how the jobs share the computer; §236)
+    $("#pref-threads").value = r.encoder_threads || "";
+    $("#pref-threads").disabled = !!r.threads_env;
+    $("#pref-threads-unit").textContent = t("enc_threads_unit", { n: r.cpus || 1 });
+    $("#pref-low").checked = !!r.low_priority;
   };
   const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(errText(e)));
   api("/api/settings").then(showCache).catch(() => {});
@@ -6064,6 +6112,12 @@ function preferencesBox() {
   const putLimit = (v) => api("/api/settings", { method: "PUT", body: { cache_limit_gb: v } }).then(showCache).catch((e) => alert(errText(e)));
   $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && v >= 0) putLimit(v); };
   $("#pref-cache-limit-def").onclick = () => putLimit(null);
+  // (a whole number 0 to 64, empty or 0: no limit)
+  $("#pref-threads").onchange = (e) => {
+    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.min(64, Math.max(0, Math.round(v)));
+    api("/api/settings", { method: "PUT", body: { encoder_threads: n } }).then(showCache).catch((err) => alert(errText(err)));
+  };
+  $("#pref-low").onchange = (e) => api("/api/settings", { method: "PUT", body: { low_priority: e.target.checked } }).then(showCache).catch((err) => alert(errText(err)));
   const set = (v) => { store.set("brightness", v); applyBrightness(); };
   $("#pref-bright").oninput = (e) => set(Number(e.target.value));
   $("#pref-bright-def").onclick = () => { $("#pref-bright").value = 0; set(0); };
@@ -6607,8 +6661,8 @@ const COMMANDS = {
   replace_asset: { run: () => replaceAssetBox(), when: hasProject },
   locate_asset: { run: () => replaceAssetBox(missingAssets()[0]), when: () => hasProject() && missingAssets().length > 0 },
   interpret_footage: { run: () => titleFieldsBox("interpret_footage"), when: () => inTitle() && !curTitle().slideshow },
-  transcode_title: { run: () => transcode([S.sel.id]), when: () => S.sel.view === "title" && editing() && !S.transcoding && !isBD() },
-  transcode_all: { run: () => transcode(null), when: () => hasProject() && (P().titles || []).length > 0 && !S.transcoding && !isBD() },
+  transcode_title: { run: () => transcode([S.sel.id]), when: () => S.sel.view === "title" && editing() && !S.transcoding },
+  transcode_all: { run: () => transcode(null), when: () => hasProject() && (P().titles || []).length > 0 && !S.transcoding },
   transcode_settings: { run: () => titleFieldsBox("transcode_settings"), when: () => inTitle() && !curTitle().slideshow },
   render_slideshows: { run: renderSlideshows, when: () => hasProject() && (P().titles || []).some((x) => x.slideshow) && !S.rendering },
   project_settings: { run: () => { S.leftTab = S.leftTab === "build" ? "project" : S.leftTab; S.activeFrame = "props"; select("disc"); }, when: hasProject },
@@ -7148,6 +7202,7 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
       ${solo ? laneHtml(B.lanes[0], true)
         : `<div class="bi-lanes" id="bi-lanes">${B.lanes.map((L, i) => `<div class="bi-lane card" data-lane="${i}"><div class="row"><b>${esc(driveName(L.device))}</b><span class="spacer"></span>${laneBusy(L) ? `<button class="small bi-cancel" data-lane="${i}" ${L.job.cancelling ? "disabled" : ""}>${t(L.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>${laneHtml(L, false)}</div>`).join("")}</div>`}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
+      ${busy ? `<p class="hint" id="bi-no-pause">${esc(t("burn_no_pause"))}</p>` : ""}
       <div class="dlg-buttons"><button id="bi-choose" ${off}>${t("bi_choose")}</button><span class="spacer"></span>
         ${busy && solo ? `<button id="cancel-job" ${B.lanes[0].job.cancelling ? "disabled" : ""}>${t(B.lanes[0].job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
         <button id="bi-go" class="primary" ${off}>${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
@@ -8782,7 +8837,7 @@ function itemMenu(kind, id) {
   return [
     { label: t("open"), run: () => select(kind, id) },
     ...(kind !== "playlist" ? [{ label: t("cmd_duplicate"), run: () => duplicateItem(kind, id) }] : []),
-    ...(kind === "title" ? [{ label: t("cmd_transcode_title"), disabled: !!S.transcoding || isBD(), run: () => transcode([id]) }] : []),
+    ...(kind === "title" ? [{ label: t("cmd_transcode_title"), disabled: !!S.transcoding, run: () => transcode([id]) }] : []),
     "-",
     { label: t("move_up"), disabled: i === 0, run: () => moveItem(kind, id, -1) },
     { label: t("move_down"), disabled: i === list.length - 1, run: () => moveItem(kind, id, 1) },

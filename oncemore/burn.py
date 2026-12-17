@@ -15,6 +15,7 @@ refused; after a failed burn the log stays and a hint is chosen from its
 words (PROBLEMS; DECISIONS §186).
 """
 
+import contextlib
 import os
 import re
 import struct
@@ -398,7 +399,11 @@ def _run(cmd, iso, device, rep, log, item):
         if f is not None:
             rep.progress("burn", f, item=item)
     try:
-        tools.run(cmd, log=log, what="burning the disc", on_output=output)
+        # (never paused, never at a lower priority: a writer stopped half
+        # way spoils the disc; §236)
+        tok = tools.current_token()
+        with tok.unpausable() if tok is not None else contextlib.nullcontext():
+            tools.run(cmd, log=log, what="burning the disc", on_output=output)
     except Cancelled as e:
         raise Cancelled(
             "Burning was stopped before the end: the disc may be unusable",

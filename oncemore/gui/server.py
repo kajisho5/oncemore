@@ -149,10 +149,11 @@ class JobReporter(Reporter):
     item weighted by its length (the "work" event says what is encoded), or
     a burn's own progress when nothing is encoded."""
 
-    def __init__(self):
+    def __init__(self, clock=time.monotonic):
         super().__init__(json_mode=True, verbose=True)
         self.events = []
         self.lock = threading.Lock()
+        self.clock = clock             # (the job's clock: its pauses not counted, §236)
         self.eta = Eta()
         self.weights = None            # (step, {item: seconds})
         self.fractions = {}
@@ -161,7 +162,7 @@ class JobReporter(Reporter):
         obj = dict(obj, time=round(time.time(), 3))
         with self.lock:
             self.events.append(obj)
-            self._estimate(obj, time.monotonic())
+            self._estimate(obj, self.clock())
 
     def _estimate(self, obj, now):
         if obj["event"] == "work":
@@ -184,20 +185,22 @@ class JobReporter(Reporter):
 
     def remaining(self):
         with self.lock:
-            return self.eta.remaining(time.monotonic())
+            return self.eta.remaining(self.clock())
 
 
 class Job:
     def __init__(self, job_id, kind):
         self.id = job_id
         self.kind = kind
-        self.reporter = JobReporter()
+        # (Cancel: DECISIONS §188; Pause, Lower priority: §236. A burn's
+        # writer keeps its priority.)
+        self.token = tools.CancelToken(low=kind != "burn_image" and settings.low_priority())
+        self.reporter = JobReporter(self.token.clock)
         self.done = False
         self.ok = None
         self.thread = None
         self.path = None           # (File > Burn disc image: the image)
         self.device = None         # (and the writer it names: §232)
-        self.token = tools.CancelToken()     # (Cancel: DECISIONS §188)
         self.cancelled = False
         self.started = time.monotonic()
         self.ended = None
@@ -846,6 +849,23 @@ class App:
         job.token.cancel()
         return job
 
+    def pause_job(self, pause=True):
+        """Pause or resume the job running (DECISIONS §236): its programs are
+        stopped and continued. A burn is never paused: a writer stopped
+        half way spoils the disc."""
+        job = self.running_job()
+        if job is None:
+            raise OncemoreError("nothing is running")
+        if not pause:
+            job.token.resume()
+            return job
+        if job.kind == "burn_image" or not job.token.pause():
+            if job.token.cancelled:
+                raise OncemoreError("the job is stopping")
+            raise OncemoreError("a burn cannot be paused: a disc whose writing is stopped "
+                                "half way is spoiled", code="pause_burn")
+        return job
+
     def start_job(self, kind, work, project=True, path=None, device=None):
         """Run work(project, reporter) in the background; one job at a time,
         except burns of an image on writers each named and different from
@@ -974,6 +994,8 @@ class Handler(BaseHTTPRequestHandler):
             fn = lambda q: self.api_job(name[5:], q)       # noqa: E731
         elif name == "job/cancel" and method == "POST":
             fn = self.api_post_job_cancel
+        elif name == "job/pause" and method == "POST":
+            fn = self.api_post_job_pause
         else:
             fn = getattr(self, f"api_{method.lower()}_{name}", None)
         if fn is None:
@@ -1105,12 +1127,24 @@ class Handler(BaseHTTPRequestHandler):
                    "cache_limit_gb": settings.cache_limit_gb(),
                    "cache_limit_default_gb": settings.CACHE_LIMIT_DEFAULT_GB,
                    "cache_limit_env": settings.cache_limit_env()[0] is not None,
-                   "encode_cache_bytes": sum(e[1] for e in build.cache_entries(store))})
+                   "encode_cache_bytes": sum(e[1] for e in build.cache_entries(store)),
+                   # how the jobs share the computer (§236)
+                   "encoder_threads": settings.encoder_threads(),
+                   "threads_env": bool(os.environ.get("ONCEMORE_THREADS")),
+                   "threads_max": settings.THREADS_MAX, "cpus": os.cpu_count() or 1,
+                   "low_priority": settings.low_priority()})
 
     def api_put_settings(self, q):
         body = self.body_json()
         if "cache_limit_gb" in body:
             settings.set_cache_limit(body["cache_limit_gb"])
+        if "encoder_threads" in body:
+            settings.set_encoder_threads(body["encoder_threads"])
+        if "low_priority" in body:
+            settings.set_low_priority(body["low_priority"])
+            job = self.app.running_job()
+            if job is not None and job.kind != "burn_image":
+                job.token.set_low(body["low_priority"])     # (the job running too)
         if "cache_dir" in body:
             path = body["cache_dir"]
             if path is not None and not isinstance(path, str):
@@ -1977,8 +2011,12 @@ class Handler(BaseHTTPRequestHandler):
                    "events": events, "next": total,
                    # (the time gone by and the estimate of the time left, in
                    # seconds; left is null until it can be trusted: §188)
-                   "elapsed": round((job.ended or time.monotonic()) - job.started, 1),
+                   # (the time paused is not counted: §236)
+                   "elapsed": round(job.token.clock(job.ended or time.monotonic())
+                                    - job.started, 1),
                    "remaining": None if left is None else round(left),
+                   "paused": job.token.paused and not job.done,
+                   "pausable": job.kind != "burn_image" and job.token.pausable,
                    "cancelling": job.token.cancelled and not job.done,
                    "cancelled": job.cancelled})
 
@@ -1990,6 +2028,12 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("job must be a job id")
         job = self.app.cancel_job(job_id)
         self.json({"job": job.id, "cancelling": True})
+
+    def api_post_job_pause(self, q):
+        """Pause (pause: true, the default) or resume the job running."""
+        body = self.body_json()
+        job = self.app.pause_job(body.get("pause", True) is not False)
+        self.json({"job": job.id, "paused": job.token.paused})
 
     def api_post_reveal(self, q):
         rel = self.body_json().get("path")

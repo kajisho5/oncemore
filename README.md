@@ -371,8 +371,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Transcode now**: titles are encoded when the disc is built, or ahead of
   time with *Transcode this title now* / *Transcode all titles now* (right-click
   a title, or the Disc menu); the build then reuses them. A filled dot next to
-  a title in the project panel means it is transcoded. The timeline draws each
-  sound track's waveform.
+  a title in the project panel means it is transcoded. A Blu-ray project's
+  titles are transcoded as its build makes them (subtitles and the pop-up
+  menu drawn the same way), so the build takes them from the cache too. The
+  timeline draws each sound track's waveform.
 * **Linking and routing**: drag a title, menu, playlist or chapter (from the
   Timelines panel) onto a button to link it, or onto an empty part of the
   menu to add a button for it. Assets drop onto a menu too: a video makes a
@@ -540,7 +542,7 @@ oncemore preview-menu <project> --menu main -o main.png [--button id] [--state h
 oncemore simulate <project> --keys down,enter,menu   # press remote keys, no encoding
 oncemore import-psd <project> design.psd --menu main [--first-play]   # a menu from Photoshop
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
-oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's titles ahead of the build
+oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
@@ -876,6 +878,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
@@ -1608,7 +1611,18 @@ By hand:
   one (another window, another command line) stops at once and says so, and
   never removes the first one's work. The app runs one job at a time (burns on several writers
   are the exception, above) and says which one
-  runs (a build, a transcode or a burn). A failure says its cause: a full
+  runs (a build, a transcode or a burn). **Pause** holds a build or a
+  transcode (its programs are stopped, SIGSTOP, and go on from where they
+  were on **Resume**); the time gone by and the estimate leave the pause
+  out, and so do the programs' time limits. A burn cannot be paused, and the
+  app says so: a disc whose writing stops half way is ruined (a build and
+  burn can be paused until its burn starts). Preferences > *Building and
+  transcoding*: **Encoder threads** gives each ffmpeg that encodes at most
+  that many threads (`-threads` for its decoding and encoding, and its
+  filters' limits; empty or 0: as many as it likes; `ONCEMORE_THREADS` too,
+  the command line included), and **Lower priority** runs a build's or a
+  transcode's programs at niceness 10, the running job's at once (turned
+  off, from its next program); a burn keeps its priority. A failure says its cause: a full
   disk, a file that is not there, no permission, the disc writing library,
   the burn; a program is named only when nothing else is known.
 

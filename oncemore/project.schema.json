@@ -303,6 +303,11 @@
           "maximum": 28,
           "default": 19,
           "description": "The titles' picture quality (x264 CRF): lower is better and bigger. The disc's size still caps the rate (a long show gets less than the quality asks for); a fast build uses 24."
+        },
+        "hardware_encoder": {
+          "type": "boolean",
+          "default": false,
+          "description": "Encode the titles' picture with the Mac's hardware encoder (ffmpeg's h264_videotoolbox) instead of x264: faster, but at a set rate (3/4 of the peak) instead of a quality, and without x264's Blu-ray settings. Only progressive pictures (1080p 23.976 film, 720p) use it; 1080i titles, copied pictures and an ffmpeg without it use x264, with a warning. Each title it makes is read back: one that is not Blu-ray video (profile, level 4.1, a key frame every second, the frame) stops the build."
         }
           }
         },
