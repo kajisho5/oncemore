@@ -7740,3 +7740,19 @@ Items 67 to 74 of the audit were read from app.js; each was tried first
   next copy itself; its drive field (empty after a reload) names the writer
   burning, so *Burn another copy* goes on that writer's count instead of a
   new one at 0; an image not read is shown without a size.
+
+## 280. 1.6.17: audit issue #253, items 27–74
+
+1.6.17 carries §259–§279, items 27–74 of the audit in issue #253, the
+items the audit marked as possible bugs. Each was checked against the code
+or the running app before anything changed; those that did not reproduce,
+or were the app working as designed, are said in their entry with the
+evidence and left alone (32, 33, 43, 47, 50, 51, 53, 58, 61, 63, 66, 67).
+Item 66 is about Windows paths and does not apply to a Mac-only app. The
+numbers §261, §262, §268–§270, §276–§278 were set aside for this batch and
+not used. Where two of the batch's changes met in the same code they are
+both kept: a SubRip made from a shifted track goes to a file of its own
+(§259) and says when it cannot be written (§272); a burn picked up again is
+shown again rather than started over (§260) and keeps its copies and
+writer (§279); the Build panel's partial redraw (§260) marks a failed step
+✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
