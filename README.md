@@ -305,6 +305,23 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the dialog (or `--label`, `--standard`, `--aspect`) replace the preset's.
   A preset cannot be renamed or deleted, and it is not listed among your
   templates.
+* **Quick disc** (File > Quick disc, or *Quick disc…* in the New project
+  dialog; dropping video files on that dialog opens it with them): a
+  recording, one or more video files, made into a disc in one go. Choose or
+  drop the files, pick DVD or Blu-ray, and *Make the disc*; the standard,
+  the aspect, the preset (*Basic*), the chapters (one every 5 minutes, or at
+  scene changes) and *Burn a disc when it is built* have their defaults. The
+  app then takes the steps you would: the project (from the preset, or as
+  the dialog's OK makes it), the files brought in, a title of each (a
+  preset's titles filled in order; *Basic*: one per file, its *Chapter
+  menu* box ticked), the chapters (as Timeline > Add chapter points at
+  intervals / at scene changes, replacing), a top menu from the *Classic*
+  template (*Basic*; a preset has its own), and Build of a disc image, or
+  of a disc burned. A built-in preset is offered when it has as many titles
+  as there are files, of the format chosen. With a project open, a new
+  folder is asked for first. The project is an ordinary one afterwards:
+  change anything and build again. If a step fails, what was made so far is
+  kept and the dialog says so.
   **File > Import from template** (`oncemore template import <project>
   <template> [--menus] [--disc] [--titles]`, MCP `import_from_template`)
   brings parts of one into the project that is open: its menus (the

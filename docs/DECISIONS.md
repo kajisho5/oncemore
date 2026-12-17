@@ -7966,6 +7966,52 @@ name and an Undo send no script check, a new script text sends one, the
 transcode status after a save carries no project, and the server answers
 `null` for a page of another project.
 
+## 301. Audit issue #253, item 91: Quick disc
+
+The audit's idea 91: a person with a recording gets a playable disc with
+as few decisions as possible, from parts the app already has. Every part
+was there (File > New project with a built-in preset, §218, or the dialog's
+OK; uploads; a slot filled, §184; *Add as title*; Timeline > Add chapter
+points at intervals / at scene changes; a title's *Chapter menu* box; Menu
+> New menu from the *Classic* template; Build), so the change is one
+dialog in the page that takes them one after another, with no new server
+endpoint and no new project key.
+
+* **The dialog** (File > Quick disc, *Quick disc…* in the New project
+  dialog, or video files dropped on that dialog): the files (dropped or
+  chosen; only the server's video kinds, `QD_VIDEO` kept equal to
+  `MEDIA_EXT["video"]` by a test), DVD or Blu-ray, the standard and
+  aspect (NTSC, 16:9), a preset (*Basic*), the chapters (every 5 minutes,
+  or at scene changes) and *Burn a disc when it is built* (off). The choices
+  are kept for the next time in the session.
+* **The presets offered** are those of the format chosen with as many
+  titles as there are files, so a preset's titles are filled one each in
+  order and none is left empty (an empty slot fails the check) or overfull.
+  *Basic* takes any number: a title of each file with its chapter menu, and
+  a top menu from the *Classic* template made after them, so it has their
+  buttons and their chapter menus'.
+* **The chapters** are those of the two Timeline dialogs with their first
+  settings (replacing; medium sensitivity, 10 s apart). The dialogs' and
+  Quick disc's planning is one function (`chaptersWith`, `everyTimes`),
+  so they cannot drift apart.
+* **Build** is the Build panel's (`startBuild`: saved first, the project's
+  authoring mode), with the output a disc image, or a disc when *Burn* was
+  ticked (`S.buildKind`, as the panel's radio sets it), and the Build panel
+  shown.
+* With a project open, Quick disc asks for a new folder first (the New
+  project folder box, which now takes what to do after it); the open project
+  is left as it was. A step that fails stops the chain, says why, and keeps
+  what was made, an ordinary project to go on with.
+* The upload answers each list the media as they were when that upload
+  ended, and can arrive out of order; Quick disc reads the list again once
+  all are in (the files themselves are taken from the uploads' paths), so a
+  title is never dropped for a stale list.
+
+Test: `tests/test_quick_disc.py` (two recordings with *Basic* built to a
+disc image; one with the Recital preset and scene changes from the File
+menu with a project open; the drop on the welcome screen and the presets
+offered; the video kinds).
+
 ## 309. Chapter-menu labels down to size 2
 
 §228 set the floor of `auto_chapter_menu.label_size` at 6 because that was
