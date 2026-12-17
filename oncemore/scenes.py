@@ -55,7 +55,18 @@ def detect(path, threshold=SENSITIVITY["medium"], min_gap=10.0, start=0.0, end=N
     cmd += ["-i", path]
     cmd += ["-an", "-sn", "-dn", "-vf",
             f"scale=320:-2,select='gt(scene\\,{threshold:.3f})',showinfo", "-f", "null", "-"]
-    p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=3600)
+    # (started through tools.popen: the app's dialog stops it with the
+    # current CancelToken; with none, as subprocess.run; DECISIONS §289)
+    proc = tools.popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, text=True, errors="replace")
+    try:
+        so, se = proc.communicate(timeout=3600)
+    except BaseException:
+        tools.stop(proc, 0)
+        tools.finished(proc)
+        raise
+    tools.finished(proc)
+    p = subprocess.CompletedProcess(cmd, proc.returncode, so, se)
     if p.returncode != 0:
         raise OncemoreError(f"cannot read {path} for scene changes",
                             details={"output": tools.tail(p.stderr)})

@@ -409,7 +409,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   lower finds smaller changes) and puts a chapter at each, at least so many
   seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
   lists them. A setting changed after Find (or while it looks) drops what was
-  found and says *The settings changed: press Find again.*
+  found and says *The settings changed: press Find again.* While it looks,
+  Find is **Stop**; Stop, or closing the dialog, stops the reading (§289).
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -563,7 +564,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   read says so in the Monitor and the Timeline, with the error, and **Read
   it again** tries once more (§264). Preview draws again on ⟲ Restart a menu
   that failed to draw, and an exact preview comes only to the menu it was
-  asked for (§265). In Japanese, errors, the check's issues and the build's failures are said
+  asked for (§265). Long waits can be stopped (§289): while the exact
+  preview renders, its button reads *Stop rendering (n s)* and stops it;
+  the check's dialog has **Cancel** (✕ and Esc too); the Simulator's
+  ⟲ Restart drops the keys still waiting instead of waiting behind them, and
+  a key that takes a moment shows *Pressing the key…*. What the server was
+  doing for them stops too. In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
 
