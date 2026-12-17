@@ -54,7 +54,9 @@ API (all JSON unless noted):
   POST /api/burn_image               burn a disc image already made (job; File >
                                      Burn disc image), again for each copy; `test`,
                                      `wait_blank`, `at`; one job per writer, several
-                                     writers at once (DECISIONS §231-§233)
+                                     writers at once (DECISIONS §231-§233);
+                                     `copies`, `target` kept for a page opened
+                                     again while it runs (§279)
   POST /api/switch                   open another project folder (or make one)
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
@@ -199,6 +201,7 @@ class JobReporter(Reporter):
 class Job:
     def __init__(self, job_id, kind):
         self.queue = None          # (the queue's entry it builds, if any: §237)
+        self.run = {}              # (a burn's copies before it and the copies wanted: §279)
         self.id = job_id
         self.kind = kind
         # (Cancel: DECISIONS §188; Pause, Lower priority: §236. A burn's
@@ -1210,7 +1213,7 @@ class Handler(BaseHTTPRequestHandler):
                     if j else None)(self.app.running_job()),
             # (every one running: burns on several writers at once; §232)
             "jobs": [dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}),
-                          **({"device": j.device} if j.device else {}))
+                          **({"device": j.device} if j.device else {}), **j.run)
                      for j in self.app.running_jobs()],
         }
 
@@ -2514,8 +2517,20 @@ class Handler(BaseHTTPRequestHandler):
         at = body.get("at") or None
         if at is not None and not isinstance(at, str):
             raise ValueError("at must be a time, HH:MM")
+        # (the copies this writer burned before this one, and how many are
+        # wanted when the next starts by itself: kept with the job for a page
+        # opened again while it runs, which counts on from them; §279)
+        run = {}
+        for key in ("copies", "target"):
+            v = body.get(key)
+            if v is None:
+                continue
+            if type(v) is not int or not 0 <= v < 10 ** 6:
+                raise ValueError(f"{key} must be a whole number from 0")
+            run[key] = v
         job = self.app.start_burn(iso, device, body.get("speed"), test=bool(body.get("test")),
                                   wait_blank=bool(body.get("wait_blank")), at=at)
+        job.run = dict(run, **({"test": True} if body.get("test") else {}))
         self.json(dict(burn.image_info(iso), job=job.id))
 
     def api_post_switch(self, q):
