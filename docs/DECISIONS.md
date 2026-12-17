@@ -7370,3 +7370,19 @@ shown: the job's estimate (§188) is already beside it.
   burn shows the average rate only when hdiutil gives a percentage; one
   that gives none still shows *Burning…* and the time. Test:
   `tests/test_misc_255.py`.
+
+## 258. 1.6.16: audit issue #253, items 15–26
+
+1.6.16 carries §246–§257, items 15–26 of the audit in issue #253: the
+menus' made link transitions, key frames and pop-ups with all of the menu
+(§246–§248), chapter files in and out and the planned rate over the show
+(§249, §250), angles and up to 32 sound tracks on a Blu-ray (§251, §252),
+scripts that read the player's settings and Add buttons that stop at the
+format's limits (§253, §254), and encode presets, choosing a slideshow's
+pictures and the burn's details (§255–§257). It takes bdmvkit 0.11.0, which
+allows 32 sound tracks and reads a clip's stream table across packets: with
+0.10.0 a Blu-ray title with 16 or more subtitle tracks failed. Since the
+schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
+DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
+still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
+using it.
