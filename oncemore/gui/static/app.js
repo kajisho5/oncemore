@@ -149,6 +149,7 @@ const I18N = {
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
     clip_add_drops: "Joined clips have one sound track, encoded again. This title would lose {what}. Join the clip anyway?", clip_list_sep: ", ",
     clip_drop_tracks: "its sound tracks ({n})", clip_drop_angles: "its angles ({n})", clip_drop_copy: "the AC-3 copy", clip_drop_dts: "the DTS sound (made AC-3)",
+    probe_failed: "{f} could not be read.", probe_retry: "Read it again",
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
@@ -728,6 +729,7 @@ const I18N = {
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
     clip_add_drops: "つないだクリップの音声は 1 トラックで、エンコードし直します。このタイトルの{what}はなくなります。クリップをつなぎますか？", clip_list_sep: "、",
     clip_drop_tracks: "音声トラック（{n} 本）", clip_drop_angles: "アングル（{n} 個）", clip_drop_copy: "AC-3 のそのままコピー", clip_drop_dts: "DTS 音声（AC-3 にします）",
+    probe_failed: "{f} を読み込めませんでした。", probe_retry: "もう一度読み込む",
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
@@ -1724,6 +1726,8 @@ function renameRefs(p, kind, oldId, newId) {
   for (const ti of p.titles || [])
     if (kind === "menu" && ti.auto_chapter_menu?.return_to === oldId) ti.auto_chapter_menu.return_to = newId;
   p.disc.title_key = fix(p.disc.title_key);
+  // (the layer break is <title>:<n>: it follows its title's new id; §266)
+  if (kind === "title" && p.disc.layer_break?.startsWith(oldId + ":")) p.disc.layer_break = newId + p.disc.layer_break.slice(oldId.length);
   for (const pl of p.playlists || []) {
     pl.end_action = fix(pl.end_action);
     if (kind === "title") pl.items = pl.items.map((it) => (it === oldId || it.startsWith(oldId + ":") ? newId + it.slice(oldId.length) : it));
@@ -2715,6 +2719,8 @@ function renderDisc(m) {
         rethemeNames(p, was);
       }
       if (key === "format" && val === "dvd") delete p.disc.format;          // (the default)
+      // (the layer break is a DVD-9's: another size or format leaves none; §266)
+      if ((key === "target" && val !== "DVD9") || (key === "format" && val && val !== "dvd")) delete p.disc.layer_break;
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
       // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
@@ -2848,6 +2854,15 @@ function renderTitle(m) {
   }
   const info = S.probes[src];
   if (!info) { m.innerHTML = `<div class="muted">…</div>`; probe(src).then(() => S.sel.view === "title" && renderMainLater()); return; }
+  // (a video that could not be read says so, with its error, and is read
+  // again on Try again: never a title of 0 seconds; §264)
+  if (info.error) {
+    m.innerHTML = `<div class="card"><h2>${esc(ti.name || ti.id)}</h2><p class="hint warn" id="probe-error">${esc(t("probe_failed", { f: src.replace(/^media\//, "") }))}</p>
+      <pre class="log" id="probe-error-text">${esc(info.error)}</pre><button id="probe-retry">${t("probe_retry")}</button>${ti.clips ? `<div id="clip-box">${clipEditorHtml(ti, join)}</div>` : ""}</div>`;
+    if (ti.clips) bindClipEditor(m, ti);
+    $("#probe-retry").onclick = () => { delete S.probes[src]; renderMain(); renderTimeline(); };
+    return;
+  }
   const fps = (() => { const [a, b] = String(info.fps || "30").split(/[/:]/).map(Number); return b ? a / b : a || 30; })();
   const dur = join ? join.duration : info.duration || 0;
   const ph = Math.min(S.playhead[ti.id] || 0, dur);
@@ -3635,7 +3650,8 @@ async function renderSim(m) {
     </div>
     <div class="sim-status" id="sim-status"></div></div>`;
   m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => simCall(b.dataset.key)));
-  $("#sim-restart").onclick = () => { S.sim = null; simCall(); };
+  // (the menus drawn are drawn again: one that failed is asked for once more; §265)
+  $("#sim-restart").onclick = () => { S.sim = null; S.simMenus = {}; simCall(); };
   $("#sim-screen").onkeydown = async (e) => {
     // as on a player's remote: 0-9 press the button with that number (with
     // the menu's offset), Home the Title key,
@@ -3661,7 +3677,11 @@ async function renderSim(m) {
 }
 async function simMenu(id) {
   S.simMenus = S.simMenus || {};
-  if (!S.simMenus[id]) S.simMenus[id] = api("/api/sim_menu", { method: "POST", body: { project: S.project, menu: id } });
+  // (a menu that failed is not kept: it is asked for again the next time; §265)
+  if (!S.simMenus[id]) {
+    const asked = S.simMenus[id] = api("/api/sim_menu", { method: "POST", body: { project: S.project, menu: id } });
+    asked.catch(() => { if (S.simMenus[id] === asked) delete S.simMenus[id]; });
+  }
   return S.simMenus[id];
 }
 async function renderSimScreen() {
@@ -3802,14 +3822,25 @@ function titleButtonsHtml(ti) {
 function bindTitleButtons(el, find) {
   el.querySelectorAll("[data-tbtn]").forEach((row) => {
     const i = Number(row.dataset.tbtn);
-    row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => commit((p) => {
-      const b = find(p).buttons[i], k = inp.dataset.k;
-      if (k === "start") b.start = Math.max(0, parseTime(inp.value) || 0);
-      else if (k === "end") { if (inp.value.trim()) b.end = parseTime(inp.value); else delete b.end; }
-      else if (k === "id") b.id = inp.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40) || b.id;
-      else if (k === "action") b.action = inp.value;
-      else b[k] = Math.max(k === "width" || k === "height" ? 2 : 0, Math.round(Number(inp.value) || 0));
-    })));
+    row.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("change", () => {
+      // (a time that is not one, or an end not after the start, is refused
+      // as the trim's are, and the field shows the time kept; §266)
+      const k = inp.dataset.k;
+      if (k === "start" || k === "end") {
+        const v = inp.value.trim(), x = v ? parseTime(v) : null, b0 = find(P()).buttons[i];
+        if (v && !Number.isFinite(x)) { alert(t("trim_bad_time")); renderInspector(); return; }
+        const s = k === "start" ? Math.max(0, x || 0) : Number(b0.start) || 0, e = k === "end" ? x : b0.end;
+        if (e != null && Number(e) <= s) { alert(t("trim_order")); renderInspector(); return; }
+      }
+      commit((p) => {
+        const b = find(p).buttons[i];
+        if (k === "start") b.start = Math.max(0, parseTime(inp.value) || 0);
+        else if (k === "end") { if (inp.value.trim()) b.end = parseTime(inp.value); else delete b.end; }
+        else if (k === "id") b.id = inp.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40) || b.id;
+        else if (k === "action") b.action = inp.value;
+        else b[k] = Math.max(k === "width" || k === "height" ? 2 : 0, Math.round(Number(inp.value) || 0));
+      });
+    }));
     row.querySelectorAll("[data-here]").forEach((h) => (h.onclick = () => commit((p) => {
       const x = find(p), now = Math.round((S.playhead[x.id] || 0) * 1000) / 1000;
       x.buttons[i][h.dataset.here] = now;
@@ -5094,13 +5125,20 @@ function cssColor(c) {
 async function requestPreview(menuId, button, generated = false, opts = null) {
   const stage = $("#stage");
   if (stage) stage.style.opacity = 0.6;
+  // (an answer is shown only on the menu, or page, it was asked for, and
+  // only when no later one was asked for: §265)
+  const ask = S.previewAsk = (S.previewAsk || 0) + 1;
+  const still = () => ask === S.previewAsk && S.sel.view === "menu"
+    && (generated ? S.sel.id === menuId : !!curMenu() && pageId(curMenu()) === menuId);
   try {
     const r = await api("/api/preview", { method: "POST", body: { project: S.project, menu: menuId, button, ...(opts || { outline: true }) } });
+    if (!still()) return;
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
   } catch (e) {
+    if (!still()) return;
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
-  } finally { if ($("#stage")) $("#stage").style.opacity = 1; }
+  } finally { if ($("#stage") && ask === S.previewAsk) $("#stage").style.opacity = 1; }
 }
 function drawPreview() {
   const stage = $("#stage");
@@ -5721,16 +5759,18 @@ function renderBuild(m, jobOnly = false) {
       <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button>`;
   const jobHtml = `${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
-    const done = i < steps.length - 1 || (job && job.done);
+    // (the step a job failed or was stopped in is not done: ✕ at its last progress; §266)
+    const failed = i === steps.length - 1 && !!job && job.done && (job.ok === false || !!error);
+    const done = !failed && (i < steps.length - 1 || (job && job.done));
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
-    const unknown = !done && f === undefined && ["burn", "wait"].includes(s.step);
+    const unknown = !done && !failed && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
     const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
     const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
-    const more = !done && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
-    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
+    const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
+    return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
@@ -5844,16 +5884,20 @@ function outputDir() {
 }
 const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
+  // (a second click before the server has answered starts nothing; §263)
+  if (S.buildStarting) return;
+  S.buildStarting = true;
+  if ($("#start")) $("#start").disabled = true;
   askToNotify();
-  // (built, and burned, from the project saved: a save that fails stops it)
-  if (!(await savedOrSay())) return;
   try {
+    // (built, and burned, from the project saved: a save that fails stops it)
+    if (!(await savedOrSay())) return;
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
-  if (S.leftTab === "build") renderSidebar();
+  finally { S.buildStarting = false; if (S.leftTab === "build") renderSidebar(); }
 }
 // a job the server cannot be reached about this many times in a row is given up
 const JOB_MISSES = 30;
@@ -6302,13 +6346,21 @@ async function renderTimeline() {
     $("#tl").innerHTML = `<div class="tl-empty"><div class="tl-row"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:</span><span>${esc(t("tc_source"))}:</span></span><div class="tl-track tl-ruler"></div></div></div>`;
     return;
   }
+  // (a join or a video that fails: the panel says why, not the timeline
+  // drawn before or one of 0 seconds; §264)
+  const failed = (msg) => {
+    S.tl = null;
+    $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" disabled>${esc(ti.name || ti.id)}</button></div><span class="spacer"></span>`;
+    $("#tl").innerHTML = `<div class="tl-empty"><div class="hint warn" id="tl-error">${esc(msg)}</div></div>`;
+  };
   let src = ti.source, join = null;
   if (ti.clips) {
-    try { join = await clipJoin(ti); } catch (e) { return; }
+    try { join = await clipJoin(ti); } catch (e) { if (tlOf() === ti) failed(errText(e)); return; }
     src = join.path;
   }
   const info = await probe(src);
   if (tlOf() !== ti) return;
+  if (info?.error) return failed(t("probe_failed", { f: src.replace(/^media\//, "") }) + " " + info.error);
   const dur = join ? join.duration : info?.duration || 0;
   const zoom = S.tlZoom || 1;
   $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" title="${esc(t("timelines"))}">${esc(ti.name || ti.id)}<span class="dd" aria-hidden="true">▾</span></button></div>
@@ -6954,6 +7006,8 @@ function dropRefs(p, gone, titleId) {
   const dead = (a) => !!a && (gone.has(a) || (titleId && a.startsWith(`chapter:${titleId}:`)));
   if (dead(p.disc.first_play)) delete p.disc.first_play;
   if (dead(p.disc.title_key)) delete p.disc.title_key;
+  // (a layer break in the title deleted: the disc chooses one again; §266)
+  if (titleId && p.disc.layer_break?.startsWith(titleId + ":")) delete p.disc.layer_break;
   for (const ti of p.titles || []) {
     if (dead(ti.end_action)) ti.end_action = "stop";
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && dead(ti.auto_chapter_menu.back)) delete ti.auto_chapter_menu.back;
@@ -7679,6 +7733,11 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
     }
   };
   const startAll = async () => {
+    // (a second click before the server has answered starts nothing: its
+    // refusal would take the lane from the burn that runs; §263)
+    if (B.starting) return;
+    B.starting = true;
+    if ($("#bi-go")) $("#bi-go").disabled = true;
     askToNotify();
     const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
     const sp = $("#bi-speed")?.value; if (sp !== undefined) S.burnSpeed = sp;
@@ -7689,10 +7748,13 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
     B.lanes = devices.map((d) => B.lanes.find((L) => (L.device || null) === (d || null)) || burnLane(d));
     const at = S.burnAt || undefined;
     S.burnAt = "";              // (the time is for this start, not the copies after it)
-    for (const L of B.lanes) {
+    const started = B.lanes.map((L) => {
       Object.assign(L, { test: !!S.burnTest, auto: !!S.burnAuto && !S.burnTest, target: (L.copies || 0) + (S.burnCopies || 2) });
-      startLane(L, at ? { at } : {});
-    }
+      return startLane(L, at ? { at } : {});
+    });
+    await Promise.all(started);
+    B.starting = false;
+    render();
   };
   B.show = () => { openModal(""); render(); };
   B.show();

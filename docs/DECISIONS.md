@@ -7461,3 +7461,73 @@ Audit #253 items 29 to 34.
 Tests: `tests/test_audit_259.py`, each failing without its change (the
 test that joins a title with nothing to lose pins that no question is
 asked).
+
+## 263. Build and Burn clicked twice start one job
+
+Audit #253 item 35, verified. The server already refuses a second job while
+one runs (`start_job`, under its lock), so two builds never ran; but the
+app's Start (`startBuild`) and the Burn disc image dialog's Burn (`#bi-go`)
+stayed live until the server answered. A second click on Start then said
+"a build is already running" over the build it had just started. A second
+click on Burn was worse: the refusal came back to the same writer's lane,
+which set its job to none, so the burn that was running was no longer
+followed and the dialog said *✕ Burn failed* while the disc was being
+written. Both now start nothing while a start is on its way (`S.buildStarting`,
+the dialog's `B.starting`) and grey their button at once. A copy started by
+itself after a blank disc goes in (§233) is not a click and is as it was.
+Test: `tests/test_audit_263.py`.
+
+## 264. A video that cannot be read says so, and is read again
+
+Audit #253 items 36 and 37. A title's video is probed once and the answer
+kept (`S.probes`), an error too, so that the Monitor does not ask again and
+again. But the Monitor did not look at the error: it drew the title as one
+of 0 seconds and said nothing, and nothing but reloading the page asked
+again. It now says *<file> could not be read.* with the error, and **Read it
+again** forgets the answer kept and asks once more (the Monitor and the
+Timeline); a title made of clips keeps its clip editor under it. The
+Timeline panel says the same, and says why when the clips cannot be joined,
+instead of leaving the timeline of the title shown before. The audit's
+`info.fps` TypeError does not happen: `probe` returns an object for any
+title with a timeline (its source, or its joined clips), so `info` is never
+null there. Strings `probe_failed`, `probe_retry`. Test:
+`tests/test_audit_263.py`.
+
+## 265. Preview: a menu that failed is drawn again; an exact preview where it was asked
+
+Audit #253 items 38 and 39, verified. The player's menus (`simMenu`) were
+kept as the request made, a failed one too, and ⟲ Restart did not forget
+them, so a menu that failed once (a font briefly missing, a file being
+written) failed until the project changed. A failed request is now not
+kept, and Restart forgets every menu drawn. An exact preview
+(`requestPreview`) put its picture on whatever stage was there when the
+server answered: another menu's, or the same menu's after a later request
+(the special states' buttons). It is now shown only while the same menu,
+or page, is open and no later preview was asked for; an error for one no
+longer wanted is not shown either. Test: `tests/test_audit_263.py`.
+
+## 266. A failed job's last step, a title button's times, the layer break
+
+Audit #253 items 40–42.
+
+* **Item 40**, verified: the Build panel marked every step of a job that
+  had ended ✓ 100 %, the one it failed in too. That step now shows ✕ (in
+  the error colour) at the progress it had reached; a job that ends well
+  is as before.
+* **Item 41**: `parseTime` never throws (a word gives NaN), so nothing was
+  uncaught; but a start that was not a time became 0 without a word, and
+  an end became NaN, saved as `null`, which the schema refuses
+  (`titles[0].buttons[0].end`: expected number). An end not after the start was left to the project check
+  (`end_before_start`). The fields now refuse both as the trim's do
+  (`trim_bad_time`, `trim_order`) and show the times kept.
+* **Item 42**, verified: `disc.layer_break` is `<title>:<n>`, not a
+  `chapter:` link, so renaming a title (`renameRefs`) left it naming the old
+  id and deleting the title (`dropRefs`) left it naming none: the check
+  then stopped a DVD-9 build with *no title with id*. It now follows the
+  rename and goes with the title. Chapters added or deleted already moved
+  it (`relinkChapters`). Choosing DVD-5, or Blu-ray, removes it too: the
+  field is a DVD-9's and is hidden then, so the check's warning that it is
+  ignored was one the app gave no way to clear. A project without a layer
+  break is as before.
+
+Test: `tests/test_audit_263.py`.

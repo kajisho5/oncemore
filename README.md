@@ -364,7 +364,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   chapter, opens a menu (Resume comes back, as from the Menu key) or
   switches the sound or subtitles. Preview plays them (*Time in the title*;
   `seek:<seconds>` for `oncemore simulate`); the web version leaves them out
-  (a Blu-ray build stops on them).
+  (a Blu-ray build stops on them). A time that is not one, or an end not
+  after the start, is refused as the trim's are (§266).
 * **Navigation scripts** (the disc's Properties > Navigation scripts, DVD):
   a few lines of navigation for what a link cannot do (count presses,
   remember a choice, pick at random); **+ Script** adds one, the app says
@@ -386,7 +387,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Layer break** (Disc panel, DVD-9): the chapter where a dual-layer disc
   goes on to its second layer, or the first one past the middle of the disc.
   The built-in ISO writer puts it on an ECC block, `oncemore iso` reports its
-  sector, and burning passes it to growisofs.
+  sector, and burning passes it to growisofs. It follows its title when the
+  title is renamed, and goes (back to automatic) when the title is deleted
+  or the disc is made a DVD-5 or a Blu-ray (§266).
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
   seconds, replacing the chapters there are or adding to them.
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
@@ -536,7 +539,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   stay whatever address the page has. On macOS the Mac does not sleep when
   idle while a job runs (`caffeinate`); leaving the page while one runs asks
   first, and the end of a build, transcode or burn is a browser notification
-  when you allow them and are in another tab or app. In Japanese, errors, the check's issues and the build's failures are said
+  when you allow them and are in another tab or app. A video that cannot be
+  read says so in the Monitor and the Timeline, with the error, and **Read
+  it again** tries once more (§264). Preview draws again on ⟲ Restart a menu
+  that failed to draw, and an exact preview comes only to the menu it was
+  asked for (§265). In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
 
@@ -1770,7 +1777,9 @@ By hand:
   are the exception, above) and says which one
   runs (a build, a transcode or a burn). While a build runs, the Build panel
   redraws only its buttons and the build's progress, so a field being typed
-  in or a list left open there stays as it is. **Pause** holds a build or a
+  in or a list left open there stays as it is. Build and Burn clicked twice
+  before the server answers start one job (§263), and the step a job failed
+  in, or was stopped in, shows ✕ at the progress it had, not ✓ (§266). **Pause** holds a build or a
   transcode (its programs are stopped, SIGSTOP, and go on from where they
   were on **Resume**); the time gone by and the estimate leave the pause
   out, and so do the programs' time limits. A burn cannot be paused, and the
