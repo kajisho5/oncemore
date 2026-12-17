@@ -93,7 +93,12 @@ class TestImportDisc(unittest.TestCase):
                 self.assertEqual([t["number"] for t in ts], [1, 2])
                 self.assertEqual(ts[0]["chapters"], [0.0, 4.004, 9.509])
                 self.assertEqual(ts[1]["chapters"], [0.0, 3.003])
-                self.assertEqual([t["duration"] for t in ts], [14.014, 8.008])
+                # each title's length from its cells: 14 s and 8 s of NTSC
+                # (420 and 240 frames), or a frame more where the disc's title
+                # runs to its sound's last AC-3 frame and that ends later
+                # (ffmpeg 9's encode of the test's AAC: 8.032 s, so 241 frames)
+                self.assertIn(ts[0]["duration"], (14.014, 14.047))
+                self.assertIn(ts[1]["duration"], (8.008, 8.041))
                 self.assertEqual({(t["standard"], t["aspect"], t["vts"]) for t in ts},
                                  {("NTSC", "16:9", 1)})
                 self.assertEqual(ts[0]["audio"], [{"codec": "ac3", "channels": 2, "lang": None}])
