@@ -699,17 +699,26 @@ def _clip_info(project, t, probe, issues, where):
     return first
 
 
+def track_style(project, sub, k=1.0):
+    """A subtitle track's style: disc.subtitle_style with the track's own
+    over it (DECISIONS §338), its sizes scaled by `k` (a Blu-ray's frame)."""
+    style = dict(project.disc.subtitle_style)
+    style.update(sub.style or {})
+    if k != 1.0:
+        for key in ("size", "margin", "outline_width"):
+            style[key] = round(style[key] * k)
+    return style
+
+
 def subtitle_fit(project, cues, font, bd):
     """Warnings for subtitle cues too tall or too wide for the picture at
     subtitle_style's size: they are drawn smaller (subtitles.cue_layout;
     DECISIONS §197). `cues`: inspect's {(title id, track): [Cue]}."""
     from . import fontfaces
-    disc, style = project.disc, dict(project.disc.subtitle_style)
+    disc, k = project.disc, 1.0
     if bd:
         disc = bluray.hd_frame(project.disc)
         k = disc.height / project.disc.height
-        for key in ("size", "margin", "outline_width"):
-            style[key] = round(style[key] * k)
     try:
         face = fontfaces.font(font) if font else None
     except (OSError, fontfaces.FontError):
@@ -717,11 +726,12 @@ def subtitle_fit(project, cues, font, bd):
     out = []
     for i, t in enumerate(project.titles):
         for j, sub in enumerate(t.subtitles):
+            style = track_style(project, sub, k)
             small = subtitles.unfit(cues.get((t.id, j)) or [], style, disc.height,
                                     display_width(disc), face, sub.position)
             if small:
                 out.append(f"titles[{i}].subtitles[{j}]: {len(small)} cue(s) do not fit on "
-                           f"the picture at size {project.disc.subtitle_style['size']} (the "
+                           f"the picture at size {track_style(project, sub)['size']} (the "
                            f"first at {subtitles._ts(small[0].start)}); they are drawn smaller")
     return out
 
@@ -948,6 +958,7 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
         cues = plan["_cues"][(cues_id, j)]
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
+        renderer.style = track_style(project, sub)        # (its own over the disc's; §338)
         xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color,
                                         forced=sub.forced))
     # (a title's subpictures share 16 colours, transparent included: text
@@ -2035,6 +2046,7 @@ def bluray_subtitles(project, title, plan, work, reporter):
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
         times = pgs.timeline(cues)
+        style = renderer.style = track_style(project, sub, k)   # (its own over the disc's; §338)
         workers = min(8, os.cpu_count() or 2)
         def draw(nc):
             n, cue = nc
