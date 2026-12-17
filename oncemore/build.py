@@ -75,6 +75,37 @@ def script_issues(project, bd=False):
     return out
 
 
+# a title shorter than this is warned about: over before it is seen (§363)
+SHORT_TITLE = 1.0
+
+
+def source_notes(t, info, probe, where):
+    """What a title's source makes of it that is allowed but may not be
+    meant, as (warning, its code): a title over in a moment (a source of a
+    frame or two), and 5.1 sound mixed to stereo because audio.channels
+    was not written (5.1 is chosen, DECISIONS §23). Said, not refused (§363)."""
+    out = []
+    name = t.name or t.id
+    d = info.get("duration")
+    if d is not None and d < SHORT_TITLE and not t.slideshow:
+        out.append((f"{where}: the title is {d:.2f} s long; it is over before it can be "
+                    "seen",
+                    {"code": "title_very_short", "params": {"title": name,
+                                                            "seconds": f"{d:.2f}"}}))
+    if t.audio_codec == "ac3" and t.audio_channels == 2 and not t.audio_channels_given \
+            and not t.audio_passthrough and not (t.clips or t.slideshow):
+        for j, tr in enumerate(t.audio_tracks):
+            streams = probe(tr.source).get("audio") or []
+            n = streams[tr.stream].get("channels", 0) if tr.stream < len(streams) else 0
+            if n > 2:
+                out.append((f"{where}: {os.path.basename(tr.source)} has surround sound "
+                            f"({n} channels); it is mixed to stereo (set "
+                            f"{where}.audio.channels to 6 for 5.1, or to 2 for stereo)",
+                            {"code": "surround_to_stereo", "params": {"title": name, "n": n}}))
+                break
+    return out
+
+
 def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False,
             capacity=None):
     """Probe every source and plan the bitrate. Used by validate and build.
@@ -152,12 +183,22 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             if not info.get("has_video") and info.get("has_audio"):
                 # music: the sound, with a still picture (or black) to look at
                 info = encode.sound_only(info, t, project.disc_for(t))
+                if not t.picture:
+                    # (said, not refused: §363)
+                    w = (f"{where}: {os.path.basename(t.source)} has sound and no picture; "
+                         "the title shows a black picture (give it a still: "
+                         f"{where}.picture, or make it a slideshow)")
+                    warnings.append(w)
+                    codes[w] = {"code": "sound_only_black", "params": {"title": t.name or t.id}}
             elif t.picture:
                 warnings.append(f"{where}.picture: the source has a picture of its own; "
                                 "the still is not used")
             if info.get("has_video") and info.get("fps"):
                 t.video_mode = encode.video_mode(t, info, project.disc)
         infos[t.id] = info
+        for w, c in source_notes(t, info, probe, where):
+            warnings.append(w)
+            codes[w] = c
         # an HDR recording (a phone's): tone-mapped to SDR, which needs
         # ffmpeg's zscale; without it only its colours are converted (§200)
         hdr = [s for s in ([c.source for c in t.clips if not c.still] or [t.source])
@@ -444,9 +485,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
     # the subtitles' own font (disc.subtitle_style.font) must cover the cues,
     # and the disc's font then only the menus (DECISIONS §183)
     own = (project.disc.subtitle_style or {}).get("font")
-    text = menu_text(project) + ("" if own else cue_text)
     if project.menus or cues:
-        font = find_font(project.disc.font, text)
+        # (one that cannot be found says where its missing letters are; §359)
+        font = menu_module.disc_font(project, menu_text(project), "" if own else cue_text)
     if own and cues:
         try:
             sub_font = find_font(own, cue_text)

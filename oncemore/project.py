@@ -31,6 +31,31 @@ except ImportError:
     BD_AUDIO_TRACKS = DVD_AUDIO_TRACKS
 
 
+# how a message names a title of each format: "a DVD title has at most ..."
+FORMAT_NAMES = {"dvd": "a DVD", "bluray": "a Blu-ray", "avchd": "an AVCHD"}
+DISC_NAMES = {"dvd": "a DVD", "bluray": "a Blu-ray", "avchd": "an AVCHD card"}
+
+# Titles a disc and chapters a title can have (§358): 99 on a DVD (and an
+# AVCHD card, whose own limit the public descriptions do not give); on a
+# Blu-ray what the vendored bdmvkit allows (plan.MAX_TITLES, MAX_CHAPTERS:
+# 999, the counts players are known to accept), which the schema allows.
+DVD_TITLES = DVD_CHAPTERS = 99
+try:
+    from ._vendor.bdmvkit.plan import MAX_CHAPTERS as BD_CHAPTERS, MAX_TITLES as BD_TITLES
+except ImportError:
+    BD_TITLES = BD_CHAPTERS = DVD_TITLES
+
+
+def title_limit(fmt):
+    """The most titles a disc built as `fmt` can have."""
+    return BD_TITLES if fmt == "bluray" else DVD_TITLES
+
+
+def chapter_limit(fmt):
+    """The most chapters a title built as `fmt` can have."""
+    return BD_CHAPTERS if fmt == "bluray" else DVD_CHAPTERS
+
+
 def audio_track_limit(fmt):
     """The most sound tracks a title can have when built as `fmt` ("dvd",
     "bluray", "avchd", "web"): 32 on a Blu-ray (see BD_AUDIO_TRACKS), 8 on
@@ -264,9 +289,22 @@ def parse_bitrate(value):
     return int(round(float(m.group(1)) * mult))
 
 
+def _plain(text):
+    """Accented letters as their plain letters ("Café" -> "Cafe", with the
+    accent written as one character or as a mark after the letter, §361)."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(c)).translate(_LETTERS)
+
+
+# letters that are not a plain letter with a mark, as their plain letters
+_LETTERS = str.maketrans({"Æ": "AE", "æ": "ae", "Ø": "O", "ø": "o", "Œ": "OE", "œ": "oe",
+                          "Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "ı": "i"})
+
+
 def normalize_label(label):
-    """ISO 9660 / DVD volume label: A-Z 0-9 _, at most 32 characters."""
-    s = re.sub(r"[^A-Z0-9_]", "_", label.upper())
+    """ISO 9660 / DVD volume label: A-Z 0-9 _, at most 32 characters (an
+    accented letter becomes its plain letter, §361)."""
+    s = re.sub(r"[^A-Z0-9_]", "_", _plain(label).upper())
     s = re.sub(r"_+", "_", s).strip("_") or "DVD_VIDEO"
     return s[:32]
 
@@ -277,10 +315,17 @@ def disc_name(label):
     printable characters without emoji (what udfkit writes as the UDF
     logical volume name, DECISIONS §168), else None. Other spaces (the
     full-width one a Japanese input method types, a no-break space) become
-    plain ones (DECISIONS §171)."""
-    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label).strip()
-    if (1 <= len(name) <= 32 and name.isprintable()
-            and all(ord(c) <= 0xFFFF for c in name) and name != normalize_label(name)):
+    plain ones (DECISIONS §171). A character the name cannot hold (an
+    emoji, or a rare kanji such as 𠮷, past U+FFFF) is left out and the
+    rest kept: "発表会 🎂" is "発表会" (§361)."""
+    name = "".join(" " if unicodedata.category(c) == "Zs" else c for c in label
+                   if ord(c) <= 0xFFFF)
+    if len(name) < len(label):
+        # (what a left-out emoji leaves: its variation selector, its joiner,
+        # the spaces either side of it made one)
+        name = re.sub(" {2,}", " ", re.sub("[\u200d\ufe0f]", "", name))
+    name = name.strip()
+    if (1 <= len(name) <= 32 and name.isprintable() and name != normalize_label(name)):
         return name
     return None
 
@@ -387,6 +432,7 @@ class Disc:
     target: str
     first_play: str
     name: str = None           # the label in any letters, for computers (disc_name)
+    written: str = None        # the label as written, its spaces made one (the web version's page title)
     font: str = None
     video_bitrate: int = None  # None = auto
     subtitle_style: dict = None
@@ -497,6 +543,7 @@ class Title:
     audio_codec: str = "ac3"
     audio_bitrate: int = 192_000
     audio_channels: int = 2  # 2 = stereo, 6 = 5.1 (AC-3 or DTS)
+    audio_channels_given: bool = False   # audio.channels written (no 5.1 note: §363)
     end_action: str = "stop"
     number: int = 0  # 1-based title number on the disc
     audio_tracks: list = field(default_factory=list)
@@ -955,6 +1002,11 @@ def input_limits(schema=None):
         # the schema allows a Blu-ray's 32; a DVD keeps 8 (audio_track_limit, §252)
         dvd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("dvd"))
         bd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("bluray"))
+    # (the schema allows a Blu-ray's 999 titles and chapters; a DVD keeps 99: §358)
+    for name, limit in (("titles", title_limit), ("chapters", chapter_limit)):
+        if name in out:
+            dvd[name] = min(out[name], limit("dvd"))
+            bd[name] = min(out[name], limit("bluray"))
     return {"dvd": dvd, "bluray": bd}
 
 
@@ -976,11 +1028,13 @@ def read_json(path):
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
 
 
-def load_project(path, check_files=True, slots=False):
-    """Load and validate a project. Raises ProjectError listing all issues."""
+def load_project(path, check_files=True, slots=False, fmt=None):
+    """Load and validate a project. Raises ProjectError listing all issues.
+    `fmt`: the format it is built as when not its own disc.format (the
+    command's --format), whose limits it is checked against (§358)."""
     path = resolve_project_path(path)
     data = read_json(path)
-    return build_project(data, path, check_files=check_files, slots=slots)
+    return build_project(data, path, check_files=check_files, slots=slots, fmt=fmt)
 
 
 
@@ -1265,16 +1319,20 @@ def _chapter_label(fmt, n):
     except (KeyError, IndexError, ValueError):
         return fmt.replace("{n}", str(n))
 
-def build_project(data, path, check_files=True, slots=False):
+def build_project(data, path, check_files=True, slots=False, fmt=None):
     """`slots`: a title with no recording yet (a project from a project
     template) is a warning even where files are checked: for what needs the
-    menus' files but no title (a menu's preview, §191)."""
+    menus' files but no title (a menu's preview, §191). `fmt`: the format
+    it is built as ("dvd", "bluray", "avchd", "web", "mp4"; None: its own
+    disc.format), whose limits on titles, chapters and sound tracks apply
+    (§358)."""
     base = os.path.dirname(os.path.abspath(path))
     issues = [{"path": p, "message": m} for p, m in schemalite.validate(data, load_schema())]
     if issues:
         raise ProjectError(f"{path}: does not match the project schema", issues,
                            code="schema_invalid")
     b = _Builder(data, path, base, check_files, slots)
+    b.fmt = fmt
     project = b.build()
     if b.issues:
         raise ProjectError(f"{path}: invalid project", b.issues, code="project_invalid")
@@ -1284,6 +1342,7 @@ def build_project(data, path, check_files=True, slots=False):
 class _Builder:
     def __init__(self, data, path, base, check_files, slots=False):
         self.slots = slots
+        self.fmt = None
         self.data = data
         self.path = path
         self.base = base
@@ -1300,6 +1359,14 @@ class _Builder:
                 self.err(f"{where}.prohibit", f"{n!r} is not a remote key oncemore can turn off "
                                               f"({', '.join(NAMES)})")
         return [n for n in NAMES if n in names]
+
+    def built_as(self):
+        """The format whose limits apply: the one it is built as (the
+        command's --format), else disc.format. The web version and an MP4
+        are checked as the project's own disc (§358)."""
+        if self.fmt in ("dvd", "bluray", "avchd"):
+            return self.fmt
+        return self.data.get("disc", {}).get("format", "dvd")
 
     def err(self, where, msg, code=None, **params):
         self.issues.append(issue(where, msg, code, **params))
@@ -1320,9 +1387,16 @@ class _Builder:
         name = disc_name(dd["label"])
         if label != dd["label"]:
             self.warnings.append(f"disc.label normalised to {label!r}")
+        wide = [c for c in dd["label"] if ord(c) > 0xFFFF]
         if name:
             self.warnings.append(f"disc.label {label!r} is the ISO 9660 name and the one players "
                                  f"read; a computer shows {name!r}")
+            if wide:
+                # (the rest of the name is kept: §361)
+                self.warnings.append(f"disc.label: a computer shows {name!r}: it has "
+                                     f"{', '.join(map(repr, dict.fromkeys(wide)))}, which a "
+                                     "disc's name cannot hold (an emoji, or a rare kanji such "
+                                     "as 𠮷), so that is left out")
         elif label != dd["label"] and not dd["label"].isascii():
             wide = next((c for c in dd["label"] if ord(c) > 0xFFFF), None)
             why = (f"it has {wide!r}, which a disc's name cannot hold (an emoji, or a rare "
@@ -1335,6 +1409,7 @@ class _Builder:
         disc = Disc(
             label=label,
             name=name,
+            written=" ".join(dd["label"].split()) or None,
             standard=dd["standard"],
             aspect=dd["aspect"],
             target=dd.get("target", "DVD5"),
@@ -1403,6 +1478,12 @@ class _Builder:
 
         titles = []
         self._disc = disc
+        most = title_limit(self.built_as())
+        if len(d["titles"]) > most:
+            self.err("titles", f"{len(d['titles'])} titles; {DISC_NAMES[self.built_as()]} "
+                               f"has at most {most}"
+                     + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_TITLES})"),
+                     code="too_many_titles", n=len(d["titles"]), max=most)
         for i, t in enumerate(d["titles"]):
             titles.append(self.title(i, t))
         self.unique([t.id for t in titles], "titles")
@@ -1646,6 +1727,12 @@ class _Builder:
         if "in" in t or "out" in t:
             t = self.trimmed(where, t)
         chapters, names, posters = [], [], []
+        most = chapter_limit(self.built_as())
+        if len(t.get("chapters", [])) > most:
+            self.err(f"{where}.chapters", f"{len(t['chapters'])} chapters; "
+                     f"{FORMAT_NAMES[self.built_as()]} title has at most {most}"
+                     + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_CHAPTERS})"),
+                     code="too_many_chapters", n=len(t["chapters"]), max=most)
         for j, c in enumerate(t.get("chapters", [])):
             spec = c if isinstance(c, dict) else {"time": c}
             try:
@@ -1783,12 +1870,14 @@ class _Builder:
             if sum(1 for a in tracks if a.default) > 1:
                 self.err(f"{where}.audio_tracks", "only one audio track can be the default",
                          code="one_default_audio")
-            most = audio_track_limit(self._disc.format)
+            # (the format it is built as: --format bluray takes a DVD
+            # project's 9 tracks; §358)
+            most = audio_track_limit(self.built_as())
             if len(tracks) > most:
-                self.err(f"{where}.audio_tracks", f"{len(tracks)} audio tracks; a "
-                         f"{'Blu-ray' if self._disc.format == 'bluray' else 'DVD'} title "
-                         f"has at most {most}", code="too_many_audio_tracks",
-                         n=len(tracks), max=most)
+                self.err(f"{where}.audio_tracks", f"{len(tracks)} audio tracks; "
+                         f"{FORMAT_NAMES[self.built_as()]} title has at most {most}"
+                         + ("" if self.built_as() == "bluray" else f" (a Blu-ray {BD_AUDIO_TRACKS})"),
+                         code="too_many_audio_tracks", n=len(tracks), max=most)
         else:
             tracks = [AudioTrack(source=source, stream=0, lang=audio.get("lang"))]
         subs = [SubtitleTrack(file=self.file(f"{where}.subtitles[{j}].file", sub["file"]),
@@ -1813,6 +1902,7 @@ class _Builder:
         title = Title(
             id=t["id"], name=one_line(t.get("name", t["id"])), source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
+            audio_channels_given="channels" in audio,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
             remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
             slideshow=show, clips=clips, clip_chapters=bool(clips) and "chapters" not in t,

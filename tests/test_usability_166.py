@@ -50,7 +50,8 @@ class TestOutputName(unittest.TestCase):
         self.assertEqual(self.name("SAMPLE_DISC"), "SAMPLE_DISC")
         self.assertEqual(self.name("Sakura 2026"), "SAKURA_2026")
         self.assertEqual(self.name("さくら" * 11 + " 2026"), "2026")
-        self.assertEqual(self.name("発表会 \U0001F483 2026"), "2026")
+        # (an emoji is left out of the name and the rest kept, §361: it was "2026")
+        self.assertEqual(self.name("発表会 \U0001F483 2026"), "発表会 2026")
 
     def test_the_label_is_unchanged(self):
         data = sample_project()

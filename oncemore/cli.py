@@ -127,7 +127,9 @@ def _navigation(project, rep):
 
 
 def cmd_validate(args, rep):
-    project = load_project(args.project, check_files=not args.no_media)
+    # (checked against the limits of the format asked for: §358)
+    project = load_project(args.project, check_files=not args.no_media,
+                           fmt=getattr(args, "format", None))
     if args.no_media:
         data = {"valid": True, "media_checked": False, "warnings": project.warnings,
                 "titles": [t.id for t in project.titles], "menus": [m.id for m in project.menus]}
@@ -149,18 +151,30 @@ def cmd_validate(args, rep):
     lines = [f"Project OK: {project.disc.label} ({project.disc.standard} {project.disc.aspect}, "
              f"{size})", ""]
     sizes = {x["id"]: x for x in s["budget"]["titles"]}
+    d = project.disc
     for t in s["titles"]:
         b = sizes[t["id"]]
-        lines.append(f"  title {t['number']} {t['id']:<10} {t['duration']:8.1f}s  "
-                     f"{len(t['chapters'])} chapter(s)  {t['audio']}  -> {t['end_action']}  "
-                     f"[{b['video_bps'] / 1e6:.2f} + {b['audio_bps'] / 1e3:.0f}k, "
-                     f"{_size(b['bytes'])}]")
+        # (the web version: H.264 at a constant quality and AAC, no disc to
+        # fill, so no bitrate, size or space; §360)
+        line = f"  title {t['number']} {t['id']:<10} {t['duration']:8.1f}s  " \
+               f"{len(t['chapters'])} chapter(s)  "
+        if fmt == "web":
+            lines.append(line + f"-> {t['end_action']}")
+        else:
+            lines.append(line + f"{t['audio']}  -> {t['end_action']}  "
+                         f"[{b['video_bps'] / 1e6:.2f} + {b['audio_bps'] / 1e3:.0f}k, "
+                         f"{_size(b['bytes'])}]")
     for m in s["menus"]:
         gen = " (generated)" if m["generated"] else ""
         lines.append(f"  menu  {m['number']} {m['id']:<10} {len(m['buttons'])} button(s){gen}")
-    lines += ["", f"  video bitrate: {s['video_bps'] / 1e6:.2f} Mbit/s average",
-              f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}",
-              f"  menus {_size(s['budget']['menus'])}, free {_size(s['budget']['free'])}"]
+    if fmt == "web":
+        lines += ["", f"  web version: {d.web_height}p H.264 at quality {d.web_quality}, "
+                      f"AAC {d.web_audio_bitrate // 1000}k; its size follows the pictures "
+                      "(no disc to fill)"]
+    else:
+        lines += ["", f"  video bitrate: {s['video_bps'] / 1e6:.2f} Mbit/s average",
+                  f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}",
+                  f"  menus {_size(s['budget']['menus'])}, free {_size(s['budget']['free'])}"]
     rep.result(s, "\n".join(lines))
     return 0
 
@@ -473,7 +487,7 @@ def _project_of(args):
     if args.confirm:
         raise ProjectError("--confirm goes with --request", [{"path": "--confirm",
                            "message": "a project is built as it is; only a build request is confirmed"}])
-    return load_project(args.project), None
+    return load_project(args.project, fmt=getattr(args, "format", None)), None
 
 
 def cmd_request(args, rep):

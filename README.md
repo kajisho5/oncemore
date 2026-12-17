@@ -434,7 +434,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **The format's limits at input time**: the Add buttons stop where the
   project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
   title, 99 chapters, 99 buttons over a title, 36 buttons a menu, 99
-  titles, menus and playlists). There the button is greyed out and says the
+  titles, menus and playlists; on a Blu-ray 32 audio tracks, 999 chapters
+  and 999 titles, §358). There the button is greyed out and says the
   limit, and a menu command or key that would add one says it instead. The
   numbers come from the project schema, so the app and the check agree (§254).
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
@@ -741,7 +742,21 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   (`navigation` in `--json` output).
 * `build`, `iso` and `validate` make the project's `disc.format` (DVD unless
   it says `bluray`) when `--format` does not say; `validate --format web`
-  checks for the web version.
+  checks for the web version, and says its picture and sound settings
+  instead of a bitrate and disc space, which it does not have (§360).
+* `--format` also sets the limits the project is checked against: a DVD
+  project built with `--format bluray` may have a Blu-ray's 32 sound tracks
+  a title, 999 titles and 999 chapters a title; a Blu-ray project built as
+  a DVD is held to 8, 99 and 99, and the message says which format's limit
+  it is (§358).
+* `validate` and `build` warn, and go on, where a source makes a title the
+  person may not mean: one shorter than a second (a source of a frame or
+  two), sound with no picture and no `picture` (the title is black), and
+  surround sound mixed to stereo because `audio.channels` is not written
+  (§363).
+* An output folder that may not be written in stops the build before
+  anything is encoded, with exit code 1 and the folder named (not oncemore's
+  hidden work folder inside it; §362).
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).
@@ -1037,7 +1052,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 
 | Key | Type / values | Default |
 |---|---|---|
-| `label` | string → A–Z 0–9 `_`, ≤ 32 chars; a computer shows Japanese and other letters as written (≤ 32 chars, no emoji; a full-width space becomes a space) | required |
+| `label` | string → A–Z 0–9 `_`, ≤ 32 chars (an accented letter becomes its plain letter: `Café` → `CAFE`); a computer shows Japanese and other letters as written (≤ 32 chars; a full-width space becomes a space; an emoji is left out and the rest kept, with a warning: `発表会 🎂` → `発表会`; §361). The web version's page title is the label as written | required |
 | `standard` | `NTSC` \| `PAL` | required |
 | `aspect` | `4:3` \| `16:9` | required |
 | `format` | `dvd` \| `bluray`: the authoring mode, what a build, an image and a check make when `--format` (or the app's Build panel) does not say | `dvd` |
@@ -1064,7 +1079,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
 | `subtitle_style` | `{size, color, outline, outline_width, margin, font, line_spacing, align}` for all subtitles. `font`: a font file of their own (it must have every character of the cues). `size` 2 to 576 px (at 1 no pixel is drawn; under about 20 is hard to read on a TV), `outline_width` 0 to 576, `margin` 0 to less than the frame's height (479 NTSC, 575 PAL; more would put the lines off the picture and is refused). `line_spacing`: from one line to the next, in font sizes (0.01 or more; under 1 the lines overlap; §314); the last line stays at the same place whatever the spacing, and the lines above it move up. A cue that does not fit on the picture at its size is drawn smaller, and `validate` says which. `align`: `center`, `left` or `right` (left and right `margin` pixels from the edge) | 30 px (PAL 36), white, black outline 3 px, 36 px (PAL 43) from the bottom, the disc font, 1.25, `center` |
 
-**titles[]** (1–99)
+**titles[]** (1–99; on a Blu-ray 1–999, §358)
 
 | Key | Type / values | Default |
 |---|---|---|
@@ -1077,7 +1092,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8 (9 angles with the source, the DVD format's limit), each at least as long as the source, encoded with the title's settings and sound | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
-| `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing | `[0]` |
+| `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing. Up to 99 on a DVD (and an AVCHD card), 999 on a Blu-ray (§358). An object with a wrong key is told which key it misses (`time`) | `[0]` |
 | `audio.codec` | `ac3` \| `lpcm` \| `dts` (DTS copied from the sources, never encoded; 5.1 or more unless `channels` says 2. A Blu-ray keeps DTS-HD (Master Audio or High Resolution, 48, 96 or 192 kHz, 7.1 too) whole, the picture leaving room for its peaks; a DVD takes the 48 kHz DTS core, up to 1536k) | `ac3` |
 | `audio.bitrate` | AC-3 only, 64k–448k | `192k` (`448k` for 5.1) |
 | `audio.lpcm_bits` | LPCM only: `auto` \| `16` \| `24`, the bits a sample is written with (48 kHz stereo). `auto` keeps a 20- or 24-bit source (PCM, FLAC) at 24 bits on a Blu-ray or a DVD, and gives 16 bits, with a warning, when 24-bit sound would keep the titles from fitting, or on a DVD would leave the picture less than 1 of the 9.8 Mbit/s (four or more tracks; `24` is then an error); other sources get 16. A stereo track is 2.304 Mbit/s at 24 bits, 1.536 at 16, and a DVD's picture gets what the sound leaves. ffmpeg writes LPCM at 16 or 24 bits, so a 20-bit source is kept whole at 24 | `auto` |
@@ -1094,7 +1109,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
 | `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 coded for fields as 1080i; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
-| `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more) | `2` |
+| `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |
 | `end_action` | `menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playlist:<id>` \| `playall` \| `lastmenu` (back to the menu shown last) \| `stop` | first-play menu, else `stop` |
 | `remote_menu` | menu the remote's Menu key opens during this title | first menu |
 | `prohibit` | remote keys that do nothing during this title (user operations), e.g. a notice that cannot be skipped: `["next", "fast_forward", "menu"]`; any of `next` `prev` (chapter skip), `fast_forward` `rewind`, `pause`, `stop`, `search` (number keys: title, chapter and time search), `menu` (Menu / Pop-up key), `title` (Title / Top Menu key), `audio`, `subtitle` | none |
@@ -1744,7 +1759,7 @@ picture subtitles are left out.
 Format: MP4 to share) writes each title as `<title id>.mp4`, made as the web
 version's titles are, with its chapters as MP4 chapter atoms (players and
 video sites list them). With `--joined` (the app: The whole show in one
-MP4) `-o show.mp4` is one file of the titles one after another, a chapter
+MP4) `-o show.mp4` (`-o show` gets `.mp4`, §363) is one file of the titles one after another, a chapter
 at every title (its name) and at each of its chapters; titles of different
 sizes are fitted to the first one's. `--title ID` (again for more) chooses
 titles and their order.
@@ -2080,8 +2095,9 @@ own folder in it, named after the project folder.
 * Highlights on a DVD are hard-edged (2-bit subpictures). Each text and button
   uses one font (the disc's or its own); every character must exist in it
   (drawtext has no fallback): oncemore checks the font's character map and
-  stops instead of drawing empty boxes.
-  Emoji are not supported.
+  stops instead of drawing empty boxes, naming where each such text is (a
+  title's name, a chapter's name, a menu's text or button).
+  Emoji are not supported: the error says to take them out (§359).
 * With `hdiutil` images, libdvdnav-based players (e.g. VLC) show no disc
   *title metadata*: libdvdnav reads the title raw from sector 32, where real
   DVDs and genisoimage keep the UDF volume descriptor, and hdiutil puts it

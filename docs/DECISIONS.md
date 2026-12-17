@@ -8741,3 +8741,102 @@ left to right is cut as before. A cut in the middle ("head...tail") is left
 as it is: between two right-to-left words the "..." is taken into their run
 and shows between them (observed: "אבג...דהו" is drawn with the dots
 where "אבג דהו" has its space).
+
+## 358. The format's limits follow the format built (extremes audit 4, 5)
+
+The audit of ordinary edge cases found that `validate --format bluray` (and
+`build --format bluray`) refused a DVD project's 9 sound tracks: the project
+check took the limit from `disc.format` while the project was read, before
+the command's format applied. `build_project` and `load_project` now take
+`fmt`, the format the project is built as (the command's `--format`, the
+queue's, the app's Build format through `start_job`); the DVD, Blu-ray and
+AVCHD limits are checked against it, and the web version and an MP4 as the
+project's own disc. The message names the format ("a DVD title has at most
+8 (a Blu-ray 32)").
+
+A Blu-ray was also held to 99 titles and 99 chapters a title by the schema,
+although the vendored bdmvkit allows 999 of each (`plan.MAX_TITLES`,
+`MAX_CHAPTERS`: what players are known to accept; it writes the counts as
+16-bit fields). The schema allows 999 (both copies); the project check holds
+a DVD and an AVCHD card to 99 (`too_many_titles`, `too_many_chapters`, "a
+DVD title has at most 99 (a Blu-ray 999)"), counting the chapters as written,
+so 99 written with the 0 added are part of chapter 99 as before (build.py).
+`input_limits` gives the app's Add buttons 99 on a DVD and 999 on a Blu-ray.
+Built for real: a Blu-ray of one title with 150 chapters reads back with
+150 chapter marks in libbluray, and one of 100 titles lists 100 titles and
+plays title 100 from first play. The names list (`chapters --names`) keeps
+its 99 (`silencechapters.MAX_NAMES`): its pages are DVD menus.
+
+* Test: `tests/test_ordinary_358.py` (`TestLimitsFollowTheFormat`,
+  `TestBluRayBeyond99`).
+
+## 359. A letter the menu font lacks is said where it is (audit 6)
+
+"no installed font can draw: 🎂" named no place, and told the person to
+install a font, which does not help with an emoji. The disc's menu font is
+now found through `menu.disc_font`: when none draws a character, the error
+names each text it is in, as the project's field where a chapter menu draws
+it (`titles[0].name (the heading of its chapter menu)`, `titles[0].chapters:
+the name of chapter 2`, `auto_chapter_menu.label_format`) and as the menu
+and its text or button otherwise. When every such character is an emoji
+(or a part of one), the error is `menu_emoji`: "the menu font cannot draw
+emoji ... in ...", with the hint to take them out.
+
+* Test: `tests/test_ordinary_358.py` (`TestMissingLettersSaidWhere`).
+
+## 360. The web version's title and summary (audit 9)
+
+The web version's page showed the volume label ("DVD_VIDEO" for a Japanese
+one) as the browser tab's title, and `index.html` said "Disc". The page's
+title is now the label as written (`Disc.written`, its spaces made one;
+`web.disc_title`), in `index.html` and as `DISC.name`, which the player
+sets. `validate --format web` printed a bitrate of 40 Mbit/s, a size "of"
+itself and no free space: the web version has no disc and is encoded at a
+constant quality. Its summary gives the picture and sound settings instead;
+`--json` is unchanged.
+
+* Test: `tests/test_ordinary_358.py` (`TestWebVersion`).
+
+## 361. The disc label keeps its letters (audit 10)
+
+`normalize_label` dropped an accented letter ("Café" gave `CAF`, and "Café
+Amélie" written with combining accents `CAFE_AME_LIE_E`). It now takes the
+plain letters first (NFKD, combining marks dropped, and Æ Ø Œ Ł Đ ı as their
+plain letters). `disc_name` gave up the whole name for one emoji ("発表会 🎂"
+showed as `DVD_VIDEO`); it now leaves out what a name cannot hold (past
+U+FFFF, with the joiner and variation selector an emoji leaves) and keeps
+the rest, with a warning naming what was left out. `test_disc_name` pinned
+the old None for such a name, and `test_usability_166` the image name
+"2026" for "発表会 💃 2026"; they now expect "発表会" and "発表会 2026".
+
+* Test: `tests/test_ordinary_358.py` (`TestDiscLabel`), `tests/test_disc_name.py`.
+
+## 362. A read-only output folder (audit 13)
+
+A build into a folder that may not be written in stopped before encoding,
+but with exit code 4 ("an external tool failed") and the name of
+oncemore's hidden work folder (`.x.oncemore-build`, `.web.part`). It is
+oncemore's own write, so `tools.os_failure` now gives an `OncemoreError`
+(exit 1); when the path is not there and the nearest folder above it may not
+be written in, the error names that folder: "cannot write in …: the folder
+is read-only" (`folder_read_only`). Tried with the permissions applied
+(`setpriv` dropping the override capabilities) for `build`, `iso`, the web
+version, the Blu-ray and `export-mp4 --joined`.
+
+* Test: `tests/test_ordinary_358.py` (`TestReadOnlyFolder`).
+
+## 363. Smaller items and notes on odd sources (audit 14, suggestions)
+
+* A chapter `{"at": 0}` was told "expected number, got object; or expected
+  string, got object". `schemalite` now reports, of an `anyOf`, a branch the
+  value's type matches before those that only say its type is wrong:
+  "missing required property 'time'" and "at: unknown property".
+* `export-mp4 --joined -o out/joined` wrote a file with no extension; a path
+  without one gets `.mp4`.
+* Warned, never refused (`build.source_notes`, with codes for the app): a
+  title shorter than a second (`title_very_short`: a source of one frame made
+  a 0.03 s title); sound with no picture and no `picture` (`sound_only_black`);
+  surround sound mixed to stereo because `audio.channels` was not written
+  (`surround_to_stereo`; 5.1 stays a choice, §23, and writing 2 or 6 quiets it).
+
+* Test: `tests/test_ordinary_358.py` (`TestSmallerItems`, `TestSourceNotes`).
