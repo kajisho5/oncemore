@@ -90,8 +90,9 @@ You can also run it from a checkout without installing: `python -m oncemore ...`
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
 `ONCEMORE_GENISOIMAGE`, `ONCEMORE_MKISOFS`, `ONCEMORE_XORRISO`, and the menu
 font with `ONCEMORE_FONT`. Folders: `ONCEMORE_CACHE` (the media cache),
-`ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles) and
-`ONCEMORE_CONFIG` (recent projects and settings).
+`ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles),
+`ONCEMORE_ENCODE_PRESETS` (encode presets) and `ONCEMORE_CONFIG` (recent
+projects and settings).
 If something is missing, oncemore says what and prints the install command.
 
 ## The Mac app
@@ -189,7 +190,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
-* **+ Slideshow** turns the pictures in the project into a title: set each picture's
+* **+ Slideshow** turns the pictures in the project into a title. With more
+  than one picture it first shows them all, chosen and numbered: click a
+  picture to leave it out, click it again to put it at the end (after
+  *None*, click them in the order wanted; *All, by name* chooses them all in
+  name order). Then set each picture's
   duration and order, cross-fade or cut, slow zoom (pan & zoom) and music;
   **Render & play** shows it as it will be on the disc. Every picture starts a
   chapter.
@@ -303,6 +308,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (MP4, MOV, MKV …) brings them along, names included, when it becomes a
   title; Timeline > Import chapter markers from the source reads them again
   (for titles made of clips, the markers inside each clip).
+* **Encode presets** (a title's Properties, under its sound: *Encode
+  presets…*): save the title's encode settings under a name (video bitrate,
+  scan, fit, HDR conversion, and the sound's codec, bitrate, channels,
+  passthrough, LPCM bits and dither, loudness) and apply them to another
+  title or to all the titles of any project; the sources, the sound's
+  language, delay and gain stay the title's own. *Export* writes a preset
+  to `exports/NAME.oncemore-preset.json`, *Import…* reads such a file back.
+  The presets are kept for every project, in `encode-presets` beside My
+  templates.
 * **My styles** (Library): save the look of a text, button or shape (font,
   size, colour, outline, shadow, bold, italic, spacing) under a name, and give it to other objects
   in any project; the font is kept with the style.
@@ -752,7 +766,9 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   from the chapters' names. A menu of names written before is left as it
   is, and a `note:` says its buttons now play the new acts by number.
 * `--json` (before or after the command) switches to **JSON Lines** on stdout
-  for GUIs and scripts: `step`, `progress` (`fraction` 0–1), `log`, and a final
+  for GUIs and scripts: `step`, `progress` (`fraction` 0–1; a burn's also
+  `detail`: `speed`, `written`, `total`, `ring_buffer`, `unit_buffer`,
+  `rate` in bytes/s, what is known), `log`, and a final
   `result` or `error` object. Exit codes: 0 ok, 1 error, 2 invalid project,
   3 missing tools, 4 an external tool failed.
 
@@ -1680,7 +1696,10 @@ By hand:
   in, *about N min left*, from the encoding's progress (each title weighted
   by its length), smoothed so it does not jump. A burn's progress is read
   from the writer's output when it gives a percentage; otherwise the app
-  shows *Burning…* with the time gone by. Before a build or a transcode
+  shows *Burning…* with the time gone by. Under the bar the app shows what
+  else the writer says (growisofs: the speed, the bytes written, and how
+  full its buffer and the drive's buffer are) and the average rate since
+  the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
   it with both numbers, less than 10 % to spare is a warning. Importing a

@@ -887,3 +887,14 @@ select.slot-empty { border-color: var(--c-warning); }
 .trim-row label { display: inline-flex; align-items: center; gap: 4px; }
 .hint.warn { color: var(--warn); }
 .join-list { margin: 4px 0 8px 18px; padding: 0; }
+/* the pictures chosen for a new slideshow, numbered in the order clicked (§256) */
+.ss-pick-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 52vh; overflow: auto; }
+.ss-pick { position: relative; }
+.ss-pick[aria-pressed="false"] img { opacity: .4; }
+.ss-pick[aria-pressed="true"] { border-color: var(--c-accent); }
+.ss-pick-n { position: absolute; top: var(--sp-2); left: var(--sp-2); min-width: 22px; padding: 0 4px; border-radius: var(--r-sm); background: var(--c-accent); color: var(--c-text-on-accent); font-weight: 700; text-align: center; }
+.ss-pick-n:empty { display: none; }
+.ss-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep-list { margin: var(--sp-2) 0; }
+.ep-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.ep-row .ep-name { flex: 1; min-width: 0; }

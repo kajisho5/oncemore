@@ -82,6 +82,14 @@ const I18N = {
     no_transcode: "Don't transcode (the source already is disc video)", no_transcode_hint: "MPEG-2 at the disc's frame size and rate goes on the disc as it is (on a Blu-ray: H.264 that already is Blu-ray video); the sound is still made to the settings below. The build says why when the file does not qualify.", status_no_transcode: "Don't transcode",
     auto_shared: "Automatic (share the disc)", passthrough: "Copy AC-3 unchanged",
     passthrough_hint: "For AC-3 (48 kHz) sources: no re-encoding. Channels must match the source.",
+    ep_open: "Encode presets…", ep_open_hint: "Save this title's encode settings under a name, give them to other titles of any project, or export and import them",
+    ep_title: "Encode presets", ep_hint: "A preset keeps a title's video bitrate, scan, fit, HDR conversion and sound settings (codec, bitrate, channels, LPCM bits, loudness). Applying one replaces those settings of the title; its sources, language, delay and gain stay as they are.",
+    ep_none: "No presets yet. Save this title's settings below, or import a preset file.", ep_apply: "Apply", ep_apply_all: "Apply to all titles", ep_export: "Export",
+    ep_delete: "Delete", ep_delete_ask: "Delete the preset {name}?", ep_save_as: "Save this title's settings as", ep_save: "Save", ep_import: "Import…",
+    ep_close: "Close", ep_default_name: "My encode settings", ep_defaults: "The defaults", ep_applied: "Applied to {n} titles.",
+    ss_pick_title: "Pictures for the slideshow", ss_pick_hint: "Click the pictures in the order they are to be shown; click one again to leave it out. The order can be changed later too.",
+    ss_pick_all: "All, by name", ss_pick_none: "None", ss_pick_make: "Make slideshow ({n})",
+    wd_speed: "Writing at {x}×", wd_average: "on average {r}/s", wd_buffer: "buffer {p} %", wd_drive_buffer: "drive buffer {p} %", wd_written: "{a} of {b}",
     dts_copy: "DTS (copy)", dts_hint: "DTS is copied from the sources as it is: a Blu-ray keeps DTS-HD whole (48, 96 or 192 kHz), a DVD takes the 48 kHz DTS core. Channels: Stereo for a stereo source, 5.1 for 5.1 or more.",
     layer_break: "Layer break", layer_break_hint: "Where a dual-layer disc goes on to its second layer: the start of a chapter past the middle of the disc. The built-in ISO writer puts it on an ECC block, and burning on Linux passes it to the writer (on a Mac, hdiutil chooses the place itself).", layer_break_at: "{t}, chapter {n}",
     rom_files: "Files for computers", rom_hint: "Files or folders (one per line, relative to the project) put next to VIDEO_TS (BDMV on a Blu-ray) for computers.",
@@ -639,6 +647,14 @@ const I18N = {
     no_transcode: "トランスコードしない（素材がすでにディスク用の動画）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray 用になっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "トランスコードしない",
     auto_shared: "自動（ディスク全体で配分）", passthrough: "AC-3 をそのままコピー",
     passthrough_hint: "AC-3（48kHz）素材向け：再エンコードしません。チャンネル数は素材と同じにしてください。",
+    ep_open: "エンコードプリセット…", ep_open_hint: "このタイトルのエンコード設定に名前を付けて保存し、どのプロジェクトのタイトルにも適用したり、ファイルに書き出し・読み込みしたりできます",
+    ep_title: "エンコードプリセット", ep_hint: "プリセットには、タイトルの映像ビットレート・スキャン・画面への合わせ方・HDR の変換と、音声の設定（コーデック・ビットレート・チャンネル・LPCM のビット数・ラウドネス）が入ります。適用するとタイトルのこれらの設定が置き換わります。素材・言語・ずれの補正・音量の増減はそのままです。",
+    ep_none: "まだプリセットはありません。下でこのタイトルの設定を保存するか、プリセットのファイルを読み込んでください。", ep_apply: "適用", ep_apply_all: "すべてのタイトルに適用", ep_export: "書き出し",
+    ep_delete: "削除", ep_delete_ask: "プリセット「{name}」を削除しますか？", ep_save_as: "このタイトルの設定を保存", ep_save: "保存", ep_import: "読み込み…",
+    ep_close: "閉じる", ep_default_name: "マイエンコード設定", ep_defaults: "既定の設定", ep_applied: "{n} 個のタイトルに適用しました。",
+    ss_pick_title: "スライドショーの写真", ss_pick_hint: "表示したい順に写真をクリックしてください。もう一度クリックすると外せます。順番は後からでも変えられます。",
+    ss_pick_all: "すべて（名前順）", ss_pick_none: "選択を解除", ss_pick_make: "スライドショーを作成（{n} 枚）",
+    wd_speed: "書き込み速度 {x}×", wd_average: "平均 {r}/s", wd_buffer: "バッファ {p} %", wd_drive_buffer: "ドライブのバッファ {p} %", wd_written: "{b} 中 {a}",
     dts_copy: "DTS（コピー）", dts_hint: "DTS は素材からそのままコピーします。Blu-ray では DTS-HD を丸ごと（48／96／192kHz）、DVD では 48kHz の DTS コア部分を収録します。チャンネル：ステレオの素材はステレオ、5.1ch 以上の素材は 5.1ch。",
     layer_break: "レイヤーブレーク", layer_break_hint: "2 層ディスクが 2 層目へ移る位置です。ディスクの中ほどより後のチャプターの先頭に置きます。内蔵の ISO 作成が ECC ブロック境界に合わせ、Linux での書き込みではドライブへ渡します（Mac では hdiutil が位置を自分で決めます）。", layer_break_at: "{t}、チャプター {n}",
     rom_files: "パソコン向けのファイル", rom_hint: "パソコン向けに VIDEO_TS（Blu-ray では BDMV）と並べて入れるファイル／フォルダー（1 行に 1 つ、プロジェクトからの相対パス）。",
@@ -3111,9 +3127,119 @@ async function renderSubEditor(ti, playhead, seek) {
 function addSlideshow() {
   const images = mediaOf("image");
   if (!images.length) { openModal(`<h2>${t("add_slideshow")}</h2><p>${esc(t("slideshow_need_images"))}</p>`); return; }
-  const id = uniqueId("slides", (P().titles || []).map((x) => x.id));
-  commit((p) => { (p.titles = p.titles || []).push({ id, name: t("slideshow"), slideshow: { slides: images.map((image) => ({ image })) } }); });
-  select("title", id);
+  // (one picture: nothing to choose or order; §256)
+  if (images.length === 1) { newSlideshow(images); return; }
+  slideshowPickBox(images);
+}
+// ---------------------------------------------------------------- encode presets
+// A title's encode settings kept under a name in the user's library, for any
+// title of any project, exported and imported as a file (DECISIONS §255;
+// encodepresets.py holds the keys and checks them).
+const EP_KEYS = ["video_bitrate", "scan", "fit", "tone_map"];
+const EP_AUDIO_KEYS = ["codec", "bitrate", "channels", "passthrough", "lpcm_bits", "dither", "loudness"];
+// a preset given to a title: its settings replace the title's, the rest stays;
+// what cannot apply to the title is left out (a picture copied as it is has no
+// bitrate or scan, a slideshow its own fit), and copied sound is not levelled (§206)
+function applyEncodePreset(x, st) {
+  for (const k of EP_KEYS) delete x[k];
+  for (const k of EP_KEYS) if (st[k] !== undefined) x[k] = st[k];
+  if (x.transcode === false) { delete x.video_bitrate; delete x.scan; }
+  if (x.slideshow || x.transcode === false) delete x.fit;
+  const a = { ...(x.audio || {}) };
+  for (const k of EP_AUDIO_KEYS) delete a[k];
+  Object.assign(a, st.audio || {});
+  if (a.codec === "dts" || a.passthrough) { delete a.delay_ms; delete a.gain_db; delete a.loudness; }
+  if (Object.keys(a).length) x.audio = a; else delete x.audio;
+}
+function encodePresetSummary(st) {
+  const a = st.audio || {}, parts = [];
+  if (st.video_bitrate) parts.push(`${t("video_bitrate")} ${String(st.video_bitrate).replace(/M$/, " Mbit/s")}`);
+  if (st.scan) parts.push(`${t("scan")} ${st.scan}`);
+  if (st.fit) parts.push(t(st.fit === "fill" ? "fit_fill" : "fit_fit"));
+  if (Object.keys(a).length) parts.push([{ ac3: "AC-3", lpcm: "LPCM", dts: "DTS" }[a.codec || "ac3"], a.bitrate, a.channels === 6 ? t("surround") : a.channels === 2 ? t("stereo") : "",
+    a.lpcm_bits ? `${a.lpcm_bits} bit` : "", a.loudness != null ? `${a.loudness} LUFS` : "", a.passthrough ? t("passthrough") : ""].filter(Boolean).join(" "));
+  return parts.join(" · ") || t("ep_defaults");
+}
+async function encodePresetsBox(titleId) {
+  let presets = [];
+  try { presets = (await api("/api/encode_presets")).presets; } catch (e) { alert(errText(e)); return; }
+  const ti = (P().titles || []).find((x) => x.id === titleId);
+  if (!ti) return;
+  const draw = (note = "") => {
+    openModal(`<h2>${t("ep_title")}</h2><p class="hint">${esc(t("ep_hint"))}</p>
+      <div class="ep-list" id="ep-list">${presets.length ? presets.map((pr, i) => `<div class="ep-row" data-ep="${i}">
+        <span class="ep-name"><b>${esc(pr.name)}</b><br><span class="hint">${esc(encodePresetSummary(pr.settings))}</span></span>
+        <button class="small" data-ep-apply>${t("ep_apply")}</button><button class="small" data-ep-all>${t("ep_apply_all")}</button>
+        <button class="small" data-ep-export>${t("ep_export")}</button><button class="small danger" data-ep-del title="${esc(t("ep_delete"))}">✕</button></div>`).join("")
+        : `<p class="hint" id="ep-none">${esc(t("ep_none"))}</p>`}</div>
+      ${note ? `<p class="hint" id="ep-note">${esc(note)}</p>` : ""}
+      <label class="field"><span>${t("ep_save_as")}</span><span class="row" data-nobind><input id="ep-name" value="${esc(t("ep_default_name"))}"><button class="small shrink" id="ep-save">${t("ep_save")}</button></span></label>
+      <div class="dlg-buttons"><button id="ep-import">${t("ep_import")}</button><input type="file" id="ep-file" accept=".json,application/json" hidden><span class="spacer"></span><button class="primary" id="ep-close">${t("ep_close")}</button></div>`);
+    const m = $("#modal");
+    m.querySelectorAll("[data-ep]").forEach((row) => {
+      const pr = presets[Number(row.dataset.ep)];
+      row.querySelector("[data-ep-apply]").onclick = () => {
+        commit((p) => { const x = p.titles.find((y) => y.id === titleId); if (x) applyEncodePreset(x, pr.settings); });
+        closeModal();
+      };
+      row.querySelector("[data-ep-all]").onclick = () => {
+        let n = 0;
+        commit((p) => { for (const x of p.titles || []) { applyEncodePreset(x, pr.settings); n++; } });
+        draw(t("ep_applied", { n }));
+      };
+      row.querySelector("[data-ep-export]").onclick = () => exportFile({ kind: "encode_preset", preset: pr.id });
+      row.querySelector("[data-ep-del]").onclick = async () => {
+        if (!confirm(t("ep_delete_ask", { name: pr.name }))) return;
+        try { presets = (await api("/api/delete_encode_preset", { method: "POST", body: { preset: pr.id } })).presets; draw(); } catch (e) { alert(errText(e)); }
+      };
+    });
+    $("#ep-save").onclick = async () => {
+      const name = $("#ep-name").value.trim();
+      if (!name) return;
+      const now = (P().titles || []).find((x) => x.id === titleId);
+      try { presets = (await api("/api/save_encode_preset", { method: "POST", body: { name, title: now } })).presets; draw(); } catch (e) { alert(errText(e)); }
+    };
+    $("#ep-import").onclick = () => $("#ep-file").click();
+    $("#ep-file").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try { presets = (await api("/api/import_encode_preset", { method: "POST", body: { text: await f.text() } })).presets; draw(); } catch (err) { alert(errText(err)); }
+    };
+    $("#ep-close").onclick = closeModal;
+  };
+  draw();
+}
+// the pictures of a new slideshow, chosen and put in order: each click adds a
+// picture at the end, a second click leaves it out (DECISIONS §256). All of
+// them, in Media's order, are chosen to begin with, so OK alone makes what
+// + Slideshow made before.
+function slideshowPickBox(images) {
+  let order = [...images];
+  const base = (x) => x.replace(/^media\//, "");
+  openModal(`<h2>${t("ss_pick_title")}</h2><p class="hint">${esc(t("ss_pick_hint"))}</p>
+    <div class="row" data-nobind><button class="small" id="ss-pick-all">${t("ss_pick_all")}</button><button class="small" id="ss-pick-none">${t("ss_pick_none")}</button></div>
+    <div class="lib-grid ss-pick-grid" id="ss-pick-grid">${images.map((x, i) => `<button class="lib-item ss-pick" data-pick="${i}" aria-pressed="true" title="${esc(base(x))}">
+      <img src="${imgUrl("file", { path: x })}" alt=""><span class="ss-pick-n"></span><span class="ss-pick-name">${esc(base(x))}</span></button>`).join("")}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="ss-pick-cancel">${t("cancel")}</button><button class="primary" id="ss-pick-ok"></button></div>`);
+  const update = () => {
+    $("#modal").querySelectorAll("[data-pick]").forEach((b) => {
+      const at = order.indexOf(images[Number(b.dataset.pick)]);
+      b.setAttribute("aria-pressed", at >= 0 ? "true" : "false");
+      b.querySelector(".ss-pick-n").textContent = at >= 0 ? String(at + 1) : "";
+    });
+    $("#ss-pick-ok").textContent = t("ss_pick_make", { n: order.length });
+    $("#ss-pick-ok").disabled = !order.length;
+  };
+  $("#modal").querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => {
+    const x = images[Number(b.dataset.pick)];
+    order = order.includes(x) ? order.filter((y) => y !== x) : [...order, x];
+    update();
+  }));
+  $("#ss-pick-all").onclick = () => { order = [...images].sort((a, b) => base(a).localeCompare(base(b), undefined, { numeric: true })); update(); };
+  $("#ss-pick-none").onclick = () => { order = []; update(); };
+  $("#ss-pick-cancel").onclick = closeModal;
+  $("#ss-pick-ok").onclick = () => { if (!order.length) return; closeModal(); newSlideshow(order); };
+  update();
 }
 const TRANSITION_KINDS = ["dissolve", "fadeblack", "fadewhite", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "radial", "pixelize"];
 const transitionOptions = () => [["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)]), ["random", t("tr_random")], ["none", t("cut")]];
@@ -3753,6 +3879,7 @@ function renderTitleInspector(el) {
     </div>
     ${lpcmHtml(audio)}
     ${soundHtml(audio)}
+    <div class="row" style="margin:6px 0" data-nobind><button class="small" id="ti-presets" title="${esc(t("ep_open_hint"))}">${t("ep_open")}</button></div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
     <div class="hint">${esc(t("tracks_hint"))}</div>
@@ -3887,6 +4014,7 @@ function renderTitleInspector(el) {
     const x = find(p); x.subtitles.splice(Number(b.dataset.delSub), 1); if (!x.subtitles.length) delete x.subtitles;
   })));
   $("#add-track").onclick = () => commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push({}); });
+  $("#ti-presets").onclick = () => encodePresetsBox(ti.id);
   bindAngles(el, find);
   bindTitleButtons(el, find);
   $("#add-sub").onclick = () => commit((p) => { const x = find(p); (x.subtitles = x.subtitles || []).push({ file: mediaOf("subtitle").find((f) => !/\.scc$/i.test(f)) }); });
@@ -5444,10 +5572,10 @@ function budgetHtml(s) {
 function renderBuild(m) {
   const job = S.job;
   const evs = S.jobEvents;
-  const steps = [], progress = {};
+  const steps = [], progress = {}, details = {};
   for (const e of evs) {
     if (e.event === "step") steps.push(e);
-    if (e.event === "progress") progress[`${e.step}:${e.item ?? ""}`] = e.fraction;
+    if (e.event === "progress") { progress[`${e.step}:${e.item ?? ""}`] = e.fraction; details[`${e.step}:${e.item ?? ""}`] = e; }
   }
   const result = evs.find((e) => e.event === "result"), error = evs.find((e) => e.event === "error");
   const logs = evs.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
@@ -5510,7 +5638,9 @@ function renderBuild(m) {
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
     const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
     const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
-    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div></li>`;
+    // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
+    const more = !done && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
+    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
@@ -5592,6 +5722,20 @@ function fmtClock(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), two = (n) => String(n).padStart(2, "0");
   return h ? `${h}:${two(m)}:${two(sec % 60)}` : `${m}:${two(sec % 60)}`;
+}
+// what a burn's progress event says besides its fraction (DECISIONS §257):
+// only what the writer printed (growisofs: speed, written, its buffer and the
+// drive's), and the average rate since it started, which oncemore works out
+function burnDetailText(ev) {
+  const d = ev?.detail;
+  if (!d) return "";
+  const parts = [];
+  if (d.speed != null) parts.push(t("wd_speed", { x: d.speed }));
+  if (d.rate) parts.push(t("wd_average", { r: fmtBytes(d.rate) }));
+  if (d.ring_buffer != null) parts.push(t("wd_buffer", { p: Math.round(d.ring_buffer) }));
+  if (d.unit_buffer != null) parts.push(t("wd_drive_buffer", { p: Math.round(d.unit_buffer) }));
+  if (d.written != null && d.total) parts.push(t("wd_written", { a: fmtBytes(d.written), b: fmtBytes(d.total) }));
+  return parts.join(" · ");
 }
 function jobTimes(j) {
   if (!j || j.elapsed == null) return "";
@@ -7302,7 +7446,7 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
     const id = (x) => (solo ? `id="${x}"` : "");
     const doing = step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc")
       : t(L.test ? "bi_testing" : "bi_burning");
-    return `${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
+    return `${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div>${pct !== null && burnDetailText(last) ? `<p class="hint burn-detail" ${id("bi-detail")}>${esc(burnDetailText(last))}</p>` : ""}<p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
       ${L.copies && !busy ? `<p ${id("bi-state")} class="bi-lane-state">✓ ${esc(t(L.copies === 1 ? "bi_done_1" : "bi_done_n", { n: L.copies }))}</p>` : ""}
       ${result && !busy && result.verified ? `<p ${id("bi-verified")} class="bi-verified">✓ ${esc(t("bi_verified"))}</p>` : ""}
       ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}

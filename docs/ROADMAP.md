@@ -463,8 +463,9 @@ pages, read page by page against the code; most important first)
   of copied into media/; 96 kHz / 24-bit WAV sources; overriding a
   source's pixel aspect ratio; compliant sources marked "do not
   transcode" by themselves
-- [ ] Named transcode presets (CBR, minimum / maximum bitrate, GOP
-  length), exported and imported
+- [x] Named encode presets, exported and imported (#253 item 23, §255): a
+  title's encode settings; CBR, minimum / maximum bitrate and GOP length are
+  not settings oncemore has, so a preset does not hold them
 - [ ] DVD highlights in three colours per state and two highlight groups
   chosen per button; named colour sets shared between menus, made from a
   Photoshop file's highlight colours, exported and imported

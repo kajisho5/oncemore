@@ -92,7 +92,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, graph, later, namelist,
+from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
@@ -1986,6 +1986,26 @@ class Handler(BaseHTTPRequestHandler):
         userstyles.delete(self.body_json().get("style"))
         self.json({"styles": userstyles.list_styles()})
 
+    # -- the user's own encode presets (a title's Encode presets…; §255) ---------
+    def api_get_encode_presets(self, q):
+        self.json({"presets": encodepresets.list_presets(), "folder": encodepresets.library()})
+
+    def api_post_save_encode_preset(self, q):
+        body = self.body_json()
+        # (a title's own settings, or settings as given)
+        settings = body["settings"] if "settings" in body else \
+            encodepresets.settings_of(body.get("title"))
+        pid = encodepresets.save(settings, body.get("name"))
+        self.json({"id": pid, "presets": encodepresets.list_presets()})
+
+    def api_post_import_encode_preset(self, q):
+        pid = encodepresets.import_text(self.body_json().get("text") or "")
+        self.json({"id": pid, "presets": encodepresets.list_presets()})
+
+    def api_post_delete_encode_preset(self, q):
+        encodepresets.delete(self.body_json().get("preset"))
+        self.json({"presets": encodepresets.list_presets()})
+
     def api_post_proxy(self, q):
         full = self.app.resolve(q.get("path"))
         if media_kind(full) != "video":
@@ -2588,9 +2608,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("paper is a4 or letter")
             out = printables.make(project, os.path.join(self.app.dir, EXPORT_DIR), (kind,),
                                   case=case, paper=paper)[kind]
+        elif kind == "encode_preset":
+            # (the preset's own file, which Import reads back: §255)
+            pr = encodepresets.get(body.get("preset"))
+            out = self._export_path(f"{usertemplates._slug(pr['name'])}.oncemore-preset.json")
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(encodepresets.document(pr["name"], pr["settings"]), f, indent=2,
+                          ensure_ascii=False)
         else:
-            raise ValueError("kind must be frame, menu, subtitles, names_template, jacket "
-                             "or label")
+            raise ValueError("kind must be frame, menu, subtitles, names_template, jacket, "
+                             "label or encode_preset")
         self.json({"path": self.app.rel(out), "media": self.app.media()})
 
 

@@ -289,6 +289,36 @@ def failure_hint(text, log=None):
 BURN_PROGRESS = re.compile(r"PERCENT:\s*(-?\d+(?:\.\d+)?)|(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%")
 
 
+# What else growisofs's progress line says (DECISIONS §257), in the form
+# oncemore's tests have always pinned for it:
+#   "  1234/5678 ( 26.3%) @2.4x, remaining 5:12 RBU 100.0% UBU  99.8%"
+# the bytes written of all, the speed (times the disc's 1x), and how full
+# its own ring buffer (RBU) and the drive's buffer (UBU) are. Each part is
+# read only when it is there; hdiutil says none of them (no form of its
+# output is relied on but PERCENT, above).
+BURN_DETAIL = re.compile(r"(?<!\d)(\d+)/(\d+)\s*\(\s*\d{1,3}(?:\.\d+)?%\)"
+                         r"(?:\s*@\s*(\d+(?:\.\d+)?)x)?")
+BURN_BUFFER = re.compile(r"\b(RBU|UBU)\s+(\d{1,3}(?:\.\d+)?)%")
+
+
+def detail_of(text):
+    """What a line of burner output says besides its percentage: `written`
+    and `total` bytes, `speed` (×) and the buffers' fill, `ring_buffer` and
+    `unit_buffer` (percent); only the parts the line has, or {}."""
+    out = {}
+    m = BURN_DETAIL.search(text or "")
+    if m:
+        written, total = int(m.group(1)), int(m.group(2))
+        if 0 < total and written <= total:
+            out.update(written=written, total=total)
+        if m.group(3) is not None:
+            out["speed"] = float(m.group(3))
+    for name, value in BURN_BUFFER.findall(text or ""):
+        if float(value) <= 100:
+            out["ring_buffer" if name == "RBU" else "unit_buffer"] = float(value)
+    return out
+
+
 def progress_of(text):
     """The fraction (0..1) a line of burner output says is done, or None."""
     m = BURN_PROGRESS.search(text or "")
@@ -394,10 +424,25 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None, test=F
 
 
 def _run(cmd, iso, device, rep, log, item):
+    start = time.monotonic()
+    try:
+        size = os.path.getsize(iso)
+    except OSError:
+        size = 0
+
     def output(text):
         f = progress_of(text)
-        if f is not None:
-            rep.progress("burn", f, item=item)
+        if f is None:
+            return
+        # (what the writer said besides the percentage, and the average rate
+        # since it was started: the bytes it says it wrote, else the image's
+        # size times the fraction; §257)
+        detail = detail_of(text)
+        took = time.monotonic() - start
+        done = detail.get("written", f * size)
+        if took >= 1 and done > 0:
+            detail["rate"] = int(done / took)
+        rep.progress("burn", f, item=item, **({"detail": detail} if detail else {}))
     try:
         # (never paused, never at a lower priority: a writer stopped half
         # way spoils the disc; §236)
