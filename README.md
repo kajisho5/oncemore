@@ -257,7 +257,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one you have open, and a link in `media/` to a file that is not there (a
   drive not connected) is listed as a missing file, not an error.
 * **Layers**: the eye switches an element off — it stays in the project but is
-  not on the disc (a button's routes to it go too).
+  not on the disc (a button's routes to it go too). On a menu with pages, ▲/▼
+  move a layer past the next one of its kind on the page shown.
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
   fonts and music go to your template library (`ONCEMORE_TEMPLATES`, or
   `~/Library/Application Support/oncemore/templates` on a Mac); **My templates**
@@ -414,7 +415,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title and a button that plays it (on a button: that button plays it; with
   Alt / ⌥: the motion background), a picture is placed where it lands (with
   Alt: the background), a sound is the menu's music. A layered Photoshop file
-  dropped into the window becomes a menu (with Alt: just a picture). *Routing* draws where the remote's arrow keys go from each
+  dropped into the window becomes a menu (with Alt: just a picture), each of
+  several dropped one after another while the first still uploads. *Routing* draws where the remote's arrow keys go from each
   button (solid: set by you in Properties, dashed: automatic), exactly as the
   disc will have it; drag an arrow onto another button to send that key there.
   Double-click a text or a button's words to type them in place (Esc ends it).
@@ -511,7 +513,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   rates, not the encoder's moment-to-moment rate; `validate --json` gives
   each title's `start` in `budget.titles`); **Build** writes the `.iso` (or a VIDEO_TS folder) into
   `my-disc/output/` (or the folder its Output folder, `disc.output_folder`,
-  names), with progress. The image is named after the disc's
+  names; *Show in Finder* finds it there, also in a folder beside the project
+  whose name starts with the project folder's, such as `my-disc-out`), with progress. The image is named after the disc's
   label; a label in Japanese or other letters gives the name as written
   (`さくら幼稚園 2026.iso`, with `/` and `:` made `_`), not only its A–Z and 0–9.
   A greyed chapter command in the Timeline menu says why in its tooltip.
@@ -1190,7 +1193,8 @@ items in order, also across titles with different formats; an item stops at the
 end of its last chapter. Title, chapter and play-all buttons leave playlist mode.
 `order` plays them shuffled (each once, in a random order) or at random (as many
 items as the playlist has, each picked at random, so one can come again) on a
-Blu-ray and in the web version; a DVD plays them as listed.
+Blu-ray and in the web version; a DVD plays them as listed. In a project with
+no title (a file written by hand), the app's *+ Item* is greyed out.
 
 ### Navigation scripts
 
@@ -1276,7 +1280,8 @@ to each place a script can go. Blu-ray and the web version have no scripts.
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
                                       // (up to 99), played one after another
     "audio_fade": 2,                  // seconds the music fades out (0-10, 0: none;
-                                      // at most a quarter of the show)
+                                      // at most a quarter of the show); removed
+                                      // with the last music in the app
     "fit_to_audio": false,            // true: durations become proportions of the music's length
     "advance": "auto",                // "manual": each picture held until Next / Play (cuts, no music)
                                       // "manual_seconds": 1 with "manual": seconds each

@@ -3321,7 +3321,8 @@ function renderSlideshow(m, ti) {
   $("#ss-td").onchange = (e) => edit((x) => { const v = Number(e.target.value); if (v && v !== 1) x.transition_duration = v; else delete x.transition_duration; });
   // one file stays a string; several are a list, played one after another
   const setMusic = (x, list) => {
-    if (!list.length) { delete x.audio; delete x.fit_to_audio; } else x.audio = list.length === 1 ? list[0] : list;
+    // (the fade goes with the last music: its field is greyed then; §275)
+    if (!list.length) { delete x.audio; delete x.fit_to_audio; delete x.audio_fade; } else x.audio = list.length === 1 ? list[0] : list;
   };
   $("#ss-audio").onchange = (e) => { if (e.target.value) edit((x) => setMusic(x, [...music, e.target.value])); };
   m.querySelectorAll("[data-rmmusic]").forEach((b) => (b.onclick = () => edit((x) => setMusic(x, music.filter((_, i) => i !== Number(b.dataset.rmmusic))))));
@@ -4200,7 +4201,7 @@ function renderPlaylist(m) {
         <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : "disabled"}>▼</button>
         <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : "disabled"}>✕</button></div>`;
     }).join("")}
-    <button class="small" id="add-item">${t("add_item")}</button>
+    <button class="small" id="add-item" ${titles.length ? "" : "disabled"}>${t("add_item")}</button>
     <label class="field" style="margin-top:12px"><span>${t("playlist_order")}</span>${selectHtml("order", [["sequential", t("order_sequential")], ...["random", "shuffle"].map((o) => [o, isBD() ? t("order_" + o) : t("order_dvd", { o: t("order_" + o) })])], pl.order || "sequential")}<div class="hint">${esc(t("order_hint"))}</div></label>
     <label class="field"><span>${t("playlist_end")}</span>${selectHtml("end_action", ends, pl.end_action || "stop")}</label>
     <h3></h3><button class="danger" id="del-playlist">${t("delete")}</button></div>`;
@@ -4228,7 +4229,8 @@ function renderPlaylist(m) {
   });
   dragReorder([...m.querySelectorAll("[data-item]")].map((el) => ({ el, at: Number(el.dataset.item) })),
     (a, b) => commit((p) => spliceMove(find(p).items, a, b)));
-  $("#add-item").onclick = () => commit((p) => { find(p).items.push(titles[0].id); });
+  // (a project with no title left, written by hand: nothing to add; §275)
+  $("#add-item").onclick = () => { if (titles.length) commit((p) => { find(p).items.push(titles[0].id); }); };
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
 }
 
@@ -5553,14 +5555,14 @@ function uploadFiles(files) {
         const r = JSON.parse(xhr.responseText);
         if (xhr.status === 200) {
           S.media = r.media; S.selectedMedia = r.path;
-          if (S.psdAfterUpload?.has(f.name)) { S.psdAfterUpload.delete(f.name); mediaAction("psd", r.path); }
+          if (S.psdAfterUpload?.delete(f.name)) mediaAction("psd", r.path);
           resolve(r.path);
         }
-        else { alert(errText(r)); resolve(null); }
-      } catch (e) { alert(xhr.statusText); resolve(null); }
+        else { S.psdAfterUpload?.delete(f.name); alert(errText(r)); resolve(null); }
+      } catch (e) { S.psdAfterUpload?.delete(f.name); alert(xhr.statusText); resolve(null); }
       renderSidebar(); renderInspector();
     };
-    xhr.onerror = () => { delete S.uploads[f.name]; renderSidebar(); resolve(null); };
+    xhr.onerror = () => { delete S.uploads[f.name]; S.psdAfterUpload?.delete(f.name); renderSidebar(); resolve(null); };
     xhr.send(f);
   }))).then((paths) => paths.filter(Boolean));
 }
@@ -5580,7 +5582,8 @@ window.addEventListener("drop", (e) => {
   if (!P() || !e.dataTransfer?.files?.length) return;
   // a layered Photoshop file dropped in becomes a menu, as in the classic apps; with Alt (⌥) it is just a picture
   const files = [...e.dataTransfer.files];
-  if (!e.altKey) S.psdAfterUpload = new Set(files.filter((f) => /\.ps[db]$/i.test(f.name)).map((f) => f.name));
+  // (added to those still on their way: a second drop keeps the first's; §275)
+  if (!e.altKey) S.psdAfterUpload = new Set([...(S.psdAfterUpload || []), ...files.filter((f) => /\.ps[db]$/i.test(f.name)).map((f) => f.name)]);
   uploadFiles(files);
 });
 
@@ -5810,7 +5813,8 @@ function outputDir() {
   const f = P()?.disc?.output_folder || "output";
   return /^([\/]|[A-Za-z]:)/.test(f) || f.startsWith("~") ? f : `${S.dir}/${f}`;
 }
-const relPath = (abs) => abs.startsWith(S.dir) ? abs.slice(S.dir.length + 1) : abs;
+// (inside the project folder only: a sibling folder "proj-out" is not "proj"; §275)
+const relPath = (abs) => abs.startsWith(S.dir + "/") ? abs.slice(S.dir.length + 1) : abs;
 async function startBuild() {
   askToNotify();
   // (built, and burned, from the project saved: a save that fails stops it)
@@ -6200,10 +6204,12 @@ function renderLayers() {
   if (!menu) { body.innerHTML = `<div class="hint" style="padding:8px">${esc(t("layers_hint"))}</div>`; return; }
   const sel = (k, i) => (S.sels || []).some((x) => x.kind === k && x.i === i) || (S.element && S.element.kind === k && S.element.i === i);
   const listOfKind = (k) => menu[KIND_LIST[k]] || [];
+  // ▲▼ step to the next one of its kind on the page shown, not one on another page (§275)
+  const step = (k, i, d) => { const l = listOfKind(k); for (let j = i + d; j >= 0 && j < l.length; j += d) if (onPage(menu, l[j])) return j; return -1; };
   const row = (k, i, ico, name, to, n) => `<div class="layer-row ${sel(k, i) ? "selected" : ""} ${listOfKind(k)[i].hidden ? "off" : ""}" data-lk="${k}" data-li="${i}">
       <button class="eye" data-leye title="${esc(t(listOfKind(k)[i].hidden ? "layer_show" : "layer_hide"))}">${listOfKind(k)[i].hidden ? ICONS.eyeOff : ICONS.eye}</button>
       <span class="ico">${ico}</span><span class="nm">${esc(name)}</span>${to ? `<span class="to">${esc(to)}</span>` : ""}
-      <span class="ops"><button class="small" data-lmove="-1" ${i ? "" : "disabled"} title="▲">▲</button><button class="small" data-lmove="1" ${i + 1 < n ? "" : "disabled"} title="▼">▼</button><button class="small danger" data-ldel title="${esc(t("delete"))}">✕</button></span></div>`;
+      <span class="ops"><button class="small" data-lmove="-1" ${step(k, i, -1) >= 0 ? "" : "disabled"} title="▲">▲</button><button class="small" data-lmove="1" ${step(k, i, 1) >= 0 ? "" : "disabled"} title="▼">▼</button><button class="small danger" data-ldel title="${esc(t("delete"))}">✕</button></span></div>`;
   const bs = menu.buttons || [], ts = menu.texts || [], ss = menu.shapes || [], ims = menu.images || [];
   // (a menu with pages: the objects of the page shown, those on every page marked)
   const paged = pagesOf(menu) > 1, every = (x) => (paged && !x.page ? ` · ${t("page_all")}` : "");
@@ -6234,8 +6240,9 @@ function renderLayers() {
       renderMain(); renderInspector();
     };
     r.querySelectorAll("[data-lmove]").forEach((b) => (b.onclick = () => {
-      const j = i + Number(b.dataset.lmove);
-      commit((p) => { const l = list(p.menus.find((x) => x.id === menu.id), k); [l[i], l[j]] = [l[j], l[i]]; });
+      const j = step(k, i, Number(b.dataset.lmove));
+      if (j < 0) return;
+      commit((p) => spliceMove(list(p.menus.find((x) => x.id === menu.id), k), i, j));
       S.element = { kind: k, i: j }; S.sels = [S.element]; S.preview = null; renderMain(); renderInspector();
     }));
     r.querySelector("[data-leye]").onclick = (ev) => {
@@ -6973,7 +6980,7 @@ function setFirstPlay(kind, id) {
 function pickPsd() {
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = ".psd,.psb";
-  inp.onchange = () => { if (inp.files[0]) { S.psdAfterUpload = new Set([inp.files[0].name]); uploadFiles([inp.files[0]]); } };
+  inp.onchange = () => { if (inp.files[0]) { S.psdAfterUpload = new Set([...(S.psdAfterUpload || []), inp.files[0].name]); uploadFiles([inp.files[0]]); } };
   inp.click();
 }
 function revealProject() {
