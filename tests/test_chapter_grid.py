@@ -183,7 +183,7 @@ class TestSizes(unittest.TestCase):
         self.assertGreaterEqual(ch[3].thumb.y, ch[0].y + 30)
 
     def test_out_of_range(self):
-        for key, bad in (("label_size", 5), ("label_size", 41), ("nav_size", 41),
+        for key, bad in (("label_size", 1), ("label_size", 41), ("nav_size", 41),
                          ("heading_size", 61), ("margin", -1), ("margin", 101)):
             with self.subTest(key=key, bad=bad), self.assertRaises(ProjectError):
                 build(chaptered(**{key: bad}))
