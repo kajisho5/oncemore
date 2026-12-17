@@ -724,7 +724,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `aspect` | このタイトルの `4:3` \| `16:9` | `disc.aspect` |
 | `audio.lang` | 音声（1 トラック時）の ISO 639-1 言語コード | なし |
 | `audio_tracks` | DVD（と AVCHD カード）は 1〜8 個、Blu-ray は 1〜32 個（§252）の `{source?, stream?, lang?, default?}`：複数音声（下記）。`default: true`（タイトルごとに 1 つ）：ディスクをその音声トラックで始めます。最初の再生で 1 回だけ設定するので、後で視聴者が選んだものはそのまま | `source` の音声 1 本 |
-| `subtitles` | 32 個までの `{file, lang?, default?, forced?, style?}` 字幕ファイル：SubRip・WebVTT・ASS/SSA・テキストスクリプト（下記）。`style` はこのトラックだけの `{size, margin, outline_width, line_spacing, align}` で、`disc.subtitle_style` より優先します（色はトラックの `color` とディスクの縁取りのまま）。アプリでは各トラックの「見た目」の行 | なし |
+| `subtitles` | 32 個までの `{file, lang?, default?, forced?, style?}` 字幕ファイル：SubRip・WebVTT・ASS/SSA・テキストスクリプト（下記）。`style` はこのトラックだけの `{size, margin, outline_width, line_spacing, align}` で、`disc.subtitle_style` より優先します。範囲も同じです（色はトラックの `color` とディスクの縁取りのまま）。アプリでは各トラックの「見た目」の行 | なし |
 | `captions` | NTSC の DVD のクローズドキャプション（Line 21、CEA-608）：`.scc` のキャプションファイルはそのまま、字幕ファイルはポップオン方式のキャプションとして。`{file, offset}` も可（下記） | なし |
 | `auto_chapter_menu` | `true` またはオブジェクト（下記） | なし |
 

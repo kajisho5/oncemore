@@ -75,8 +75,13 @@ class TestDiscAudio(unittest.TestCase):          # #240
     def test_schema(self):
         with self.assertRaises(ProjectError):
             load(lambda d: d["disc"].__setitem__("audio", {"codec": "dts"}))
-        with self.assertRaises(ProjectError):
-            load(lambda d: d["disc"].__setitem__("audio", {"loudness": -5}))
+        # (-70 to -5 LUFS, as a title's loudness, §316)
+        for bad in (-4, -71):
+            with self.assertRaises(ProjectError):
+                load(lambda d, bad=bad: d["disc"].__setitem__("audio", {"loudness": bad}))
+        for good in (-5, -70):
+            p = load(lambda d, good=good: d["disc"].__setitem__("audio", {"loudness": good}))
+            self.assertEqual(title(p, "t1").loudness, good)
 
 
 class TestDiscChapterMenu(unittest.TestCase):    # #235
@@ -131,8 +136,13 @@ class TestTitleWebQuality(unittest.TestCase):    # #252
         self.assertIsNone(title(load(), "t1").web_quality)
         p = load(lambda d: d["titles"][0].__setitem__("web_quality", 17))
         self.assertEqual(title(p, "t1").web_quality, 17)
-        with self.assertRaises(ProjectError):
-            load(lambda d: d["titles"][0].__setitem__("web_quality", 30))
+        # (1 to 51, as disc.web.quality, §315)
+        for good in (1, 30, 51):
+            p = load(lambda d, good=good: d["titles"][0].__setitem__("web_quality", good))
+            self.assertEqual(title(p, "t1").web_quality, good)
+        for bad in (0, 52):
+            with self.assertRaises(ProjectError):
+                load(lambda d, bad=bad: d["titles"][0].__setitem__("web_quality", bad))
 
     def test_crf_used(self):
         p = load(lambda d: d["titles"][0].__setitem__("web_quality", 17))
@@ -181,6 +191,15 @@ class TestSlidePanZoom(unittest.TestCase):        # #247
         with self.assertRaises(ProjectError):
             load(lambda d: (ss(d), d["titles"][0]["slideshow"]["slides"][0].__setitem__(
                 "pan_zoom", {"direction": "up"})))
+        # (a picture's own amount takes what the slideshow's takes, §317)
+        for amount in (0.001, 9):
+            p = load(lambda d, a=amount: (ss(d), d["titles"][0]["slideshow"]["slides"][0].__setitem__(
+                "pan_zoom", {"amount": a})))
+            self.assertEqual(title(p, "t1").slideshow.slides[0].pan_zoom, {"amount": amount})
+        for amount in (0.0005, 9.5):
+            with self.assertRaises(ProjectError):
+                load(lambda d, a=amount: (ss(d), d["titles"][0]["slideshow"]["slides"][0].__setitem__(
+                    "pan_zoom", {"amount": a})))
 
 
 class TestSubtitleTrackStyle(unittest.TestCase):  # #234
@@ -200,6 +219,24 @@ class TestSubtitleTrackStyle(unittest.TestCase):  # #234
         self.assertEqual(build.track_style(p, b, 2.25)["size"], 135)
         with self.assertRaises(ProjectError):
             load(lambda d: d["titles"][0].__setitem__("subtitles", [{"file": "media/a.srt", "style": {"font": "x.ttf"}}]))
+
+    def test_ranges_as_the_discs(self):
+        # (a track's look takes what disc.subtitle_style takes, §314: a size
+        # 2 to 576, an outline to 576, a margin under the frame's height, a
+        # line spacing from 0.01)
+        def one(style):
+            return lambda d: d["titles"][0].__setitem__("subtitles", [{"file": "media/a.srt", "style": style}])
+        for good in ({"size": 2}, {"size": 576}, {"outline_width": 576}, {"margin": 479},
+                     {"line_spacing": 0.05}, {"line_spacing": 10}):
+            self.assertEqual(title(load(one(good)), "t1").subtitles[0].style, good)
+        for bad in ({"size": 1}, {"size": 577}, {"outline_width": 577}, {"margin": 576},
+                    {"line_spacing": 0}):
+            with self.assertRaises(ProjectError):
+                load(one(bad))
+        # (a margin of the frame's height puts the lines off the picture)
+        with self.assertRaises(ProjectError) as cm:
+            load(one({"margin": 480}))
+        self.assertIn("subtitle_margin", [i.get("code") for i in cm.exception.issues])
 
     def test_fit_per_track(self):
         p = self.project()

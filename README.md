@@ -1120,7 +1120,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
 | `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}` on a DVD (and an AVCHD card), 1–32 on a Blu-ray (§252): several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
-| `subtitles` | up to 32 `{file, lang?, default?, forced?, style?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below). `style`: this track's own `{size, margin, outline_width, line_spacing, align}` over `disc.subtitle_style` (its colours stay the track's `color` and the disc's outline); the app's *Look* row under each track | none |
+| `subtitles` | up to 32 `{file, lang?, default?, forced?, style?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below). `style`: this track's own `{size, margin, outline_width, line_spacing, align}` over `disc.subtitle_style`, in the same ranges (its colours stay the track's `color` and the disc's outline); the app's *Look* row under each track | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
 

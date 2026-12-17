@@ -8635,6 +8635,20 @@ change once with the new fields; the output does not.
   buttons, label frames, the heading) back to project JSON, which oncemore
   does not have; more than a day's work. Their look can now be set once for
   all titles (#235).
+* **Merged with §310–§317 for 1.6.18.** The new keys were written against
+  the older limits; they take the freed ones: `disc.audio.loudness` -70 to
+  -5 LUFS as a title's (§316), a title's `web_quality` 1 to 51 as
+  `disc.web.quality` (§315), a subtitle track's `style` what
+  `disc.subtitle_style` takes (size 2 to 576, outline to 576, margin to
+  575, line spacing from 0.01; §314), and a slide's own pan & zoom amount
+  0.001 to 9 (§317). A track's own margin of the frame's height or more is
+  refused as the disc's is (`subtitle_margin`). The app's fields follow
+  (the track's size and margin, the title's web quality, the size of
+  several objects at once, which takes 2 to 576 as one text's does, §310),
+  and the still clip's and slide's seconds and a clip's fade have no
+  ceiling in their fields (§317). `test_defaults_338` pinned a disc
+  loudness of -5 and a web quality of 30 refused; it now pins -5, -70, 1,
+  30 and 51 taken and -4, -71, 0 and 52 refused.
 
 Tests: `tests/test_defaults_338.py`, `tests/test_app_338.py`.
 
@@ -8898,3 +8912,20 @@ to 97 px (English) and 178 px (Japanese) and was cut mid-line by the panel.
   Japanese names, 1024 x 700 and 1400 x 900: hint at most 3.5 lines with the
   name in its title, every project row in sight, the Monitor's name one
   line).
+
+## 366. The Burn disc image dialog closed before its folder list comes
+
+Found while testing §318: File > *Burn disc image…* asks the server for
+the folders of `output` (and, when that is not there, of the project's
+folder) and wrote the answer into the dialog. Closed before the answer
+came (Esc, ✕, or another dialog opened over it), the answer wrote into
+nothing and the page threw *Cannot set properties of null (setting
+'textContent')*; with another dialog open, its error line could be
+overwritten. `burnImageBox` now keeps its own folder list and, when an
+answer (the folder list's or a chosen image's) comes after the list has
+left the page, does nothing. Left open, the dialog fills as before. Nothing
+the person sees changes otherwise.
+
+* Test: `tests/test_app_366.py` (closed with Esc, with ✕, and with another
+  dialog over it, the folder list held back until then: no page error, the
+  other dialog's text kept; left open, the list comes).

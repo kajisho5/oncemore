@@ -8470,19 +8470,23 @@ async function burnImageBox() {
     <div class="hint">${esc(t("fb_hint_burn"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("ok")}</button></div>`);
   let cur = null, asked = 0, chosen = null;
+  // (an answer that comes after the dialog was closed, or replaced, writes
+  // into nothing: the dialog it was asked for is gone; §366)
+  const list = $("#fb-list"), gone = () => !list.isConnected;
   const choose = async (path) => {
     chosen = null; $("#fb-ok").disabled = true;
     try {
       const info = await api("/api/disc_image?" + new URLSearchParams({ path }));
+      if (gone()) return;
       chosen = info; $("#fb-ok").disabled = false;
       $("#bi-info").textContent = `${t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other")} · ${fmtBytes(info.bytes)}`;
-    } catch (e) { $("#fb-err").textContent = errText(e); }
+    } catch (e) { if (!gone()) $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
     const mine = ++asked;
     try {
       const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
@@ -8499,7 +8503,7 @@ async function burnImageBox() {
         b.ondblclick = async () => { await choose(base + b.dataset.iso); if (chosen) burnImageRun(chosen); };
       });
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
       $("#fb-err").textContent = errText(e);
     }
