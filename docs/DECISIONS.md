@@ -8288,3 +8288,55 @@ and 15 s, a fade-out of 10.5 s and 50 s, a menu over 1800 s in the
 project, a clip fade of 3 s and 5 s, 100 songs, a slide of 900 s, a music
 fade of 10.5 s, 5.5 held seconds, a contrast of 5) and keep refusing what is
 outside the real range.
+
+## 318. Help > What do you want to do?
+
+Issue #205 (after #201 and #204): settings that exist were not found
+(the thumbnail offset, a title's chapter menu), and a link added for each
+one does not keep up as settings grow. **Help > What do you want to do?**
+(Shift+F1; the Mac app's Help menu has it too, from the same menu list)
+lists tasks by what the person wants to do, in five groups (getting
+started, chapters, menus, sound and subtitles, check and write out), with
+a search field. Pressing one goes where it is done, the way the chapter
+menu's button at the top of a title's Properties already did (§199):
+
+* a dialog opened: the command of the menu bar that opens it, run as the
+  menu runs it (greyed there, it says why here instead);
+* a setting shown: what it belongs to chosen first (the title open, else
+  the last one opened, else the first that fits; a title made from one
+  recording for the names dialog; a menu's button for its link; the
+  generated chapter menu), then the setting scrolled into view, focused
+  and lit for 2.4 s (`.guide-flash`, lit again if its panel is drawn anew
+  meanwhile, as the Build panel is when the writers are listed);
+* a dialog with a part of it chosen: the names dialog with *where a jingle
+  plays* chosen, or with *The menu's look* open.
+
+Each says where it lands in the app's own words, never written twice: the
+menu path of its command (from `MENUBAR`) and the labels of the fields it
+goes through (`where`, I18N keys), so a renamed label renames the help.
+
+The *Writing out the disc* tab is a chart, as the owner asked: what to make
+(DVD, Blu-ray, the web version, MP4, AVCHD, an .iso already made), then
+how (a disc image, a folder, a disc burned now, several copies; one MP4 a
+title or the whole show; one disc or several), then where the app takes
+you: the Build panel with the format and the output already chosen
+(`buildAs`, `S.mp4Joined`), or File > Burn disc image… with *Burn the next
+copy by itself* ticked for several copies and not for one. Several copies
+of a project are two steps, numbered: build the image, then burn it. AVCHD
+is made in the Terminal only, so its end opens the help's new AVCHD part.
+The chart is a grid of buttons (a column for each step, a box across the
+rows of what follows it) with its arrows drawn over it in SVG from where
+the boxes are, so it holds in both languages and both themes (tokens
+only); a box chosen keeps its way and what follows it and dims the rest.
+
+The entries are one table (`GUIDE`, `GUIDE_CHART`) next to the help code
+rather than declared beside each part of the app: the parts are drawn as
+HTML strings in many places that other changes edit at the same time, and
+one table is read and checked in one place. What keeps it from going stale
+is the test: every entry is run in the app and must land (its command run,
+its setting or dialog part found, shown in view and lit), and every
+command, label and help section it names must exist.
+
+* Tests: `tests/test_guide_318.py` (the table; every entry run in the app;
+  the places of #201, #204 and #205 in Japanese; the chart's arrows,
+  branches and ends; Japanese and both themes).

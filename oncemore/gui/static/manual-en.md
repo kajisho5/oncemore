@@ -10,6 +10,8 @@ your Mac, to Downloads, checked against its SHA-256; you replace the app).
 
 Press **F1** anywhere in the app to open the part of this help about what you
 are working on. **Help > Keyboard shortcuts** (or **?**) lists every key.
+**Help > What do you want to do?** (⇧F1) takes you to the place where a
+task is done: see [What do you want to do?](#guide).
 
 ## Getting started {#start}
 
@@ -33,6 +35,26 @@ are working on. **Help > Keyboard shortcuts** (or **?**) lists every key.
 
 Everything you change is saved by itself in `project.oncemore.json` in the
 project folder. Undo (⌘Z / Ctrl+Z) goes back step by step.
+
+## What do you want to do? {#guide}
+
+**Help > What do you want to do?** (⇧F1) lists tasks by what you want to
+do (add videos, make chapters from a list of names or where a jingle
+plays, change where thumbnails are taken, make a chapter menu and choose
+how many chapters a page shows, change the look of the menu of names, link
+a button, add sound tracks and subtitles, preview, check). Each says where
+it is done, in the app's own words, and pressing it takes you there: the
+dialog opens, or the setting is shown in Properties and lit for a moment.
+When the task needs a title, a recording or a menu's button, the one open
+is used, else the last one opened, else the first that fits. The search
+field narrows the list.
+
+The **Writing out the disc** tab is a chart: from what you want to make
+(DVD, Blu-ray, the web version, MP4, AVCHD, or a disc image you already
+have) to how (a disc image, a folder, a disc burned now, several copies).
+Press a box to follow its branch; a box at the end takes you there: the
+Build panel with the format and the output already chosen, or **File >
+Burn disc image…** (with *Copies* ticked for several copies).
 
 ## The workspace {#workspace}
 
@@ -675,6 +697,13 @@ work as on the DVD, and a title's Menu-key menu becomes its pop-up menu. The
 disc size (BD-25 or BD-50) caps the video rate so the titles fit. Buttons
 over a title, angles, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
+
+### AVCHD: an SD card or a USB stick {#avchd}
+
+The Blu-ray for a memory card, in the layout camcorders use, is made in the
+Terminal: `oncemore build <project> -o card/ --format avchd` writes
+`card/PRIVATE/AVCHD/BDMV`; copy the `PRIVATE` folder to the card. `oncemore
+validate <project> --format avchd` checks the project for it first.
 
 ## The web version {#web}
 

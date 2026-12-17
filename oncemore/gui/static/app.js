@@ -406,6 +406,7 @@ const I18N = {
     cmd_view_normal: "Normal", cmd_view_selected: "Selected", cmd_view_activated: "Activated", cmd_exact_preview: "Exact preview",
     cmd_reset_workspace: "Reset workspace", cmd_reload: "Reload", cmd_full_screen: "Enter full screen", cmd_minimize: "Minimise", cmd_zoom_window: "Zoom",
     cmd_help: "oncemore help", help_search: "Search the help", help_none: "Nothing found.",
+    cmd_guide: "What do you want to do?", gd_tab_tasks: "Tasks", gd_tab_chart: "Writing out the disc", gd_tasks_hint: "Choose what you want to do: the app opens its dialog or shows its setting, lit for a moment.", gd_chart_hint: "Follow the arrows from what you want to make to how. A box at the end takes you there, with the format and the output already chosen.", gd_group_start: "Getting started", gd_group_chapters: "Chapters", gd_group_menus: "Menus", gd_group_sound: "Sound and subtitles", gd_group_write: "Check and write out", gd_out: "Write out the project", gd_burn_now: "Burn a disc now", gd_copies: "Many copies of one disc", gd_web_folder: "A folder to open in a browser", gd_avchd: "AVCHD for an SD card or a USB stick", gd_avchd_card: "In the Terminal", gd_have_iso: "An .iso disc image I already have", gd_one_disc: "One disc", gd_need_button: "Make a menu with a button first.", gd_need_recording: "This needs a title made from one recording (not a slideshow or joined clips).", gd_need_chapter_menu: "No title has a chapter menu yet. Make one first (Menu › Create chapter index…).", gd_not_now: "Not possible right now.", gd_add_videos: "Add my videos to the project", gd_make_title: "Make a title from a video", gd_slideshow: "Make a slideshow of pictures", gd_dvd_or_bd: "Make a Blu-ray instead of a DVD (or back)", gd_from_template: "Start a new project from a preset or a template", gd_save_template: "Keep this project's shape as a template", gd_import_template: "Bring menus or settings in from a template", gd_chapter_here: "Add a chapter where the playhead is", gd_chapters_names: "Make chapters from a list of names (a recital, a concert)", gd_chapters_jingle: "Make chapters where a jingle or a song plays", gd_chapters_scenes: "Make chapters at scene changes", gd_chapters_interval: "Make a chapter every few minutes", gd_new_menu: "Make a menu", gd_chapter_menu: "Make a chapter menu with thumbnails", gd_chapter_menu_settings: "Change a title's chapter menu", gd_chapters_per_page: "Change how many chapters a chapter menu page shows", gd_thumb_disc: "Change where thumbnails are taken (the whole disc)", gd_thumb_title: "Change where thumbnails are taken (one title's chapter menu)", gd_open_chapter_menu: "See a chapter menu as it will look", gd_names_look: "Change the look of the menu of names", gd_link_button: "Link a button to a title, a chapter or a menu", gd_first_play: "Choose what plays when the disc goes in", gd_menu_template: "Start a menu from a template", gd_sound_track: "Add another sound track (a language, a commentary)", gd_subtitles: "Add subtitles", gd_preview: "Try the disc with an on-screen remote", gd_check: "Check the project and its size before building", gd_write_out: "Write out the disc: DVD, Blu-ray, web or MP4", gd_burn_iso: "Burn a disc image I already have",
     cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
     up_check: "Check", up_checking: "Asking GitHub…", up_latest: "oncemore {v} is the latest version.", up_newer: "oncemore {v} is out (you have {c}).",
     up_download: "Download", up_downloading: "Downloading {name}… {pct}", up_done: "Downloaded and checked ({path}). Quit oncemore, unzip it and move Oncemore.app to Applications, replacing the old one.",
@@ -1006,6 +1007,7 @@ const I18N = {
     cmd_view_normal: "通常", cmd_view_selected: "選択", cmd_view_activated: "決定", cmd_exact_preview: "正確なプレビュー",
     cmd_reset_workspace: "ワークスペースをリセット", cmd_reload: "再読み込み", cmd_full_screen: "フルスクリーンにする", cmd_minimize: "しまう", cmd_zoom_window: "拡大／縮小",
     cmd_help: "oncemore ヘルプ", help_search: "ヘルプを検索", help_none: "見つかりませんでした。",
+    cmd_guide: "やりたいことから探す", gd_tab_tasks: "やりたいこと", gd_tab_chart: "ディスクの書き出し", gd_tasks_hint: "やりたいことを選ぶと、そのダイアログを開くか、その設定を表示して少しの間目立たせます。", gd_chart_hint: "作りたいものから矢印をたどります。右端の枠を押すと、フォーマットや出力先を選んだ状態でその画面を開きます。", gd_group_start: "はじめる", gd_group_chapters: "チャプター", gd_group_menus: "メニュー", gd_group_sound: "音声と字幕", gd_group_write: "チェックと書き出し", gd_out: "プロジェクトを書き出す", gd_burn_now: "今すぐディスクに焼く", gd_copies: "同じディスクを何枚も焼く", gd_web_folder: "ブラウザで開くフォルダー", gd_avchd: "SD カードや USB メモリー用の AVCHD", gd_avchd_card: "ターミナルで", gd_have_iso: "手元にある .iso ディスクイメージ", gd_one_disc: "1 枚だけ", gd_need_button: "先にボタンのあるメニューを作ってください。", gd_need_recording: "1 本の録画から作ったタイトルが必要です（スライドショーやクリップをつないだタイトルは使えません）。", gd_need_chapter_menu: "チャプターメニューのあるタイトルがまだありません。先に作ってください（メニュー › チャプターインデックスを作成…）。", gd_not_now: "今はできません。", gd_add_videos: "動画をプロジェクトに読み込みたい", gd_make_title: "動画からタイトルを作りたい", gd_slideshow: "写真でスライドショーを作りたい", gd_dvd_or_bd: "DVD ではなく Blu-ray にしたい（または DVD に戻したい）", gd_from_template: "プリセットやテンプレートから新しいプロジェクトを始めたい", gd_save_template: "このプロジェクトの形をテンプレートとして残したい", gd_import_template: "テンプレートからメニューや設定を取り込みたい", gd_chapter_here: "再生位置にチャプターを打ちたい", gd_chapters_names: "名前のリストからチャプターを作りたい（発表会、コンサート）", gd_chapters_jingle: "ジングルや曲が流れたところでチャプターを打ちたい", gd_chapters_scenes: "シーンチェンジでチャプターを打ちたい", gd_chapters_interval: "数分ごとにチャプターを打ちたい", gd_new_menu: "メニューを作りたい", gd_chapter_menu: "サムネイル付きのチャプターメニューを作りたい", gd_chapter_menu_settings: "タイトルのチャプターメニューを変えたい", gd_chapters_per_page: "チャプターメニュー 1 ページのチャプター数を変えたい", gd_thumb_disc: "サムネイルの位置を変えたい（ディスク全体）", gd_thumb_title: "サムネイルの位置を変えたい（タイトルのチャプターメニューだけ）", gd_open_chapter_menu: "チャプターメニューの仕上がりを見たい", gd_names_look: "名前のメニューの見た目を変えたい", gd_link_button: "ボタンをタイトル・チャプター・メニューにリンクしたい", gd_first_play: "ディスクを入れたときに再生するものを決めたい", gd_menu_template: "テンプレートからメニューを作りたい", gd_sound_track: "音声トラックを追加したい（別の言語、解説）", gd_subtitles: "字幕を付けたい", gd_preview: "画面上のリモコンでディスクを試したい", gd_check: "ビルドの前にプロジェクトと容量をチェックしたい", gd_write_out: "ディスクを書き出したい（DVD、Blu-ray、Web、MP4）", gd_burn_iso: "手元のディスクイメージを書き込みたい",
     cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときだけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
     up_check: "確認", up_checking: "GitHub に問い合わせています…", up_latest: "oncemore {v} が最新です。", up_newer: "oncemore {v} が出ています（今は {c}）。",
     up_download: "ダウンロード", up_downloading: "{name} をダウンロードしています… {pct}", up_done: "ダウンロードして確認しました：{path}。oncemore を終了し、展開した Oncemore.app を「アプリケーション」に入れて古いものと置き換えてください。",
@@ -7761,6 +7763,7 @@ const COMMANDS = {
   zoom_window: { app: true },
   // -- Help
   help: { key: "f1", run: () => openHelp() },
+  guide: { key: "shift+f1", run: () => guideBox() },
   shortcuts: { key: "?", run: shortcutsSheet },
   sponsor: { run: () => openLink(SPONSOR_URL) },
   check_updates: { run: checkUpdates },
@@ -7795,7 +7798,7 @@ const MENUBAR = [
   ["m_window", [["m_workspace", ["ws_author", "ws_flow", "ws_sim", "ws_build", "-", "reset_workspace"]], "-",
     "win_project", "win_menus", "win_timelines", "win_build", "win_monitor", "win_flowchart", "win_properties", "win_layers", "win_library", "-",
     "theme", "language", "-", "reload", "full_screen", "minimize", "zoom_window"]],
-  ["m_help", ["help", "shortcuts", "-", "check_updates", "sponsor", "about"]],
+  ["m_help", ["help", "guide", "shortcuts", "-", "check_updates", "sponsor", "about"]],
 ];
 const MENU_ROLES = { m_file: "file", m_edit: "edit", m_window: "window", m_help: "help" };
 // the menu items as the page shows them (and posts them to the Mac app)
@@ -8912,6 +8915,265 @@ async function openHelp(topic) {
     text.scrollTop = 0;
   };
   go(topic);
+}
+// Help > What do you want to do? (DECISIONS §318): a task picked takes the
+// person to where it is done: a dialog opened (`cmd`, a command of the menu
+// bar), a setting shown and lit (`at`, after `need` chose what it belongs to:
+// a title, a recording, a menu's button, the disc), or the chart for writing
+// out the disc. One table; tests/test_guide_318.py runs every entry in the
+// app and fails when its command, setting or dialog part is gone, so a
+// moved or renamed setting cannot leave a stale entry. Each entry's words
+// are gd_<id>; where it lands is said from the app's own labels: the menu
+// path of its command, then `where` (label keys).
+const GUIDE = [
+  { id: "add_videos", group: "start", go: { cmd: "import_files" } },
+  { id: "make_title", group: "start", go: { cmd: "new_timeline" } },
+  { id: "slideshow", group: "start", go: { cmd: "new_slideshow" } },
+  { id: "dvd_or_bd", group: "start", go: { view: "disc", at: "#inspector select[data-k=format]", where: ["properties", "prop_disc", "authoring_mode"] } },
+  { id: "from_template", group: "start", go: { cmd: "new_project", where: ["np_template"] } },
+  { id: "save_template", group: "start", go: { cmd: "save_project_template" } },
+  { id: "import_template", group: "start", go: { cmd: "import_template" } },
+  { id: "chapter_here", group: "chapters", go: { need: "recording", at: "#add-ch", where: ["prop_title", "add_chapter"] } },
+  { id: "chapters_names", group: "chapters", go: { need: "recording", cmd: "chapters_list", at: "#nl-names" } },
+  { id: "chapters_jingle", group: "chapters", go: { need: "recording", cmd: "chapters_list", set: [["#nl-by", "marker"]], at: "#nl-marker", where: ["nl_by"] } },
+  { id: "chapters_scenes", group: "chapters", go: { need: "recording", cmd: "chapters_scenes" } },
+  { id: "chapters_interval", group: "chapters", go: { need: "recording", cmd: "chapters_interval" } },
+  { id: "new_menu", group: "menus", go: { cmd: "new_menu" } },
+  { id: "chapter_menu", group: "menus", go: { cmd: "chapter_index" } },
+  { id: "chapter_menu_settings", group: "menus", go: { need: "title", at: "#cm-head", where: ["properties", "prop_title", "chapter_menu"] } },
+  { id: "chapters_per_page", group: "menus", go: { need: "title", at: "[data-cmn=chapters_per_page]", where: ["properties", "prop_title", "chapter_menu", "cm_per_page"] } },
+  { id: "thumb_disc", group: "menus", go: { view: "disc", at: "#inspector input[data-k=thumbnail_offset]", where: ["properties", "prop_disc", "thumb_offset"] } },
+  { id: "thumb_title", group: "menus", go: { need: "title", at: "[data-cmf=thumbnail_offset]", where: ["properties", "prop_title", "chapter_menu", "thumb_offset"] } },
+  { id: "open_chapter_menu", group: "menus", go: { need: "chapter_menu", where: ["properties", "prop_title", "chapter_menu", "cm_open"] } },
+  { id: "names_look", group: "menus", go: { need: "recording", cmd: "chapters_list", open: "#nl-look", at: "#nl-look", where: ["nl_look"] } },
+  { id: "link_button", group: "menus", go: { need: "button", at: "#inspector select[data-k=action]", where: ["properties", "action"] } },
+  { id: "first_play", group: "menus", go: { view: "disc", at: "#inspector select[data-k=first_play]", where: ["properties", "prop_disc", "first_play"] } },
+  { id: "menu_template", group: "menus", go: { cmd: "win_library", at: "#library" } },
+  { id: "sound_track", group: "sound", go: { need: "title", at: "#add-track", where: ["properties", "prop_title", "audio_tracks", "add_track"] } },
+  { id: "subtitles", group: "sound", go: { need: "title", at: "#add-sub", where: ["properties", "prop_title", "subtitles", "add_sub"] } },
+  { id: "preview", group: "write", go: { cmd: "preview" } },
+  { id: "check", group: "write", go: { cmd: "check" } },
+  { id: "write_out", group: "write", go: { chart: true } },
+  { id: "burn_iso", group: "write", go: { cmd: "burn_image", at: "#fb-list" } },
+  { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
+];
+// The chart for writing out the disc: what to make, then how, then where the
+// app takes you (`go`: the Build panel with the format and output chosen, the
+// Burn disc image dialog, or the help). A leaf's words are the app's labels.
+const GUIDE_BUILD = (f, kind) => ({ build: [f, kind], at: kind ? `input[name=kind][value=${kind}]` : "#bformat",
+  where: ["build", f === "dvd" ? "format_dvd" : "format_bluray", kind === "iso" ? "build_iso" : kind === "disc" ? (f === "dvd" ? "build_disc" : "build_bd_disc") : f === "dvd" ? "build_folder" : "build_bdmv"] });
+const GUIDE_BURN = (auto) => ({ cmd: "burn_image", burnAuto: auto, at: "#fb-list", where: auto ? ["bi_copies"] : [] });
+const GUIDE_DISC = (f) => ({ id: f, label: f === "dvd" ? "format_dvd" : "format_bluray", kids: [
+  { id: `${f}_iso`, label: "build_iso", kids: [{ id: `${f}_iso_go`, go: GUIDE_BUILD(f, "iso") }] },
+  { id: `${f}_folder`, label: f === "dvd" ? "build_folder" : "build_bdmv", kids: [{ id: `${f}_folder_go`, go: GUIDE_BUILD(f, "folder") }] },
+  { id: `${f}_disc`, label: "gd_burn_now", kids: [{ id: `${f}_disc_go`, go: GUIDE_BUILD(f, "disc") }] },
+  { id: `${f}_copies`, label: "gd_copies", kids: [{ id: `${f}_copies_go`, step: 1, go: GUIDE_BUILD(f, "iso"), kids: [{ id: `${f}_copies_burn`, step: 2, go: GUIDE_BURN(true) }] }] }] });
+const GUIDE_CHART = { id: "out", label: "gd_out", kids: [
+  GUIDE_DISC("dvd"), GUIDE_DISC("bluray"),
+  { id: "web", label: "format_web", kids: [{ id: "web_folder", label: "gd_web_folder", kids: [{ id: "web_go", go: { build: ["web", null], at: "#bformat", where: ["build", "format_web"] } }] }] },
+  { id: "mp4", label: "format_mp4", kids: [
+    { id: "mp4_titles", label: "mp4_titles", kids: [{ id: "mp4_titles_go", go: { build: ["mp4", null], joined: false, at: "input[name=mp4kind][value=titles]", where: ["build", "format_mp4", "mp4_titles"] } }] },
+    { id: "mp4_joined", label: "mp4_joined", kids: [{ id: "mp4_joined_go", go: { build: ["mp4", null], joined: true, at: "input[name=mp4kind][value=joined]", where: ["build", "format_mp4", "mp4_joined"] } }] }] },
+  { id: "avchd", label: "gd_avchd", kids: [{ id: "avchd_card", label: "gd_avchd_card", kids: [{ id: "avchd_go", go: { manual: "avchd" } }] }] },
+  { id: "iso", label: "gd_have_iso", kids: [
+    { id: "iso_one", label: "gd_one_disc", kids: [{ id: "iso_one_go", go: GUIDE_BURN(false) }] },
+    { id: "iso_copies", label: "gd_copies", kids: [{ id: "iso_copies_go", go: GUIDE_BURN(true) }] }] }] };
+// a label without the words in brackets after it ("DVD disc (the image, then burned)")
+const gdShort = (k) => t(k).replace(/\s*[(（]([^()（）]*)[)）]\s*$/, (m, x) => (/\s/.test(x) || x.length > 5 ? "" : m));
+// the menu path of a command, as the menu bar shows it
+function gdMenuPath(id, items = MENUBAR, path = []) {
+  for (const x of items) {
+    if (x === id) return [...path, t("cmd_" + id)];
+    if (Array.isArray(x)) {
+      const [label, sub] = x;
+      const r = Array.isArray(sub) ? gdMenuPath(id, sub, [...path, t(label)]) : null;
+      if (r) return r;
+    }
+  }
+  return null;
+}
+function gdWhere(go) {
+  if (go.chart) return t("gd_tab_chart");
+  if (go.manual) return `${t("cmd_help")} › ${helpTitleOf(go.manual)}`;
+  const parts = [...(go.cmd ? gdMenuPath(go.cmd) || [t("cmd_" + go.cmd)] : []), ...(go.where || []).map(gdShort)];
+  const key = go.cmd && COMMANDS[go.cmd].key ? ` (${keyLabel(COMMANDS[go.cmd].key)})` : "";
+  return parts.join(" › ") + key;
+}
+const helpTitleOf = (id) => {
+  const m = (HELP_CACHE[LANG === "ja" ? "ja" : "en"] || "").match(new RegExp(`^#{2,3} (.*?) \\{#${id}\\}$`, "m"));
+  return m ? m[1] : id;
+};
+// what an entry needs, chosen: the title open, else the last one, else the first that fits
+function gdNeed(need) {
+  if (!need) return null;
+  if (!P()) return "why_no_project";
+  if (need === "button") {
+    const fits = (m) => m && (m.buttons || []).length > 0;
+    const m = [curMenu && S.sel.view === "menu" ? curMenu() : null, (P().menus || []).find((x) => x.id === S.lastMenu), ...(P().menus || [])].find(fits);
+    if (!m) return "gd_need_button";
+    const i = S.sel.view === "menu" && S.sel.id === m.id && S.element?.kind === "button" ? S.element.i : 0;
+    select("menu", m.id);
+    S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
+    return null;
+  }
+  const ts = P().titles || [];
+  const fits = need === "recording" ? (x) => x && !!x.source && !x.clips && !x.slideshow && !isSlot(x)
+    : need === "chapter_menu" ? (x) => x && !!x.auto_chapter_menu && generatedMenus().some((g) => g.title === x.id) : (x) => !!x;
+  const ti = [S.sel.view === "title" ? curTitle() : null, ts.find((x) => x.id === S.lastTitle), ...ts].find(fits);
+  if (!ti) return need === "recording" ? (ts.length ? "gd_need_recording" : "why_no_titles") : need === "chapter_menu" ? "gd_need_chapter_menu" : "why_no_titles";
+  if (need === "chapter_menu") select("menu", generatedMenus().find((g) => g.title === ti.id).id);
+  else if (!(S.sel.view === "title" && S.sel.id === ti.id)) select("title", ti.id);
+  return null;
+}
+// go where an entry (or a leaf of the chart) points; S.guideLanded says
+// where it landed, for the tests
+async function guideGo(id, go) {
+  S.guideLanded = { id, ok: false };
+  if (go.chart) { await guideBox("chart"); S.guideLanded.ok = !!$("#gd-chart"); return; }
+  if (go.manual) { await openHelp(go.manual); S.guideLanded.ok = !!$(`#help-${CSS.escape(go.manual)}`); return; }
+  const why = gdNeed(go.need) || (go.view && !P() ? "why_no_project" : null);
+  if (why) { guideSay(t(why)); return; }
+  closeModal();
+  if (go.view) { if (S.leftTab === "build") S.leftTab = "project"; select(go.view); }
+  if (go.build) {
+    const [f, kind] = go.build;
+    if (!P()) { guideSay(t("why_no_project")); return; }
+    if (f === "mp4") S.mp4Joined = !!go.joined;
+    buildAs(f, kind || S.buildKind || "iso");
+  }
+  if (go.cmd) {
+    if (go.burnAuto !== undefined) { S.burnAuto = go.burnAuto; if (go.burnAuto) S.burnTest = false; }
+    if (!runCommand(go.cmd, "menu")) {
+      const c = COMMANDS[go.cmd], k = c.why ? c.why() : null;
+      guideBox(null, t(k || (P() ? "gd_not_now" : "why_no_project"), {}) + " " + gdWhere(go));
+      return;
+    }
+  }
+  if (!go.at) { S.guideLanded.ok = go.need === "chapter_menu" ? S.sel.view === "menu" : true; return; }
+  // (a dialog may be drawn a moment later: wait for its part up to 3 s)
+  let el = null;
+  for (let i = 0; i < 60 && !(el = document.querySelector(go.at)); i++) await new Promise((r) => setTimeout(r, 50));
+  if (!el) return;
+  for (const [sel, v] of go.set || []) {
+    const f = document.querySelector(sel);
+    if (f && f.value !== v) { f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  el = document.querySelector(go.at) || el;
+  if (go.open) { const d = document.querySelector(go.open); if (d && !d.open) d.open = true; }
+  guideFlash(el, go.at);
+  S.guideLanded.ok = true;
+}
+// the part the person was taken to: in view and lit for a moment (lit again
+// when its panel is drawn anew meanwhile, as the Build panel is when the
+// list of writers comes in)
+function guideFlash(el, sel) {
+  const boxOf = (x) => x.closest("label.field, div.field, .frow") || x;
+  const box = boxOf(el), until = Date.now() + 2400;
+  box.scrollIntoView({ block: "center" });
+  box.classList.remove("guide-flash"); void box.offsetWidth; box.classList.add("guide-flash");
+  if (el.matches("input, select, textarea, button, summary") && !el.disabled) el.focus({ preventScroll: true });
+  clearInterval(S.guideFlashTimer);
+  S.guideFlashTimer = setInterval(() => {
+    const now = document.querySelector(sel), b = now && boxOf(now);
+    if (Date.now() > until) { clearInterval(S.guideFlashTimer); document.querySelectorAll(".guide-flash").forEach((x) => x.classList.remove("guide-flash")); return; }
+    if (b && !b.classList.contains("guide-flash")) b.classList.add("guide-flash");
+  }, 100);
+}
+function guideSay(text) {
+  const p = $("#gd-said");
+  if (p) { p.textContent = text; p.hidden = false; } else guideBox(null, text);
+}
+const GUIDE_GROUPS = ["start", "chapters", "menus", "sound", "write"];
+async function guideBox(tab, said) {
+  // (the help's own titles are read for the entries that open it)
+  const lang = LANG === "ja" ? "ja" : "en";
+  if (!HELP_CACHE[lang]) try { const r = await fetch(`manual-${lang}.md`); if (r.ok) HELP_CACHE[lang] = await r.text(); } catch (e) { /* (its id then) */ }
+  tab = tab || S.guideTab || "tasks";
+  S.guideTab = tab;
+  const entry = (g) => `<li><button class="gd-task" data-guide="${g.id}"><span class="gd-what">${esc(t("gd_" + g.id))}</span>
+    <span class="gd-where">→ ${esc(gdWhere(g.go))}</span></button></li>`;
+  openModal(`<div class="guide" id="guide">
+    <div class="gd-head"><h2>${esc(t("cmd_guide"))}</h2><div class="tabs gd-tabs" role="tablist">
+      ${[["tasks", "gd_tab_tasks"], ["chart", "gd_tab_chart"]].map(([k, l]) => `<button class="tab ${tab === k ? "active" : ""}" role="tab" aria-selected="${tab === k}" data-gdtab="${k}">${esc(t(l))}</button>`).join("")}</div>
+      ${tab === "tasks" ? `<input id="gd-search" type="search" placeholder="${esc(t("help_search"))}" aria-label="${esc(t("help_search"))}">` : ""}</div>
+    <p class="hint warn" id="gd-said" ${said ? "" : "hidden"}>${esc(said || "")}</p>
+    ${tab === "tasks" ? `<div class="gd-body" id="gd-tasks"><p class="hint">${esc(t("gd_tasks_hint"))}</p>
+      ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k).map(entry).join("")}</ul></section>`).join("")}
+      <p class="help-none" hidden>${esc(t("help_none"))}</p></div>`
+    : `<div class="gd-body"><p class="hint">${esc(t("gd_chart_hint"))}</p><div class="gd-chart-wrap"><div class="gd-chart" id="gd-chart">${guideChartHtml()}</div></div></div>`}
+  </div>`, "help-card");
+  const root = $("#guide");
+  root.querySelectorAll("[data-gdtab]").forEach((b) => (b.onclick = () => guideBox(b.dataset.gdtab)));
+  root.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go)));
+  if (tab === "tasks") {
+    $("#gd-search").oninput = (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let shown = 0;
+      root.querySelectorAll(".gd-task").forEach((b) => { const hit = !q || b.textContent.toLowerCase().includes(q); b.parentElement.hidden = !hit; shown += hit; });
+      root.querySelectorAll(".gd-group").forEach((s) => (s.hidden = !s.querySelector("li:not([hidden])")));
+      root.querySelector(".help-none").hidden = shown > 0;
+    };
+    $("#gd-search").focus({ preventScroll: true });
+  } else bindGuideChart(root);
+}
+// the chart as a grid: a node in the column of its depth, across the rows of
+// its leaves; the arrows drawn over it in SVG once the boxes are placed
+function guideNodes(n, depth = 0, row = 1, out = []) {
+  const kids = n.kids || [];
+  let span = 0;
+  for (const k of kids) span += guideNodes(k, depth + 1, row + span, out).span;
+  span = Math.max(1, span);
+  out.push({ n, depth, row, span });
+  return Object.assign(out, { span });
+}
+function gdNodeText(n) {
+  if (!n.go) return esc(gdShort(n.label));
+  const step = n.step ? `<span class="gd-step">${n.step}</span>` : "";
+  return `${step}${esc(gdWhere(n.go))}`;
+}
+function guideChartHtml() {
+  const all = guideNodes(GUIDE_CHART), parent = {};
+  const walk = (n) => (n.kids || []).forEach((k) => { parent[k.id] = n.id; walk(k); });
+  walk(GUIDE_CHART);
+  const cols = Math.max(...all.map((x) => x.depth)) + 1;
+  return `<div class="gd-grid" style="grid-template-columns:repeat(${cols}, minmax(140px, 1fr))">${all.sort((a, b) => a.row - b.row || a.depth - b.depth).map(({ n, depth, row, span }) =>
+    `<button class="gd-node${n.go ? " gd-go" : ""}${depth ? "" : " gd-root"}" data-chart="${n.id}" ${parent[n.id] ? `data-parent="${parent[n.id]}"` : ""}
+      style="grid-column:${depth + 1};grid-row:${row} / span ${span}">${gdNodeText(n)}</button>`).join("")}</div>
+    <svg class="gd-lines" aria-hidden="true"><defs><marker id="gd-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="gd-arrow" d="M0,0 L8,4 L0,8 z"/></marker></defs></svg>`;
+}
+function bindGuideChart(root) {
+  const chart = $("#gd-chart"), svg = chart.querySelector(".gd-lines");
+  const draw = () => {
+    if (!chart.isConnected) { ro.disconnect(); return; }
+    const box = chart.getBoundingClientRect();
+    svg.setAttribute("width", chart.scrollWidth); svg.setAttribute("height", chart.scrollHeight);
+    const paths = [...chart.querySelectorAll("[data-parent]")].map((b) => {
+      const p = chart.querySelector(`[data-chart="${b.dataset.parent}"]`), a = p.getBoundingClientRect(), c = b.getBoundingClientRect();
+      const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top, x2 = c.left - box.left - 2, y2 = c.top + c.height / 2 - box.top, mx = (x1 + x2) / 2;
+      return `<path class="gd-line" data-to="${b.dataset.chart}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" marker-end="url(#gd-arrow)"/>`;
+    }).join("");
+    svg.querySelectorAll(".gd-line").forEach((x) => x.remove());
+    svg.insertAdjacentHTML("beforeend", paths);
+    mark();
+  };
+  // a box chosen: its way from the start and what follows it stand out
+  let picked = null;
+  const ids = (id) => { const out = new Set(); let x = id; while (x) { out.add(x); x = chart.querySelector(`[data-chart="${x}"]`)?.dataset.parent; } return out; };
+  const below = (id) => { const out = new Set([id]); let more = true; while (more) { more = false; chart.querySelectorAll("[data-parent]").forEach((b) => { if (out.has(b.dataset.parent) && !out.has(b.dataset.chart)) { out.add(b.dataset.chart); more = true; } }); } return out; };
+  const mark = () => {
+    const on = picked ? new Set([...ids(picked), ...below(picked)]) : null;
+    chart.querySelectorAll("[data-chart]").forEach((b) => { b.classList.toggle("gd-off", !!on && !on.has(b.dataset.chart)); b.classList.toggle("gd-on", b.dataset.chart === picked); b.setAttribute("aria-pressed", String(b.dataset.chart === picked)); });
+    svg.querySelectorAll(".gd-line").forEach((l) => l.classList.toggle("gd-off", !!on && !on.has(l.dataset.to)));
+  };
+  const find = (id, n = GUIDE_CHART) => (n.id === id ? n : (n.kids || []).map((k) => find(id, k)).find(Boolean));
+  chart.querySelectorAll("[data-chart]").forEach((b) => (b.onclick = () => {
+    const n = find(b.dataset.chart);
+    if (n.go) guideGo(n.id, n.go);
+    else { picked = picked === n.id || !n.kids ? null : n.id; mark(); }
+  }));
+  const ro = new ResizeObserver(draw);
+  ro.observe(chart);
+  draw();
 }
 // the page's copy / cut / paste events (the Mac app's Edit menu sends these):
 // objects and project items when no text is being edited

@@ -865,6 +865,37 @@ fieldset.group legend { padding: 0 var(--sp-1); color: var(--c-text); }
 .help-ref { columns: 2; column-gap: var(--sp-6); }
 .help-ref ul { padding-left: var(--sp-4); }
 
+/* Help > What do you want to do? (§318): tasks that take you there, and the chart for writing out the disc */
+.guide { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.gd-head { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; padding: var(--sp-3) 52px var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--c-line); background: var(--c-bg-2); }
+.gd-head h2 { margin: 0; font-size: var(--fs-lg); }
+.gd-tabs { height: 32px; }
+.gd-head input[type=search] { margin-left: auto; width: 240px; max-width: 100%; }
+#gd-said { margin: var(--sp-2) var(--sp-5) 0; }
+.gd-body { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-5) var(--sp-5); }
+.gd-group h3 { font-size: var(--fs-md); margin: var(--sp-4) 0 var(--sp-2); color: var(--c-text-2); }
+.gd-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-2); }
+.gd-task { width: 100%; height: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: var(--sp-2) var(--sp-3); white-space: normal; }
+.gd-what { color: var(--c-text); font-size: var(--fs-md); }
+.gd-where { color: var(--c-text-2); font-size: var(--fs-sm); }
+.gd-chart-wrap { overflow: auto; }
+.gd-chart { position: relative; min-width: 900px; }
+.gd-grid { display: grid; gap: var(--sp-2) 40px; align-items: center; position: relative; z-index: 1; }
+.gd-node { height: auto; min-height: 30px; white-space: normal; text-align: left; padding: var(--sp-2) var(--sp-3); line-height: 1.3; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-bg-4); color: var(--c-text); }
+.gd-root { font-weight: 600; }
+.gd-go { background: var(--c-ui-soft); border-color: var(--c-ui); }
+.gd-go:hover:not(:disabled) { background: var(--c-ui); color: var(--c-text-on-ui); }
+.gd-node.gd-on { box-shadow: 0 0 0 2px var(--c-accent); }
+.gd-node.gd-off { opacity: .35; }
+.gd-step { display: inline-block; min-width: 18px; margin-right: var(--sp-2); border-radius: var(--r-pill); background: var(--c-accent); color: var(--c-text-on-accent); text-align: center; font-weight: 700; }
+.gd-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.gd-line { fill: none; stroke: var(--c-line-strong); stroke-width: 1.5; }
+.gd-line.gd-off { opacity: .25; }
+.gd-arrow { fill: var(--c-line-strong); }
+/* the part a task took you to, lit for a moment */
+.guide-flash { animation: guide-flash 2.4s ease-out; border-radius: var(--r-sm); }
+@keyframes guide-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--c-accent); background: var(--c-bg-3); } 100% { box-shadow: 0 0 0 3px transparent; } }
+
 /* buttons over a title: boxes on the picture (drag to move, the corner to resize) and bars on the timeline */
 .tbtn-layer { position: absolute; inset: 0; pointer-events: none; }
 .tbtn-box { position: absolute; border: 2px solid var(--c-accent); border-radius: 2px; pointer-events: auto; cursor: move; box-sizing: border-box; }

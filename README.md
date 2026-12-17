@@ -568,6 +568,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   part about what you are working on (a menu, a title, the flowchart, the
   preview, the build). The text is `oncemore/gui/static/manual-en.md` and
   `manual-ja.md`.
+* **Help > What do you want to do?** (Shift+F1) lists tasks by what you
+  want to do (chapters from a list of names or where a jingle plays, where
+  thumbnails are taken, a title's chapter menu and its chapters a page, the
+  look of the menu of names, linking a button, sound tracks, subtitles,
+  preview, check…), each with where it is done in the app's own words;
+  pressing one opens its dialog or shows its setting in Properties, lit for
+  a moment. Its *Writing out the disc* tab is a chart from DVD, Blu-ray, the
+  web version, MP4, AVCHD or an image you already have, through a disc
+  image, a folder, a disc burned now or several copies, to the Build panel
+  with the format and output chosen, or File > Burn disc image… (§318).
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
   ⌘Z / Ctrl+Z undoes. The UI follows your browser language (English/日本語;
   Edit > Preferences switches it, sets the brightness and the theme: Auto,
