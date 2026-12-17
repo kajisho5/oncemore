@@ -420,6 +420,7 @@ oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|m
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # リモコン操作を再現（エンコードなし）
 oncemore import-psd <project> design.psd --menu main [--first-play]   # Photoshop からメニューを作成
+oncemore convert-chapter-menu <project> --title ID   # タイトルのチャプターメニューを、編集できる通常のメニューにする
 oncemore gui [<dir>] [--port N] [--no-browser] # オーサリングアプリ
 oncemore transcode <project> [--title ID] [--fast] [--status]  # タイトルを書き出し前にエンコード（プロジェクトの形式に合わせて DVD か Blu-ray）
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # CSV の 1 行ごとに検証済みの DVD イメージ＋マニフェスト
@@ -578,7 +579,7 @@ Claude Desktop（`claude_desktop_config.json`）などの MCP クライアント
 ツール：`project_format`（JSON Schema）、`create_project`（`preset` も）、`read_project`、`write_project`、
 `edit_project`（JSON Merge Patch）、`import_media`、`validate`、`preview_menu`（PNG）、`simulate`、
 `chapters_from_names`（`oncemore chapters` と同じ）、
-`import_psd`、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
+`import_psd`、`convert_chapter_menu`（`oncemore convert-chapter-menu` と同じ）、`project_templates` と `import_from_template`（`oncemore template list`／`import` と同じ）、`build` と `build_status`（バックグラウンドで実行。DVD／Blu-ray のイメージかフォルダーを
 `<project>/output` に作成）、`doctor`。不正になるプロジェクトは書き込まず、問題点をアシスタントに返して
 直してもらいます。触るのはホームフォルダーの中だけです（`--root DIR` を繰り返して広げたり絞ったりできます）。
 接続したアシスタントを通す以外に、データがパソコンの外に出ることはありません。プロトコルは
@@ -758,6 +759,15 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 `thumbnail_mask`（`rectangle`・`rounded`・`ellipse`。ボタンの `thumbnail.mask` と同じ）。
 アプリではタイトルのプロパティ > チャプターメニューにこれらがすべてあり、サムネイルの位置とメニューの長さもあります。
 
+**チャプターメニューを通常のメニューにする**：上の設定は、すべてのページ・すべてのチャプターに一度に効きます。
+ボタンを 1 つだけ動かす、ラベルを 1 つだけ変える、1 ページだけ背景を変えるには、タイトルのチャプターメニュー設定の最後にある
+「通常のメニューに変換…」（または `oncemore convert-chapter-menu <project> --title ID`）を使います。自動で作るメニューを、
+同じレイアウトのコードで 1 ページ 1 メニューとして `menus[]` に書き込むので、見た目は変わりません。見出しとページ番号はテキスト、
+各チャプターは `thumbnail`（ディスクを作るときにチャプターから取る絵のまま）とラベルを持つボタン、BACK・PREV・NEXT はリンク付きのボタンになり、
+色・長さ・背景・音楽も引き継ぎます。各ページの id（`chapters`、`chapters_2`…）はそのままなので、そこへのリンクはすべてそのまま使えます。
+タイトルの `auto_chapter_menu` は外れます。変換したメニューはチャプターに合わせて変わらなくなる（後でチャプターを足したり消したりしても反映されない）ため、
+アプリは先に確かめます。取り消し 1 回で元に戻ります（§368）。
+
 **menus[]**（99 以内）
 
 | キー | 型・値 | 既定値 |
@@ -781,6 +791,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `still` | ループさせずにメニューを 1 回再生し、そのあとは見る人が操作するまで最後の絵を止めて見せます（ボタンは使えます）。`loop` で回数を決めたときは、1 回ごとにメニューの長さだけ（DVD では 254 秒まで）止めて見せ、最後に `end_action` へ進みます。`background_video`・`audio`・`fade_in`・`animate` のあるメニューは最後まで流れてから最後のコマで止まります（§219）。動きも音もないメニューはディスクに 1 秒の映像が入り、すぐに止まります（§213）。`loop_point`・`buttons_at_loop`・`fade_out` とは一緒に使えません（フェードアウトすると黒い画面で止まるため。アプリではオンの間これらの欄を無効にします。§333）。DVD・Blu-ray・Web 版で使えます（§221）。Blu-ray は、動きのないメニューならこの指定がなくても止めて見せます | `false` |
 | `return_to` | DVD：このメニューでリモコンの「戻る」キーを押したときに行くメニュー（id）。チャプターメニューからトップメニューへ、など。ページのあるメニューではどのページからでも。`oncemore simulate` ではキー `return` で押せます。Blu-ray の「戻る」キーにはメニューを割り当てられないため、Blu-ray のビルドでは使わず、代わりに「戻る」ボタンを置くよう警告を出します | なし（「戻る」は何もしない） |
 | `prohibit` | このメニューの表示中は効かないリモコン操作（タイトルと同じ） | なし |
+| `even_frames` | `thumbnail` を持つボタンのラベルの枠線を、ページ内でいちばん高いラベルにそろえ、各サムネイルの下の同じ位置に描きます。チャプターメニューと同じ描き方です（変換したチャプターメニューが使います。そのボタンのラベルは 2 行にできます。§368） | `false` |
 | `popup_shows` | Blu-ray：タイトルのポップアップメニュー（`remote_menu`）として映像の上に出すもの。`buttons` はボタンだけ、`all` はボタンの外にあるテキスト・画像・図形も（背景は出しません）。それらは矢印キーで選ばれない部分として入ります（§248）。アプリではメニューのプロパティ > ポップアップメニューに出すもの | `buttons` |
 | `font_size`、`text_color` | テキスト・ボタンの既定値 | `32`、`#FFFFFF` |
 | `highlight_color`、`select_color` | 選択中／決定時のボタンの色。`#RRGGBBAA` で半透明（DVD の不透明度は 16 段階） | `#FFD400`、`#FF5A00` |
@@ -848,8 +859,8 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
 `transition_duration` 秒（0.2 以上、既定 1。DVD ではメニューのファイルに入るので、メニューと同じく 1800 まで。§317）かけて変わります。ビルドの前に、止まった状態のメニュー
 （モーションメニューは最初の絵）から作ってプロジェクトのキャッシュに置き、あとはビデオと同じように再生します（§246）。
 アプリではボタンのプロパティ > 自動で作るトランジション。
-`title:` / `chapter:` のボタンの `thumbnail` `{x, y, w, h, time, animated, mask, mask_image}` は、再生する内容の 1 フレームを
-その矩形に描きます（`time` はその中の秒数で既定 1、`animated` はモーションメニューで再生）。`mask` で形に切り抜けます：
+`title:` / `chapter:` のボタンの `thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` は、再生する内容の 1 フレームを
+その矩形に描きます（`time` はその中の秒数。指定しなければチャプターの始まりから `offset` 秒後で、既定はディスクの `thumbnail_offset`。チャプターに付いて動きます。`animated` はモーションメニューで再生）。`mask` で形に切り抜けます：
 `rounded`（短い辺の 15 % の角丸）または `ellipse`（楕円）。`mask_image` は不透明な部分にだけサムネイルを表示する画像
 （額縁の形、ハートなど）で、矩形に合わせて伸ばします（静止したサムネイルのみ）。それ以外の部分にはメニューが見えます。
 ボタンのハイライトはボタンの設定どおりに描きます（楕円には、描いた楕円のハイライト領域が合います）。

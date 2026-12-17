@@ -706,6 +706,7 @@ oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|m
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # press remote keys, no encoding
 oncemore import-psd <project> design.psd --menu main [--first-play]   # a menu from Photoshop
+oncemore convert-chapter-menu <project> --title ID   # a title's chapter menu as ordinary menus to edit
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
 oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
@@ -965,7 +966,8 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
-`oncemore chapters`), `import_psd`, `project_templates` and
+`oncemore chapters`), `import_psd`, `convert_chapter_menu` (as `oncemore
+convert-chapter-menu`), `project_templates` and
 `import_from_template` (as `oncemore template list` / `import`), `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder in
 `<project>/output`), `doctor`. A project that would be invalid is never
@@ -1173,6 +1175,21 @@ heading between the margins, each label under the middle of its picture),
 Properties > Chapter menu has every one of these, the thumbnail offset and
 the menu's length too.
 
+**Converting a chapter menu to ordinary menus.** The settings above apply
+to every page and every chapter at once. To move one button, change one
+label or give one page its own background, *Convert to ordinary menus…* at
+the end of the title's Chapter menu settings (or `oncemore
+convert-chapter-menu <project> --title ID`) writes the generated menu into
+`menus[]`, one menu a page, laid out by the same code, so it looks as it
+did: the heading and page number as a text, each chapter a button with its
+`thumbnail` (still taken from the chapter when the disc is built) and its
+label, BACK, PREV and NEXT with their links, the colours, length,
+background and music. The pages keep their ids (`chapters`, `chapters_2`
+…), so every link to them still goes there; the title's
+`auto_chapter_menu` is taken away. The app asks first, since the menus then
+no longer follow the chapters: a chapter added or removed later is not on
+them. One Undo takes it back (§368).
+
 **menus[]** (≤ 99)
 
 | Key | Type / values | Default |
@@ -1196,6 +1213,7 @@ the menu's length too.
 | `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture; the app greys those fields while it is ticked, §333). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
+| `even_frames` | the label frames of the buttons with a `thumbnail` as high as the page's tallest label, at the same place under each picture, as a chapter menu draws them (a converted chapter menu keeps them; such a button's label may then have two lines; §368) | `false` |
 | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
@@ -1291,9 +1309,10 @@ file: §317). It is made before the build, from the menus as they are at
 rest (a motion menu's first picture), kept in the project's cache, and
 then played like a video (§246). In the app: the button's Properties >
 Made transition.
-`thumbnail` `{x, y, w, h, time, animated, mask, mask_image}` on a `title:` /
+`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` on a `title:` /
 `chapter:` button draws a frame of what it plays into that rectangle (`time`
-seconds into it, default 1; `animated` plays it in a motion menu). `mask`
+seconds into it; without it, `offset` seconds after the chapter's start,
+default the disc's `thumbnail_offset`, following the chapter; `animated` plays it in a motion menu). `mask`
 cuts it to a shape: `rounded` (corners of 15 % of the shorter side) or
 `ellipse`; `mask_image` is a picture whose opaque pixels show it (a frame
 shape, a heart), stretched to the rectangle, for a still thumbnail. The rest

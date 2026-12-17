@@ -1920,6 +1920,16 @@ class Handler(BaseHTTPRequestHandler):
                                       write=body.get("write", True) is not False)
         self.json({"project": out, "report": report, "media": self.app.media()})
 
+    def api_post_convert_chapter_menu(self, q):
+        """A title's generated chapter menu as ordinary menus (DECISIONS
+        §368): {project, title} -> {project, menus}; the page commits it,
+        so one Undo takes it back."""
+        from .. import convertmenu
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        out, report = convertmenu.convert(data, str(body.get("title", "")), self.app.path)
+        self.json({"project": out, "menus": report["menus"], "kept": report["kept"]})
+
     def api_post_join(self, q):
         """Join files into one title (DECISIONS §205): {paths} in the order
         chosen; the clips of the new title and the notes (a recording of

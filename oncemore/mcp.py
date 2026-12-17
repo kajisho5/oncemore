@@ -460,6 +460,19 @@ class Server:
             return self.run_cli(cmd_import_psd, project=d, psd=psd, menu=args["menu"],
                                 first_play=bool(args.get("first_play")))
 
+        @tool("convert_chapter_menu", "Chapter menu to ordinary menus",
+              "Make a title's generated chapter menu (auto_chapter_menu) ordinary menus, one a "
+              "page, with the same ids, look and links, so each button, label and text can be "
+              "edited like any other menu's. They no longer follow the chapters: a chapter "
+              "added later is not on them.",
+              _obj({"folder": FOLDER, "title": {"type": "string",
+                                                "description": "The title's id."}},
+                   ["folder", "title"]))
+        def convert_chapter_menu(args):
+            from .cli import cmd_convert_chapter_menu
+            d = self.project_dir(args)
+            return self.run_cli(cmd_convert_chapter_menu, project=d, title=str(args.get("title")))
+
         @tool("project_templates", "Project templates",
               "The project templates (File > Save project as template, or `oncemore template "
               "save`): a project's menus, disc settings and title slots without its "

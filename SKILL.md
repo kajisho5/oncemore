@@ -35,6 +35,7 @@ the install hint from the output.
 | Look at a menu | `oncemore preview-menu <project> --menu main -o main.png [--button ID] [--state highlight\|select\|normal] [--outline] --json` |
 | Press the remote (no encoding) | `oncemore simulate <project> --keys down,enter,menu [--simple-layout] --json` |
 | Menu from a layered Photoshop file | `oncemore import-psd <project> design.psd --menu main [--first-play] --json` |
+| A title's generated chapter menu as ordinary menus, one a page, to edit element by element (same ids, look and links; they no longer follow the chapters) | `oncemore convert-chapter-menu <project> --title ID --json` |
 | Chapter suggestions | `oncemore scenes video.mp4 [--sensitivity low\|medium\|high] [--min-gap SECONDS] --json` |
 | Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in; `--marker attack.wav [--match 0.6] [--marker-at start\|end]` cuts at each play of a recurring jingle instead of at silences, or `--marker-from 12:30 [--marker-length 8]` takes the jingle from the recording itself |
 | Encode titles ahead of the build | `oncemore transcode <project> [--title ID] [--fast] [--status] --json` |
@@ -81,6 +82,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `simulate` | `keys` pressed in order; where the disc is after each |
 | `chapters_from_names` | a stage recording's chapters at its pauses (or a jingle's plays), named from `names` or a `names_file`, with a menu of the names; shows them, writes with `write: true` |
 | `import_psd` | a menu from a layered `.psd` in the project |
+| `convert_chapter_menu` | a title's generated chapter menu as ordinary menus (`oncemore convert-chapter-menu`) |
 | `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings), and the built-in `presets` |
 | `import_from_template` | a template's menus (default), disc settings or title settings into the project; an id it has becomes `<id>-2` |
 | `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |

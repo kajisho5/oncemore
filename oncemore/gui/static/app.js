@@ -80,6 +80,9 @@ const I18N = {
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
+    cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
+    err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
     cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.",
     highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
     nl_thumb_hint: "The thumbnails of the title's chapter menu are taken {s} s after each chapter starts: set it in Disc, Thumbnail offset (s).", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.",
@@ -719,6 +722,9 @@ const I18N = {
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
     cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。",
+    cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
+    cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
+    err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
     cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     thumb_disc_goto: "ディスクの設定へ…", thumb_disc_goto_hint: "ディスクの「サムネイルの位置」へ移ります。タイトルのこの欄が空欄なら、その値を使います。", nl_thumb_hint: "タイトルのチャプターメニューのサムネイルは、各チャプターの始まりから {s} 秒後の絵です。ディスクの「サムネイルの位置（秒）」で変えられます。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。",
     adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
@@ -4660,6 +4666,7 @@ function renderTitleInspector(el) {
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t("cm_to_disc_hint"))}">${t("cm_to_disc")}</button></div>
+      <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
       ${Object.keys(dcm).length ? `<div class="hint">${esc(t("cm_disc_note"))}</div>` : ""}</fieldset>
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
@@ -4784,6 +4791,9 @@ function renderTitleInspector(el) {
       x.auto_chapter_menu = Object.keys(own).length ? own : true;
     });
   };
+  // the generated menu as ordinary menus to edit one by one (#233, §368):
+  // asked first, as they no longer follow the chapters; one Undo takes it back
+  if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
@@ -5969,7 +5979,7 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><input data-k="label" value="${esc(it.label)}"></label>
+      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><input data-k="label" value="${esc(String(it.label ?? "").replace(/\n/g, " "))}"></label>
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__")}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
@@ -8917,6 +8927,18 @@ async function pasteForeign(pl) {
   renderStatus();
   const note = S.pasteNote;
   setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
+}
+// a title's generated chapter menu written into menus[] by the server, laid
+// out by the build's own code (DECISIONS §368); the first page is selected
+async function convertChapterMenu(tid) {
+  const pages = generatedMenus().filter((g) => g.title === tid);
+  if (!pages.length || !confirm(t("cm_convert_ask", { t: shortName(titleName(tid)), n: pages.length }))) return;
+  let r;
+  try {
+    r = await api("/api/convert_chapter_menu", { method: "POST", body: { project: S.project, title: tid } });
+  } catch (e) { alert(errText(e)); return; }
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
+  select("menu", r.menus[0]);
 }
 function deleteSelection() {
   if (hasElements()) deleteElements();

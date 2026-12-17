@@ -9015,3 +9015,73 @@ minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.
+
+## 368. A chapter menu converted to ordinary menus (#233)
+
+Finding of the app audit (issue #233): a generated chapter menu could only be
+changed through its settings, which apply to every page and every chapter at
+once (`cm_heading`, `cm_per_page`, `cm_label_format` …). Moving one button,
+changing one label or giving one page its own background had no way, while a
+menu of one's own has the whole editor. The issue offered two ways: a
+command that turns the generated menu into ordinary menus, or overrides per
+element on the generated one. The command is taken: the editor already does
+everything an override would, and overrides would be a second, partial
+editor kept in step with the layout.
+
+* **What it writes.** `convertmenu.convert` reads the project as the build
+  does (`project._Builder.chapter_menus` lays the pages out) and writes each
+  page it made as an entry of `menus[]`, after the project's own: the
+  heading and page number as a text, each chapter as a button with its label,
+  its `chapter:` link and its `thumbnail`, BACK, PREV and NEXT with their
+  links and their left/right order, the menu's background, video, music,
+  length, `still` and `return_to`, and the colours the chapter menu (or the
+  disc's `chapter_menu`) gives. Colours it does not give stay out, so the
+  disc's theme keeps applying as it did; the chapter menu's own background
+  colour (#101820, not an ordinary menu's black) is written where the theme
+  gives none. Nothing is laid out twice: the menus the build reads from the
+  converted project are the generated ones, field for field, but for
+  `generated` (a test compares them).
+* **The thumbnails stay thumbnails.** An ordinary button already draws a
+  frame of the chapter it plays (`thumbnail`), taken when the disc is built,
+  as the generated menu's are; no picture is made now, and a chapter that
+  moves (a title of clips, measured at the build) still takes its picture
+  along. A chapter's own poster frame is written as the thumbnail's `time`.
+  Two things the generated menu has that an ordinary one could not say are
+  now keys of the project: `thumbnail.offset` (seconds after the chapter's
+  start, where the chapter menu's own `thumbnail_offset` differs from the
+  disc's) and the menu's `even_frames` (the label frames as high as the
+  page's tallest, §229). A label the chapter menu wrapped to two lines keeps
+  them: a button with a thumbnail may have a two-line label (a third line
+  and more join the second); every other button's label is one line, as
+  §355 has it. The app's label field shows the two lines with a space
+  between them, and a label typed there is one line.
+* **Links.** The pages keep their ids (`chapters_<title>` or the menu's own
+  `id`, then `_2`, `_3` …), so every link to them still goes to the same
+  page: buttons, a title's end action and Menu key (`remote_menu`), a menu's
+  `return_to`, scripts and `menu:<id>:<button>` (the chapter buttons keep
+  `ch<n>`). Nothing has to be repointed. The title's `auto_chapter_menu` is
+  taken away; the disc's `chapter_menu` stays for the other titles. Where a
+  project had no menu of its own, a menu in `menus[]` would change two
+  defaults (the disc would start with it, and a title without an end action
+  would go to it), so the old values are written down (`kept` in the
+  result).
+* **Where.** `oncemore convert-chapter-menu <project> --title ID [--json]`
+  (written once the project checks with its files, as `import-psd` writes),
+  the MCP tool `convert_chapter_menu`, and in the app *Convert to ordinary
+  menus…* at the end of the title's Chapter menu settings. The app asks
+  first, saying that the menus then no longer follow the chapters (a chapter
+  added or removed later is not on them, and the settings there no longer
+  apply); the server converts the project the page has
+  (`/api/convert_chapter_menu`), the page commits it as one edit, so one
+  Undo takes it back, and the first new menu is selected.
+* **Checked.** The sample project (`oncemore init`), its chapter menu two to
+  a page, built before and after the conversion with `--fast`: the DVD's six
+  files and the Blu-ray's 31 are the same byte for byte. `preview-menu` of
+  both pages gives the same PNG (0 pixels differ). The simulator, every
+  button of both pages pressed with Enter and each arrow key, goes to the
+  same places (chapters 1–3 of the title, NEXT, PREV, BACK).
+* Test: `tests/test_convert_368.py` (the menus as the build reads them, with
+  a look of their own, two-line labels, a theme and no menus before; links;
+  refusals; a picture label of one's own; the command, the MCP tool, the
+  preview and the simulator on the sample; the app's button asked, converted,
+  selected and undone).
