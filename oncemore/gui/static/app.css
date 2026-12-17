@@ -115,6 +115,7 @@ h3 { font-size: 12px; margin: 18px 0 8px; color: var(--muted); text-transform: u
 .layer-row:hover .ops, .layer-row.selected .ops { display: flex; }
 .layer-row .ops button { padding: 0 5px; font-size: var(--fs-xs); }
 .layer-group { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; background: var(--c-bg-0); }
+.layer-bulk { display: flex; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
 
 /* library */
 .lib-section { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }

@@ -225,7 +225,16 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
   those clips, after a note on any file of another size or frame rate
-  (converted to the title's) or without sound.
+  (converted to the title's) or without sound. *Add each as a title* next to
+  it makes one title of each chosen video instead.
+* **Several at once**: with several menu objects selected, the Inspector sets
+  the size, colour and font of the texts and text buttons among them; the
+  Layers panel has *Show all* and *Hide others* (all but the selected, on the
+  page shown); a clip's join and a picture clip's or slide's seconds have
+  *To all*; *Apply to all titles* (or menus) under Remote keys turned off;
+  Export subtitles has *Export all*; Add audio track lists the source's
+  sound streams (codec, channels) and has *Add all*; View > Show chapter
+  names is one switch for every title's timeline.
 * **Copy and paste between projects**: Edit > Copy of a menu, a title or the
   objects of a menu goes to the system clipboard too, and Edit > Paste in
   another project's window brings it in: the files they use (pictures,
@@ -949,10 +958,12 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `layer_break` | DVD9: where the second layer starts: `auto` \| `<title id>:<chapter>` | `auto` (the first chapter past the middle) |
 | `first_play` | `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>`. A title or playlist played first (an opening video) whose `end_action` is `stop` leaves the disc stopped after it; on a disc with menus give it `"end_action": "menu:<id>"` to show the menu next (the check warns, and the app says so when *Play first when the disc starts* is chosen) | first menu, else first title |
 | `title_key` | what the remote's Title / Top Menu key opens: `menu:<id>` \| `title:<id>` \| `playall` \| `playlist:<id>` | first menu |
-| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are | none (the built-in colours, 32, 5 s, 3 px) |
+| `theme` | `{highlight_color, select_color, text_color, background_color, font_size, menu_duration, highlight_width, highlight_style}`: what every menu (the generated chapter menus and a new menu of names too) and a title's buttons take when they say nothing; a menu's own setting, then an element's, wins. `font_size` is for the menus you make (generated menus keep their sizes); `menu_duration` (1 to 1800 s) is the loop of a still menu with no music or video; the app's menu editor shows it too; `highlight_width` (1 to 12 px) is how thick the highlight's frames and underlines are; `highlight_style` (`underline`, `shape` or `frame`) is the highlight of a button that chooses none (a picture button never gets an underline: it gets a frame) | none (the built-in colours, 32, 5 s, 3 px, underline for text and frame for a picture) |
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or 1 to 16 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 to 120 (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
+| `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -31 to -10 LUFS. Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
+| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. In the app: *Use for every title* in a title's chapter-menu settings moves its look here, and the empty fields show the disc's values | none |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 2 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
@@ -989,6 +1000,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `audio.loudness` | bring the sound to this loudness, -31 to -10 LUFS (EBU R128): ffmpeg's `loudnorm` measures the title first, then corrects it with what it measured (linearly when it can, true peak at most -1.5 dBTP), and a limiter keeps the peaks under -1 dBFS (see `gain_db`). -23 for a disc, -16 for the web. Not with copied sound | as recorded |
 | `audio.gain_db` | raise (or lower) the sound, -20 to 20 dB, after `loudness` when both are set. When oncemore raises the level (`loudness`, or a positive `gain_db`), a limiter at the end (ffmpeg's `alimiter`, its delay taken back, so the sound stays in step) holds the peaks at -2 dBFS (-2.5 for the AAC of the web version and MP4), so what is decoded stays under -1 dBFS; a lower level alone is encoded as before. A gain over 1.5 dB after `loudness` would take the peaks past full scale: the check says the limiter will hold them (raise `loudness` instead for a louder title without that). A sound setting on a title with no sound is warned about. Not with copied sound | `0` |
 | `video_bitrate` | this title's own video bitrate (1–8 Mbit/s; the app offers 2 to 8); the other titles share the rest | shared |
+| `web_quality` | 14–28: this title's own quality in the web version and an MP4 (x264 CRF); the app's *Transcode settings* has it | `disc.web.quality` |
 | `scan` | `auto` \| `progressive` \| `interlaced` \| `pulldown` (NTSC film) \| `ivtc` (NTSC: film already telecined to 29.97i — its film frames are recovered and stored with soft pulldown): how the picture is stored, see Known limitations | `auto` |
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
@@ -1002,7 +1014,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
 | `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}` on a DVD (and an AVCHD card), 1–32 on a Blu-ray (§252): several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
-| `subtitles` | up to 32 `{file, lang?, default?, forced?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
+| `subtitles` | up to 32 `{file, lang?, default?, forced?, style?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below). `style`: this track's own `{size, margin, outline_width, line_spacing, align}` over `disc.subtitle_style` (its colours stay the track's `color` and the disc's outline); the app's *Look* row under each track | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
 
@@ -1074,6 +1086,7 @@ the menu's length too.
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
 | `highlight_width` | how thick the highlight's frames and underlines are, 1 to 12 px (a frame round a picture grows over the picture's edge; round a label, outwards) | the theme's, else `3` |
+| `highlight_style` | the highlight of this menu's buttons that choose none: `underline`, `shape` or `frame` (a picture button gets a frame for `underline`); a button then shows *The menu's* in the app | the theme's, else underline / frame |
 | `theme_colors` | on a page of names: the colours (`background_color`, `highlight_color`, `select_color`, `text_color`) it took from the disc's `theme`, written by oncemore; a theme changed later replaces those that are still the same, never one set by hand | none |
 | `hidden` (buttons, texts, shapes, images) | switched off in the Layers panel: kept in the project, not on the disc | `false` |
 | `rotate`, `flip` (buttons, texts, shapes, images) | degrees turned clockwise about the object's centre, and `horizontal` / `vertical` / `both` to mirror it first (Object > Rotate / Flip, the Rotate tool). A button's label or picture turns with its highlight; its thumbnail stays as it is | `0`, none |
@@ -1300,7 +1313,10 @@ to each place a script can go. Blu-ray and the web version have no scripts.
     "pan_zoom": true,                 // a slow zoom in / out on every picture, or
                                       // {"amount": 0.15, "direction": "in"}: how far
                                       // (0.02-0.30, default 0.10 = to 110 %) and which
-                                      // way (alternate, the default; in; out)
+                                      // way (alternate, the default; in; out); a
+                                      // slide's own "pan_zoom" (false, true or an
+                                      // object, what it leaves out the slideshow's)
+                                      // overrides it for that picture
     "fit": "fill",                    // fill the frame (edges cropped); default "fit"
     "audio": "media/music.m4a",       // trimmed to the show and faded out; or a list
                                       // (up to 99), played one after another

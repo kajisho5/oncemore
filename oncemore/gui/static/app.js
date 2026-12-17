@@ -40,7 +40,7 @@ const I18N = {
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
-    pick_picture: "Choose a picture from the project's files (first File › Import as › Import files…).", keep_ratio: "Keep proportions", snap: "Snap", align: "Align", n_selected: "{n} selected",
+    pick_picture: "Choose a picture from the project's files (first File › Import as › Import files…).", keep_ratio: "Keep proportions", snap: "Snap", align: "Align", n_selected: "{n} selected", multi_style_hint: "Changes the {n} texts and text buttons among them.", multi_mixed: "(mixed)",
     align_left: "Align left edges", align_hcenter: "Centre horizontally", align_right: "Align right edges",
     align_top: "Align tops", align_vcenter: "Centre vertically", align_bottom: "Align bottoms",
     distribute_h: "Distribute horizontally", distribute_v: "Distribute vertically",
@@ -74,7 +74,10 @@ const I18N = {
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
     cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 to 40. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page", cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.",
-    cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
+    cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number",
+    cm_to_disc: "Use for every title", cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.",
+    cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.",
+    cm_disc_note: "Empty fields take the disc's chapter-menu settings.", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
     highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 12). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 12). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
     scan: "Picture", scan_auto: "Automatic", scan_progressive: "Progressive",
@@ -104,7 +107,8 @@ const I18N = {
     ss_transition: "Transition", crossfade: "Cross-fade", cut: "Cut", transition_duration: "Transition length (s)",
     tr_dissolve: "Dissolve", tr_fadeblack: "Through black", tr_fadewhite: "Through white", tr_wipeleft: "Wipe left", tr_wiperight: "Wipe right", tr_wipeup: "Wipe up", tr_wipedown: "Wipe down",
     tr_slideleft: "Slide left", tr_slideright: "Slide right", tr_slideup: "Slide up", tr_slidedown: "Slide down", tr_circleopen: "Circle open", tr_circleclose: "Circle close", tr_radial: "Radial", tr_pixelize: "Pixelate", tr_random: "Random", tr_own: "Slideshow's transition", tr_next: "To the next picture",
-    pan_zoom: "Slow zoom in / out (pan & zoom)", pz_amount: "Zoom", pz_alternate: "in, then out", pz_in: "in", pz_out: "out", audio_fade: "Fade out", audio_fade_hint: "Seconds the music fades out at the end (0: none; empty: 2).", slideshow_chapters: "Every picture starts a chapter.",
+    pan_zoom: "Slow zoom in / out (pan & zoom)", pz_amount: "Zoom", pz_alternate: "in, then out", pz_in: "in", pz_out: "out",
+    pz_own: "Zoom: the slideshow's", pz_on: "Zoom: on", pz_in_pic: "Zoom: in", pz_out_pic: "Zoom: out", pz_off: "Zoom: none", slide_secs_all_hint: "Use these seconds for every picture", audio_fade: "Fade out", audio_fade_hint: "Seconds the music fades out at the end (0: none; empty: 2).", slideshow_chapters: "Every picture starts a chapter.",
     routing: "Routing", routing_hint: "Show where the remote's arrow keys go from each button (solid: set by you, dashed: automatic)",
     link_hint: "Drag a title, menu or playlist from the project panel onto a button to link it, or onto the menu to add a button for it.",
     cmd_transcode_title: "Transcode this title now", cmd_transcode_all: "Transcode all titles now",
@@ -137,7 +141,7 @@ const I18N = {
     trim_hint: "Only the part from the start to the end goes on the disc. Chapters, buttons and subtitles keep the recording's times; the ones outside that part are dropped.",
     trim_clip_hint: "Sets the in or out point of the clip at the playhead.", trim_dropped: "{n} chapters are outside the kept part and are dropped when the disc is built.",
     trim_order: "The end must be after the start.", trim_still: "A still picture has no start or end to set; how long it is shown is its seconds in the clip list.", trim_bad_time: "Type a time as 00:01:30 or 90.5 (seconds).",
-    cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title",
+    cmd_trim_start: "Set start at playhead", cmd_trim_end: "Set end at playhead", cmd_join_files: "Join files into one title", add_each_title: "Add each as a title",
     join_hint: "The files play one after another as one title, in the order you chose them (Cmd/Ctrl-click in the Project panel). Each one starts a chapter.",
     join_same: "They have the same picture size and frame rate.", join_converted: "{file} is {size} at {fps} fps. It is converted to the title's {to_size} at {to_fps} fps.",
     join_silent: "{file} has no sound. The title is silent while it plays.", join_no_video: "{file} has no picture and cannot be joined.", n_files: "{n} files",
@@ -154,16 +158,19 @@ const I18N = {
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
+    apply_all_short: "To all", clip_join_all_hint: "Use this join between every two clips", clip_still_all_hint: "Use these seconds for every picture",
     bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
     bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
     warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
     warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
     err_bd_hw_bad: "Title “{title}”: the hardware encoder's picture is not Blu-ray video ({why}).",
-    web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
+    web_height: "Picture", web_quality: "Quality (CRF)", web_quality_title: "Web quality (CRF)", web_quality_title_hint: "This title in the web version and an MP4: lower is better and bigger (14 to 28; empty: the disc's).", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
     sub_track_pos: "Track", add_cue: "+ Cue at the playhead", new_cue_text: "New subtitle", cue_bad_time: "Subtitle {n}: its start and end must be times, and it must end after it starts. Not saved.",
     image: "Image", width: "Width", highlight_style: "Highlight", hl_frame: "Frame around it", hl_shape: "Its own pixels", hl_underline: "Line under it", hl_drawn: "A shape I draw",
+    hl_auto: "Line under text, frame around a picture", hl_menu_default: "The menu's ({k})", hl_menu_theme: "The theme's ({k})",
+    hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
     hl_form: "Shape", hl_rect: "Rectangle", hl_ellipse: "Ellipse", hl_filled: "Filled", hl_drawn_hint: "Drag the dashed shape on the menu to move it, its corner to resize it. It is the button's whole highlight and the area it takes up.",
     image_hint: "An image button shows the picture instead of the text (PNG with transparency works best).",
     chapter_name: "Name on the chapter menu", poster: "Poster", poster_hint: "Use the frame at the playhead as this chapter's thumbnail (click again to reset)",
@@ -336,6 +343,7 @@ const I18N = {
     cs_normal_hint: "Show the buttons' highlight shapes in this colour while they are not selected",
     cs_hint: "The colours of the buttons' highlight shapes: Normal (while not selected; optional), Highlight (selected) and Activated (pressed).",
     layer_hide: "Hide (not on the disc)", layer_show: "Show",
+    layers_show_all: "Show all", layers_hide_others: "Hide others",
     cmd_save_project_template: "Save project as template…", cmd_import_template: "Import from template…",
     ptpl_hint: "Keeps this project's shape for next time: the disc settings, the menus with copies of their pictures, fonts and music, and the titles as empty slots with their settings. The recordings, chapters, subtitles and the menus a list of names made are not kept.",
     ptpl_saved: "Saved “{n}” to your project templates. File > New project can start from it.", lib_project_templates: "Project templates",
@@ -451,7 +459,7 @@ const I18N = {
     id_taken: "That id is empty or already used.", export: "Export", exported_to: "Saved in the project folder:",
     rendering_n: "Rendering {i} of {n}: {t}…", rendered_n: "{n} slideshows rendered.", this_title: "this title",
     chapter_playlist_hint: "A playlist that plays the title's chapters one after another (each is an item you can reorder or remove).",
-    export_subs_hint: "Which track? It is saved in exports/.",
+    export_subs_hint: "Which track? It is saved in exports/.", export_all_tracks: "Export all",
     fmt_srt: "SubRip (.srt)", fmt_script: "Text script (.txt)", script_import: "Import subtitles (text script)",
     script_hint: "A text script has a number, the start and end timecode and the text for each subtitle; its look comes from the subtitle style. Timecode hh;mm;ss;ff is NTSC drop frame. In an image script the text is a picture file next to the script (import them together); the pictures keep their own colours. Display_Area and Directory lines, FAB image scripts (each picture with its place) and UTF-16 files are read too.",
     tc_absolute: "Absolute: the timecode is the title's", tc_relative: "Relative to", sub_offset: "Offset",
@@ -465,7 +473,10 @@ const I18N = {
     button_number_hint: "The button's number: the remote's number keys select it by this number. The other buttons are numbered again to close up.",
     button_offset: "Button number offset", button_offset_hint: "Added to every button's number for the number keys: with 10, the first button is 11 (to match chapter numbers, say).",
     confirm_clear_chapters: "Remove every chapter point after the start?",
-    uops: "Remote keys turned off", uops_hint_title: "What the viewer cannot do while this title plays, e.g. skip a notice. Players follow it (DVD: user operations; Blu-ray: UO mask).",
+    at_add_all: "Add all", at_stream_item: "{n}: {c}, {ch} ch", at_stream_used: "(already a track)",
+    sub_own_look: "Look", sub_own_look_hint: "This track's own size, margin and alignment. Empty: the disc's subtitle look.", sub_align_disc: "The disc's",
+    uops: "Remote keys turned off", uops_all_titles: "Apply to all titles", uops_all_menus: "Apply to all menus",
+    uops_all_titles_ask: "Turn off these remote keys, and only these, in every title?", uops_all_menus_ask: "Turn off these remote keys, and only these, in every menu?", uops_hint_title: "What the viewer cannot do while this title plays, e.g. skip a notice. Players follow it (DVD: user operations; Blu-ray: UO mask).",
     uops_hint_menu: "What the viewer cannot do while this menu shows.",
     uop_next: "Next chapter", uop_prev: "Previous chapter", uop_fast_forward: "Fast forward", uop_rewind: "Rewind", uop_pause: "Pause", uop_stop: "Stop",
     uop_search: "Number keys (title, chapter, time search)", uop_menu: "Menu / Pop-up key", uop_title: "Title / Top Menu key", uop_audio: "Audio change", uop_subtitle: "Subtitle change",
@@ -518,6 +529,8 @@ const I18N = {
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
+    disc_audio_codec: "Titles' sound", disc_audio_loud: "Titles' loudness", disc_audio_hint: "For every title whose own audio settings leave it out. Sound copied as it is keeps its own; a 5.1 title stays AC-3.",
+    disc_audio_codec_own: "The disc's ({c})", disc_audio_loud_own: "The disc's ({l} LUFS)",
     sound_hint: "For a recording whose sound is out of sync, or too quiet next to the menu music. Delay: positive plays the sound later, negative earlier (-2000 to 2000 ms); the picture, chapters and subtitles keep their times. Loudness measures the title first, then brings it to that level. Volume is added after it (-20 to 20 dB).",
     lpcm_bits: "LPCM bits", lpcm_bits_auto: "Auto (24 for a 24-bit source where the disc takes it)", bits_16: "16-bit", bits_24: "24-bit",
     dither: "Dither", dither_triangular: "Triangular (default)", dither_triangular_hp: "Triangular, high-passed", dither_shibata: "Shibata (noise shaped)", dither_none: "None (rounded)",
@@ -620,7 +633,7 @@ const I18N = {
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
-    pick_picture: "プロジェクトのファイルから画像を選んでください（先にファイル › 読み込み › ファイルを読み込む…）。", keep_ratio: "縦横比を保つ", snap: "スナップ", align: "整列", n_selected: "{n} 個選択中",
+    pick_picture: "プロジェクトのファイルから画像を選んでください（先にファイル › 読み込み › ファイルを読み込む…）。", keep_ratio: "縦横比を保つ", snap: "スナップ", align: "整列", n_selected: "{n} 個選択中", multi_style_hint: "選択中の文字とテキストボタン {n} 個をまとめて変更します。", multi_mixed: "（混在）",
     align_left: "左揃え", align_hcenter: "左右中央揃え", align_right: "右揃え",
     align_top: "上揃え", align_vcenter: "上下中央揃え", align_bottom: "下揃え",
     distribute_h: "左右に等間隔", distribute_v: "上下に等間隔",
@@ -654,7 +667,10 @@ const I18N = {
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2〜40。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし", cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
     cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（最長 1800 秒）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。",
-    cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
+    cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号",
+    cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。",
+    cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。",
+    cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
     highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜12）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜12）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
     scan: "走査方式", scan_auto: "自動", scan_progressive: "プログレッシブ",
@@ -684,7 +700,8 @@ const I18N = {
     ss_transition: "切り替え", crossfade: "クロスフェード", cut: "カット", transition_duration: "切り替えの長さ（秒）",
     tr_dissolve: "ディゾルブ", tr_fadeblack: "黒を経由", tr_fadewhite: "白を経由", tr_wipeleft: "ワイプ（左へ）", tr_wiperight: "ワイプ（右へ）", tr_wipeup: "ワイプ（上へ）", tr_wipedown: "ワイプ（下へ）",
     tr_slideleft: "スライド（左へ）", tr_slideright: "スライド（右へ）", tr_slideup: "スライド（上へ）", tr_slidedown: "スライド（下へ）", tr_circleopen: "円形（開く）", tr_circleclose: "円形（閉じる）", tr_radial: "放射状", tr_pixelize: "ピクセル化", tr_random: "ランダム", tr_own: "スライドショーの設定に従う", tr_next: "次の写真への切り替え",
-    pan_zoom: "ゆっくりズーム（パン＆ズーム）", pz_amount: "ズーム量", pz_alternate: "寄る・引くを交互", pz_in: "寄る", pz_out: "引く", audio_fade: "フェードアウト", audio_fade_hint: "最後に音楽を何秒でフェードアウトするか（0 はなし、空欄は 2 秒）。", slideshow_chapters: "写真ごとにチャプターになります。",
+    pan_zoom: "ゆっくりズーム（パン＆ズーム）", pz_amount: "ズーム量", pz_alternate: "寄る・引くを交互", pz_in: "寄る", pz_out: "引く",
+    pz_own: "ズーム：スライドショーに従う", pz_on: "ズーム：あり", pz_in_pic: "ズーム：寄る", pz_out_pic: "ズーム：引く", pz_off: "ズーム：なし", slide_secs_all_hint: "この秒数をすべての写真に適用", audio_fade: "フェードアウト", audio_fade_hint: "最後に音楽を何秒でフェードアウトするか（0 はなし、空欄は 2 秒）。", slideshow_chapters: "写真ごとにチャプターになります。",
     routing: "ルーティング", routing_hint: "各ボタンからリモコンの矢印キーで移る先を表示（実線：指定、破線：自動）",
     link_hint: "プロジェクトパネルのタイトル・メニュー・プレイリストをボタンにドラッグするとリンク、メニューの空いた所にドラッグするとそのボタンを追加します。",
     cmd_transcode_title: "このタイトルを今すぐトランスコード", cmd_transcode_all: "すべてのタイトルを今すぐトランスコード",
@@ -717,7 +734,7 @@ const I18N = {
     trim_hint: "開始から終了までの部分だけがディスクに入ります。チャプター・ボタン・字幕の時刻は元の動画の時刻のままで、その部分の外にあるものは使われません。",
     trim_clip_hint: "再生ヘッドの位置にあるクリップのイン点・アウト点を設定します。", trim_dropped: "{n} 個のチャプターが使う部分の外にあり、ディスクを作るときに使われません。",
     trim_order: "終了は開始より後ろにしてください。", trim_still: "静止画には開始と終了を設定できません。表示する長さは、クリップの一覧にある秒数で決めます。", trim_bad_time: "時刻は 00:01:30 や 90.5（秒）のように入力してください。",
-    cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに",
+    cmd_trim_start: "再生ヘッドの位置を開始に", cmd_trim_end: "再生ヘッドの位置を終了に", cmd_join_files: "ファイルをつないで 1 つのタイトルに", add_each_title: "それぞれをタイトルとして追加",
     join_hint: "選んだ順に（プロジェクトパネルで Cmd／Ctrl を押しながらクリック）、ファイルを続けて 1 つのタイトルとして再生します。ファイルごとにチャプターになります。",
     join_same: "画面サイズとフレームレートはすべて同じです。", join_converted: "{file} は {size}・{fps} fps です。タイトルの {to_size}・{to_fps} fps に変換します。",
     join_silent: "{file} には音声がありません。その間は無音になります。", join_no_video: "{file} には映像がないため、つなげません。", n_files: "{n} 個のファイル",
@@ -734,16 +751,19 @@ const I18N = {
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
+    apply_all_short: "すべてに", clip_join_all_hint: "このつなぎ方をすべてのつなぎ目に適用", clip_still_all_hint: "この秒数をすべての静止画に適用",
     bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
     bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
     warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
     warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
     err_bd_hw_bad: "タイトル「{title}」：ハードウェアエンコーダーの映像が Blu-ray の映像になっていません（{why}）。",
-    web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
+    web_height: "映像", web_quality: "画質（CRF）", web_quality_title: "Web 版の画質（CRF）", web_quality_title_hint: "Web 版と MP4 でのこのタイトルの画質。小さいほど高画質で容量が増えます（14〜28、空欄ならディスクの設定）。", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
     sub_track_pos: "トラック設定", add_cue: "＋再生位置に字幕を追加", new_cue_text: "新しい字幕", cue_bad_time: "字幕 {n}：開始と終了は時刻で、終了は開始より後にしてください。保存していません。",
     image: "画像", width: "幅", highlight_style: "ハイライト", hl_frame: "周りに枠", hl_shape: "ボタン自身の形", hl_underline: "下線", hl_drawn: "描いた図形",
+    hl_auto: "文字は下線、画像は枠", hl_menu_default: "メニューの設定（{k}）", hl_menu_theme: "テーマの設定（{k}）",
+    hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
     hl_form: "図形", hl_rect: "長方形", hl_ellipse: "楕円", hl_filled: "塗りつぶし", hl_drawn_hint: "メニュー上の点線の図形をドラッグで移動、角のつまみで大きさを変えます。これがボタンのハイライト全体で、ボタンの範囲にもなります。",
     image_hint: "画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。",
     chapter_name: "チャプターメニューに出す名前", poster: "ポスターフレーム", poster_hint: "再生位置のフレームをこのチャプターのポスターフレームにする（もう一度押すと解除）",
@@ -916,6 +936,7 @@ const I18N = {
     cs_normal_hint: "選択されていないボタンのハイライト形状をこの色で表示します",
     cs_hint: "ボタンのハイライト形状の色：通常時（選択されていないとき・任意）、選択中、決定時。",
     layer_hide: "非表示にする（ディスクに入れない）", layer_show: "表示する",
+    layers_show_all: "すべて表示", layers_hide_others: "他を隠す",
     cmd_save_project_template: "プロジェクトをテンプレートとして保存…", cmd_import_template: "テンプレートから読み込む…",
     ptpl_hint: "このプロジェクトの形を次回のために残します。ディスクの設定、メニューとその画像・フォント・BGM のコピー、タイトルの設定（素材なしの空き枠として）を保存します。録画・チャプター・字幕と、名前のリストで作ったメニューは保存しません。",
     ptpl_saved: "「{n}」をプロジェクトテンプレートに保存しました。ファイル > 新規プロジェクトから使えます。", lib_project_templates: "プロジェクトテンプレート",
@@ -1031,7 +1052,7 @@ const I18N = {
     id_taken: "ID が空か、すでに使われています。", export: "書き出し", exported_to: "プロジェクトのフォルダーに保存しました：",
     rendering_n: "{n} 件中 {i} 件目をレンダリング中：{t}…", rendered_n: "{n} 件のスライドショーをレンダリングしました。", this_title: "このタイトル",
     chapter_playlist_hint: "タイトルのチャプターを順に再生するプレイリストです（各チャプターが項目になり、並べ替えや削除ができます）。",
-    export_subs_hint: "どのトラックを書き出しますか？ exports/ に保存します。",
+    export_subs_hint: "どのトラックを書き出しますか？ exports/ に保存します。", export_all_tracks: "すべて書き出す",
     fmt_srt: "SubRip（.srt）", fmt_script: "テキストスクリプト（.txt）", script_import: "字幕を読み込み（テキストスクリプト）",
     script_hint: "テキストスクリプトは字幕ごとに番号・開始と終了のタイムコード・テキストを並べたファイルです。見た目は字幕スタイルに従います。タイムコード hh;mm;ss;ff は NTSC のドロップフレームです。画像スクリプトではテキストの代わりにスクリプトと同じ場所の画像ファイル名を書きます（スクリプトと一緒に読み込んでください）。画像は自分の色のまま使われます。Display_Area・Directory 行、FAB 画像スクリプト（画像ごとに位置を持つ形式）、UTF-16 のファイルも読み込めます。",
     tc_absolute: "絶対：タイムコードがそのままタイトルの時間", tc_relative: "相対：基準", sub_offset: "オフセット",
@@ -1045,7 +1066,10 @@ const I18N = {
     button_number_hint: "ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
     button_offset: "ボタン番号のオフセット", button_offset_hint: "数字キー用に各ボタンの番号へ足す値。10 なら最初のボタンは 11（チャプター番号と合わせるときなど）。",
     confirm_clear_chapters: "先頭以外のチャプターポイントをすべて削除しますか？",
-    uops: "無効にするリモコン操作", uops_hint_title: "このタイトルの再生中に視聴者ができない操作（注意書きを飛ばせないようにするなど）。プレーヤーはこれに従います（DVD：ユーザー操作、Blu-ray：UO マスク）。",
+    at_add_all: "すべて追加", at_stream_item: "{n}：{c}、{ch} ch", at_stream_used: "（追加済み）",
+    sub_own_look: "見た目", sub_own_look_hint: "このトラックだけの文字サイズ・余白・配置。空欄はディスクの字幕の見た目に従います。", sub_align_disc: "ディスクの設定",
+    uops: "無効にするリモコン操作", uops_all_titles: "すべてのタイトルに適用", uops_all_menus: "すべてのメニューに適用",
+    uops_all_titles_ask: "すべてのタイトルで、無効にするリモコン操作をこれと同じにしますか？", uops_all_menus_ask: "すべてのメニューで、無効にするリモコン操作をこれと同じにしますか？", uops_hint_title: "このタイトルの再生中に視聴者ができない操作（注意書きを飛ばせないようにするなど）。プレーヤーはこれに従います（DVD：ユーザー操作、Blu-ray：UO マスク）。",
     uops_hint_menu: "このメニューの表示中に視聴者ができない操作。",
     uop_next: "次のチャプター", uop_prev: "前のチャプター", uop_fast_forward: "早送り", uop_rewind: "巻き戻し", uop_pause: "一時停止", uop_stop: "停止",
     uop_search: "数字キー（タイトル・チャプター・時間の検索）", uop_menu: "メニュー／ポップアップキー", uop_title: "タイトル／トップメニューキー", uop_audio: "音声の切り替え", uop_subtitle: "字幕の切り替え",
@@ -1098,6 +1122,8 @@ const I18N = {
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
+    disc_audio_codec: "タイトルの音声形式", disc_audio_loud: "タイトルのラウドネス", disc_audio_hint: "タイトル側で指定していないすべてのタイトルに使います。そのままコピーする音声は元のまま、5.1ch のタイトルは AC-3 のままです。",
+    disc_audio_codec_own: "ディスクの設定（{c}）", disc_audio_loud_own: "ディスクの設定（{l} LUFS）",
     sound_hint: "音が映像とずれている録画や、メニューの音楽より小さすぎる録画に使います。ずれは正の値で音を遅らせ、負の値で早めます（-2000〜2000 ミリ秒）。映像、チャプター、字幕の時刻は変わりません。ラウドネスはタイトルの音を測ってからその大きさにそろえます。音量はそのあとに足します（-20〜20 dB）。",
     lpcm_bits: "LPCM のビット数", lpcm_bits_auto: "自動（24 ビットの素材は、ディスクが対応していれば 24 ビットのまま）", bits_16: "16 ビット", bits_24: "24 ビット",
     dither: "ディザー", dither_triangular: "三角分布（標準）", dither_triangular_hp: "三角分布・高域寄り", dither_shibata: "Shibata（ノイズシェーピング）", dither_none: "なし（丸めるだけ）",
@@ -1382,12 +1408,14 @@ function clipEditorHtml(ti, join) {
       const j = join && join.clips[i];
       return `<tr data-clip="${i}"><td class="n">${i + 1}</td>
         <td class="src" ${j ? `data-cseek="${j.start}"` : ""}>${esc(c.source.replace(/^media\//, ""))}${j ? ` <span class="muted mono">${fmtTime(j.start)} · ${j.duration.toFixed(2)}s</span>` : ""}</td>
-        ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" max="3600" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s</td>
+        ${isStill(c) ? `<td><input type="number" class="mono" data-cd min="0.5" max="3600" step="0.5" value="${c.duration != null ? parseTime(c.duration) : 5}" title="${esc(t("clip_duration"))}"> s${list.filter(isStill).length > 1
+          ? ` <button class="small" data-cdall title="${esc(t("clip_still_all_hint"))}">${t("apply_all_short")}</button>` : ""}</td>
         <td>${selectHtml("fit", [["", t("fit_title_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], c.fit || "", `data-cfit title="${esc(t("fit"))}"`)}</td>`
         : `<td><input class="mono" data-cf="in" value="${c.in != null ? fmtTime(parseTime(c.in)) : ""}" placeholder="00:00:00.000" title="${esc(t("clip_in"))}"></td>
         <td><input class="mono" data-cf="out" value="${c.out != null ? fmtTime(parseTime(c.out)) : ""}" placeholder="${esc(t("clip_end"))}" title="${esc(t("clip_out"))}"></td>`}
         <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
-          ? ` <input type="number" class="mono" data-ctd min="0.1" max="2" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}` : ""}</td>
+          ? ` <input type="number" class="mono" data-ctd min="0.1" max="2" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}${list.length > 2
+          ? ` <button class="small" data-ctall title="${esc(t("clip_join_all_hint"))}">${t("apply_all_short")}</button>` : ""}` : ""}</td>
         <td class="act"><button class="small" data-cmv="-1" ${i ? "" : "disabled"}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : "disabled"}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : "disabled"}>✕</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
@@ -1446,6 +1474,12 @@ function bindClipEditor(m, ti, seek) {
       const v = Math.min(3600, Math.max(0.5, Number(cd.value) || 5));
       if (v !== 5) x.clips[i].duration = v; else delete x.clips[i].duration;
     });
+    // these seconds for every picture of the title, in one step (#237, §338)
+    const cdall = row.querySelector("[data-cdall]");
+    if (cdall) cdall.onclick = () => edit((x) => {
+      const d = x.clips[i].duration;
+      for (const c of x.clips) if (isStill(c)) { if (d != null) c.duration = d; else delete c.duration; }
+    });
     const cf = row.querySelector("[data-cfit]");
     // (none: the title's scaling; DECISIONS §182)
     if (cf) cf.onchange = () => edit((x) => { if (cf.value) x.clips[i].fit = cf.value; else delete x.clips[i].fit; });
@@ -1459,6 +1493,16 @@ function bindClipEditor(m, ti, seek) {
     if (ctd) ctd.onchange = () => edit((x) => {
       const v = Number(ctd.value), n = ctd.value.trim() === "" || !Number.isFinite(v) ? 0.5 : Math.min(2, Math.max(0.1, Math.round(v * 10) / 10));
       if (n !== 0.5) x.clips[i].transition_duration = n; else delete x.clips[i].transition_duration;
+    });
+    // this join for every join of the title, in one step (#236, §338)
+    const ctall = row.querySelector("[data-ctall]");
+    if (ctall) ctall.onclick = () => edit((x) => {
+      const { transition: tr, transition_duration: td } = x.clips[i];
+      x.clips.forEach((c, j) => {
+        if (j + 1 >= x.clips.length) return;
+        if (tr) c.transition = tr; else delete c.transition;
+        if (td != null) c.transition_duration = td; else delete c.transition_duration;
+      });
     });
     row.querySelectorAll("[data-cmv]").forEach((b) => (b.onclick = () => edit((x) => {
       const j = i + Number(b.dataset.cmv); [x.clips[i], x.clips[j]] = [x.clips[j], x.clips[i]];
@@ -1528,7 +1572,7 @@ function generatedMenus(p = P()) {
     const spec = ti.auto_chapter_menu;
     if (!spec) continue;
     const base = (spec === true ? null : spec.id) || `chapters_${ti.id}`;
-    const pages = Math.max(1, Math.ceil(chaptersOf(ti).length / ((spec === true ? null : spec.chapters_per_page) || 6)));
+    const pages = Math.max(1, Math.ceil(chaptersOf(ti).length / ((spec === true ? null : spec.chapters_per_page) || p.disc?.chapter_menu?.chapters_per_page || 6)));
     for (let i = 0; i < pages; i++) out.push({ id: i ? `${base}_${i + 1}` : base, title: ti.id });
   }
   return out;
@@ -1645,14 +1689,26 @@ function streamsHtml(b) {
 
 // -- button highlights: the button's own pixels, a frame or a line, or a
 // shape drawn on the menu (highlight "drawn" + highlight_area)
-function highlightOf(b) {
-  return b.highlight || (b.highlight_area ? "drawn" : b.image ? "frame" : "underline");
+// the highlight a button that gives none takes: the menu's, else the
+// theme's highlight_style (a picture never an underline), else frame or
+// underline (oncemore/project.py default_highlight; §338)
+function hlStyleSet(menu = curMenu()) { return menu?.highlight_style || P()?.disc?.theme?.highlight_style || null; }
+function hlDefault(b, menu = curMenu()) {
+  const style = hlStyleSet(menu);
+  if (b.image) return ["shape", "frame"].includes(style) ? style : "frame";
+  return style || "underline";
+}
+function highlightOf(b, menu = curMenu()) {
+  return b.highlight || (b.highlight_area ? "drawn" : hlDefault(b, menu));
 }
 
 function highlightHtml(b) {
   const kinds = b.image ? ["frame", "shape", "drawn"] : ["underline", "shape", "frame", "drawn"];
   const a = b.highlight_area, H = discH();
-  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", kinds.map((k) => [k, t("hl_" + k)]), highlightOf(b))}</label>
+  // (a menu or theme style: "the menu's" is a choice of its own, kept as no key)
+  const styled = !!hlStyleSet();
+  const opts = [...(styled ? [["__none__", t("hl_menu_default", { k: t("hl_" + hlDefault(b)) })]] : []), ...kinds.map((k) => [k, t("hl_" + k)])];
+  return `<label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight", opts, styled && !b.highlight && !b.highlight_area ? "__none__" : highlightOf(b))}</label>
     ${a ? `<div data-nobind><div class="grid2">
       <label class="field"><span>${t("hl_form")}</span>${selectHtml("hla-form", [["rectangle", t("hl_rect")], ["ellipse", t("hl_ellipse")]], a.form || "rectangle", 'data-hla="form"')}</label>
       <label class="field"><span></span><label><input type="checkbox" data-hla="filled" ${a.filled === false ? "" : "checked"}> ${t("hl_filled")}</label></label>
@@ -1673,7 +1729,8 @@ function moveArea(o, x0, y0) {
 function setHighlight(o, kind, i) {
   if (kind !== "drawn") {
     delete o.highlight_area;
-    if (kind === (o.image ? "frame" : "underline")) delete o.highlight; else o.highlight = kind;
+    // (with a menu or theme style, any kind chosen is kept: "the menu's" is no key)
+    if (!kind || (!hlStyleSet() && kind === (o.image ? "frame" : "underline"))) delete o.highlight; else o.highlight = kind;
     return;
   }
   delete o.highlight;
@@ -2666,12 +2723,18 @@ function renderDisc(m) {
     <label class="field"><span>${t("output_folder")}</span><input class="mono" data-k="output_folder" value="${esc(d.output_folder || "")}" placeholder="output"><div class="hint">${esc(t("output_folder_hint"))}</div></label>
     <label class="field"><span>${t("burn_speed")}</span>${selectHtml("burn_speed", burnSpeedOptions(), String(d.burn_speed ?? "__none__"))}<div class="hint">${esc(t("burn_speed_hint"))}</div></label>
     <label class="field"><span></span><label title="${esc(t("subtitles_off_hint"))}"><input type="checkbox" data-k="subtitles_off" ${d.subtitles_off ? "checked" : ""}> ${t("subtitles_off")}</label></label>
+    <div class="grid2">
+      <label class="field"><span>${t("disc_audio_codec")}</span>${selectHtml("audio.codec", [["__none__", "AC-3"], ["lpcm", "LPCM"]], d.audio?.codec === "lpcm" ? "lpcm" : "__none__", 'id="disc-acodec"')}</label>
+      <label class="field"><span>${t("disc_audio_loud")}</span>${selectHtml("audio.loudness", [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")], ...(d.audio?.loudness != null && ![-23, -16].includes(d.audio.loudness) ? [[String(d.audio.loudness), `${d.audio.loudness} LUFS`]] : [])], d.audio?.loudness != null ? String(d.audio.loudness) : "__none__", 'id="disc-aloud"')}</label>
+    </div>
+    <div class="hint">${esc(t("disc_audio_hint"))}</div>
     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea><div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
     <div class="grid2">
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></label>`).join("")}
       <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="12" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
+      <label class="field"><span>${t("highlight_style")}</span>${selectHtml("theme.highlight_style", [["__none__", t("hl_auto")], ...["underline", "shape", "frame"].map((k) => [k, t("hl_" + k)])], (d.theme || {}).highlight_style || "__none__", 'id="theme-hl"')}<div class="hint">${esc(t("hl_theme_hint"))}</div></label>
       <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="8" max="200" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"></label>
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" max="1800" step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"></label>
     </div>
@@ -2700,6 +2763,9 @@ function renderDisc(m) {
       if (st && key === "subtitle_style.align" && val === "center") delete st.align;
       if (st && !Object.keys(st).length) delete p.disc.subtitle_style;
       if (key === "subtitles_off" && !val) delete p.disc.subtitles_off;
+      // (the titles' sound where a title says nothing; AC-3 and as recorded leave no key; §338)
+      if (key === "audio.loudness" && p.disc.audio?.loudness != null) p.disc.audio.loudness = Math.min(-10, Math.max(-31, Number(val)));
+      if (p.disc.audio && !Object.keys(p.disc.audio).length) delete p.disc.audio;
       // (the disc's label is never left out: emptied, it stays as it was)
       if (key === "label" && !String(val ?? "").trim() && label0) p.disc.label = label0;
       // (a number in its range, as the chapter menu's are; empty: the
@@ -3331,6 +3397,12 @@ function slideshowPickBox(images) {
 }
 const TRANSITION_KINDS = ["dissolve", "fadeblack", "fadewhite", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "radial", "pixelize"];
 const transitionOptions = () => [["crossfade", t("crossfade")], ...TRANSITION_KINDS.map((k) => [k, t("tr_" + k)]), ["random", t("tr_random")], ["none", t("cut")]];
+// a picture's own pan and zoom as the card's choice ("" : the slideshow's; §338)
+function slidePz(s) {
+  if (s.pan_zoom === undefined) return "";
+  if (s.pan_zoom === false) return "off";
+  return (typeof s.pan_zoom === "object" && ["in", "out"].includes(s.pan_zoom.direction)) ? s.pan_zoom.direction : "on";
+}
 function renderSlideshow(m, ti) {
   const sh = ti.slideshow, slides = sh.slides || [];
   const music = sh.audio ? (Array.isArray(sh.audio) ? sh.audio : [sh.audio]) : [];
@@ -3344,8 +3416,9 @@ function renderSlideshow(m, ti) {
     <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button></div>
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         <img src="${imgUrl("file", { path: s.image })}" alt="">
-        <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" max="600" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))}"> s <span class="muted" data-fitted></span></div>
+        <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" max="600" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))}"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
         <div class="row">${selectHtml("sfit", [["", t("fit_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], s.fit || "", `data-f="fit" title="${esc(t("fit"))}"`)}</div>
+        ${manual ? "" : `<div class="row">${selectHtml("spz", [["", t("pz_own")], ["on", t("pz_on")], ["in", t("pz_in_pic")], ["out", t("pz_out_pic")], ["off", t("pz_off")]], slidePz(s), `data-f="pan_zoom" title="${esc(t("pan_zoom"))}"`)}</div>`}
         ${i + 1 < slides.length && !manual ? `<div class="row">${selectHtml("str", [["", t("tr_own")], ...transitionOptions()], s.transition || "", `data-f="transition" title="${esc(t("tr_next"))}"`)}</div>` : ""}
         <div class="row"><button class="small" data-mv="-1" ${i ? "" : "disabled"}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : "disabled"}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : "disabled"}>✕</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
@@ -3369,6 +3442,16 @@ function renderSlideshow(m, ti) {
     // (0.5 to 600 s, as the schema; 5, the default, leaves no key; §274)
     card.querySelector("[data-f=duration]").onchange = (e) => edit((x) => { const v = Number(e.target.value.normalize("NFKC")); if (e.target.value.trim() !== "" && Number.isFinite(v) && Math.min(600, Math.max(0.5, v)) !== 5) x.slides[i].duration = Math.min(600, Math.max(0.5, v)); else delete x.slides[i].duration; });
     card.querySelector("[data-f=fit]").onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].fit = e.target.value; else delete x.slides[i].fit; });
+    // these seconds for every picture, in one step (#237, §338)
+    const sdall = card.querySelector("[data-sdall]");
+    if (sdall) sdall.onclick = () => edit((x) => { const d = x.slides[i].duration; for (const sl of x.slides) { if (d != null) sl.duration = d; else delete sl.duration; } });
+    // this picture's own pan and zoom, or the slideshow's (#247, §338)
+    const pz = card.querySelector("[data-f=pan_zoom]");
+    if (pz) pz.onchange = (e) => edit((x) => {
+      const v = e.target.value, sl = x.slides[i];
+      if (!v) delete sl.pan_zoom;
+      else sl.pan_zoom = v === "off" ? false : v === "on" ? true : { direction: v };
+    });
     const tr = card.querySelector("[data-f=transition]");
     if (tr) tr.onchange = (e) => edit((x) => { if (e.target.value) x.slides[i].transition = e.target.value; else delete x.slides[i].transition; });
     card.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => edit((x) => { const j = i + Number(b.dataset.mv); [x.slides[i], x.slides[j]] = [x.slides[j], x.slides[i]]; })));
@@ -3392,7 +3475,7 @@ function renderSlideshow(m, ti) {
     if (!e.target.checked) { delete x.advance; delete x.manual_seconds; return; }
     x.advance = "manual";
     for (const k of ["transition", "transition_duration", "audio", "fit_to_audio", "pan_zoom", "audio_fade"]) delete x[k];
-    for (const s of x.slides) { delete s.duration; delete s.transition; }
+    for (const s of x.slides) { delete s.duration; delete s.transition; delete s.pan_zoom; }
   });
   // (how long each picture plays before it is held, 0.5 to 5 s; empty: 1; §165)
   if ($("#ss-manual-s")) $("#ss-manual-s").onchange = (e) => edit((x) => {
@@ -3766,9 +3849,20 @@ const UOPS = ["next", "prev", "fast_forward", "rewind", "pause", "stop", "search
 function uopsHtml(obj, kind) {
   const on = new Set(obj.prohibit || []);
   return `<h3>${t("uops")}</h3><div class="hint">${esc(t("uops_hint_" + kind))}</div>
-    <div class="uop-grid" data-nobind>${UOPS.map((k) => `<label><input type="checkbox" data-uop="${k}" ${on.has(k) ? "checked" : ""}> ${esc(t("uop_" + k))}</label>`).join("")}</div>`;
+    <div class="uop-grid" data-nobind>${UOPS.map((k) => `<label><input type="checkbox" data-uop="${k}" ${on.has(k) ? "checked" : ""}> ${esc(t("uop_" + k))}</label>`).join("")}</div>
+    ${(P()[kind === "title" ? "titles" : "menus"] || []).length > 1 ? `<div class="row"><span class="spacer"></span><button class="small" data-uopall="${kind}">${t(kind === "title" ? "uops_all_titles" : "uops_all_menus")}</button></div>` : ""}`;
 }
 function bindUops(root, find) {
+  // these keys for every title (or every menu), in one step (#245, §338)
+  const all = root.querySelector("[data-uopall]");
+  if (all) all.onclick = () => {
+    const list = all.dataset.uopall === "title" ? "titles" : "menus";
+    if (!confirm(t(list === "titles" ? "uops_all_titles_ask" : "uops_all_menus_ask"))) return;
+    commit((p) => {
+      const keys = find(p).prohibit;
+      for (const x of p[list] || []) { if (keys && keys.length) x.prohibit = [...keys]; else delete x.prohibit; }
+    });
+  };
   root.querySelectorAll("[data-uop]").forEach((c) => (c.onchange = () => commit((p) => {
     const x = find(p), on = new Set(x.prohibit || []);
     if (c.checked) on.add(c.dataset.uop); else on.delete(c.dataset.uop);
@@ -3923,11 +4017,15 @@ function titleButtonLayer(ti, time) {
 
 // a title's sound against its picture, louder or quieter, or at a loudness
 // (DECISIONS §200); not for sound copied as it is
-function soundHtml(audio) {
+function soundHtml(audio, own = audio) {
   const copied = audio.passthrough || audio.codec === "dts";
   const off = copied ? "disabled" : "";
-  const loud = audio.loudness == null ? "__none__" : String(audio.loudness);
-  const opts = [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")]];
+  // (the disc gives a loudness: empty follows it, "off" is as recorded, null; §338)
+  const dL = P().disc.audio?.loudness;
+  const loud = dL != null && !copied ? (own.loudness === null ? "off" : own.loudness == null ? "__none__" : String(own.loudness))
+    : audio.loudness == null ? "__none__" : String(audio.loudness);
+  const opts = dL != null && !copied ? [["__none__", t("disc_audio_loud_own", { l: dL })], ["off", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")]]
+    : [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")]];
   if (!opts.some(([v]) => v === loud)) opts.push([loud, `${loud} LUFS`]);
   return `<div class="grid2">
       <label class="field"><span>${t("audio_delay")}</span><input type="number" data-k="audio.delay_ms" id="ti-delay" min="-2000" max="2000" step="10" style="width:90px" value="${audio.delay_ms ?? ""}" placeholder="0" ${off}></label>
@@ -3948,14 +4046,26 @@ function lpcmHtml(audio) {
 }
 const burnSpeedOptions = () => [["__none__", t("speed_auto")], ["max", t("speed_max")], ...[1, 2, 4, 6, 8, 12, 16].map((n) => [String(n), `${n}×`])];
 
+// a title's sound with what the disc's sound gives where the title says
+// nothing, as the build reads it (oncemore/project.py title_audio; §338)
+function effAudio(ti) {
+  const own = ti.audio || {}, d = P().disc.audio || {}, out = { ...own };
+  if (own.passthrough || own.codec === "dts") return out;
+  if (d.codec && !own.codec && !(d.codec === "lpcm" && (own.channels === 6 || own.bitrate))) out.codec = d.codec;
+  if (d.loudness != null && !("loudness" in own)) out.loudness = d.loudness;
+  return out;
+}
+const CM_OWN_KEYS = ["id", "title", "back", "return_to", "thumbnail_offset"];   // (a title's alone: project.py)
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
-  const audio = ti.audio || {};
+  const own = ti.audio || {}, audio = effAudio(ti), dA = P().disc.audio || {};
   const cm = ti.auto_chapter_menu;
   // (the chapter menu's settings, shown with the box unticked too, greyed
   // until it is ticked; §227)
   const cmo = cm && cm !== true ? cm : {};
+  // (the disc's chapter-menu look: what a title's leaves empty; §338)
+  const dcm = P().disc.chapter_menu || {};
   const ends = actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true });
   const langs = [["", "—"], ["ja", "日本語 (ja)"], ["en", "English (en)"], ["fr", "Français (fr)"], ["de", "Deutsch (de)"], ["es", "Español (es)"], ["zh", "中文 (zh)"], ["ko", "한국어 (ko)"]];
   const subs = ti.subtitles || [], tracks = ti.audio_tracks || [];
@@ -3980,14 +4090,14 @@ function renderTitleInspector(el) {
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
     <div class="grid2">
-      <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
+      <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", ti.transcode === false ? "disabled" : "")}</label>
       <label class="field"><span></span><label title="${esc(t("passthrough_hint"))}"><input type="checkbox" data-k="audio.passthrough" ${audio.passthrough || audio.codec === "dts" ? "checked" : ""} ${audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : ""}> ${t("passthrough")}</label></label>
     </div>
     ${lpcmHtml(audio)}
-    ${soundHtml(audio)}
+    ${soundHtml(audio, own)}
     <div class="row" style="margin:6px 0" data-nobind><button class="small" id="ti-presets" title="${esc(t("ep_open_hint"))}">${t("ep_open")}</button></div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -4015,7 +4125,11 @@ function renderTitleInspector(el) {
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
         <input type="color" class="shrink" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}" ${s.color ? "" : "disabled"}></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
-        <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>`).join("")}
+        <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>
+        <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint" title="${esc(t("sub_own_look_hint"))}">${t("sub_own_look")}</span>
+        <input type="number" class="shrink" style="width:64px" data-k="style.size" min="12" max="80" value="${s.style?.size ?? ""}" placeholder="${P().disc.subtitle_style?.size ?? (P().disc.standard === "PAL" ? 36 : 30)}" title="${esc(t("size"))}">
+        <input type="number" class="shrink" style="width:64px" data-k="style.margin" min="0" max="200" value="${s.style?.margin ?? ""}" placeholder="${P().disc.subtitle_style?.margin ?? (P().disc.standard === "PAL" ? 43 : 36)}" title="${esc(t("sub_margin"))}">
+        ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "", 'class="shrink"')}</div>`).join("")}
     <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0)}>${t("add_sub")}</button>
     ${limitNote("subtitles", subs.length)}
     <h3>${t("captions")}</h3>
@@ -4032,10 +4146,10 @@ function renderTitleInspector(el) {
       <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
-        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
-      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", cmo.chapters_per_page > 6 ? 20 : 22, 2, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
+        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}"></label>`).join("")}
+      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", (cmo.chapters_per_page ?? dcm.chapters_per_page) > 6 ? 20 : 22, 2, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
         ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 84, 0, 100]].map(([k, l, ph, lo, hi]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : ""}</label>`).join("")}
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${dcm[k] ?? ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : ""}</label>`).join("")}
       ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, 120, 0.5],
         ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" max="${hi}" step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
@@ -4043,8 +4157,10 @@ function renderTitleInspector(el) {
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
         ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
-        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || d0, `data-cms="${k}" data-default="${d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
-      <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" maxlength="40" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label></fieldset>
+        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
+      <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" maxlength="40" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
+      <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t("cm_to_disc_hint"))}">${t("cm_to_disc")}</button></div>
+      ${Object.keys(dcm).length ? `<div class="hint">${esc(t("cm_disc_note"))}</div>` : ""}</fieldset>
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
     <h3></h3><button class="danger" id="del-title">${t("delete")}</button>`;
@@ -4067,7 +4183,8 @@ function renderTitleInspector(el) {
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
       if (a && key === "audio.delay_ms") { const v = inRange(val, -2000, 2000, true); if (!v) delete a.delay_ms; else a.delay_ms = v; }
       if (a && key === "audio.gain_db") { const v = inRange(val, -20, 20); if (!v) delete a.gain_db; else a.gain_db = Math.round(v * 10) / 10; }
-      if (a && key === "audio.loudness" && val !== "__none__") a.loudness = inRange(Number(val), -31, -10);
+      if (a && key === "audio.loudness" && val === "off") a.loudness = null;      // (as recorded, over the disc's; §338)
+      else if (a && key === "audio.loudness" && val !== "__none__") a.loudness = inRange(Number(val), -31, -10);
       if (a && /^audio\.(delay_ms|gain_db|loudness)$/.test(key) && !Object.keys(a).length) delete find(p).audio;
       if (key === "tone_map") { const x = find(p); if (val) delete x.tone_map; else x.tone_map = false; }
       if (a && (key === "audio.codec" && val === "lpcm" || key === "audio.channels" && val === (a.codec === "dts" ? 6 : 2))) delete a.channels;
@@ -4114,6 +4231,14 @@ function renderTitleInspector(el) {
         else if (k === "has_color") { if (inp.checked) list[i].color = "#FFFF00"; else delete list[i].color; }
         else if (k === "color") list[i].color = inp.value.toUpperCase();
         else if (k === "position" && inp.value === "bottom") delete list[i].position;
+        // (the track's own size, margin and alignment over the disc's; empty: the disc's; §338)
+        else if (k.startsWith("style.")) {
+          const st = { ...(list[i].style || {}) }, f = k.slice(6), v = Number(inp.value.normalize("NFKC"));
+          if (f === "align") { if (inp.value) st.align = inp.value; else delete st.align; }
+          else if (inp.value.trim() === "" || !Number.isFinite(v)) delete st[f];
+          else st[f] = Math.min(Number(inp.max), Math.max(Number(inp.min), Math.round(v)));
+          if (Object.keys(st).length) list[i].style = st; else delete list[i].style;
+        }
         else if (inp.value) list[i][k] = inp.value; else delete list[i][k];
       });
     }));
@@ -4144,6 +4269,17 @@ function renderTitleInspector(el) {
     if (key === "background_video" && val === undefined) delete spec.animated_thumbnails;
     x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
+  // these settings as every title's chapter menu's: kept on the disc, left
+  // out of this title (what names this title's menu stays here; #235, §338)
+  if ($("#cm-to-disc")) $("#cm-to-disc").onclick = () => {
+    if (!confirm(t("cm_to_disc_ask"))) return;
+    commit((p) => {
+      const x = find(p), spec = x.auto_chapter_menu === true ? {} : { ...x.auto_chapter_menu }, look = {}, own = {};
+      for (const [k, v] of Object.entries(spec)) (CM_OWN_KEYS.includes(k) ? own : look)[k] = v;
+      if (Object.keys(look).length) p.disc.chapter_menu = look; else delete p.disc.chapter_menu;
+      x.auto_chapter_menu = Object.keys(own).length ? own : true;
+    });
+  };
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
@@ -5185,7 +5321,28 @@ function renderMenuInspector(el) {
   const sel = S.element;
   const find = (p) => p.menus.find((x) => x.id === menu.id);
   if (sel && S.sels?.length > 1) {
-    el.innerHTML = `<h2>${esc(t("n_selected", { n: S.sels.length }))}</h2><div class="hint">${esc(t("multi_hint"))}</div>`;
+    // the lettering of every text and text button selected, in one step (#232, §338)
+    const lettered = S.sels.filter((x) => { const it = (menu[KIND_LIST[x.kind]] || [])[x.i]; return it && (x.kind === "text" || (x.kind === "button" && !it.image)); });
+    const its = lettered.map((x) => menu[KIND_LIST[x.kind]][x.i]);
+    const same = (k) => (its.every((it) => (it[k] ?? null) === (its[0][k] ?? null)) ? its[0][k] : undefined);
+    const fonts = [["__none__", t("disc_font")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])];
+    const size = same("size"), color = same("color"), font = same("font");
+    el.innerHTML = `<h2>${esc(t("n_selected", { n: S.sels.length }))}</h2><div class="hint">${esc(t("multi_hint"))}</div>
+      ${its.length ? `<h3>${t("text_style")}</h3><div class="hint">${esc(t("multi_style_hint", { n: its.length }))}</div>
+      <div class="grid2" data-nobind>
+        <label class="field"><span>${t("size")}</span><input type="number" id="ms-size" min="8" max="200" value="${size ?? ""}" placeholder="${size === undefined ? esc(t("multi_mixed")) : themed(menu, "font_size", 32)}"></label>
+        <label class="field"><span>${t("color")}</span><input type="color" id="ms-color" value="${esc(String(color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
+      </div>
+      <label class="field" data-nobind><span>${t("font")}</span>${selectHtml("ms-font", font === undefined && its.some((it) => it.font) ? [["", t("multi_mixed")], ...fonts] : fonts, font === undefined && its.some((it) => it.font) ? "" : font || "__none__", 'id="ms-font"')}</label>` : ""}`;
+    const each = (fn) => commit((p) => { const mm = find(p); for (const x of lettered) fn(mm[KIND_LIST[x.kind]][x.i]); });
+    if ($("#ms-size")) {
+      $("#ms-size").onchange = (e) => {
+        const v = Number(e.target.value.normalize("NFKC"));
+        each((o) => { if (e.target.value.trim() === "" || !Number.isFinite(v)) delete o.size; else o.size = Math.min(200, Math.max(8, Math.round(v))); });
+      };
+      $("#ms-color").onchange = (e) => each((o) => { o.color = e.target.value.toUpperCase(); });
+      $("#ms-font").onchange = (e) => { const v = e.target.value; if (v) each((o) => { if (v === "__none__") delete o.font; else o.font = v; }); };
+    }
     return;
   }
   if (sel && sel.kind === "image") {
@@ -5449,6 +5606,7 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
     <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="12" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
+    <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["underline", "shape", "frame"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <div class="grid2">
       <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
@@ -5549,8 +5707,10 @@ async function renderMediaInspector(el) {
   if (several.length > 1) {
     const vids = joinChoice();
     el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono">${esc(x.replace(/^media\//, ""))}</li>`).join("")}</ol>
-      <button class="primary" id="join-files" ${vids.length >= 2 ? "" : "disabled"}>${t("cmd_join_files")}</button><div class="hint">${esc(t("join_hint"))}</div>`;
+      <button class="primary" id="join-files" ${vids.length >= 2 ? "" : "disabled"}>${t("cmd_join_files")}</button><div class="hint">${esc(t("join_hint"))}</div>
+      <button id="each-title" ${vids.length ? "" : "disabled"}>${t("add_each_title")}</button>`;
     $("#join-files", el).onclick = joinFilesBox;
+    $("#each-title", el).onclick = addEachAsTitle;
     return;
   }
   const path = S.selectedMedia, item = S.media.find((m) => m.path === path);
@@ -5596,6 +5756,17 @@ function takeSourceChapters(id) {
     const cur = (P().titles || []).find((x) => x.id === id), list = cur && sourceChapters(cur);
     if (cur && list.length > 1 && (cur.chapters || []).length === 1) commit((p) => setChapters(p.titles.find((x) => x.id === id), list));
   });
+}
+// Add each as a title: one title per chosen video, in the order chosen, in one step (#238, §338)
+function addEachAsTitle() {
+  const paths = joinChoice(), n = (P().titles || []).length;
+  if (!paths.length) return;
+  if (n + paths.length > limitOf("titles")) { alert(limitText("titles")); return; }
+  const ids = [];
+  commit((p) => { for (const path of paths) ids.push(addTitleFrom(p, path)); });
+  ids.forEach(takeSourceChapters);
+  S.selectedMedia = null; S.mediaSels = [];
+  select("title", ids[0]);
 }
 function mediaAction(act, path, titleId) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
@@ -6345,13 +6516,33 @@ function renderLayers() {
   const paged = pagesOf(menu) > 1, every = (x) => (paged && !x.page ? ` · ${t("page_all")}` : "");
   const rows = (list, fn) => list.map((x, i) => (onPage(menu, x) ? fn(x, i) : "")).join("");
   const count = (list) => list.filter((x) => onPage(menu, x)).length;
-  body.innerHTML = `${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
+  // Show all / Hide others: the eyes of the page shown in one step (#250, §338)
+  const onThis = [];
+  for (const k of ["button", "text", "image", "shape"]) listOfKind(k).forEach((x, i) => { if (onPage(menu, x)) onThis.push([k, i, x]); });
+  const anyHidden = onThis.some(([, , x]) => x.hidden), anyOther = onThis.some(([k, i, x]) => !x.hidden && !sel(k, i));
+  const picked = onThis.some(([k, i]) => sel(k, i));
+  body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : "disabled"}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : "disabled"}>${esc(t("layers_hide_others"))}</button></div>
+    ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image ? "▣" : b.label ? "◉" : "⬚", (b.label || b.id) + every(b), linkName(b.action), bs.length))}
     ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, "T", x.text + every(x), "", ts.length))}` : ""}
     ${count(ims) ? `<div class="layer-group">${t("pictures")} (${count(ims)})</div>${rows(ims, (x, i) => row("image", i, "▨", x.file.replace(/^media\//, "") + every(x), "", ims.length))}` : ""}
     ${count(ss) ? `<div class="layer-group">${t("shapes")} (${count(ss)})</div>${rows(ss, (x, i) => row("shape", i, "■", `${t("rectangle")} ${i + 1}` + every(x), "", ss.length))}` : ""}
     <div class="layer-group">${t("background")}</div><div class="layer-row"><span class="ico">▤</span><span class="nm">${esc(menu.background_video || menu.background || themed(menu, "background_color", "#000000"))}</span></div>`;
   const list = elementList;
+  const bulkEye = (hide) => {
+    commit((p) => {
+      const m = p.menus.find((x) => x.id === menu.id);
+      for (const [k, i] of onThis) {
+        const it = list(m, k)[i];
+        if (!hide) delete it.hidden;
+        else if (!sel(k, i)) it.hidden = true;
+      }
+    });
+    if (!hide) { S.element = null; S.sels = []; }
+    S.preview = null; renderMain(); renderInspector();
+  };
+  $("#layers-show-all").onclick = () => bulkEye(false);
+  $("#layers-hide-others").onclick = () => bulkEye(true);
   // drag a layer up or down among its kind (its place in front of or behind the others)
   for (const kind of ["button", "text", "image", "shape"]) {
     dragReorder([...body.querySelectorAll(`.layer-row[data-lk="${kind}"]`)].map((el) => ({ el, at: Number(el.dataset.li) })), (a, b) => {
@@ -6449,7 +6640,7 @@ async function renderTimeline() {
   const thumbs = Array.from({ length: nThumb }, (_, k) => `<img src="${imgUrl("frame", { path: src, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px" alt="">`).join("");
   const entries = chapterEntries(ti);
   // View > Show chapter names: in the time ruler, for this timeline
-  if ((S.chapterNames || {})[ti.id]) ticks.push(...entries.map((c, i) => `<span class="ch-name" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}">${esc(c.name || t("chapter_label", { n: i + 1 }))}</span>`));
+  if (chapterNamesOn(ti.id)) ticks.push(...entries.map((c, i) => `<span class="ch-name" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}">${esc(c.name || t("chapter_label", { n: i + 1 }))}</span>`));
   const tracks = ti.audio_tracks && ti.audio_tracks.length ? ti.audio_tracks : [{}];
   // the sound drawn under its clip (the waveform is the length of the file)
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
@@ -7308,8 +7499,9 @@ const COMMANDS = {
   prev_chapter: { key: "pageup", run: () => jumpChapter(-1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
   next_chapter: { key: "pagedown", run: () => jumpChapter(1), when: () => S.sel.view === "title" && !!S.titleSeek, why: () => whyChapter() },
   play: { key: "space", run: () => $("#play")?.click(), when: () => S.sel.view === "title" && !!$("#play") },
-  chapter_names: { run: () => { const id = S.tl && (S.sel.view === "title" ? S.sel.id : S.lastTitle); S.chapterNames = { ...S.chapterNames, [id]: !(S.chapterNames || {})[id] }; renderTimeline(); },
-    when: () => !!S.tl, on: () => !!(S.chapterNames || {})[S.sel.view === "title" ? S.sel.id : S.lastTitle], why: () => whyChapter() },
+  // one switch for every title's timeline, as the other View switches (#251, §338)
+  chapter_names: { run: () => { const id = S.sel.view === "title" ? S.sel.id : S.lastTitle; S.chapterNamesAll = !chapterNamesOn(id); S.chapterNames = {}; renderTimeline(); },
+    when: () => !!S.tl, on: () => chapterNamesOn(S.sel.view === "title" ? S.sel.id : S.lastTitle), why: () => whyChapter() },
   // -- View
   zoom_in: { key: "+", run: () => zoomMenu(1), when: inMenu },
   zoom_out: { key: "-", run: () => zoomMenu(-1), when: inMenu },
@@ -7861,13 +8053,14 @@ function newSlideshow(images) {
 const missingAssets = () => { const have = new Set(S.media.map((m) => m.path)); return [...assetRefs().keys()].filter((x) => !have.has(x)); };
 // Interpret footage / Transcode settings: the title's own settings in a dialog
 function titleFieldsBox(which) {
-  const ti = curTitle(), audio = ti.audio || {}, copy = ti.transcode === false;
+  const ti = curTitle(), own = ti.audio || {}, audio = effAudio(ti), dA = P().disc.audio || {}, copy = ti.transcode === false;
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
     : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
-      <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], audio.codec || "ac3")}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
+      <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="14" max="28" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
+      <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>`;
   openModal(`<h2>${t("cmd_" + which)}</h2><div class="hint">${esc(ti.name || ti.id)}</div>${body}
@@ -7883,6 +8076,12 @@ function titleFieldsBox(which) {
       if (a && key === "audio.codec" && val !== "lpcm") { delete a.lpcm_bits; delete a.dither; }
       if (a && !Object.keys(a).length) delete find(p).audio;
     },
+  });
+  // the web version's quality of this title, empty: the disc's (#252, §338)
+  const wq = $("#tf-webq");
+  if (wq) wq.onchange = () => commit((p) => {
+    const v = Number(wq.value.normalize("NFKC")), x = find(p);
+    if (wq.value.trim() === "" || !Number.isFinite(v)) delete x.web_quality; else x.web_quality = Math.min(28, Math.max(14, Math.round(v)));
   });
   const cp = $("#tf-copy");
   if (cp) cp.onchange = () => { commit((p) => { const x = find(p); if (cp.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode; }); titleFieldsBox(which); };
@@ -8022,6 +8221,11 @@ function selectAllElements() {
 // Edit > Rename: a title's or playlist's name and id, a menu's id (what
 // points at it follows)
 // the page's own notes about an item follow it to its new id
+// chapter names on a title's timeline: a title's own switch if it has one, else the View switch (§338)
+function chapterNamesOn(id) {
+  const own = (S.chapterNames || {})[id];
+  return own === undefined ? !!S.chapterNamesAll : !!own;
+}
 function renameState(kind, id, nid) {
   const last = { title: "lastTitle", menu: "lastMenu", playlist: "lastPlaylist" }[kind];
   if (last && S[last] === id) S[last] = nid;
@@ -8192,12 +8396,18 @@ async function importDiscBox() {
   await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
 }
 // Save menu as file / Save frame as file / Export subtitles: a file in exports/
+// (several bodies: each exported in turn, the files listed together; §338)
 async function exportFile(body) {
   openModal(`<h2>${t("export")}</h2><p class="hint">…</p>`);
   try {
-    const r = await api("/api/export", { method: "POST", body });
+    const paths = [];
+    let r;
+    for (const b of Array.isArray(body) ? body : [body]) {
+      r = await api("/api/export", { method: "POST", body: b });
+      paths.push(r.path);
+    }
     S.media = r.media; renderSidebar();
-    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p><p class="mono">${esc(r.path)}</p>
+    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono">${esc(x)}</p>`).join("")}
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
     $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {
@@ -8226,16 +8436,47 @@ function addAudioTrackBox() {
   const ti = curTitle();
   openModal(`<h2>${t("cmd_add_audio_track")}</h2><div class="hint">${esc(t("tracks_hint"))}</div>
     <label class="field"><span>${t("source")}</span>${selectHtml("source", [["", `${ti.source} (${t("this_title")})`], ...mediaOf("audio").map((a) => [a, a]), ...mediaOf("video").filter((v) => v !== ti.source).map((v) => [v, v])], "", 'id="at-src"')}</label>
-    <label class="field"><span>${t("stream")}</span><input type="number" min="0" id="at-stream" value="${(ti.audio_tracks || []).filter((x) => !x.source).length || 0}"></label>
+    <label class="field"><span>${t("stream")}</span><span id="at-stream-box"><input type="number" min="0" id="at-stream" value="${(ti.audio_tracks || []).filter((x) => !x.source).length || 0}"></span></label>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", LANGS, "", 'id="at-lang"')}</label>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="at-ok" class="primary">OK</button></div>`);
+    <div class="dlg-buttons"><button id="at-all" disabled>${t("at_add_all")}</button><span class="spacer"></span><button id="at-ok" class="primary">OK</button></div>`);
+  const find = (p) => p.titles.find((y) => y.id === ti.id);
+  // (the tracks the title has now: none listed is stream 0 of its own video)
+  const have = () => (find(P()).audio_tracks || [{}]).map((x) => `${x.source || ""}#${x.stream || 0}`);
+  const room = () => limitOf("audio_tracks") - (find(P()).audio_tracks || [{}]).length;
+  let streams = [];
+  // the source's sound streams, as probed: chosen from a list, not typed (#242, §338)
+  const fill = async () => {
+    const src = $("#at-src").value, info = await probe(src || ti.source);
+    if (!$("#at-src") || $("#at-src").value !== src) return;           // (another source chosen since)
+    streams = (info && !info.error && info.audio) || [];
+    const box = $("#at-stream-box");
+    if (!streams.length) { $("#at-all").disabled = true; return; }
+    const used = have(), first = streams.findIndex((_, k) => !used.includes(`${src}#${k}`));
+    box.innerHTML = selectHtml("stream", streams.map((a, k) => [String(k), t("at_stream_item", { n: k, c: (a.codec || "?").toUpperCase(), ch: a.channels || "?" })
+      + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")]), String(Math.max(0, first)), 'id="at-stream"');
+    $("#at-all").disabled = first < 0;
+  };
+  $("#at-src").onchange = fill;
+  fill();
   $("#at-ok").onclick = () => {
     const tr = {}, src = $("#at-src").value, st = Number($("#at-stream").value) || 0, lang = $("#at-lang").value;
     if (src) tr.source = src;
     if (st) tr.stream = st;
     if (lang) tr.lang = lang;
     closeModal();
-    commit((p) => { const x = p.titles.find((y) => y.id === ti.id); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push(tr); });
+    commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push(tr); });
+  };
+  // Add all: every sound stream of the source the title does not have yet
+  $("#at-all").onclick = () => {
+    const src = $("#at-src").value, used = have(), lang = $("#at-lang").value;
+    const add = streams.map((_, k) => k).filter((k) => !used.includes(`${src}#${k}`));
+    if (add.length > room()) { alert(limitText("audio_tracks")); return; }
+    closeModal();
+    commit((p) => {
+      const x = find(p);
+      x.audio_tracks = x.audio_tracks || [{}];
+      for (const k of add) x.audio_tracks.push({ ...(src ? { source: src } : {}), ...(k ? { stream: k } : {}), ...(lang ? { lang } : {}) });
+    });
   };
 }
 function addSubtitleTrack(tid, file, lang, offset) {
@@ -8270,11 +8511,15 @@ function addSubtitleTrackBox() {
 // when the title has several), timed as the title shows it
 function exportSubtitlesBox(format) {
   const subs = curTitle().subtitles;
-  const go = (s) => exportFile({ kind: "subtitles", path: s.file, offset: s.offset || "", format });
+  const body = (s) => ({ kind: "subtitles", path: s.file, offset: s.offset || "", format });
+  const go = (s) => exportFile(body(s));
   if (subs.length === 1) return go(subs[0]);
   openModal(`<h2>${t("m_export_subs")}: ${t(format === "script" ? "fmt_script" : "fmt_srt")}</h2><div class="hint">${esc(t("export_subs_hint"))}</div>
-    <div style="display:flex;flex-direction:column;gap:6px">${subs.map((s, i) => `<button data-exsub="${i}">${i + 1}. ${esc(s.file.replace(/^media\//, ""))}${s.lang ? ` (${esc(s.lang)})` : ""}</button>`).join("")}</div>`);
+    <div style="display:flex;flex-direction:column;gap:6px">${subs.map((s, i) => `<button data-exsub="${i}">${i + 1}. ${esc(s.file.replace(/^media\//, ""))}${s.lang ? ` (${esc(s.lang)})` : ""}</button>`).join("")}</div>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="exsub-all" class="primary">${esc(t("export_all_tracks"))}</button></div>`);
   document.querySelectorAll("[data-exsub]").forEach((b) => (b.onclick = () => go(subs[Number(b.dataset.exsub)])));
+  // Export all: every track in one go (#249, §338)
+  $("#exsub-all").onclick = () => exportFile(subs.map(body));
 }
 // (links to its chapters then play the title; playlist items the whole title)
 function clearChapters() {

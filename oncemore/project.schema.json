@@ -247,7 +247,8 @@
             "background_color": {"$ref": "#/$defs/color"},
             "font_size": {"type": "integer", "minimum": 8, "maximum": 200},
             "menu_duration": {"type": "number", "minimum": 1, "maximum": 1800, "description": "The loop length of a still menu with no music or video of its own (default 5 s)."},
-            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."}
+            "highlight_width": {"type": "integer", "minimum": 1, "maximum": 12, "description": "How thick the highlight's frames and underlines are, in pixels (default 3; DECISIONS §181)."},
+            "highlight_style": {"enum": ["underline", "shape", "frame"], "description": "The highlight of a button that gives none: underline, shape (the letters) or frame (default: underline for text, frame for a picture; a picture button never takes underline; DECISIONS §338)."}
           }
         },
         "output_folder": {
@@ -265,6 +266,19 @@
           "maximum": 120,
           "default": 1,
           "description": "Seconds after a chapter's start that its thumbnail is grabbed (no later than half way through the chapter), for chapter menus and for thumbnails that follow a chapter (DECISIONS §158). auto_chapter_menu.thumbnail_offset sets it for one title."
+        },
+        "chapter_menu": {
+          "$ref": "#/$defs/chapter_menu",
+          "description": "The look of every chapter menu the titles make (auto_chapter_menu) where a title's own says nothing: its layout, labels, sizes, colours, background. id, title, back, return_to and thumbnail_offset are a title's own and are refused here (disc.thumbnail_offset is the disc's) (DECISIONS §338)."
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The titles' sound where a title's own audio says nothing (DECISIONS §338): its codec and loudness. Sound that is copied (passthrough, DTS) takes neither; a title of 5.1 or with an AC-3 bitrate of its own stays AC-3 when this codec is lpcm; a title's audio.loudness null keeps its sound as recorded.",
+          "properties": {
+            "codec": {"enum": ["ac3", "lpcm"], "description": "ac3 or lpcm for the titles that give no codec (default: ac3)."},
+            "loudness": {"type": "number", "minimum": -31, "maximum": -10, "description": "LUFS the titles' sound is brought to when a title gives no loudness of its own (EBU R128, as audio.loudness)."}
+          }
         },
         "subtitles_off": {
           "type": "boolean",
@@ -783,6 +797,18 @@
                 "type": "boolean",
                 "description": "Show this track when the title starts."
               },
+              "style": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "This track's own look over disc.subtitle_style (DECISIONS §338): what it leaves out is the disc's. Its colours stay the track's color and the disc's outline.",
+                "properties": {
+                  "size": {"type": "integer", "minimum": 12, "maximum": 80},
+                  "margin": {"type": "integer", "minimum": 0, "maximum": 200},
+                  "outline_width": {"type": "integer", "minimum": 0, "maximum": 8},
+                  "line_spacing": {"type": "number", "minimum": 0.8, "maximum": 3.0},
+                  "align": {"enum": ["center", "left", "right"]}
+                }
+              },
               "forced": {
                 "type": "boolean",
                 "description": "Forced subtitles: each is shown even with subtitles off while this track is selected (DVD: forced subpictures, the stream marked forced; Blu-ray: the PGS forced flag). With no default track the disc starts with this one selected and subtitles off. Default false."
@@ -812,6 +838,12 @@
         "video_bitrate": {
           "$ref": "#/$defs/bitrate",
           "description": "This title's own average video bitrate (1-8 Mbit/s); the other titles share what is left on the disc."
+        },
+        "web_quality": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 28,
+          "description": "This title's own picture quality in the web version and an MP4 (x264 CRF, lower is better and bigger); default: disc.web.quality. A fast build uses 26 (DECISIONS §338)."
         },
         "picture": {
           "type": "string",
@@ -1398,6 +1430,10 @@
           "maximum": 12,
           "description": "How thick the highlight's frames and underlines are, in pixels. Default: the theme's, else 3."
         },
+        "highlight_style": {
+          "enum": ["underline", "shape", "frame"],
+          "description": "The highlight of this menu's buttons that give none (default: the theme's highlight_style; a picture button never takes underline; DECISIONS §338)."
+        },
         "theme_colors": {
           "type": "object",
           "description": "On a page of names: the colours it took from the disc theme when it was made, so that a theme changed later reaches them and not colours set by hand (DECISIONS §204).",
@@ -1779,6 +1815,20 @@
               "transition": {
                 "enum": ["crossfade", "dissolve", "fadeblack", "fadewhite", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown", "circleopen", "circleclose", "radial", "pixelize", "random", "none"],
                 "description": "The change from this picture to the next (default: the slideshow's)."
+              },
+              "pan_zoom": {
+                "anyOf": [
+                  {"type": "boolean"},
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {"type": "number", "minimum": 0.02, "maximum": 0.3, "default": 0.1},
+                      "direction": {"enum": ["alternate", "in", "out"], "default": "alternate"}
+                    }
+                  }
+                ],
+                "description": "This picture's own slow zoom: false for none, true, or {amount, direction}, what it leaves out taken from the slideshow's (default: the slideshow's pan_zoom; DECISIONS §338)."
               }
             }
           }

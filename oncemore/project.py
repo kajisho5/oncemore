@@ -376,6 +376,9 @@ def transition_key(button):
 LPCM_BITS = ("auto", 16, 24)
 DITHERS = ("triangular", "triangular_hp", "shibata", "none")
 
+# a chapter menu's keys that are one title's alone: never in disc.chapter_menu (§338)
+CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset")
+
 @dataclass
 class Disc:
     label: str
@@ -442,6 +445,7 @@ class SubtitleTrack:
     color: str = None
     offset: float = 0.0        # seconds taken off every subtitle's time
     forced: bool = False       # forced subtitles: shown with subtitles off (DECISIONS §241)
+    style: dict = None         # this track's own size, margin, outline width, pitch, alignment (§338)
 
 
 @dataclass
@@ -503,6 +507,7 @@ class Title:
     remote_menu: str = None  # menu id the Menu key opens during this title
     slideshow: object = None  # slideshow.Slideshow when made from pictures
     video_bitrate: int = None   # this title's own video bitrate (None = shared)
+    web_quality: int = None     # its own x264 CRF in the web version and MP4 (None = disc.web; §338)
     audio_passthrough: bool = False   # copy AC-3 (DTS: always) from the sources
     chapter_names: list = field(default_factory=list)    # per chapter, or None
     chapter_posters: list = field(default_factory=list)  # thumbnail time per chapter, or None
@@ -1288,6 +1293,16 @@ class _Builder:
         # the disc's theme: what a menu, a generated one too, and its buttons
         # take when they say nothing (DECISIONS §163)
         self._theme = dict(dd.get("theme") or {})
+        # the titles' sound where a title says nothing (DECISIONS §338)
+        self._disc_audio = dict(dd.get("audio") or {})
+        # the chapter menus' look where a title's says nothing (DECISIONS §338);
+        # what names one title's menu is that title's alone
+        self._disc_cm = dict(dd.get("chapter_menu") or {})
+        for k in CM_OWN_KEYS:
+            if k in self._disc_cm:
+                self.err(f"disc.chapter_menu.{k}", "is a title's own (give it in the title's "
+                                                    "auto_chapter_menu)")
+                del self._disc_cm[k]
         lb = dd.get("layer_break", "auto")
         if lb != "auto":
             tid, _, ch = lb.rpartition(":")
@@ -1342,8 +1357,8 @@ class _Builder:
         for i, t in enumerate(d["titles"]):
             spec = t.get("auto_chapter_menu")
             if spec:
-                menus.extend(self.chapter_menus(i, titles[i], {} if spec is True else spec,
-                                                disc, default_menu))
+                spec = {**self._disc_cm, **({} if spec is True else spec)}
+                menus.extend(self.chapter_menus(i, titles[i], spec, disc, default_menu))
         self.unique([m.id for m in menus], "menus")
         for m in menus:
             ends = [x.animate.end for x in list(m.images) + list(m.texts) if x.animate]
@@ -1577,7 +1592,7 @@ class _Builder:
         if any(b <= a for a, b in zip(chapters, chapters[1:])):
             self.err(f"{where}.chapters", "chapter times must be strictly increasing",
                      code="chapters_order")
-        audio = t.get("audio", {})
+        audio = self.title_audio(t)
         codec = audio.get("codec", "ac3")
         if codec not in ("ac3", "lpcm", "dts"):
             self.err(f"{where}.audio.codec", "must be ac3, lpcm or dts")
@@ -1707,7 +1722,8 @@ class _Builder:
                               position=sub.get("position", "bottom"), color=sub.get("color"),
                               offset=self.subtitle_offset(f"{where}.subtitles[{j}].offset",
                                                           sub.get("offset", 0)),
-                              forced=bool(sub.get("forced")))
+                              forced=bool(sub.get("forced")),
+                              style=dict(sub["style"]) if sub.get("style") else None)
                 for j, sub in enumerate(t.get("subtitles", []))]
         if sum(1 for sub in subs if sub.default) > 1:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",
@@ -1719,6 +1735,7 @@ class _Builder:
             remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
             slideshow=show, clips=clips, clip_chapters=bool(clips) and "chapters" not in t,
             video_bitrate=parse_bitrate(t["video_bitrate"]) if "video_bitrate" in t else None,
+            web_quality=t.get("web_quality"),
             audio_passthrough=bool(audio.get("passthrough")) or codec == "dts",
             aspect=t.get("aspect"),
             scan=t.get("scan", "auto"),
@@ -1836,6 +1853,15 @@ class _Builder:
         return theme[key] if key in theme else \
             (built_in if built_in is not None else self._BUILT_IN[key])
 
+    def default_highlight(self, m, b):
+        """A button's highlight when it gives none: the menu's
+        highlight_style, else the theme's, else frame for a picture and
+        underline for text; a picture never takes underline (DECISIONS §338)."""
+        style = m.get("highlight_style") or getattr(self, "_theme", {}).get("highlight_style")
+        if b.get("image"):
+            return style if style in ("shape", "frame") else "frame"
+        return style or "underline"
+
     def themed_duration(self, m):
         """A menu's loop length: its own, else (a still menu with no music)
         the theme's menu_duration, else None (the video / music, or 5 s)."""
@@ -1878,7 +1904,7 @@ class _Builder:
                           width=b.get("width"),
                           highlight=b.get("highlight") or (
                               "drawn" if "highlight_area" in b
-                              else "frame" if b.get("image") else "underline"),
+                              else self.default_highlight(m, b)),
                           area=self.highlight_area(f"{where}.buttons[{j}]", b, disc),
                           override=b.get("override"), audio=b.get("audio"),
                           subtitle=b.get("subtitle"),
@@ -2091,9 +2117,33 @@ class _Builder:
                      mask=None if mask == "rectangle" else mask, mask_image=mask_image,
                      offset=self._disc.thumbnail_offset)
 
+    def title_audio(self, t):
+        """A title's audio settings, with disc.audio's codec and loudness
+        where the title says nothing of them (DECISIONS §338). Sound that is
+        copied (passthrough, DTS) takes neither; a title of 5.1 or with an
+        AC-3 bitrate of its own keeps AC-3 when the disc's codec is LPCM; a
+        title's loudness null keeps its sound as recorded."""
+        own = t.get("audio", {})
+        dflt = self._disc_audio
+        if not dflt:
+            return own
+        own = dict(own)
+        if own.get("passthrough") or own.get("codec") == "dts":
+            return own
+        if "codec" in dflt and "codec" not in own and not (
+                dflt["codec"] == "lpcm" and (own.get("channels") == 6 or "bitrate" in own)):
+            own["codec"] = dflt["codec"]
+        if "loudness" in dflt and "loudness" not in own:
+            own["loudness"] = dflt["loudness"]
+        return own
+
     def slideshow(self, where, spec):
+        # (a picture's own pan and zoom, or None: the slideshow's; §338)
+        own_pz = lambda s: (None if "pan_zoom" not in s else dict(s["pan_zoom"])
+                            if isinstance(s["pan_zoom"], dict) else bool(s["pan_zoom"]))
         slides = [slideshow.Slide(self.file(f"{where}.slideshow.slides[{j}].image", s["image"]),
-                                  float(s.get("duration", 5)), s.get("fit"), s.get("transition"))
+                                  float(s.get("duration", 5)), s.get("fit"), s.get("transition"),
+                                  own_pz(s))
                   for j, s in enumerate(spec["slides"])]
         show = slideshow.Slideshow(
             slides=slides, transition=spec.get("transition", "crossfade"),

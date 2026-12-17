@@ -7770,3 +7770,62 @@ its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
   refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 338. Defaults for what was set item by item, and bulk actions (issues #232–#252)
+
+The usability audit of 2026-12-17 listed settings that exist per item with
+no default or bulk action, or the reverse. Each follows the pattern oncemore
+already had (the disc's thumbnail offset with a title's own; the theme with
+a menu's own): a key a project leaves out changes nothing, so a project that
+sets none of the new keys builds as 1.6.17 did. Rendered-file cache keys that
+hash whole dataclasses (a Blu-ray title's subtitles, a slideshow's code)
+change once with the new fields; the output does not.
+
+* **#240, the disc's sound.** `disc.audio {codec, loudness}` fills a title's
+  `audio` where it says nothing (`Project.title_audio`). Copied sound
+  (passthrough, DTS) takes neither; LPCM is not given to a 5.1 title or one
+  with an AC-3 bitrate of its own (it would refuse or warn); a title's
+  `loudness: null` stays as recorded. DTS is not a disc default (clips refuse
+  it). The app's Disc settings have the two fields; a title's codec and
+  loudness offer *The disc's (…)*. The encode presets (§255) still copy the
+  whole set to all titles.
+* **#235, chapter menus.** `disc.chapter_menu` (an `auto_chapter_menu`
+  object) is merged under each title's. `id`, `title`, `back`, `return_to`
+  and `thumbnail_offset` name or place one title's menu and are refused
+  there (the disc already has `thumbnail_offset`). *Use for every title*
+  moves a title's look to the disc; empty fields show the disc's values.
+* **#244, highlight style.** `theme.highlight_style` and a menu's
+  `highlight_style` (`underline`, `shape`, `frame`) for buttons that give
+  none; a picture button never takes `underline`. With one set, the button's
+  choice keeps any kind it is given, and *The menu's (…)* is no key.
+* **#234, a subtitle track's look.** `subtitles[].style {size, margin,
+  outline_width, line_spacing, align}` over `disc.subtitle_style`, used by
+  the DVD and Blu-ray renderers and the fit warnings (`build.track_style`).
+  Not its font (each font must be checked against the cues and linked per
+  track) nor its outline colour (the DVD palette counts one): left for later.
+* **#247, a slide's pan and zoom.** `slides[].pan_zoom`: false, true or
+  `{amount, direction}`, what it leaves out the slideshow's; in the slide
+  card as *Zoom: the slideshow's / on / in / out / none*.
+* **#252, a title's web quality.** `titles[].web_quality` (CRF 14–28) for
+  the web version and an MP4, in Transcode settings. An MP4 of titles of
+  different frame sizes is joined by encoding once more, at the disc's.
+* **#236, #237, #238, #245, #249, #250, #251, bulk actions in the app.**
+  *To all* by a clip's join and by a picture clip's or slide's seconds;
+  *Add each as a title* for several videos; *Apply to all titles* / *menus*
+  under the remote keys; *Export all* subtitles; *Show all* and *Hide others*
+  in the Layers panel (the page shown; hidden is "not on the disc", so hiding
+  others leaves them off the disc until shown); View > Show chapter names is
+  one switch for every title (a title's own entry, if a page has one, still
+  wins).
+* **#242.** Add audio track lists the source's sound streams from the probe
+  (number, codec, channels; the probe has no language) and marks those
+  already a track; *Add all* adds the rest within the track limit.
+* **#232.** With several objects selected, size, colour and font for the
+  texts and text buttons among them (mixed values shown as such).
+* **#233, generated chapter menus, stays open.** Turning them into ordinary
+  menus needs a writer from the expanded `Menu` (thumbnails, masks, page
+  buttons, label frames, the heading) back to project JSON, which oncemore
+  does not have; more than a day's work. Their look can now be set once for
+  all titles (#235).
+
+Tests: `tests/test_defaults_338.py`, `tests/test_app_338.py`.

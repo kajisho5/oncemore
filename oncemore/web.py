@@ -115,7 +115,10 @@ def encode_title(title, info, disc, out, work, fast=False, probes=None, on_progr
                                **encode.title_fit(title))
         maps = ["-filter_complex", f"[{vin}]{vf},setsar=1,format=yuv420p[v];{agraph}",
                 "-map", "[v]", "-map", alabels[0]]
-    encode.run_ffmpeg(inputs + maps + video_args(fast, getattr(disc, "web_quality", QUALITY)) +
+    # (the title's own quality, else the disc's; DECISIONS §338)
+    crf = getattr(title, "web_quality", None)
+    crf = getattr(disc, "web_quality", QUALITY) if crf is None else crf
+    encode.run_ffmpeg(inputs + maps + video_args(fast, crf) +
                       audio_args(disc) + ["-t", f"{duration:.3f}", out],
                       duration, os.path.join(work, "logs", f"web-title-{title.id}.log"),
                       on_progress, cwd=work, what=f"ffmpeg (title {title.id} for the web)")
