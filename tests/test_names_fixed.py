@@ -71,7 +71,9 @@ class TestEdges(unittest.TestCase):
         r = planned(["Opening", "A"], edge=900)
         self.assertEqual((r["chapters"], r["edge"]), ([0.0, 1509.0], 900.0))
         self.assertEqual(sc.edges(5), (5.0, 5.0))
-        for bad in ({"edge_start": 900.5}, {"edge_end": -1}, {"edge": 901}, {"edge_start": "x"}):
+        # (no ceiling since §316: 901 is taken, below 0 is not)
+        self.assertEqual(sc.edges(901), (901.0, 901.0))
+        for bad in ({"edge_start": -0.5}, {"edge_end": -1}, {"edge": -2}, {"edge_start": "x"}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError) as cm:
                 planned(["A"], **bad)
             self.assertRegex(cm.exception.message, r"^the (start |end )?edge ")
@@ -217,7 +219,7 @@ class TestHeading(unittest.TestCase):
         self.assertEqual(sc.menu("p", "show", names(3), "RECITAL")[0]["texts"][0],
                          {"text": "RECITAL", "x": sc.LEFT, "y": 48, "size": 36})
         for bad in ({"heading": ""}, {"heading": "x" * 61}, {"heading_size": 50},
-                    {"heading_size": 15}, {"heading": 3}):
+                    {"heading_size": 1}, {"heading": 3}):
             with self.subTest(bad=bad), self.assertRaises(OncemoreError):
                 sc.menu_options(bad)
 
@@ -486,9 +488,9 @@ class TestFromTheRecording(unittest.TestCase):
             self.assertAlmostEqual(got, want, delta=0.3)
         self.assertEqual((r["edge_start"], r["edge_end"], r["edge"]), (15.0, 1.0, None))
         self.assertEqual(r["menu"]["texts"][0]["text"], HEADING)
-        code, r = s.call("/api/chapters_plan", "POST", dict(body, preroll=11))
-        self.assertNotEqual(code, 200)
-        self.assertIn("preroll is 0 to 10", json.dumps(r))
+        code, r = s.call("/api/chapters_plan", "POST", dict(body, preroll=-1))
+        self.assertNotEqual(code, 200)   # (no 10 s ceiling since §316; below 0 is refused)
+        self.assertIn("a number of seconds from 0", json.dumps(r))
         # (the pages of a list of 50 pages, and only those)
         data = self.load()
         data["menus"] = [{"id": "program-12", "buttons": [

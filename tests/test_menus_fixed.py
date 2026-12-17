@@ -54,6 +54,8 @@ class TestLength(unittest.TestCase):
         self.assertEqual(p.menu("chapters").duration, 1234.5)
 
     def test_refused_above(self):
+        # (the 1800 s is a DVD's since §317: a project takes a longer menu,
+        # and a DVD build refuses it, tests/test_limits_314.py)
         for where in ("menu", "theme", "chapters"):
             d = sample_project()
             if where == "menu":
@@ -62,7 +64,7 @@ class TestLength(unittest.TestCase):
                 d["disc"]["theme"] = {"menu_duration": 1801}
             else:
                 d["titles"][0]["auto_chapter_menu"]["duration"] = 1801
-            with self.subTest(where=where), self.assertRaises(ProjectError):
+            with self.subTest(where=where):
                 build(d)
 
     def test_music_length_not_cut_at_600(self):
@@ -70,6 +72,8 @@ class TestLength(unittest.TestCase):
         m.audio = "medley.wav"
         self.assertEqual(menu_mod.menu_seconds(m, lambda path: {"duration": 720.0}), 720.0)
         self.assertEqual(menu_mod.menu_seconds(m, lambda path: {"duration": 4000.0}), 1800.0)
+        self.assertEqual(menu_mod.menu_seconds(m, lambda path: {"duration": 4000.0}, None),
+                         4000.0)      # (a Blu-ray's: §317)
         self.assertEqual(menu_mod.menu_seconds(m, lambda path: {"duration": 0.2}), 1.0)
 
     def test_the_menus_file_limit_said_before_the_titles(self):
@@ -97,7 +101,7 @@ class TestFadeOut(unittest.TestCase):
         self.assertEqual(build(d).menu("main").fade_out, 2.5)
         d["menus"][0]["fade_out"] = "00:03"
         self.assertEqual(build(d).menu("main").fade_out, 3.0)
-        for bad in (10.5, -1, "soon"):
+        for bad in (-1, "soon"):   # (10.5 is taken since §317)
             d["menus"][0]["fade_out"] = bad
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(d)
@@ -166,7 +170,7 @@ class TestFadeOut(unittest.TestCase):
         p = build(data)
         with open(build_mod.__file__, encoding="utf-8") as f:
             src = f.read()
-        self.assertIn("m.fade_out and menu_seconds(m, probe) - m.fade_out < m.loop_point", src)
+        self.assertIn("m.fade_out and menu_seconds(m, probe, longest) - m.fade_out < m.loop_point", src)
         m = p.menu("main")
         self.assertLess(menu_mod.menu_seconds(m, None) - m.fade_out, m.loop_point)
 
@@ -421,7 +425,7 @@ class TestAppFields(unittest.TestCase):
             main = lambda d: d["menus"][0]
             self.assertEqual(page.get_attribute("#inspector [data-k=duration]", "step"), "0.1")
             for key, value, want in (("duration", "1500.5", 1500.5), ("duration", "5000", 1800),
-                                     ("fade_out", "2.5", 2.5), ("fade_out", "50", 10),
+                                     ("fade_out", "2.5", 2.5), ("fade_out", "50", 50),
                                      ("fade_out", "0", None), ("highlight_width", "20", 20), ("highlight_width", "1000", 576),
                                      ("highlight_width", "5", 5)):
                 self.set(page, f"#inspector [data-k={key}]", value)

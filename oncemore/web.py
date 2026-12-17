@@ -174,6 +174,7 @@ class MenuRenderer:
     def __init__(self, project, work, out_dir, font, fast, reporter):
         self.p = project
         self.mb = MenuBuilder(project, work, reporter, font=font)
+        self.mb.longest = None     # (no DVD file to fit: as long as its music; §317)
         self.out = out_dir
         self.work = work
         self.fast = fast

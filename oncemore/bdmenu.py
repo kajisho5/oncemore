@@ -341,6 +341,7 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
     project / menu: the HD project and its (scaled) menu (hd_project).
     Returns {"m2ts", "still", "loop_point", "audio"}."""
     mb = MenuBuilder(project, work, font=font)
+    mb.longest = None      # (a Blu-ray menu is as long as its music or video; §317)
     geoms = mb.layout(menu)
     canvas = mb.highlight_canvas(geoms)
     disc = project.disc

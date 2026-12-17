@@ -1323,7 +1323,7 @@ class Handler(BaseHTTPRequestHandler):
                    # how the jobs share the computer (§236)
                    "encoder_threads": settings.encoder_threads(),
                    "threads_env": bool(os.environ.get("ONCEMORE_THREADS")),
-                   "threads_max": settings.THREADS_MAX, "cpus": os.cpu_count() or 1,
+                   "cpus": os.cpu_count() or 1,
                    "low_priority": settings.low_priority()})
 
     def api_put_settings(self, q):
@@ -1617,9 +1617,10 @@ class Handler(BaseHTTPRequestHandler):
         edge_start, edge_end = silencechapters.edges(body.get("edge", silencechapters.EDGE),
                                                      body.get("edge_start"), body.get("edge_end"))
         preroll = body.get("preroll", 1)
+        # (no longest: a chapter starts at most half the silence early; §316)
         if isinstance(preroll, bool) or not isinstance(preroll, (int, float)) \
-                or not 0 <= preroll <= 10:
-            raise OncemoreError("the preroll is 0 to 10 seconds",
+                or not 0 <= preroll < float("inf"):
+            raise OncemoreError("the preroll is a number of seconds from 0",
                                 hint="How long before the act's sound its chapter starts "
                                      "(default 1).")
         video = self.app.resolve(silencechapters.sound_of(title))
@@ -1735,7 +1736,8 @@ class Handler(BaseHTTPRequestHandler):
             x, y, w, h = (min(1.0, max(0.0, float(v))) for v in q["crop"].split(","))
             crop = (x, y, max(0.01, min(w, 1 - x)), max(0.01, min(h, 1 - y)))
         a = Adjust(crop, min(1.0, max(-1.0, float(q.get("b", 0)))),
-                   min(3.0, max(0.0, float(q.get("c", 1)))), min(3.0, max(0.0, float(q.get("s", 1)))))
+                   min(1000.0, max(-1000.0, float(q.get("c", 1)))),     # (eq's range; §317)
+                   min(3.0, max(0.0, float(q.get("s", 1)))))
         data = self.app.adjusted(full, float(q.get("t", 0)), a, width)
         self._send(HTTPStatus.OK, data, "image/png", {"Cache-Control": "private, max-age=600"})
 

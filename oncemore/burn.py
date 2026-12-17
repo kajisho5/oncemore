@@ -30,7 +30,8 @@ from .project import CAPACITY as DVD_CAPACITY
 DEVICES = ("/dev/dvd", "/dev/sr0")   # where Linux usually has the first DVD writer
 
 
-SPEEDS = range(1, 17)        # a burn's speed: "max" or 1x..16x (DECISIONS §200)
+# a burn's speed: "max" or a whole number from 1x (DECISIONS §200); the
+# writer goes no faster than it can, so there is no highest (§315)
 
 
 def check_speed(speed):
@@ -44,8 +45,8 @@ def check_speed(speed):
         n = int(str(speed).strip().rstrip("xX"))
     except ValueError:
         n = None
-    if n not in SPEEDS:
-        raise OncemoreError(f"a burn speed is max or 1 to 16, not {speed!r}",
+    if n is None or n < 1:
+        raise OncemoreError(f"a burn speed is max or a whole number from 1, not {speed!r}",
                             code="burn_speed", params={"speed": str(speed)})
     return n
 

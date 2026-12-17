@@ -435,9 +435,9 @@ class TestBlurayQuality(unittest.TestCase):
         self.assertEqual(arg(bluray.stream_video_args(d.fps, 1, False, (), d), "-crf"), "19")
 
     def test_range(self):
-        for q in (14, 28):
+        for q in (1, 51):       # (x264's CRF without lossless 0: §315)
             self.assertEqual(build(with_disc(bluray={"quality": q})).disc.bluray_quality, q)
-        for q in (13, 29, 19.5, "19"):
+        for q in (0, 52, 19.5, "19"):
             self.assertIn("disc.bluray.quality", errors(with_disc(bluray={"quality": q})))
 
 
@@ -469,8 +469,8 @@ class TestWebSettings(unittest.TestCase):
     def test_refused(self):
         for bad, where in (({"height": 600}, "disc.web.height"),
                            ({"height": "720"}, "disc.web.height"),
-                           ({"quality": 30}, "disc.web.quality"),
-                           ({"quality": 13}, "disc.web.quality"),
+                           ({"quality": 52}, "disc.web.quality"),     # (1 to 51: §315)
+                           ({"quality": 0}, "disc.web.quality"),
                            ({"audio_bitrate": "500k"}, "disc.web.audio_bitrate"),
                            ({"audio_bitrate": "32k"}, "disc.web.audio_bitrate"),
                            ({"size": 1}, "disc.web")):
@@ -537,9 +537,8 @@ class TestClipFades(unittest.TestCase):
         self.assertNotEqual(b, clips.preview_path("/p", t, p.disc))
 
     def test_refused(self):
+        # (a fade of 3 s is taken since §317: a clip too short shares what it has)
         for bad, where in (({"transition": "dissolve"}, "clips[0].transition"),
-                           ({"transition": "fade", "transition_duration": 3},
-                            "clips[0].transition_duration"),
                            ({"transition_duration": 0.05}, "clips[0].transition_duration")):
             data = clip_data()
             data["titles"][1]["clips"][0].update(bad)
@@ -669,16 +668,19 @@ class TestVideoFixedApp(unittest.TestCase):
             page.locator("tr[data-clip='0'] [data-ctd]").wait_for()
             page.fill("tr[data-clip='0'] [data-ctd]", "5")
             page.press("tr[data-clip='0'] [data-ctd]", "Enter")
-            self.until(page, lambda d: d["titles"][1]["clips"][0].get("transition_duration") == 2,
-                       "fade seconds brought to 2")
+            self.until(page, lambda d: d["titles"][1]["clips"][0].get("transition_duration") == 5,
+                       "fade seconds kept (no 2 s ceiling since §317)")
             self.assertTrue(self.s.app.check(self.project())["valid"])
-            # the disc: the Blu-ray's quality, brought into 14 to 28
+            # the disc: the Blu-ray's quality, brought into 1 to 51 (§315)
             page.click(".nav-item[data-view=disc]")
             sel = "#inspector [data-k='bluray.quality']"
             page.locator(sel).wait_for()
             page.fill(sel, "40")
             page.press(sel, "Tab")
-            self.until(page, lambda d: d["disc"].get("bluray") == {"quality": 28}, "quality 28")
+            self.until(page, lambda d: d["disc"].get("bluray") == {"quality": 40}, "quality 40")
+            page.fill(sel, "60")
+            page.press(sel, "Tab")
+            self.until(page, lambda d: d["disc"].get("bluray") == {"quality": 51}, "quality 51")
             page.fill(sel, "")
             page.press(sel, "Tab")
             self.until(page, lambda d: "bluray" not in d["disc"], "quality default")

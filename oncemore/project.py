@@ -1344,6 +1344,12 @@ class _Builder:
         else:
             style.pop("font", None)
         disc.subtitle_style = style
+        # (a margin of the frame's height or more puts every line off the
+        # picture, where nothing is drawn; DECISIONS §314)
+        if style["margin"] >= STANDARDS[disc.standard][1]:
+            self.err("disc.subtitle_style.margin", f"must be less than the frame's height "
+                     f"({STANDARDS[disc.standard][1]}): the lines would be off the picture",
+                     code="subtitle_margin", h=STANDARDS[disc.standard][1])
         if disc.video_bitrate is not None and not 1_000_000 <= disc.video_bitrate <= 8_000_000:
             self.err("disc.video_bitrate", "must be between 1M and 8M", code="video_bitrate_range")
         if not 64_000 <= disc.web_audio_bitrate <= 320_000:
@@ -1680,8 +1686,9 @@ class _Builder:
                     except ValueError as e:
                         self.err(f"{cw}.duration", str(e))
                         clip.hold = STILL_DEFAULT
-                    if not 0.5 <= clip.hold <= 3600:
-                        self.err(f"{cw}.duration", "must be from 0.5 s to 1 hour")
+                    # (no longest: a picture is held as long as it is asked; §317)
+                    if clip.hold < 0.5:
+                        self.err(f"{cw}.duration", "must be 0.5 s or more")
                     clip.start, clip.end, clip.fit = 0.0, None, c.get("fit")
                 elif "duration" in c or "fit" in c:
                     self.err(cw, "duration and fit are for still pictures; a video is "
@@ -1970,8 +1977,8 @@ class _Builder:
                 fade_in = parse_time(m["fade_in"])
             except ValueError as e:
                 self.err(f"{where}.fade_in", str(e))
-            if fade_in > 10:
-                self.err(f"{where}.fade_in", "a fade-in is at most 10 s", code="fade_max")
+        # (a fade is as long as the menu lets it be: the build checks it
+        # against the menu's length; DECISIONS §317)
         # the fade plays once: repeats start after it at the earliest
         loop_point = max(loop_point, fade_in)
         fade_out = 0.0
@@ -1980,8 +1987,6 @@ class _Builder:
                 fade_out = parse_time(m["fade_out"])
             except ValueError as e:
                 self.err(f"{where}.fade_out", str(e))
-            if fade_out > 10:
-                self.err(f"{where}.fade_out", "a fade-out is at most 10 s", code="fade_max")
         if "end_action" in m and loop is None:
             self.warnings.append(f"{where}.end_action is only used with a loop count")
         if m.get("buttons_at_loop") and not loop_point:
