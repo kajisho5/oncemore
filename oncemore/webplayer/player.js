@@ -323,7 +323,7 @@
 
   function start() {
     S.log = [];
-    document.title = D.label || document.title;
+    document.title = D.name || D.label || document.title;
     const [kind, target, num] = parse(D.first_play);
     note(`first play: ${D.first_play}`);
     if (kind === "menu") enterMenu(target, num);

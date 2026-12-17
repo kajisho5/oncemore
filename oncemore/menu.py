@@ -111,11 +111,13 @@ def find_font(explicit=None, text=""):
                                 params={"font": os.path.basename(explicit)})
         lack = _missing(explicit, text)
         if lack:
-            raise OncemoreError(
+            e = OncemoreError(
                 f"font {explicit} has no glyphs for: {_quote_chars(lack)}",
                 hint="drawtext would draw them as empty boxes. Choose a font that covers "
                      "these characters (disc.font or ONCEMORE_FONT).", code="font_lacks",
                 params={"font": os.path.basename(explicit), "chars": _quote_chars(lack)})
+            e.chars = lack
+            raise e
         return explicit
     seen = set()
     best = None  # (number of missing chars, path)
@@ -132,12 +134,86 @@ def find_font(explicit=None, text=""):
         raise OncemoreError("no usable font found for menu text",
                             hint="Set disc.font in the project, or ONCEMORE_FONT, to a "
                                  ".ttf/.otf/.ttc file.", code="no_font")
-    raise OncemoreError(
+    e = OncemoreError(
         f"no installed font can draw: {_quote_chars(best[0])} (closest: {best[1]})",
         hint="Install a font that covers them (for Japanese: Noto Sans CJK, e.g. "
              "'sudo apt-get install fonts-noto-cjk') or set disc.font. Emoji are not "
              "supported by drawtext.", code="no_font_draws",
         params={"chars": _quote_chars(best[0])})
+    e.chars = best[0]
+    raise e
+
+
+def _emoji(c):
+    """An emoji, or a part of one (a skin tone, the joiner, the emoji
+    variation selector, a keycap): what no menu font draws (§359)."""
+    return unicodedata.category(c) in ("So", "Sk") or c in "\u200d\ufe0f\u20e3"
+
+
+def _places(project, chars, cue_text=""):
+    """Where the menus draw a character of `chars` with the disc's font:
+    the project's field (a title's name, a chapter's name) for what a
+    chapter menu draws, the menu and its text or button otherwise (§359)."""
+    def has(s):
+        return bool(s) and any(c in s for c in chars)
+
+    titles = {t.id: (i, t) for i, t in enumerate(project.titles)}
+    out = []
+    for m in project.menus:
+        tid = next((b.action.split(":")[1] for b in m.buttons
+                    if m.generated and (b.action or "").startswith("chapter:")), None)
+        i, t = titles.get(tid, (None, None))
+        for x in m.texts:
+            if x.font or not has(x.text):
+                continue
+            if t is not None:
+                out.append(f"titles[{i}].name (the heading of its chapter menu)" if has(t.name)
+                           else f"titles[{i}].auto_chapter_menu.title")
+            else:
+                out.append(f"menu {m.page_of or m.id!r}: text {_short(x.text)}")
+        for b in m.buttons:
+            if b.image or b.font or not has(b.label):
+                continue
+            if t is not None:
+                n = int(b.id[2:]) if b.id[2:].isdigit() else 0
+                name = t.chapter_names[n - 1] if 0 < n <= len(t.chapter_names) else None
+                out.append(f"titles[{i}].chapters: the name of chapter {n}" if has(name)
+                           else f"titles[{i}].auto_chapter_menu.label_format" if n
+                           else f"titles[{i}].auto_chapter_menu.{b.id}_label")
+            else:
+                out.append(f"menu {m.page_of or m.id!r}: button {b.id!r} "
+                           f"({_short(b.label)})")
+    if has(cue_text):
+        out.append("the subtitles")
+    return list(dict.fromkeys(out))
+
+
+def _short(text, n=30):
+    text = " ".join(text.split())
+    return repr(text if len(text) <= n else text[:n - 1] + "…")
+
+
+def disc_font(project, text=None, cue_text=""):
+    """The disc's menu font (find_font) for the menus' text (and `cue_text`,
+    subtitles drawn with it); one that cannot be found says where the
+    characters it lacks are, and that emoji are to be taken out (§359)."""
+    text = menu_text(project) if text is None else text
+    try:
+        return find_font(project.disc.font, text + cue_text)
+    except OncemoreError as e:
+        chars = getattr(e, "chars", None)
+        if not chars or e.code not in ("no_font_draws", "font_lacks"):
+            raise
+        where = "; ".join(_places(project, chars, cue_text))
+        at = f" in {where}" if where else ""
+        if all(_emoji(c) for c in chars):
+            raise OncemoreError(
+                f"the menu font cannot draw emoji: {_quote_chars(chars)}{at}",
+                hint="Take the emoji out: menu text is drawn with one font (drawtext), "
+                     "and no font draws emoji.", code="menu_emoji",
+                params={"chars": _quote_chars(chars), "where": where}) from None
+        raise OncemoreError(e.message + at, hint=e.hint, code=e.code,
+                            params=dict(e.params, where=where)) from None
 
 
 def face_of(path, el):
@@ -436,7 +512,7 @@ class MenuBuilder:
         """Font copied/linked into the work dir under an ASCII name, so the
         filter graph never has to escape spaces or Japanese characters."""
         if self._font_link is None:
-            src = self.font_path or find_font(self.disc.font, menu_text(self.project))
+            src = self.font_path or disc_font(self.project)
             ext = os.path.splitext(src)[1].lower() or ".ttf"
             link = os.path.join(self.work, "font" + ext)
             if os.path.lexists(link):

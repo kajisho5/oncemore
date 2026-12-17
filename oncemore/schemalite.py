@@ -121,9 +121,17 @@ def validate(instance, schema, root=None, path=()):
             results = [validate(instance, sub, root, path) for sub in schema[kw]]
             ok = sum(1 for r in results if not r)
             if kw == "anyOf" and ok == 0 or kw == "oneOf" and ok != 1:
-                # report the branch with the fewest errors: usually the intended one
+                # report the branch with the fewest errors: usually the intended one.
+                # A branch of the value's own type comes first: an object with
+                # a wrong key is told about its keys ("missing required
+                # property 'time'"), not that it is not a number (§363)
+                here = _path(path)
+                typed = [r for r in results
+                         if not all(p == here and m.startswith("expected ") for p, m in r)]
                 best = min(results, key=len)
-                if len(schema[kw]) > 1 and all(len(r) == 1 for r in results):
+                if typed and len(typed) < len(results):
+                    errors += min(typed, key=len)
+                elif len(schema[kw]) > 1 and all(len(r) == 1 for r in results):
                     errors.append((_path(path), "; or ".join(r[0][1] for r in results)))
                 else:
                     errors += best

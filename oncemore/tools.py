@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 
-from .errors import Cancelled, MissingToolsError, ToolFailedError
+from .errors import Cancelled, MissingToolsError, OncemoreError, ToolFailedError
 
 # Homebrew's plain `ffmpeg` formula is built without libfreetype, so it has no
 # `drawtext` filter. `ffmpeg-full` has it but is keg-only (not on PATH), so we
@@ -307,8 +307,19 @@ def os_failure(e):
                                hint="Put the file back, or choose it again, then build again.",
                                code="file_missing", params={"tool": "oncemore", "path": path})
     if e.errno in (errno.EACCES, errno.EPERM):
-        return ToolFailedError(f"no permission to read or write {path}", code="file_denied",
-                               params={"tool": "oncemore", "path": path})
+        # (oncemore's own write, not a program's: exit 1, not 4. A file or a
+        # work folder made in a folder that may not be written: that folder,
+        # the one chosen, not the hidden name oncemore gave its work; §362)
+        where = path
+        while where and not os.path.lexists(where) and os.path.dirname(where) != where:
+            where = os.path.dirname(where)
+        if where and where != path and os.path.isdir(where) and not os.access(where, os.W_OK):
+            return OncemoreError(f"cannot write in {where}: the folder is read-only",
+                                 hint="Choose an output folder you may write in (or change "
+                                      "this folder's permissions), then build again.",
+                                 code="folder_read_only", params={"path": where})
+        return OncemoreError(f"no permission to read or write {path}", code="file_denied",
+                             params={"tool": "oncemore", "path": path})
     return None
 
 

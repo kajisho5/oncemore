@@ -15,6 +15,7 @@ subtitles are left out), no buttons over a title.
 """
 
 import dataclasses
+import html
 import json
 import os
 import shutil
@@ -280,6 +281,12 @@ def transition_file(project, button):
     return f"transitions/{paths.index(button.transition) + 1}.mp4"
 
 
+def disc_title(disc):
+    """The web version's page title: the label as written, else the name a
+    computer shows, else the volume label (§360)."""
+    return disc.written or disc.name or disc.label
+
+
 def disc_data(project, titles, menus, chapters):
     """What the player needs to know about the disc (window.DISC)."""
     def action(a):
@@ -287,6 +294,9 @@ def disc_data(project, titles, menus, chapters):
     root = project.menus[0].id if project.menus else None
     return {
         "label": project.disc.label,
+        # (the page's title: the label as written, not the volume label
+        # "DVD_VIDEO" a Japanese one gives; §360)
+        "name": disc_title(project.disc),
         "first_play": project.disc.first_play,
         "title_key": project.disc.title_key or (f"menu:{root}" if root else None),
         "root": root,
@@ -398,6 +408,14 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
         f.write("window.DISC = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     for name in PLAYER_FILES:
         shutil.copyfile(os.path.join(PLAYER_DIR, name), os.path.join(out_dir, name))
+    # (the page's title before its script runs, as the browser's tab and a
+    # bookmark show it; §360)
+    index = os.path.join(out_dir, "index.html")
+    with open(index, encoding="utf-8") as f:
+        page = f.read()
+    with open(index, "w", encoding="utf-8") as f:
+        f.write(page.replace("<title>Disc</title>",
+                             f"<title>{html.escape(disc_title(project.disc))}</title>", 1))
     if not keep_work:
         shutil.rmtree(work, ignore_errors=True)
     size = sum(os.path.getsize(os.path.join(root, f)) for root, _, files in os.walk(out_dir)
@@ -472,6 +490,8 @@ def export_mp4(project, out, reporter, joined=False, title_ids=None, fast=False,
     from . import build
     tools.require(["ffmpeg", "ffprobe"])
     out = os.path.abspath(out)
+    if joined and not os.path.splitext(out)[1]:
+        out += ".mp4"           # (-o out/joined: a file players open; §363)
     ids = title_ids or [t.id for t in project.titles]
     by_id = {t.id: t for t in project.titles}
     missing = [i for i in ids if i not in by_id]

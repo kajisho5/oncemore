@@ -787,7 +787,7 @@ class App:
             later.wait_until(when, rep)
             return buildqueue.build_output(project, kind, fmt, rep, fast=fast, cache=cache,
                                            device=device, joined=joined)
-        return self.start_job(kind, work)
+        return self.start_job(kind, work, fmt=fmt)
 
     def start_transcode(self, titles, fast):
         return self.start_job("transcode",
@@ -846,13 +846,14 @@ class App:
         return job
 
     def start_job(self, kind, work, project=True, path=None, device=None,
-                  project_path=None, entry=None):
+                  project_path=None, entry=None, fmt=None):
         """Run work(project, reporter) in the background; one job at a time,
         except burns of an image on writers each named and different from
         the others' (§232). project=False: work(None, reporter), whatever
         state the project is in.
         project_path: the project file to build (default: the one open now);
-        entry: the queue's entry the job builds (§237)."""
+        entry: the queue's entry the job builds (§237); fmt: the format it is
+        built as, whose limits the project is checked against (§358)."""
         project_path = project_path or self.path
         with self.jobs_lock:
             for running in (j for j in self.jobs.values() if not j.done):
@@ -876,7 +877,7 @@ class App:
             try:
                 with tools.cancellable(job.token):
                     res = work(build_project(read_json(project_path), project_path,
-                                             check_files=True)
+                                             check_files=True, fmt=fmt)
                                if project else None, rep)
                 rep.result(res)
                 job.ok = True
