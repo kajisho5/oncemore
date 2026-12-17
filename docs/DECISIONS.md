@@ -6381,3 +6381,106 @@ are per title in the dialog session, like the pasted names, and are not
 saved in the project file. The CLI and MCP are unchanged (no flag).
 
 * Tests: `tests/test_names_no_attack.py`, nine tests.
+
+
+## 225. The first name at the first play of the jingle
+
+A videographer's recital had the jingle before every act, the first too.
+The names dialog always put the first name at 0 s, the part before the first
+play, so the parts were one more than the names; taking a name out to match
+put every name one act early.
+
+`--first-at-play` (the app: *The first name is at the first play of the
+jingle* under *Acts start*, shown for the jingle ways only; the server's
+`first_at_play`; MCP `first_at_play`) puts the first name at the first play.
+What becomes of the part before it: a disc title's first chapter is at its
+start (project.py already adds an unnamed chapter at 0 to a title whose
+first chapter is later, and the disc formats need a part of title from the
+first cell), so the head stays the title's first chapter, written as
+`{"time": 0}` with no name. The menu of names makes no button for it, and its
+name buttons play chapters 2, 3 ... (`menu(first=2)`); `{n}` in the labels
+still counts the names (01 is the first name). PLAY ALL plays the title from
+its start, the head included. The other choice, starting the named chapters
+at 0 with the head inside the first, would make the first name's button play
+the opening, which is the mistake reported.
+
+With "no attack" marks (§224): the first name is at a play like the others,
+so it may be marked too (index 0 is allowed with the option, refused without
+it, as before); marking every name is refused. The count that must agree is
+names less marks; the mismatch says "the first at the first play" and its
+hint says the part before the first play has no name (`*_head` hints in the
+app). The silence way refuses the option. The app's dialog lists the head
+as "(before the first play: no name, no button)"; reading back a list's
+label format skips an unnamed first chapter. Nothing changes without the
+option.
+
+* Tests: `tests/test_nick_1614.py` (TestFirstAtPlay, TestApp.test_names_dialog).
+
+## 226. The jingle file from anywhere on the disk
+
+The "by a sound file" field listed only the project's media, so a jingle
+file in a folder could not be chosen. A *Choose a file…* button next to it
+uses the app's own import path (`pickUpload`, the same as File > Import,
+the Mac app's open panel through WKWebView's file input): the file is copied
+into the project's media and chosen in the list. With no sound in the
+project yet the list is hidden and the hint says to choose one; Detect
+without one says the same instead of doing nothing.
+
+* Tests: `tests/test_nick_1614.py` (TestApp.test_names_dialog, a real upload).
+
+## 227. The chapter menu's settings before its box is ticked
+
+The chapter menu's settings appeared only once "Generate a chapter menu with
+thumbnails" was ticked, so a person looking for "chapters a page" did not
+find them. They are now always under the box, in a fieldset that is
+disabled (greyed) until it is ticked, with a line saying so. Chosen over
+ticking the box when a setting is changed: ticking adds menus to the disc, a
+change that should be made on purpose, not as a side effect of typing a
+label size. A project is unchanged.
+
+* Tests: `tests/test_nick_1614.py` (TestApp.test_chapter_menu_settings).
+
+## 228. Chapter menu labels down to size 6
+
+`auto_chapter_menu.label_size` was 10 to 40 (both schemas, the app's field
+min). It is 6 to 40 now, for long names on a full page. Six is tiny on a
+TV (a 720 x 480 menu): the app says under the field that under 12 is hard to
+read and to check the preview; it is a hint, not a refusal or a warning.
+`tests/test_chapter_grid.py`'s out-of-range case for the label size is 5
+now (it was 9, the old limit's neighbour).
+
+* Tests: `tests/test_nick_1614.py` (TestLabelSize).
+
+## 229. Label frames of one height on a page, or none
+
+The frame round a chapter menu label (the highlight, and every button's in
+`normal_color`) was fitted to each label's letters, so a label of two lines
+beside one of one line gave frames of different heights. `label_frame`:
+`even` makes every label frame on a page as high as the tallest and at the
+same place under its picture (`Menu.even_frames`: the letters' top and
+bottom of every label, from each button's y, are measured and the widest
+reach used); `fit` is 1.6.13's; `none` makes the chapter buttons'
+highlight `shape`, no frame round the label or the thumbnail, the selected
+label's letters in the highlight colour showing which is chosen (the
+thumbnail frame was already left out for `shape`).
+
+**Is this a change for existing projects?** Yes, on purpose, where it was
+the bug: left out, `label_frame` is `even` when the page's labels take two
+lines; with one-line labels it is `fit`, and those menus are the same as
+1.6.13's (their cache key leaves `even_frames` out when false). The grid
+already reserves two lines when labels wrap, so the taller frames fit. In
+the app: *Frame round the labels* (Automatic, The same height on a page,
+Fitted to each label, None).
+
+* Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
+
+## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
+
+1.6.14 is a quick release for a person filming shows, ahead of their next
+one. It carries §224 (the "no attack" marks, PR #199) and §225–§229;
+`docs/release-notes/v1.6.14.md` says it for the person using it, and the
+in-app manual names each new control. A project that sets none of the new
+keys builds as 1.6.13 did, but for one deliberate change (§229): a
+generated chapter menu whose labels wrap to two lines now gives the frames
+of a page one height, since the ragged frames were the reported fault.
+§230–§243 are taken by work under way for 1.6.15 (audit issue #253).

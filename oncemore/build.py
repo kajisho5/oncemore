@@ -1216,6 +1216,9 @@ def menu_cache_key(project, menu, font):
     shown.pop("return_to")
     if not shown["still"]:
         shown.pop("still")
+    # (nor do menus that do not even their frames, as before §229)
+    if not shown["even_frames"]:
+        shown.pop("even_frames")
     return _cache_key("menu", {
         "thumbs": thumbs,
         "menu": shown, "files": [_file_sig(f) for f in files if f],

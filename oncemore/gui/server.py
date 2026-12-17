@@ -1313,6 +1313,10 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(no_attack, list) \
                 or any(isinstance(i, bool) or not isinstance(i, int) for i in no_attack):
             raise ValueError("no_attack is a list of name indexes")
+        # (the first name at the first play, the part before it no name's: §225)
+        first_at_play = body.get("first_at_play", False)
+        if not isinstance(first_at_play, bool):
+            raise ValueError("first_at_play is true or false")
         # (stopped by /api/chapters_plan_cancel with the same `plan` id when
         # the dialog closes: its programs too; DECISIONS §204)
         plan_id = str(body.get("plan") or "") or None
@@ -1329,7 +1333,8 @@ class Handler(BaseHTTPRequestHandler):
                     marker_from=parse_time(marker_from) if marker_from is not None else None,
                     marker_length=float(body.get("marker_length", 8)),
                     stream=silencechapters.stream_of(title),
-                    edge_start=edge_start, edge_end=edge_end, no_attack=no_attack)
+                    edge_start=edge_start, edge_end=edge_end, no_attack=no_attack,
+                    first_at_play=first_at_play)
         finally:
             if plan_id:
                 with self.app.jobs_lock:
@@ -1353,6 +1358,7 @@ class Handler(BaseHTTPRequestHandler):
                    "first_play": (data.get("disc") or {}).get("first_play"),
                    "found": result.get("silences") or result.get("markers") or [],
                    "unplaced": result.get("unplaced") or [],
+                   "head": bool(result.get("head")),
                    "edge": result["edge"], "edge_start": result["edge_start"],
                    "edge_end": result["edge_end"], "effects": effects})
 

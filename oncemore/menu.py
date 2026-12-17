@@ -873,6 +873,17 @@ class MenuBuilder:
         # out, as before, so a thicker one goes over the picture's edge and
         # the button's area stays where it was (none comes to overlap another)
         out, pic = hw + 1, min(4, hw + 1)
+        # (a chapter menu's label frames as high as the page's tallest label,
+        # at the same place under each picture: from the letters' tops and
+        # bottoms of every label, measured from each button's y; §229)
+        even = None
+        if getattr(menu, "even_frames", False):
+            reach = [(lambda bb: (bb[1] - b.y, bb[3] - b.y))(self.measure(menu.id, b).bbox())
+                     for b in menu.buttons if b.thumb and b.label and not b.image
+                     and not b.highlight_image and b.highlight == "frame"
+                     and not self.turned(b)]
+            if reach:
+                even = (min(r[0] for r in reach), max(r[1] for r in reach))
         geoms = []
         for b in menu.buttons:
             if b.highlight == "drawn":
@@ -932,6 +943,8 @@ class MenuBuilder:
             # a frame around them ("frame")
             shapes = [mask] if b.highlight != "frame" else []
             if b.highlight == "frame":
+                if even and b.thumb and not self.turned(b):
+                    y0, y1 = b.y + even[0], b.y + even[1]
                 x0, y0, x1, y1 = x0 - out, y0 - out, x1 + out, y1 + out
                 shapes.append(("frame", (x0, y0, x1, y1)))
             if b.thumb:

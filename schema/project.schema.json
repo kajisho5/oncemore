@@ -425,9 +425,13 @@
         },
         "label_size": {
           "type": "integer",
-          "minimum": 10,
+          "minimum": 6,
           "maximum": 40,
-          "description": "Size of the labels under the thumbnails. Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it."
+          "description": "Size of the labels under the thumbnails, 6 to 40. Default 22 (20 at seven a page or more; DECISIONS §197). A label too long for one line takes two when the thumbnails keep three quarters of their height for it. Under 12 is hard to read on a TV at 720 x 480 (DECISIONS §228)."
+        },
+        "label_frame": {
+          "enum": ["even", "fit", "none"],
+          "description": "The frame drawn round each label when its button is selected (and in normal_color): \"even\" makes every label frame on a page as high as the tallest, \"fit\" fits each to its own letters, \"none\" draws no frame round the label or the thumbnail (the selected label's letters change colour instead). Default: \"even\" when the labels take two lines, else \"fit\" (DECISIONS §229)."
         },
         "nav_size": {
           "type": "integer",

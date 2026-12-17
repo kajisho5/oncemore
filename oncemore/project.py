@@ -728,6 +728,7 @@ class Menu:
     page: int = 0              # ... and which page (1-based)
     still: bool = False        # DVD: hold the picture, buttons live, instead of looping (§213)
     return_to: str = None      # DVD: the menu the remote's Return key goes to (§213)
+    even_frames: bool = False  # a chapter menu: its label frames as high as the page's tallest (§229)
 
 
 @dataclass
@@ -2202,6 +2203,11 @@ class _Builder:
                     break
             if chosen is not None:
                 (grid, label_size), lines = chosen, 2
+        # (the frames round the labels: as high as the page's tallest, so a
+        # label of one line beside one of two is not a shorter frame; by
+        # default when the labels take two lines; or none at all, the
+        # selected label's letters showing it; DECISIONS §229)
+        label_frame = spec.get("label_frame") or ("even" if lines > 1 else "fit")
         cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
         safe = safe_margin(disc.width)
         if min(grid["left"], grid["xs"][0]) < safe or \
@@ -2243,7 +2249,7 @@ class _Builder:
                     id=f"ch{ci + 1}",
                     label=label, x=lx,
                     y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
-                    color=color,
+                    color=color, highlight="shape" if label_frame == "none" else "frame",
                     thumb=Thumb(title.id,
                                 poster if poster is not None
                                 else thumb_time(title.chapters, ci, offset),
@@ -2305,6 +2311,7 @@ class _Builder:
                 buttons=buttons, generated=True,
                 still=still,
                 return_to=spec.get("return_to"),
+                even_frames=label_frame == "even",
             ))
         return out
 
