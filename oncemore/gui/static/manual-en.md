@@ -592,6 +592,36 @@ Nothing is built again. In the Terminal the same is
 `oncemore burn <path>.iso --copies 10`, which waits for the next blank disc
 between copies.
 
+* **Every disc is checked.** On a Mac the writer reads each disc back
+  after writing it and compares it with the image (`hdiutil burn` does
+  this unless told `-noverifyburn`, which oncemore never passes). The dialog
+  then says *The writer read the whole disc back after writing it, and it
+  matches the image*; a disc that does not match fails with *did not read
+  back correctly* and should be thrown away. The writer does not say which
+  part did not match.
+* **Test write** (laser off): the whole burn rehearsed with this disc,
+  writer and speed, nothing written; the disc is still blank after it and
+  no copy is counted. DVD-R blanks allow it; DVD+R and BD-R blanks usually
+  do not, and the writer says so. In the Terminal: `oncemore burn x.iso
+  --test`.
+* **Several writers at once:** when the Mac reports more than one writer,
+  tick the others under **Also burn on**. The image is burned on all of
+  them at the same time, each with its own progress, result and **Cancel**,
+  and its own log (`output/burn-<writer>.log`). This is the one exception
+  to "one job at a time": only burns of an image, each on a writer of its
+  own. In the Terminal: `--device A --device B`.
+* **The next copy by itself:** tick *Burn the next copy by itself once a
+  blank disc is in* and set **Copies**. After each disc the writer ejects
+  it; put in the next blank disc and the burn starts without OK (oncemore
+  tries every few seconds for up to 30 minutes, then stops and says there
+  is no blank disc). In the Terminal: `--copies 20 --auto`.
+* **Start at** (Build, and Burn disc image): a time of day (today, or
+  tomorrow if it has gone by). The job waits for it as the one job
+  running: keep the app open, the Mac does not sleep meanwhile, and
+  **Cancel** stops the wait. A build uses the project as it is saved when
+  you press Build. In the Terminal: `--at 22:30` on `burn`, `iso` and
+  `build`.
+
 ## Blu-ray {#bluray}
 
 A project is made for a Blu-ray when its *Authoring mode* is Blu-ray (New

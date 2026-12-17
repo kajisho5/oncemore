@@ -48,7 +48,9 @@ API (all JSON unless noted):
   GET  /api/disc_image?path=P        a disc image's size and kind (DVD or Blu-ray)
   GET  /api/drives                   the disc writers the system reports
   POST /api/burn_image               burn a disc image already made (job; File >
-                                     Burn disc image), again for each copy
+                                     Burn disc image), again for each copy; `test`,
+                                     `wait_blank`, `at`; one job per writer, several
+                                     writers at once (DECISIONS §231-§233)
   POST /api/switch                   open another project folder (or make one)
   GET  /api/font_faces?path=REL      the faces of a font's family (bold, italic)
   GET  /api/settings                 this computer's settings (the media cache folder)
@@ -84,8 +86,8 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, burn, clipboard, clips, encode, graph, namelist, navscript,
-               png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
+from .. import (__version__, build, burn, clipboard, clips, encode, graph, later, namelist,
+               navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
@@ -194,6 +196,7 @@ class Job:
         self.ok = None
         self.thread = None
         self.path = None           # (File > Burn disc image: the image)
+        self.device = None         # (and the writer it names: §232)
         self.token = tools.CancelToken()     # (Cancel: DECISIONS §188)
         self.cancelled = False
         self.started = time.monotonic()
@@ -336,6 +339,11 @@ class App:
     def running_job(self):
         with self.jobs_lock:
             return next((j for j in self.jobs.values() if not j.done), None)
+
+    def running_jobs(self):
+        """Every job running: one, or burns on several writers (§232)."""
+        with self.jobs_lock:
+            return [j for j in self.jobs.values() if not j.done]
 
     # -- paths -----------------------------------------------------------------
     def resolve(self, rel):
@@ -751,11 +759,16 @@ class App:
                 os.remove(tmp)
 
     # -- jobs --------------------------------------------------------------------
-    def start_build(self, kind, fast, cache=True, device=None, fmt=None, joined=False):
+    def start_build(self, kind, fast, cache=True, device=None, fmt=None, joined=False, at=None):
         """fmt: "dvd", "bluray", "web" or "mp4" (`joined`: one file of all
         the titles); None: the project's disc.format. The builds go to
-        disc.output_folder, and a disc is burned at disc.burn_speed (§200)."""
+        disc.output_folder, and a disc is burned at disc.burn_speed (§200).
+        `at`: a time of day ("HH:MM") to start at, waited for inside the
+        job (§233)."""
+        when = later.parse_at(at)
+
         def work(project, rep):
+            later.wait_until(when, rep)
             outdir = self.output_dir(project.disc)
             fmt_ = fmt or project.disc.format
             # (only when there is one: a burn as before 1.6.7 is called as it was)
@@ -798,40 +811,57 @@ class App:
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
 
-    def start_burn(self, iso, device=None, speed=None):
+    def start_burn(self, iso, device=None, speed=None, test=False, wait_blank=False, at=None):
         """File > Burn disc image: an image already made, written to a blank
-        disc (once per copy) at `speed` (§200). It needs no project that builds."""
+        disc (once per copy) at `speed` (§200). It needs no project that builds.
+        `test`: a test write (§231); `wait_blank`: wait for a blank disc
+        (the copies burned by themselves) and `at`: a time to start at (§233).
+        Burns on different writers, each named, run at the same time (§232)."""
         kind = burn.image_kind(iso)
         burn.check_size(iso, kind)          # (refused now, before a job: too big)
         speed = burn.check_speed(speed)
+        when = later.parse_at(at)
+        # (only what is asked is passed: a burn as before is called as it was)
+        extra = dict(**({"speed": speed} if speed is not None else {}),
+                     **({"test": True} if test else {}),
+                     **({"wait_blank": burn.WAIT_BLANK} if wait_blank else {}))
+        # (each writer its own log when several burn at once)
+        name = "burn.log" if not device else \
+            "burn-" + re.sub(r"[^\w.-]+", "_", device).strip("_.") + ".log"
 
         def work(project, rep):
+            later.wait_until(when, rep)
             return burn.burn(iso, rep, device=device,
-                             log=os.path.join(self.output_dir(), "burn.log"),
-                             layer_break=None if kind == "bluray" else "auto",
-                             **({"speed": speed} if speed is not None else {}))
-        return self.start_job("burn_image", work, project=False, path=iso)
+                             log=os.path.join(self.output_dir(), name),
+                             layer_break=None if kind == "bluray" else "auto", **extra)
+        return self.start_job("burn_image", work, project=False, path=iso, device=device)
 
-    def cancel_job(self):
-        """Stop the job running (DECISIONS §188): its programs are stopped
-        now, and the job ends at its next step or progress report."""
-        job = self.running_job()
-        if job is None:
+    def cancel_job(self, job_id=None):
+        """Stop the job running (DECISIONS §188), or the one `job_id` names
+        (a burn among several: §232): its programs are stopped now, and the
+        job ends at its next step or progress report."""
+        job = self.jobs.get(job_id) if job_id else self.running_job()
+        if job is None or job.done:
             raise OncemoreError("nothing is running")
         job.token.cancel()
         return job
 
-    def start_job(self, kind, work, project=True, path=None):
-        """Run work(project, reporter) in the background; one job at a time.
-        project=False: work(None, reporter), whatever state the project is in."""
+    def start_job(self, kind, work, project=True, path=None, device=None):
+        """Run work(project, reporter) in the background; one job at a time,
+        except burns of an image on writers each named and different from
+        the others' (§232). project=False: work(None, reporter), whatever
+        state the project is in."""
         with self.jobs_lock:
-            running = next((j for j in self.jobs.values() if not j.done), None)
-            if running is not None:
-                busy(running.kind)
-            for old in list(self.jobs)[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
-                del self.jobs[old]                  # (all done: the oldest first)
+            for running in (j for j in self.jobs.values() if not j.done):
+                if not (kind == running.kind == "burn_image" and device and running.device
+                        and device != running.device):
+                    busy(running.kind)
+            done = [k for k, j in self.jobs.items() if j.done]
+            for old in done[:max(0, len(self.jobs) + 1 - self.JOBS_KEPT)]:
+                del self.jobs[old]                  # (done ones only: the oldest first)
             job = Job(secrets.token_hex(4), kind)
             job.path = path
+            job.device = device
             self.jobs[job.id] = job
 
         def run():
@@ -1028,6 +1058,10 @@ class Handler(BaseHTTPRequestHandler):
             # (a page opened again while a build runs picks it up)
             "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
                     if j else None)(self.app.running_job()),
+            # (every one running: burns on several writers at once; §232)
+            "jobs": [dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}),
+                          **({"device": j.device} if j.device else {}))
+                     for j in self.app.running_jobs()],
         }
 
     def api_get_font_faces(self, q):
@@ -1882,8 +1916,12 @@ class Handler(BaseHTTPRequestHandler):
         device = body.get("device") or None
         if device is not None and not isinstance(device, str):
             raise ValueError("device must be a string")
+        at = body.get("at") or None
+        if at is not None and not isinstance(at, str):
+            raise ValueError("at must be a time, HH:MM")
         job = self.app.start_build(kind, bool(body.get("fast")), cache=not body.get("no_cache"),
-                                   device=device, fmt=fmt, joined=bool(body.get("joined")))
+                                   device=device, fmt=fmt, joined=bool(body.get("joined")),
+                                   **({"at": at} if at else {}))
         self.json({"job": job.id})
 
     def api_post_transcode(self, q):
@@ -1932,8 +1970,12 @@ class Handler(BaseHTTPRequestHandler):
                    "cancelled": job.cancelled})
 
     def api_post_job_cancel(self, q):
-        """The app's Cancel: stop the build, transcode or burn running."""
-        job = self.app.cancel_job()
+        """The app's Cancel: stop the build, transcode or burn running (or
+        the burn `job` names, when several writers burn at once: §232)."""
+        job_id = self.body_json().get("job")
+        if job_id is not None and not isinstance(job_id, str):
+            raise ValueError("job must be a job id")
+        job = self.app.cancel_job(job_id)
         self.json({"job": job.id, "cancelling": True})
 
     def api_post_reveal(self, q):
@@ -2163,7 +2205,11 @@ class Handler(BaseHTTPRequestHandler):
         device = body.get("device") or None
         if device is not None and not isinstance(device, str):
             raise ValueError("device must be a string")
-        job = self.app.start_burn(iso, device, body.get("speed"))
+        at = body.get("at") or None
+        if at is not None and not isinstance(at, str):
+            raise ValueError("at must be a time, HH:MM")
+        job = self.app.start_burn(iso, device, body.get("speed"), test=bool(body.get("test")),
+                                  wait_blank=bool(body.get("wait_blank")), at=at)
         self.json(dict(burn.image_info(iso), job=job.id))
 
     def api_post_switch(self, q):

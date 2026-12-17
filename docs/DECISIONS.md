@@ -6355,3 +6355,87 @@ session, writes an LPCM stream's quantization and sample rate into the IFO
 dvdauthor writes it). A project that sets none of the new keys builds as
 1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
 (§222), and the web version's `player.js` holds a `still` menu (§221).
+
+
+## 230. A burned disc's read-back, said to the person
+
+Audit #253 (1-1) asked for a read-back check after burning, having seen
+the `bp_verify` hint but no read-back in the code. There is one, and it was
+already on: `hdiutil burn` reads the disc back and compares it with the
+image unless told `-noverifyburn` (its man page: "verify defaults to on"),
+and oncemore has never passed that (`test_verification_stays_on`). A disc
+that does not match fails, and §186's `verify` problem gives the hint.
+What was missing is saying so when it passed, and saying it at all in the
+README and the manual.
+
+* `burn.verifies(cmd)`: an `hdiutil burn` command without `-noverifyburn`
+  or `-testburn`. `burn.burn`'s result has `"verified": true` then; growisofs
+  (Linux) does not check, and the result says nothing.
+* The burn dialog says *The writer read the whole disc back after writing
+  it, and it matches the image* (`bi_verified`), and `oncemore burn` adds
+  it to its line. hdiutil does not say which part differed, so neither do
+  we; oncemore's own read-back of the device was not added: hdiutil ejects
+  the disc and has already compared it, and the person's platform is the
+  Mac.
+* A project or a burn without any of this: the same command as 1.6.13.
+
+## 231. A test write
+
+ROADMAP "Burning options" planned a test write (audit 1-11). `hdiutil burn
+-testburn` ("don't turn on laser", its man page) runs the whole burn with
+nothing written; `-noverifyburn` goes with it, as there is nothing to read
+back. growisofs has no documented test mode (its man page leaves the
+`-use-the-force-luke` options undocumented), so a test write elsewhere is
+refused (`burn_test_mac`). `oncemore burn --test`, the burn dialog's *Test
+write*, `"test": true` in the result; a test write is no copy (not counted,
+and not with `--copies`). DVD-R blanks allow a test write; DVD+R and BD-R
+usually do not, and the writer says so (its own words in the log). Not tried
+on a Mac here.
+
+## 232. Several writers at once
+
+Audit 1-9. The app ran one job at a time (§188, §198). The exception:
+burns of an image (`burn_image`) may run together when each names a
+writer and no two name the same one. A burn with no writer named ("the
+first one") could be any of them, so it still waits; a build, a transcode,
+or a second burn on a busy writer are refused as before. Each burn is its
+own job: its own progress, result, Cancel (`POST /api/job/cancel` takes
+`{"job": id}`; without it, the first running, as before) and log
+(`output/burn-<writer>.log` when a writer is named; `burn.log` otherwise,
+as before). `/api/state` gains `jobs`, every job running, so a reloaded
+page shows them all. Finished jobs are the only ones dropped when more than
+`JOBS_KEPT` are kept (before, the oldest was dropped, which could have been
+a running one once two run).
+
+The dialog lists the other writers the Mac reports under *Also burn on*;
+each ticked writer is a lane with its own state and Cancel. With one writer
+it looks as before. `oncemore burn --device A --device B` burns on both in
+threads (`burn.burn_many`), each step and progress named by its device,
+one Ctrl-C stopping both; a failure on one does not stop the other, and the
+error names each writer that failed. Two `hdiutil burn` at once on two
+writers has not been tried on a Mac.
+
+## 233. A start at a time of day; the next copy by itself
+
+Audit 1-8. What there was: `oncemore burn --copies N` waits for Return
+between copies, and the app asks OK before each copy after the first.
+
+* **Start at** (`later.py`): `--at HH:MM` on `burn`, `iso` and `build`, and
+  *Start at* in Build and in the burn dialog (`at` in `/api/build` and
+  `/api/burn_image`). The time is today, or tomorrow when it has gone by.
+  The job waits inside itself, as the step `wait` ("Waiting until 22:30"):
+  it is the one job running, so the app keeps the Mac awake (§187) and
+  Cancel stops the wait; nothing is kept if the app is closed. A build is
+  checked and its project read when it is started, then built at the time.
+  On the command line `caffeinate -i` is the person's.
+* **The next copy by itself** ("insert the next disc" in burning tools): `burn.burn`
+  takes `wait_blank` (seconds). When the writer says there is no blank disc
+  (§186's `no_blank`: no disc, or the one just burned still in), it tries
+  again every 5 seconds for up to 30 minutes, said once as `wait_disc`, and
+  `burn` again once a try has run 8 seconds (a blank disc found). Whether
+  `hdiutil` waits for a disc by itself was not observed; either way this
+  works. `--copies N --auto` (no terminal needed), and in the dialog *Burn
+  the next copy by itself once a blank disc is in* with *Copies* (per
+  writer): the copies after the first start without OK.
+* Without `--at`, `--auto` or the new fields, the commands and the requests
+  are those of 1.6.13.

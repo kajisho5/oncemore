@@ -387,6 +387,14 @@ const I18N = {
     bi_go: "Burn", bi_choose: "Choose another image", bi_burning: "Burning… (the writer ejects the disc when it is done)",
     bi_done_1: "1 copy burned", bi_done_n: "{n} copies burned", bi_failed: "Burning failed", bi_again: "Try again", bi_another: "Burn another copy",
     bi_insert: "Insert a blank disc in the writer, then press OK to burn the next copy.",
+    bi_verified: "The writer read the whole disc back after writing it, and it matches the image.",
+    bi_test: "Test write (the laser stays off: nothing is written)", bi_testing: "Test write… (the laser is off)",
+    bi_test_hint: "A rehearsal of the whole burn with this disc, writer and speed. DVD-R blanks allow it; DVD+R and BD-R blanks usually do not, and the writer then says so. Needs a Mac.",
+    bi_test_done: "Test write finished: burning this disc this way works. Nothing was written, so the disc is still blank.",
+    bi_also: "Also burn on", bi_auto: "Burn the next copy by itself once a blank disc is in", bi_copies: "Copies (each writer)",
+    start_at: "Start at", start_at_hint: "Empty: start now. Otherwise at that time today (tomorrow if it has gone by). Keep the app open; the Mac stays awake until then, and Cancel stops the wait.",
+    step_wait: "Waiting until {i}", step_wait_disc: "Waiting for a blank disc",
+    err_start_at: "A start time is hours and minutes, like 22:30 on a 24-hour clock.", err_burn_test_mac: "A test write needs a Mac.",
     bp_no_writer: "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
     bp_no_blank: "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
     bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
@@ -910,6 +918,14 @@ const I18N = {
     bi_go: "書き込む", bi_choose: "別のイメージを選ぶ", bi_burning: "書き込み中…（終わるとドライブがディスクを出します）",
     bi_done_1: "1 枚書き込みました", bi_done_n: "{n} 枚書き込みました", bi_failed: "書き込みに失敗しました", bi_again: "もう一度試す", bi_another: "もう 1 枚書き込む",
     bi_insert: "空のディスクをドライブに入れてから OK を押すと、次の 1 枚を書き込みます。",
+    bi_verified: "書き込んだあと、ドライブがディスク全体を読み返し、イメージと一致しました。",
+    bi_test: "テスト書き込み（レーザーを使わないので、何も書き込みません）", bi_testing: "テスト書き込み中…（レーザーは使いません）",
+    bi_test_hint: "このディスク・ドライブ・速度で、書き込みを最後まで試します。DVD-R は試せますが、DVD+R と BD-R はたいてい試せず、ドライブがそう知らせます。Mac が必要です。",
+    bi_test_done: "テスト書き込みが終わりました。この組み合わせで書き込めます。何も書き込んでいないので、ディスクは空のままです。",
+    bi_also: "同時に書き込むドライブ", bi_auto: "空のディスクを入れたら、次の 1 枚を自動で書き込む", bi_copies: "枚数（ドライブごと）",
+    start_at: "開始時刻", start_at_hint: "空欄ならすぐに始めます。時刻を入れると今日のその時刻（過ぎていれば明日）に始めます。それまでアプリを開いたままにしてください。Mac はスリープせず、キャンセルで待つのをやめます。",
+    step_wait: "{i} まで待っています", step_wait_disc: "空のディスクを待っています",
+    err_start_at: "開始時刻は 24 時間制の時と分で指定します（例：22:30）。", err_burn_test_mac: "テスト書き込みには Mac が必要です。",
     bp_no_writer: "ドライブが見つかりません。ドライブをつないで電源を入れるか、「ドライブ」に名前を入れてください。",
     bp_no_blank: "ドライブに空のディスクが入っていないか、書き込めないディスクです。新しい空のディスク（DVD-R／DVD+R、Blu-ray のイメージなら BD-R）を入れてください。",
     bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
@@ -5410,7 +5426,9 @@ function renderBuild(m) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
-      <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label></fieldset>
+      <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
+      <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
@@ -5419,7 +5437,7 @@ function renderBuild(m) {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     const done = i < steps.length - 1 || (job && job.done);
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
-    const unknown = !done && f === undefined && s.step === "burn";
+    const unknown = !done && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
     const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
@@ -5465,6 +5483,7 @@ function renderBuild(m) {
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
+  $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   $("#start").onclick = startBuild;
   if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
     if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
@@ -5484,7 +5503,8 @@ async function startBuild() {
   // (built, and burned, from the project saved: a save that fails stops it)
   if (!(await savedOrSay())) return;
   try {
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
+    S.buildAt = "";
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
@@ -5506,9 +5526,10 @@ function jobTimes(j) {
   return parts.join(" · ");
 }
 // Cancel (a build, a transcode, a burn), after asking
-async function cancelJob(burning) {
+async function cancelJob(burning, id) {
   if (!confirm(t(burning ? "cancel_burn_confirm" : "cancel_confirm"))) return false;
-  try { await api("/api/job/cancel", { method: "POST", body: {} }); return true; }
+  // (a burn among several names its job: §232)
+  try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
   catch (e) { alert(e.message); return false; }
 }
 // a job's hint: a burn's, by what went wrong (burn.py's PROBLEMS); else its code's
@@ -6059,7 +6080,7 @@ function applyTheme() {
 // ---------------------------------------------------------------- boot
 function applyState(r) {
   S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
-  S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job;
+  S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
 }
 async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);
@@ -6078,8 +6099,12 @@ function resumeJob(job) {
   if (!job) return;
   if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
   if (job.kind === "burn_image") {
+    // (every writer burning: several at once are one dialog; §232)
+    const all = (S.runningJobs || []).filter((j) => j.kind === "burn_image" && j.path === job.path);
+    const [first, ...more] = all.length ? all : [job];
     api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
-      .then((info) => burnImageRun(info, 0, { id: job.id, done: false }));
+      .then((info) => burnImageRun(info, 0, { id: first.id, device: first.device, done: false },
+        more.map((j) => ({ id: j.id, device: j.device, done: false }))));
     return;
   }
   if (S.job && S.job.id === job.id) return;
@@ -6794,7 +6819,7 @@ function postMenuSpec() {
 function busyKind() {
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return "transcode";
-  if (S.burnImage?.job && !S.burnImage.job.done) return "burn";
+  if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
   return null;
 }
 // what runs, in a few words in the page's language, or null
@@ -7056,69 +7081,131 @@ async function linkFilesBox(start) {
   $("#fb-ok").onclick = () => chosen && link(chosen);
   await show(start || "", S.dir);
 }
-// the image chosen: the writer, then Burn; after each disc, Burn another copy
-function burnImageRun(info, copies = 0, job = null) {
-  const B = S.burnImage = { info, copies, job, events: [], next: 0 };
+// the image chosen: the writer, then Burn; after each disc, Burn another copy.
+// Each writer burning is a lane with its own job, progress, result and
+// Cancel: one, or several when other listed writers are ticked (§232). A
+// test write (§231), the copies after the first started by themselves once
+// a blank disc is in, and a time to start at (§233) are asked here too.
+function burnLane(device, copies = 0, job = null) { return { device: device || null, copies, job, events: [], next: 0 }; }
+function burnImageRun(info, copies = 0, job = null, more = []) {
+  const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job), ...more.map((j) => burnLane(j.device, 0, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
   const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const laneBusy = (L) => L.job && !L.job.done;
+  // the writer the drive field names (the first listed when none), and the other listed ones
+  const mainDevice = () => S.recorder || (S.drives || [])[0]?.device || "";
+  const others = () => (S.drives || []).filter((d) => d.device !== mainDevice());
+  const driveName = (dev) => (S.drives || []).find((d) => d.device === dev)?.name || dev || t("drive_first");
+  // what a lane says: waiting, burning (with its progress), done, or its error
+  const laneHtml = (L, solo) => {
+    const busy = laneBusy(L);
+    const error = L.events.find((e) => e.event === "error");
+    const result = L.events.find((e) => e.event === "result");
+    const step = L.events.filter((e) => e.event === "step").at(-1);
+    // (the burner's own progress when its output says it, else none: §188)
+    const last = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
+    const pct = step?.step === "burn" && last ? Math.round(last.fraction * 100) : null;
+    const id = (x) => (solo ? `id="${x}"` : "");
+    const doing = step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc")
+      : t(L.test ? "bi_testing" : "bi_burning");
+    return `${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
+      ${L.copies && !busy ? `<p ${id("bi-state")} class="bi-lane-state">✓ ${esc(t(L.copies === 1 ? "bi_done_1" : "bi_done_n", { n: L.copies }))}</p>` : ""}
+      ${result && !busy && result.verified ? `<p ${id("bi-verified")} class="bi-verified">✓ ${esc(t("bi_verified"))}</p>` : ""}
+      ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}
+      ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
+  };
   const render = () => {
     if (S.burnImage !== B || $("#modal").hidden) return;
-    const busy = B.job && !B.job.done;
-    const error = B.events.find((e) => e.event === "error");
-    const logs = B.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
-    // (the burner's own progress when its output says it, else none: §188)
-    const last = B.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
-    const pct = last ? Math.round(last.fraction * 100) : null;
+    const busy = B.lanes.some(laneBusy);
+    const solo = B.lanes.length === 1;
+    const anyError = B.lanes.some((L) => L.events.some((e) => e.event === "error"));
+    const anyCopies = B.lanes.some((L) => L.copies);
+    const logs = B.lanes.flatMap((L) => L.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`));
+    const off = busy ? "disabled" : "";
+    const also = S.burnAlso || [];
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
       <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
-      <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${busy ? "disabled" : ""}`)}</label>
+      ${others().length ? `<div class="field"><span>${t("bi_also")}</span><span id="bi-also">${others().map((d) => `<label class="row"><input type="checkbox" class="bi-also" value="${esc(d.device)}" ${also.includes(d.device) ? "checked" : ""} ${off}> ${esc(d.name)}</label>`).join("")}</span></div>` : ""}
+      <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${off}`)}</label>
       <div class="hint">${esc(t("bi_hint"))} ${esc(t("burn_speed_hint"))}</div>
-      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
-      ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
-      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      <label class="field"><span></span><span><input type="checkbox" id="bi-test" ${S.burnTest ? "checked" : ""} ${off}> ${esc(t("bi_test"))}</span></label>
+      ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
+      <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off}> ${esc(t("bi_auto"))}</span></label>
+      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" max="999" step="1" style="width:90px" value="${S.burnCopies || 2}" ${off}></label>` : ""}
+      <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
+      <div class="hint">${esc(t("start_at_hint"))}</div>
+      ${solo ? laneHtml(B.lanes[0], true)
+        : `<div class="bi-lanes" id="bi-lanes">${B.lanes.map((L, i) => `<div class="bi-lane card" data-lane="${i}"><div class="row"><b>${esc(driveName(L.device))}</b><span class="spacer"></span>${laneBusy(L) ? `<button class="small bi-cancel" data-lane="${i}" ${L.job.cancelling ? "disabled" : ""}>${t(L.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>${laneHtml(L, false)}</div>`).join("")}</div>`}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
-      <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
-        ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-        <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
+      <div class="dlg-buttons"><button id="bi-choose" ${off}>${t("bi_choose")}</button><span class="spacer"></span>
+        ${busy && solo ? `<button id="cancel-job" ${B.lanes[0].job.cancelling ? "disabled" : ""}>${t(B.lanes[0].job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
+        <button id="bi-go" class="primary" ${off}>${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
     bindDriveField("bi-device", render);
     $("#bi-speed").onchange = (e) => (S.burnSpeed = e.target.value);
     $("#bi-choose").onclick = () => burnImageBox();
-    if ($("#cancel-job")) $("#cancel-job").onclick = async () => { if (await cancelJob(true)) { B.job.cancelling = true; render(); } };
+    $("#modal-body").querySelectorAll(".bi-also").forEach((c) => (c.onchange = () => {
+      S.burnAlso = [...$("#modal-body").querySelectorAll(".bi-also:checked")].map((x) => x.value);
+    }));
+    $("#bi-test").onchange = (e) => { S.burnTest = e.target.checked; render(); };
+    $("#bi-auto").onchange = (e) => { S.burnAuto = e.target.checked; render(); };
+    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (S.burnCopies = Math.min(999, Math.max(1, Math.round(Number(e.target.value)) || 2)));
+    $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
+    const cancel = async (L) => { if (await cancelJob(true, L.job.id)) { L.job.cancelling = true; render(); } };
+    if ($("#cancel-job")) $("#cancel-job").onclick = () => cancel(B.lanes[0]);
+    $("#modal-body").querySelectorAll(".bi-cancel").forEach((b) => (b.onclick = () => cancel(B.lanes[Number(b.dataset.lane)])));
     // (another copy, or a try again after a failure: with a new blank disc)
-    $("#bi-go").onclick = () => { if (!(B.copies || error) || confirm(t("bi_insert"))) start(); };
+    $("#bi-go").onclick = () => { if (!(anyCopies || anyError) || confirm(t("bi_insert"))) startAll(); };
   };
-  const poll = async () => {
-    if (S.burnImage !== B || !B.job) return;
+  const poll = async (L) => {
+    if (S.burnImage !== B || !L.job) return;
     try {
-      const r = await api(`/api/jobs/${B.job.id}?since=${B.next}`);
-      B.events.push(...r.events); B.next = r.next; B.job.done = r.done; B.job.ok = r.ok;
-      Object.assign(B.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+      const r = await api(`/api/jobs/${L.job.id}?since=${L.next}`);
+      L.events.push(...r.events); L.next = r.next; L.job.done = r.done; L.job.ok = r.ok;
+      Object.assign(L.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
     } catch (e) {
-      B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
+      L.events.push({ event: "error", message: e.message }); L.job.done = true; L.job.ok = false;
     }
-    if (B.job.done && B.job.ok) B.copies += 1;
-    if (B.job.done) jobEnded("burn", B.job.ok, B.events.find((x) => x.event === "error")?.message);
+    const result = L.events.find((x) => x.event === "result");
+    // (a test write is no copy)
+    if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
+    if (L.job.done) jobEnded("burn", L.job.ok, L.events.find((x) => x.event === "error")?.message);
+    // the next copy by itself: it waits for a blank disc in this writer (§233)
+    if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
-    if (!B.job.done) setTimeout(poll, 700);
+    if (!L.job.done) setTimeout(() => poll(L), 700);
   };
-  const start = async () => {
+  const startLane = async (L, extra = {}) => {
+    try {
+      const sp = S.burnSpeed ?? $("#bi-speed")?.value;
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, ...extra } });
+      L.job = { id: r.job, done: false }; L.events = []; L.next = 0;
+      render(); poll(L);
+    } catch (e) {
+      L.job = null; L.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    }
+  };
+  const startAll = async () => {
     askToNotify();
     const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
-    try {
-      const sp = $("#bi-speed")?.value;
-      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined, speed: sp && sp !== "__none__" ? sp : undefined } });
-      B.job = { id: r.job, done: false }; B.events = []; B.next = 0;
-      render(); poll();
-    } catch (e) {
-      B.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    const sp = $("#bi-speed")?.value; if (sp !== undefined) S.burnSpeed = sp;
+    // (the writers: the drive field's, and the other listed ones ticked; a
+    // writer kept from before keeps its count of copies)
+    const also = (S.burnAlso || []).filter((d) => others().some((o) => o.device === d));
+    const devices = also.length ? [mainDevice(), ...also] : [S.recorder || null];
+    B.lanes = devices.map((d) => B.lanes.find((L) => (L.device || null) === (d || null)) || burnLane(d));
+    const at = S.burnAt || undefined;
+    S.burnAt = "";              // (the time is for this start, not the copies after it)
+    for (const L of B.lanes) {
+      Object.assign(L, { test: !!S.burnTest, auto: !!S.burnAuto && !S.burnTest, target: (L.copies || 0) + (S.burnCopies || 2) });
+      startLane(L, at ? { at } : {});
     }
   };
   openModal("");
   render();
-  if (job) poll();
+  for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");

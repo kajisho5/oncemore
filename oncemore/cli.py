@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 
-from . import __version__, build, burn, graph, presets, scaffold, scenes, settings, testdisc, tools, web
+from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
@@ -482,7 +482,9 @@ def _check_chapters(res, request, image, rep):
 
 
 def cmd_build(args, rep):
+    when = later.parse_at(args.at)
     project, _ = _project_of(args)
+    later.wait_until(when, rep)          # (checked first, built at that time: §233)
     args.format = args.format or project.disc.format     # (the project's authoring mode)
     if args.format == "web":
         res = web.build_web(project, args.output, rep, fast=args.fast, keep_work=args.keep_work)
@@ -510,7 +512,9 @@ def cmd_export_mp4(args, rep):
 
 
 def cmd_iso(args, rep):
+    when = later.parse_at(args.at)
     project, request = _project_of(args)
+    later.wait_until(when, rep)
     args.format = args.format or project.disc.format
     if args.format == "bluray":
         if args.iso_tool not in ("auto", "builtin"):
@@ -563,10 +567,27 @@ def cmd_burn(args, rep):
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
-    if copies > 1 and not sys.stdin.isatty():
-        raise OncemoreError("--copies needs a terminal, to wait while you change the disc")
+    devices = args.device or [None]
+    if args.test and copies > 1:
+        raise OncemoreError("a test write is one disc: leave out --copies")
+    if args.auto and copies < 2:
+        raise OncemoreError("--auto burns the copies after the first: give --copies N too")
+    if copies > 1 and not args.auto and not sys.stdin.isatty():
+        raise OncemoreError("--copies needs a terminal, to wait while you change the disc",
+                            hint="Or add --auto: each copy then starts by itself once a "
+                                 "blank disc is in.")
+    when = later.parse_at(args.at)
+    kw = dict(layer_break=lb, **({"speed": args.speed} if args.speed else {}),
+              **({"test": True} if args.test else {}))
+    later.wait_until(when, rep)
     for n in range(1, copies + 1):
-        if n > 1:
+        if n > 1 and args.auto:
+            # (each copy after the first waits for a blank disc by itself: §233)
+            sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc: the next "
+                             f"copy starts by itself (Ctrl-C to stop).\n")
+            sys.stderr.flush()
+            kw["wait_blank"] = burn.WAIT_BLANK
+        elif n > 1:
             sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc and press "
                              f"Return (q and Return to stop): ")
             sys.stderr.flush()
@@ -575,11 +596,21 @@ def cmd_burn(args, rep):
                     break
             except EOFError:
                 break
-        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb,
-                        **({"speed": args.speed} if args.speed else {}))
+        if len(devices) > 1:
+            res = burn.burn_many(args.iso, rep, devices, **kw)
+        else:
+            res = burn.burn(args.iso, rep, device=devices[0], **kw)
         res["copies"] = n
-    rep.result(res, f"{res['burned']} written to the disc"
-                    + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
+    where = (f"the discs in {len(devices)} writers" if len(devices) > 1 else "the disc")
+    if res.get("test"):
+        msg = (f"Test write of {res['burned']} finished on {where} (the laser off): nothing "
+               "was written, the disc is still blank")
+    else:
+        msg = f"{res['burned']} written to {where}" + \
+            (f" ({res['copies']} copies)" if res["copies"] > 1 else "")
+        if res.get("verified"):
+            msg += "; the writer read the whole disc back and it matches the image"
+    rep.result(res, msg)
     return 0
 
 
@@ -801,6 +832,9 @@ def make_parser():
         sp.add_argument("--no-cache", action="store_true",
                         help="encode everything again (default: reuse unchanged titles and "
                              "menus from <project>/.oncemore-cache)")
+        sp.add_argument("--at", metavar="HH:MM",
+                        help="start at this time of day (24-hour; tomorrow when it has gone "
+                             "by), after checking the project now")
 
     def request_opts(sp):
         sp.add_argument("--request", help="build a confirmed build request (request.json) instead "
@@ -872,8 +906,10 @@ def make_parser():
 
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
     s.add_argument("iso", help="the .iso made by `oncemore iso`")
-    s.add_argument("--device", help="disc writer (macOS: as `hdiutil burn -list` names it; "
-                                    "elsewhere e.g. /dev/sr0; default: the first one)")
+    s.add_argument("--device", action="append",
+                   help="disc writer (macOS: as `hdiutil burn -list` names it; "
+                        "elsewhere e.g. /dev/sr0; default: the first one). Again for more "
+                        "writers: the image is burned on all of them at the same time")
     s.add_argument("--layer-break", default="auto", type=_layer_break_arg,
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
@@ -885,6 +921,15 @@ def make_parser():
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
                    help="burn N discs of the image, one after another; between them it waits "
                         "for you to put in a blank disc and press Return (needs a terminal)")
+    s.add_argument("--auto", action="store_true",
+                   help="with --copies: start each copy by itself once a blank disc is in (it "
+                        "tries every few seconds, for up to 30 minutes), without Return")
+    s.add_argument("--test", action="store_true",
+                   help="a test write: the whole burn with the laser off, nothing written "
+                        "(macOS, hdiutil -testburn; DVD-R blanks, most others refuse it)")
+    s.add_argument("--at", metavar="HH:MM",
+                   help="start at this time of day (24-hour; tomorrow when it has gone by). "
+                        "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
     s.set_defaults(func=cmd_burn)
 
     s = sub.add_parser("clean", parents=[common],
