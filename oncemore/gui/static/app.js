@@ -266,6 +266,11 @@ const I18N = {
     np_transcode_bd: "Codec: H.264; Dimensions: 1920 × 1080 (or 1280 × 720); Frame Rate: {f}; Audio: AC-3 / LPCM / DTS; Maximum Video Bitrate: 40 Mbps",
     authoring_mode_hint: "What the project is made for: Build, Check project and the disc settings follow it. The Build panel can still make the other.",
     np_info: "The disc's settings can be changed at any time in the Properties panel (select the disc in the Flowchart).",
+    cmd_quick_disc: "Quick disc…", qd_hint: "Drop a recording (one or more video files) and choose DVD or Blu-ray: oncemore makes the project, a title of each file, chapters and a chapter menu, then builds the disc. The project is an ordinary one afterwards, to change as you like.",
+    qd_drop: "Drop video files here", qd_choose: "Choose files…", qd_preset: "Preset", qd_basic_hint: "Basic: a title of each file, each with a chapter menu, and a top menu from the Classic template.", qd_preset_hint: "A built-in preset is listed when it has as many titles as there are files.",
+    qd_every: "Every few minutes", qd_scenes: "At scene changes", qd_burn: "Burn a disc when it is built", qd_make: "Make the disc",
+    qd_step_project: "Making the project…", qd_step_upload: "Bringing in the files…", qd_step_chapters: "Placing the chapters…", qd_step_menu: "Making the menu…",
+    qd_no_video: "None of the files is a video file.", qd_stopped: "The project made so far is kept: open it from the Project panel to go on.",
     np_open_sample: "Open the sample project", advanced: "Advanced", cancel: "Cancel",
     build_source: "Source", current_project: "Current Project", destination: "Destination", disc_info: "Disc Info",
     settings: "Settings", size_estimate: "Estimated size", check_project: "Check Project…", new_item: "New Item", delete_item: "Delete",
@@ -846,6 +851,11 @@ const I18N = {
     np_transcode_bd: "コーデック：H.264、サイズ：1920 × 1080（または 1280 × 720）、フレームレート：{f}、音声：AC-3 / LPCM / DTS、映像の最大ビットレート：40 Mbps",
     authoring_mode_hint: "このプロジェクトで作るもの。ビルド、プロジェクトのチェック、ディスクの設定がこれに従います。ビルドパネルでもう一方を作ることもできます。",
     np_info: "ディスクの設定は、あとからいつでもプロパティパネルで変更できます（フローチャートでディスクを選択）。",
+    cmd_quick_disc: "クイックディスク…", qd_hint: "録画（1 つまたは複数の動画ファイル）をドロップして DVD か Blu-ray を選ぶと、プロジェクト、ファイルごとのタイトル、チャプター、チャプターメニューを作り、そのままディスクをビルドします。できたプロジェクトは通常のものと同じで、あとから自由に変更できます。",
+    qd_drop: "ここに動画ファイルをドロップ", qd_choose: "ファイルを選択…", qd_preset: "プリセット", qd_basic_hint: "基本：ファイルごとにタイトルを作り、それぞれにチャプターメニューを付け、トップメニューはクラシックのテンプレートで作ります。", qd_preset_hint: "組み込みのプリセットは、タイトルの数がファイルの数と同じものだけが表示されます。",
+    qd_every: "数分ごと", qd_scenes: "シーンチェンジで", qd_burn: "ビルド後にディスクに書き込む", qd_make: "ディスクを作成",
+    qd_step_project: "プロジェクトを作成しています…", qd_step_upload: "ファイルを取り込んでいます…", qd_step_chapters: "チャプターを配置しています…", qd_step_menu: "メニューを作成しています…",
+    qd_no_video: "動画ファイルがありません。", qd_stopped: "ここまでに作ったプロジェクトは残っています。プロジェクトパネルから続けてください。",
     np_open_sample: "サンプルプロジェクトを開く", advanced: "詳細", cancel: "キャンセル",
     build_source: "ソース", current_project: "現在のプロジェクト", destination: "保存先", disc_info: "ディスク情報",
     settings: "設定", size_estimate: "推定サイズ", check_project: "プロジェクトをチェック…", new_item: "新規項目", delete_item: "削除",
@@ -2581,7 +2591,7 @@ function renderWelcome(m) {
         </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
       </div>
-      <div class="dlg-buttons"><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary">OK</button></div>
+      <div class="dlg-buttons"><button id="np-quick" title="${esc(t("qd_hint"))}">${t("cmd_quick_disc")}</button><button id="np-sample">${t("sample_project")}</button><button id="np-test" title="${esc(t("testdisc_hint"))}">${t("testdisc_project")}</button><span class="spacer"></span><button id="np-empty" class="primary">OK</button></div>
     </div></div></div>`;
   $("#np-tx").textContent = tx();
   // (the dialog's first field takes focus, as a dialog's does, not the menu bar behind it; §210)
@@ -2622,9 +2632,134 @@ function renderWelcome(m) {
     catch (e) { alert(errText(e)); return; }
     applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
   };
+  $("#np-quick").onclick = () => quickDiscBox();
   $("#np-empty").onclick = () => go(false);
   $("#np-sample").onclick = () => go(true);
   $("#np-test").onclick = () => go("testdisc");
+}
+
+// File > Quick disc (§301): a recording (one or more video files) made into
+// a disc in one go, by the steps the app takes for the same choices: a new
+// project (a built-in preset's, or a basic one), a title of each file,
+// chapters at intervals or at scene changes, a chapter menu, a top menu from
+// the Classic template (basic), and Build. The project is an ordinary one.
+// (the server's video files, MEDIA_EXT)
+const QD_VIDEO = /\.(mp4|mov|m4v|mkv|avi|mpg|mpeg|mts|m2ts|ts|webm|wmv|dv|vob|mxf|m2v)$/i;
+function quickDiscBox(dropped) {
+  // (a project is open: a new folder for the disc first, as File > New project)
+  if (P()) return folderBox("new", () => quickDiscBox(dropped));
+  let files = [...(dropped || [])].filter((f) => QD_VIDEO.test(f.name)), presets = [];
+  const last = S.qdLast || { mode: "dvd", standard: "NTSC", aspect: "16:9", ch: "interval", n: 5, burn: false };
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
+  openModal(`<h2>${esc(t("cmd_quick_disc").replace(/…$/, ""))}</h2>
+    <div class="hint">${esc(t("qd_hint"))}</div>
+    <div class="card empty-slot" id="qd-drop"><div id="qd-files"></div><div class="row" style="margin-top:8px"><button id="qd-choose">${esc(t("qd_choose"))}</button></div></div>
+    <div class="field"><span>${t("authoring_mode")}</span><span class="np-modes">${["dvd", "bluray"].map((v) => `<label><input type="radio" name="qd-mode" value="${v}" ${last.mode === v ? "checked" : ""}> ${t("format_" + v)}</label>`).join("")}</span></div>
+    <div class="field"><span>${t("standard")}</span><div class="row"><select id="qd-std" class="shrink">${opt("NTSC", "NTSC", last.standard)}${opt("PAL", "PAL", last.standard)}</select>
+      <select id="qd-aspect" class="shrink" aria-label="${esc(t("aspect"))}">${opt("16:9", "16:9", last.aspect)}${opt("4:3", "4:3", last.aspect)}</select></div></div>
+    <label class="field"><span>${t("qd_preset")}</span><select id="qd-preset"></select><div class="hint" id="qd-preset-desc"></div></label>
+    <div class="field"><span>${t("col_chapters")}</span><div class="row"><select id="qd-ch" class="shrink">${opt("interval", t("qd_every"), last.ch)}${opt("scenes", t("qd_scenes"), last.ch)}</select>
+      <input id="qd-n" type="number" min="1" step="1" value="${last.n}" class="shrink" style="width:70px" aria-label="${esc(t("ci_every"))}"> <span id="qd-unit">${t("ci_minutes")}</span></div></div>
+    <label class="field"><span></span><label><input type="checkbox" id="qd-burn" ${last.burn ? "checked" : ""}> ${esc(t("qd_burn"))}</label></label>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="qd-go" class="primary" disabled>${esc(t("qd_make"))}</button></div>`);
+  const mode = () => document.querySelector("input[name=qd-mode]:checked")?.value || "dvd";
+  const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
+  // (a preset fits when it has a title for each file, of the format chosen)
+  const fits = () => presets.filter((x) => x.format === mode() && x.titles.length === files.length);
+  const describe = () => {
+    const p = presets.find((x) => x.id === $("#qd-preset").value);
+    $("#qd-preset-desc").textContent = p ? loc(p.description) : `${t("qd_basic_hint")} ${t("qd_preset_hint")}`;
+  };
+  const show = () => {
+    if (!$("#qd-go")) return;
+    $("#qd-files").textContent = files.length ? files.map((f) => f.name).join(", ") : t("qd_drop");
+    const sel = $("#qd-preset"), was = sel.value;
+    sel.innerHTML = opt("", t("new_project_basic"), was) + fits().map((x) => opt(x.id, loc(x.name), was)).join("");
+    describe();
+    $("#qd-n").hidden = $("#qd-unit").hidden = $("#qd-ch").value !== "interval";
+    $("#qd-go").disabled = !files.length;
+  };
+  show();
+  api("/api/project_templates").then((r) => { presets = r.presets || []; show(); }, () => {});
+  const take = (list) => { files = [...list].filter((f) => QD_VIDEO.test(f.name)); show(); };
+  $("#qd-choose").onclick = () => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.multiple = true; inp.accept = "video/*,.mts,.m2ts,.vob,.m2v,.mkv,.mxf,.dv";
+    inp.onchange = () => take(inp.files);
+    inp.click();
+  };
+  const box = $("#qd-drop");
+  box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("drop-on"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drop-on"));
+  box.addEventListener("drop", (e) => {
+    e.preventDefault(); e.stopPropagation(); box.classList.remove("drop-on");
+    if (e.dataTransfer?.files?.length) take(e.dataTransfer.files);
+  });
+  $("#qd-preset").onchange = describe;
+  $("#qd-ch").onchange = show;
+  for (const r of document.querySelectorAll("input[name=qd-mode]")) r.onchange = show;
+  $("#qd-go").onclick = () => {
+    const o = { files, format: mode(), standard: $("#qd-std").value, aspect: $("#qd-aspect").value, preset: $("#qd-preset").value,
+      ch: $("#qd-ch").value, n: Number($("#qd-n").value.normalize("NFKC")), burn: $("#qd-burn").checked };
+    if (!files.length || (o.ch === "interval" && !(o.n > 0))) return;
+    S.qdLast = { mode: o.format, standard: o.standard, aspect: o.aspect, ch: o.ch, n: o.n, burn: o.burn };
+    quickDiscRun(o);
+  };
+}
+async function quickDiscRun(o) {
+  const head = `<h2>${esc(t("cmd_quick_disc").replace(/…$/, ""))}</h2>`;
+  const step = (k) => openModal(`${head}<p class="hint" id="qd-step">${esc(t(k))}</p>`);
+  const stop = (text) => openModal(`${head}<p id="qd-error">${esc(text)}</p><div class="hint">${esc(t("qd_stopped"))}</div>`);
+  try {
+    // 1. the project, as File > New project makes it (a preset's, or OK's)
+    step("qd_step_project");
+    const r = await api("/api/new", { method: "POST", body: o.preset ? { preset: o.preset, standard: o.standard, aspect: o.aspect }
+      : { standard: o.standard, aspect: o.aspect, format: o.format } });
+    applyState(r); S.buildFormat = null; S.sel = { view: "disc" }; renderAll(); refreshEncodeStatus();
+    if (full("titles", o.files.length - 1)) return stop(limitText("titles"));
+    // 2. the files, brought in as a drop brings them
+    step("qd_step_upload");
+    const paths = (await uploadFiles(o.files)).filter((x) => QD_VIDEO.test(x));
+    if (!paths.length) return stop(t("qd_no_video"));
+    // (each upload's answer lists the media as they were when it ended, and
+    // the answers can come in another order: the list read again once all are in)
+    try { S.media = (await api("/api/state")).media || S.media; } catch (e) { /* (the next state brings it) */ }
+    // 3. a title of each: a preset's titles filled in order (as fillSlot),
+    // else Add as title with the title's Chapter menu box ticked
+    const slots = (P().titles || []).filter(isSlot).map((x) => x.id), ids = [];
+    commit((p) => paths.forEach((path, i) => {
+      const x = slots[i] && p.titles.find((y) => y.id === slots[i]);
+      if (x) { x.source = path; if (!x.chapters) x.chapters = ["00:00:00"]; ids.push(x.id); return; }
+      const id = addTitleFrom(p, path);
+      p.titles.find((y) => y.id === id).auto_chapter_menu = true;
+      ids.push(id);
+    }));
+    // 4. chapters, as Timeline > Add chapter points at intervals / at scene
+    // changes do with their first settings (replacing, medium, 10 s apart)
+    step("qd_step_chapters");
+    for (const id of ids) {
+      const ti = P().titles.find((x) => x.id === id), info = await probe(ti.source), dur = info?.duration || 0;
+      if (!(dur > 0)) continue;
+      const times = o.ch === "scenes"
+        ? (await api("/api/scenes", { method: "POST", body: { path: ti.source, sensitivity: "medium", min_gap: 10 } })).times
+        : everyTimes(o.n * 60, dur);
+      const list = chaptersWith(chapterEntries(ti).slice(0, 1), times, dur);
+      commit((p) => replaceChapters(p, id, list));
+    }
+    // 5. a top menu from the Classic template, as Menu > New menu does (a
+    // preset brings its own)
+    if (!o.preset) {
+      step("qd_step_menu");
+      const id = uniqueId("classic", allMenuIds());
+      const m = await api("/api/template", { method: "POST", body: { template: "classic", id, project: S.project, back: null } });
+      commit((p) => { (p.menus = p.menus || []).push(m.menu); });
+    }
+    // 6. Build (an image, or a disc burned), in the Build panel
+    closeModal();
+    S.buildKind = o.burn ? "disc" : "iso";
+    select("build");
+    await startBuild();
+  } catch (e) { stop(errText(e)); }
 }
 
 // ---------------------------------------------------------------- disc
@@ -5669,6 +5804,8 @@ window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth =
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => {
   e.preventDefault(); dragDepth = 0; $("#drop-overlay").hidden = true;
+  // (recordings dropped on the New project dialog: Quick disc with them; §301)
+  if (!P() && S.dir && $("#modal").hidden && [...(e.dataTransfer?.files || [])].some((f) => QD_VIDEO.test(f.name))) return quickDiscBox(e.dataTransfer.files);
   if (!P() || !e.dataTransfer?.files?.length) return;
   // a layered Photoshop file dropped in becomes a menu, as in the classic apps; with Alt (⌥) it is just a picture
   const files = [...e.dataTransfer.files];
@@ -7183,6 +7320,7 @@ const toggle = (key) => () => { S[key] = !S[key]; renderMain(); };
 const COMMANDS = {
   // -- File
   new_project: { key: "mod+n", run: () => folderBox("new") },
+  quick_disc: { run: () => quickDiscBox() },
   open_project: { key: "mod+o", run: () => folderBox("open") },
   ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`recent_${i + 1}`, { run: () => openRecent(i), when: () => !!S.recent?.[i]?.exists && S.recent[i].path !== S.dir, label: () => S.recent?.[i]?.name || "" }])),
   save: { key: "mod+s", run: saveNow, when: hasProject },
@@ -7358,7 +7496,7 @@ const COMMANDS = {
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
-  ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
+  ["m_file", ["new_project", "quick_disc", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
     ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
@@ -7502,7 +7640,7 @@ async function saveNow() {
 }
 // File > New project / Open project / Save as: a folder chooser (the page
 // cannot use the system's; the Mac app's menu uses its own panels)
-async function folderBox(mode) {
+async function folderBox(mode, then) {
   const parent = (d) => d.replace(/[\\/][^\\/]*$/, "") || d;
   const start = S.dir ? parent(S.dir) : "";
   const named = mode !== "open" && mode !== "queue";
@@ -7547,6 +7685,7 @@ async function folderBox(mode) {
       const r = mode === "save_as" ? await api("/api/save_as", { method: "POST", body: { path, project: S.project } })
         : await api("/api/switch", { method: "POST", body: { path, create: mode === "new" } });
       closeModal(); projectSwitched(r);
+      if (then) then();         // (File > Quick disc goes on in the new folder)
     } catch (e) { $("#fb-err").textContent = errText(e); }
   };
   $("#fb-ok").onclick = () => {
@@ -8708,6 +8847,21 @@ function exportChaptersBox() {
   document.querySelectorAll("[data-chf]").forEach((b) => (b.onclick = () => exportFile({ kind: "chapters", title: ti.id, format: b.dataset.chf, project: P(),
     chapters: chapterEntries(ti).map((c) => ({ time: c.time, name: c.name || "" })) })));
 }
+// chapters `keep` and one at each of `times` (none in the last half second,
+// none within half a second of one there), in order: what the intervals and
+// scene-change dialogs, and Quick disc (§301), put in
+function chaptersWith(keep, times, dur) {
+  const out = [...keep];
+  for (const x of times) if (x < dur - 0.5 && !out.some((c) => Math.abs(c.time - x) < 0.5)) out.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
+  if (!out.length) out.push({ time: 0, name: "", poster: null });
+  return out.sort((a, b) => a.time - b.time);
+}
+// every `s` seconds of `dur`
+function everyTimes(s, dur) {
+  const out = [];
+  if (s > 0) for (let x = s; x < dur - 0.5; x += s) out.push(x);
+  return out;
+}
 // Timeline > Add chapter points at intervals
 function chaptersAtIntervals() {
   const ti = curTitle(), dur = titleLength(ti);
@@ -8719,12 +8873,7 @@ function chaptersAtIntervals() {
     <div class="hint" id="ci-preview"></div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ci-ok" class="primary">OK</button></div>`);
   const step = () => Number($("#ci-n").value) * Number($("#ci-unit").value);
-  const planned = () => {
-    const s = step(), keep = $("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), out = [...keep];
-    if (s > 0) for (let x = s; x < dur - 0.5; x += s) if (!out.some((c) => Math.abs(c.time - x) < 0.5)) out.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
-    if (!out.length) out.push({ time: 0, name: "", poster: null });
-    return out.sort((a, b) => a.time - b.time);
-  };
+  const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur);
   const upd = () => { $("#ci-preview").textContent = t("ci_preview", { n: planned().length, d: fmtTime(dur, false) }); };
   ["#ci-n", "#ci-unit", "#ci-replace"].forEach((s) => ($(s).oninput = $(s).onchange = upd));
   upd();
@@ -8759,12 +8908,7 @@ function chaptersAtScenes() {
       return { path: c.source, start, end: start + join.clips[i].duration, at: join.clips[i].start };
     }).filter(Boolean);
   };
-  const planned = () => {
-    const keep = $("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), out = [...keep];
-    for (const x of found || []) if (x < dur - 0.5 && !out.some((c) => Math.abs(c.time - x) < 0.5)) out.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
-    if (!out.length) out.push({ time: 0, name: "", poster: null });
-    return out.sort((a, b) => a.time - b.time);
-  };
+  const planned = () => chaptersWith($("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), found || [], dur);
   // (a setting changed: what was found, or is being looked for, is for the
   // old settings, so it is dropped, and said; §279)
   let asked = 0;
