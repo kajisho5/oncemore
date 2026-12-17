@@ -353,11 +353,12 @@ oncemore iso demo/project.oncemore.json -o demo.iso  # エンコード→オー�
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # 家庭用プレーヤーで試すディスク（チェックリスト付き）
-oncemore validate <project> [--no-media] [--format dvd|bluray|web]   # スキーマ＋参照＋素材＋容量見積もり
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # スキーマ＋参照＋素材＋容量見積もり
 oncemore build <project> -o out/               # out/VIDEO_TS（と out/AUDIO_TS）、Blu-ray 向けのプロジェクトなら out/BDMV を生成
 oncemore build <project> -o out/ --format bluray  # out/BDMV（Blu-ray、HD）を生成
 oncemore iso <project> -o bd.iso --format bluray   # Blu-ray のディスクイメージ（UDF 2.50、内蔵ライター）
 oncemore build <project> -o web/ --format web     # ブラウザ向けのディスク：web/index.html
+oncemore build <project> -o card/ --format avchd  # SD カード・USB メモリ向けの Blu-ray：card/PRIVATE/AVCHD/BDMV
 oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|mkisofs|xorriso]
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # リモコン操作を再現（エンコードなし）
@@ -657,7 +658,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（頼�
 | `aspect` | このタイトルの `4:3` \| `16:9` | `disc.aspect` |
 | `audio.lang` | 音声（1 トラック時）の ISO 639-1 言語コード | なし |
 | `audio_tracks` | 1〜8 個の `{source?, stream?, lang?, default?}`：複数音声（下記）。`default: true`（タイトルごとに 1 つ）：ディスクをその音声トラックで始めます。最初の再生で 1 回だけ設定するので、後で視聴者が選んだものはそのまま | `source` の音声 1 本 |
-| `subtitles` | 32 個までの `{file, lang?, default?}` 字幕ファイル：SubRip・WebVTT・ASS/SSA・テキストスクリプト（下記） | なし |
+| `subtitles` | 32 個までの `{file, lang?, default?, forced?}` 字幕ファイル：SubRip・WebVTT・ASS/SSA・テキストスクリプト（下記） | なし |
 | `captions` | NTSC の DVD のクローズドキャプション（Line 21、CEA-608）：`.scc` のキャプションファイルはそのまま、字幕ファイルはポップオン方式のキャプションとして。`{file, offset}` も可（下記） | なし |
 | `auto_chapter_menu` | `true` またはオブジェクト（下記） | なし |
 
@@ -982,6 +983,11 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
   1 タイトルで使えるサブピクチャの色は 16 色（文字色にして約 7 色）まで。
 * `"default": true` の字幕はディスク起動時に表示 ON になります（その後の視聴者の選択は保持）。
   指定が無ければ、Blu-ray は字幕 OFF で始まり、DVD はプレーヤーの言語設定に任せます（`disc.subtitles_off: true` で OFF から始まります）。
+* `"forced": true` の字幕トラックは強制字幕になります。字幕の設定にかかわらず読ませたい行（看板、別の言語のせりふ）のためのもので、
+  そのトラックが選ばれていれば、字幕 OFF でも表示されます。DVD では各サブピクチャを強制表示（強制開始の命令）にし、
+  ストリームの属性に「強制」と書きます。Blu-ray では PGS の各コンポジションオブジェクトに強制表示のフラグを付けます。
+  `default` のトラックが無いとき、ディスクは強制字幕のトラックを選び字幕 OFF の状態で始まるので、その字幕だけが表示されます
+  （`default` のトラックがあればそちらが優先）。Web 版と MP4 書き出しでは通常のトラックと同じに扱います。
 
 **座標** はアスペクト比に関係なく DVD のピクセル（NTSC 720×480、PAL 720×576）です。
 文字は正方ピクセルのキャンバスに描いてから圧縮するので、16:9 でも横に伸びません。
@@ -1035,6 +1041,26 @@ bd.iso --format bluray`、またはアプリのビルドパネルで「フォー
 終了アクションでの遷移、そしてリモコンのキーで操作したメニュー（どのボタンがどの色で
 光り、各キーでどこへ行くか）まで確かめています。イメージは libudfread でファイルごとにも
 読み戻しています。
+
+### AVCHD：SD カード・USB メモリ
+
+`oncemore build <project> -o card/ --format avchd` は、Blu-ray をメモリーカード向けに、
+ビデオカメラと同じ形式（AVCHD）で書き出します。`card/PRIVATE/AVCHD/BDMV` に 8.3 形式の名前
+（`INDEX.BDM`・`MOVIEOBJ.BDM`・`PLAYLIST/00001.MPL`・`CLIPINF/00001.CPI`・`STREAM/00001.MTS` と `BACKUP`）で入ります。
+`PRIVATE` フォルダーを SD カードか USB メモリのいちばん上にコピーしてください。多くのテレビや Blu-ray プレーヤーで再生できます。
+`validate --format avchd` でこの形式として確認できます。
+USB メモリの Blu-ray フォルダーを読むプレーヤーには、`--format bluray` の `BDMV` フォルダーをコピーします。
+
+* 映像のレートは、映像と音声の合計がメモリー媒体の AVCHD の上限 24 Mbit/s に収まるよう制限します
+  （21.6 Mbit/s から最も大きいタイトルの音声を引いた値）。ディスクの容量は無いので、収める必要はありません。
+* 音声は AC-3 か LPCM です。DTS のタイトルと、上限を超える映像をそのまま使うタイトル（`transcode: false`）はメッセージを出して止まります。
+* 4 GiB 以上のクリップは警告で示します。SDHC カード（FAT32）には入らないので、SDXC カード（exFAT）を使うかタイトルを短くしてください。
+  `disc.rom_files` は書きません。
+* AVCHD に無いフォルダー（`JAR`・`AUXDATA`、および `BDJO`・`META`・`CERTIFICATE`）は書きません。
+  ファイルの中身は Blu-ray と同じで、互いを番号で指すので、変わるのは名前だけです。
+* ここで確かめていること：名前と配置、レート、libbluray が `PRIVATE/AVCHD` を開いてタイトルとチャプターを読み、
+  ファーストプレイから再生できること。実機が無いため確かめていないこと：テレビやプレーヤーごとにどのメニューが使えるか
+  （特にポップアップメニュー）、SDHC/SDXC カードのフォーマットそのもの（§243）。
 
 ### Web 版
 
@@ -1270,6 +1296,9 @@ ID でも、今のプロセスが持っていないもの（クラッシュ後�
   HDR の録画は SDR にトーンマッピングします（`tone_map`）。方針は [docs/ROADMAP.md](docs/ROADMAP.md) の *Not planned* にあります（§238）。
 * ナビゲーションスクリプト（`commands:<id>`）は DVD のみで、Blu-ray と Web 版のビルドはメッセージを出して止まります。
 * タイトル上のボタンは DVD のみで、同じタイトルの字幕とはまだ併用できません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。Web 版ではボタンなしで再生し、Blu-ray のビルドはメッセージを出して止まります。
+* ペアレンタルロックなし。DVD のペアレンタル管理の表（VMG_PTL_MAIT）は、公開されている形式の説明に配置はありますが、
+  16 ビットのマスクの意味や、プレーヤーがそれをタイトルとプログラムチェーンのマスクとどう照らし合わせるかは書かれていません。
+  推測で書くことはせず、表は書きません。Blu-ray についても公開された説明がありません（§242）。
 * コピーガードなし（設計方針として今後も入れません）。
 
 ## ライブラリ

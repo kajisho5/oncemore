@@ -35,7 +35,7 @@ const I18N = {
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
-    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start",
+    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced", sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
@@ -592,7 +592,7 @@ const I18N = {
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕", sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
@@ -3771,7 +3771,8 @@ function renderTitleInspector(el) {
         <button class="small danger shrink" data-del-sub="${i}">✕</button></div>
         <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
         ${selectHtml("lang", langs, s.lang || "", 'class="shrink" style="width:90px"')}
-        <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label></div>
+        <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label>
+        <label class="shrink" title="${esc(t("sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind>
         ${selectHtml("position", [["bottom", t("sub_bottom")], ["top", t("sub_top")]], s.position || "bottom", 'class="shrink" style="width:90px"')}
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
@@ -3871,6 +3872,7 @@ function renderTitleInspector(el) {
       commit((p) => {
         const list = find(p).subtitles, k = inp.dataset.k;
         if (k === "default") { list.forEach((s, j) => { if (j !== i) delete s.default; }); if (inp.checked) list[i].default = true; else delete list[i].default; }
+        else if (k === "forced") { if (inp.checked) list[i].forced = true; else delete list[i].forced; }
         else if (k === "has_color") { if (inp.checked) list[i].color = "#FFFF00"; else delete list[i].color; }
         else if (k === "color") list[i].color = inp.value.toUpperCase();
         else if (k === "position" && inp.value === "bottom") delete list[i].position;

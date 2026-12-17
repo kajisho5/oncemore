@@ -421,6 +421,7 @@ class SubtitleTrack:
     position: str = "bottom"
     color: str = None
     offset: float = 0.0        # seconds taken off every subtitle's time
+    forced: bool = False       # forced subtitles: shown with subtitles off (DECISIONS §241)
 
 
 @dataclass
@@ -854,6 +855,15 @@ class Project:
     @property
     def subtitle_langs(self):
         return _stream_langs([t.subtitles for t in self.titles])
+
+    @property
+    def forced_streams(self):
+        """0-based subtitle streams that hold forced subtitles in every title
+        that has them (a titleset's titles share one set of attributes, so
+        a DVD marks a stream "forced" only then; §241)."""
+        n = max((len(t.subtitles) for t in self.titles), default=0)
+        return {j for j in range(n)
+                if all(t.subtitles[j].forced for t in self.titles if j < len(t.subtitles))}
 
 
 def _stream_langs(per_title):
@@ -1623,7 +1633,8 @@ class _Builder:
                               lang=sub.get("lang"), default=bool(sub.get("default")),
                               position=sub.get("position", "bottom"), color=sub.get("color"),
                               offset=self.subtitle_offset(f"{where}.subtitles[{j}].offset",
-                                                          sub.get("offset", 0)))
+                                                          sub.get("offset", 0)),
+                              forced=bool(sub.get("forced")))
                 for j, sub in enumerate(t.get("subtitles", []))]
         if sum(1 for sub in subs if sub.default) > 1:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",

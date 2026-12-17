@@ -117,6 +117,13 @@ def still_time(m):
     return max(1, min(254, round(seconds)))
 
 
+def _subpicture(lang, forced):
+    """A title's subpicture stream: its language, and "forced" for a stream
+    of forced subtitles (the attributes' code extension 9; vtskit 0.7.0's
+    Subpicture.content; §241). Other streams are written as before."""
+    return Subpicture(lang, content="forced") if forced else Subpicture(lang)
+
+
 def write(project, menu_files, title_files, dest, transition_files=None, layouts=None, palettes=None,
           angle_files=None):
     """Write <dest>/VIDEO_TS. `menu_files` / `title_files`: {id: path to the
@@ -173,6 +180,7 @@ def write(project, menu_files, title_files, dest, transition_files=None, layouts
         channels = 2 if titles[0].audio_codec == "lpcm" else titles[0].audio_channels
         audio = tuple(Audio(lang, channels) for lang in langs)
         sub_langs = project.subtitle_langs
+        forced_streams = project.forced_streams
         vts_titles = []
         for t in titles:
             fps = title_fps(t, project.disc)
@@ -194,7 +202,8 @@ def write(project, menu_files, title_files, dest, transition_files=None, layouts
                 post = disc.compile(post_text, "vts", ts)
             vts_titles.append(Title(
                 None if angles else title_files[t.id], tuple(points), audio[:max(1, len(t.audio_tracks))],
-                tuple(Subpicture(sub_langs[j] if j < len(sub_langs) else None) for j in range(len(t.subtitles))),
+                tuple(_subpicture(sub_langs[j] if j < len(sub_langs) else None, j in forced_streams)
+                      for j in range(len(t.subtitles))),
                 palette=palette,
                 pre=disc.compile(pre, "vts", ts) if pre else (),
                 post=post,

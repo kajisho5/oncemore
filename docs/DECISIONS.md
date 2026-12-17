@@ -6875,6 +6875,113 @@ back without encoding.
   unticked, the other added, said as used as it is, and taken out by one
   undo.
 
+## 241. Forced subtitles
+
+Audit #253 item 1-12: a subtitle track had file, lang, default, position,
+colour and offset, and no way to say "show these whatever the subtitle
+setting" (a sign, a line in another language). `subtitles[].forced: true`
+makes such a track. Tests: `tests/test_forced_subs.py`.
+
+* **DVD.** Each cue of the track is a forced subpicture: the spumux XML
+  oncemore writes gets `force="yes"` and `mux_streams` gives vtskit
+  `Cue(forced=True)`, whose unit starts with the forced start command (0x00,
+  dvdinfo spu.html) instead of the start command (0x01). The stream's
+  attributes carry code extension 9, "forced" (dvdinfo ifo.html's sixth
+  byte, "see SPRM #19"; Wikibooks *Inside DVD-Video* lists SPRM 19's
+  values) through vtskit 0.7.0's `Subpicture(lang, content="forced")`. A
+  titleset's titles share one set of attributes, so stream *n* is marked
+  forced only when every title that has a stream *n* marks it
+  (`Project.forced_streams`); the cues are forced per track regardless.
+* **Blu-ray.** `pgs.write_sup(..., forced=True)` (bdmvkit 0.10.0) sets the
+  composition objects' forced flag, 0x40 (0x80 is "cropped"), the bits
+  ffmpeg's PGS decoder reads; `program.Subtitle(forced=True)` makes bdmvkit
+  start the title with that stream selected and not shown when no track is
+  the default.
+* **The start.** A player shows a forced subpicture of the selected stream
+  with subtitles off, so the selected stream has to be the forced one. With
+  no `default` track, the DVD's first play sets `subtitle = n` (the forced
+  stream, without the display bit 64), also over `subtitles_off` (still
+  off); a `default` track wins, as before. On a Blu-ray each title starts so.
+* **Unchanged.** A project without `forced` builds as before: oncemore
+  passes the new arguments only for a forced track (`Subpicture(lang)`,
+  `write_sup` and `Subtitle` without them), and no first-play command
+  changes. The web version and MP4 export treat a forced track as an
+  ordinary one.
+* **The libraries.** vtskit 0.7.0 (branch `claude/oncemore-253`):
+  `Subpicture.content`, byte for byte what dvdauthor writes for
+  `<subpicture content="forced">` and the other values, played under
+  libdvdnav. bdmvkit 0.10.0 (branch `claude/oncemore-253`): the forced
+  flag, checked with ffmpeg's `forced_subs_only` (it draws the forced
+  stream's subtitle and not a plain one), and the title's start, checked
+  with libbluray (the forced stream selected, subtitles off). oncemore's
+  DVD and Blu-ray tests of a forced track need these releases vendored.
+* The app: a *forced* checkbox beside *on at start* on each subtitle track
+  (`sub_forced`, `sub_forced_hint`, English and Japanese). The READMEs and
+  the schema (both copies) describe the key.
+
+## 242. No parental lock
+
+Audit #253 item 1-13 asked for DVD parental management (levels 1 to 8 per
+country) and the same on a Blu-ray. What the public descriptions say:
+dvdinfo's ifo.html points at VMG_PTL_MAIT from VMGI offset 0xCC, and
+ifo_vmg.html lays the table out (the number of countries and of
+titlesets, an entry per country with its offset, then per country the
+16-bit masks of the VMG and every titleset for level 8 down to 1); the
+title table and the PGC category each hold a "parental management mask";
+SPRM 12 and 13 are the player's country and level (15: none); and
+SetTmpPML asks the player for a higher temporary level. Nowhere is it said
+what a mask's bits mean, whether a set bit allows or forbids, or how a
+player matches the table's masks against a title's and a program chain's.
+dvdauthor writes no such table to observe, and libdvdnav's public API
+cannot set a parental level to test one with. Writing the table would mean
+guessing those fields, and a disc that locks the wrong titles is worse
+than none, so vtskit is not changed and oncemore has no key for it. No
+public description of a Blu-ray parental table was found either, and
+bdmvkit has none.
+
+* A disc key such as `disc.parental_level` is refused by the schema as an
+  unknown property (`schema_invalid`, the path named), not ignored.
+* Known limitations (both READMEs) say so. Tests: `tests/test_parental.py`.
+* Left open: a lock made of commands alone (a title's pre commands
+  comparing SPRM 13 with the title's level, with SetTmpPML to ask for the
+  password) uses only described commands, but whether players set SPRM 13
+  without a disc table, and what they do on SetTmpPML, cannot be checked
+  without set-top players.
+
+## 243. AVCHD for an SD card or a USB stick
+
+Audit #253 item 1-10. `oncemore build <project> -o card/ --format avchd`
+(and `validate --format avchd`) writes the Blu-ray in the AVCHD layout. The
+sources are Wikipedia's *AVCHD* article and its file-structure figure:
+on solid-state media BDMV sits in PRIVATE/AVCHD, files take 8.3 names
+(INDEX.BDM, MOVIEOBJ.BDM, .MPL, .CPI, .MTS), JAR and AUXDATA are left out,
+sound is AC-3 or LPCM, and the system data rate is at most 24 Mbit/s on
+memory media (18 on DVD, 28 for 1080p50/60, which oncemore does not
+write). Tests: `tests/test_avchd.py`.
+
+* **How.** `build.build_avchd` builds the Blu-ray into a staging folder
+  with `build_bluray(avchd=True)` and `avchd.lay_out` moves its files to
+  `PRIVATE/AVCHD/BDMV` under their 8.3 names (BACKUP too); BDJO, META,
+  JAR, AUXDATA and CERTIFICATE are not written. The files are bdmvkit's
+  as they are: they name each other by number.
+* **The plan.** `inspect(bd=True, avchd=True)` plans like the web version
+  (no disc size) with the picture capped by `bluray.plan(max_bps=)` at
+  `avchd.video_cap`: 24 Mbit/s × 0.9 (the transport stream's headers)
+  less the loudest title's sound. DTS, and a picture used as it is above
+  the cap, stop the build (`media_check`). A clip of 4 GiB or more is a
+  warning (FAT32 on SDHC cards). `disc.rom_files` are not written (a
+  warning).
+* **Checked.** The tree and names; the rate (the plan and the clip's own);
+  libbluray opens `PRIVATE/AVCHD` (not the card's root), lists the title
+  and its chapters and plays it from first play. Not checked, for want of
+  a player: which menus a television shows (pop-ups especially).
+* **Unchanged.** `bluray.plan` without `max_bps`, and `inspect` and
+  `build_bluray` without `avchd`, do what they did; `--format bluray`
+  builds the same BDMV.
+* Not in the app yet: the Build panel offers DVD, Blu-ray and the web
+  version; AVCHD is the command line's (and the READMEs say how to copy
+  the folder).
+
 ## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
 
 1.6.14 is a quick release for a person filming shows, ahead of their next

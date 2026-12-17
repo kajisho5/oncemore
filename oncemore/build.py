@@ -14,6 +14,7 @@ import threading
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
                lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
+from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
@@ -73,12 +74,14 @@ def script_issues(project, bd=False):
     return out
 
 
-def inspect(project, reporter=None, prepare=True, bd=False, web=False):
+def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False):
     """Probe every source and plan the bitrate. Used by validate and build.
     With prepare=False slideshows that are not rendered yet are planned from
     their settings instead of being rendered (for a quick status). bd: plan
     for a Blu-ray instead of a DVD; web (with bd): for the web version, which
-    plays a title without its buttons over the picture."""
+    plays a title without its buttons over the picture; avchd (with bd): for
+    an AVCHD card, a folder like the web version's with the picture capped
+    at AVCHD's rate (§243)."""
     tools.require(["ffprobe"])
     issues = []
     infos = {}
@@ -442,13 +445,19 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
         copied = {t.id: encode.source_video_bps(infos[t.id], bd=True)
                   for t in project.titles if t.bd_copy}
         target = project.disc.bluray_target
+        if avchd:
+            refused = avchd_out.issues(project, copied)
+            if refused:
+                raise ProjectError("media check failed", refused, code="media_check")
+        folder = web or avchd
         plan = _bd_plan(project, infos, copied,
-                        float("inf") if web else bluray.CAPACITY[target],
-                        0 if web else menu_total, 0 if web else rom,
-                        None if target == "BD50" else "BD50", warnings, codes, probe)
+                        float("inf") if folder else bluray.CAPACITY[target],
+                        0 if folder else menu_total, 0 if folder else rom,
+                        None if target == "BD50" else "BD50", warnings, codes, probe,
+                        max_bps=avchd_out.video_cap(project) if avchd else None)
         plan.update(video_bps=plan["max_bps"],
                     per_title=[copied.get(t.id, plan["max_bps"]) for t in project.titles])
-        if web:
+        if folder:
             plan["capacity"] = plan["estimated_bytes"]     # (a folder holds what it needs)
     else:
         # (a picture used as it is keeps its own rate)
@@ -549,14 +558,14 @@ def _lpcm_fit(project, plan, probe, warnings):
 
 
 def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings, codes,
-             probe):
+             probe, max_bps=None):
     """bluray.plan for the titles, 24-bit LPCM from lpcm_bits auto going to
     16 bits when they would not fit (_lpcm_fit)."""
     def plan():
         return bluray.plan([(infos[t.id]["duration"], t.audio_bps) +
                             ((copied[t.id],) if t.id in copied else ())
                             for t in project.titles], capacity, menu_total, rom,
-                           bigger=bigger)
+                           bigger=bigger, max_bps=max_bps)
     out = _lpcm_fit(project, plan, probe, warnings)
     codes.update(out.pop("warning_codes", None) or {})
     return out
@@ -864,7 +873,8 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
         cues = plan["_cues"][(cues_id, j)]
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
-        xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color))
+        xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color,
+                                        forced=sub.forced))
     # (a title's subpictures share 16 colours, transparent included: text
     # colours are counted before the build, pictures' own only once drawn)
     if len(renderer.colours) > 15:
@@ -1572,7 +1582,7 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
 
 
 def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
-                 image_dir=None):
+                 image_dir=None, avchd=False):
     """Write a Blu-ray BDMV folder (and CERTIFICATE) into out_dir: every title
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
@@ -1586,7 +1596,7 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     try:
         with cache_job(encode_cache_dir(project), reporter):
             return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache,
-                                 image_dir)
+                                 image_dir, avchd)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)
         raise
@@ -1596,17 +1606,22 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
         raise
 
 
-def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
+def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir,
+                  avchd=False):
     reporter.step("probe", "Checking sources")
-    infos, plan = inspect(project, reporter, bd=True)
+    infos, plan = inspect(project, reporter, bd=True, avchd=avchd)
     warnings = project.warnings + plan["warnings"] + bdmenu.unsupported(project)
     plan["warnings"] = warnings
     for w in warnings:
         reporter.warn(w)
-    capacity = bluray.CAPACITY[project.disc.bluray_target]
-    reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s, at most "
-                  f"{plan['estimated_bytes'] / 2**30:.2f} of {capacity / 2**30:.2f} GiB "
-                  f"({project.disc.bluray_target})")
+    capacity = float("inf") if avchd else bluray.CAPACITY[project.disc.bluray_target]
+    if avchd:
+        reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s (AVCHD), about "
+                      f"{plan['estimated_bytes'] / 2**30:.2f} GiB")
+    else:
+        reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s, at most "
+                      f"{plan['estimated_bytes'] / 2**30:.2f} of {capacity / 2**30:.2f} GiB "
+                      f"({project.disc.bluray_target})")
     # --no-cache encodes everything again and keeps that (a stale entry is replaced)
     store = encode_cache_dir(project)
     cache = store if cache else None
@@ -1651,7 +1666,7 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
     disc = bluray.write_bdmv(project, clips, out_dir, menus,
                              popups={t.id for t in project.titles if t.remote_menu},
                              transitions=transitions)
-    rom = copy_rom_files(project, out_dir)
+    rom = 0 if avchd else copy_rom_files(project, out_dir)
     size = sum(os.path.getsize(os.path.join(r, f))
                for r, _, fs in os.walk(os.path.join(out_dir, "BDMV")) for f in fs) + rom
     if size > capacity:
@@ -1877,6 +1892,42 @@ def _transcode_bluray(project, reporter, title_ids, fast):
     return {"titles": done, "cache": store}
 
 
+def build_avchd(project, out_dir, reporter, fast=False, keep_work=False, cache=True):
+    """Write the project for an SD card or a USB stick in the AVCHD layout
+    (avchd.py, DECISIONS §243): a Blu-ray's BDMV with the picture capped at
+    AVCHD's rate, moved to out_dir/PRIVATE/AVCHD/BDMV under 8.3 names.
+    Copy the folder PRIVATE to the root of the card."""
+    out_dir = os.path.abspath(out_dir)
+    staging = os.path.join(out_dir, ".bdmv")
+    if os.path.isdir(staging):
+        shutil.rmtree(staging)
+    if project.disc.rom_files:
+        reporter.warn("disc.rom_files are not written to an AVCHD card")
+    try:
+        res = build_bluray(project, staging, reporter, fast=fast, keep_work=keep_work,
+                           cache=cache, avchd=True)
+        reporter.step("author", "Laying out PRIVATE/AVCHD/BDMV")
+        bdmv, size, big = avchd_out.lay_out(os.path.join(staging, "BDMV"), out_dir)
+    finally:
+        if keep_work:
+            shutil.rmtree(os.path.join(staging, "BDMV"), ignore_errors=True)
+            shutil.rmtree(os.path.join(staging, "CERTIFICATE"), ignore_errors=True)
+        else:
+            shutil.rmtree(staging, ignore_errors=True)
+    warnings = []
+    for path in big:
+        w = (f"{path} is 4 GiB or more: an SDHC card (FAT32) cannot hold it; use an SDXC card "
+             "(exFAT) or a shorter title")
+        reporter.warn(w)
+        warnings.append(w)
+    res.pop("bdmv", None)
+    res["disc"]["format"] = "avchd"
+    res["disc"].pop("target", None)
+    res.update({"avchd": bdmv, "root": out_dir, "bytes": size,
+                "warnings": list(res.get("warnings") or []) + warnings})
+    return res
+
+
 def _digest(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -1924,8 +1975,9 @@ def bluray_subtitles(project, title, plan, work, reporter):
             if span is None:
                 continue
             pictures.append((span[0], span[1], pic, entries))
+        # (a forced track's objects carry PGS's forced flag: bdmvkit 0.10.0, §241)
         sups.append(pgs.write_sup(os.path.join(subdir, f"track{j}.sup"), pictures,
-                                  (hd.width, hd.height)))
+                                  (hd.width, hd.height), **({"forced": True} if sub.forced else {})))
     return sups
 
 

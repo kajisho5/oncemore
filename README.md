@@ -532,11 +532,12 @@ sources — nothing large lives in this repository.
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
-oncemore validate <project> [--no-media] [--format dvd|bluray|web]   # schema + references + media + size estimate
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
 oncemore iso <project> -o bd.iso --format bluray   # a Blu-ray image (UDF 2.50, built-in writer)
 oncemore build <project> -o web/ --format web     # the disc for browsers: web/index.html
+oncemore build <project> -o card/ --format avchd  # the Blu-ray for an SD card or USB stick: card/PRIVATE/AVCHD/BDMV
 oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|mkisofs|xorriso]
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # press remote keys, no encoding
@@ -931,7 +932,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
 | `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}`: several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
-| `subtitles` | up to 32 `{file, lang?, default?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
+| `subtitles` | up to 32 `{file, lang?, default?, forced?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
 
@@ -1372,6 +1373,16 @@ has the recording's one sound track: `in` / `out` cannot go with
   (players keep the viewer's later choice). Without one, a Blu-ray starts with
   subtitles off and a DVD leaves it to the player's language setting
   (`disc.subtitles_off: true` starts it with them off).
+* `"forced": true` makes a track of forced subtitles, the lines a viewer must
+  read whatever the subtitle setting (a sign, a line in another language):
+  each of its subtitles is shown even with subtitles off, as long as the
+  track is the one selected. On a DVD each subpicture is forced (its forced
+  start command) and the stream's attributes say "forced"; on a Blu-ray each
+  PGS composition object carries the forced flag. When no track is
+  `default`, the disc starts with the forced track selected and subtitles
+  off, so its subtitles appear and the others do not (a `default` track
+  still wins). The web version and MP4 export treat it as an ordinary
+  track.
 
 **Coordinates** are DVD pixels: 720 × 480 (NTSC) or 720 × 576 (PAL), whatever
 the aspect ratio. oncemore draws text on a square-pixel canvas and squeezes it,
@@ -1436,6 +1447,34 @@ Kodi play Blu-ray with: titles, lengths, chapters, streams, first play
 through the title end actions, and menus driven with the remote's keys
 (which button lights up in which colour, where each key goes); images are
 also read file by file with libudfread.
+
+### AVCHD: an SD card or a USB stick
+
+`oncemore build <project> -o card/ --format avchd` writes the Blu-ray for a
+memory card, in the layout camcorders use (AVCHD): `card/PRIVATE/AVCHD/BDMV`
+with 8.3 names (`INDEX.BDM`, `MOVIEOBJ.BDM`, `PLAYLIST/00001.MPL`,
+`CLIPINF/00001.CPI`, `STREAM/00001.MTS`, and `BACKUP`). Copy the folder
+`PRIVATE` to the root of an SD card or a USB stick; many televisions and
+Blu-ray players play it. `validate --format avchd` checks the project for it.
+For a player that reads a Blu-ray folder from a USB stick instead, copy the
+`BDMV` folder of `--format bluray`.
+
+* The picture is capped so that picture and sound stay under AVCHD's
+  24 Mbit/s on memory media (21.6 Mbit/s less the loudest title's sound);
+  there is no disc size, so nothing has to fit.
+* Sound is AC-3 or LPCM: a DTS title stops with a message, and so does a
+  picture used as it is (`transcode: false`) above the cap.
+* A clip of 4 GiB or more is named in a warning: an SDHC card (FAT32) does
+  not hold it; use an SDXC card (exFAT) or shorter titles. `disc.rom_files`
+  are not written.
+* The folders AVCHD leaves out (`JAR`, `AUXDATA`, and `BDJO`, `META`,
+  `CERTIFICATE`) are not written. The files are the Blu-ray's; they name
+  each other by number, so only the names change.
+* Checked here: the names and the layout, the rate, and that libbluray
+  opens `PRIVATE/AVCHD`, lists the titles and chapters and plays them
+  from first play. Not checked, for want of a real player: which menus a
+  given television or player shows (pop-up menus especially), and the
+  SDHC/SDXC card formats themselves (§243).
 
 ### The web version
 
@@ -1771,6 +1810,11 @@ own folder in it, named after the project folder.
   title (the player lights a button in the subtitle stream it shows); the
   web version plays the title without them, and a Blu-ray build stops with a
   message.
+* No parental lock. A DVD's parental management table (VMG_PTL_MAIT) is
+  laid out in the public descriptions of the format, but not what its
+  16-bit masks mean or how a player matches them against a title's and a
+  program chain's masks, so oncemore does not write one rather than guess;
+  nothing public describes one for a Blu-ray either (§242).
 * No copy protection (by design, permanently).
 
 ## Libraries

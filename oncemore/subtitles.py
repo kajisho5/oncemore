@@ -585,9 +585,11 @@ class SubtitleRenderer:
                                   details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
         return p.stdout[:W * H * 4]
 
-    def stream_xml(self, cues, lang, index, position="bottom", color=None):
+    def stream_xml(self, cues, lang, index, position="bottom", color=None, forced=False):
         """Render every cue and write the spumux XML for one stream. `position`
-        and `color` are the track's defaults; cues may override them."""
+        and `color` are the track's defaults; cues may override them.
+        `forced`: every cue is a forced subpicture, shown with subtitles off
+        (spumux's force="yes"; §241)."""
         base = f"sub{index}_{lang}"
         jobs = {}
         workers = min(8, os.cpu_count() or 2)
@@ -611,7 +613,8 @@ class SubtitleRenderer:
             self.colours.update(c for c in colours if c[3])
             png4.write_indexed_png(os.path.join(self.work, name), canvas, colours)
             lines.append(f'    <spu start="{_ts(cue.start)}" end="{_ts(cue.end)}" '
-                         f'image={quoteattr(name)} xoffset="{x}" yoffset="{y}"/>')
+                         f'image={quoteattr(name)} xoffset="{x}" yoffset="{y}"'
+                         + (' force="yes"' if forced else "") + "/>")
         lines += ["  </stream>", "</subpictures>", ""]
         path = os.path.join(self.work, f"{base}.spumux.xml")
         with open(path, "w", encoding="utf-8") as f:
@@ -767,7 +770,7 @@ def mux_streams(title_mpg, stream_xmls, work, standard, log_prefix=None):
                 picture = vspu.Overlay(canvas.width, canvas.height, bytes(canvas.pixels))
                 cues.append(vsubs.Cue(_seconds(attrs["start"]), _seconds(attrs["end"]), picture,
                                       int(attrs["xoffset"]), int(attrs["yoffset"]), tuple(codes),
-                                      tuple(contrasts)))
+                                      tuple(contrasts), forced=attrs.get("force") == "yes"))
         streams[i] = cues
     if len(palette) > 16:
         raise ProjectError("media check failed", [{
