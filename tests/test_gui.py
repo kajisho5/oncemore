@@ -2259,6 +2259,8 @@ class TestGuiBrowser(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US")
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            # (manual advance and deleting a cue ask first now: yes; §330)
+            page.on("dialog", lambda d: d.accept())
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.click("#np-sample")
             page.locator(".nav-item[data-view=title][data-id=t1]").wait_for(timeout=120000)

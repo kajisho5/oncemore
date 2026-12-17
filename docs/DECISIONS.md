@@ -8476,3 +8476,104 @@ the command line's English messages are unchanged.
 `tests/test_app_167.py`'s glossary now says to use 「再生終了後」 for
 「再生後の動作」. Test: `tests/test_app_322.py` (the words in both
 languages, and that none of the old ones is left).
+
+## 330. What a change takes with it is said before it is made
+
+Issues #208, #209, #210 and #211. The app's Undo covers every change to the
+project, so a question is asked only where the change is wide and easy to
+miss, and named in that question; a file the app writes at once, which
+Undo cannot bring back, is asked about first.
+
+* **#208, the subtitle editor.** A cue time that was not a time (or ended
+  before it started) was said in an alert and the editor was drawn again
+  from the file, so what was typed was gone. The field now keeps what was
+  typed, the reason (*Subtitle n: its start and end must be times …*) is
+  under it until it is typed in again, and the file is not written. ✕ on a
+  cue writes the file at once, outside Undo: it now asks first, naming the
+  cue. *Convert to .srt to edit* was made undoable in §259 and is left.
+* **#209, Delete and Clear chapter points.** Deleting a title, menu or
+  playlist rewrote what pointed at it to Stop and dropped playlists left
+  empty, with only *Delete “x”?* asked. The change is now worked out first
+  on a copy of the project (`linkEffects`, the same rewrite as `dropRefs`
+  by construction) and the question lists the buttons, end actions, the
+  disc's start and title key that will stop, and the playlists removed.
+  *Clear chapter points* lists the links to its chapters that will play
+  the title from its start. Nothing is listed when nothing else changes.
+* **#210, a slideshow advanced by hand** drops its music, transitions,
+  pictures' seconds and pan and zoom. Ticking it now asks, naming those it
+  has; declined, the box is left unticked. Undo brings them back as before.
+* **#211, the new-project dialog's primary button** read *OK* and made an
+  empty project whatever template was chosen. It reads *Create empty
+  project* now (the string was in the dictionary, unused), with a tooltip
+  pointing to *Create from template*.
+
+* Tests: `tests/test_confirms_330.py`; `tests/test_gui.py`'s slideshow and
+  subtitle editor test now answers the two questions yes.
+
+## 331. Guards that did nothing say why; deletes say the way back
+
+Issues #213 and #214. A short note in the status bar (where a paste's
+report goes, `sayNote`, ten seconds) says why a key or button did nothing,
+instead of an alert for something done in passing:
+
+* the menu's last button, with Delete, the stage's Delete key, the
+  Properties' Delete or the Layers panel's ✕: *A menu keeps at least one
+  button …*. The Layers ✕ deleted the last button outright, which every
+  other path refused (the real bug in #213); it now refuses it too;
+* ◆ Add chapter with a chapter point within half a second;
+* the Delete key with a title, menu or playlist chosen (§174 kept it from
+  deleting those): it says to use Edit > Delete, the trash button or the
+  right-click menu;
+* New project / Save As with no name: said in the dialog (*Type a name
+  first.*).
+
+Delete Page and the Layers ✕ stay without a question, as the other deletes
+of objects (Undo brings them back), and now say what went and that Undo
+brings it back (*Deleted page 2 and the 3 object(s) on it …*).
+
+## 332. A value a field refuses is said under it
+
+Issue #212. A title's or menu's ID, a navigation script's ID, a title
+button's ID, the chapter menu's page-number format and the disc's label
+went back to what they were with no word, and Rename turned characters an
+ID cannot have into `_` and said *That id is empty or already used* for an
+empty one. One check (`idProblem`) now says which it is: empty, a
+character it cannot have or more than 100 (§310; with the ID it could be,
+the old `_` form), or used. The field shows the value kept and the reason under it
+(`refuseField`) until it is typed in again; Rename says it in the dialog
+and changes nothing. The disc's label, emptied, is kept and said. A title
+button's ID that is already another button's is refused (it was taken).
+
+## 333. A menu that holds its picture greys its loop point and fade-out
+
+Issue #225. *Hold the picture* refuses a loop point, a fade-out and buttons
+at the loop point (`still_moving`), found only at Check. While it is ticked
+the two fields are greyed, with the reason as their tooltip; one that
+still holds a value stays open to be cleared, and the clash is said under
+the box in the words of the check (`err_still_moving`). The project is not
+changed by ticking it.
+
+## 334. A job the server stops answering about is not called failed
+
+Issue #227. After `JOB_MISSES` (30) polls in a row that did not reach the
+server, a build, a transcode and a burn were ended as failed, though the
+job may still run (a sleep, a network drop). §259 made one miss be asked
+again; now the misses past 30 say *The app's server is not answering. The
+job may still be running …* (the Build panel, the Burn dialog's lane, the
+status bar for a transcode) and keep asking every 5 s (`JOB_LOST_POLL`);
+when the server answers, the job goes on being shown as it is, and
+reopening the page picks it up again (`resumeJob`). A job the server says
+it does not know (404) still ends at once.
+
+## 335. Several files, or every unused one, removed with one question
+
+Issue #243. Delete, the trash button and the right-click menu's *Remove
+from project* take every file chosen (Cmd / Ctrl-click) with one question
+listing them; files still used are left and named in it (one file alone in
+use is refused as before, §174). File > *Remove unused files…* takes every
+listed file nothing in the project uses (`assetRefs`), with the same
+question; it is greyed when there is none. Each goes through
+`POST /api/media_remove` as before, to `removed/`.
+
+* Tests (§330–§335): `tests/test_confirms_330.py`, each failing without
+  its change.
