@@ -7770,3 +7770,71 @@ its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
   refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 354. Long names are measured once
+
+Finding 1 of the ordinary-input audit (issue #253): a 100-character
+Japanese title name and three chapter names of 115 characters took 69 s to
+validate, a recital of 99 chapters of 30 characters 216 s, and the app,
+which builds the project for every state it fetches, hung for minutes.
+Three things multiplied: `Font.glyph` read the cmap's groups one by one
+(15,286 in Noto Sans CJK, about 4 ms a character) with nothing kept;
+`_fit` cut a character at a time and measured the whole string again each
+time; and `_cut_middle` did the same for each start it tried.
+
+* `Font` keeps each character's glyph, each glyph's advance and each pair's
+  kerning once looked up, and finds a code point among a format-12 cmap's
+  groups by halving (they are sorted, as the OpenType specification says).
+  Checked against the old scan for every code point below U+3000 and 40,000
+  above, in Noto Sans CJK Bold and DejaVu Sans Bold: the same glyphs.
+* `Font.cut_widths(text, size, tail)` gives the width of `text[:k] + tail`
+  for every k in one pass, each the same sum in the same order as
+  `offsets()` makes it, so `_fit` (silencechapters) and the one-line
+  `_cut_middle` (project) take the longest cut that fits from that list and
+  give the labels cutting one character at a time gave, to the bit.
+* The 69 s and 216 s cases now validate in under a second; the menus of
+  seven projects of long Latin and Japanese names (labels cut at the end
+  and in the middle) are identical to 1.6.17's.
+
+Test: `tests/test_names_354.py` counts the glyph lookups and the cmap groups
+read against the characters of the names (before: about 100 lookups and
+7,000 groups a character), and compares `_fit` and `_cut_middle` with the
+old loops over many texts, sizes, widths and both fonts.
+
+## 355. Names are one line, without spaces at their ends
+
+Findings 2 and 11 of the audit: a line break in a title's name was drawn on
+two lines, the second over the chapter menu's first row of pictures, a
+chapter's label wrapped, a tab was a space, and `"   padded   "` was drawn
+indented, its highlight box no longer round the letters. A title's and a
+chapter's name, a playlist's name, a button's label and a chapter menu's own
+`title` (its heading) are drawn as one line, so `project.one_line` makes
+them one: each line break (`\r\n`, `\n`, `\r` and the Unicode line and
+paragraph separators) and tab is a space, and the spaces at the ends are
+left out, when the project is read. A menu's `texts` are left alone: they are
+paragraphs (README "Paragraphs", `align`), meant to have several lines. A
+name without these characters is as before.
+
+## 356. A chapter named with spaces only has no name
+
+Finding 3 of the audit: a chapter named `"   "` stopped the build with
+"menu 'chapters': label of button 'ch1' is empty", a button the person never
+made, and the MP4's chapter was titled with spaces. Read through
+`one_line` (§355), the name is empty and taken as none: the label is
+`label_format`'s ("Chapter 1") and the MP4's chapter title the default.
+
+## 357. "..." on the side a right-to-left name is cut
+
+Finding 12 of the audit: an Arabic chapter name cut to its label came out
+as "مرحبا با..." with the "..." next to its first word. Observed with this
+ffmpeg's drawtext (libfribidi): a line is laid out left to right, the
+Hebrew or Arabic in it right to left, so "..." written after such a text
+shows on its right, where the text starts; written before it, on its left,
+where it was cut. A right-to-left mark (U+200F) before the "..." changed
+nothing. So a label whose first strong letter is right to left
+(`silencechapters.right_to_left`) is cut as "..." and its start
+(`ellipsized`), in `_fit` and in labels of two lines; a text that starts
+left to right is cut as before. A cut in the middle ("head...tail") is left
+as it is: between two right-to-left words the "..." is taken into their run
+and shows between them (observed: "אבג...דהו" is drawn with the dots
+where "אבג דהו" has its space).

@@ -35,6 +35,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 
 from . import tools
 from .errors import OncemoreError
@@ -538,12 +539,50 @@ def _width(text, size, squeeze, font=None):
     return em * size * squeeze
 
 
+def right_to_left(text):
+    """Whether `text` starts right to left: its first letter of a strong
+    direction is Hebrew, Arabic or another right-to-left script."""
+    for ch in text:
+        kind = unicodedata.bidirectional(ch)
+        if kind in ("R", "AL"):
+            return True
+        if kind == "L":
+            return False
+    return False
+
+
+def ellipsized(text, k):
+    """`text` cut to its first `k` characters, with "...": after them, or,
+    for a text that starts right to left, before them. drawtext lays a line
+    out left to right, so "..." written after Hebrew or Arabic shows on
+    the right, next to the words the text starts with; written before
+    them it shows on the left, where the cut is (observed, DECISIONS
+    §357)."""
+    if right_to_left(text):
+        return "..." + text[:k].rstrip()
+    return text[:k].rstrip() + "..."
+
+
 def _fit(text, width, size, squeeze, font=None):
     if _width(text, size, squeeze, font) <= width:
         return text
-    while text and _width(text + "...", size, squeeze, font) > width:
-        text = text[:-1]
-    return text.rstrip() + "..."
+    rtl = right_to_left(text)
+    if font is not None:
+        # (every cut measured in one pass, the longest that fits taken: the
+        # same label as cutting one character at a time, DECISIONS §354)
+        if rtl:
+            widths = font.cut_widths("..." + text, size)[3:]
+        else:
+            widths = font.cut_widths(text, size, "...")
+        k = len(text)
+        while k and widths[k] * squeeze > width:
+            k -= 1
+        return ellipsized(text, k)
+    k = len(text)
+    while k and _width(("..." + text[:k]) if rtl else (text[:k] + "..."),
+                       size, squeeze, font) > width:
+        k -= 1
+    return ellipsized(text, k)
 
 
 def label_font(names, heading, explicit=None):

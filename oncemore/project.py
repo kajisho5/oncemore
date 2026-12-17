@@ -1000,6 +1000,19 @@ def _page_format_ok(fmt):
     return True
 
 
+_BREAKS = re.compile(r"\r\n|[\n\r\t\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
+def one_line(text):
+    """A name as one line: a line break or tab in it a space, and the spaces
+    at its ends left out. Names (a title's, a chapter's, a button's label,
+    a chapter menu's heading) are drawn as one line; only a menu's texts
+    are paragraphs (DECISIONS §355)."""
+    if not isinstance(text, str):
+        return text
+    return _BREAKS.sub(" ", text).strip()
+
+
 def _label_width(text, size, disc):
     """The width (the menu's own grid) of `text` at `size` in the menu font,
     as _fit_label measures it."""
@@ -1076,6 +1089,18 @@ def _cut_middle(text, at, width, size, disc, keep=1, lines=1):
     the end is too long for that."""
     tail = text[at:].strip()
     head = text[:at].rstrip()
+    font = _label_font(disc) if lines <= 1 else None
+    if font is not None and tail:
+        # (each head the loop below would try, measured in one pass:
+        # DECISIONS §354)
+        from . import menu
+        squeeze = disc.width / menu.display_width(disc)
+        widths = font.cut_widths(head, size, "..." + tail)
+        k = len(head)
+        while k and (head[k - 1].isspace() or widths[k] * squeeze > width):
+            k -= 1
+        head = head[:k]
+        return f"{head}...{tail}" if len(head) >= max(1, keep) else None
     while head and not _fits_lines(f"{head}...{tail}", width, size, disc, lines):
         head = head[:-1].rstrip()
     return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
@@ -1167,11 +1192,15 @@ def _label_lines(text, width, size, disc, lines=1):
     "..." when it is too long (DECISIONS §197)."""
     if lines <= 1:
         return _fit_label(text, width, size, disc)
+    from .silencechapters import ellipsized, right_to_left
     if _fits_lines(text, width, size, disc, lines):
         return text
-    while text and not _fits_lines(text + "...", width, size, disc, lines):
-        text = text[:-1]
-    return text.rstrip() + "..."
+    rtl = right_to_left(text)
+    k = len(text)
+    while k and not _fits_lines(("..." + text[:k]) if rtl else (text[:k] + "..."),
+                                width, size, disc, lines):
+        k -= 1
+    return ellipsized(text, k)
 
 
 def _wrap_label(text, width, size, disc):
@@ -1566,7 +1595,7 @@ class _Builder:
             except ValueError as e:
                 self.err(f"{where}.chapters[{j}]", str(e))
                 continue
-            names.append(spec.get("name") or None)
+            names.append(one_line(spec.get("name")) or None)
         if not chapters or chapters[0] != 0.0:
             if chapters and min(chapters) > 0:
                 chapters.insert(0, 0.0)
@@ -1713,7 +1742,7 @@ class _Builder:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",
                      code="one_default_subtitle")
         title = Title(
-            id=t["id"], name=t.get("name", t["id"]), source=source,
+            id=t["id"], name=one_line(t.get("name", t["id"])), source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
             remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
@@ -1867,7 +1896,7 @@ class _Builder:
             if not m["buttons"]:
                 self.err(f"{where}.buttons", "every button is hidden: a menu needs at least one",
                          code="all_buttons_hidden")
-        buttons = [Button(id=b["id"], label=b.get("label", ""), x=b["x"], y=b["y"],
+        buttons = [Button(id=b["id"], label=one_line(b.get("label", "")), x=b["x"], y=b["y"],
                           action=b["action"], size=b.get("size", size),
                           color=b.get("color", tcolor), nav=dict(b.get("nav", {})),
                           image=self.file(f"{where}.buttons[{j}].image", b.get("image")),
@@ -2234,7 +2263,7 @@ class _Builder:
                 items.append(PlaylistItem(tid))
             else:
                 items.append(PlaylistItem(tid, int(a), int(b) if b else int(a)))
-        return Playlist(pl["id"], pl.get("name", pl["id"]), items, pl.get("end_action", "stop"),
+        return Playlist(pl["id"], one_line(pl.get("name", pl["id"])), items, pl.get("end_action", "stop"),
                         pl.get("order", "sequential"))
 
     @staticmethod
@@ -2336,7 +2365,7 @@ class _Builder:
         nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
-        heading = spec.get("title", title.name)
+        heading = one_line(spec.get("title", title.name))
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
             self.warnings.append(f"{where}.animated_thumbnails needs background_video; "
                                  "the thumbnails stay still")
