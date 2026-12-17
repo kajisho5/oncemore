@@ -7228,3 +7228,66 @@ the format's: a player's PSR 1 numbers the playing primary audio stream
 * **Unchanged.** A project with 8 tracks or fewer builds as it did.
 * Tests: `tests/test_audio_track_limit.py` (with the Blu-ray limit set to
   32, so it runs before and after bdmvkit 0.11.0 is vendored).
+
+## 253. Navigation scripts read the player's settings
+
+Audit #253 item 22 asked for the whole DVD command set in scripts (general
+and system registers directly). What the language had: variables (`$name`,
+each a general register oncemore's own navigation leaves free), every Set
+operation but swap, random, comparisons joined by and / or, the stream,
+angle and button registers read and set, and links as `play <action>`.
+What vtskit.lang compiles beyond that: `gN` read and set, `sN` read, and
+raw `jump` / `call`. `gN` and raw links stay refused, since they would
+clobber the registers and program chains oncemore's navigation uses (play
+all, playlists, remembered buttons, the pads); a `$name` is the safe
+general register.
+
+* **Added: the system parameters, read only.** `s0` to `s23` as values in
+  expressions and conditions, and by name `menu_language` (s0),
+  `audio_language` (s16), `subtitle_language` (s18) and `region` (s20).
+  Names and meanings from dvdinfo's sprm.html (`navscript.SPRM_NAMES`). A
+  language is written `'ja'` (two lowercase letters); it is the first
+  letter in the high byte, which sprm.html does not say: the on-disc test
+  sets libdvdnav's preferred audio language (`dvdnav_audio_language_select`,
+  its public API) to `ja`, `de` and `aj` and only `ja` takes the branch.
+  Setting one (`s16 = …;`, `region += 1;`) is refused with a message: the
+  player keeps them, and vtskit.lang sets only the stream, angle and
+  button registers among them (the timer and karaoke mix are not wanted
+  here).
+* **The simulator** reads s1, s2, s3 and s8 from its state, the language
+  preferences as sprm.html's defaults (0xFFFF, extensions 0) and anything
+  else from an optional `"player": {"<n>": value}` in the state; without
+  one a script reading a player-specific setting (the region, the parental
+  level, the menu language) stops with a message naming it, rather than
+  guess a player.
+* **Not done.** Swap, the bitwise comparison and the counter mode of a
+  general register: vtskit.lang has no form for them (a vtskit change,
+  not made here). Blu-ray: the project has no scripts on a Blu-ray (a build
+  with one stops, as before); HDMV's own registers and commands would need
+  bdmvkit's movie objects to take command lists from oncemore, a feature
+  of its own. Unchanged: a project without these words builds the same.
+* Tests: `tests/test_navscript.py` (`TestPlayerParameters`, and
+  `TestOnDisc.test_player_language` under libdvdnav).
+
+## 254. The format's limits at input time
+
+Audit #253 item 25. Verified on 1.6.15: only the angles' Add button had a
+limit (a literal 8 in app.js); audio tracks, subtitles, buttons over a
+title, a menu's buttons, chapters, titles, menus and playlists were added
+without one, and the schema's maxItems refused the extra one at the check
+(`schema_invalid`, "This can have at most N items"), not at the build.
+
+* `project.input_limits()` reads those maxItems from the schema (one
+  source), per format (`dvd`, `bluray`; equal today, a limit of one format
+  only goes in its dict), and `/api/state` carries it as `limits`.
+* app.js: `limitOf`, `full`, `limitAttrs`, `limitNote`, `refuseAtLimit`.
+  The Add buttons for audio tracks, subtitles, angles, buttons over a
+  title, a menu's buttons (toolbar) and chapters (monitor, the `*` key) are
+  disabled at the limit with `data-limit` and a tooltip saying it, the
+  title panel's show a note under them; Insert > Button, New menu, New
+  playlist and a file made into a title say it in a message and add
+  nothing. Below the limit nothing changes. New strings: `limit_reached`
+  (English and Japanese).
+* Not guarded at input: chapters made in one go (every N minutes, scene
+  changes, a list) and pasted buttons; the check still reports them.
+* Tests: `tests/test_limits_254.py`.

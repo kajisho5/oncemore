@@ -225,6 +225,7 @@ const I18N = {
     disc_tips: "Coordinates are on the menu's 720-wide grid (a Blu-ray scales the menu up to HD). Text uses the disc's font, or an element's own; Auto picks one that has every character.",
     ok: "OK", missing: "missing", tracks_hint: "Leave empty to use the video's own sound.",
     stream: "Stream", file: "File", add_track: "+ Track", add_sub: "+ Subtitle file",
+    limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
     tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Pressed", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
     angles_bd: "This project is made for a Blu-ray: its build leaves angles out (they still go on a DVD).",
@@ -793,6 +794,7 @@ const I18N = {
     disc_tips: "座標はメニューの幅 720 の格子です（Blu-ray ではメニューを HD に拡大します）。文字はディスクのフォントか要素ごとのフォントで描きます。自動なら全文字を描けるフォントを選びます。",
     ok: "OK", missing: "不足", tracks_hint: "空なら動画自体の音声を使います。",
     stream: "ストリーム", file: "ファイル", add_track: "＋トラック", add_sub: "＋字幕ファイル",
+    limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
     tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択時", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
     angles_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではアングルを省きます（DVD には入ります）。",
@@ -1970,7 +1972,8 @@ function renderToolbar() {
     b('data-tool="text" id="add-text"', `${t("tool_text")} (T)`, ICONS.text, tool === "text", onMenu),
     b('data-tool="zoom"', `${t("tool_zoom")} (Z)`, ICONS.zoom, tool === "zoom", onMenu),
     `<span class="sep"></span>`,
-    b('id="add-btn"', t("add_button"), ICONS.button, false, onMenu),
+    onMenu && full("menu_buttons", curMenu().buttons.length) ? `<button id="add-btn" class="tool" data-limit="menu_buttons" title="${esc(limitText("menu_buttons"))}" disabled>${ICONS.button}</button>`
+      : b('id="add-btn"', t("add_button"), ICONS.button, false, onMenu),
     b('id="add-shape"', t("add_shape"), ICONS.rect, false, onMenu),
     b('id="add-picture"', t("add_picture"), ICONS.picture, false, onMenu),
     `<span class="sep"></span>`,
@@ -2844,7 +2847,7 @@ function renderTitle(m) {
       <button class="micon" id="mon-prev" title="${esc(t("prev_ch"))} (PgUp)">${ICONS.prevch}</button>
       <span class="chnum mono" id="mon-ch">${String(chNow).padStart(2, "0")}</span>
       <button class="micon" id="mon-next" title="${esc(t("next_ch"))} (PgDn)">${ICONS.nextch}</button>
-      <button id="add-ch" class="micon" title="${esc(t("add_chapter"))} (*)">${ICONS.addch}</button>
+      <button id="add-ch" class="micon" ${full("chapters", chapters.length) ? `disabled data-limit="chapters" title="${esc(limitText("chapters"))}"` : `title="${esc(t("add_chapter"))} (*)"`}>${ICONS.addch}</button>
       <span class="spacer"></span>
       <input id="tc-input" class="tc-amber mono" value="${fmtTime(ph)}" title="${t("playhead")}">
     </div>
@@ -2941,7 +2944,7 @@ function renderTitle(m) {
   $("#add-ch").onclick = () => {
     if (playing) toFrames(snap(video.currentTime));
     const time = Number(scrub.value);
-    if (chapters.some((c) => Math.abs(c - time) < 0.5)) return;
+    if (chapters.some((c) => Math.abs(c - time) < 0.5) || refuseAtLimit("chapters", chapters.length)) return;
     commit((p) => {
       const x = p.titles.find((y) => y.id === ti.id);
       const list = chapterEntries(x); list.push({ time, name: "", poster: null }); list.sort((a, b) => a.time - b.time);
@@ -3598,7 +3601,8 @@ function anglesHtml(ti) {
       ${selectHtml("angle", vids.map((v) => [v, v.replace(/^media\//, "")]), a)}
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="▲">▲</button>
       <button class="small danger shrink" data-del-angle="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-angle" ${ok && vids.length && angles.length < 8 && !isBD() ? "" : "disabled"}>${t("add_angle")}</button>`;
+    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0 && !isBD())}>${t("add_angle")}</button>
+    ${limitNote("angles", angles.length)}`;
 }
 function bindAngles(el, find) {
   el.querySelectorAll("[data-angle]").forEach((row) => {
@@ -3641,7 +3645,8 @@ function titleButtonsHtml(ti) {
         <span class="shrink hint">${t("tbtn_to")}</span><input class="mono" data-k="end" value="${b.end == null ? "" : esc(fmtTime(Number(b.end)))}" placeholder="${esc(t("tbtn_to_end"))}">
         <button class="small shrink" data-here="end" title="${esc(t("tbtn_here"))}">⏱</button></div>
       <div class="row">${["x", "y", "width", "height"].map((k) => `<input type="number" min="0" class="shrink" style="width:64px" data-k="${k}" value="${b[k]}" title="${k}">`).join("")}</div></div>`).join("")}
-    <button class="small" id="add-tbtn" ${subs || isBD() ? "disabled" : ""}>${t("tbtn_add")}</button>
+    <button class="small" id="add-tbtn" ${limitAttrs("title_buttons", list.length, !subs && !isBD())}>${t("tbtn_add")}</button>
+    ${limitNote("title_buttons", list.length)}
     ${list.length ? `<div class="row" style="margin-top:6px" data-nobind>
       <label class="shrink">${t("tbtn_hl")} <input type="color" data-tbtn-color="highlight" value="${esc((cols.highlight || "#FFD400").slice(0, 7))}"></label>
       <label class="shrink">${t("tbtn_sel")} <input type="color" data-tbtn-color="select" value="${esc((cols.select || "#FF5A00").slice(0, 7))}"></label></div>` : ""}`;
@@ -3788,7 +3793,8 @@ function renderTitleInspector(el) {
         ${selectHtml("lang", langs, tr.lang || "", 'class="shrink" style="width:90px"')}
         <label class="shrink" title="${esc(t("audio_default_hint"))}"><input type="checkbox" data-k="default" ${tr.default ? "checked" : ""}> ${t("audio_default")}</label>
         <button class="small danger shrink" data-del-track="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-track" ${ti.clips ? "disabled" : ""}>${t("add_track")}</button>
+    <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips)}>${t("add_track")}</button>
+    ${limitNote("audio_tracks", tracks.length)}
     ${anglesHtml(ti)}
     ${titleButtonsHtml(ti)}
     <h3>${t("subtitles")}</h3>
@@ -3805,7 +3811,8 @@ function renderTitleInspector(el) {
         <input type="color" class="shrink" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}" ${s.color ? "" : "disabled"}></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
         <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>`).join("")}
-    <button class="small" id="add-sub" ${mediaOf("subtitle").length ? "" : "disabled"}>${t("add_sub")}</button>
+    <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0)}>${t("add_sub")}</button>
+    ${limitNote("subtitles", subs.length)}
     <h3>${t("captions")}</h3>
     <div class="row" style="margin:6px 0 4px" data-nobind>
       ${selectHtml("captions_file", [["", t("none")], ...mediaOf("subtitle").map((f) => [f, f.replace(/^media\//, "")])], cap.file || "", `id="cc-file" ${P().disc.standard === "PAL" || (isBD() && !cap.file) ? "disabled" : ""}`)}</div>
@@ -3912,10 +3919,10 @@ function renderTitleInspector(el) {
   el.querySelectorAll("[data-del-sub]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = find(p); x.subtitles.splice(Number(b.dataset.delSub), 1); if (!x.subtitles.length) delete x.subtitles;
   })));
-  $("#add-track").onclick = () => commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push({}); });
+  $("#add-track").onclick = () => { if (!refuseAtLimit("audio_tracks", (find(P()).audio_tracks || []).length)) commit((p) => { const x = find(p); x.audio_tracks = x.audio_tracks || [{}]; x.audio_tracks.push({}); }); };
   bindAngles(el, find);
   bindTitleButtons(el, find);
-  $("#add-sub").onclick = () => commit((p) => { const x = find(p); (x.subtitles = x.subtitles || []).push({ file: mediaOf("subtitle").find((f) => !/\.scc$/i.test(f)) }); });
+  $("#add-sub").onclick = () => { if (!refuseAtLimit("subtitles", (find(P()).subtitles || []).length)) commit((p) => { const x = find(p); (x.subtitles = x.subtitles || []).push({ file: mediaOf("subtitle").find((f) => !/\.scc$/i.test(f)) }); }); };
   // closed captions: a file, or {file, offset}
   const ccSet = () => commit((p) => {
     const x = find(p), file = $("#cc-file").value, off = $("#cc-offset")?.value.trim();
@@ -3975,6 +3982,7 @@ function renderTitleInspector(el) {
 // ---------------------------------------------------------------- menus
 const curMenu = () => (P().menus || []).find((x) => x.id === S.sel.id);
 async function addMenu() {
+  if (refuseAtLimit("menus", (P().menus || []).length)) return;
   let list = [];
   try { list = (await api("/api/templates")).templates; } catch (e) { list = []; }
   openModal(`<h2>${t("new_menu")}</h2><div class="hint">${esc(t("template_hint"))}</div>
@@ -4028,6 +4036,7 @@ function addBlankMenu(id) {
 // ---------------------------------------------------------------- playlists
 const curPlaylist = () => (P().playlists || []).find((x) => x.id === S.sel.id);
 function addPlaylist() {
+  if (refuseAtLimit("playlists", (P().playlists || []).length)) return;
   const id = uniqueId("playlist", (P().playlists || []).map((x) => x.id));
   const first = (P().titles || [])[0];
   if (!first) return;
@@ -4769,7 +4778,7 @@ function distributeItems(items, hz) {
 // new button / rectangle on the open menu (Tools panel)
 function addMenuButton() {
   const menu = curMenu();
-  if (!menu) return;
+  if (!menu || refuseAtLimit("menu_buttons", menu.buttons.length)) return;
   const H = discH();
   commit((p) => {
     const mm = p.menus.find((x) => x.id === menu.id);
@@ -5372,6 +5381,7 @@ function mediaAction(act, path, titleId) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
   if (act === "psd") return importPsd(path, uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds()));
   if (act === "title") {
+    if (refuseAtLimit("titles", (P().titles || []).length)) return;
     let id;
     commit((p) => { id = addTitleFrom(p, path); });
     takeSourceChapters(id);
@@ -5458,6 +5468,25 @@ function scanOptions(ti) {
 }
 // the project is made for a Blu-ray (its authoring mode): DVD-only settings say so
 function isBD() { return P()?.disc?.format === "bluray"; }
+// The most of each a project may have (the schema's maxItems, from the
+// server: one number for the Add buttons and the check; §254): `full(k, n)`
+// is true once `n` reach it, and an Add button there is disabled and says
+// so (`limitAttrs`, `limitNote`); a way in without its button says it too.
+function limitOf(k) {
+  const l = S.limits && S.limits[isBD() ? "bluray" : "dvd"];
+  return l && Number.isFinite(l[k]) ? l[k] : Infinity;
+}
+function full(k, n) { return n >= limitOf(k); }
+function limitText(k) { return t("limit_reached", { n: limitOf(k) }); }
+function limitAttrs(k, n, enabled = true) {
+  return full(k, n) ? `disabled data-limit="${k}" title="${esc(limitText(k))}"` : enabled ? "" : "disabled";
+}
+function limitNote(k, n) { return full(k, n) ? `<div class="hint warn" data-limit-note="${k}">${esc(limitText(k))}</div>` : ""; }
+function refuseAtLimit(k, n) {
+  if (!full(k, n)) return false;
+  alert(limitText(k));
+  return true;
+}
 async function runCheck() {
   // (the server checks the project saved: never an older file than the page shows)
   if (!(await savedOrSay())) return;
@@ -6344,6 +6373,7 @@ function applyTheme() {
 function applyState(r) {
   S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
   S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
+  S.limits = r.limits || null;
 }
 async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);

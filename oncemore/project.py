@@ -919,6 +919,35 @@ def load_schema():
                       .read_text(encoding="utf-8"))
 
 
+# How many of each a project may have, where the schema says it (maxItems),
+# by the name the app uses: its Add buttons stop there and say so (§254), so
+# the app, the check and the build give one number.
+LIMIT_PATHS = {
+    "titles": ("properties", "titles"), "menus": ("properties", "menus"),
+    "playlists": ("properties", "playlists"),
+    "audio_tracks": ("$defs", "title", "properties", "audio_tracks"),
+    "subtitles": ("$defs", "title", "properties", "subtitles"),
+    "angles": ("$defs", "title", "properties", "angles"),
+    "chapters": ("$defs", "title", "properties", "chapters"),
+    "title_buttons": ("$defs", "title", "properties", "buttons"),
+    "menu_buttons": ("$defs", "menu", "properties", "buttons"),
+}
+
+
+def input_limits(schema=None):
+    """{"dvd": {name: n}, "bluray": {name: n}}: the most of each a project
+    may have, from the schema's maxItems (one source for the app's Add
+    buttons and the check). A limit of one format only goes in its dict."""
+    schema = schema or load_schema()
+    out = {}
+    for name, path in LIMIT_PATHS.items():
+        node = schema
+        for k in path:
+            node = node[k]
+        out[name] = node["maxItems"]
+    return {"dvd": dict(out), "bluray": dict(out)}
+
+
 def resolve_project_path(path):
     if os.path.isdir(path):
         path = os.path.join(path, PROJECT_FILENAME)
