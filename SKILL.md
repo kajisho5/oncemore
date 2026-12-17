@@ -41,9 +41,12 @@ the install hint from the output.
 | Disc folder (VIDEO_TS, BDMV, or web) | `oncemore build <project> -o out/ [--format dvd\|bluray\|web] [--fast] [--keep-work] [--no-cache] --json` |
 | Disc image | `oncemore iso <project> -o disc.iso [--format dvd\|bluray] [--iso-tool auto\|builtin\|hdiutil\|genisoimage\|mkisofs\|xorriso] [--build-dir DIR] [--fast] [--keep-work] [--no-cache] --json` |
 | One verified DVD image per CSV row (`{{column}}` in the template's texts), with `manifest.json` | `oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache] --json` |
+| Several projects built one after another, each into its own output folder (`disc.output_folder`, else `output/`) as the app's Build does | `oncemore queue <project> <project> ... [--kind iso\|folder] [--format dvd\|bluray\|web\|mp4] [--fast] [--no-cache] --json` |
 | A disc from a typed build request (titles, named chapters, menu texts, subtitle tracks; `schema/build-request.schema.json`): check it and get its token | `oncemore request request.json --json` |
 | Build that request once the user has confirmed what `request` showed | `oncemore iso --request request.json --confirm <token> -o disc.iso [--fast] --json` (or `build --request ... -o out/`) |
-| Burn the image (only on request) | `oncemore burn disc.iso [--device DEV] [--layer-break auto\|none\|SECTOR] [--speed max\|1-16] --json` |
+| Burn the image (only on request) | `oncemore burn disc.iso [--device DEV ...] [--layer-break auto\|none\|SECTOR] [--copies N [--auto]] [--speed max\|1-16] [--test] [--at HH:MM] --json` |
+| A case insert and a disc label as PDF, in `exports/` | `oncemore print-files <project> [--only jacket\|label] [--case dvd\|bluray] [--paper a4\|letter] [-o DIR] --json` |
+| A DVD's titles and chapters taken back as titles of a project | `oncemore import-disc <VIDEO_TS folder \| disc.iso> [<project>] [--title N] [--list] --json` |
 | The titles as MP4 to share, with chapters | `oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast] --json` (`--joined`: `-o show.mp4`, the whole show in one file) |
 | Delete the encode cache | `oncemore clean <project> --json` |
 | What the encode cache holds, its limit | `oncemore cache <project> [--limit GB] --json` |
@@ -99,7 +102,9 @@ project (or bad arguments), `3` missing tools (also `doctor` not ready),
 with no way out) in `navigation`, and size warnings in `warnings`; `iso`
 returns `iso`, `iso_bytes` and, for a dual-layer DVD, `layer_break`; `batch`
 returns `manifest` (the path of `manifest.json`) and `images` (each `name`,
-`image`, `label`, `bytes`, `sha256` and what `verified` read back);
+`image`, `label`, `bytes`, `sha256` and what `verified` read back); `queue`
+returns `builds` (each `project`, `ok`, and `output` or `error`) and `failed`,
+and exits 1 when one failed (the ones after it are built all the same);
 `request` returns the project it makes (`project`), the size plan,
 `chapters` per title and the `confirm` token (plus `next`, the command that
 builds it); `iso --request` adds `verified: {"chapters": [...]}` for a DVD.
@@ -129,7 +134,8 @@ changed request or media file needs a new token (exit 2 otherwise).
   the device when there is more than one. The MCP server has no burn tool.
 * `build` replaces `VIDEO_TS` / `AUDIO_TS` (or `BDMV`) inside its output
   folder, `iso` writes its output file and `batch` writes `<name>.iso` and
-  `manifest.json` into its output folder: point them at a folder or file
+  `manifest.json` into its output folder, and `queue` writes each project's
+  image or folder into that project's output folder: point them at a folder or file
   that may be replaced. `init` / `testdisc` refuse an existing project
   unless `--force`; `create_project` unless `overwrite: true`.
 * `clean` deletes only `<project>/.oncemore-cache`; the next build encodes

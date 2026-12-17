@@ -18,6 +18,8 @@ COMMANDS = {
     "disc.author": ("build", "author VIDEO_TS (or a Blu-ray BDMV) into a directory"),
     "disc.image": ("iso", "build and write an ISO image"),
     "disc.batch_images": ("batch", "one verified DVD image per row of a CSV, with a manifest"),
+    "disc.queue_builds": ("queue", "build several projects one after another, each into its own "
+                                   "output folder"),
     "disc.build_request": ("request", "check a typed build request (titles, chapters, menu texts, subtitle "
                                       "tracks) and give the token build / iso --request --confirm need"),
     "disc.burn": ("burn", "write a disc image to a blank DVD or BD"),

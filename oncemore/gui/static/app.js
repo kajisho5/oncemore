@@ -35,7 +35,7 @@ const I18N = {
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
-    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start",
+    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced", sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
@@ -142,6 +142,10 @@ const I18N = {
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in)",
     bd_quality: "Quality (CRF)", bd_quality_hint: "Lower is better and bigger (14 to 28, 19 if empty). The disc's size still limits a long show.",
+    bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
+    warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
+    warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
+    err_bd_hw_bad: "Title “{title}”: the hardware encoder's picture is not Blu-ray video ({why}).",
     web_height: "Picture", web_quality: "Quality (CRF)", web_audio: "Sound", web_settings_hint: "1080 lines only from a source that has them (a smaller one gets 720). Quality: lower is better and bigger (14 to 28, 21 if empty).",
     subtitle_editor: "Subtitle cues", no_sub_tracks: "No subtitle track yet.", new_srt: "+ New subtitle file",
     sub_readonly: "This file is shown read-only (only a SubRip file without an offset is edited here).", convert_srt: "Convert to .srt to edit",
@@ -223,7 +227,7 @@ const I18N = {
     angles_bd: "This project is made for a Blu-ray: its build leaves angles out (they still go on a DVD).",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
-    transcode_bd: "Transcode now makes the DVD's video. A Blu-ray's titles are encoded when it is built.",
+    transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
     cs_dvd: "A DVD player has 16 levels of opacity.",
     order_dvd: "{o} (Blu-ray / web; a DVD plays in order)",
     animate: "Comes in", anim_on: "Comes in on a motion of its own", anim_start: "From (s)", anim_duration: "Over (s)",
@@ -386,9 +390,21 @@ const I18N = {
     fb_hint_save_as: "The project and its media are copied to a new folder here, which you then work in (builds and caches are not copied).",
     cmd_burn_image: "Burn disc image…", fb_hint_burn: "Choose a disc image (.iso) made before. It is written as it is: nothing is built again.",
     fb_empty_iso: "No folders or disc images in here.", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "Disc image",
+    m_print: "Print files", cmd_print_jacket: "Case insert (PDF)", cmd_print_label: "Disc label (PDF)",
+    cmd_import_disc: "Import from disc…", dk_hint: "Choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso). The titles you tick are copied into media/ with their chapters; a picture a DVD takes as it is is used without encoding again.",
+    dk_titles: "Titles on the disc", dk_none: "Not a DVD-Video folder or image.", dk_copying: "Copying the titles…", dk_ok: "Import",
+    dk_title: "Title {n}: {len}, {ch} chapter(s), {audio}", dk_done: "Added to the project", dk_as_is: "used as it is", dk_encoded: "encoded ({why})",
     bi_go: "Burn", bi_choose: "Choose another image", bi_burning: "Burning… (the writer ejects the disc when it is done)",
     bi_done_1: "1 copy burned", bi_done_n: "{n} copies burned", bi_failed: "Burning failed", bi_again: "Try again", bi_another: "Burn another copy",
     bi_insert: "Insert a blank disc in the writer, then press OK to burn the next copy.",
+    bi_verified: "The writer read the whole disc back after writing it, and it matches the image.",
+    bi_test: "Test write (the laser stays off: nothing is written)", bi_testing: "Test write… (the laser is off)",
+    bi_test_hint: "A rehearsal of the whole burn with this disc, writer and speed. DVD-R blanks allow it; DVD+R and BD-R blanks usually do not, and the writer then says so. Needs a Mac.",
+    bi_test_done: "Test write finished: burning this disc this way works. Nothing was written, so the disc is still blank.",
+    bi_also: "Also burn on", bi_auto: "Burn the next copy by itself once a blank disc is in", bi_copies: "Copies (each writer)",
+    start_at: "Start at", start_at_hint: "Empty: start now. Otherwise at that time today (tomorrow if it has gone by). Keep the app open; the Mac stays awake until then, and Cancel stops the wait.",
+    step_wait: "Waiting until {i}", step_wait_disc: "Waiting for a blank disc",
+    err_start_at: "A start time is hours and minutes, like 22:30 on a 24-hour clock.", err_burn_test_mac: "A test write needs a Mac.",
     bp_no_writer: "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
     bp_no_blank: "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
     bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
@@ -399,6 +415,12 @@ const I18N = {
     cancel_confirm: "Stop this job? Titles already encoded are kept and used next time; the output being written is removed.",
     cancel_burn_confirm: "Stop burning? The disc being written will probably be unusable.",
     job_elapsed: "{t} elapsed", job_left_min: "about {n} min left", job_left_less: "less than a minute left",
+    pause_job: "Pause", resume_job: "Resume", job_paused: "Paused",
+    burn_no_pause: "A burn cannot be paused: a disc whose writing stops half way is ruined. The build before it can be.",
+    err_pause_burn: "A burn cannot be paused: a disc whose writing stops half way is ruined.",
+    jobs_heading: "Building and transcoding", enc_threads: "Encoder threads", enc_threads_unit: "of {n} (empty or 0 for all)",
+    enc_threads_hint: "At most this many threads for each ffmpeg that encodes (its decoding, filters and encoder), so that the Mac stays usable during a long build. Fewer threads take longer.",
+    low_priority: "Lower priority", low_priority_hint: "Builds and transcodes run their programs at a lower priority, so that other work comes first. Turned on during a job, it applies at once; turned off, from the next program. A burn keeps its priority.",
     no_space: "Not enough free space: about {need} is needed on the disk of {folder}, and {free} is free.",
     bp_too_big: "The image is bigger than any disc of its kind holds. Build the disc smaller (shorter titles or a lower bitrate).",
     bp_other: "Try another blank disc, at a lower speed. The full log is in burn.log.",
@@ -484,6 +506,9 @@ const I18N = {
     format_mp4: "MP4 to share", mp4_note: "The titles as MP4 (H.264 and AAC, the web version's size and quality) with their chapters, to send or put online. One sound track per title; no menus or subtitles.", mp4_titles: "One MP4 per title", mp4_joined: "The whole show in one MP4 (a chapter at every title and chapter)",
     cmd_link_files: "Link a recording…", link_ok: "Link", link_warn: "The file stays where it is and is not copied into the project. Keep it there: a copy of the project folder, or the project on another Mac, does not carry it (use Locate asset there).", linked_hint: "Linked: the file is kept outside the project",
     err_font_not_found: "The font {font} is not there.", err_font_lacks: "The font {font} has no characters for {chars}",
+    err_disc_not_found: "{path} is not there.", err_disc_no_video_ts: "This is not a DVD-Video disc: choose a VIDEO_TS folder, a disc's folder or a DVD image (.iso).",
+    err_disc_no_iso9660: "This image has no ISO 9660 folders. Open it in the Finder and choose the VIDEO_TS folder of the disc it shows.",
+    err_disc_bad_ifo: "The disc's IFO files cannot be read.", err_disc_no_titles: "The disc has no titles.", err_disc_no_title: "The disc has no title {n} (it has {count}).",
     err_font_lacks_hint: "They would be drawn as empty boxes. Choose a font that has them.",
     err_no_font: "No font for the menu text was found.", err_no_font_hint: "Choose a font file (.ttf, .otf or .ttc) for the disc.",
     err_no_font_draws: "No installed font can draw {chars}", err_no_font_draws_hint: "Install a font that has them, or choose one for the disc. Emoji cannot be drawn.",
@@ -493,6 +518,13 @@ const I18N = {
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
     err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
     err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
+    queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
+    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
+    queue_waiting: "Waiting", queue_running: "Building", queue_done: "Done", queue_failed: "Failed", queue_cancelled: "Stopped", queue_iso: "image", queue_folder: "folder", queue_fast: "fast encoding",
+    cmd_queue: "Add a project to the queue…", fb_hint_queue: "Choose a project's folder (◉). It is built in its own authoring mode into its own output folder, as an image or a folder as chosen in Build.",
+    busy_queue: "Building the projects in the queue", ended_queue_ok: "A build in the queue is done", ended_queue_fail: "A build in the queue failed",
+    err_queue_no_project: "There is no project in {folder}.", err_queue_burn: "A burn cannot wait in the queue. Build an image, then burn it.", err_queue_full: "The queue holds at most {n} builds.",
+    err_queue_gone: "That build is no longer in the queue.", err_queue_not_waiting: "Only a waiting build can be moved.", err_queue_running: "The build that runs can be cancelled, not removed.", err_queue_not_running: "That build is not running.",
     err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
     err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
     err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
@@ -560,7 +592,7 @@ const I18N = {
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕", sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
@@ -667,6 +699,10 @@ const I18N = {
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン）",
     bd_quality: "画質（CRF）", bd_quality_hint: "小さいほど高画質で容量が増えます（14〜28、空欄なら 19）。長い公演はディスク容量による上限がかかります。",
+    bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
+    warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
+    warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
+    err_bd_hw_bad: "タイトル「{title}」：ハードウェアエンコーダーの映像が Blu-ray の映像になっていません（{why}）。",
     web_height: "映像", web_quality: "画質（CRF）", web_audio: "音声", web_settings_hint: "1080 はその解像度がある素材のときだけで、それより小さい素材は 720 になります。画質は小さいほど高画質で容量が増えます（14〜28、空欄なら 21）。",
     subtitle_editor: "字幕の編集", no_sub_tracks: "字幕トラックはまだありません。", new_srt: "＋新しい字幕ファイル",
     sub_readonly: "このファイルは表示のみです（ここで編集できるのはオフセットのない SubRip だけです）。", convert_srt: ".srt に変換して編集",
@@ -748,7 +784,7 @@ const I18N = {
     angles_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではアングルを省きます（DVD には入ります）。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
-    transcode_bd: "「今すぐトランスコード」は DVD 用の映像を作ります。Blu-ray のタイトルはビルドのときにエンコードします。",
+    transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
     cs_dvd: "DVD プレーヤーの不透明度は 16 段階です。",
     order_dvd: "{o}（Blu-ray／Web 版。DVD は並び順に再生）",
     animate: "登場", anim_on: "動いて登場する", anim_start: "開始（秒）", anim_duration: "長さ（秒）",
@@ -911,9 +947,21 @@ const I18N = {
     fb_hint_save_as: "プロジェクトと素材をここの新しいフォルダーにコピーし、以後はそちらで作業します（ビルド結果とキャッシュはコピーしません）。",
     cmd_burn_image: "ディスクイメージを書き込む…", fb_hint_burn: "前に作ったディスクイメージ（.iso）を選びます。そのまま書き込むので、ビルドはやり直しません。",
     fb_empty_iso: "フォルダーもディスクイメージもありません。", bi_dvd: "DVD-Video", bi_bluray: "Blu-ray", bi_other: "ディスクイメージ",
+    m_print: "印刷用ファイル", cmd_print_jacket: "ケースのジャケット（PDF）", cmd_print_label: "ディスクのレーベル（PDF）",
+    cmd_import_disc: "ディスクから読み込む…", dk_hint: "VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選びます。チェックしたタイトルをチャプターごと media/ にコピーします。DVD にそのまま入る映像は、エンコードし直さずに使います。",
+    dk_titles: "ディスクのタイトル", dk_none: "DVD-Video のフォルダーやイメージではありません。", dk_copying: "タイトルをコピーしています…", dk_ok: "読み込む",
+    dk_title: "タイトル {n}：{len}、チャプター {ch} 個、{audio}", dk_done: "プロジェクトに追加しました", dk_as_is: "そのまま使います", dk_encoded: "エンコードします（{why}）",
     bi_go: "書き込む", bi_choose: "別のイメージを選ぶ", bi_burning: "書き込み中…（終わるとドライブがディスクを出します）",
     bi_done_1: "1 枚書き込みました", bi_done_n: "{n} 枚書き込みました", bi_failed: "書き込みに失敗しました", bi_again: "もう一度試す", bi_another: "もう 1 枚書き込む",
     bi_insert: "空のディスクをドライブに入れてから OK を押すと、次の 1 枚を書き込みます。",
+    bi_verified: "書き込んだあと、ドライブがディスク全体を読み返し、イメージと一致しました。",
+    bi_test: "テスト書き込み（レーザーを使わないので、何も書き込みません）", bi_testing: "テスト書き込み中…（レーザーは使いません）",
+    bi_test_hint: "このディスク・ドライブ・速度で、書き込みを最後まで試します。DVD-R は試せますが、DVD+R と BD-R はたいてい試せず、ドライブがそう知らせます。Mac が必要です。",
+    bi_test_done: "テスト書き込みが終わりました。この組み合わせで書き込めます。何も書き込んでいないので、ディスクは空のままです。",
+    bi_also: "同時に書き込むドライブ", bi_auto: "空のディスクを入れたら、次の 1 枚を自動で書き込む", bi_copies: "枚数（ドライブごと）",
+    start_at: "開始時刻", start_at_hint: "空欄ならすぐに始めます。時刻を入れると今日のその時刻（過ぎていれば明日）に始めます。それまでアプリを開いたままにしてください。Mac はスリープせず、キャンセルで待つのをやめます。",
+    step_wait: "{i} まで待っています", step_wait_disc: "空のディスクを待っています",
+    err_start_at: "開始時刻は 24 時間制の時と分で指定します（例：22:30）。", err_burn_test_mac: "テスト書き込みには Mac が必要です。",
     bp_no_writer: "ドライブが見つかりません。ドライブをつないで電源を入れるか、「ドライブ」に名前を入れてください。",
     bp_no_blank: "ドライブに空のディスクが入っていないか、書き込めないディスクです。新しい空のディスク（DVD-R／DVD+R、Blu-ray のイメージなら BD-R）を入れてください。",
     bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
@@ -924,6 +972,12 @@ const I18N = {
     cancel_confirm: "この処理を止めますか？ エンコードが済んだタイトルは残り、次に使われます。書きかけの出力は消します。",
     cancel_burn_confirm: "書き込みを止めますか？ 書きかけのディスクはおそらく使えなくなります。",
     job_elapsed: "経過 {t}", job_left_min: "残り約{n}分", job_left_less: "残り1分未満",
+    pause_job: "一時停止", resume_job: "再開", job_paused: "一時停止中",
+    burn_no_pause: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。その前のビルドは一時停止できます。",
+    err_pause_burn: "ディスクへの書き込みは一時停止できません。書き込みを途中で止めるとディスクが使えなくなります。",
+    jobs_heading: "ビルドとトランスコード", enc_threads: "エンコードのスレッド数", enc_threads_unit: "（{n} のうち。空欄か 0 ですべて）",
+    enc_threads_hint: "エンコードする ffmpeg ごとに（デコード、フィルター、エンコーダーを合わせて）この数までのスレッドを使います。長いビルドの間も Mac を使いやすくするためのものです。少ないほど時間がかかります。",
+    low_priority: "優先度を下げる", low_priority_hint: "ビルドとトランスコードのプログラムを低い優先度で動かし、ほかの作業を優先させます。ジョブの途中でオンにするとすぐに効き、オフにすると次のプログラムから元に戻ります。ディスクへの書き込みの優先度は変えません。",
     no_space: "空き容量が足りません。{folder} のあるディスクに約{need}必要ですが、空きは{free}です。",
     bp_too_big: "イメージがその種類のディスクに入る大きさを超えています。タイトルを短くするかビットレートを下げて、小さくビルドしてください。",
     bp_other: "別の空のディスクで、速度を落として試してください。詳しい記録は burn.log にあります。",
@@ -1009,6 +1063,9 @@ const I18N = {
     format_mp4: "共有用 MP4", mp4_note: "タイトルを MP4（H.264・AAC、Web 版と同じ大きさと画質）にし、チャプターも入れます。送ったりネットに載せたりする用です。音声はタイトルごとに 1 本で、メニューと字幕は入りません。", mp4_titles: "タイトルごとに 1 本の MP4", mp4_joined: "公演全体を 1 本の MP4 に（タイトルとチャプターごとにチャプター）",
     cmd_link_files: "録画をリンク…", link_ok: "リンク", link_warn: "ファイルは今の場所に置いたままで、プロジェクトにはコピーしません。その場所から動かさないでください。プロジェクトのフォルダーをコピーしたり別の Mac で開いたりしても、このファイルは付いていきません（そのときは「アセットを探す」で指定し直します）。", linked_hint: "リンク：ファイルはプロジェクトの外にあります",
     err_font_not_found: "フォント {font} が見つかりません。", err_font_lacks: "フォント {font} には次の文字がありません（{chars}）。",
+    err_disc_not_found: "{path} が見つかりません。", err_disc_no_video_ts: "DVD-Video のディスクではありません。VIDEO_TS フォルダー、ディスクのフォルダー、または DVD イメージ（.iso）を選んでください。",
+    err_disc_no_iso9660: "このイメージには ISO 9660 のフォルダーがありません。Finder で開き、表示されたディスクの VIDEO_TS フォルダーを選んでください。",
+    err_disc_bad_ifo: "ディスクの IFO ファイルを読めません。", err_disc_no_titles: "ディスクにタイトルがありません。", err_disc_no_title: "ディスクにタイトル {n} はありません（{count} 個です）。",
     err_font_lacks_hint: "このままでは空の四角で表示されます。これらの文字があるフォントを選んでください。",
     err_no_font: "メニューの文字に使えるフォントが見つかりません。", err_no_font_hint: "ディスクのフォントにフォントファイル（.ttf / .otf / .ttc）を選んでください。",
     err_no_font_draws: "次の文字を描けるフォントがありません（{chars}）。", err_no_font_draws_hint: "これらの文字があるフォントを入れるか、ディスクのフォントを選んでください。絵文字は使えません。",
@@ -1018,6 +1075,13 @@ const I18N = {
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
     err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
     err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
+    queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
+    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
+    queue_waiting: "待機中", queue_running: "ビルド中", queue_done: "完了", queue_failed: "失敗", queue_cancelled: "中止", queue_iso: "イメージ", queue_folder: "フォルダー", queue_fast: "高速エンコード",
+    cmd_queue: "プロジェクトをキューに追加…", fb_hint_queue: "プロジェクトのフォルダー（◉）を選びます。そのプロジェクトのオーサリングモードで、その出力フォルダーに、ビルドで選んだとおりイメージかフォルダーとして作ります。",
+    busy_queue: "キューのプロジェクトをビルド中", ended_queue_ok: "キューのビルドが 1 つ終わりました", ended_queue_fail: "キューのビルドが 1 つ失敗しました",
+    err_queue_no_project: "{folder} にはプロジェクトがありません。", err_queue_burn: "ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。", err_queue_full: "キューに入れられるビルドは {n} 個までです。",
+    err_queue_gone: "そのビルドはもうキューにありません。", err_queue_not_waiting: "動かせるのは待機中のビルドだけです。", err_queue_running: "動いているビルドは外せません。キャンセルしてください。", err_queue_not_running: "そのビルドは動いていません。",
     err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
     err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
     err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
@@ -1803,8 +1867,8 @@ window.addEventListener("pagehide", () => { saveOnLeave(); });
 function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
-    // (a Blu-ray's titles are encoded when it is built: no status to show)
-    if (!P() || S.check?.issues?.length || isBD()) { S.encStatus = null; renderSidebar(); return; }
+    // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; renderSidebar(); return; }
     try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: { project: S.project } })).titles; }
     catch (e) { S.encStatus = null; }
     renderSidebar();
@@ -1832,7 +1896,7 @@ async function followTranscode(id) {
       continue;
     }
     S.transcoding.next = j.next;
-    Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling });
+    Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling, paused: j.paused, pausable: j.pausable });
     for (const ev of j.events) {
       if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
       if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
@@ -1957,11 +2021,14 @@ function renderStatus() {
   bar.innerHTML = `<span class="${issues.length ? "err" : "ok"}" id="st-issues">${issues.length ? "⚠ " + t("issues", { n: issues.length }) : "✓ " + t("no_issues")}</span>
     ${miss.length ? `<span class="warn">${esc(t("tools_missing", { t: miss.join(", ") }))} — <span class="mono">${esc(tl.install || "")}</span></span>` : ""}
     ${S.transcoding ? `<span class="busy" id="st-transcode">${esc(S.transcoding.text)}${S.transcoding.elapsed != null ? ` · ${esc(jobTimes(S.transcoding))}` : ""}</span>
+      ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const stop = $("#st-cancel");
+  const ps = $("#st-pause");
+  if (ps) ps.onclick = async () => { const r = await pauseJob(!S.transcoding.paused); if (r != null && S.transcoding) { S.transcoding.paused = r; renderStatus(); } };
   if (stop) stop.onclick = async () => { if (await cancelJob(false) && S.transcoding) { S.transcoding.cancelling = true; renderStatus(); } };
 }
 function showIssues(issues, title) {
@@ -2511,7 +2578,8 @@ function renderDisc(m) {
       <label class="field"><span>${t("authoring_mode")}</span>${selectHtml("format", [["dvd", t("format_dvd")], ["bluray", t("format_bluray")]], d.format || "dvd", `title="${esc(t("authoring_mode_hint"))}"`)}</label>
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
-      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>` :
+      <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="14" max="28" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
     </div>
@@ -2592,6 +2660,8 @@ function renderDisc(m) {
       if (key === "format") S.buildFormat = null;                           // (Build follows it)
       if ((key === "bluray.target" && val === "BD25") || (key === "bluray.video" && val === "1080")) delete p.disc.bluray[key.split(".")[1]];
       // (a whole CRF from 14 to 28; empty or 19, the default, leaves no key; §182)
+      // (the hardware encoder: on, or no key at all; §235)
+      if (key === "bluray.hardware_encoder" && p.disc.bluray && !val) delete p.disc.bluray.hardware_encoder;
       if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 14, 28, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
@@ -3701,7 +3771,8 @@ function renderTitleInspector(el) {
         <button class="small danger shrink" data-del-sub="${i}">✕</button></div>
         <div class="row" style="margin:0 0 4px" data-sub="${i}" data-nobind>
         ${selectHtml("lang", langs, s.lang || "", 'class="shrink" style="width:90px"')}
-        <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label></div>
+        <label title="${t("default_on")}"><input type="checkbox" data-k="default" ${s.default ? "checked" : ""}> ${t("default_on")}</label>
+        <label class="shrink" title="${esc(t("sub_forced_hint"))}"><input type="checkbox" data-k="forced" ${s.forced ? "checked" : ""}> ${t("sub_forced")}</label></div>
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind>
         ${selectHtml("position", [["bottom", t("sub_bottom")], ["top", t("sub_top")]], s.position || "bottom", 'class="shrink" style="width:90px"')}
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
@@ -3801,6 +3872,7 @@ function renderTitleInspector(el) {
       commit((p) => {
         const list = find(p).subtitles, k = inp.dataset.k;
         if (k === "default") { list.forEach((s, j) => { if (j !== i) delete s.default; }); if (inp.checked) list[i].default = true; else delete list[i].default; }
+        else if (k === "forced") { if (inp.checked) list[i].forced = true; else delete list[i].forced; }
         else if (k === "has_color") { if (inp.checked) list[i].color = "#FFFF00"; else delete list[i].color; }
         else if (k === "color") list[i].color = inp.value.toUpperCase();
         else if (k === "position" && inp.value === "bottom") delete list[i].position;
@@ -5383,7 +5455,10 @@ function renderBuild(m) {
   m.innerHTML = `<div class="build-panel">
     <div class="build-top"><button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
-      ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>
+      ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
+      ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
+      <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button></div>
+    ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
@@ -5418,16 +5493,19 @@ function renderBuild(m) {
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
-      <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label></fieldset>
+      <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
+      <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
+      <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
+  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     const done = i < steps.length - 1 || (job && job.done);
     // (a burner that says nothing of its progress: "…" and the time gone by; §188)
-    const unknown = !done && f === undefined && s.step === "burn";
+    const unknown = !done && f === undefined && ["burn", "wait"].includes(s.step);
     const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
     // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
     const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
@@ -5473,9 +5551,16 @@ function renderBuild(m) {
   m.querySelectorAll("input[name=mp4kind]").forEach((r) => (r.onchange = () => { S.mp4Joined = r.value === "joined"; }));
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
+  $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
   $("#start").onclick = startBuild;
+  $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
+  bindQueue();
   if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
     if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
+  };
+  if ($("#pause-job")) $("#pause-job").onclick = async () => {
+    const r = await pauseJob(!S.job.paused);
+    if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
   };
   $("#btn-check").onclick = runCheck;
   const rv = $("#reveal");
@@ -5492,7 +5577,8 @@ async function startBuild() {
   // (built, and burned, from the project saved: a save that fails stops it)
   if (!(await savedOrSay())) return;
   try {
-    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined } });
+    const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
+    S.buildAt = "";
     S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
@@ -5510,14 +5596,21 @@ function fmtClock(sec) {
 function jobTimes(j) {
   if (!j || j.elapsed == null) return "";
   const parts = [t("job_elapsed", { t: fmtClock(j.elapsed) })];
+  if (j.paused && !j.done) return [t("job_paused"), ...parts].join(" · ");
   if (j.remaining != null && !j.done) parts.push(j.remaining < 60 ? t("job_left_less") : t("job_left_min", { n: Math.ceil(j.remaining / 60) }));
   return parts.join(" · ");
 }
 // Cancel (a build, a transcode, a burn), after asking
-async function cancelJob(burning) {
+async function cancelJob(burning, id) {
   if (!confirm(t(burning ? "cancel_burn_confirm" : "cancel_confirm"))) return false;
-  try { await api("/api/job/cancel", { method: "POST", body: {} }); return true; }
+  // (a burn among several names its job: §232)
+  try { await api("/api/job/cancel", { method: "POST", body: id ? { job: id } : {} }); return true; }
   catch (e) { alert(e.message); return false; }
+}
+// Pause / Resume (a build or a transcode; never a burn: §236)
+async function pauseJob(pause) {
+  try { return (await api("/api/job/pause", { method: "POST", body: { pause } })).paused; }
+  catch (e) { alert(errText(e)); return null; }
 }
 // a job's hint: a burn's, by what went wrong (burn.py's PROBLEMS); else its code's
 function jobHint(e) {
@@ -5535,7 +5628,7 @@ async function pollJob() {
   try {
     const r = await api(`/api/jobs/${S.job.id}?since=${S.jobNext}`);
     S.jobEvents.push(...r.events); S.jobNext = r.next; S.job.done = r.done; S.job.ok = r.ok;
-    Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+    Object.assign(S.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling, paused: r.paused, pausable: r.pausable });
     S.job.misses = 0;
     if (r.done) jobEnded("build", r.ok, S.jobEvents.find((x) => x.event === "error")?.message);
   } catch (e) {
@@ -5548,6 +5641,93 @@ async function pollJob() {
   }
   if (S.leftTab === "build") renderSidebar();
   if (!S.job.done) setTimeout(pollJob, S.job.misses ? 1000 : 500);
+}
+
+// ---------------------------------------------------------------- the queue
+// Build > Add to queue (DECISIONS §237): builds of this project or others,
+// kept by the server and run one after another; the page follows them (and
+// picks them up again when it is opened again) and says when each ends
+S.queue = []; S.queueSeen = null; S.queueTimer = null;
+async function queueAdd(path) {
+  askToNotify();
+  const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
+  if (!path && !(await savedOrSay())) return;
+  const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined };
+  if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
+  const r = await api("/api/queue", { method: "POST", body });
+  queueShow(r.queue);
+}
+function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" || e.state === "running"); }
+// the queue as the server has it: each build that has ended since it was
+// last read is told once (the first read only takes note of them)
+function queueShow(q) {
+  const first = S.queueSeen === null;
+  S.queueSeen = S.queueSeen || new Set();
+  for (const e of q) {
+    if (["done", "failed", "cancelled"].includes(e.state) && !S.queueSeen.has(e.id)) {
+      S.queueSeen.add(e.id);
+      if (!first && e.state !== "cancelled") queueEnded(e);
+    }
+  }
+  S.queue = q;
+  const box = $("#queue-box");
+  if (box && S.leftTab === "build") { box.innerHTML = queueHtml(); bindQueue(); }
+  syncBusy();
+  clearTimeout(S.queueTimer); S.queueTimer = null;
+  if (queueBusy()) S.queueTimer = setTimeout(loadQueue, 1000);
+}
+async function loadQueue() {
+  try { queueShow((await api("/api/queue")).queue); }
+  catch (e) { console.error(e); clearTimeout(S.queueTimer); S.queueTimer = setTimeout(loadQueue, 3000); }
+}
+function queueEnded(e) {
+  syncBusy();
+  const title = t(`ended_queue_${e.state === "done" ? "ok" : "fail"}`);
+  const body = e.state === "done" ? e.name : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
+  const app = window.webkit?.messageHandlers?.oncemoreNotify;
+  if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
+  if (!document.hidden && document.hasFocus()) return;
+  try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body }); } catch (err) { /* not offered */ }
+}
+function queueHtml() {
+  const q = S.queue || [];
+  const waiting = q.filter((e) => e.state === "waiting");
+  const what = (e) => `${t("format_" + e.format)} · ${t(e.kind === "folder" ? "queue_folder" : "queue_iso")}${e.fast ? ` · ${t("queue_fast")}` : ""}`;
+  const row = (e) => {
+    const w = waiting.indexOf(e);
+    let status = esc(t("queue_" + e.state)), tools = "";
+    if (e.state === "running") {
+      const step = e.step ? (I18N.en["step_" + e.step.step] ? t("step_" + e.step.step, { i: e.step.item ?? "" }) : e.step.message) : "";
+      status += ` · ${esc(step)}${e.fraction != null ? ` ${Math.round(e.fraction * 100)}%` : ""}${e.elapsed != null ? ` · ${esc(jobTimes(e))}` : ""}`;
+      tools = `<button class="small" data-q-cancel="${esc(e.id)}" ${e.cancelling ? "disabled" : ""}>${t(e.cancelling ? "cancelling" : "cancel_job")}</button>`;
+    } else if (e.state === "waiting") {
+      tools = `<button class="small" data-q-up="${esc(e.id)}" title="${esc(t("queue_up"))}" aria-label="${esc(t("queue_up"))}" ${w === 0 ? "disabled" : ""}>↑</button>
+        <button class="small" data-q-down="${esc(e.id)}" title="${esc(t("queue_down"))}" aria-label="${esc(t("queue_down"))}" ${w === waiting.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">×</button>`;
+    } else {
+      status = `${e.state === "done" ? "✓" : "✕"} ${status}`;
+      tools = `<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">×</button>`;
+    }
+    const detail = e.state === "done" ? e.output || "" : ["failed", "cancelled"].includes(e.state) ? (e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "") : "";
+    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}</span></span><span class="row">${tools}</span></div>
+      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}</li>`;
+  };
+  return `<h3>${t("queue")}</h3>
+    ${q.length ? `<ul class="steps queue-list">${q.map(row).join("")}</ul>` : `<p class="hint">${esc(t("queue_empty"))}</p>`}
+    <div class="row"><button class="small" id="queue-other">${t("queue_other")}</button>
+      ${q.some((e) => !["waiting", "running"].includes(e.state)) ? `<button class="small" id="queue-clear">${t("queue_clear")}</button>` : ""}</div>
+    <p class="hint">${esc(t("queue_add_hint"))}</p>`;
+}
+function bindQueue() {
+  const box = $("#queue-box");
+  if (!box) return;
+  const post = (what, body) => api(`/api/queue_${what}`, { method: "POST", body }).then((r) => queueShow(r.queue)).catch((e) => alert(errText(e)));
+  box.querySelectorAll("[data-q-up]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qUp, step: -1 })));
+  box.querySelectorAll("[data-q-down]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qDown, step: 1 })));
+  box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
+  box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = () => { if (confirm(t("cancel_confirm"))) post("cancel", { id: b.dataset.qCancel }); }));
+  if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
+  if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }
 
 // ---------------------------------------------------------------- workspace
@@ -6026,7 +6206,12 @@ function preferencesBox() {
     <label class="field"><span>${t("cache_limit")}</span>
       <div class="row"><input id="pref-cache-limit" type="number" min="0" max="100000" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
       <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
-      <div class="hint" id="pref-cache-limit-hint"></div></label>`);
+      <div class="hint" id="pref-cache-limit-hint"></div></label>
+    <h3>${t("jobs_heading")}</h3>
+    <label class="field"><span>${t("enc_threads")}</span>
+      <div class="row"><input id="pref-threads" type="number" min="0" max="64" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
+      <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
+    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>`);
   // the media cache: in the project folder, or one folder for every project
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
@@ -6035,6 +6220,11 @@ function preferencesBox() {
     $("#pref-cache-limit").value = r.cache_limit_gb;
     $("#pref-cache-limit").disabled = !!r.cache_limit_env;
     $("#pref-cache-limit-hint").textContent = t("cache_limit_hint", { n: ((r.encode_cache_bytes || 0) / 1e9).toFixed(1) });
+    // (how the jobs share the computer; §236)
+    $("#pref-threads").value = r.encoder_threads || "";
+    $("#pref-threads").disabled = !!r.threads_env;
+    $("#pref-threads-unit").textContent = t("enc_threads_unit", { n: r.cpus || 1 });
+    $("#pref-low").checked = !!r.low_priority;
   };
   const putCache = (v) => api("/api/settings", { method: "PUT", body: { cache_dir: v } }).then(showCache).catch((e) => alert(errText(e)));
   api("/api/settings").then(showCache).catch(() => {});
@@ -6043,6 +6233,12 @@ function preferencesBox() {
   const putLimit = (v) => api("/api/settings", { method: "PUT", body: { cache_limit_gb: v } }).then(showCache).catch((e) => alert(errText(e)));
   $("#pref-cache-limit").onchange = (e) => { const v = Number(e.target.value); if (e.target.value !== "" && v >= 0) putLimit(v); };
   $("#pref-cache-limit-def").onclick = () => putLimit(null);
+  // (a whole number 0 to 64, empty or 0: no limit)
+  $("#pref-threads").onchange = (e) => {
+    const v = Number(e.target.value), n = e.target.value.trim() === "" || !Number.isFinite(v) ? 0 : Math.min(64, Math.max(0, Math.round(v)));
+    api("/api/settings", { method: "PUT", body: { encoder_threads: n } }).then(showCache).catch((err) => alert(errText(err)));
+  };
+  $("#pref-low").onchange = (e) => api("/api/settings", { method: "PUT", body: { low_priority: e.target.checked } }).then(showCache).catch((err) => alert(errText(err)));
   const set = (v) => { store.set("brightness", v); applyBrightness(); };
   $("#pref-bright").oninput = (e) => set(Number(e.target.value));
   $("#pref-bright-def").onclick = () => { $("#pref-bright").value = 0; set(0); };
@@ -6067,7 +6263,7 @@ function applyTheme() {
 // ---------------------------------------------------------------- boot
 function applyState(r) {
   S.project = r.project; S.dir = r.dir; S.rev = r.rev; S.media = r.media; S.check = r.check;
-  S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job;
+  S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
 }
 async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);
@@ -6080,14 +6276,19 @@ async function boot() {
   S.sel = first ? { view: "menu", id: first.id } : { view: "disc" };
   renderAll();
   resumeJob(S.runningJob);
+  loadQueue();
 }
 // the page was opened (or reloaded) while a build or transcode runs
 function resumeJob(job) {
-  if (!job) return;
+  if (!job || job.queue) return;      // (the queue's builds: followed by loadQueue, §237)
   if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
   if (job.kind === "burn_image") {
+    // (every writer burning: several at once are one dialog; §232)
+    const all = (S.runningJobs || []).filter((j) => j.kind === "burn_image" && j.path === job.path);
+    const [first, ...more] = all.length ? all : [job];
     api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
-      .then((info) => burnImageRun(info, 0, { id: job.id, done: false }));
+      .then((info) => burnImageRun(info, 0, { id: first.id, device: first.device, done: false },
+        more.map((j) => ({ id: j.id, device: j.device, done: false }))));
     return;
   }
   if (S.job && S.job.id === job.id) return;
@@ -6582,8 +6783,8 @@ const COMMANDS = {
   replace_asset: { run: () => replaceAssetBox(), when: hasProject },
   locate_asset: { run: () => replaceAssetBox(missingAssets()[0]), when: () => hasProject() && missingAssets().length > 0 },
   interpret_footage: { run: () => titleFieldsBox("interpret_footage"), when: () => inTitle() && !curTitle().slideshow },
-  transcode_title: { run: () => transcode([S.sel.id]), when: () => S.sel.view === "title" && editing() && !S.transcoding && !isBD() },
-  transcode_all: { run: () => transcode(null), when: () => hasProject() && (P().titles || []).length > 0 && !S.transcoding && !isBD() },
+  transcode_title: { run: () => transcode([S.sel.id]), when: () => S.sel.view === "title" && editing() && !S.transcoding },
+  transcode_all: { run: () => transcode(null), when: () => hasProject() && (P().titles || []).length > 0 && !S.transcoding },
   transcode_settings: { run: () => titleFieldsBox("transcode_settings"), when: () => inTitle() && !curTitle().slideshow },
   render_slideshows: { run: renderSlideshows, when: () => hasProject() && (P().titles || []).some((x) => x.slideshow) && !S.rendering },
   project_settings: { run: () => { S.leftTab = S.leftTab === "build" ? "project" : S.leftTab; S.activeFrame = "props"; select("disc"); }, when: hasProject },
@@ -6600,6 +6801,10 @@ const COMMANDS = {
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
   burn_image: { run: () => burnImageBox(), when: () => !!S.dir },
+  // File > Print files: the case insert and the disc label as PDF files in exports/ (§239)
+  print_jacket: { run: () => exportFile({ kind: "jacket", project: S.project, paper: paperSize() }), when: hasProject },
+  print_label: { run: () => exportFile({ kind: "label", project: S.project, paper: paperSize() }), when: hasProject },
+  import_disc: { run: () => importDiscBox(), when: hasProject },
   close_window: { app: true, key: "mod+w" },
   // -- Edit
   undo: { key: "mod+z", run: undo, when: () => S.undo.length > 0 },
@@ -6734,12 +6939,12 @@ const COMMANDS = {
 // the Mac app's own menu bar (it does them itself).
 const MENUBAR = [
   ["m_file", ["new_project", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
-    ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd",
+    ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
     "replace_asset", "locate_asset", "interpret_footage", "-",
     ["m_transcode", ["transcode_title", "transcode_all", "-", "transcode_settings"]], ["m_render", ["render_slideshows"]], "-",
     "project_settings", "rom_folder", "-", "preview", "check",
     ["m_build", ["build", "-", "build_dvd_iso", "build_dvd_folder", "build_dvd_disc", "-", "build_bd_iso", "build_bd_folder", "build_bd_disc", "-", "build_web"]],
-    "burn_image", "-", "reveal", "close_window"]],
+    "burn_image", ["m_print", ["print_jacket", "print_label"]], "-", "reveal", "close_window"]],
   ["m_edit", ["undo", "redo", "-", "cut", "copy", "paste", "delete", "duplicate", "-", "select_all", "deselect_all", "-",
     "rename", "edit_original", "edit_psd", "-", "preferences"]],
   ["m_object", [["m_align", ["align_left", "align_hcenter", "align_right", "-", "align_top", "align_vcenter", "align_bottom"]],
@@ -6802,7 +7007,8 @@ function postMenuSpec() {
 function busyKind() {
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return "transcode";
-  if (S.burnImage?.job && !S.burnImage.job.done) return "burn";
+  if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
+  if (queueBusy()) return "queue";
   return null;
 }
 // what runs, in a few words in the page's language, or null
@@ -6879,7 +7085,7 @@ async function saveNow() {
 async function folderBox(mode) {
   const parent = (d) => d.replace(/[\\/][^\\/]*$/, "") || d;
   const start = S.dir ? parent(S.dir) : "";
-  const named = mode !== "open";
+  const named = mode !== "open" && mode !== "queue";
   // (the dialog is named as its command is: New project, Open project, Save as)
   openModal(`<h2>${t({ new: "cmd_new_project", open: "cmd_open_project" }[mode] || "cmd_" + mode).replace(/…$/, "")}</h2>
     ${named ? `<label class="field"><span>${t("name")}</span><input id="fb-name" value="${esc(mode === "save_as" ? `${S.dir.split(/[\\/]/).pop()} copy` : "My Disc")}"></label>` : ""}
@@ -6904,13 +7110,17 @@ async function folderBox(mode) {
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => {
         const full = r.path.replace(/[\\/]$/, "") + "/" + b.dataset.dir;
         b.onclick = () => show(full);
-        b.ondblclick = () => { if (mode === "open") go(full); };
+        b.ondblclick = () => { if (mode === "open" || mode === "queue") go(full); };
       });
     } catch (e) { if (mine === asked) $("#fb-err").textContent = errText(e); }
   };
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   const go = async (path) => {
+    if (mode === "queue") {       // (a build of that project, put in the queue: §237)
+      try { await queueAdd(path); closeModal(); } catch (e) { $("#fb-err").textContent = errText(e); }
+      return;
+    }
     // (Save as writes the project as the page has it into the copy)
     if (mode === "save_as") { if (P()) await flushSave(); } else if (!(await leaveProjectOk())) return;
     try {
@@ -7064,69 +7274,132 @@ async function linkFilesBox(start) {
   $("#fb-ok").onclick = () => chosen && link(chosen);
   await show(start || "", S.dir);
 }
-// the image chosen: the writer, then Burn; after each disc, Burn another copy
-function burnImageRun(info, copies = 0, job = null) {
-  const B = S.burnImage = { info, copies, job, events: [], next: 0 };
+// the image chosen: the writer, then Burn; after each disc, Burn another copy.
+// Each writer burning is a lane with its own job, progress, result and
+// Cancel: one, or several when other listed writers are ticked (§232). A
+// test write (§231), the copies after the first started by themselves once
+// a blank disc is in, and a time to start at (§233) are asked here too.
+function burnLane(device, copies = 0, job = null) { return { device: device || null, copies, job, events: [], next: 0 }; }
+function burnImageRun(info, copies = 0, job = null, more = []) {
+  const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job), ...more.map((j) => burnLane(j.device, 0, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
   const hint = (e) => (e.problem && I18N.en["bp_" + e.problem] ? t("bp_" + e.problem) : e.hint);
+  const laneBusy = (L) => L.job && !L.job.done;
+  // the writer the drive field names (the first listed when none), and the other listed ones
+  const mainDevice = () => S.recorder || (S.drives || [])[0]?.device || "";
+  const others = () => (S.drives || []).filter((d) => d.device !== mainDevice());
+  const driveName = (dev) => (S.drives || []).find((d) => d.device === dev)?.name || dev || t("drive_first");
+  // what a lane says: waiting, burning (with its progress), done, or its error
+  const laneHtml = (L, solo) => {
+    const busy = laneBusy(L);
+    const error = L.events.find((e) => e.event === "error");
+    const result = L.events.find((e) => e.event === "result");
+    const step = L.events.filter((e) => e.event === "step").at(-1);
+    // (the burner's own progress when its output says it, else none: §188)
+    const last = L.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
+    const pct = step?.step === "burn" && last ? Math.round(last.fraction * 100) : null;
+    const id = (x) => (solo ? `id="${x}"` : "");
+    const doing = step?.step === "wait" ? t("step_wait", { i: step.item }) : step?.step === "wait_disc" ? t("step_wait_disc")
+      : t(L.test ? "bi_testing" : "bi_burning");
+    return `${busy ? `<p ${id("bi-state")} class="bi-lane-state">${esc(doing)}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" ${id("job-times")}>${esc(jobTimes(L.job))}</p>` : ""}
+      ${L.copies && !busy ? `<p ${id("bi-state")} class="bi-lane-state">✓ ${esc(t(L.copies === 1 ? "bi_done_1" : "bi_done_n", { n: L.copies }))}</p>` : ""}
+      ${result && !busy && result.verified ? `<p ${id("bi-verified")} class="bi-verified">✓ ${esc(t("bi_verified"))}</p>` : ""}
+      ${result && !busy && result.test ? `<p ${id("bi-tested")} class="bi-tested">✓ ${esc(t("bi_test_done"))}</p>` : ""}
+      ${error && !busy ? `<div class="result-err" ${id("bi-error")}><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" ${id("bi-hint")}>${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}`;
+  };
   const render = () => {
     if (S.burnImage !== B || $("#modal").hidden) return;
-    const busy = B.job && !B.job.done;
-    const error = B.events.find((e) => e.event === "error");
-    const logs = B.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
-    // (the burner's own progress when its output says it, else none: §188)
-    const last = B.events.filter((e) => e.event === "progress" && e.step === "burn").at(-1);
-    const pct = last ? Math.round(last.fraction * 100) : null;
+    const busy = B.lanes.some(laneBusy);
+    const solo = B.lanes.length === 1;
+    const anyError = B.lanes.some((L) => L.events.some((e) => e.event === "error"));
+    const anyCopies = B.lanes.some((L) => L.copies);
+    const logs = B.lanes.flatMap((L) => L.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`));
+    const off = busy ? "disabled" : "";
+    const also = S.burnAlso || [];
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
       <div class="field"><span>${t("file")}</span><span class="mono" id="bi-path">${esc(info.path)}</span></div>
       <div class="field"><span></span><span id="bi-kind">${esc(kind)} · ${fmtBytes(info.bytes)}</span></div>
       <div class="field"><span>${t("recorder")}</span>${driveFieldHtml("bi-device", busy)}</div>
-      <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${busy ? "disabled" : ""}`)}</label>
+      ${others().length ? `<div class="field"><span>${t("bi_also")}</span><span id="bi-also">${others().map((d) => `<label class="row"><input type="checkbox" class="bi-also" value="${esc(d.device)}" ${also.includes(d.device) ? "checked" : ""} ${off}> ${esc(d.name)}</label>`).join("")}</span></div>` : ""}
+      <label class="field"><span>${t("burn_speed")}</span>${selectHtml("speed", burnSpeedOptions(), String(S.burnSpeed ?? P()?.disc?.burn_speed ?? "__none__"), `id="bi-speed" ${off}`)}</label>
       <div class="hint">${esc(t("bi_hint"))} ${esc(t("burn_speed_hint"))}</div>
-      ${busy ? `<p id="bi-state">${esc(t("bi_burning"))}${pct !== null ? ` ${pct}%` : ""}</p><div class="progress"><div style="width:${pct ?? 100}%"></div></div><p class="hint" id="job-times">${esc(jobTimes(B.job))}</p>` : ""}
-      ${B.copies && !busy ? `<p id="bi-state">✓ ${esc(t(B.copies === 1 ? "bi_done_1" : "bi_done_n", { n: B.copies }))}</p>` : ""}
-      ${error && !busy ? `<div class="result-err" id="bi-error"><h3>✕ ${t(error.cancelled ? "build_cancelled" : "bi_failed")}</h3><p>${esc(jobError(error))}</p>${hint(error) ? `<p class="hint" id="bi-hint">${esc(hint(error))}</p>` : ""}${error.log ? `<p class="hint mono">${esc(error.log)}</p>` : ""}${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+      <label class="field"><span></span><span><input type="checkbox" id="bi-test" ${S.burnTest ? "checked" : ""} ${off}> ${esc(t("bi_test"))}</span></label>
+      ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
+      <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off}> ${esc(t("bi_auto"))}</span></label>
+      ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" max="999" step="1" style="width:90px" value="${S.burnCopies || 2}" ${off}></label>` : ""}
+      <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
+      <div class="hint">${esc(t("start_at_hint"))}</div>
+      ${solo ? laneHtml(B.lanes[0], true)
+        : `<div class="bi-lanes" id="bi-lanes">${B.lanes.map((L, i) => `<div class="bi-lane card" data-lane="${i}"><div class="row"><b>${esc(driveName(L.device))}</b><span class="spacer"></span>${laneBusy(L) ? `<button class="small bi-cancel" data-lane="${i}" ${L.job.cancelling ? "disabled" : ""}>${t(L.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>${laneHtml(L, false)}</div>`).join("")}</div>`}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
-      <div class="dlg-buttons"><button id="bi-choose" ${busy ? "disabled" : ""}>${t("bi_choose")}</button><span class="spacer"></span>
-        ${busy ? `<button id="cancel-job" ${B.job.cancelling ? "disabled" : ""}>${t(B.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-        <button id="bi-go" class="primary" ${busy ? "disabled" : ""}>${t(error ? "bi_again" : B.copies ? "bi_another" : "bi_go")}</button></div>`;
+      ${busy ? `<p class="hint" id="bi-no-pause">${esc(t("burn_no_pause"))}</p>` : ""}
+      <div class="dlg-buttons"><button id="bi-choose" ${off}>${t("bi_choose")}</button><span class="spacer"></span>
+        ${busy && solo ? `<button id="cancel-job" ${B.lanes[0].job.cancelling ? "disabled" : ""}>${t(B.lanes[0].job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
+        <button id="bi-go" class="primary" ${off}>${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
     bindDriveField("bi-device", render);
     $("#bi-speed").onchange = (e) => (S.burnSpeed = e.target.value);
     $("#bi-choose").onclick = () => burnImageBox();
-    if ($("#cancel-job")) $("#cancel-job").onclick = async () => { if (await cancelJob(true)) { B.job.cancelling = true; render(); } };
+    $("#modal-body").querySelectorAll(".bi-also").forEach((c) => (c.onchange = () => {
+      S.burnAlso = [...$("#modal-body").querySelectorAll(".bi-also:checked")].map((x) => x.value);
+    }));
+    $("#bi-test").onchange = (e) => { S.burnTest = e.target.checked; render(); };
+    $("#bi-auto").onchange = (e) => { S.burnAuto = e.target.checked; render(); };
+    if ($("#bi-copies")) $("#bi-copies").onchange = (e) => (S.burnCopies = Math.min(999, Math.max(1, Math.round(Number(e.target.value)) || 2)));
+    $("#bi-at").onchange = (e) => (S.burnAt = e.target.value);
+    const cancel = async (L) => { if (await cancelJob(true, L.job.id)) { L.job.cancelling = true; render(); } };
+    if ($("#cancel-job")) $("#cancel-job").onclick = () => cancel(B.lanes[0]);
+    $("#modal-body").querySelectorAll(".bi-cancel").forEach((b) => (b.onclick = () => cancel(B.lanes[Number(b.dataset.lane)])));
     // (another copy, or a try again after a failure: with a new blank disc)
-    $("#bi-go").onclick = () => { if (!(B.copies || error) || confirm(t("bi_insert"))) start(); };
+    $("#bi-go").onclick = () => { if (!(anyCopies || anyError) || confirm(t("bi_insert"))) startAll(); };
   };
-  const poll = async () => {
-    if (S.burnImage !== B || !B.job) return;
+  const poll = async (L) => {
+    if (S.burnImage !== B || !L.job) return;
     try {
-      const r = await api(`/api/jobs/${B.job.id}?since=${B.next}`);
-      B.events.push(...r.events); B.next = r.next; B.job.done = r.done; B.job.ok = r.ok;
-      Object.assign(B.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+      const r = await api(`/api/jobs/${L.job.id}?since=${L.next}`);
+      L.events.push(...r.events); L.next = r.next; L.job.done = r.done; L.job.ok = r.ok;
+      Object.assign(L.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
     } catch (e) {
-      B.events.push({ event: "error", message: e.message }); B.job.done = true; B.job.ok = false;
+      L.events.push({ event: "error", message: e.message }); L.job.done = true; L.job.ok = false;
     }
-    if (B.job.done && B.job.ok) B.copies += 1;
-    if (B.job.done) jobEnded("burn", B.job.ok, B.events.find((x) => x.event === "error")?.message);
+    const result = L.events.find((x) => x.event === "result");
+    // (a test write is no copy)
+    if (L.job.done && L.job.ok && !result?.test) L.copies += 1;
+    if (L.job.done) jobEnded("burn", L.job.ok, L.events.find((x) => x.event === "error")?.message);
+    // the next copy by itself: it waits for a blank disc in this writer (§233)
+    if (L.job.done && L.job.ok && L.auto && !result?.test && L.copies < L.target) startLane(L, { wait_blank: true });
     render();
-    if (!B.job.done) setTimeout(poll, 700);
+    if (!L.job.done) setTimeout(() => poll(L), 700);
   };
-  const start = async () => {
+  const startLane = async (L, extra = {}) => {
+    try {
+      const sp = S.burnSpeed ?? $("#bi-speed")?.value;
+      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, ...extra } });
+      L.job = { id: r.job, done: false }; L.events = []; L.next = 0;
+      render(); poll(L);
+    } catch (e) {
+      L.job = null; L.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    }
+  };
+  const startAll = async () => {
     askToNotify();
     const dev = $("#bi-device")?.value.trim(); if (dev !== undefined) S.recorder = dev;
-    try {
-      const sp = $("#bi-speed")?.value;
-      const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: S.recorder || undefined, speed: sp && sp !== "__none__" ? sp : undefined } });
-      B.job = { id: r.job, done: false }; B.events = []; B.next = 0;
-      render(); poll();
-    } catch (e) {
-      B.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
+    const sp = $("#bi-speed")?.value; if (sp !== undefined) S.burnSpeed = sp;
+    // (the writers: the drive field's, and the other listed ones ticked; a
+    // writer kept from before keeps its count of copies)
+    const also = (S.burnAlso || []).filter((d) => others().some((o) => o.device === d));
+    const devices = also.length ? [mainDevice(), ...also] : [S.recorder || null];
+    B.lanes = devices.map((d) => B.lanes.find((L) => (L.device || null) === (d || null)) || burnLane(d));
+    const at = S.burnAt || undefined;
+    S.burnAt = "";              // (the time is for this start, not the copies after it)
+    for (const L of B.lanes) {
+      Object.assign(L, { test: !!S.burnTest, auto: !!S.burnAuto && !S.burnTest, target: (L.copies || 0) + (S.burnCopies || 2) });
+      startLane(L, at ? { at } : {});
     }
   };
   openModal("");
   render();
-  if (job) poll();
+  for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
@@ -7402,6 +7675,77 @@ function colourSetBox() {
     <div class="dlg-buttons"><span class="spacer"></span><button id="cs-ok" class="primary">OK</button></div>`);
   bindColourSet($("#modal-body"), menu);
   $("#cs-ok").onclick = closeModal;
+}
+// the paper the print files are laid out on: Letter where it is the custom
+// (the United States, Canada), else A4
+function paperSize() {
+  return /^en-(US|CA)$|^es-US$|^fr-CA$/.test(navigator.language || "") ? "letter" : "a4";
+}
+// File > Import from disc (§240): a DVD's titles (a VIDEO_TS folder or an
+// .iso) as titles of this project, with their chapters; one undo step
+async function importDiscBox() {
+  openModal(`<h2>${t("cmd_import_disc").replace(/…$/, "")}</h2>
+    <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
+    <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
+    <div class="field"><span>${t("dk_titles")}</span><div id="dk-titles" class="hint">${esc(t("dk_none"))}</div></div>
+    <div class="hint">${esc(t("dk_hint"))}</div>
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("dk_ok")}</button></div>`);
+  let cur = null, asked = 0, disc = null;
+  const look = async (path) => {
+    const mine = asked;
+    disc = null; $("#fb-ok").disabled = true;
+    let r;
+    try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
+    if (mine !== asked) return;
+    if (!r || !r.titles.length) { $("#dk-titles").textContent = t("dk_none"); return; }
+    disc = r;
+    $("#dk-titles").innerHTML = r.titles.map((x) => `<label><input type="checkbox" data-n="${x.number}" checked> ${esc(t("dk_title", { n: x.number, len: fmtTime(x.duration, false), ch: x.chapters.length, audio: x.audio.map((a) => a.codec || "?").join(", ") || "-" }))}</label>`).join("<br>");
+    $("#dk-titles").querySelectorAll("input").forEach((b) => (b.onchange = () => { $("#fb-ok").disabled = !$("#dk-titles").querySelector("input:checked"); }));
+    $("#fb-ok").disabled = false;
+  };
+  const show = async (path, fallback) => {
+    const mine = ++asked;
+    try {
+      const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
+      if (mine !== asked) return;
+      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
+      const base = r.path.replace(/[\\/]$/, "") + "/";
+      $("#fb-list").innerHTML = r.dirs.length || r.files.length
+        ? r.dirs.map((d) => `<button class="fb-item" data-dir="${esc(d.name)}">▸ ${esc(d.name)}</button>`).join("")
+          + r.files.map((f) => `<button class="fb-item" role="option" aria-selected="false" data-iso="${esc(f.name)}">◎ ${esc(f.name)} <span class="muted">${fmtBytes(f.bytes)}</span></button>`).join("")
+        : `<div class="hint">${esc(t("fb_empty_iso"))}</div>`;
+      $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => show(base + b.dataset.dir)));
+      $("#fb-list").querySelectorAll("[data-iso]").forEach((b) => {
+        b.onclick = () => {
+          $("#fb-list").querySelectorAll("[data-iso]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+          look(base + b.dataset.iso);
+        };
+      });
+      look(r.path);
+    } catch (e) {
+      if (mine !== asked) return;
+      if (fallback) return show(fallback);
+      $("#fb-err").textContent = errText(e);
+    }
+  };
+  $("#fb-path").onchange = () => {
+    const v = $("#fb-path").value.trim();
+    if (/\.iso$/i.test(v)) { ++asked; look(v); } else show(v);
+  };
+  $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
+  $("#fb-ok").onclick = async () => {
+    if (!disc) return;
+    const titles = [...$("#dk-titles").querySelectorAll("input:checked")].map((b) => +b.dataset.n);
+    $("#fb-ok").disabled = true; $("#fb-err").textContent = t("dk_copying");
+    let r;
+    try { r = await api("/api/import_disc", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
+    catch (e) { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; return; }
+    S.media = r.media;
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p>${esc(`${x.id} (${x.source}): ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
+  };
+  await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
 }
 // Save menu as file / Save frame as file / Export subtitles: a file in exports/
 async function exportFile(body) {
@@ -8695,7 +9039,7 @@ function itemMenu(kind, id) {
   return [
     { label: t("open"), run: () => select(kind, id) },
     ...(kind !== "playlist" ? [{ label: t("cmd_duplicate"), run: () => duplicateItem(kind, id) }] : []),
-    ...(kind === "title" ? [{ label: t("cmd_transcode_title"), disabled: !!S.transcoding || isBD(), run: () => transcode([id]) }] : []),
+    ...(kind === "title" ? [{ label: t("cmd_transcode_title"), disabled: !!S.transcoding, run: () => transcode([id]) }] : []),
     "-",
     { label: t("move_up"), disabled: i === 0, run: () => moveItem(kind, id, -1) },
     { label: t("move_down"), disabled: i === list.length - 1, run: () => moveItem(kind, id, 1) },

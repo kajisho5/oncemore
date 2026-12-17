@@ -11,7 +11,7 @@ import threading
 import time
 from fractions import Fraction
 
-from . import tools
+from . import settings, tools
 from .errors import OncemoreError, ProjectError, ToolFailedError
 from . import captions, pulldown
 from .project import FILM_FPS, button_times, chapter_points, gop_limits, title_fps
@@ -532,6 +532,22 @@ def _through(path, func):
         raise failed
 
 
+def thread_args(args, threads):
+    """ffmpeg's arguments with at most `threads` threads for each decoder,
+    the filters and the encoders (Preferences > Encoder threads, §236): -threads
+    before every input and before the output (its last argument), and the
+    filters' own limits. 0 or None: as they are (ffmpeg chooses)."""
+    if not threads:
+        return args
+    n = str(int(threads))
+    out = ["-filter_threads", n, "-filter_complex_threads", n]
+    for a in args[:-1]:
+        if a == "-i":
+            out += ["-threads", n]
+        out.append(a)
+    return out + ["-threads", n, args[-1]]
+
+
 def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", through=None):
     """Run ffmpeg with -progress and report fraction via on_progress(f).
     through: a function (reader, writer) that ffmpeg's output (the last
@@ -542,7 +558,7 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", t
             run_ffmpeg(list(args[:-1]) + [pipe], duration, log, on_progress, cwd, what)
         return
     cmd = [tools.find("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-progress", "pipe:1",
-           "-nostats"] + list(args)
+           "-nostats"] + thread_args(list(args), settings.encoder_threads())
     os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "w", encoding="utf-8", errors="replace") as lf:
         lf.write("$ " + " ".join(tools._q(c) for c in cmd) + "\n")
@@ -552,12 +568,14 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", t
                                stdin=subprocess.DEVNULL)
         except FileNotFoundError as e:
             raise tools.MissingToolsError(f"Cannot execute ffmpeg: {e}", hint=tools.install_hint())
-        last = [time.monotonic()]
+        # (the job's clock: a paused job's ffmpeg is not stalled; §236)
+        clock = tools._clock()
+        last = [clock()]
         stalled = threading.Event()
 
         def watchdog():
             while proc.poll() is None:
-                if time.monotonic() - last[0] > STALL_SECONDS:
+                if clock() - last[0] > STALL_SECONDS:
                     stalled.set()
                     proc.kill()
                     return
@@ -565,7 +583,7 @@ def run_ffmpeg(args, duration, log, on_progress=None, cwd=None, what="ffmpeg", t
         threading.Thread(target=watchdog, daemon=True).start()
         try:
             for line in proc.stdout:
-                last[0] = time.monotonic()
+                last[0] = clock()
                 key, _, val = line.strip().partition("=")
                 if key in ("out_time_us", "out_time_ms") and on_progress and duration:
                     try:

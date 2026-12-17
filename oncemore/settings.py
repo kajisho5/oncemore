@@ -137,6 +137,54 @@ def set_cache_limit(gb):
     save(data)
 
 
+# How a job's programs share the computer (DECISIONS §236): at most so many
+# threads for ffmpeg's encoding (0: as many as it likes), and lower priority
+# (niceness 10) for the programs a build or a transcode runs.
+THREADS_MAX = 64
+
+
+def encoder_threads():
+    """ffmpeg's thread limit: ONCEMORE_THREADS, else Preferences, else 0 (none)."""
+    for v in (os.environ.get("ONCEMORE_THREADS"), load().get("encoder_threads")):
+        if v in (None, ""):
+            continue
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= n <= THREADS_MAX:
+            return n
+    return 0
+
+
+def set_encoder_threads(n):
+    data = load()
+    if n in (None, 0):
+        data.pop("encoder_threads", None)
+    else:
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= THREADS_MAX:
+            raise ValueError(f"encoder threads is a whole number from 1 to {THREADS_MAX}, "
+                             "or 0 for no limit")
+        data["encoder_threads"] = n
+    save(data)
+
+
+def low_priority():
+    """Whether builds and transcodes run their programs at a lower priority."""
+    return load().get("low_priority") is True
+
+
+def set_low_priority(on):
+    if not isinstance(on, bool):
+        raise ValueError("low_priority must be true or false")
+    data = load()
+    if on:
+        data["low_priority"] = True
+    else:
+        data.pop("low_priority", None)
+    save(data)
+
+
 def cache_dir(base_dir):
     """The media cache of the project in `base_dir`."""
     root = cache_folder()

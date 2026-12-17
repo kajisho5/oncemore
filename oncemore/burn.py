@@ -15,12 +15,15 @@ refused; after a failed burn the log stays and a hint is chosen from its
 words (PROBLEMS; DECISIONS §186).
 """
 
+import contextlib
 import os
 import re
 import struct
 import sys
+import threading
+import time
 
-from . import layerbreak, tools
+from . import later, layerbreak, tools
 from .errors import Cancelled, MissingToolsError, OncemoreError, ToolFailedError
 from .project import CAPACITY as DVD_CAPACITY
 
@@ -47,18 +50,26 @@ def check_speed(speed):
     return n
 
 
-def command(iso, device=None, layer_break=None, speed=None):
+def command(iso, device=None, layer_break=None, speed=None, test=False):
     """The command that writes `iso` (an absolute path) to a DVD, with the
     layer break at sector `layer_break` (growisofs), at `speed` ("max" or
     a number; None: the writer chooses, as before 1.6.7). hdiutil takes
     -speed max or a number; growisofs -speed=N, and goes as fast as it can
-    without one."""
+    without one. `test`: a test write, the laser off (hdiutil -testburn,
+    which its man page gives as "don't turn on laser"; with -noverifyburn,
+    as nothing is written to read back; DECISIONS §231). growisofs has no
+    documented test mode, so a test write needs a Mac."""
     speed = check_speed(speed)
     if tools.is_macos():
         cmd = [tools.find("hdiutil") or "hdiutil", "burn", iso, "-forceclose"]
         if speed is not None:
             cmd += ["-speed", str(speed)]
+        if test:
+            cmd += ["-testburn", "-noverifyburn"]
         return cmd + ["-device", device] if device else cmd
+    if test:
+        raise OncemoreError("a test write needs a Mac (hdiutil burn -testburn); growisofs "
+                            "has no documented test mode", code="burn_test_mac")
     if sys.platform.startswith("win"):
         raise OncemoreError("oncemore cannot burn discs on Windows",
                             hint="Right-click the .iso in Explorer and choose "
@@ -307,10 +318,31 @@ def find_layer_break(iso, rep=None):
         return None
 
 
-def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None):
+# How long a burn told to wait for a blank disc (the copies after the first,
+# burned by themselves: DECISIONS §233) waits, and how often it tries.
+WAIT_BLANK = 30 * 60
+WAIT_BLANK_EVERY = 5.0
+BURNING_AFTER = 8.0
+
+
+def verifies(cmd):
+    """Whether the burn `cmd` checks the disc after writing it: hdiutil
+    reads the disc back and compares it with the image unless told
+    -noverifyburn (its man page: "verify defaults to on"); growisofs does
+    not (DECISIONS §230)."""
+    return (len(cmd) > 1 and os.path.basename(cmd[0]) == "hdiutil" and cmd[1] == "burn"
+            and "-noverifyburn" not in cmd and "-testburn" not in cmd)
+
+
+def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None, test=False,
+         wait_blank=None, item=None):
     """Write the disc image `iso` to a blank DVD in the writer. `layer_break`:
     a sector, "auto" (found in the image) or None; `speed`: "max", a
-    number or None (the writer chooses)."""
+    number or None (the writer chooses); `test`: a test write, the laser off
+    (§231); `wait_blank`: seconds to wait for a blank disc when there is
+    none, trying again every few seconds (§233); `item`: the name its steps
+    and progress carry (the device, when several writers burn at once:
+    §232)."""
     speed = check_speed(speed)
     iso = os.path.abspath(iso)
     if not os.path.isfile(iso):
@@ -320,15 +352,58 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None):
         layer_break = find_layer_break(iso, rep)
     if layer_break and tools.is_macos():
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself")
-    cmd = command(iso, device, layer_break, speed)
-    rep.step("burn", "Burning the disc")
+    # (test only when asked: the call is otherwise as before)
+    cmd = command(iso, device, layer_break, speed, **({"test": True} if test else {}))
+    what = ("Test write (the laser off)" if test else "Burning the disc") + \
+        (f" ({item})" if item else "")
+    deadline = None if not wait_blank else time.monotonic() + wait_blank
+    rep.step("burn", what, item=item)
+    waiting = None
+    while True:
+        # (while waiting, a try that has not failed after a few seconds has
+        # found a blank disc: the step is said again then, not at each try)
+        timer = None
+        if waiting:
+            timer = threading.Timer(BURNING_AFTER, rep.step, ("burn", what), {"item": item})
+            timer.daemon = True
+            timer.start()
+        try:
+            _run(cmd, iso, device, rep, log, item)
+            break
+        except ToolFailedError as e:
+            # (no blank disc yet: the person is changing it; tried again
+            # until the time is up, then said as before)
+            if (deadline is None or e.details.get("problem") != "no_blank"
+                    or time.monotonic() > deadline):
+                raise
+            if timer is None or not timer.is_alive():
+                waiting = True
+                rep.step("wait_disc", "Waiting for a blank disc in the writer"
+                         + (f" ({item})" if item else ""), item=item)
+            later.pause(WAIT_BLANK_EVERY)
+        finally:
+            if timer is not None:
+                timer.cancel()
+    out = {"burned": iso, "device": device, "burn_layer_break": layer_break,
+           **({"speed": speed} if speed is not None else {})}
+    if test:
+        out["test"] = True
+    elif verifies(cmd):
+        out["verified"] = True
+    return out
 
+
+def _run(cmd, iso, device, rep, log, item):
     def output(text):
         f = progress_of(text)
         if f is not None:
-            rep.progress("burn", f)
+            rep.progress("burn", f, item=item)
     try:
-        tools.run(cmd, log=log, what="burning the disc", on_output=output)
+        # (never paused, never at a lower priority: a writer stopped half
+        # way spoils the disc; §236)
+        tok = tools.current_token()
+        with tok.unpausable() if tok is not None else contextlib.nullcontext():
+            tools.run(cmd, log=log, what="burning the disc", on_output=output)
     except Cancelled as e:
         raise Cancelled(
             "Burning was stopped before the end: the disc may be unusable",
@@ -355,5 +430,46 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None):
         message = e.message if e.code in (None, "tool_failed") else "burning the disc failed"
         raise ToolFailedError(message, hint=hint, details=dict(e.details, problem=problem),
                               code="burn_failed", params={"problem": problem}) from e
-    return {"burned": iso, "device": device, "burn_layer_break": layer_break,
-            **({"speed": speed} if speed is not None else {})}
+
+
+def burn_many(iso, rep, devices, log=None, **kw):
+    """The same image burned on several writers at once (`oncemore burn
+    --device A --device B`; DECISIONS §232): one burn.burn per device, each
+    in its own thread with its steps and progress named by the device, a
+    log of its own beside `log` (burn-<n>.log), and all of them stopped
+    by one Cancel (Ctrl-C). Every writer is waited for; then a failure on
+    any of them is raised, naming each one that failed."""
+    if len(set(devices)) != len(devices):
+        raise OncemoreError("each writer can be named only once")
+    results = [None] * len(devices)
+
+    def one(i, device):
+        try:
+            lg = None if not log else f"{os.path.splitext(log)[0]}-{i + 1}.log"
+            results[i] = burn(iso, rep, device=device, log=lg, item=device, **kw)
+        except OncemoreError as e:
+            results[i] = e
+        except Exception as e:  # (said with the others, not lost in a thread)
+            results[i] = OncemoreError(f"internal error: {e}")
+    threads = [threading.Thread(target=tools.carry(one), args=(i, d), daemon=True)
+               for i, d in enumerate(devices)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        while t.is_alive():
+            t.join(0.2)                  # (Ctrl-C reaches the main thread)
+    failed = [(d, r) for d, r in zip(devices, results) if isinstance(r, OncemoreError)]
+    each = [dict(r, ok=True) if not isinstance(r, OncemoreError)
+            else {"device": d, "ok": False, "message": r.message, "hint": r.hint,
+                  **({"problem": r.details["problem"]} if "problem" in r.details else {})}
+            for d, r in zip(devices, results)]
+    if failed:
+        if all(isinstance(r, Cancelled) for _, r in failed):
+            raise failed[0][1]
+        raise OncemoreError(
+            f"burning failed on {len(failed)} of {len(devices)} writers: "
+            + "; ".join(f"{d}: {r.message}" for d, r in failed),
+            hint=failed[0][1].hint, details={"writers": each})
+    return {"burned": os.path.abspath(iso), "writers": each,
+            **({"test": True} if kw.get("test") else {}),
+            **({"verified": True} if all(r.get("verified") for r in each) else {})}

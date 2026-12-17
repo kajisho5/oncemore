@@ -6,6 +6,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -13,6 +14,7 @@ import threading
 from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
                lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
+from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
 from ._vendor.vtskit import VtsError
 from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
@@ -72,12 +74,14 @@ def script_issues(project, bd=False):
     return out
 
 
-def inspect(project, reporter=None, prepare=True, bd=False, web=False):
+def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False):
     """Probe every source and plan the bitrate. Used by validate and build.
     With prepare=False slideshows that are not rendered yet are planned from
     their settings instead of being rendered (for a quick status). bd: plan
     for a Blu-ray instead of a DVD; web (with bd): for the web version, which
-    plays a title without its buttons over the picture."""
+    plays a title without its buttons over the picture; avchd (with bd): for
+    an AVCHD card, a folder like the web version's with the picture capped
+    at AVCHD's rate (§243)."""
     tools.require(["ffprobe"])
     issues = []
     infos = {}
@@ -433,19 +437,27 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
         if overlapping:
             raise ProjectError("menu check failed", overlapping, code="menu_check")
         warnings += placed
+    if bd and not web and bluray.hardware_asked(project.disc):
+        warnings += _hardware_notes(project, codes)
     if bd:
         # (a picture used as it is keeps its own rate; the web version is a
         # folder, so nothing has to fit on a disc)
         copied = {t.id: encode.source_video_bps(infos[t.id], bd=True)
                   for t in project.titles if t.bd_copy}
         target = project.disc.bluray_target
+        if avchd:
+            refused = avchd_out.issues(project, copied)
+            if refused:
+                raise ProjectError("media check failed", refused, code="media_check")
+        folder = web or avchd
         plan = _bd_plan(project, infos, copied,
-                        float("inf") if web else bluray.CAPACITY[target],
-                        0 if web else menu_total, 0 if web else rom,
-                        None if target == "BD50" else "BD50", warnings, codes, probe)
+                        float("inf") if folder else bluray.CAPACITY[target],
+                        0 if folder else menu_total, 0 if folder else rom,
+                        None if target == "BD50" else "BD50", warnings, codes, probe,
+                        max_bps=avchd_out.video_cap(project) if avchd else None)
         plan.update(video_bps=plan["max_bps"],
                     per_title=[copied.get(t.id, plan["max_bps"]) for t in project.titles])
-        if web:
+        if folder:
             plan["capacity"] = plan["estimated_bytes"]     # (a folder holds what it needs)
     else:
         # (a picture used as it is keeps its own rate)
@@ -466,6 +478,25 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False):
     plan["_probes"] = probes
     plan["_cues"] = cues
     return infos, plan
+
+
+def _hardware_notes(project, codes):
+    """disc.bluray.hardware_encoder asked for (DECISIONS §235): a warning
+    when this ffmpeg has no h264_videotoolbox, else one for each title that
+    goes on the disc as 1080i, which it cannot make: x264 makes those."""
+    if not tools.has_encoder(bluray.HW_ENCODER):
+        w = ("disc.bluray.hardware_encoder: this ffmpeg has no hardware H.264 encoder "
+             f"({bluray.HW_ENCODER}, a Mac's ffmpeg), so the titles are encoded with x264")
+        codes[w] = {"code": "bd_hw_missing", "params": {}}
+        return [w]
+    out = []
+    for i, t in enumerate(project.titles):
+        if not t.bd_copy and bluray.hardware_blocked(t, project.disc) == "interlaced":
+            w = (f"titles[{i}]: goes on the disc as 1080i, which the hardware encoder cannot "
+                 "make, so it is encoded with x264")
+            codes[w] = {"code": "bd_hw_interlaced", "params": {"title": t.name or t.id}}
+            out.append(w)
+    return out
 
 
 def _lpcm_notes(t, where, probe, bd, codes, issues):
@@ -527,14 +558,14 @@ def _lpcm_fit(project, plan, probe, warnings):
 
 
 def _bd_plan(project, infos, copied, capacity, menu_total, rom, bigger, warnings, codes,
-             probe):
+             probe, max_bps=None):
     """bluray.plan for the titles, 24-bit LPCM from lpcm_bits auto going to
     16 bits when they would not fit (_lpcm_fit)."""
     def plan():
         return bluray.plan([(infos[t.id]["duration"], t.audio_bps) +
                             ((copied[t.id],) if t.id in copied else ())
                             for t in project.titles], capacity, menu_total, rom,
-                           bigger=bigger)
+                           bigger=bigger, max_bps=max_bps)
     out = _lpcm_fit(project, plan, probe, warnings)
     codes.update(out.pop("warning_codes", None) or {})
     return out
@@ -842,7 +873,8 @@ def add_subtitles(project, title, mpg, plan, work, reporter, cues_id=None):
         cues = plan["_cues"][(cues_id, j)]
         reporter.step("subtitles", f"Rendering {len(cues)} subtitle(s) for '{title.id}' "
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
-        xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color))
+        xmls.append(renderer.stream_xml(cues, sub.lang or "xx", j, sub.position, sub.color,
+                                        forced=sub.forced))
     # (a title's subpictures share 16 colours, transparent included: text
     # colours are counted before the build, pictures' own only once drawn)
     if len(renderer.colours) > 15:
@@ -1042,6 +1074,7 @@ class cache_job:
         try:
             if not _others_running(self.store, self.mark):
                 n, size = prune_cache(self.store, settings.cache_limit_bytes(), keep=used)
+                _prune_refs(self.store)
                 if n and self.reporter is not None:
                     self.reporter.info(f"Encode cache: removed {n} entr{'y' if n == 1 else 'ies'}"
                                        f" used longest ago ({size / 1e9:.1f} GB) to keep it "
@@ -1133,7 +1166,10 @@ def encode_cache_dir(project):
 
 def encode_status(project, fast=False):
     """{title id: True when its encoded picture and sound are in the encode
-    cache for the current plan}, without encoding or rendering anything."""
+    cache for the current plan}, without encoding or rendering anything. A
+    Blu-ray project's titles are the Blu-ray's (§234)."""
+    if project.disc.format == "bluray":
+        return _bd_status(project, fast)
     infos, plan = inspect(project, prepare=False)
     cache = encode_cache_dir(project)
     out = {}
@@ -1150,7 +1186,12 @@ def transcode(project, reporter, title_ids=None, fast=False):
     """Encode titles ahead of the build ("transcode now"): the results go to
     the encode cache, where the build finds them. A title stays transcoded
     while its source, its settings and the disc's bitrate plan are the same."""
+    unknown = set(title_ids or []) - {t.id for t in project.titles}
+    if unknown:
+        raise OncemoreError(f"no title {sorted(unknown)[0]!r}")
     with cache_job(encode_cache_dir(project), reporter):
+        if project.disc.format == "bluray":
+            return _transcode_bluray(project, reporter, title_ids, fast)
         return _transcode(project, reporter, title_ids, fast)
 
 
@@ -1541,7 +1582,7 @@ def _build(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
 
 
 def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=None, cache=True,
-                 image_dir=None):
+                 image_dir=None, avchd=False):
     """Write a Blu-ray BDMV folder (and CERTIFICATE) into out_dir: every title
     in HD with its chapters, the project's playlists and "play all", first
     play and the titles' end actions, subtitles as PGS streams, menus as
@@ -1555,7 +1596,7 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
     try:
         with cache_job(encode_cache_dir(project), reporter):
             return _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache,
-                                 image_dir)
+                                 image_dir, avchd)
     except (Cancelled, KeyboardInterrupt):
         _remove_on_stop(work)
         raise
@@ -1565,63 +1606,33 @@ def build_bluray(project, out_dir, reporter, fast=False, keep_work=False, work=N
         raise
 
 
-def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir):
+def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, image_dir,
+                  avchd=False):
     reporter.step("probe", "Checking sources")
-    infos, plan = inspect(project, reporter, bd=True)
+    infos, plan = inspect(project, reporter, bd=True, avchd=avchd)
     warnings = project.warnings + plan["warnings"] + bdmenu.unsupported(project)
     plan["warnings"] = warnings
     for w in warnings:
         reporter.warn(w)
-    capacity = bluray.CAPACITY[project.disc.bluray_target]
-    reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s, at most "
-                  f"{plan['estimated_bytes'] / 2**30:.2f} of {capacity / 2**30:.2f} GiB "
-                  f"({project.disc.bluray_target})")
+    capacity = float("inf") if avchd else bluray.CAPACITY[project.disc.bluray_target]
+    if avchd:
+        reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s (AVCHD), about "
+                      f"{plan['estimated_bytes'] / 2**30:.2f} GiB")
+    else:
+        reporter.info(f"    video up to {plan['max_bps'] / 1e6:.1f} Mbit/s, at most "
+                      f"{plan['estimated_bytes'] / 2**30:.2f} of {capacity / 2**30:.2f} GiB "
+                      f"({project.disc.bluray_target})")
     # --no-cache encodes everything again and keeps that (a stale entry is replaced)
     store = encode_cache_dir(project)
     cache = store if cache else None
     _plan_job(project, infos, plan, reporter, _to_encode(project, infos, None, fast, cache),
               store, out_dir, image_dir)
     os.makedirs(os.path.join(work, "titles"), exist_ok=True)
-    nav = bluray.Nav(project) if project.menus else None
-    hd = bdmenu.hd_project(project, lambda path: plan["_probes"].get(path)
-                           or encode.probe(path)) if project.menus else None
-    popups = {}
-    for m_id in sorted({t.remote_menu for t in project.titles if t.remote_menu}):
-        # a title's Menu-key menu: its pop-up menu, over the picture
-        reporter.step("menu", f"Rendering pop-up menu '{m_id}'", item=m_id)
-
-        def popup_commands(b):
-            stays = parse_action(b.action)[0] in ("audio", "subtitle")
-            return nav.button(b) + ([bluray.popup_off()] if stays else [])
-        popups[m_id] = bdmenu.popup_stream(
-            hd, hd.menu(m_id), work, plan["font"], popup_commands,
-            bluray.bd_format(project.disc.fps, project.disc)[1])
+    nav, hd, popups = _bd_popups(project, plan, work, reporter)
     clips = {}
     for t in project.titles:
-        out = os.path.join(work, "titles", f"{t.id}.m2ts")
-        sups = bluray_subtitles(project, t, plan, work, reporter) if t.subtitles else []
-        popup = popups.get(t.remote_menu)
-        vbps = bluray.title_max_bps(t, plan["max_bps"])      # (room for DTS-HD's peaks)
-        key = _cache_key("bluray-title", {
-            "title": title_cache_key(project, t, infos[t.id], vbps, fast),
-            "frame": project.disc.bluray_video,
-            **({"quality": project.disc.bluray_quality}
-               if project.disc.bluray_quality != bluray.CRF else {}),
-            "subtitles": [_digest(p) for p in sups],
-            **({"popup": _digest(popup)} if popup else {})})
-        if _cache_get(cache, key, out):
-            reporter.step("encode", f"Title '{t.id}' unchanged (cached)", item=t.id)
-        else:
-            reporter.step("encode", f"Encoding title '{t.id}' in HD "
-                          f"({infos[t.id]['duration']:.1f}s"
-                          f"{', picture copied' if t.bd_copy else ''})", item=t.id)
-            bluray.encode_title(t, infos[t.id], project.disc, vbps, out, work,
-                                fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
-                                on_progress=lambda f, tid=t.id: reporter.progress("encode", f, tid))
-            if popup:
-                bdmenu.patch_ig_stream_type(out)
-            _cache_put(store, key, out)
-        clips[t.id] = out
+        clips[t.id] = _bd_title(project, t, infos, plan, work, reporter, fast, cache, store,
+                                popups)[0]
     menus = {}
     if project.menus:
         for m in hd.menus:
@@ -1655,7 +1666,7 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
     disc = bluray.write_bdmv(project, clips, out_dir, menus,
                              popups={t.id for t in project.titles if t.remote_menu},
                              transitions=transitions)
-    rom = copy_rom_files(project, out_dir)
+    rom = 0 if avchd else copy_rom_files(project, out_dir)
     size = sum(os.path.getsize(os.path.join(r, f))
                for r, _, fs in os.walk(os.path.join(out_dir, "BDMV")) for f in fs) + rom
     if size > capacity:
@@ -1675,6 +1686,246 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
     else:
         shutil.rmtree(work, ignore_errors=True)
     return result
+
+
+# -- a Blu-ray's titles, for the build and for Transcode now (DECISIONS §234) --
+
+def _bd_popups(project, plan, work, reporter, only=None):
+    """(nav, hd project, {menu id: pop-up .sup}): the titles' Menu-key menus
+    rendered as pop-up menus (`only`: just these menu ids)."""
+    nav = bluray.Nav(project) if project.menus else None
+    hd = bdmenu.hd_project(project, lambda path: plan["_probes"].get(path)
+                           or encode.probe(path)) if project.menus else None
+    popups = {}
+    for m_id in sorted({t.remote_menu for t in project.titles if t.remote_menu}):
+        if only is not None and m_id not in only:
+            continue
+        # a title's Menu-key menu: its pop-up menu, over the picture
+        reporter.step("menu", f"Rendering pop-up menu '{m_id}'", item=m_id)
+
+        def popup_commands(b):
+            stays = parse_action(b.action)[0] in ("audio", "subtitle")
+            return nav.button(b) + ([bluray.popup_off()] if stays else [])
+        popups[m_id] = bdmenu.popup_stream(
+            hd, hd.menu(m_id), work, plan["font"], popup_commands,
+            bluray.bd_format(project.disc.fps, project.disc)[1])
+    return nav, hd, popups
+
+
+def _bd_hw_key(project, t):
+    """The hardware encoder in a Blu-ray title's key, only when it is used
+    (other keys stay as they were; §235)."""
+    return {"encoder": "videotoolbox"} if bluray.hardware_for(t, project.disc) else {}
+
+
+def bd_title_key(project, t, info, plan, fast, sups, popup):
+    """(the title's peak video rate, the encode cache key of its .m2ts): the
+    picture and sound (title_cache_key), the HD frame and quality, and the
+    bytes of its subtitle and pop-up streams."""
+    vbps = bluray.title_max_bps(t, plan["max_bps"])      # (room for DTS-HD's peaks)
+    return vbps, _cache_key("bluray-title", {
+        "title": title_cache_key(project, t, info, vbps, fast),
+        "frame": project.disc.bluray_video,
+        **({"quality": project.disc.bluray_quality}
+           if project.disc.bluray_quality != bluray.CRF else {}),
+        **_bd_hw_key(project, t),
+        "subtitles": [_digest(p) for p in sups],
+        **({"popup": _digest(popup)} if popup else {})})
+
+
+REF_SUFFIX = ".ref"
+
+
+def bd_ref_key(project, t, info, plan, fast):
+    """For a Blu-ray title with subtitles or a pop-up menu, a key made from
+    what those streams are drawn from rather than from their bytes (which
+    bd_title_key holds, known only once they are drawn); None for a title
+    with neither. `<this>.ref` in the encode cache names the title's entry,
+    so that encode_status can say it is transcoded without drawing them."""
+    if not t.subtitles and not t.remote_menu:
+        return None
+    vbps = bluray.title_max_bps(t, plan["max_bps"])
+    subs = []
+    for j, sub in enumerate(t.subtitles):
+        cues = plan["_cues"][(t.id, j)]
+        subs.append([dataclasses.asdict(sub), _file_sig(sub.file), repr(cues),
+                     [_file_sig(c.image) for c in cues if c.image]])
+    font = plan.get("subtitle_font") or plan.get("font")
+    popup = None
+    if t.remote_menu:
+        # (its buttons' commands come from the whole project's navigation)
+        popup = [menu_cache_key(project, project.menu(t.remote_menu), plan.get("font")),
+                 json.dumps(dataclasses.asdict(project), sort_keys=True, default=str)]
+    return _cache_key("bluray-title-ref", {
+        "title": title_cache_key(project, t, info, vbps, fast),
+        "frame": project.disc.bluray_video, "quality": project.disc.bluray_quality,
+        **_bd_hw_key(project, t),
+        "subtitles": subs, "style": project.disc.subtitle_style,
+        "font": _file_sig(font) if font and t.subtitles else None, "popup": popup})
+
+
+def _bd_note_ref(store, ref, key):
+    """Write `<ref>.ref` naming the cache entry `key` (see bd_ref_key)."""
+    if not ref or not store:
+        return
+    try:
+        os.makedirs(store, exist_ok=True)
+        tmp = os.path.join(store, f"{ref}.{os.getpid()}-{threading.get_ident()}.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(key)
+        os.replace(tmp, os.path.join(store, ref + REF_SUFFIX))
+    except OSError:
+        pass                    # (only the status is lost: the build still finds it)
+
+
+def _bd_ref_target(store, ref):
+    """The cache entry `<ref>.ref` names, when that entry is there; else None."""
+    try:
+        with open(os.path.join(store, ref + REF_SUFFIX), encoding="utf-8") as f:
+            key = f.read().strip()
+    except OSError:
+        return None
+    return key if re.fullmatch(r"[0-9a-f]{32}", key) and \
+        os.path.isfile(os.path.join(store, key + ".mpg")) else None
+
+
+def _prune_refs(store):
+    """Remove the .ref files whose entry is gone."""
+    try:
+        names = os.listdir(store)
+    except OSError:
+        return
+    for n in names:
+        if n.endswith(REF_SUFFIX) and _bd_ref_target(store, n[:-len(REF_SUFFIX)]) is None:
+            try:
+                os.remove(os.path.join(store, n))
+            except OSError:
+                pass
+
+
+def _bd_title(project, t, infos, plan, work, reporter, fast, cache, store, popups,
+              ahead=False):
+    """Encode one Blu-ray title into work/titles/<id>.m2ts, or take it from
+    the encode cache. Returns (path, "cached" or "transcoded")."""
+    out = os.path.join(work, "titles", f"{t.id}.m2ts")
+    sups = bluray_subtitles(project, t, plan, work, reporter) if t.subtitles else []
+    popup = popups.get(t.remote_menu)
+    vbps, key = bd_title_key(project, t, infos[t.id], plan, fast, sups, popup)
+    ref = bd_ref_key(project, t, infos[t.id], plan, fast)
+    if _cache_get(cache, key, out):
+        reporter.step("encode", f"Title '{t.id}' {'already transcoded' if ahead else 'unchanged (cached)'}",
+                      item=t.id)
+        _bd_note_ref(store, ref, key)
+        return out, "cached"
+    hw = bluray.hardware_for(t, project.disc)
+    reporter.step("encode", f"{'Transcoding' if ahead else 'Encoding'} title '{t.id}' in HD "
+                  f"({infos[t.id]['duration']:.1f}s"
+                  f"{', picture copied' if t.bd_copy else ''}"
+                  f"{', hardware encoder' if hw else ''})", item=t.id)
+    bluray.encode_title(t, infos[t.id], project.disc, vbps, out, work,
+                        fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
+                        on_progress=lambda f, tid=t.id: reporter.progress("encode", f, tid))
+    if popup:
+        bdmenu.patch_ig_stream_type(out)
+    if hw:
+        slices = bluray.check_hardware_output(t, out, project.disc, vbps)
+        if slices is not None and slices < 4:
+            reporter.warn(f"title '{t.id}': the hardware encoder wrote {slices} slice(s) a "
+                          "picture where x264's Blu-ray settings write 4; most players play it, "
+                          "a strict one may not")
+    _cache_put(store, key, out)
+    _bd_note_ref(store, ref, key)
+    return out, "transcoded"
+
+
+def _bd_status(project, fast, infos=None, plan=None):
+    if infos is None:
+        infos, plan = inspect(project, prepare=False, bd=True)
+    store = encode_cache_dir(project)
+    out = {}
+    for t in project.titles:
+        if infos[t.id].get("unrendered"):
+            out[t.id] = False
+            continue
+        ref = bd_ref_key(project, t, infos[t.id], plan, fast)
+        if ref:
+            out[t.id] = _bd_ref_target(store, ref) is not None
+        else:
+            key = bd_title_key(project, t, infos[t.id], plan, fast, [], None)[1]
+            out[t.id] = os.path.isfile(os.path.join(store, key + ".mpg"))
+    return out
+
+
+def _transcode_bluray(project, reporter, title_ids, fast):
+    """Transcode now for a Blu-ray: the titles' .m2ts made as the build
+    makes them (subtitles and pop-up menus drawn the same way, so their bytes
+    and the key are the same) and kept in the encode cache."""
+    wanted = [t for t in project.titles if title_ids is None or t.id in title_ids]
+    tools.require(["ffmpeg", "ffprobe"], need_drawtext=any(t.subtitles or t.remote_menu
+                                                            for t in wanted))
+    reporter.step("probe", "Checking sources")
+    infos, plan = inspect(project, reporter, bd=True)
+    for w in plan["warnings"]:
+        reporter.warn(w)
+    store = encode_cache_dir(project)
+    status = _bd_status(project, fast, infos, plan)
+    todo = [t for t in wanted if not status.get(t.id)]
+    sizes = _title_bytes(project, infos, plan)
+    reporter.work("encode", {t.id: infos[t.id]["duration"] for t in todo})
+    space.check([(store, sum(sizes[t.id] for t in todo), "the encoded titles"),
+                 (tempfile.gettempdir(), max([sizes[t.id] for t in todo], default=0),
+                  "the title being encoded")], reporter)
+    done = {}
+    work = tempfile.mkdtemp(prefix="oncemore-transcode-")
+    try:
+        os.makedirs(os.path.join(work, "logs"))
+        os.makedirs(os.path.join(work, "titles"))
+        _, _, popups = _bd_popups(project, plan, work, reporter,
+                                  only={t.remote_menu for t in wanted if t.remote_menu})
+        for t in wanted:
+            out, how = _bd_title(project, t, infos, plan, work, reporter, fast, store, store,
+                                 popups, ahead=True)
+            os.remove(out)
+            done[t.id] = how
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return {"titles": done, "cache": store}
+
+
+def build_avchd(project, out_dir, reporter, fast=False, keep_work=False, cache=True):
+    """Write the project for an SD card or a USB stick in the AVCHD layout
+    (avchd.py, DECISIONS §243): a Blu-ray's BDMV with the picture capped at
+    AVCHD's rate, moved to out_dir/PRIVATE/AVCHD/BDMV under 8.3 names.
+    Copy the folder PRIVATE to the root of the card."""
+    out_dir = os.path.abspath(out_dir)
+    staging = os.path.join(out_dir, ".bdmv")
+    if os.path.isdir(staging):
+        shutil.rmtree(staging)
+    if project.disc.rom_files:
+        reporter.warn("disc.rom_files are not written to an AVCHD card")
+    try:
+        res = build_bluray(project, staging, reporter, fast=fast, keep_work=keep_work,
+                           cache=cache, avchd=True)
+        reporter.step("author", "Laying out PRIVATE/AVCHD/BDMV")
+        bdmv, size, big = avchd_out.lay_out(os.path.join(staging, "BDMV"), out_dir)
+    finally:
+        if keep_work:
+            shutil.rmtree(os.path.join(staging, "BDMV"), ignore_errors=True)
+            shutil.rmtree(os.path.join(staging, "CERTIFICATE"), ignore_errors=True)
+        else:
+            shutil.rmtree(staging, ignore_errors=True)
+    warnings = []
+    for path in big:
+        w = (f"{path} is 4 GiB or more: an SDHC card (FAT32) cannot hold it; use an SDXC card "
+             "(exFAT) or a shorter title")
+        reporter.warn(w)
+        warnings.append(w)
+    res.pop("bdmv", None)
+    res["disc"]["format"] = "avchd"
+    res["disc"].pop("target", None)
+    res.update({"avchd": bdmv, "root": out_dir, "bytes": size,
+                "warnings": list(res.get("warnings") or []) + warnings})
+    return res
 
 
 def _digest(path):
@@ -1724,8 +1975,9 @@ def bluray_subtitles(project, title, plan, work, reporter):
             if span is None:
                 continue
             pictures.append((span[0], span[1], pic, entries))
+        # (a forced track's objects carry PGS's forced flag: bdmvkit 0.10.0, §241)
         sups.append(pgs.write_sup(os.path.join(subdir, f"track{j}.sup"), pictures,
-                                  (hd.width, hd.height)))
+                                  (hd.width, hd.height), **({"forced": True} if sub.forced else {})))
     return sups
 
 

@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 
-from . import __version__, build, burn, graph, presets, scaffold, scenes, settings, testdisc, tools, web
+from . import __version__, build, burn, graph, later, presets, scaffold, scenes, settings, testdisc, tools, web
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
@@ -137,13 +137,14 @@ def cmd_validate(args, rep):
         return 0
     fmt = getattr(args, "format", None) or project.disc.format
     bd = fmt != "dvd"                       # (the web version is checked as it is built)
-    infos, plan = build.inspect(project, rep, bd=bd, web=fmt == "web")
+    infos, plan = build.inspect(project, rep, bd=bd, web=fmt == "web", avchd=fmt == "avchd")
     s = build.summary(project, infos, plan)
     s.update({"valid": True, "media_checked": True})
     for w in s["warnings"]:
         rep.warn(w)
     s["navigation"] = _navigation(project, rep)
-    size = "web" if fmt == "web" else project.disc.bluray_target if bd else project.disc.target
+    size = fmt if fmt in ("web", "avchd") else project.disc.bluray_target if bd \
+        else project.disc.target
     lines = [f"Project OK: {project.disc.label} ({project.disc.standard} {project.disc.aspect}, "
              f"{size})", ""]
     sizes = {x["id"]: x for x in s["budget"]["titles"]}
@@ -487,12 +488,20 @@ def _check_chapters(res, request, image, rep):
 
 
 def cmd_build(args, rep):
+    when = later.parse_at(args.at)
     project, _ = _project_of(args)
+    later.wait_until(when, rep)          # (checked first, built at that time: §233)
     args.format = args.format or project.disc.format     # (the project's authoring mode)
     if args.format == "web":
         res = web.build_web(project, args.output, rep, fast=args.fast, keep_work=args.keep_work)
         rep.result(res, f"Web version written to {res['web']} (open {res['index']}, "
                         f"{_gib(res['bytes'])})")
+        return 0
+    if args.format == "avchd":
+        res = build.build_avchd(project, args.output, rep, fast=args.fast,
+                                keep_work=args.keep_work, cache=not args.no_cache)
+        rep.result(res, f"AVCHD written to {res['avchd']} ({_gib(res['bytes'])}); copy the "
+                        f"folder PRIVATE to the root of an SD card or USB stick")
         return 0
     if args.format == "bluray":
         res = build.build_bluray(project, args.output, rep, fast=args.fast,
@@ -515,7 +524,9 @@ def cmd_export_mp4(args, rep):
 
 
 def cmd_iso(args, rep):
+    when = later.parse_at(args.at)
     project, request = _project_of(args)
+    later.wait_until(when, rep)
     args.format = args.format or project.disc.format
     if args.format == "bluray":
         if args.iso_tool not in ("auto", "builtin"):
@@ -552,6 +563,17 @@ def cmd_batch(args, rep):
     return 0
 
 
+def cmd_queue(args, rep):
+    from . import buildqueue
+    res = buildqueue.run(args.projects, rep, kind=args.kind, fmt=args.format, fast=args.fast,
+                         cache=not args.no_cache)
+    lines = [f"  {'ok    ' if b['ok'] else 'FAILED'}  {b['project']}  "
+             f"{b['output'] if b['ok'] else b['error']}" for b in res["builds"]]
+    ok = len(res["builds"]) - res["failed"]
+    rep.result(res, f"{ok} of {len(res['builds'])} project(s) built\n" + "\n".join(lines))
+    return 1 if res["failed"] else 0
+
+
 def _layer_break_arg(v):
     if v in ("auto", "none") or (v.isdigit() and int(v) > 0):
         return v
@@ -568,10 +590,27 @@ def cmd_burn(args, rep):
     lb = args.layer_break
     lb = None if lb == "none" else lb if lb == "auto" else int(lb)
     copies = args.copies
-    if copies > 1 and not sys.stdin.isatty():
-        raise OncemoreError("--copies needs a terminal, to wait while you change the disc")
+    devices = args.device or [None]
+    if args.test and copies > 1:
+        raise OncemoreError("a test write is one disc: leave out --copies")
+    if args.auto and copies < 2:
+        raise OncemoreError("--auto burns the copies after the first: give --copies N too")
+    if copies > 1 and not args.auto and not sys.stdin.isatty():
+        raise OncemoreError("--copies needs a terminal, to wait while you change the disc",
+                            hint="Or add --auto: each copy then starts by itself once a "
+                                 "blank disc is in.")
+    when = later.parse_at(args.at)
+    kw = dict(layer_break=lb, **({"speed": args.speed} if args.speed else {}),
+              **({"test": True} if args.test else {}))
+    later.wait_until(when, rep)
     for n in range(1, copies + 1):
-        if n > 1:
+        if n > 1 and args.auto:
+            # (each copy after the first waits for a blank disc by itself: §233)
+            sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc: the next "
+                             f"copy starts by itself (Ctrl-C to stop).\n")
+            sys.stderr.flush()
+            kw["wait_blank"] = burn.WAIT_BLANK
+        elif n > 1:
             sys.stderr.write(f"Copy {n - 1} of {copies} done. Insert a blank disc and press "
                              f"Return (q and Return to stop): ")
             sys.stderr.flush()
@@ -580,11 +619,21 @@ def cmd_burn(args, rep):
                     break
             except EOFError:
                 break
-        res = burn.burn(args.iso, rep, device=args.device, layer_break=lb,
-                        **({"speed": args.speed} if args.speed else {}))
+        if len(devices) > 1:
+            res = burn.burn_many(args.iso, rep, devices, **kw)
+        else:
+            res = burn.burn(args.iso, rep, device=devices[0], **kw)
         res["copies"] = n
-    rep.result(res, f"{res['burned']} written to the disc"
-                    + (f" ({res['copies']} copies)" if res["copies"] > 1 else ""))
+    where = (f"the discs in {len(devices)} writers" if len(devices) > 1 else "the disc")
+    if res.get("test"):
+        msg = (f"Test write of {res['burned']} finished on {where} (the laser off): nothing "
+               "was written, the disc is still blank")
+    else:
+        msg = f"{res['burned']} written to {where}" + \
+            (f" ({res['copies']} copies)" if res["copies"] > 1 else "")
+        if res.get("verified"):
+            msg += "; the writer read the whole disc back and it matches the image"
+    rep.result(res, msg)
     return 0
 
 
@@ -623,6 +672,52 @@ def cmd_preview(args, rep):
         else:
             shutil.rmtree(work, ignore_errors=True)
     rep.result(res, f"Preview of menu '{menu.id}' written to {res['path']}")
+    return 0
+
+
+def cmd_print_files(args, rep):
+    """A case insert and a disc label to print, as PDF files in the
+    project's exports/ (DECISIONS §239)."""
+    from . import printables
+    project = load_project(args.project, slots=True)
+    parts = (args.only,) if args.only else ("jacket", "label")
+    out_dir = args.output or os.path.join(project.base_dir, "exports")
+    res = printables.make(project, out_dir, parts, case=args.case, paper=args.paper)
+    rep.result({"files": res}, "\n".join(f"{k}: {v}" for k, v in res.items())
+               + "\n\nPrint at actual size (100 %), not fit to page.")
+    return 0
+
+
+def cmd_import_disc(args, rep):
+    """A disc's titles (a VIDEO_TS folder or a DVD .iso) as title sources of
+    a project, with their chapters (DECISIONS §240)."""
+    from . import discread
+    from .project import build_project, read_json
+    if args.list:
+        found = discread.read_disc(args.disc)
+        lines = [f"{t['number']:>3}  {t['duration'] / 60:6.1f} min  {len(t['chapters']):>3} "
+                 f"chapter(s)  {t['standard']} {t['aspect']}  "
+                 + ", ".join(a["codec"] or "?" for a in t["audio"]) for t in found]
+        rep.result({"titles": found}, "\n".join(lines))
+        return 0
+    folder = os.path.abspath(args.project)
+    if folder.endswith(".json"):
+        folder = os.path.dirname(folder)
+    path = os.path.join(folder, PROJECT_FILENAME)
+    data = read_json(path) if os.path.exists(path) else {}
+    os.makedirs(folder, exist_ok=True)
+    data, report = discread.import_titles(args.disc, data, folder, args.title or None)
+    build_project(data, path, check_files=False)          # (never written invalid)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(path + ".tmp", path)
+    lines = []
+    for t in report["titles"]:
+        how = ("encoded: " + "; ".join(t["encoded"])) if t.get("encoded") else "used as it is"
+        lines.append(f"title {t['number']} -> {t['id']} ({t['source']}, {t['chapters']} "
+                     f"chapter(s)): {how}")
+    rep.result({"project": path, **report}, "\n".join(lines) + f"\n\nWritten to {path}")
     return 0
 
 
@@ -771,9 +866,9 @@ def make_parser():
     s = sub.add_parser("validate", parents=[common], help="check project, media and size")
     s.add_argument("project", help=proj_help)
     s.add_argument("--no-media", action="store_true", help="only check the JSON (no file checks, no ffprobe)")
-    s.add_argument("--format", choices=["dvd", "bluray", "web"],
-                   help="check for a DVD, a Blu-ray or the web version (default: the project's "
-                        "disc.format)")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
+                   help="check for a DVD, a Blu-ray, the web version or an AVCHD card "
+                        "(default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("import-psd", parents=[common],
@@ -806,6 +901,9 @@ def make_parser():
         sp.add_argument("--no-cache", action="store_true",
                         help="encode everything again (default: reuse unchanged titles and "
                              "menus from <project>/.oncemore-cache)")
+        sp.add_argument("--at", metavar="HH:MM",
+                        help="start at this time of day (24-hour; tomorrow when it has gone "
+                             "by), after checking the project now")
 
     def request_opts(sp):
         sp.add_argument("--request", help="build a confirmed build request (request.json) instead "
@@ -823,9 +921,10 @@ def make_parser():
     s.add_argument("project", nargs="?", help=proj_help)
     request_opts(s)
     s.add_argument("-o", "--output", required=True, help="output directory")
-    s.add_argument("--format", choices=["dvd", "bluray", "web"],
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "avchd"],
                    help="dvd = VIDEO_TS; bluray = BDMV in HD; web = a folder a browser plays "
-                        "as the disc (index.html, MP4 titles, the menus). Default: the "
+                        "as the disc (index.html, MP4 titles, the menus); avchd = the Blu-ray "
+                        "as PRIVATE/AVCHD/BDMV for an SD card or USB stick. Default: the "
                         "project's disc.format (dvd unless it says bluray)")
     build_opts(s)
     s.set_defaults(func=cmd_build)
@@ -875,10 +974,24 @@ def make_parser():
                    help="encode everything again (default: reuse the template's cache)")
     s.set_defaults(func=cmd_batch)
 
+    s = sub.add_parser("queue", parents=[common],
+                       help="build several projects one after another, each into its own "
+                            "output folder as the app's Build does")
+    s.add_argument("projects", nargs="+", metavar="project", help=proj_help)
+    s.add_argument("--kind", choices=["iso", "folder"], default="iso",
+                   help="iso = a disc image (default); folder = VIDEO_TS or BDMV")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "mp4"],
+                   help="the same for every project (default: each project's disc.format)")
+    s.add_argument("--fast", action="store_true", help="quicker encoding, as build --fast")
+    s.add_argument("--no-cache", action="store_true", help="encode everything again")
+    s.set_defaults(func=cmd_queue)
+
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
     s.add_argument("iso", help="the .iso made by `oncemore iso`")
-    s.add_argument("--device", help="disc writer (macOS: as `hdiutil burn -list` names it; "
-                                    "elsewhere e.g. /dev/sr0; default: the first one)")
+    s.add_argument("--device", action="append",
+                   help="disc writer (macOS: as `hdiutil burn -list` names it; "
+                        "elsewhere e.g. /dev/sr0; default: the first one). Again for more "
+                        "writers: the image is burned on all of them at the same time")
     s.add_argument("--layer-break", default="auto", type=_layer_break_arg,
                    help="dual-layer disc: the sector where the second layer starts "
                         "(as `oncemore iso` reports it), auto (the first chapter that can be "
@@ -890,6 +1003,15 @@ def make_parser():
     s.add_argument("--copies", type=_copies_arg, default=1, metavar="N",
                    help="burn N discs of the image, one after another; between them it waits "
                         "for you to put in a blank disc and press Return (needs a terminal)")
+    s.add_argument("--auto", action="store_true",
+                   help="with --copies: start each copy by itself once a blank disc is in (it "
+                        "tries every few seconds, for up to 30 minutes), without Return")
+    s.add_argument("--test", action="store_true",
+                   help="a test write: the whole burn with the laser off, nothing written "
+                        "(macOS, hdiutil -testburn; DVD-R blanks, most others refuse it)")
+    s.add_argument("--at", metavar="HH:MM",
+                   help="start at this time of day (24-hour; tomorrow when it has gone by). "
+                        "Keep the Mac awake until then, e.g. caffeinate -i oncemore burn ...")
     s.set_defaults(func=cmd_burn)
 
     s = sub.add_parser("clean", parents=[common],
@@ -994,6 +1116,29 @@ def make_parser():
     s.add_argument("--outline", action="store_true", help="draw every button's hit area")
     s.add_argument("--keep-work", action="store_true")
     s.set_defaults(func=cmd_preview)
+
+    s = sub.add_parser("print-files", parents=[common],
+                       help="a case insert (jacket) and a disc label as PDF files to print, "
+                            "in the project's exports/")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--only", choices=["jacket", "label"], help="only this one (default: both)")
+    s.add_argument("--case", choices=["dvd", "bluray"],
+                   help="the case's size (default: the project's format)")
+    s.add_argument("--paper", choices=["a4", "letter"], default="a4",
+                   help="the paper printed on (default a4)")
+    s.add_argument("-o", "--output", metavar="DIR", help="the folder (default <project>/exports)")
+    s.set_defaults(func=cmd_print_files)
+
+    s = sub.add_parser("import-disc", parents=[common],
+                       help="a DVD's titles (a VIDEO_TS folder or an .iso) as titles of a "
+                            "project, with their chapters")
+    s.add_argument("disc", help="a VIDEO_TS folder, a folder holding one, or a DVD .iso")
+    s.add_argument("project", nargs="?", default=".",
+                   help="the project (made when the folder has none; default: current folder)")
+    s.add_argument("--title", type=int, action="append", metavar="N",
+                   help="only this title, as players number them (repeat for several)")
+    s.add_argument("--list", action="store_true", help="only list the disc's titles")
+    s.set_defaults(func=cmd_import_disc)
 
     s = sub.add_parser("gui", parents=[common], help="open the authoring GUI in your browser")
     s.add_argument("project", nargs="?", default=".",

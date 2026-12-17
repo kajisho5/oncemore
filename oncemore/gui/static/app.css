@@ -736,6 +736,10 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 /* Build: a panel in the Project frame */
 .build-panel { padding: var(--sp-2) var(--sp-3); overflow: auto; }
 .build-top { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+/* Build > Add to queue (DECISIONS §237) */
+.queue-card h3 { margin-top: 0; }
+.queue-item .row { gap: var(--sp-1); }
+.queue-item .q-detail { white-space: pre-wrap; overflow-wrap: anywhere; }
 .build-go { min-width: 90px; }
 fieldset.group { border: 1px solid var(--c-bg-0); border-radius: var(--r-md); margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3);
                  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }

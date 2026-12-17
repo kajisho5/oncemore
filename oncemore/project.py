@@ -372,6 +372,7 @@ class Disc:
     bluray_target: str = "BD25"   # disc size when building a Blu-ray
     bluray_video: str = "1080"    # the Blu-ray's picture: "1080" or "720" (50 / 59.94p)
     bluray_quality: int = 19      # the Blu-ray titles' x264 CRF (lower: better, bigger)
+    bluray_hardware: bool = False  # the titles' picture by the Mac's encoder (§235)
     web_height: int = 720         # the web version's titles: lines (480, 720, 1080)
     web_quality: int = 21         # ... their x264 CRF
     web_audio_bitrate: int = 160_000   # ... their AAC sound
@@ -420,6 +421,7 @@ class SubtitleTrack:
     position: str = "bottom"
     color: str = None
     offset: float = 0.0        # seconds taken off every subtitle's time
+    forced: bool = False       # forced subtitles: shown with subtitles off (DECISIONS §241)
 
 
 @dataclass
@@ -854,6 +856,15 @@ class Project:
     def subtitle_langs(self):
         return _stream_langs([t.subtitles for t in self.titles])
 
+    @property
+    def forced_streams(self):
+        """0-based subtitle streams that hold forced subtitles in every title
+        that has them (a titleset's titles share one set of attributes, so
+        a DVD marks a stream "forced" only then; §241)."""
+        n = max((len(t.subtitles) for t in self.titles), default=0)
+        return {j for j in range(n)
+                if all(t.subtitles[j].forced for t in self.titles if j < len(t.subtitles))}
+
 
 def _stream_langs(per_title):
     out = []
@@ -1197,6 +1208,7 @@ class _Builder:
             bluray_target=dd.get("bluray", {}).get("target", "BD25"),
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
             bluray_quality=int(dd.get("bluray", {}).get("quality", 19)),
+            bluray_hardware=dd.get("bluray", {}).get("hardware_encoder", False) is True,
             web_height=int(dd.get("web", {}).get("height", 720)),
             web_quality=int(dd.get("web", {}).get("quality", 21)),
             web_audio_bitrate=parse_bitrate(dd.get("web", {}).get("audio_bitrate", "160k")),
@@ -1621,7 +1633,8 @@ class _Builder:
                               lang=sub.get("lang"), default=bool(sub.get("default")),
                               position=sub.get("position", "bottom"), color=sub.get("color"),
                               offset=self.subtitle_offset(f"{where}.subtitles[{j}].offset",
-                                                          sub.get("offset", 0)))
+                                                          sub.get("offset", 0)),
+                              forced=bool(sub.get("forced")))
                 for j, sub in enumerate(t.get("subtitles", []))]
         if sum(1 for sub in subs if sub.default) > 1:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",

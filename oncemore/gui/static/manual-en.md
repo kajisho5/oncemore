@@ -603,6 +603,57 @@ Nothing is built again. In the Terminal the same is
 `oncemore burn <path>.iso --copies 10`, which waits for the next blank disc
 between copies.
 
+* **Every disc is checked.** On a Mac the writer reads each disc back
+  after writing it and compares it with the image (`hdiutil burn` does
+  this unless told `-noverifyburn`, which oncemore never passes). The dialog
+  then says *The writer read the whole disc back after writing it, and it
+  matches the image*; a disc that does not match fails with *did not read
+  back correctly* and should be thrown away. The writer does not say which
+  part did not match.
+* **Test write** (laser off): the whole burn rehearsed with this disc,
+  writer and speed, nothing written; the disc is still blank after it and
+  no copy is counted. DVD-R blanks allow it; DVD+R and BD-R blanks usually
+  do not, and the writer says so. In the Terminal: `oncemore burn x.iso
+  --test`.
+* **Several writers at once:** when the Mac reports more than one writer,
+  tick the others under **Also burn on**. The image is burned on all of
+  them at the same time, each with its own progress, result and **Cancel**,
+  and its own log (`output/burn-<writer>.log`). This is the one exception
+  to "one job at a time": only burns of an image, each on a writer of its
+  own. In the Terminal: `--device A --device B`.
+* **The next copy by itself:** tick *Burn the next copy by itself once a
+  blank disc is in* and set **Copies**. After each disc the writer ejects
+  it; put in the next blank disc and the burn starts without OK (oncemore
+  tries every few seconds for up to 30 minutes, then stops and says there
+  is no blank disc). In the Terminal: `--copies 20 --auto`.
+* **Start at** (Build, and Burn disc image): a time of day (today, or
+  tomorrow if it has gone by). The job waits for it as the one job
+  running: keep the app open, the Mac does not sleep meanwhile, and
+  **Cancel** stops the wait. A build uses the project as it is saved when
+  you press Build. In the Terminal: `--at 22:30` on `burn`, `iso` and
+  `build`.
+
+### A case insert and a disc label {#print}
+
+**File > Print files > Case insert (PDF)** or **Disc label (PDF)** writes a
+PDF into `exports/` at its real size: the insert of a DVD case (a Blu-ray
+case for a Blu-ray project), with the first menu's picture and the disc's
+name on the front, the titles and their named chapters on the back and the
+name on the spine; and the disc's label, 120 mm across, with the edge and
+the hole drawn to cut along. Print it at **actual size** (100 %), not fit
+to page. The text uses the menus' font, so Japanese prints as it shows.
+
+### A disc read back {#import-disc}
+
+When a disc's recordings are lost, **File > Import from disc…** takes its
+titles back: choose its VIDEO_TS folder, the disc's folder or a DVD image
+(.iso). The disc's titles are listed with their length and chapters; tick
+the ones to take and press **Import**. Each is copied into
+`media/<disc>/` and added as a title with its chapters, in one step that
+Undo takes back. A picture the disc takes as it is is used without
+encoding again, so the disc made again looks and sounds the same. The
+disc's menus and subtitles are not taken.
+
 ## Blu-ray {#bluray}
 
 A project is made for a Blu-ray when its *Authoring mode* is Blu-ray (New

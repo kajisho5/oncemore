@@ -371,8 +371,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Transcode now**: titles are encoded when the disc is built, or ahead of
   time with *Transcode this title now* / *Transcode all titles now* (right-click
   a title, or the Disc menu); the build then reuses them. A filled dot next to
-  a title in the project panel means it is transcoded. The timeline draws each
-  sound track's waveform.
+  a title in the project panel means it is transcoded. A Blu-ray project's
+  titles are transcoded as its build makes them (subtitles and the pop-up
+  menu drawn the same way), so the build takes them from the cache too. The
+  timeline draws each sound track's waveform.
 * **Linking and routing**: drag a title, menu, playlist or chapter (from the
   Timelines panel) onto a button to link it, or onto an empty part of the
   menu to add a button for it. Assets drop onto a menu too: a video makes a
@@ -530,22 +532,26 @@ sources — nothing large lives in this repository.
 ```
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
-oncemore validate <project> [--no-media] [--format dvd|bluray|web]   # schema + references + media + size estimate
+oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
 oncemore iso <project> -o bd.iso --format bluray   # a Blu-ray image (UDF 2.50, built-in writer)
 oncemore build <project> -o web/ --format web     # the disc for browsers: web/index.html
+oncemore build <project> -o card/ --format avchd  # the Blu-ray for an SD card or USB stick: card/PRIVATE/AVCHD/BDMV
 oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|mkisofs|xorriso]
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # press remote keys, no encoding
 oncemore import-psd <project> design.psd --menu main [--first-play]   # a menu from Photoshop
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
-oncemore transcode <project> [--title ID] [--fast] [--status]  # encode a DVD's titles ahead of the build
+oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # several projects built one after another
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
-oncemore burn out.iso [--device DEV] [--layer-break auto|none|SECTOR] [--copies N] [--speed max|1-16]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between
+oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
+oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
+oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions
@@ -595,6 +601,14 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   stops the batch; its build folder is removed, and the log of the program
   that failed is kept in the temporary folder, where the error points.
   `examples/batch` is a three-session template.
+* `queue` builds several projects one after another (a series of discs,
+  each its own project), each as the app's Build does: in its own authoring
+  mode (or `--format` for all), into its own output folder
+  (`disc.output_folder`, else `output/` in its folder), named after its
+  disc; `--kind folder` writes VIDEO_TS or BDMV instead of an image. A
+  project that fails does not stop the ones after it; the result lists each
+  with its output or its error, and the exit code is 1 when one failed.
+  Ctrl-C stops the whole queue.
 * `request` takes a **build request** instead of a project: what another
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
@@ -876,6 +890,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `bluray.target` | `BD25` \| `BD50`: the disc size when the project is built as a Blu-ray | `BD25` |
 | `bluray.video` | `1080` \| `720`: the Blu-ray's picture. `1080`: 1920×1080 (1080i at 25 / 29.97, the fields of an interlaced, 50p or 59.94p source kept; film at 1080p 23.976). `720`: 1280×720 progressive at 50 / 59.94 (twice the disc's rate, so 50p / 60p motion is kept; film at 720p 23.976) | `1080` |
 | `bluray.quality` | 14–28: the Blu-ray titles' quality (x264 CRF; lower is better and bigger). The disc's size still caps the rate, so a long show may get less than it asks for; a fast build uses 24; menus keep 19 | `19` |
+| `bluray.hardware_encoder` | `true`: the titles' picture is encoded by the Mac's hardware encoder (ffmpeg's `h264_videotoolbox`, when the ffmpeg in use has it: `ffmpeg -encoders`), which is faster. It has none of x264's Blu-ray settings, so oncemore asks it for High profile level 4.1, a key frame at least every second and at each chapter, no B-frames, an average of 3/4 of the peak rate with the peak as its limit (not `quality`), and reads each title back: one that is not Blu-ray video (profile, level, frame, key frames, rate) stops the build, and fewer than x264's 4 slices a picture is a warning. Only progressive pictures use it (1080p 23.976 film, 720p); a 1080i title, a copied picture and an ffmpeg without it use x264, with a warning. Menus always use x264 | `false` |
 | `web.height` | `480` \| `720` \| `1080`: the web version's titles, in lines (the width follows the aspect). `1080` only from a source of 1080 lines or more; a smaller one gets 720 | `720` |
 | `web.quality` | 14–28: the web version's quality (x264 CRF; lower is better and bigger); a fast build uses 26 | `21` |
 | `web.audio_bitrate` | 64k–320k: the web version's AAC sound | `160k` |
@@ -917,7 +932,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `aspect` | `4:3` \| `16:9` for this title | `disc.aspect` |
 | `audio.lang` | ISO 639-1 code of the (single) audio track | none |
 | `audio_tracks` | 1–8 `{source?, stream?, lang?, default?}`: several audio streams (below); `default: true` (one per title): the disc starts with that track, set once at first play so a viewer's later choice stays | one track from `source` |
-| `subtitles` | up to 32 `{file, lang?, default?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
+| `subtitles` | up to 32 `{file, lang?, default?, forced?}` subtitle files: SubRip, WebVTT, ASS/SSA or a text script (below) | none |
 | `captions` | closed captions (line 21, CEA-608) on an NTSC DVD: an `.scc` caption file used as it is, or a subtitle file sent as pop-on captions; or `{file, offset}` (below) | none |
 | `auto_chapter_menu` | `true` or object (below) | off |
 
@@ -1358,6 +1373,16 @@ has the recording's one sound track: `in` / `out` cannot go with
   (players keep the viewer's later choice). Without one, a Blu-ray starts with
   subtitles off and a DVD leaves it to the player's language setting
   (`disc.subtitles_off: true` starts it with them off).
+* `"forced": true` makes a track of forced subtitles, the lines a viewer must
+  read whatever the subtitle setting (a sign, a line in another language):
+  each of its subtitles is shown even with subtitles off, as long as the
+  track is the one selected. On a DVD each subpicture is forced (its forced
+  start command) and the stream's attributes say "forced"; on a Blu-ray each
+  PGS composition object carries the forced flag. When no track is
+  `default`, the disc starts with the forced track selected and subtitles
+  off, so its subtitles appear and the others do not (a `default` track
+  still wins). The web version and MP4 export treat it as an ordinary
+  track.
 
 **Coordinates** are DVD pixels: 720 × 480 (NTSC) or 720 × 576 (PAL), whatever
 the aspect ratio. oncemore draws text on a square-pixel canvas and squeezes it,
@@ -1423,6 +1448,34 @@ through the title end actions, and menus driven with the remote's keys
 (which button lights up in which colour, where each key goes); images are
 also read file by file with libudfread.
 
+### AVCHD: an SD card or a USB stick
+
+`oncemore build <project> -o card/ --format avchd` writes the Blu-ray for a
+memory card, in the layout camcorders use (AVCHD): `card/PRIVATE/AVCHD/BDMV`
+with 8.3 names (`INDEX.BDM`, `MOVIEOBJ.BDM`, `PLAYLIST/00001.MPL`,
+`CLIPINF/00001.CPI`, `STREAM/00001.MTS`, and `BACKUP`). Copy the folder
+`PRIVATE` to the root of an SD card or a USB stick; many televisions and
+Blu-ray players play it. `validate --format avchd` checks the project for it.
+For a player that reads a Blu-ray folder from a USB stick instead, copy the
+`BDMV` folder of `--format bluray`.
+
+* The picture is capped so that picture and sound stay under AVCHD's
+  24 Mbit/s on memory media (21.6 Mbit/s less the loudest title's sound);
+  there is no disc size, so nothing has to fit.
+* Sound is AC-3 or LPCM: a DTS title stops with a message, and so does a
+  picture used as it is (`transcode: false`) above the cap.
+* A clip of 4 GiB or more is named in a warning: an SDHC card (FAT32) does
+  not hold it; use an SDXC card (exFAT) or shorter titles. `disc.rom_files`
+  are not written.
+* The folders AVCHD leaves out (`JAR`, `AUXDATA`, and `BDJO`, `META`,
+  `CERTIFICATE`) are not written. The files are the Blu-ray's; they name
+  each other by number, so only the names change.
+* Checked here: the names and the layout, the rate, and that libbluray
+  opens `PRIVATE/AVCHD`, lists the titles and chapters and plays them
+  from first play. Not checked, for want of a real player: which menus a
+  given television or player shows (pop-up menus especially), and the
+  SDHC/SDXC card formats themselves (§243).
+
 ### The web version
 
 The same project also builds as a folder a browser plays as the disc:
@@ -1460,6 +1513,37 @@ MP4) `-o show.mp4` is one file of the titles one after another, a chapter
 at every title (its name) and at each of its chapters; titles of different
 sizes are fitted to the first one's. `--title ID` (again for more) chooses
 titles and their order.
+
+**A case insert and a disc label to print.** `oncemore print-files
+<project>` (the app: File > Print files) writes two PDF files into the
+project's `exports/`, at their real sizes, for printing with the system at
+actual size (100 %, not fit to page): `<name>-jacket-dvd.pdf`, the insert of
+a DVD case (273 x 183 mm: back 129.5, spine 14, front 129.5; a Blu-ray
+case's 269 x 148 mm, spine 12, with `--case bluray` or a Blu-ray project),
+and `<name>-label.pdf`, the disc (120 mm, printed to the edge and from the
+22 mm hub, with the edge and the 15 mm hole drawn to cut along). The front
+and the disc show the first menu's picture (or a frame of its video, or its
+colour) with the disc's name; the back lists the titles and their named
+chapters with their times (in two columns, or cut short, when long); the
+spine carries the name. The paper is A4 (`--paper letter`; the app uses
+Letter where the browser's language is that of the United States or
+Canada). The text is drawn with the menus' font, so Japanese prints as it
+shows; each part is a 300 dpi picture in the PDF (DECISIONS §239).
+
+**Reading a disc back.** When the recordings of a disc are lost, `oncemore
+import-disc <disc> [<project>]` (the app: File > Import from disc) takes
+its titles back: `<disc>` is a VIDEO_TS folder, a folder holding one (a
+disc as the Finder shows it) or a DVD image (.iso, read as it is, nothing
+mounted). Each title (`--title N`, as players number them; default all) is
+copied into `media/<disc>/title-NN.vob` and added as a title with its
+chapters; in a folder with no project, a project is made (the disc's
+standard, aspect and name, the titles played one after another). A picture
+the project's DVD takes as it is (the check a build makes for `transcode:
+false`) is used without encoding again and its AC-3 sound copied
+(`audio.passthrough`), so the disc made again has the same picture and
+sound; another (another standard, say) is encoded, and the command says
+why. Not taken: the disc's menus, its subtitles (subpictures) and other
+angles than the first (DECISIONS §240).
 
 ## How it works
 
@@ -1552,6 +1636,39 @@ By hand:
   and adds a plain hint (no writer, no blank disc, disc too small,
   verification failed, writer busy). In the Terminal:
   `oncemore burn x.iso --copies 10`, or `hdiutil burn x.iso` once per disc.
+* **Read back** — on a Mac every disc is checked: `hdiutil burn` reads it
+  back after writing and compares it with the image unless told
+  `-noverifyburn`, which oncemore never passes. A burn that passed says so
+  (*the writer read the whole disc back and it matches the image*; JSON
+  `"verified": true`); one that did not fails with the *did not read back
+  correctly* hint. hdiutil does not say which part differed. growisofs
+  (Linux) does not check, and nothing is said there.
+* **Test write** — `--test` (the burn dialog's *Test write*) runs the whole
+  burn with the laser off (`hdiutil burn -testburn -noverifyburn`): nothing
+  is written, the disc stays blank and is not counted as a copy (JSON
+  `"test": true`). DVD-R blanks allow it; DVD+R and BD-R usually do not, and
+  the writer says so. Mac only: growisofs has no documented test mode. Not
+  tried on a Mac here.
+* **Several writers at once** — `--device A --device B` (the burn dialog's
+  *Also burn on*, when the Mac reports more than one writer) burns the same
+  image on all of them at the same time, each with its own progress, result,
+  Cancel and log (`output/burn-<writer>.log` in the app). This is the one
+  exception to "one job at a time": burns of an image may run together when
+  each names a writer of its own; a build, a transcode, or a burn on a
+  writer already burning is still refused. A failure on one writer does
+  not stop the others; the result names each one. Two writers burning at
+  once with `hdiutil` has not been tried on a Mac.
+* **Copies by themselves** — `--copies N --auto` (the burn dialog's *Burn the
+  next copy by itself*, with *Copies*) starts each copy after the first
+  without Return or OK: the burn is tried every 5 seconds while the writer
+  says there is no blank disc, for up to 30 minutes. Without it, as before:
+  Return (or OK) between copies.
+* **Start at** — `--at 22:30` on `burn`, `iso` and `build` (Build's and the
+  burn dialog's *Start at*) waits until that time of day (tomorrow when it
+  has gone by) before it starts. In the app the waiting job is the one job
+  running: the Mac is kept awake, Cancel stops it, and the app must stay
+  open; a build uses the project as saved when it was started. On the
+  command line, keep the Mac awake yourself (`caffeinate -i oncemore …`).
 * **Long jobs** — a build, a transcode or a burn can be stopped: **Cancel**
   in the app (after asking), Ctrl-C on the command line. Its programs
   (ffmpeg, hdiutil, …) are stopped, the titles already encoded stay in the
@@ -1573,8 +1690,32 @@ By hand:
   to the temporary folder first. What a crash left is removed when the same
   image is built next. Only one build of an image runs at a time: a second
   one (another window, another command line) stops at once and says so, and
-  never removes the first one's work. The app runs one job at a time and says which one
-  runs (a build, a transcode or a burn). A failure says its cause: a full
+  never removes the first one's work. The app runs one job at a time (burns on several writers
+  are the exception, above) and says which one
+  runs (a build, a transcode or a burn). **Pause** holds a build or a
+  transcode (its programs are stopped, SIGSTOP, and go on from where they
+  were on **Resume**); the time gone by and the estimate leave the pause
+  out, and so do the programs' time limits. A burn cannot be paused, and the
+  app says so: a disc whose writing stops half way is ruined (a build and
+  burn can be paused until its burn starts). Preferences > *Building and
+  transcoding*: **Encoder threads** gives each ffmpeg that encodes at most
+  that many threads (`-threads` for its decoding and encoding, and its
+  filters' limits; empty or 0: as many as it likes; `ONCEMORE_THREADS` too,
+  the command line included), and **Lower priority** runs a build's or a
+  transcode's programs at niceness 10, the running job's at once (turned
+  off, from its next program); a burn keeps its priority. More builds wait in its **queue**:
+  *Add to queue* in Build puts this project's build there with the settings
+  chosen (format, image or folder, fast encoding, encode everything again),
+  and *Add another project…* another project's, in its own authoring mode
+  into its own output folder. They run one after another, each from its
+  project as saved when its turn comes; the queue shows each one's state
+  and the running one's step and times. A waiting build can be moved earlier
+  or later or removed, the running one cancelled (the next then starts); a
+  build that fails does not stop the others, and each build that ends is
+  told once (a notification, as for Build). A burn cannot wait in the queue,
+  as it needs a blank disc put in: build the image, then burn it. The app
+  keeps the queue while it runs, so a page opened again (or reloaded) shows
+  it; quitting the app ends it. A failure says its cause: a full
   disk, a file that is not there, no permission, the disc writing library,
   the burn; a program is named only when nothing else is known.
 
@@ -1622,6 +1763,9 @@ own folder in it, named after the project folder.
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks
   share one format (no DTS track beside an AC-3 one).
+  Dolby TrueHD is not written: a TrueHD source is encoded as `audio.codec`
+  says (LPCM keeps its samples, at 48 kHz), and `audio.passthrough` refuses
+  it (§238).
   Text subtitles: one font and size per disc, lines centred at the top or
   bottom (image subtitles can be placed anywhere); at most 16 subpicture
   colours per DVD title.
@@ -1656,12 +1800,21 @@ own folder in it, named after the project folder.
   and its background are left out. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
+* Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
+  Dolby Vision on any disc or in the web version. An HDR recording is
+  tone-mapped to SDR (`tone_map`). The policy is in
+  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same
   title (the player lights a button in the subtitle stream it shows); the
   web version plays the title without them, and a Blu-ray build stops with a
   message.
+* No parental lock. A DVD's parental management table (VMG_PTL_MAIT) is
+  laid out in the public descriptions of the format, but not what its
+  16-bit masks mean or how a player matches them against a title's and a
+  program chain's masks, so oncemore does not write one rather than guess;
+  nothing public describes one for a Blu-ray either (§242).
 * No copy protection (by design, permanently).
 
 ## Libraries

@@ -160,6 +160,7 @@ the frame count and first-frame pointer of every LPCM packet in place from the
 packet's byte position in its stream. The decoded audio is bit-identical
 before and after, and dvdauthor reports no warnings; the PAL/LPCM E2E test
 now asserts an empty warning list.
+
 ## 16. The empty disc title with hdiutil images is libdvdnav's, not the ISO's
 
 macOS CI showed libdvdnav logging an empty "DVD Title" for hdiutil images.
@@ -1926,46 +1927,6 @@ routing", and the keyboard tables):
   * the subtitles' composition is 1280×720;
   * libbluray reads the codes as 720p 59.94.
 
-## 104. Subtitle scripts as subtitling houses deliver them
-
-The classic app's manual (pp. 136–138) names three script forms besides the
-plain text script: the image script with a `Display_Area` and a `Directory`
-line, the FAB image script, and scripts saved as UTF-16. oncemore read the
-plain forms only.
-
-* **Image script headers**: `Display_Area (left top right bottom)` before
-  the first subtitle sets where every picture of the script is drawn;
-  `Directory <path>` names the pictures' folder. The manual's path is
-  absolute and written on the computer that made the script (a Windows
-  `C:\...` path in its example), so it is tried first and the script's own
-  folder after it; the GUI imports the pictures next to the script.
-* **FAB image scripts**: one line a picture, `name start end left top right
-  bottom`. Encore asks for the pictures' folder on import; oncemore takes
-  them from the script's folder (the project keeps them together). A file
-  name may hold spaces: the line is read from its end. A `.txt` script is
-  a FAB script when its first line is in that form.
-* **The place**: the numbers are frame pixels, 720 × 480 for NTSC and 720 ×
-  576 for PAL in the manual; the picture is scaled into that rectangle (a
-  delivered picture is usually that size already). On a Blu-ray the frame
-  is the HD frame and the rectangle is scaled with it, as a frame-sized
-  picture already was. A script whose numbers go past the DVD frame is read
-  as 1920 × 1080. A picture without a place is drawn as before (frame-sized:
-  the whole frame; smaller: centred at the margin).
-* **UTF-16**: a byte order mark, or a NUL in nearly every other byte (UTF-16
-  without one), selects UTF-16; other files are tried as UTF-8, Shift_JIS
-  and Latin-1 as before.
-* Written back (the subtitle editor's Export as text script), pictures that
-  each have a place are written as a FAB script, so the places survive.
-* **Map Colors** (eyedroppers choosing a picture's background, fill and
-  outline for the colour set) is not taken over: oncemore keeps a picture's
-  own colours (§78), keying out the corner colour of a picture without
-  transparency.
-* `tests/test_subtitle_deliveries.py` reads the manual's examples (headers
-  with a Windows folder that is not there, FAB lines with a space in a
-  name, UTF-16 with and without a byte order mark) and builds a DVD with a
-  UTF-16 FAB track and a Display_Area track, checking the picture's colour
-  inside its rectangle and nothing at the bottom centre.
-
 ## 101. The disc's starting audio track, and subtitles off from the start
 
 * A disc with several audio tracks played whichever the player picked (its
@@ -2022,6 +1983,96 @@ read. ffmpeg decodes all of these; what was missing was in oncemore.
   background, a Targa and a GIF slide) and checks the streams, the length
   and the rate.
 
+## 103. Typesetting menu texts: boxes, vertical text, underline
+
+The classic app's manual describes paragraph text in a box, vertical text
+and underline / strikethrough for Japanese menus. drawtext lays out one
+line of characters left to right and nothing more, so oncemore lays the
+text out itself (`oncemore/typeset.py`, `MenuBuilder._wrapped`,
+`_vertical`, `_lines`) and hands drawtext lines or single characters.
+
+* **Line breaks** (`width`, or `height` when vertical): a line may break at
+  a space between words, between two Japanese or Chinese characters, or
+  inside a word only when the word alone is wider than the box. A character
+  that may not start a line (stops, closing brackets, small kana, the long
+  vowel mark, iteration marks; JIS X 4051's line-start prohibited classes
+  without the optional ones) takes the character before it to the next line
+  (oidashi); an opening bracket at the end of a line goes down with what
+  follows. There is no hanging punctuation (burasage) and no justification:
+  the lines are left, centred or right as `align` says. Widths come from the
+  font's advances and kerning pairs (`fontfaces.Font.offsets`), the same
+  numbers letter spacing already uses.
+* **Vertical text**: each line is a column, the first on the right. Each
+  character is drawn alone in a square of the font size, centred across
+  the column, letter spacing added down the column; columns are as far
+  apart as the same text's lines would be across (line spacing added), so
+  a vertical paragraph is as open as a horizontal one. drawtext cannot use
+  a font's `vert` substitutions, so punctuation and brackets are drawn as
+  the characters of Unicode's Vertical Forms and CJK Compatibility Forms
+  blocks (︒ for 。, ﹁ for 「, ︱ for ー ...) when the font has them, and
+  as they are otherwise. Small kana are moved by a tenth of the size to the
+  upper right of their square, near where `vert` puts them in the CJK
+  fonts tried (Noto Sans CJK); this is an approximation, not the font's own
+  vertical glyph. Latin letters and digits stay upright, one per square.
+  The square's baseline is 0.88 of the size below its top, the ideographic
+  em box of CJK fonts (typo ascender 880 of 1000).
+* **Underline / strikethrough**: a bar of the text's colour, a fifteenth of
+  the size thick: under each line just below the baseline, or through it
+  at 0.3 of the size above the baseline; in vertical text on the right of
+  each column (the side Japanese puts a sideline on) or through its middle.
+  The bar has no outline or shadow.
+* **Formatting part of a text** (one word bold or coloured) is not done:
+  a text has one style. It stays in the roadmap.
+* The editor shows the same layout with CSS (`writing-mode: vertical-rl`,
+  `line-break: strict` in a box of the text's width, `text-decoration`).
+  The browser uses the font's own vertical glyphs and line-break rules, so
+  small details can differ from the disc; the build is what counts.
+* Blu-ray menus scale the box with the rest of the menu.
+* `tests/test_typeset.py`: the line-break rules, the vertical forms, the HD
+  box, ink measured on drawn menus (lines inside the box, a full-width bar
+  under or through the letters, two columns of the right lengths, right to
+  left), and the Properties fields and the stage in a browser.
+
+## 104. Subtitle scripts as subtitling houses deliver them
+
+The classic app's manual (pp. 136–138) names three script forms besides the
+plain text script: the image script with a `Display_Area` and a `Directory`
+line, the FAB image script, and scripts saved as UTF-16. oncemore read the
+plain forms only.
+
+* **Image script headers**: `Display_Area (left top right bottom)` before
+  the first subtitle sets where every picture of the script is drawn;
+  `Directory <path>` names the pictures' folder. The manual's path is
+  absolute and written on the computer that made the script (a Windows
+  `C:\...` path in its example), so it is tried first and the script's own
+  folder after it; the GUI imports the pictures next to the script.
+* **FAB image scripts**: one line a picture, `name start end left top right
+  bottom`. Encore asks for the pictures' folder on import; oncemore takes
+  them from the script's folder (the project keeps them together). A file
+  name may hold spaces: the line is read from its end. A `.txt` script is
+  a FAB script when its first line is in that form.
+* **The place**: the numbers are frame pixels, 720 × 480 for NTSC and 720 ×
+  576 for PAL in the manual; the picture is scaled into that rectangle (a
+  delivered picture is usually that size already). On a Blu-ray the frame
+  is the HD frame and the rectangle is scaled with it, as a frame-sized
+  picture already was. A script whose numbers go past the DVD frame is read
+  as 1920 × 1080. A picture without a place is drawn as before (frame-sized:
+  the whole frame; smaller: centred at the margin).
+* **UTF-16**: a byte order mark, or a NUL in nearly every other byte (UTF-16
+  without one), selects UTF-16; other files are tried as UTF-8, Shift_JIS
+  and Latin-1 as before.
+* Written back (the subtitle editor's Export as text script), pictures that
+  each have a place are written as a FAB script, so the places survive.
+* **Map Colors** (eyedroppers choosing a picture's background, fill and
+  outline for the colour set) is not taken over: oncemore keeps a picture's
+  own colours (§78), keying out the corner colour of a picture without
+  transparency.
+* `tests/test_subtitle_deliveries.py` reads the manual's examples (headers
+  with a Windows folder that is not there, FAB lines with a space in a
+  name, UTF-16 with and without a byte order mark) and builds a DVD with a
+  UTF-16 FAB track and a Display_Area track, checking the picture's colour
+  inside its rectangle and nothing at the bottom centre.
+
 ## 105. The libraries are made in their own repositories, released, and copied in
 
 The disc formats live in four libraries, each in its own repository and on
@@ -2076,56 +2127,6 @@ from. udfkit 0.1.0 is now on PyPI, so oncemore carries it
   `test_udfinfo`) stay and now test the copy oncemore carries; library
   calls raise `UdfError`. `test_promises` checks for udfkit's writer inside
   the package, as it checked for oncemore's.
-
-## 103. Typesetting menu texts: boxes, vertical text, underline
-
-The classic app's manual describes paragraph text in a box, vertical text
-and underline / strikethrough for Japanese menus. drawtext lays out one
-line of characters left to right and nothing more, so oncemore lays the
-text out itself (`oncemore/typeset.py`, `MenuBuilder._wrapped`,
-`_vertical`, `_lines`) and hands drawtext lines or single characters.
-
-* **Line breaks** (`width`, or `height` when vertical): a line may break at
-  a space between words, between two Japanese or Chinese characters, or
-  inside a word only when the word alone is wider than the box. A character
-  that may not start a line (stops, closing brackets, small kana, the long
-  vowel mark, iteration marks; JIS X 4051's line-start prohibited classes
-  without the optional ones) takes the character before it to the next line
-  (oidashi); an opening bracket at the end of a line goes down with what
-  follows. There is no hanging punctuation (burasage) and no justification:
-  the lines are left, centred or right as `align` says. Widths come from the
-  font's advances and kerning pairs (`fontfaces.Font.offsets`), the same
-  numbers letter spacing already uses.
-* **Vertical text**: each line is a column, the first on the right. Each
-  character is drawn alone in a square of the font size, centred across
-  the column, letter spacing added down the column; columns are as far
-  apart as the same text's lines would be across (line spacing added), so
-  a vertical paragraph is as open as a horizontal one. drawtext cannot use
-  a font's `vert` substitutions, so punctuation and brackets are drawn as
-  the characters of Unicode's Vertical Forms and CJK Compatibility Forms
-  blocks (︒ for 。, ﹁ for 「, ︱ for ー ...) when the font has them, and
-  as they are otherwise. Small kana are moved by a tenth of the size to the
-  upper right of their square, near where `vert` puts them in the CJK
-  fonts tried (Noto Sans CJK); this is an approximation, not the font's own
-  vertical glyph. Latin letters and digits stay upright, one per square.
-  The square's baseline is 0.88 of the size below its top, the ideographic
-  em box of CJK fonts (typo ascender 880 of 1000).
-* **Underline / strikethrough**: a bar of the text's colour, a fifteenth of
-  the size thick: under each line just below the baseline, or through it
-  at 0.3 of the size above the baseline; in vertical text on the right of
-  each column (the side Japanese puts a sideline on) or through its middle.
-  The bar has no outline or shadow.
-* **Formatting part of a text** (one word bold or coloured) is not done:
-  a text has one style. It stays in the roadmap.
-* The editor shows the same layout with CSS (`writing-mode: vertical-rl`,
-  `line-break: strict` in a box of the text's width, `text-decoration`).
-  The browser uses the font's own vertical glyphs and line-break rules, so
-  small details can differ from the disc; the build is what counts.
-* Blu-ray menus scale the box with the rest of the menu.
-* `tests/test_typeset.py`: the line-break rules, the vertical forms, the HD
-  box, ink measured on drawn menus (lines inside the box, a full-width bar
-  under or through the letters, two columns of the right lengths, right to
-  left), and the Properties fields and the stage in a browser.
 
 ## 107. Closed captions written by dvdcc
 
@@ -2670,7 +2671,6 @@ is the object as placed, so the editor and every preview show it there.
   text coming down and fading in; a DVD menu encoded with one (dark
   before, white after); the app's Comes in for a text and a picture.
 
-
 ## 124. 1.0: the Mac app signed and notarised
 
 The project has a Developer ID, so the release workflow's signing secrets
@@ -3186,7 +3186,6 @@ template project and a CSV with a row per session.
   in an image or another session's label fails verification, and that the
   CSV's problems are named by row before anything is built.
 
-
 ## 141. 1.4.0: one disc per session, in batch
 
 `oncemore batch` (§140), the per-cue caption warnings of dvdcc 0.2.0 (§139),
@@ -3197,7 +3196,6 @@ contract gains `disc.batch_images`; projects of 1.3 open unchanged.
 
 * `tests/test_promises.py` (`test_signed_and_notarised_from_1_0`): the notes
   of the current version exist and name its zips.
-
 
 ## 142. A disc from a typed build request
 
@@ -3470,7 +3468,6 @@ guessed. The app's dialog takes every page the server returns (`menus`).
   the longer list's pages. (`test_more_than_99_names`): 100 names refused by
   `plan` and `apply`.
 
-
 ## 150. 1.5.1: a menu a page released
 
 The fix of §149 goes out as 1.5.1, published by the release workflow run by
@@ -3584,7 +3581,6 @@ written.
   (each fails without its fix); `tests/test_silencechapters.py`
   (`test_dialog_says_it_plainly`): the dialog's messages, the names kept, a
   late result dropped.
-
 
 ## 152. 1.5.2: chapters from names, checked
 
@@ -3991,7 +3987,6 @@ the next picture's first frames as a flicker; one wanted a longer moment.
   2.5 s moving the durations and chapters; out of range and without
   `advance: manual` refused.
 
-
 ## 166. 1.6.0: settings that were fixed, chosen
 
 The settings of §157 to §165 and a chapter's name reaching its button
@@ -4275,7 +4270,6 @@ chapter whose span holds its time (start up to the next start; the last
 to the end); where two fall in one chapter, the first. The app's OK keeps
 the poster the server returns (it set every poster to none). What it says
 before OK (§176) says the poster frames stay.
-
 
 ## 180. A list of names: the limits that were fixed
 
@@ -5448,7 +5442,6 @@ nothing); and the Mac's menu font (Hiragino) spaces its lines 1.5 sizes
 apart, which the menu layout did not count (§197). A copied picture
 (`transcode: false`) is left bit for bit as it is (§196).
 
-
 ## 203. vtskit 0.4.2, bdmvkit 0.8.0 and dvdcc 0.2.1; what the menus still wait for
 
 oncemore takes the releases the update pull requests (#154, #161, #163,
@@ -5504,6 +5497,7 @@ anchors by 0 to 15 sectors. udfkit 0.3.1 is released, and oncemore takes
 it and passes `ecc=True` for every DVD image it writes and plans
 (`discimage.write_dvd`, `plan_dvd`), so the layer break is worked out on
 the image as written.
+
 ## 204. The names dialog and the timeline: what was left in §153 and §155
 
 Five things noted as not changed in §153, §155 and the notes of 1.6.0:
@@ -5550,6 +5544,7 @@ Five things noted as not changed in §153, §155 and the notes of 1.6.0:
   (the reading stopped; a late result dropped), the template's place said,
   the look's preview and the theme changed in the disc settings. Each fails
   without its change.
+
 ## 205. A title's start and end, files joined, copy and paste between projects
 
 An audit asked for three things a recital disc needs in the app. Each was
@@ -5616,6 +5611,7 @@ checked on main (1.6.7) first.
 A project that sets neither `in` nor `out` reads as before (no clip is made,
 the same commands), and copy and paste inside one project behave as before.
 Tests: `tests/test_edit_168.py`.
+
 ## 206. What the bug hunt on 1.6.7 found
 
 Real builds of what 1.6.7 added (the sound's delay, level and loudness with
@@ -5694,7 +5690,6 @@ can take peaks past full scale (a limiter, with its delay counted, or a
 warning is a decision about the sound still to make), and a sound setting
 on a title without sound is accepted silently.
 
-
 ## 208. A limiter on a raised level, sound settings without sound, a link made again
 
 Three things §206 left, decided by the owner; each was checked on 1.6.8
@@ -5741,7 +5736,6 @@ first (`tests/test_sound_169.py`, each test failing there).
   `test_media_basics`'s link test, which expected a second link to the same
   file, now expects the same link.
 
-
 ## 209. 1.6.9: the sound limiter, and the vtskit request
 
 1.6.9 carries §208; `docs/release-notes/v1.6.9.md` says it for the person
@@ -5750,7 +5744,6 @@ a limiter, with its delay compensated, when oncemore raises the level, and a
 warning for sound settings on a title without sound. The three menu items
 still waiting on vtskit (§203) were asked for on oncemore#75, where vtskit's
 plan is kept; the vtskit repository is not changed from here.
-
 
 ## 210. The seventh bug check: the keyboard, a narrow window, a playlist pasted
 
@@ -5809,7 +5802,6 @@ clips exported as MP4, alone and joined, start at the `in` point and carry
 the kept chapters with their names. Every dialog reached from the menus fits
 900 × 700 and 1280 × 720, takes focus and closes with Esc.
 
-
 ## 211. 1.6.10: the seventh bug check
 
 1.6.10 carries §210; `docs/release-notes/v1.6.10.md` says it for the person
@@ -5817,7 +5809,6 @@ using it. The check found Blu-ray 1080i and the MP4 export of trimmed and
 joined titles right as they are. Left for later: the Project panel's rows
 are reached with ↑/↓ once the panel has focus, not one by one with Tab, and
 there is no key that opens a right-click menu.
-
 
 ## 212. The right-click menu from the keyboard, the Project panel's rows, a double-click in the Finder
 
@@ -5874,7 +5865,6 @@ decision. `tests/test_keys_171.py` fails on 1.6.10 (all seven tests).
   (no Swift toolchain); the macos-app CI job compiles it.
   `test_mac_basics`'s Finder test, which expected no exported type, now
   expects this one and still no claim on `.json`.
-
 
 ## 213. Still menus, the Return key and 16:9 highlights, from vtskit 0.5.0
 
@@ -5944,7 +5934,6 @@ entry) and `tests/test_vendor.py`.
   (as 1.6.10's), the menu has no letterbox subpicture stream, and libdvdnav
   plays it with its 24 buttons.
 
-
 ## 214. 1.6.11: the keyboard, the Finder, and vtskit 0.5.1
 
 1.6.11 carries §212 and §213; `docs/release-notes/v1.6.11.md` says it for
@@ -5954,7 +5943,6 @@ session at the owner's request (vtskit#47, #48), with vtskit's own rules
 kept: the description and dvdauthor's observed output only. A project that
 sets none of the new keys builds as 1.6.10 did, except that a 16:9 DVD menu
 of 18 or fewer buttons gains its letterbox highlights.
-
 
 ## 216. LPCM keeps 24 bits where the disc takes it, and is dithered, never cut off
 
@@ -6195,7 +6183,6 @@ entry's change).
   player does not know `still` (`web.py`, `webplayer/player.js`). Done in
   §221.
 
-
 ## 220. 1.6.12: 24-bit LPCM, presets, still menus with motion
 
 1.6.12 carries §216 to §219; `docs/release-notes/v1.6.12.md` says it for
@@ -6243,7 +6230,6 @@ player tests on its `player.js`).
   after 8 s (two plays of 1 s and 3 s), not 6.
 * The READMEs (the `still` row and *The web version*), both manuals and
   the schema's `still` descriptions (both copies) say the web version.
-
 
 ## 222. A DVD keeps 24-bit LPCM at 24 bits
 
@@ -6345,7 +6331,6 @@ So:
   `lpcm_rate_16`, `lpcm_rate`). `tests/test_lpcm_216.py`'s DVD tests now ask
   for 16 bits where they test dither, and its whole-disc DVD expects 24.
 
-
 ## 223. 1.6.13: 24-bit LPCM on a DVD, still menus on the web
 
 1.6.13 carries §221 and §222; `docs/release-notes/v1.6.13.md` says it for
@@ -6381,7 +6366,6 @@ are per title in the dialog session, like the pasted names, and are not
 saved in the project file. The CLI and MCP are unchanged (no flag).
 
 * Tests: `tests/test_names_no_attack.py`, nine tests.
-
 
 ## 225. The first name at the first play of the jingle
 
@@ -6474,6 +6458,532 @@ Fitted to each label, None).
 
 * Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
 
+## 230. A burned disc's read-back, said to the person
+
+Audit #253 (1-1) asked for a read-back check after burning, having seen
+the `bp_verify` hint but no read-back in the code. There is one, and it was
+already on: `hdiutil burn` reads the disc back and compares it with the
+image unless told `-noverifyburn` (its man page: "verify defaults to on"),
+and oncemore has never passed that (`test_verification_stays_on`). A disc
+that does not match fails, and §186's `verify` problem gives the hint.
+What was missing is saying so when it passed, and saying it at all in the
+README and the manual.
+
+* `burn.verifies(cmd)`: an `hdiutil burn` command without `-noverifyburn`
+  or `-testburn`. `burn.burn`'s result has `"verified": true` then; growisofs
+  (Linux) does not check, and the result says nothing.
+* The burn dialog says *The writer read the whole disc back after writing
+  it, and it matches the image* (`bi_verified`), and `oncemore burn` adds
+  it to its line. hdiutil does not say which part differed, so neither do
+  we; oncemore's own read-back of the device was not added: hdiutil ejects
+  the disc and has already compared it, and the person's platform is the
+  Mac.
+* A project or a burn without any of this: the same command as 1.6.13.
+
+## 231. A test write
+
+ROADMAP "Burning options" planned a test write (audit 1-11). `hdiutil burn
+-testburn` ("don't turn on laser", its man page) runs the whole burn with
+nothing written; `-noverifyburn` goes with it, as there is nothing to read
+back. growisofs has no documented test mode (its man page leaves the
+`-use-the-force-luke` options undocumented), so a test write elsewhere is
+refused (`burn_test_mac`). `oncemore burn --test`, the burn dialog's *Test
+write*, `"test": true` in the result; a test write is no copy (not counted,
+and not with `--copies`). DVD-R blanks allow a test write; DVD+R and BD-R
+usually do not, and the writer says so (its own words in the log). Not tried
+on a Mac here.
+
+## 232. Several writers at once
+
+Audit 1-9. The app ran one job at a time (§188, §198). The exception:
+burns of an image (`burn_image`) may run together when each names a
+writer and no two name the same one. A burn with no writer named ("the
+first one") could be any of them, so it still waits; a build, a transcode,
+or a second burn on a busy writer are refused as before. Each burn is its
+own job: its own progress, result, Cancel (`POST /api/job/cancel` takes
+`{"job": id}`; without it, the first running, as before) and log
+(`output/burn-<writer>.log` when a writer is named; `burn.log` otherwise,
+as before). `/api/state` gains `jobs`, every job running, so a reloaded
+page shows them all. Finished jobs are the only ones dropped when more than
+`JOBS_KEPT` are kept (before, the oldest was dropped, which could have been
+a running one once two run).
+
+The dialog lists the other writers the Mac reports under *Also burn on*;
+each ticked writer is a lane with its own state and Cancel. With one writer
+it looks as before. `oncemore burn --device A --device B` burns on both in
+threads (`burn.burn_many`), each step and progress named by its device,
+one Ctrl-C stopping both; a failure on one does not stop the other, and the
+error names each writer that failed. Two `hdiutil burn` at once on two
+writers has not been tried on a Mac.
+
+## 233. A start at a time of day; the next copy by itself
+
+Audit 1-8. What there was: `oncemore burn --copies N` waits for Return
+between copies, and the app asks OK before each copy after the first.
+
+* **Start at** (`later.py`): `--at HH:MM` on `burn`, `iso` and `build`, and
+  *Start at* in Build and in the burn dialog (`at` in `/api/build` and
+  `/api/burn_image`). The time is today, or tomorrow when it has gone by.
+  The job waits inside itself, as the step `wait` ("Waiting until 22:30"):
+  it is the one job running, so the app keeps the Mac awake (§187) and
+  Cancel stops the wait; nothing is kept if the app is closed. A build is
+  checked and its project read when it is started, then built at the time.
+  On the command line `caffeinate -i` is the person's.
+* **The next copy by itself** ("insert the next disc" in burning tools): `burn.burn`
+  takes `wait_blank` (seconds). When the writer says there is no blank disc
+  (§186's `no_blank`: no disc, or the one just burned still in), it tries
+  again every 5 seconds for up to 30 minutes, said once as `wait_disc`, and
+  `burn` again once a try has run 8 seconds (a blank disc found). Whether
+  `hdiutil` waits for a disc by itself was not observed; either way this
+  works. `--copies N --auto` (no terminal needed), and in the dialog *Burn
+  the next copy by itself once a blank disc is in* with *Copies* (per
+  writer): the copies after the first start without OK.
+* Without `--at`, `--auto` or the new fields, the commands and the requests
+  are those of 1.6.13.
+
+## 234. Transcode now for a Blu-ray
+
+Audit #253 (1-2): the app's Transcode commands were disabled for a Blu-ray
+project, `refreshEncodeStatus` skipped it, and `oncemore transcode` on one
+encoded the titles as a DVD's, which its build never used. So the longest
+encodes all waited for the build. Checked on 1.6.13 before changing it: a
+Blu-ray project's `transcode` wrote MPEG-2 program streams under DVD keys.
+
+How a Blu-ray title's cache key works (unchanged): the DVD title's key
+(`title_cache_key`: sources, settings, the rate) at the title's peak rate,
+the HD frame and quality, and the SHA-256 of its subtitle streams (.sup) and
+of its pop-up menu's IG stream, which the build draws first. So a title can
+be made ahead only if those streams are drawn the same way, byte for byte.
+They are: the subtitles are drawn by ffmpeg from the cues, and
+the pop-up from the menu, with nothing that changes from run to run; the
+test makes a title with both ahead and the build then reports it cached.
+
+* `build.transcode` on a project whose `disc.format` is `bluray` makes its
+  titles as the build does, from the same code (`_bd_title`, which the
+  build's loop now calls, with `_bd_popups` and `bd_title_key`), and keeps
+  them in the encode cache under the build's key. The build's keys and
+  commands are the same as 1.6.13's.
+* The status (`encode_status`, the dots in the project panel) cannot draw
+  the subtitles each time the project changes (one ffmpeg per cue). For a
+  title with subtitles or a pop-up menu, a second key is made from what
+  those streams are drawn from (the tracks, their files and cues, the style
+  and its font; for a pop-up, its menu's key and the whole project, since
+  its buttons' commands come from the whole navigation), and
+  `<that key>.ref` in the cache names the title's entry; it is written
+  whenever the title is encoded or found (build or transcode). A title
+  without either needs no `.ref`. A `.ref` whose entry was pruned is removed
+  when a job ends. A changed project the `.ref` does not cover reads as not
+  transcoded; Transcode now then finds the entry and writes the `.ref`
+  again without encoding.
+* The app: the commands and the status are a Blu-ray project's too;
+  `transcode_bd` says so. The command line's `transcode` follows the
+  project's format.
+* Tests (`tests/test_bd_transcode.py`): a Blu-ray with subtitles and a
+  pop-up: not transcoded, then both transcoded into BDAV streams, the status
+  said without drawing anything, a second transcode finds them, and the
+  build takes both from the cache; a changed subtitle position reads as not
+  transcoded and back as it was as transcoded; the app no longer leaves a
+  Blu-ray out.
+
+## 235. The Mac's hardware encoder for a Blu-ray (opt-in)
+
+Audit #253 (1-6). MPEG-2 has no hardware encoder in ffmpeg, so a DVD stays
+as it is. For a Blu-ray's H.264, ffmpeg on a Mac has `h264_videotoolbox`.
+`disc.bluray.hardware_encoder: true` (Disc properties, Blu-ray) uses it for
+the titles when `ffmpeg -encoders` lists it (`tools.has_encoder`).
+
+What x264 is told for a Blu-ray (`stream_video_args`): `bluray-compat`,
+4 slices, AUD, VBR HRD, a key frame at most every second and at each
+chapter (`forced-idr`), High profile level 4.1, the peak rate and the
+Blu-ray VBV buffer, `fake-interlaced` or `interlaced` for 1080i, and a CRF.
+What VideoToolbox can be told through ffmpeg: profile, level, a key frame
+interval, forced key frames, whether B-frames may be used, an average rate,
+and a peak with a buffer (its data rate limit). It has no slices, no HRD,
+no CRF on every Mac, no count of B-frames in a row, and does not code
+fields. So:
+
+* Only progressive pictures use it: 1080p 23.976 film and 720p. A title
+  that goes on the disc as 1080i (25 / 29.97 at 1080), and a copied picture,
+  use x264, with the warning `bd_hw_interlaced`; an ffmpeg without it
+  gives `bd_hw_missing` and everything uses x264. Menus and link
+  transitions always use x264 (short, and their key frames are placed).
+* It is asked for High level 4.1 (`-level 41`: its own option takes the
+  number as well as the name), `-g` one second, the chapters as forced key
+  frames, `-bf 0` (B-frames off, since how many may follow each other
+  cannot be bounded), `-b:v` 3/4 of the title's peak and `-maxrate` the
+  peak with the Blu-ray buffer. The level bounds the reference frames. The
+  transport stream muxer adds the access unit delimiters.
+* What it made is read back before it is kept (`check_hardware_output`):
+  H.264 High (or Main), level at most 4.1, 4:2:0, the disc's frame, no group
+  of pictures over one second (`longest_gop`), and the average rate within
+  the peak. Anything else stops the build with `bd_hw_bad`, saying to turn
+  the setting off. Fewer slices a picture than x264's 4 is a warning (most
+  players play one slice; we cannot say every one does).
+* A project without the key builds exactly as before (same command, same
+  key). The key holds `encoder: videotoolbox` only for a title it made.
+* Not checked here: this Linux ffmpeg has no `h264_videotoolbox`, so its
+  output was not seen. The tests check the commands built (with
+  `has_encoder` stood in for), where x264 is used instead, the warnings,
+  the key, and the read-back with given probes.
+
+## 236. Pause, lower priority and encoder threads for a job
+
+Audit #253 (1-7): the app could only cancel a job.
+
+* **Pause / Resume** (the Build panel and the status bar's transcode,
+  `POST /api/job/pause {pause}`): the job's `CancelToken` sends SIGSTOP to
+  its programs and SIGCONT on Resume; a program started meanwhile waits
+  (`popen` checks the token), and oncemore's own steps wait at their next
+  check. Cancel while paused continues the programs first, so they can end.
+* The job's clock leaves the pause out (`CancelToken.clock`): the time
+  gone by, the estimate of the time left (the reporter's `Eta`), ffmpeg's
+  stall watchdog (5 min without progress) and the programs' time limits
+  (`tools.run`'s `timeout`) all count in it, so a long pause stops nothing.
+* A burn is never paused: a writer stopped half way spoils the disc.
+  `burn.burn` runs the writer inside `CancelToken.unpausable()`, which waits
+  for a pause to end first and refuses one while it runs (`pause_burn`); a
+  File > Burn disc image job is refused outright. The app shows no Pause
+  during a burn and says why under the Build panel's disc output and in the
+  burn dialog.
+* **Lower priority** (Preferences, `low_priority`): the programs of a build
+  or a transcode run at niceness 10 (`os.setpriority` on each, after it
+  starts). Turned on during a job it applies to the running programs too;
+  turned off, to the programs started next (lowering a niceness again needs
+  privileges). The burner keeps its priority.
+* **Encoder threads** (Preferences, `encoder_threads`, or
+  `ONCEMORE_THREADS`; 0: none): `-threads N` before each input and before
+  the output of every ffmpeg `run_ffmpeg` runs, and `-filter_threads` /
+  `-filter_complex_threads`. Without a limit the command is as before.
+* Tests (`tests/test_job_control.py`): a paused program is stopped (`T` in
+  /proc) and continues; the clock stands still while paused; a time limit
+  shorter than the pause stops nothing; cancel while paused ends the job; a
+  burn cannot be paused and waits for a pause to end; niceness 10 for a
+  low-priority job's programs, at once when turned on, never for a burn;
+  the thread arguments and the setting; the API (pause, elapsed frozen,
+  burn refused, settings reaching the running job); the app's Pause /
+  Resume and Preferences, and the burn's note.
+
+## 237. A queue of builds, of this project or others (#253 item 3)
+
+The audit (#253, §1-3) found that the app had one job slot: a second build
+was refused (`busy`), Start was only disabled, and `oncemore batch` builds
+one template for each row of a CSV, not several projects. Checked on main:
+so it was (`App.start_job` refuses while a job runs; no queue strings in
+app.js; ROADMAP's "Batch builds" not done). So:
+
+* **One job at a time stays.** The queue is a list kept by the server
+  (`App.queue`); each of its builds runs as an ordinary job, and the next one
+  starts when any job ends (`start_job`'s end calls `queue_next`), so a build
+  started with Start while builds wait is not overtaken, and the queue goes
+  on after it. `jobs_lock` became re-entrant for that.
+* **An entry** is a project folder (this one or another, as a full path)
+  and the build's settings: format (none: the project's `disc.format`),
+  image or folder, fast, encode everything again, one MP4. The project is
+  read when its turn comes, as it is saved then, like Start; another project
+  is built in its own authoring mode into its own output folder. The work is
+  the app's Build, moved to `buildqueue.build_output` (the server's Start
+  calls it too, unchanged) so that the queue and `oncemore queue` build
+  exactly what Start builds. It now takes the folder from the project it
+  builds (`project.base_dir`), not from the project open in the app.
+* **A burn cannot wait in the queue** (`queue_burn`): it needs someone at
+  the writer with a blank disc, and a queue runs on its own. Build the
+  image, then burn it (File > Burn disc image). The page greys *Add to
+  queue* when *DVD disc* / *Blu-ray disc* is chosen.
+* **What can be done to it**: a waiting build moved one place earlier or
+  later among the waiting ones (`/api/queue_move`), or removed
+  (`queue_remove`; a finished one is taken off the list the same way, and
+  *Clear finished* takes them all); the running one cancelled
+  (`queue_cancel`; the next then starts). A build that fails (an invalid
+  project, a full disk) is marked failed with its error and code, and the
+  next one starts. At most 100 builds wait (`queue_full`).
+* **A page opened again** reads `/api/queue` at start and follows it (once a
+  second while builds wait or run). `/api/state`'s `job` names the queue's
+  entry (`queue`), and `resumeJob` leaves such a job to the queue: it is not
+  shown as this project's Start. Each build that ends is told once (the Mac
+  app's notification, or the browser's when the page is not in front), with
+  its disc's name; the first read only takes note of the ones that ended
+  before, so a reload does not tell them again. A cancelled build is not
+  told (the person did it). While the queue has builds the page is busy
+  (`busy_queue`): the Mac app asks before it quits, and the browser before
+  the page is left.
+* **Not kept across a restart of the app**: the queue lives in the app's
+  process, as the jobs do. Opening another project is still refused while a
+  build runs (`wait_job`), queue or not, as before.
+* **The command line**: `oncemore queue <project> ... [--kind iso|folder]
+  [--format F] [--fast] [--no-cache]` builds each project in turn the same
+  way, goes on past a project that fails, returns `builds` and `failed`, and
+  exits 1 when one failed. It is in the contract as `disc.queue_builds`.
+  The MCP server has no queue tool yet (ROADMAP).
+* Tests (`tests/test_queue_237.py`): with the build replaced by one that
+  waits to be let go, the API runs builds in order, one at a time, refuses
+  Start meanwhile, moves and removes waiting ones, cancels the running one,
+  goes on past a cancelled and a failed one, refuses a burn and a folder
+  without a project, and starts the queue when a job started by Start ends;
+  the command line builds a real image of one project after a broken one;
+  in the browser, Add to queue, Add another project, a reload that shows the
+  queue again without taking its build as Start's, one notification per
+  build, and Clear finished.
+
+## 238. UHD, HDR and Dolby TrueHD: not planned, and said so (#253 item 14)
+
+The audit (#253) noted that ROADMAP's *Not planned* names DDP, BD-J and 3D
+but says nothing of UHD Blu-ray, HDR output or Dolby TrueHD. What oncemore
+does today, checked on main:
+
+* Every output is SDR, 8-bit: a DVD is MPEG-2, a Blu-ray H.264 at
+  1920×1080 or 1280×720 (`disc.bluray.video`: `1080` or `720` in the
+  schema), the web version and the MP4s H.264 `yuv420p`. An HDR recording
+  (PQ or HLG, BT.2020; `encode._hdr`) is tone-mapped to SDR BT.709 unless a
+  title sets `tone_map: false` (§200, 1.6.7).
+* Sound: `audio.codec` is `ac3`, `lpcm` or `dts` (schema). A TrueHD source
+  is decoded and encoded like any other: tried with a 48 kHz TrueHD track in
+  an MKV as a DVD title, which built (its sound encoded as AC-3, the
+  default codec). `audio.passthrough`
+  refuses it ("only 48 kHz AC-3 can be copied", `build.inspect`).
+
+So ROADMAP's *Not planned* now says, with the reasons: UHD Blu-ray and HDR
+output (HEVC 10-bit, HDR10, HLG, Dolby Vision) are not planned for now: it
+is another format that bdmvkit does not write, for other discs and players,
+and the discs oncemore is for play on DVD and Blu-ray players and in
+browsers; it would start in bdmvkit (§105). Writing TrueHD is not planned:
+a Blu-ray's lossless sound is LPCM or DTS-HD copied whole; ffmpeg's TrueHD
+encoder is experimental, and a Blu-ray with a TrueHD track must also carry
+an AC-3 version of the same sound for players without TrueHD (whether that
+AC-3 sits inside the TrueHD stream or beside it, the public descriptions
+differ), which bdmvkit does not write. Both READMEs'
+*Known limitations* say the same in a few lines. Nothing in the code
+changes.
+
+The test (`tests/test_policy_238.py`) follows `tests/test_promises.py`,
+which reads README and checks the code behind what it says: ROADMAP's *Not
+planned* names UHD, HDR and TrueHD; both READMEs say it in *Known
+limitations*; and the facts they rest on hold (the schema's codecs and
+Blu-ray sizes, `tone_map` on by default, a TrueHD source refused by
+passthrough), so that the text has to change when the code does.
+
+## 239. A case insert and a disc label to print
+
+The audit of 1.6.13 (#253, section 1-4): nothing made a case insert or a
+disc label, though the project holds what they show. Checked on main first:
+no command, menu item or file did; `exports/` held frames, menus and
+subtitles only.
+
+* **What.** `oncemore/printables.py` writes two PDF files: the insert of a
+  case, `<name>-jacket-<case>.pdf`, and the disc's label, `<name>-label.pdf`,
+  at their real sizes on A4 (or Letter), with cut lines. The person prints
+  them with the system at actual size; nothing goes over the network.
+* **Sizes.** The common inserts: a DVD case 273 x 183 mm (back and front
+  129.5, spine 14); a Blu-ray case 269 x 148 mm (128.5, spine 12; sources
+  disagree by a millimetre or two, so the cut line is drawn); the disc
+  120 mm, its picture clipped to the edge and to a 22 mm hub (a printable
+  disc's), with the edge and the 15 mm hole drawn for a label sheet. The
+  case follows `disc.format` unless `--case` says.
+* **What it shows.** The front and the disc: the first menu's picture (or a
+  frame, at 1 s, of its video, or its colour), cropped to fill, with the
+  disc's name (`disc.name`, the label in any letters, else the label)
+  outlined for legibility. The back, white for the printer's ink: the name,
+  then each title and its named chapters with their times, smaller to fit,
+  in two columns when long, cut with "… (+n)" when even that is too long,
+  and a line too wide cut with "…". The spine: the name, read top to bottom.
+* **Japanese text.** Drawn as the menus are: ffmpeg's drawtext with
+  `menu.find_font` (a font that has every character, or a clear error), the
+  lines measured with `fontfaces` to fit. Each part is a 300 dpi JPEG; the
+  PDF (written by hand, PDF 1.4) places them (the spine's turned a quarter)
+  and draws the lines with path operators, the label's clip with the
+  even-odd rule. No font is embedded, so no PDF text encoding is needed.
+* **Found on the way.** ffmpeg gives an odd size an even one (1417 became
+  1416), and the PDF then said one width and the JPEG had another (a
+  slanted picture): every size is now even, and the test compares each
+  image's declared size with its JPEG's.
+* **The command and the app.** `oncemore print-files <project> [--only
+  jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]`; File >
+  Print files > Case insert (PDF) / Disc label (PDF), through
+  `/api/export` (`kind` `jacket` or `label`), shown as the other exports
+  are. The app takes Letter where the browser's language is that of the
+  United States or Canada.
+* **Unchanged.** A project builds as before; nothing is written until asked.
+* **Tests** (`tests/test_print_files.py`, all failing without this entry's
+  change: there is no module, command or export kind): the programme of a
+  project named in Japanese; the DVD jacket's page, cut line (273 x 183 mm,
+  centred), its three pictures' sizes as declared and as their JPEGs are,
+  dark text on the back and the spine; the label's picture, its clip and
+  its three circles; `pdfinfo` reads both; the Blu-ray case on Letter, and
+  a second file next to the first; the command (`--json`, `--only`, `-o`);
+  the app's export and a bad paper refused; the File menu in English and
+  Japanese, and its Disc label item writing the file (Playwright).
+
+## 240. A DVD read back as sources
+
+The audit of 1.6.13 (#253, section 1-5): a disc whose recordings are lost
+could not be authored again; sources were only what ffmpeg reads, and no
+part of oncemore read an IFO (vtskit writes them; nothing in the vendored
+libraries reads one). Checked here: ffmpeg reads a title's VOBs as one
+program stream (the navigation packs are a stream it passes over), and
+`transcode: false` with `audio.passthrough` takes oncemore's own titles
+back without encoding.
+
+* **The reader.** `oncemore/discread.py`, written from dvdinfo's ifo.html,
+  ifo_vmg.html, ifo_vts.html and pgc.html only: VIDEO_TS.IFO's table of
+  titles (title set, title number in it, angles), and each VTS IFO's video
+  and audio attributes, chapter table (program chain and program of each
+  chapter) and program chains (each program's entry cell; each cell's
+  time, BCD with the rate in the frame byte, and first and last sectors).
+  A chapter is where its program's entry cell starts. An NTSC disc counts
+  30 frames a second where the picture has 29.97 (`videots.clock`), so a
+  time is turned back by 1001/1000. Angle blocks: the first angle's cells.
+  The times were compared with dvdauthor's IFOs for the same titles and
+  chapters (its output, not its source): the same.
+* **An image.** An .iso is read through its ISO 9660 directory (ECMA-119:
+  the primary volume descriptor, the root's and VIDEO_TS's records), so
+  nothing is mounted (no `hdiutil attach`); an image with no ISO 9660
+  directory is refused with the way out (open it in the Finder and choose
+  its VIDEO_TS). A folder can be VIDEO_TS itself or hold it.
+* **The copy.** A title's cells' sectors, VTS_nn_1.VOB, _2, ... read as
+  one, go to `media/<disc>/title-NN.vob` (a file of that name is kept: the
+  new one is `-2`). The two titles of the test disc copied back to back are
+  VTS_01_1.VOB byte for byte.
+* **Into a project.** Each title becomes a title (`t<N>`, or `disc_t<N>`
+  when the project has that id) with its chapters, the aspect when it is
+  not the disc's, the sound: AC-3 copied (`audio.passthrough`), DTS copied
+  as always, LPCM encoded as LPCM (from the same samples), MPEG audio
+  encoded as AC-3; several sound tracks as `audio_tracks`, matched to
+  ffmpeg's streams by their MPEG ids, with their languages. The picture is
+  used as it is (`transcode: false`) when `encode.dvd_compliance`, the
+  check a build makes, says the project's DVD takes it; else it is encoded
+  and the reasons are said. A folder with no project gets one: the disc's
+  standard, aspect and name (its volume name, else the folder's), DVD-5
+  unless the titles need DVD-9, the first title played first and each
+  title going on to the next.
+* **Not taken:** the disc's menus and navigation, its subtitles
+  (subpictures: ffmpeg would need them as images, a larger change), other
+  angles, a Blu-ray. These are said in the READMEs.
+* **The command and the app.** `oncemore import-disc <disc> [<project>]
+  [--title N] [--list]`; File > Import from disc… (after Import Photoshop
+  design): a chooser of folders and .iso files that lists the disc's titles
+  (length, chapters, sound) as soon as a disc is chosen, ticked; Import
+  copies them (`/api/disc_titles`, `/api/import_disc`) and the project
+  takes them as one undo step, then says which are used as they are.
+* **Unchanged.** Nothing else reads or writes differently.
+* **Tests** (`tests/test_import_disc.py`, all failing without this entry's
+  change): a two-title disc built by oncemore, read as a disc folder, its
+  VIDEO_TS and an image (chapters 0, 4.004, 9.509 and 0, 3.003, lengths,
+  standard, sound, the image's name); the copies are the VOB; dvdauthor's
+  IFOs for the same titles read the same; the command makes a project that
+  builds without encoding a disc whose video and sound packets have the
+  same MD5 as the first and whose chapters read the same; into a PAL
+  project a title is encoded, with the reason, and its id made unique;
+  errors (not a disc, no such title, a missing path); `--list`; the app's
+  two calls; the dialog in Japanese (Playwright): the titles listed, one
+  unticked, the other added, said as used as it is, and taken out by one
+  undo.
+
+## 241. Forced subtitles
+
+Audit #253 item 1-12: a subtitle track had file, lang, default, position,
+colour and offset, and no way to say "show these whatever the subtitle
+setting" (a sign, a line in another language). `subtitles[].forced: true`
+makes such a track. Tests: `tests/test_forced_subs.py`.
+
+* **DVD.** Each cue of the track is a forced subpicture: the spumux XML
+  oncemore writes gets `force="yes"` and `mux_streams` gives vtskit
+  `Cue(forced=True)`, whose unit starts with the forced start command (0x00,
+  dvdinfo spu.html) instead of the start command (0x01). The stream's
+  attributes carry code extension 9, "forced" (dvdinfo ifo.html's sixth
+  byte, "see SPRM #19"; Wikibooks *Inside DVD-Video* lists SPRM 19's
+  values) through vtskit 0.7.0's `Subpicture(lang, content="forced")`. A
+  titleset's titles share one set of attributes, so stream *n* is marked
+  forced only when every title that has a stream *n* marks it
+  (`Project.forced_streams`); the cues are forced per track regardless.
+* **Blu-ray.** `pgs.write_sup(..., forced=True)` (bdmvkit 0.10.0) sets the
+  composition objects' forced flag, 0x40 (0x80 is "cropped"), the bits
+  ffmpeg's PGS decoder reads; `program.Subtitle(forced=True)` makes bdmvkit
+  start the title with that stream selected and not shown when no track is
+  the default.
+* **The start.** A player shows a forced subpicture of the selected stream
+  with subtitles off, so the selected stream has to be the forced one. With
+  no `default` track, the DVD's first play sets `subtitle = n` (the forced
+  stream, without the display bit 64), also over `subtitles_off` (still
+  off); a `default` track wins, as before. On a Blu-ray each title starts so.
+* **Unchanged.** A project without `forced` builds as before: oncemore
+  passes the new arguments only for a forced track (`Subpicture(lang)`,
+  `write_sup` and `Subtitle` without them), and no first-play command
+  changes. The web version and MP4 export treat a forced track as an
+  ordinary one.
+* **The libraries.** vtskit 0.7.0 (branch `claude/oncemore-253`):
+  `Subpicture.content`, byte for byte what dvdauthor writes for
+  `<subpicture content="forced">` and the other values, played under
+  libdvdnav. bdmvkit 0.10.0 (branch `claude/oncemore-253`): the forced
+  flag, checked with ffmpeg's `forced_subs_only` (it draws the forced
+  stream's subtitle and not a plain one), and the title's start, checked
+  with libbluray (the forced stream selected, subtitles off). oncemore's
+  DVD and Blu-ray tests of a forced track need these releases vendored.
+* The app: a *forced* checkbox beside *on at start* on each subtitle track
+  (`sub_forced`, `sub_forced_hint`, English and Japanese). The READMEs and
+  the schema (both copies) describe the key.
+
+## 242. No parental lock
+
+Audit #253 item 1-13 asked for DVD parental management (levels 1 to 8 per
+country) and the same on a Blu-ray. What the public descriptions say:
+dvdinfo's ifo.html points at VMG_PTL_MAIT from VMGI offset 0xCC, and
+ifo_vmg.html lays the table out (the number of countries and of
+titlesets, an entry per country with its offset, then per country the
+16-bit masks of the VMG and every titleset for level 8 down to 1); the
+title table and the PGC category each hold a "parental management mask";
+SPRM 12 and 13 are the player's country and level (15: none); and
+SetTmpPML asks the player for a higher temporary level. Nowhere is it said
+what a mask's bits mean, whether a set bit allows or forbids, or how a
+player matches the table's masks against a title's and a program chain's.
+dvdauthor writes no such table to observe, and libdvdnav's public API
+cannot set a parental level to test one with. Writing the table would mean
+guessing those fields, and a disc that locks the wrong titles is worse
+than none, so vtskit is not changed and oncemore has no key for it. No
+public description of a Blu-ray parental table was found either, and
+bdmvkit has none.
+
+* A disc key such as `disc.parental_level` is refused by the schema as an
+  unknown property (`schema_invalid`, the path named), not ignored.
+* Known limitations (both READMEs) say so. Tests: `tests/test_parental.py`.
+* Left open: a lock made of commands alone (a title's pre commands
+  comparing SPRM 13 with the title's level, with SetTmpPML to ask for the
+  password) uses only described commands, but whether players set SPRM 13
+  without a disc table, and what they do on SetTmpPML, cannot be checked
+  without set-top players.
+
+## 243. AVCHD for an SD card or a USB stick
+
+Audit #253 item 1-10. `oncemore build <project> -o card/ --format avchd`
+(and `validate --format avchd`) writes the Blu-ray in the AVCHD layout. The
+sources are Wikipedia's *AVCHD* article and its file-structure figure:
+on solid-state media BDMV sits in PRIVATE/AVCHD, files take 8.3 names
+(INDEX.BDM, MOVIEOBJ.BDM, .MPL, .CPI, .MTS), JAR and AUXDATA are left out,
+sound is AC-3 or LPCM, and the system data rate is at most 24 Mbit/s on
+memory media (18 on DVD, 28 for 1080p50/60, which oncemore does not
+write). Tests: `tests/test_avchd.py`.
+
+* **How.** `build.build_avchd` builds the Blu-ray into a staging folder
+  with `build_bluray(avchd=True)` and `avchd.lay_out` moves its files to
+  `PRIVATE/AVCHD/BDMV` under their 8.3 names (BACKUP too); BDJO, META,
+  JAR, AUXDATA and CERTIFICATE are not written. The files are bdmvkit's
+  as they are: they name each other by number.
+* **The plan.** `inspect(bd=True, avchd=True)` plans like the web version
+  (no disc size) with the picture capped by `bluray.plan(max_bps=)` at
+  `avchd.video_cap`: 24 Mbit/s × 0.9 (the transport stream's headers)
+  less the loudest title's sound. DTS, and a picture used as it is above
+  the cap, stop the build (`media_check`). A clip of 4 GiB or more is a
+  warning (FAT32 on SDHC cards). `disc.rom_files` are not written (a
+  warning).
+* **Checked.** The tree and names; the rate (the plan and the clip's own);
+  libbluray opens `PRIVATE/AVCHD` (not the card's root), lists the title
+  and its chapters and plays it from first play. Not checked, for want of
+  a player: which menus a television shows (pop-ups especially).
+* **Unchanged.** `bluray.plan` without `max_bps`, and `inspect` and
+  `build_bluray` without `avchd`, do what they did; `--format bluray`
+  builds the same BDMV.
+* Not in the app yet: the Build panel offers DVD, Blu-ray and the web
+  version; AVCHD is the command line's (and the READMEs say how to copy
+  the folder).
+
 ## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
 
 1.6.14 is a quick release for a person filming shows, ahead of their next
@@ -6484,3 +6994,16 @@ keys builds as 1.6.13 did, but for one deliberate change (§229): a
 generated chapter menu whose labels wrap to two lines now gives the frames
 of a page one height, since the ragged frames were the reported fault.
 §230–§243 are taken by work under way for 1.6.15 (audit issue #253).
+
+## 245. 1.6.15: the first part of audit issue #253
+
+1.6.15 carries §230–§243, items 1–14 of the audit in issue #253 (the
+features the audit found missing): the burn options (§230–§233), the
+Blu-ray transcode, the opt-in hardware encoder and job control
+(§234–§236), the queue of builds (§237), the print files and a DVD read
+back (§239, §240), forced subtitles and AVCHD (§241, §243), and the
+policies said in the READMEs (§238 UHD, HDR and TrueHD; §242 no parental
+lock). It takes vtskit 0.7.0 and bdmvkit 0.10.0, which add the forced
+flag (§241). `docs/release-notes/v1.6.15.md` says it for the person using
+it, and names what has not been tried on real writers and players: the test
+write, several writers at once, the hardware encoder and AVCHD.
