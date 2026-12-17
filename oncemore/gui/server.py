@@ -1307,6 +1307,12 @@ class Handler(BaseHTTPRequestHandler):
         if marker_from is not None and not str(marker_from).strip():
             raise OncemoreError("give the time the jingle starts in the recording",
                                 hint="Play the recording to the jingle, then press Playhead.")
+        # ("no attack": names the jingle does not play before, by 0-based
+        # index; plan() checks the rest, and that the way is a jingle's)
+        no_attack = body.get("no_attack") or []
+        if not isinstance(no_attack, list) \
+                or any(isinstance(i, bool) or not isinstance(i, int) for i in no_attack):
+            raise ValueError("no_attack is a list of name indexes")
         # (stopped by /api/chapters_plan_cancel with the same `plan` id when
         # the dialog closes: its programs too; DECISIONS §204)
         plan_id = str(body.get("plan") or "") or None
@@ -1323,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
                     marker_from=parse_time(marker_from) if marker_from is not None else None,
                     marker_length=float(body.get("marker_length", 8)),
                     stream=silencechapters.stream_of(title),
-                    edge_start=edge_start, edge_end=edge_end)
+                    edge_start=edge_start, edge_end=edge_end, no_attack=no_attack)
         finally:
             if plan_id:
                 with self.app.jobs_lock:
@@ -1346,6 +1352,7 @@ class Handler(BaseHTTPRequestHandler):
                              and silencechapters.names_of(m, title["id"])],
                    "first_play": (data.get("disc") or {}).get("first_play"),
                    "found": result.get("silences") or result.get("markers") or [],
+                   "unplaced": result.get("unplaced") or [],
                    "edge": result["edge"], "edge_start": result["edge_start"],
                    "edge_end": result["edge_end"], "effects": effects})
 

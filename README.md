@@ -688,6 +688,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `--edge-start 600`; in the app *Skip at the start* and *Skip at the
   end*). The values are in the result and, when not 1, in what a mismatch
   says.
+  In the app, when the jingle finds the acts, an act it does not play before
+  can be marked *No attack* (a checkbox under each name; not the first,
+  the recording start). A marked name is left out of the count and the rest
+  pair with the found parts in order; the act gets no chapter and no menu
+  button (nothing is guessed): after OK, an alert says to play to each, add
+  a chapter at the playhead, and add buttons in the menu editor. A mismatch
+  hints at the mark; neither the silence way nor the CLI has it.
   `--menu-option KEY=VALUE` (again for each) sets the menu of names' look:
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
