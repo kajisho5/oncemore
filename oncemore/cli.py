@@ -547,6 +547,17 @@ def cmd_batch(args, rep):
     return 0
 
 
+def cmd_queue(args, rep):
+    from . import buildqueue
+    res = buildqueue.run(args.projects, rep, kind=args.kind, fmt=args.format, fast=args.fast,
+                         cache=not args.no_cache)
+    lines = [f"  {'ok    ' if b['ok'] else 'FAILED'}  {b['project']}  "
+             f"{b['output'] if b['ok'] else b['error']}" for b in res["builds"]]
+    ok = len(res["builds"]) - res["failed"]
+    rep.result(res, f"{ok} of {len(res['builds'])} project(s) built\n" + "\n".join(lines))
+    return 1 if res["failed"] else 0
+
+
 def _layer_break_arg(v):
     if v in ("auto", "none") or (v.isdigit() and int(v) > 0):
         return v
@@ -869,6 +880,18 @@ def make_parser():
     s.add_argument("--no-cache", action="store_true",
                    help="encode everything again (default: reuse the template's cache)")
     s.set_defaults(func=cmd_batch)
+
+    s = sub.add_parser("queue", parents=[common],
+                       help="build several projects one after another, each into its own "
+                            "output folder as the app's Build does")
+    s.add_argument("projects", nargs="+", metavar="project", help=proj_help)
+    s.add_argument("--kind", choices=["iso", "folder"], default="iso",
+                   help="iso = a disc image (default); folder = VIDEO_TS or BDMV")
+    s.add_argument("--format", choices=["dvd", "bluray", "web", "mp4"],
+                   help="the same for every project (default: each project's disc.format)")
+    s.add_argument("--fast", action="store_true", help="quicker encoding, as build --fast")
+    s.add_argument("--no-cache", action="store_true", help="encode everything again")
+    s.set_defaults(func=cmd_queue)
 
     s = sub.add_parser("burn", parents=[common], help="write a disc image to a blank DVD or BD")
     s.add_argument("iso", help="the .iso made by `oncemore iso`")

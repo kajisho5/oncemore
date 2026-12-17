@@ -491,6 +491,13 @@ const I18N = {
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
     err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
     err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
+    queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
+    queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
+    queue_waiting: "Waiting", queue_running: "Building", queue_done: "Done", queue_failed: "Failed", queue_cancelled: "Stopped", queue_iso: "image", queue_folder: "folder", queue_fast: "fast encoding",
+    cmd_queue: "Add a project to the queue…", fb_hint_queue: "Choose a project's folder (◉). It is built in its own authoring mode into its own output folder, as an image or a folder as chosen in Build.",
+    busy_queue: "Building the projects in the queue", ended_queue_ok: "A build in the queue is done", ended_queue_fail: "A build in the queue failed",
+    err_queue_no_project: "There is no project in {folder}.", err_queue_burn: "A burn cannot wait in the queue. Build an image, then burn it.", err_queue_full: "The queue holds at most {n} builds.",
+    err_queue_gone: "That build is no longer in the queue.", err_queue_not_waiting: "Only a waiting build can be moved.", err_queue_running: "The build that runs can be cancelled, not removed.", err_queue_not_running: "That build is not running.",
     err_project_exists: "There is already a project in this folder.", err_internal: "Something went wrong inside oncemore ({detail}).",
     err_forbidden: "Not allowed ({detail}).", err_bad_request: "The request was not understood ({detail}).",
     err_not_found: "Not found ({file}).", err_no_endpoint: "The app asked for something this version does not have.",
@@ -1014,6 +1021,13 @@ const I18N = {
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
     err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
     err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
+    queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
+    queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
+    queue_waiting: "待機中", queue_running: "ビルド中", queue_done: "完了", queue_failed: "失敗", queue_cancelled: "中止", queue_iso: "イメージ", queue_folder: "フォルダー", queue_fast: "高速エンコード",
+    cmd_queue: "プロジェクトをキューに追加…", fb_hint_queue: "プロジェクトのフォルダー（◉）を選びます。そのプロジェクトのオーサリングモードで、その出力フォルダーに、ビルドで選んだとおりイメージかフォルダーとして作ります。",
+    busy_queue: "キューのプロジェクトをビルド中", ended_queue_ok: "キューのビルドが 1 つ終わりました", ended_queue_fail: "キューのビルドが 1 つ失敗しました",
+    err_queue_no_project: "{folder} にはプロジェクトがありません。", err_queue_burn: "ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。", err_queue_full: "キューに入れられるビルドは {n} 個までです。",
+    err_queue_gone: "そのビルドはもうキューにありません。", err_queue_not_waiting: "動かせるのは待機中のビルドだけです。", err_queue_running: "動いているビルドは外せません。キャンセルしてください。", err_queue_not_running: "そのビルドは動いていません。",
     err_project_exists: "このフォルダーにはもうプロジェクトがあります。", err_internal: "oncemore の中で問題が起きました（{detail}）。",
     err_forbidden: "この操作はできません（{detail}）。", err_bad_request: "要求の内容が正しくありません（{detail}）。",
     err_not_found: "見つかりません（{file}）。", err_no_endpoint: "このバージョンにない機能が呼ばれました。",
@@ -5375,7 +5389,8 @@ function renderBuild(m) {
   m.innerHTML = `<div class="build-panel">
     <div class="build-top"><button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
-      ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>
+      ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
+      <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button></div>
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
         <option value="dvd" ${fmt === "dvd" ? "selected" : ""}>${t("format_dvd")}</option>
@@ -5415,6 +5430,7 @@ function renderBuild(m) {
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
+  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     const done = i < steps.length - 1 || (job && job.done);
@@ -5466,6 +5482,8 @@ function renderBuild(m) {
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#start").onclick = startBuild;
+  $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
+  bindQueue();
   if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
     if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
   };
@@ -5540,6 +5558,93 @@ async function pollJob() {
   }
   if (S.leftTab === "build") renderSidebar();
   if (!S.job.done) setTimeout(pollJob, S.job.misses ? 1000 : 500);
+}
+
+// ---------------------------------------------------------------- the queue
+// Build > Add to queue (DECISIONS §237): builds of this project or others,
+// kept by the server and run one after another; the page follows them (and
+// picks them up again when it is opened again) and says when each ends
+S.queue = []; S.queueSeen = null; S.queueTimer = null;
+async function queueAdd(path) {
+  askToNotify();
+  const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
+  if (!path && !(await savedOrSay())) return;
+  const body = path ? { path, kind } : { kind, format: fmt, fast: !!S.buildFast, no_cache: !!S.buildNoCache, joined: fmt === "mp4" && !!S.mp4Joined };
+  if (path) Object.assign(body, { fast: !!S.buildFast, no_cache: !!S.buildNoCache });
+  const r = await api("/api/queue", { method: "POST", body });
+  queueShow(r.queue);
+}
+function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" || e.state === "running"); }
+// the queue as the server has it: each build that has ended since it was
+// last read is told once (the first read only takes note of them)
+function queueShow(q) {
+  const first = S.queueSeen === null;
+  S.queueSeen = S.queueSeen || new Set();
+  for (const e of q) {
+    if (["done", "failed", "cancelled"].includes(e.state) && !S.queueSeen.has(e.id)) {
+      S.queueSeen.add(e.id);
+      if (!first && e.state !== "cancelled") queueEnded(e);
+    }
+  }
+  S.queue = q;
+  const box = $("#queue-box");
+  if (box && S.leftTab === "build") { box.innerHTML = queueHtml(); bindQueue(); }
+  syncBusy();
+  clearTimeout(S.queueTimer); S.queueTimer = null;
+  if (queueBusy()) S.queueTimer = setTimeout(loadQueue, 1000);
+}
+async function loadQueue() {
+  try { queueShow((await api("/api/queue")).queue); }
+  catch (e) { console.error(e); clearTimeout(S.queueTimer); S.queueTimer = setTimeout(loadQueue, 3000); }
+}
+function queueEnded(e) {
+  syncBusy();
+  const title = t(`ended_queue_${e.state === "done" ? "ok" : "fail"}`);
+  const body = e.state === "done" ? e.name : `${e.name}: ${String(e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "").slice(0, 200)}`;
+  const app = window.webkit?.messageHandlers?.oncemoreNotify;
+  if (app) { app.postMessage(JSON.stringify({ title, body })); return; }
+  if (!document.hidden && document.hasFocus()) return;
+  try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body }); } catch (err) { /* not offered */ }
+}
+function queueHtml() {
+  const q = S.queue || [];
+  const waiting = q.filter((e) => e.state === "waiting");
+  const what = (e) => `${t("format_" + e.format)} · ${t(e.kind === "folder" ? "queue_folder" : "queue_iso")}${e.fast ? ` · ${t("queue_fast")}` : ""}`;
+  const row = (e) => {
+    const w = waiting.indexOf(e);
+    let status = esc(t("queue_" + e.state)), tools = "";
+    if (e.state === "running") {
+      const step = e.step ? (I18N.en["step_" + e.step.step] ? t("step_" + e.step.step, { i: e.step.item ?? "" }) : e.step.message) : "";
+      status += ` · ${esc(step)}${e.fraction != null ? ` ${Math.round(e.fraction * 100)}%` : ""}${e.elapsed != null ? ` · ${esc(jobTimes(e))}` : ""}`;
+      tools = `<button class="small" data-q-cancel="${esc(e.id)}" ${e.cancelling ? "disabled" : ""}>${t(e.cancelling ? "cancelling" : "cancel_job")}</button>`;
+    } else if (e.state === "waiting") {
+      tools = `<button class="small" data-q-up="${esc(e.id)}" title="${esc(t("queue_up"))}" aria-label="${esc(t("queue_up"))}" ${w === 0 ? "disabled" : ""}>↑</button>
+        <button class="small" data-q-down="${esc(e.id)}" title="${esc(t("queue_down"))}" aria-label="${esc(t("queue_down"))}" ${w === waiting.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">×</button>`;
+    } else {
+      status = `${e.state === "done" ? "✓" : "✕"} ${status}`;
+      tools = `<button class="small" data-q-remove="${esc(e.id)}" title="${esc(t("queue_remove"))}" aria-label="${esc(t("queue_remove"))}">×</button>`;
+    }
+    const detail = e.state === "done" ? e.output || "" : ["failed", "cancelled"].includes(e.state) ? (e.code && I18N.en["err_" + e.code] ? errText(e) : e.error || "") : "";
+    return `<li class="queue-item q-${e.state}" data-q="${esc(e.id)}"><div class="label"><span><b>${esc(e.name)}</b> <span class="muted">${esc(what(e))}</span></span><span class="row">${tools}</span></div>
+      <div class="hint mono" title="${esc(e.dir)}">${esc(e.dir)}</div><div class="hint q-status">${status}</div>${detail ? `<div class="hint mono q-detail">${esc(detail)}</div>` : ""}</li>`;
+  };
+  return `<h3>${t("queue")}</h3>
+    ${q.length ? `<ul class="steps queue-list">${q.map(row).join("")}</ul>` : `<p class="hint">${esc(t("queue_empty"))}</p>`}
+    <div class="row"><button class="small" id="queue-other">${t("queue_other")}</button>
+      ${q.some((e) => !["waiting", "running"].includes(e.state)) ? `<button class="small" id="queue-clear">${t("queue_clear")}</button>` : ""}</div>
+    <p class="hint">${esc(t("queue_add_hint"))}</p>`;
+}
+function bindQueue() {
+  const box = $("#queue-box");
+  if (!box) return;
+  const post = (what, body) => api(`/api/queue_${what}`, { method: "POST", body }).then((r) => queueShow(r.queue)).catch((e) => alert(errText(e)));
+  box.querySelectorAll("[data-q-up]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qUp, step: -1 })));
+  box.querySelectorAll("[data-q-down]").forEach((b) => (b.onclick = () => post("move", { id: b.dataset.qDown, step: 1 })));
+  box.querySelectorAll("[data-q-remove]").forEach((b) => (b.onclick = () => post("remove", { id: b.dataset.qRemove })));
+  box.querySelectorAll("[data-q-cancel]").forEach((b) => (b.onclick = () => { if (confirm(t("cancel_confirm"))) post("cancel", { id: b.dataset.qCancel }); }));
+  if ($("#queue-other")) $("#queue-other").onclick = () => folderBox("queue");
+  if ($("#queue-clear")) $("#queue-clear").onclick = () => post("clear", {});
 }
 
 // ---------------------------------------------------------------- workspace
@@ -6072,10 +6177,11 @@ async function boot() {
   S.sel = first ? { view: "menu", id: first.id } : { view: "disc" };
   renderAll();
   resumeJob(S.runningJob);
+  loadQueue();
 }
 // the page was opened (or reloaded) while a build or transcode runs
 function resumeJob(job) {
-  if (!job) return;
+  if (!job || job.queue) return;      // (the queue's builds: followed by loadQueue, §237)
   if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
   if (job.kind === "burn_image") {
     api("/api/disc_image?" + new URLSearchParams({ path: job.path })).catch(() => ({ path: job.path, bytes: 0, kind: null }))
@@ -6795,6 +6901,7 @@ function busyKind() {
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return "transcode";
   if (S.burnImage?.job && !S.burnImage.job.done) return "burn";
+  if (queueBusy()) return "queue";
   return null;
 }
 // what runs, in a few words in the page's language, or null
@@ -6871,7 +6978,7 @@ async function saveNow() {
 async function folderBox(mode) {
   const parent = (d) => d.replace(/[\\/][^\\/]*$/, "") || d;
   const start = S.dir ? parent(S.dir) : "";
-  const named = mode !== "open";
+  const named = mode !== "open" && mode !== "queue";
   // (the dialog is named as its command is: New project, Open project, Save as)
   openModal(`<h2>${t({ new: "cmd_new_project", open: "cmd_open_project" }[mode] || "cmd_" + mode).replace(/…$/, "")}</h2>
     ${named ? `<label class="field"><span>${t("name")}</span><input id="fb-name" value="${esc(mode === "save_as" ? `${S.dir.split(/[\\/]/).pop()} copy` : "My Disc")}"></label>` : ""}
@@ -6896,13 +7003,17 @@ async function folderBox(mode) {
       $("#fb-list").querySelectorAll("[data-dir]").forEach((b) => {
         const full = r.path.replace(/[\\/]$/, "") + "/" + b.dataset.dir;
         b.onclick = () => show(full);
-        b.ondblclick = () => { if (mode === "open") go(full); };
+        b.ondblclick = () => { if (mode === "open" || mode === "queue") go(full); };
       });
     } catch (e) { if (mine === asked) $("#fb-err").textContent = errText(e); }
   };
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   const go = async (path) => {
+    if (mode === "queue") {       // (a build of that project, put in the queue: §237)
+      try { await queueAdd(path); closeModal(); } catch (e) { $("#fb-err").textContent = errText(e); }
+      return;
+    }
     // (Save as writes the project as the page has it into the copy)
     if (mode === "save_as") { if (P()) await flushSave(); } else if (!(await leaveProjectOk())) return;
     try {

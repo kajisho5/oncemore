@@ -26,6 +26,10 @@ API (all JSON unless noted):
                                      gone by and the estimate of the time left
   POST /api/job/cancel               stop the job running (its programs too)
                                      (/api/state names the job running, if any)
+  GET  /api/queue                    the queue of builds (Build > Add to queue)
+  POST /api/queue                    {path?, kind, format?, fast, no_cache, joined}: add one
+                                     (queue_move {id, step}, queue_remove, queue_cancel
+                                     {id}, queue_clear: the finished ones off the list)
   POST /api/reveal                   show a file in Finder / the file manager
   POST /api/media_remove             move an unused media file to removed/ in the project
   POST /api/clips                    a title made of clips: lengths + joined preview
@@ -84,7 +88,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from .. import (__version__, build, burn, clipboard, clips, encode, graph, namelist, navscript,
+from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, graph, namelist, navscript,
                png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
                settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
@@ -187,6 +191,7 @@ class JobReporter(Reporter):
 
 class Job:
     def __init__(self, job_id, kind):
+        self.queue = None          # (the queue's entry it builds, if any: §237)
         self.id = job_id
         self.kind = kind
         self.reporter = JobReporter()
@@ -282,7 +287,12 @@ class App:
         self.token = secrets.token_urlsafe(18)
         self.port = None
         self.jobs = {}
-        self.jobs_lock = threading.Lock()
+        # (re-entrant: the queue starts its next build while it holds it)
+        self.jobs_lock = threading.RLock()
+        # Build > Add to queue: builds of this project or others, run one
+        # after another, each as a job (DECISIONS §237); kept by the server,
+        # so a page opened again shows it, while the app runs
+        self.queue = []
         # (the recordings read for the names dialog, by the page's id for
         # each: closed, the dialog stops its reading; DECISIONS §204)
         self.plans = {}
@@ -364,11 +374,7 @@ class App:
                 disc = (self.load() or {}).get("disc") or {}
             except (OSError, ValueError):
                 disc = {}
-        folder = disc.get("output_folder") if isinstance(disc, dict) \
-            else getattr(disc, "output_folder", None)
-        if not folder:
-            return os.path.join(self.dir, "output")
-        return os.path.normpath(os.path.join(self.dir, os.path.expanduser(folder)))
+        return buildqueue.output_dir(self.dir, disc)
 
     def link_media(self, path):
         """Import > Link: a recording kept where it is, with a link to it in
@@ -755,44 +761,8 @@ class App:
         """fmt: "dvd", "bluray", "web" or "mp4" (`joined`: one file of all
         the titles); None: the project's disc.format. The builds go to
         disc.output_folder, and a disc is burned at disc.burn_speed (§200)."""
-        def work(project, rep):
-            outdir = self.output_dir(project.disc)
-            fmt_ = fmt or project.disc.format
-            # (only when there is one: a burn as before 1.6.7 is called as it was)
-            speed = {"speed": project.disc.burn_speed} if project.disc.burn_speed else {}
-            # (named after the disc as written when its label is Japanese; §193)
-            name = output_name(project.disc)
-            if fmt_ == "mp4":
-                return web.export_mp4(project, os.path.join(outdir, f"{name}.mp4" if joined
-                                                             else f"{name}_mp4"),
-                                      rep, joined=joined, fast=fast)
-            if fmt_ == "web":
-                return web.build_web(project, os.path.join(outdir, f"{name}_web"),
-                                     rep, fast=fast)
-            if fmt_ == "bluray" and kind == "folder":
-                return build.build_bluray(project, os.path.join(outdir, f"{name}_BD"),
-                                          rep, fast=fast, cache=cache)
-            if fmt_ == "bluray":
-                res = build.build_bluray_iso(
-                    project, os.path.join(outdir, f"{name}_BD.iso"), rep,
-                    fast=fast, cache=cache)
-                if kind == "disc":
-                    res.update(burn.burn(res["iso"], rep, device=device,
-                                         log=os.path.join(outdir, "burn.log"), layer_break=None,
-                                         **speed))
-                return res
-            if kind in ("iso", "disc"):
-                res = build.build_iso(project, os.path.join(outdir, f"{name}.iso"),
-                                      rep, fast=fast, cache=cache)
-                if kind == "disc":
-                    lb = (res.get("layer_break") or {}).get("sector")
-                    res.update(burn.burn(res["iso"], rep, device=device,
-                                         log=os.path.join(outdir, "burn.log"), layer_break=lb,
-                                         **speed))
-                return res
-            return build.build(project, os.path.join(outdir, name), rep,
-                               fast=fast, cache=cache)
-        return self.start_job(kind, work)
+        return self.start_job(kind, lambda project, rep: buildqueue.build_output(
+            project, kind, fmt, rep, fast=fast, cache=cache, device=device, joined=joined))
 
     def start_transcode(self, titles, fast):
         return self.start_job("transcode",
@@ -821,9 +791,12 @@ class App:
         job.token.cancel()
         return job
 
-    def start_job(self, kind, work, project=True, path=None):
+    def start_job(self, kind, work, project=True, path=None, project_path=None, entry=None):
         """Run work(project, reporter) in the background; one job at a time.
-        project=False: work(None, reporter), whatever state the project is in."""
+        project=False: work(None, reporter), whatever state the project is in.
+        project_path: the project file to build (default: the one open now);
+        entry: the queue's entry the job builds (§237)."""
+        project_path = project_path or self.path
         with self.jobs_lock:
             running = next((j for j in self.jobs.values() if not j.done), None)
             if running is not None:
@@ -832,13 +805,18 @@ class App:
                 del self.jobs[old]                  # (all done: the oldest first)
             job = Job(secrets.token_hex(4), kind)
             job.path = path
+            job.queue = entry["id"] if entry else None
             self.jobs[job.id] = job
+            if entry:
+                entry.update(state="running", job=job.id)
 
         def run():
             rep = job.reporter
+            res = None
             try:
                 with tools.cancellable(job.token):
-                    res = work(build_project(self.load(), self.path, check_files=True)
+                    res = work(build_project(read_json(project_path), project_path,
+                                             check_files=True)
                                if project else None, rep)
                 rep.result(res)
                 job.ok = True
@@ -864,12 +842,152 @@ class App:
                               code="internal", params={"detail": str(e)})
                 job.ok = False
             finally:
-                job.ended = time.monotonic()
-                job.done = True
+                with self.jobs_lock:
+                    job.ended = time.monotonic()
+                    job.done = True
+                    if entry:
+                        self._queue_finished(entry, job, res)
+                # (the queue's next build, after any job: §237)
+                self.queue_next()
 
         job.thread = threading.Thread(target=awake_while(run), daemon=True)
         job.thread.start()
         return job
+
+    # -- the queue (DECISIONS §237) ----------------------------------------------
+    QUEUE_MAX = 100
+
+    def queue_add(self, folder, kind="iso", fmt=None, fast=False, no_cache=False, joined=False):
+        """A build of the project in `folder` (this one or another), put at
+        the end of the queue; started at once when nothing runs. The project
+        is read when its turn comes, as it is saved then."""
+        folder = os.path.realpath(folder)
+        path = os.path.join(folder, PROJECT_FILENAME)
+        if not os.path.isfile(path):
+            raise OncemoreError(f"no project in {folder}", code="queue_no_project",
+                                params={"folder": folder})
+        if kind == "disc":
+            # (a burn needs someone at the writer with a blank disc; a queue
+            # runs on its own)
+            raise OncemoreError("a burn cannot wait in the queue: build an image, then burn it",
+                                code="queue_burn")
+        if kind not in buildqueue.KINDS:
+            raise ValueError("kind must be iso or folder")
+        if fmt not in (None,) + buildqueue.FORMATS:
+            raise ValueError("format must be dvd, bluray, web or mp4")
+        if fmt in ("web", "mp4"):
+            kind = "folder"
+        data = read_json(path)
+        disc = (data.get("disc") or {}) if isinstance(data, dict) else {}
+        label = disc.get("label") if isinstance(disc, dict) else None
+        with self.jobs_lock:
+            if sum(1 for e in self.queue if e["state"] == "waiting") >= self.QUEUE_MAX:
+                raise OncemoreError(f"the queue holds at most {self.QUEUE_MAX} builds",
+                                    code="queue_full", params={"n": self.QUEUE_MAX})
+            entry = {"id": secrets.token_hex(4), "dir": folder,
+                     "name": label if isinstance(label, str) and label else os.path.basename(folder),
+                     "kind": kind, "format": fmt or (disc.get("format") if isinstance(disc, dict)
+                                                     else None) or "dvd",
+                     "fast": bool(fast), "no_cache": bool(no_cache),
+                     "joined": bool(joined) and fmt == "mp4", "state": "waiting", "job": None}
+            self.queue.append(entry)
+        self.queue_next()
+        return entry
+
+    def queue_next(self):
+        """Start the first waiting build, unless a job runs."""
+        with self.jobs_lock:
+            if any(not j.done for j in self.jobs.values()):
+                return None
+            entry = next((e for e in self.queue if e["state"] == "waiting"), None)
+            if entry is None:
+                return None
+            fmt, kind = entry["format"], entry["kind"]
+            fast, cache, joined = entry["fast"], not entry["no_cache"], entry["joined"]
+            try:
+                return self.start_job(kind, lambda project, rep: buildqueue.build_output(
+                    project, kind, fmt, rep, fast=fast, cache=cache, joined=joined),
+                    project_path=os.path.join(entry["dir"], PROJECT_FILENAME), entry=entry)
+            except OncemoreError as e:           # (cannot happen: nothing runs)
+                entry.update(state="failed", error=e.message, **coded(e))
+                return None
+
+    def _queue_finished(self, entry, job, res):
+        with job.reporter.lock:
+            err = next((e for e in job.reporter.events if e.get("event") == "error"), None)
+        if job.ok:
+            entry.update(state="done", output=buildqueue.output_of(res))
+        else:
+            entry.update(state="cancelled" if job.cancelled else "failed",
+                         error=(err or {}).get("message"),
+                         **{k: err[k] for k in ("code", "params", "hint") if err and k in err})
+        entry["elapsed"] = round(job.ended - job.started, 1)
+
+    def _queue_entry(self, entry_id):
+        e = next((e for e in self.queue if e["id"] == entry_id), None)
+        if e is None:
+            raise OncemoreError("that build is no longer in the queue", code="queue_gone")
+        return e
+
+    def queue_move(self, entry_id, step):
+        """A waiting build one place earlier (step -1) or later (+1) among
+        the waiting ones."""
+        with self.jobs_lock:
+            e = self._queue_entry(entry_id)
+            if e["state"] != "waiting":
+                raise OncemoreError("only a waiting build can be moved", code="queue_not_waiting")
+            waiting = [i for i, x in enumerate(self.queue) if x["state"] == "waiting"]
+            at = waiting.index(self.queue.index(e))
+            to = at + (1 if step > 0 else -1)
+            if 0 <= to < len(waiting):
+                a, b = waiting[at], waiting[to]
+                self.queue[a], self.queue[b] = self.queue[b], self.queue[a]
+
+    def queue_remove(self, entry_id):
+        """A waiting build taken out of the queue (or a finished one off the
+        list); the one running is cancelled instead."""
+        with self.jobs_lock:
+            e = self._queue_entry(entry_id)
+            if e["state"] == "running":
+                raise OncemoreError("the build running is cancelled, not removed",
+                                    code="queue_running")
+            self.queue.remove(e)
+
+    def queue_cancel(self, entry_id):
+        with self.jobs_lock:
+            e = self._queue_entry(entry_id)
+            job = self.jobs.get(e["job"]) if e["state"] == "running" else None
+            if job is None or job.done:
+                raise OncemoreError("that build is not running", code="queue_not_running")
+            job.token.cancel()
+
+    def queue_clear(self):
+        """The finished builds off the list."""
+        with self.jobs_lock:
+            self.queue = [e for e in self.queue if e["state"] in ("waiting", "running")]
+
+    def queue_state(self):
+        """The queue as the page shows it: each build, and for the one
+        running its step, progress and times."""
+        out = []
+        with self.jobs_lock:
+            entries = [dict(e) for e in self.queue]
+        for e in entries:
+            job = self.jobs.get(e["job"]) if e["state"] == "running" else None
+            if job is not None:
+                with job.reporter.lock:
+                    evs = list(job.reporter.events)
+                step = next((x for x in reversed(evs) if x.get("event") == "step"), None)
+                prog = next((x for x in reversed(evs) if x.get("event") == "progress"), None)
+                left = job.reporter.remaining()
+                e.update(step=step and {k: step.get(k) for k in ("step", "item", "message")},
+                         fraction=prog["fraction"] if prog and step and prog.get("step") == step.get("step")
+                         else None,
+                         elapsed=round(time.monotonic() - job.started, 1),
+                         remaining=None if left is None else round(left),
+                         cancelling=job.token.cancelled)
+            out.append(e)
+        return out
 
 
 def static_dir():
@@ -1026,7 +1144,8 @@ class Handler(BaseHTTPRequestHandler):
                       "iso": tools.iso_tool()[0], "install": tools.install_hint()},
             "platform": sys.platform,
             # (a page opened again while a build runs picks it up)
-            "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}))
+            "job": (lambda j: dict({"id": j.id, "kind": j.kind}, **({"path": j.path} if j.path else {}),
+                                   **({"queue": j.queue} if j.queue else {}))
                     if j else None)(self.app.running_job()),
         }
 
@@ -1935,6 +2054,47 @@ class Handler(BaseHTTPRequestHandler):
         """The app's Cancel: stop the build, transcode or burn running."""
         job = self.app.cancel_job()
         self.json({"job": job.id, "cancelling": True})
+
+    # -- Build > Add to queue (DECISIONS §237) -------------------------------------
+    def api_get_queue(self, q):
+        self.json({"queue": self.app.queue_state()})
+
+    def api_post_queue(self, q):
+        """{path?, kind, format?, fast, no_cache, joined}: a build of the
+        project in `path` (a full path; none: the one open) added to the queue."""
+        body = self.body_json()
+        folder = self._folder_arg(body["path"]) if body.get("path") else self.app.dir
+        fmt = body.get("format")
+        if fmt is not None and not isinstance(fmt, str):
+            raise ValueError("format must be a string")
+        entry = self.app.queue_add(folder, kind=body.get("kind", "iso"), fmt=fmt,
+                                   fast=bool(body.get("fast")),
+                                   no_cache=bool(body.get("no_cache")),
+                                   joined=bool(body.get("joined")))
+        self.json({"entry": entry["id"], "queue": self.app.queue_state()})
+
+    def _queue_id(self, body):
+        v = body.get("id")
+        if not isinstance(v, str) or not v:
+            raise ValueError("missing id")
+        return v
+
+    def api_post_queue_move(self, q):
+        body = self.body_json()
+        self.app.queue_move(self._queue_id(body), int(body.get("step", 0)))
+        self.json({"queue": self.app.queue_state()})
+
+    def api_post_queue_remove(self, q):
+        self.app.queue_remove(self._queue_id(self.body_json()))
+        self.json({"queue": self.app.queue_state()})
+
+    def api_post_queue_cancel(self, q):
+        self.app.queue_cancel(self._queue_id(self.body_json()))
+        self.json({"queue": self.app.queue_state()})
+
+    def api_post_queue_clear(self, q):
+        self.app.queue_clear()
+        self.json({"queue": self.app.queue_state()})
 
     def api_post_reveal(self, q):
         rel = self.body_json().get("path")

@@ -509,8 +509,10 @@ pages, read page by page against the code; most important first)
   and highlights; an audio description track marked as such
 - [ ] Watched marks: chapter menus that show which chapters were played,
   kept in the player's registers while the disc is in
-- [ ] Batch builds: build several projects (a series) in one go from the
-  command line and the MCP server, with one shared template
+- [x] Batch builds: build several projects (a series) one after another,
+  from the app's queue (Build > Add to queue) and `oncemore queue` (§237)
+- [ ] ... the same from the MCP server, and a series made from one shared
+  template
 - [ ] Web version for hosting: an app manifest and offline caching when
   it is served from a web site (opening the folder from disk works today)
 - [x] DVD titlesets written by oncemore itself (vtskit) instead of dvdauthor
@@ -530,6 +532,25 @@ pages, read page by page against the code; most important first)
 - BD-J (Java) Blu-ray menus; the classic apps did not make them either.
 - Stereoscopic 3D Blu-ray: it needs an MVC encoder, which ffmpeg does not
   have.
+- UHD Blu-ray and HDR output (2160p, HEVC 10-bit, HDR10, HLG or Dolby
+  Vision), for now. Every output is SDR: a DVD (MPEG-2) and a Blu-ray
+  (H.264, 1920×1080 or 1280×720) are BT.709 by their formats, and the web
+  version and the MP4s are 8-bit H.264. An HDR recording (PQ or HLG,
+  BT.2020) is tone-mapped to SDR so that it does not look washed out
+  (`tone_map`, on by default since 1.6.7, §200). A UHD disc is another
+  format (HEVC streams and its own additions to the playlists and clip
+  files) that bdmvkit does not write, on 66 or 100 GB discs for UHD players;
+  the discs oncemore is for (a recital, a wedding, a season of talks) play
+  on DVD and Blu-ray players and in browsers. It would start in bdmvkit
+  (§105) if people ask for it (§238).
+- Writing Dolby TrueHD. A Blu-ray's lossless sound is LPCM (16 or 24 bits,
+  48 kHz; §216) or DTS-HD Master Audio copied whole from the source. A
+  TrueHD source is decoded and encoded as the title's `audio.codec` says:
+  LPCM keeps its samples (at 48 kHz), AC-3 makes it smaller; it cannot be
+  copied (`audio.passthrough` copies AC-3 only and refuses it with a
+  message). ffmpeg's TrueHD encoder is experimental, and on a Blu-ray a
+  TrueHD track also carries an AC-3 version of the sound for players
+  without TrueHD, which bdmvkit does not write (§238).
 
 ## Phase 1 — core CLI and project format (done)
 
