@@ -721,6 +721,75 @@ def cmd_import_disc(args, rep):
     return 0
 
 
+def _chapter_title(project, wanted):
+    """The title a chapter file is for: --title, or the project's only one."""
+    if wanted:
+        t = next((x for x in project.titles if x.id == wanted), None)
+        if t is None:
+            raise OncemoreError(f"no title {wanted!r}", hint="titles: "
+                                + ", ".join(x.id for x in project.titles))
+        return t
+    if len(project.titles) != 1:
+        raise OncemoreError("the project has several titles: say which with --title ID",
+                            hint="titles: " + ", ".join(x.id for x in project.titles))
+    return project.titles[0]
+
+
+def cmd_import_chapters(args, rep):
+    """A title's chapters (and their names) from a chapter file: text,
+    OGM-style or Matroska XML (DECISIONS §249)."""
+    import copy
+    from . import chapterfile
+    from .project import build_project, read_json, resolve_project_path
+    path = resolve_project_path(args.project)
+    data = read_json(path)
+    project = build_project(copy.deepcopy(data), path, check_files=False)
+    title = _chapter_title(project, args.title)
+    with open(args.file, "rb") as f:
+        text = chapterfile.decode(f.read())
+    found, fmt = chapterfile.parse(text, None if args.format == "auto" else args.format)
+    raw = next(x for x in data["titles"] if x.get("id") == title.id)
+    raw["chapters"] = chapterfile.entries(found, chapterfile.fps_of(project, title))
+    build_project(copy.deepcopy(data), path, check_files=False)   # (never written invalid)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(path + ".tmp", path)
+    lines = [f"  {k:02d}  {c['time'] if isinstance(c, dict) else c}"
+             + (f"  {c['name']}" if isinstance(c, dict) else "")
+             for k, c in enumerate(raw["chapters"], 1)]
+    rep.result({"project": path, "title": title.id, "format": fmt, "chapters": raw["chapters"]},
+               f"{len(raw['chapters'])} chapter(s) from {args.file} ({fmt}) in "
+               f"{title.id!r}:\n" + "\n".join(lines) + f"\n\nWritten to {path}")
+    return 0
+
+
+def cmd_export_chapters(args, rep):
+    """A title's chapters as a chapter file (DECISIONS §249)."""
+    from . import chapterfile
+    project = load_project(args.project, check_files=False)
+    title = _chapter_title(project, args.title)
+    if title.clip_chapters:
+        from . import clips, encode
+        clips.apply_all(project, encode.probe)     # (a chapter at every clip)
+    fmt = args.format or ("xml" if (args.output or "").lower().endswith(".xml") else "text")
+    fps = chapterfile.fps_of(project, title)
+    names = title.chapter_names
+    chapters = [(chapterfile.keep_frame(t, fps), names[k] if k < len(names) else None)
+                for k, t in enumerate(title.chapters)]
+    text = chapterfile.write(chapters, fmt)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as f:
+            f.write(text)
+        rep.result({"path": os.path.abspath(args.output), "format": fmt, "title": title.id,
+                    "chapters": len(chapters)},
+                   f"{len(chapters)} chapter(s) of {title.id!r} written to {args.output} ({fmt})")
+    else:
+        rep.result({"format": fmt, "title": title.id, "chapters": len(chapters), "text": text},
+                   text.rstrip("\n"))
+    return 0
+
+
 def cmd_gui(args, rep):
     from .gui.server import serve
 
@@ -1139,6 +1208,26 @@ def make_parser():
                    help="only this title, as players number them (repeat for several)")
     s.add_argument("--list", action="store_true", help="only list the disc's titles")
     s.set_defaults(func=cmd_import_disc)
+
+    s = sub.add_parser("import-chapters", parents=[common],
+                       help="a title's chapters and their names from a chapter file: "
+                            "HH:MM:SS.mmm lines, CHAPTER01= text or Matroska XML")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("file", help="the chapter file (.txt or .xml)")
+    s.add_argument("--title", metavar="ID", help="the title (default: the project's only one)")
+    s.add_argument("--format", choices=["auto", "text", "ogm", "xml"], default="auto",
+                   help="the file's form (default: told from its text)")
+    s.set_defaults(func=cmd_import_chapters)
+
+    s = sub.add_parser("export-chapters", parents=[common],
+                       help="a title's chapters and their names as a chapter file")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--title", metavar="ID", help="the title (default: the project's only one)")
+    s.add_argument("--format", choices=["text", "ogm", "xml"],
+                   help="text (HH:MM:SS.mmm name), ogm (CHAPTER01=) or xml (Matroska); "
+                        "default: xml for -o *.xml, else text")
+    s.add_argument("-o", "--output", metavar="FILE", help="the file (default: print it)")
+    s.set_defaults(func=cmd_export_chapters)
 
     s = sub.add_parser("gui", parents=[common], help="open the authoring GUI in your browser")
     s.add_argument("project", nargs="?", default=".",

@@ -303,6 +303,19 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (MP4, MOV, MKV …) brings them along, names included, when it becomes a
   title; Timeline > Import chapter markers from the source reads them again
   (for titles made of clips, the markers inside each clip).
+* **Chapter files**: Timeline > Import chapters from a file… (or
+  **Import…** beside a title's Chapters) reads a chapter list as other video
+  tools write it: `HH:MM:SS.mmm name` lines, OGM-style text
+  (`CHAPTER01=00:00:00.000` / `CHAPTER01NAME=Opening`) or Matroska chapter
+  XML (the default edition's chapters; hidden ones left out). It replaces the
+  title's chapters and names (links to a chapter go to the new one holding its
+  start); chapters after the title's end are left out, and UTF-8, UTF-16 and
+  Shift_JIS files are read. Each time goes on the frame it falls on, as a
+  chapter typed by hand; a time finer than the millisecond the project keeps
+  is rounded to a millisecond that starts the same frame. **Export…** (Timeline
+  > Export chapters to a file…) writes the title's chapters in any of the three
+  forms to `exports/`. `oncemore import-chapters` and `export-chapters` do
+  the same on the command line.
 * **My styles** (Library): save the look of a text, button or shape (font,
   size, colour, outline, shadow, bold, italic, spacing) under a name, and give it to other objects
   in any project; the font is kept with the style.
@@ -471,7 +484,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   and finds problems, with the bit budget: a bar of the whole disc and, for
   each title, its length, video and audio rates and the space it takes (and
   the menus' and what is left), before anything is encoded (`oncemore
-  validate` prints it too); **Build** writes the `.iso` (or a VIDEO_TS folder) into
+  validate` prints it too), and under the bar the planned rate over the show:
+  the titles one after another in the project's order, each as wide as it
+  lasts and as high as its video rate with its sound on top, its chapters
+  ticked, and a dashed line at the disc's video rate (the plan's average
+  rates, not the encoder's moment-to-moment rate; `validate --json` gives
+  each title's `start` in `budget.titles`); **Build** writes the `.iso` (or a VIDEO_TS folder) into
   `my-disc/output/` (or the folder its Output folder, `disc.output_folder`,
   names), with progress. The image is named after the disc's
   label; a label in Japanese or other letters gives the name as written
@@ -552,6 +570,8 @@ oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--cop
 oncemore export-mp4 <project> -o mp4/ [--joined] [--title ID] [--fast]   # the titles as MP4 to share, with chapters; --joined: the whole show in one file
 oncemore print-files <project> [--only jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]   # a case insert and a disc label as PDF, in exports/
 oncemore import-disc <VIDEO_TS folder | disc.iso> [<project>] [--title N] [--list]   # a DVD's titles, with their chapters, as titles of a project
+oncemore import-chapters <project> chapters.txt|chapters.xml [--title ID] [--format auto|text|ogm|xml]   # a title's chapters and names from a chapter file
+oncemore export-chapters <project> [--title ID] [--format text|ogm|xml] [-o FILE]   # ... and out to one (printed without -o)
 oncemore clean <project>                       # delete the encode cache (made again by the next build)
 oncemore cache [<project>] [--clear] [--limit GB|default]   # what the encode cache holds, and its limit
 oncemore scenes video.mp4 [--sensitivity low|medium|high | --threshold 0.05-0.95] [--min-gap 1-300]   # scene changes: chapter suggestions

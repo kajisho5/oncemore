@@ -195,6 +195,7 @@ const I18N = {
     cache_limit: "Keep at most", cache_limit_unit: "GB per project", cache_limit_hint: "When a build or a transcode ends, the encoded titles and menus used longest ago are removed while the project's encode cache is over this (0 keeps everything). This project's holds {n} GB now.",
     cache_hint: "Encoded titles and menus, rendered slideshows and playback copies are kept here so builds go fast. A folder for every project (e.g. on a larger or faster drive): each project gets its own folder in it.",
     check_ok: "Ready to build", estimated: "Estimated size", of: "of", video_avg: "Average video bitrate", video_peak: "Video bitrate up to",
+    rt_heading: "Planned rate over the show (video, sound above it; dashed: the disc's video rate)", rt_scale: "top {m} Mbit/s",
     budget: "Bit budget", budget_menus: "Menus", budget_other: "Disc files", budget_free: "Free", budget_video: "Video Mbit/s",
     budget_audio: "Audio", budget_size: "Size", budget_share: "Of the disc", col_length: "Length",
     menu_item: "Menu: {m}", menu_button_item: "Menu: {m} › {b}", title_item: "Title: {t}", chapter_item: "{t} › Chapter {n}",
@@ -309,6 +310,13 @@ const I18N = {
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
     ci_every: "A chapter every", ci_minutes: "minutes", ci_seconds: "seconds", ci_replace: "Remove the chapters there are now (the first stays)",
     ci_preview: "{n} chapters on {d}.", cmd_chapters_from_source: "Import chapter markers from the source",
+    cmd_import_chapters: "Import chapters from a file…", cmd_export_chapters: "Export chapters to a file…", ch_import: "Import…", ch_export: "Export…",
+    chf_text: "Text (HH:MM:SS.mmm and the name)", chf_ogm: "OGM chapter text (CHAPTER01=)", chf_xml: "Matroska chapter XML",
+    chf_imported: "{n} chapters read from the file ({f}).", chf_left_out: "{n} chapter(s) after the end of the title left out.",
+    chf_hint: "The chapters and their names, in exports/ of the project folder. Each time is the one that starts the chapter's frame on the disc.",
+    err_chapter_file_text: "The chapter file is not UTF-8, UTF-16 or Shift_JIS text.", err_chapter_file_time: "{where}: {value} is not a time (HH:MM:SS.mmm).",
+    err_chapter_file_line: "{where}: the line is not CHAPTERnn= or CHAPTERnnNAME= with its time.", err_chapter_file_xml: "The chapter XML cannot be read as Matroska chapters ({why}).",
+    err_chapter_file_empty: "The chapter file has no chapters.",
     no_source_chapters: "The source has no chapter markers.", ra_what: "Replace", ra_with: "With", ra_uses: "Used {n} time(s) in the project.", ra_missing: "missing",
     ra_hint: "Every use in the project then points to the new file: titles, clips, audio and subtitle tracks, menu backgrounds, buttons, slideshows, music.",
     ra_none: "The project uses no files yet.", psd_changed: "The Photoshop file of this menu has changed.", open_failed: "This system has no program to open the file with.",
@@ -755,6 +763,7 @@ const I18N = {
     cache_limit: "上限", cache_limit_unit: "GB（プロジェクトごと）", cache_limit_hint: "ビルドやトランスコードが終わったとき、プロジェクトのエンコードキャッシュがこれを超えていれば、使ってから一番時間のたったエンコード済みのタイトルとメニューから消します（0 ならすべて残します）。このプロジェクトの今の量は {n} GB です。",
     cache_hint: "エンコード済みのタイトルとメニュー、レンダリングしたスライドショー、再生用のコピーをここに置き、ビルドを速くします。全プロジェクト共通のフォルダー（容量の大きいドライブや速いドライブなど）を選ぶと、その中にプロジェクトごとのフォルダーを作ります。",
     check_ok: "ビルドできます", estimated: "推定サイズ", of: "／", video_avg: "平均映像ビットレート", video_peak: "映像ビットレートの上限",
+    rt_heading: "計画レートの時間軸（映像、その上に音声。破線はディスクの映像レート）", rt_scale: "上端 {m} Mbit/s",
     budget: "ビットバジェット", budget_menus: "メニュー", budget_other: "ディスクのファイル", budget_free: "空き", budget_video: "映像 Mbit/s",
     budget_audio: "音声", budget_size: "サイズ", budget_share: "ディスクに占める割合", col_length: "長さ",
     menu_item: "メニュー：{m}", menu_button_item: "メニュー：{m} › {b}", title_item: "タイトル：{t}", chapter_item: "{t} › チャプター {n}",
@@ -867,7 +876,14 @@ const I18N = {
     sc_hint: "映像のカット（場面の切り替わり）を見つけ、指定した秒数以上の間隔でチャプターを置きます。", cmd_replace_asset: "アセットを置き換え…", cmd_project_settings: "プロジェクト設定…",
     cmd_edit_psd: "Photoshop でメニューを編集", cmd_win_project: "プロジェクト", cmd_win_menus: "メニュー", cmd_win_timelines: "タイムライン", cmd_win_build: "ビルド",
     cmd_win_monitor: "モニター", cmd_win_flowchart: "フローチャート", cmd_win_properties: "プロパティ", cmd_win_layers: "レイヤー", cmd_win_library: "ライブラリ",
-    cmd_chapters_from_source: "ソースのチャプターマーカーを読み込む", no_source_chapters: "ソースにチャプターマーカーがありません。",
+    cmd_chapters_from_source: "ソースのチャプターマーカーを読み込む",
+    cmd_import_chapters: "ファイルからチャプターを読み込む…", cmd_export_chapters: "チャプターをファイルに書き出す…", ch_import: "読み込む…", ch_export: "書き出す…",
+    chf_text: "テキスト（HH:MM:SS.mmm と名前）", chf_ogm: "OGM 形式のチャプターテキスト（CHAPTER01=）", chf_xml: "Matroska のチャプター XML",
+    chf_imported: "ファイルから {n} 個のチャプターを読み込みました（{f}）。", chf_left_out: "タイトルの終わりより後の {n} 個のチャプターは入れていません。",
+    chf_hint: "チャプターとその名前を、プロジェクトフォルダの exports/ に書き出します。時刻は、ディスクでそのチャプターが始まるフレームの時刻です。",
+    err_chapter_file_text: "チャプターファイルが UTF-8・UTF-16・Shift_JIS のテキストではありません。", err_chapter_file_time: "{where}: {value} は時刻（HH:MM:SS.mmm）ではありません。",
+    err_chapter_file_line: "{where}: CHAPTERnn= か CHAPTERnnNAME= の行ではないか、時刻がありません。", err_chapter_file_xml: "チャプター XML を Matroska のチャプターとして読めません（{why}）。",
+    err_chapter_file_empty: "チャプターファイルにチャプターがありません。", no_source_chapters: "ソースにチャプターマーカーがありません。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
     ci_preview: "{d} の中にチャプターが {n} 個になります。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
@@ -2836,7 +2852,7 @@ function renderTitle(m) {
     <div class="meta-line"><b>${esc(ti.name || ti.id)}</b> <span class="muted">${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
-    <h3>${t("chapters")} (${chapters.length})</h3>
+    <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" maxlength="120" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
@@ -2918,6 +2934,10 @@ function renderTitle(m) {
   $("#mon-next").onclick = () => jumpChapter(1);
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
   $("#mon-safe").onclick = () => { S.showSafe = !S.showSafe; renderMain(); };
+  if ($("#ch-import")) {
+    $("#ch-import").onclick = () => runCommand("import_chapters", "button");
+    $("#ch-export").onclick = () => runCommand("export_chapters", "button");
+  }
   $("#add-ch").onclick = () => {
     if (playing) toFrames(snap(video.currentTime));
     const time = Number(scrub.value);
@@ -5472,12 +5492,34 @@ function budgetHtml(s) {
   const row = (name, len, video, audio, bytes, extra = "") => `<tr><td>${esc(name)}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
   return `<div class="budget" id="budget" role="img" aria-label="${esc(t("budget"))}">${parts.filter((x) => x.bytes > 0).map((x) =>
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
+    ${rateTimelineHtml(s)}
     <table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th>${t("budget_video")}</th><th>${t("budget_audio")}</th><th>${t("budget_size")}</th><th>${t("budget_share")}</th><th></th></tr>
       ${b.titles.map((x) => row(x.name || x.id, `${x.seconds.toFixed(1)}s`, `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
         `<td class="muted">${info[x.id] ? `${info[x.id].chapters.length} ch · ${esc(info[x.id].audio)}` : ""}</td>`)).join("")}
       ${b.menus ? row(t("budget_menus"), "", "", "", b.menus) : ""}
       ${b.other ? row(t("budget_other"), "", "", "", b.other) : ""}
       ${row(t("budget_free"), "", "", "", b.free)}</table>`;
+}
+// the planned rates over time (§250): the titles one after another, each as
+// wide as it lasts and as high as its video rate with its sound on top, its
+// chapters ticked below; the dashed line is the disc's video rate
+function rateTimelineHtml(s) {
+  const ts = s.budget.titles, total = ts.reduce((a, x) => Math.max(a, (x.start ?? 0) + x.seconds), 0);
+  if (!(total > 0)) return "";
+  const W = 1000, H = 120, top = Math.max(...ts.map((x) => x.video_bps + x.audio_bps), s.video_bps) * 1.15;
+  const X = (sec) => (sec / total) * W, Y = (bps) => H - (bps / top) * H;
+  const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
+  const bars = ts.map((x, i) => {
+    const x0 = X(x.start ?? 0), w = Math.max(1, X(x.seconds)), tip = `${x.name || x.id} · ${fmtTime(x.seconds, false)} · ${(x.video_bps / 1e6).toFixed(2)} + ${Math.round(x.audio_bps / 1000)}k`;
+    const ticks = ((info[x.id] || {}).chapters || []).filter((c) => c > 0 && c < x.seconds).map((c) => `<line class="rt-ch" x1="${(x0 + X(c)).toFixed(1)}" x2="${(x0 + X(c)).toFixed(1)}" y1="${H}" y2="${H + 6}"/>`).join("");
+    return `<g class="rt-title${i % 2 ? " alt" : ""}" data-rt="${esc(x.id)}"><title>${esc(tip)}</title>
+      <rect class="rt-video" x="${x0.toFixed(1)}" y="${Y(x.video_bps).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - Y(x.video_bps)).toFixed(1)}"/>
+      <rect class="rt-audio" x="${x0.toFixed(1)}" y="${Y(x.video_bps + x.audio_bps).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y(x.video_bps) - Y(x.video_bps + x.audio_bps)).toFixed(1)}"/>${ticks}</g>`;
+  }).join("");
+  return `<div class="rate-timeline"><div class="muted">${esc(t("rt_heading"))}</div>
+    <svg id="rate-timeline" viewBox="0 -2 ${W} ${H + 10}" preserveAspectRatio="none" role="img" aria-label="${esc(t("rt_heading"))}">${bars}
+      <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
+    <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
 }
 function renderBuild(m) {
   const job = S.job;
@@ -6917,6 +6959,8 @@ const COMMANDS = {
   chapters_scenes: { run: chaptersAtScenes, when: () => inTitle() && !curTitle().slideshow && titleLength(curTitle()) > 0, why: () => whyChapter("length") },
   chapters_list: { run: chaptersFromList, when: () => inTitle() && !!curTitle().source && !curTitle().clips && !curTitle().slideshow, why: () => whyChapter("one") },
   chapters_from_source: { run: chaptersFromSource, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
+  import_chapters: { run: importChaptersFile, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
+  export_chapters: { run: exportChaptersBox, when: () => inTitle() && !curTitle().slideshow, why: () => whyChapter() },
   clear_chapters: { run: clearChapters, when: () => inTitle() && chaptersOf(curTitle()).length > 1, why: () => whyChapter("some") },
   trim_start: { run: () => setTrim(curTitle(), "in", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
   trim_end: { run: () => setTrim(curTitle(), "out", S.playhead[curTitle().id] || 0), when: () => inTitle() && (trimmable(curTitle()) || !!curTitle().clips) },
@@ -6992,7 +7036,7 @@ const MENUBAR = [
   ["m_menu", ["new_menu", "chapter_index", "add_page", "delete_page", "-", "add_button", "add_text", "add_rectangle", "add_picture", "-", "set_link", "default_button",
     "set_first_play", "-", "colour_set", "save_template", "save_menu_file", "-", ["m_tools", ["tool_select", "tool_rotate", "tool_text", "tool_zoom"]]]],
   ["m_timeline", ["new_timeline", "new_slideshow", "join_files", "new_playlist", "chapter_playlist", "-", "add_audio_track", "add_subtitle_track",
-    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "clear_chapters", "set_poster", "-", "trim_start", "trim_end", "-",
+    "import_subtitles", ["m_export_subs", ["export_subtitles", "export_subtitles_script"]], "-", "add_chapter", "chapters_interval", "chapters_scenes", "chapters_list", "chapters_from_source", "import_chapters", "export_chapters", "clear_chapters", "set_poster", "-", "trim_start", "trim_end", "-",
     "save_frame", "-", "prev_chapter", "next_chapter", "play"]],
   ["m_view", ["zoom_in", "zoom_out", "zoom_fit", "zoom_actual", "-", "safe_area", "routing", "snap", "-",
     "show_guides", "lock_guides", "clear_guides", "new_guide", "snap_guides", "-", "chapter_names", "-",
@@ -8271,6 +8315,36 @@ async function chaptersFromSource() {
   const list = sourceChapters(ti);
   if (list.length < 2) return alert(t("no_source_chapters"));
   commit((p) => replaceChapters(p, ti.id, list));
+}
+// Timeline > Import chapters from a file…: a chapter list as other video tools
+// write it (HH:MM:SS.mmm lines, CHAPTER01= text, Matroska XML), each time on
+// the frame the file's time falls on; chapters past the title's end left out (§249)
+function importChaptersFile() {
+  const ti = curTitle();
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".txt,.xml,.chapters,text/plain,text/xml,application/xml";
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f || !(await savedOrSay())) return;
+    try {
+      const r = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}`, { method: "POST", raw: f });
+      const dur = titleLength(ti);
+      const list = r.chapters.filter((c) => !(dur > 0) || c.time === 0 || c.time < dur - 0.001).map((c) => ({ time: c.time, name: c.name, poster: null }));
+      const left = r.chapters.length - list.length;
+      commit((p) => replaceChapters(p, ti.id, list));
+      alert(t("chf_imported", { n: list.length, f: t(`chf_${r.format}`) }) + (left ? `\n${t("chf_left_out", { n: left })}` : ""));
+    } catch (e) { alert(errText(e)); }
+  };
+  inp.click();
+}
+// Timeline > Export chapters to a file…: the title's chapters (as the page has
+// them: clip starts too) in exports/, in the form chosen
+function exportChaptersBox() {
+  const ti = curTitle();
+  openModal(`<h2>${t("cmd_export_chapters")}</h2><div class="hint">${esc(t("chf_hint"))}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${["text", "ogm", "xml"].map((f) => `<button data-chf="${f}">${esc(t(`chf_${f}`))}</button>`).join("")}</div>`);
+  document.querySelectorAll("[data-chf]").forEach((b) => (b.onclick = () => exportFile({ kind: "chapters", title: ti.id, format: b.dataset.chf, project: P(),
+    chapters: chapterEntries(ti).map((c) => ({ time: c.time, name: c.name || "" })) })));
 }
 // Timeline > Add chapter points at intervals
 function chaptersAtIntervals() {
