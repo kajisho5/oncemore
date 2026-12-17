@@ -945,7 +945,12 @@ def input_limits(schema=None):
         for k in path:
             node = node[k]
         out[name] = node["maxItems"]
-    return {"dvd": dict(out), "bluray": dict(out)}
+    dvd, bd = dict(out), dict(out)
+    if "audio_tracks" in out:
+        # the schema allows a Blu-ray's 32; a DVD keeps 8 (audio_track_limit, §252)
+        dvd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("dvd"))
+        bd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("bluray"))
+    return {"dvd": dvd, "bluray": bd}
 
 
 def resolve_project_path(path):

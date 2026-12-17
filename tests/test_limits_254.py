@@ -30,15 +30,19 @@ class TestLimits(unittest.TestCase):
                 "angles": 8, "chapters": 99, "title_buttons": 99, "menu_buttons": 36}
         self.assertEqual(lim["dvd"], want)
         self.assertEqual(lim["dvd"]["menu_buttons"], projectmod.MAX_BUTTONS)
-        # one more than the limit is what the check refuses, one fewer is not
-        schema = load_schema()
+        # one more than the limit is what the check refuses, one fewer is not:
+        # the schema allows a Blu-ray's 32 sound tracks, and the project check
+        # holds a DVD to 8 (§252), the number its Add button stops at
+        from tests.test_audio_track_limit import codes, project
         for n, bad in ((8, False), (9, True)):
+            self.assertEqual("too_many_audio_tracks" in codes(project("dvd", n)), bad, n)
+        self.assertEqual(lim["dvd"]["audio_tracks"], projectmod.audio_track_limit("dvd"))
+        schema = load_schema()
+        for n, bad in ((32, False), (33, True)):
             d = sample_project()
             d["titles"][0]["audio_tracks"] = [{} for _ in range(n)]
             errs = [m for path, m in schemalite.validate(d, schema) if "audio_tracks" in path]
             self.assertEqual(bool(errs), bad, errs)
-            if bad:
-                self.assertIn(f"at most {lim['dvd']['audio_tracks']} items", errs[0])
 
     def test_state_says_them(self):
         tmp = tempfile.mkdtemp(prefix="oncemore-254-")
