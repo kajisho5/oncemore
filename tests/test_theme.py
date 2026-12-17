@@ -99,7 +99,7 @@ class TestTheme(unittest.TestCase):
         self.assertEqual(m["background_color"], "#000000")
 
     def test_refused(self):
-        for bad in ({"highlight_color": "green"}, {"font_size": 7}, {"font_size": 201},
+        for bad in ({"highlight_color": "green"}, {"font_size": 1}, {"font_size": 577},
                     {"menu_duration": 0.5}, {"menu_duration": 1801}, {"shadow": True}):
             with self.subTest(bad=bad), self.assertRaises(ProjectError):
                 build(project(bad))

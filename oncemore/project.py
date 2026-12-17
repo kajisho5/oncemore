@@ -1070,12 +1070,32 @@ def _fit_apart(texts, width, size, disc, lines=1):
     return labels
 
 
+def _ends(text, room, size, disc):
+    """`text` as its first characters wider than `room` at `size` and its
+    last ones as wide: what a label can show of it, start or end. A text of
+    120 characters or fewer (the most a chapter's name was before §310) is
+    as it is."""
+    if len(text) <= 120:
+        return text
+    from .silencechapters import _cut_to
+    head = _cut_to(text, room, size, disc.width / _display_width(disc), _label_font(disc))
+    tail = _cut_to(text[::-1], room, size, disc.width / _display_width(disc),
+                   _label_font(disc))[::-1]
+    return text if len(head) + len(tail) >= len(text) else head + tail
+
+
+def _display_width(disc):
+    from . import menu
+    return menu.display_width(disc)
+
+
 def _cut_middle(text, at, width, size, disc, keep=1, lines=1):
     """`text` as its start, "..." and its end from `at`, in `width`: the
     most of the start that fits (at least `keep` characters), or None when
     the end is too long for that."""
     tail = text[at:].strip()
     head = text[:at].rstrip()
+    head = _longest(head, lambda x: _fits_lines(f"{x}...{tail}", width, size, disc, lines))
     while head and not _fits_lines(f"{head}...{tail}", width, size, disc, lines):
         head = head[:-1].rstrip()
     return f"{head}...{tail}" if len(head) >= max(1, keep) and tail else None
@@ -1169,9 +1189,26 @@ def _label_lines(text, width, size, disc, lines=1):
         return _fit_label(text, width, size, disc)
     if _fits_lines(text, width, size, disc, lines):
         return text
+    text = _longest(text, lambda x: _fits_lines(x + "...", width, size, disc, lines))
     while text and not _fits_lines(text + "...", width, size, disc, lines):
         text = text[:-1]
     return text.rstrip() + "..."
+
+
+def _longest(text, fits):
+    """Past 120 characters (a name of any length, §310): `text` cut, by
+    halves, to one character more than the longest start that `fits`, for
+    the cut a character at a time that follows; shorter, as it is."""
+    if len(text) <= 120:
+        return text
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if fits(text[:mid]):
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo + 1]
 
 
 def _wrap_label(text, width, size, disc):
@@ -2218,7 +2255,7 @@ class _Builder:
         """Rotation (degrees clockwise, kept within 0-360) and flip of an object."""
         return {"rotate": float(spec.get("rotate", 0) or 0) % 360, "flip": spec.get("flip")}
 
-    ITEM_RE = re.compile(r"^([A-Za-z0-9_-]{1,40})(?::([1-9][0-9]*)(?:-([1-9][0-9]*))?)?$")
+    ITEM_RE = re.compile(r"^([A-Za-z0-9_-]{1,100})(?::([1-9][0-9]*)(?:-([1-9][0-9]*))?)?$")
 
     def playlist(self, i, pl):
         where = f"playlists[{i}]"
@@ -2291,6 +2328,12 @@ class _Builder:
             self.err(where, str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
             per_page = CHAPTERS_PER_PAGE
+        # (a name of any length (§310): past 120 characters only its first
+        # and last characters can show in two lines of a label, so the rest
+        # is left out before the labels are fitted, which would otherwise
+        # take minutes)
+        names = [_ends(x, 4 * grid["label_w"] + 4 * label_size, max(2, label_size - 2), disc)
+                 for x in names]
         # (a label too long for one line takes two, when the pictures keep
         # three quarters of their height or more for it: the names of
         # teams, not "Chapter 1". When two lines still cut a name, a size

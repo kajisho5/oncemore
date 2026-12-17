@@ -75,7 +75,7 @@ _TOKEN = re.compile(r"\s*(?:(\d+)|'([a-z]{2})'|\$([A-Za-z_]\w*)|"
                     r"([A-Za-z_]\w*)|(==|!=|<=|>=|\+=|-=|\*=|/=|%=|&=|\|=|\^=|&&|\|\||[-+*/%&|^<>=(){};]))")
 
 
-_ID = r"[A-Za-z0-9_-]{1,40}"
+_ID = r"[A-Za-z0-9_-]{1,100}"   # (as the schema's id; DECISIONS §310)
 # the actions a play takes (as the project schema's for a button's)
 _ACTION = re.compile(rf"(menu:{_ID}(:{_ID})?|title:{_ID}|chapter:{_ID}:[1-9][0-9]*|playlist:{_ID}|"
                      r"audio:[1-8]|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|playall|lastmenu|stop)")

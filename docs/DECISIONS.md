@@ -7770,3 +7770,77 @@ its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
   refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+
+## 310. Text sizes, styles, the chapter menu's numbers, counts and ids, freed
+
+Audit of the limits (ARBITRARY items 1–6, 11–19, 27, 38–41, 43–46, and the
+app's mismatches with them). A limit stays only where the formats need it,
+where things stop working, or for safety; everything else is free, with a
+hint where a value is unwise. Each new extreme was built for real (a `--fast`
+DVD and Blu-ray of `oncemore init`'s sample with all of them at once), and
+where one broke, the limit is the last value that works:
+
+* **Text sizes** (`text.size`, `button.size`, `menus[].font_size`,
+  `theme.font_size`): 2 to 576 (8 to 200 before). At 1 no pixel draws
+  (§309); 576 is the PAL frame's height, and a text that size draws (clipped
+  at the frame's edge, as any text off it). The app's fields say that under
+  12 is hard to read on a TV.
+* **The chapter menu** (`nav_size`, `heading_size` from 2, 10 before;
+  `label_size`, `nav_size`, `heading_size` and `margin` with no ceiling):
+  §157's "pictures too small" error already refuses a layout that does not
+  fit, and is now their only ceiling. `page_format` and a chapter's `name`
+  (the project and the build request) take any length: what does not fit
+  is cut with "...". The menu of names no longer refuses a name past 120
+  characters. Measuring a long name took minutes (a 600-character name at
+  size 2: over 60 s, the kerning looked up again for every pair of every
+  cut); the font now keeps each pair's kerning, a name past 120 characters
+  is first cut to the start and end a label can show, and its cut is
+  found by halves. Names of 120 characters or fewer are fitted as before.
+* **Text style**: `outline_width` 1 to 150 (10 before). ffmpeg's drawtext
+  crashed (a segmentation fault) at about 430 pixels in our tests, at any
+  size, and a Blu-ray draws the outline 2.25 times as wide: 150 is 338 there,
+  which builds. `shadow_offset` 0 to 720 (1 to 20 before; 0 puts the shadow
+  right under the letters, and the Blu-ray menu now keeps 0 as 0 instead of
+  making it 1). `letter_spacing` -720 to 720 and a paragraph's
+  `line_spacing` -576 to 576: beyond the frame either way nothing more can
+  show. A text box's `width` / `height`, an image button's `width` and a
+  thumbnail's `w` / `h` from 1 (8 before; the image box already draws at
+  least 2 pixels). `highlight_width` (the theme's and a menu's) 1 to 576 (12
+  before): §191's overlap error is the real limit.
+* **Thumbnail offset** (`disc.thumbnail_offset`, the chapter menu's): no
+  ceiling (120 before); the code takes it no later than half way through
+  the chapter.
+* **Animation**: `start` and `duration` up to 1800 s, the longest menu
+  (600 and 60 before; key frames already went to 1800); `scale` from 0.0001
+  (0.05 before), the step the drawing writes (four decimals). Key frames
+  2 to 98, not 100: each key nests one `if()` in ffmpeg's expression, which
+  stops at 99 levels, so 99 or 100 key frames passed the check and then
+  failed the build. The app's key-frame list keeps the first 98 and says so.
+* **Counts**: a menu's `shapes` and `images` (50 before), `disc.rom_files`
+  (100) and a navigation script's length (4000 characters) have no limit;
+  300 shapes built. A script is still limited by the DVD's 128 commands a
+  program chain (vtskit says so at build).
+* **Ids**: 1 to 100 characters (40 before), every id and action in the
+  schema, the navigation scripts' parser, the app's renames and the server.
+  Two ids and a suffix name a working file (`<menu>.<button>.label.wrapped.v1.2.txt`,
+  27 characters of suffix), and a file system keeps a name under 255 bytes:
+  100 leaves room. An id the names tool makes is made as before (38 at
+  most), so a project gets the ids it got.
+* **The app** takes what the project takes: the inspector's size, X, Y, box,
+  line spacing, outline, shadow, letter spacing and thumbnail fields, the
+  menu's font size, highlight width and button offset, the theme's, the
+  chapter menu's numbers, the animation's fields and the Drop Shadow dialog
+  (which allowed an outline of 20 against the schema's 10, saved and then
+  refused) bring a value into the range and say so in the status bar
+  (`clampSay`, *Size: 1000 is outside 2 to 576, so 576 is kept.*), never
+  silently. The `maxlength` on a chapter's name and on the page number is
+  gone. **The button offset** keeps the schema's 98, but the field and the
+  schema now say the real rule the check applies: the last button's
+  number on the fullest page is 99 at most, so the offset is 99 less those
+  buttons, and the field brings a larger one to that and says so.
+
+A project that sets none of these keys builds as before. Tests that pinned
+the old limits now pin the new ones (`test_chapter_grid`, `test_names_fixed`,
+`test_app_round5`, `test_app_audit_271`, `test_textstyle`, `test_theme`,
+`test_menus_fixed`;
+`test_thumbnail_offset` no longer refuses 120.5 s, there being no ceiling). Test: `tests/test_limits_310.py`.

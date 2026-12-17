@@ -105,7 +105,8 @@ def scale_menu(menu, disc, probe):
         return dataclasses.replace(
             el, size=max(4, round(el.size * ky)),
             outline_width=max(1, round(el.outline_width * ky)) if el.outline else el.outline_width,
-            shadow_offset=max(1, round(el.shadow_offset * ky)),
+            # (a shadow right under the letters stays there; DECISIONS §310)
+            shadow_offset=max(1, round(el.shadow_offset * ky)) if el.shadow_offset else 0,
             letter_spacing=round(el.letter_spacing * ky), **kw)
 
     buttons = []

@@ -1932,7 +1932,7 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(full):
             raise FileNotFoundError(full)
         mid = body.get("menu") or ""
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", mid):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", mid):
             raise ValueError("bad menu id")
         data = body.get("project") or self.app.load()
         menu, notes = psdmenu.import_psd(full, data, mid,

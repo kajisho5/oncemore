@@ -18,12 +18,14 @@ except ImportError:  # pragma: no cover
 
 class TestThumbnailOffsetComment(unittest.TestCase):
     def test_comment_says_120(self):
-        # §274 (item 54): the clamp is 0 to 120 s (§177); its comment said 10
+        # §274 (item 54): the comment says what the clamp does; its comment
+        # said 10. Since §310 it is 0 s or more (the code keeps it in the
+        # first half of the chapter)
         path = os.path.join(os.path.dirname(__file__), "..", "oncemore", "gui", "static", "app.js")
         with open(path, encoding="utf-8") as f:
             src = f.read()
-        at = src.index('if (key === "thumbnail_offset") { const v = inRange(val, 0, 120);')
-        self.assertIn("0 to 120 s", src[at - 120:at])
+        at = src.index('if (key === "thumbnail_offset") { const v = clampSay(val, 0, undefined,')
+        self.assertIn("0 s or more", src[at - 120:at])
         self.assertNotIn("0 to 10 s", src[at - 120:at])
 
 

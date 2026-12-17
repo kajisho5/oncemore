@@ -36,7 +36,7 @@ const I18N = {
     err_still_too_long: "A still menu that times out holds at most 254 seconds at a time ({seconds} s); give it more plays instead.",
     warn_wide_menu_buttons: "Menu “{menu}” has {n} buttons, more than the {max} a 16:9 DVD menu has with highlights for the letterboxed picture, so on a 4:3 TV its highlights will be off the buttons. {max} or fewer buttons a page fixes it.", auto_activate: "Run on selection (no Enter needed)",
     chapter_menu: "Chapter menu", chapter_menu_on: "Generate a chapter menu with thumbnails",
-    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s, no later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced", sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
+    subtitles: "Subtitles", audio_tracks: "Audio tracks", audio_default: "start with this", audio_default_hint: "The disc starts with this audio track (once, at first play; a viewer's choice later stays)", theme: "Theme", theme_hint: "What every menu (the chapter menus too) and a title's buttons take unless they set their own. Empty: as built in.", theme_font_size: "Text size", theme_duration: "Still menu length (s)", thumb_offset: "Thumbnail offset (s)", thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: 1 s.", subtitles_off: "Subtitles off at start", subtitles_off_hint: "Start with subtitles off instead of the player's language setting (a subtitle track marked on at start still wins)", default_on: "on at start", sub_forced: "forced", sub_forced_hint: "Forced subtitles: each is shown even with subtitles off while this track is selected (signs, lines in another language). With no track on at start, the disc starts with this one selected and subtitles off.",
     add_chapter: "Add chapter here", chapters: "Chapters", delete: "Delete",
     add_shape: "+ Rectangle", add_picture: "+ Picture", picture: "Picture", pictures: "Pictures",
     place_on_menu: "Place on the menu", picture_hint: "A picture on the menu that is not a button: a logo, a photo. PNG keeps its transparency.",
@@ -52,7 +52,7 @@ const I18N = {
     paragraph: "Paragraph", para_align: "Lines", para_left: "Left", para_center: "Centre", para_right: "Right", line_spacing: "Line spacing", paragraph_hint: "Each line of the text is a line on the menu (Return starts a new one); X is the paragraph's left edge.",
     text_style: "Text style", font: "Font", disc_font: "Disc font", disc_font_hint: "The font of the menus' texts and buttons (unless they have their own) and of text subtitles (unless the subtitle look has its own). Auto picks one that has every character.", outline: "Outline", shadow: "Shadow",
     font_hint: "Add .ttf / .otf files to the project (drop them on the window) to use them here.",
-    bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", kerning: "Kerning",
+    bold: "Bold", italic: "Italic", letter_spacing: "Letter spacing", size_hint: "2 to 576. Under 12 is hard to read on a TV: check it in the preview.", thumb_size_hint: "A picture under about 40 pixels high is hard to make out on a TV.", style_hint: "Outline 1 to 150 px, shadow 0 to 720 px, letter spacing -720 to 720 px.", range_value: "A number", range_note: "{what}: {v} is outside {lo} to {hi}, so {n} is kept.", range_note_min: "{what}: {v} is under {lo}, so {n} is kept.", kerning: "Kerning",
     faces_hint: "Bold and italic use those faces of the font's family: put their files next to the font (or install them). Letter spacing and kerning off draw the characters one by one.",
     no_face: "This font's family has no such face",
     highlight_image: "Highlight picture", highlight_image_hint: "Optional: a picture whose opaque pixels light up when the button is selected.",
@@ -72,10 +72,10 @@ const I18N = {
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.8 to 3; empty: 1.25).", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
-    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 to 40. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page", cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
-    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 to 120 s). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.",
+    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page", cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
+    cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)", cm_duration_hint: "How long the menu plays before it repeats (up to 1800 s). Empty: the theme's still menu length, or the music's or the video's length.",
     cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.",
-    highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 12). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 12). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
+    highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.", highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)",
     cm_prev_label: "PREV button", cm_next_label: "NEXT button",
     scan: "Picture", scan_auto: "Automatic", scan_progressive: "Progressive",
     scan_interlaced: "Interlaced (keep fields)", scan_pulldown: "Film, 3:2 pulldown (23.976)",
@@ -247,8 +247,8 @@ const I18N = {
     order_dvd: "{o} (Blu-ray / web; a DVD plays in order)",
     animate: "Comes in", anim_on: "Comes in on a motion of its own", anim_start: "From (s)", anim_duration: "Over (s)",
     anim_dx: "From x away", anim_dy: "From y away", anim_scale: "Grows from %", anim_fade: "Fades in",
-    anim_keys: "Key frames instead", anim_keys_list: "Key frames", anim_keys_hint: "One a line: time (s), x away, y away, opacity (0 to 1). Between two it moves and fades in a straight line; before the first and after the last it stays. For example 0 -300 0 0, then 1 0 0 1, then 4 0 0 1, then 5 300 0 0: in from the left, still, out to the right.",
-    anim_hint: "Once, from that time into the menu: it moves from that far away (and grows, a picture) to where and as it is on the menu. The menu becomes a motion menu; set its loop point after it to play it once.",
+    anim_keys: "Key frames instead", anim_keys_list: "Key frames", anim_keys_hint: "Up to 98, one a line: time (s), x away, y away, opacity (0 to 1). Between two it moves and fades in a straight line; before the first and after the last it stays. For example 0 -300 0 0, then 1 0 0 1, then 4 0 0 1, then 5 300 0 0: in from the left, still, out to the right.",
+    anim_hint: "Once, from that time into the menu (0 to 1800 s; one that starts after the menu ends never comes in; it takes 0.1 to 1800 s): it moves from that far away (and grows, a picture) to where and as it is on the menu. The menu becomes a motion menu; set its loop point after it to play it once.",
     adjust: "Adjust", adj_left: "Crop left %", adj_top: "Crop top %", adj_width: "Crop width %", adj_height: "Crop height %",
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
@@ -463,7 +463,7 @@ const I18N = {
     cmd_chapter_names: "Show chapter names", chapter_label: "Chapter {n}",
     button_number: "Number", number_on_remote: "{n} (number key {k})",
     button_number_hint: "The button's number: the remote's number keys select it by this number. The other buttons are numbered again to close up.",
-    button_offset: "Button number offset", button_offset_hint: "Added to every button's number for the number keys: with 10, the first button is 11 (to match chapter numbers, say).",
+    button_offset: "Button number offset", button_offset_hint: "Added to every button's number for the number keys: with 10, the first button is 11 (to match chapter numbers, say). The last button's number is 99 at most (a remote's number keys), so the offset is at most 99 less the buttons on a page.",
     confirm_clear_chapters: "Remove every chapter point after the start?",
     uops: "Remote keys turned off", uops_hint_title: "What the viewer cannot do while this title plays, e.g. skip a notice. Players follow it (DVD: user operations; Blu-ray: UO mask).",
     uops_hint_menu: "What the viewer cannot do while this menu shows.",
@@ -616,7 +616,7 @@ const I18N = {
     err_still_too_long: "時間で先へ進む静止メニューは、1 回に 254 秒まで止められます（{seconds} 秒）。代わりに再生回数を増やしてください。",
     warn_wide_menu_buttons: "メニュー「{menu}」のボタンは {n} 個で、レターボックス表示用のハイライトを書ける 16:9 の DVD メニューの {max} 個を超えています。4:3 のテレビでは、このメニューのハイライトがボタンからずれて表示されます。1 ページのボタンを {max} 個以下にすると直ります。", auto_activate: "選んだだけで実行（決定キー不要）",
     chapter_menu: "チャプターメニュー", chapter_menu_on: "サムネイル付きチャプターメニューを自動生成",
-    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕", sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
+    subtitles: "字幕", audio_tracks: "音声トラック", audio_default: "最初はこの音声", audio_default_hint: "ディスクをこの音声トラックで始めます（ディスク挿入時の再生で 1 回だけ。後で視聴者が選んだものはそのまま）", theme: "テーマ", theme_hint: "すべてのメニュー（チャプターメニューも）とタイトルのボタンが、自分で指定しないときに使う値です。空欄は既定のまま。", theme_font_size: "文字サイズ", theme_duration: "静止メニューの長さ（秒）", thumb_offset: "サムネイルの位置（秒）", thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄は 1 秒。", subtitles_off: "最初は字幕オフ", subtitles_off_hint: "プレーヤーの言語設定に任せず、字幕オフで始めます（「最初から表示」の字幕トラックがあればそちらが優先）", default_on: "最初から表示", sub_forced: "強制字幕", sub_forced_hint: "強制字幕：このトラックが選ばれていれば、字幕オフでも表示します（看板や別の言語のせりふ）。「最初から表示」のトラックが無いときは、このトラックを選び字幕オフの状態でディスクを始めます。",
     add_chapter: "ここにチャプター", chapters: "チャプター", delete: "削除",
     add_shape: "＋長方形", add_picture: "＋画像", picture: "画像", pictures: "画像",
     place_on_menu: "メニューに配置", picture_hint: "ボタンではない画像（ロゴ・写真）。PNG は透明部分がそのまま残ります。",
@@ -632,7 +632,7 @@ const I18N = {
     paragraph: "段落", para_align: "行揃え", para_left: "左揃え", para_center: "中央揃え", para_right: "右揃え", line_spacing: "行間", paragraph_hint: "テキストの各行がメニューの 1 行になります（Return で改行）。X は段落の左端です。",
     text_style: "文字のスタイル", font: "フォント", disc_font: "ディスクのフォント", disc_font_hint: "メニューのテキストとボタン（個別のフォントが無いもの）と文字の字幕（字幕のフォントを指定していないとき）のフォント。自動なら全文字を描けるフォントを選びます。", outline: "縁取り", shadow: "影",
     font_hint: ".ttf / .otf ファイルをプロジェクトに読み込む（ウィンドウにドロップ）と、ここで選べます。",
-    bold: "太字", italic: "斜体", letter_spacing: "文字間隔", kerning: "カーニング",
+    bold: "太字", italic: "斜体", letter_spacing: "文字間隔", size_hint: "2〜576。12 より小さいとテレビでは読みにくくなります。プレビューで確かめてください。", thumb_size_hint: "高さがおよそ 40 ピクセルより小さい絵は、テレビでは見分けにくくなります。", style_hint: "境界線は 1〜150 px、影は 0〜720 px、文字間隔は -720〜720 px。", range_value: "数値", range_note: "{what}：{v} は {lo}〜{hi} の範囲外なので、{n} にしました。", range_note_min: "{what}：{v} は {lo} より小さいので、{n} にしました。", kerning: "カーニング",
     faces_hint: "太字・斜体には、同じフォントファミリーの太字・斜体のフォントを使います（フォントと同じ場所に置くか、インストールしてください）。文字間隔やカーニングを外したときは、1 文字ずつ描きます。",
     no_face: "このフォントファミリーにはこの書体がありません",
     highlight_image: "ハイライト画像", highlight_image_hint: "任意：不透明な部分が選択時に光る画像。",
@@ -652,10 +652,10 @@ const I18N = {
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.8〜3、空欄は 1.25）。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
-    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2〜40。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし", cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
-    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0〜120 秒）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（最長 1800 秒）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。",
+    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし", cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白",
+    cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）", cm_duration_hint: "メニューが繰り返すまでの長さ（最長 1800 秒）。空欄は、テーマの静止メニューの長さ、または音楽や動画の長さ。",
     cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。",
-    highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜12）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜12）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
+    highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     cm_prev_label: "PREV ボタン", cm_next_label: "NEXT ボタン",
     scan: "走査方式", scan_auto: "自動", scan_progressive: "プログレッシブ",
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
@@ -827,8 +827,8 @@ const I18N = {
     order_dvd: "{o}（Blu-ray／Web 版。DVD は並び順に再生）",
     animate: "登場", anim_on: "動いて登場する", anim_start: "開始（秒）", anim_duration: "長さ（秒）",
     anim_dx: "開始時の横のずれ", anim_dy: "開始時の縦のずれ", anim_scale: "開始時の大きさ %", anim_fade: "フェードイン",
-    anim_keys: "キーフレームで動かす", anim_keys_list: "キーフレーム", anim_keys_hint: "1 行に 1 つ：時刻（秒）、横のずれ、縦のずれ、不透明度（0〜1）。2 つのあいだはまっすぐ動いて変わり、最初より前と最後より後はそのままです。たとえば「0 -300 0 0」「1 0 0 1」「4 0 0 1」「5 300 0 0」で、左から入り、止まり、右へ出ていきます。",
-    anim_hint: "メニュー開始からその時刻に一度だけ、ずらした位置から（画像は小さい大きさから）メニュー上の位置と大きさへ動きます。メニューはモーションメニューになります。一度だけ再生するには、ループポイントをその後に置いてください。",
+    anim_keys: "キーフレームで動かす", anim_keys_list: "キーフレーム", anim_keys_hint: "98 個まで、1 行に 1 つ：時刻（秒）、横のずれ、縦のずれ、不透明度（0〜1）。2 つのあいだはまっすぐ動いて変わり、最初より前と最後より後はそのままです。たとえば「0 -300 0 0」「1 0 0 1」「4 0 0 1」「5 300 0 0」で、左から入り、止まり、右へ出ていきます。",
+    anim_hint: "メニュー開始からその時刻（0〜1800 秒。メニューが終わった後の時刻では現れません。長さは 0.1〜1800 秒）に一度だけ、ずらした位置から（画像は小さい大きさから）メニュー上の位置と大きさへ動きます。メニューはモーションメニューになります。一度だけ再生するには、ループポイントをその後に置いてください。",
     adjust: "調整", adj_left: "切り抜き 左 %", adj_top: "切り抜き 上 %", adj_width: "切り抜き 幅 %", adj_height: "切り抜き 高さ %",
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
@@ -1043,7 +1043,7 @@ const I18N = {
     cmd_chapter_names: "チャプター名を表示", chapter_label: "チャプター {n}",
     button_number: "番号", number_on_remote: "{n}（数字キー {k}）",
     button_number_hint: "ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
-    button_offset: "ボタン番号のオフセット", button_offset_hint: "数字キー用に各ボタンの番号へ足す値。10 なら最初のボタンは 11（チャプター番号と合わせるときなど）。",
+    button_offset: "ボタン番号のオフセット", button_offset_hint: "数字キー用に各ボタンの番号へ足す値。10 なら最初のボタンは 11（チャプター番号と合わせるときなど）。リモコンの数字キーは 99 までなので、最後のボタンの番号が 99 を超えない値、つまり 99 から 1 ページのボタン数を引いた値までにしてください。",
     confirm_clear_chapters: "先頭以外のチャプターポイントをすべて削除しますか？",
     uops: "無効にするリモコン操作", uops_hint_title: "このタイトルの再生中に視聴者ができない操作（注意書きを飛ばせないようにするなど）。プレーヤーはこれに従います（DVD：ユーザー操作、Blu-ray：UO マスク）。",
     uops_hint_menu: "このメニューの表示中に視聴者ができない操作。",
@@ -2098,6 +2098,7 @@ function renderStatus() {
       ${S.transcoding.pausable || S.transcoding.paused ? `<button class="small" id="st-pause" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.paused ? "resume_job" : "pause_job")}</button>` : ""}
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
+    ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
     <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const stop = $("#st-cancel");
@@ -2529,6 +2530,34 @@ function renderToolsInfo(el) {
     <h3>oncemore</h3><div class="hint">${esc(t("disc_tips"))}</div>`);
 }
 
+// a number typed outside what the project takes: brought to the nearest it
+// takes, and said in the status bar for a while, never changed silently
+// (`hi` undefined: no ceiling). Returns undefined for a value not a number.
+// `what`: the field's name, else the label of the field `inp` is in (§310).
+function clampSay(v, lo, hi, whole, what) {
+  if (!Number.isFinite(v)) return undefined;
+  const n = Math.min(hi ?? Infinity, Math.max(lo, whole ? Math.round(v) : v));
+  if (n !== v && !(whole && n === Math.round(v))) sayRange(what, v, lo, hi, n);
+  return n;
+}
+// the most a menu's button_offset can be: the last button's number on its
+// fullest page is 99 at most, the remote's number keys (as the check; §310)
+function offsetMax(menu) {
+  const bs = menu.buttons || [], pages = Math.max(1, menu.pages || 1);
+  let most = 0;
+  for (let n = 1; n <= pages; n++) most = Math.max(most, bs.filter((b) => !b.hidden && (!b.page || b.page === n)).length);
+  return Math.max(0, Math.min(98, 99 - most));
+}
+function fieldName(inp) {
+  return (inp?.closest?.("label.field")?.querySelector("span")?.textContent || "").trim();
+}
+function sayRange(what, v, lo, hi, n) {
+  const note = t(hi == null ? "range_note_min" : "range_note", { what: what || t("range_value"), v, lo, hi, n });
+  S.rangeNote = note;
+  renderStatus();
+  setTimeout(() => { if (S.rangeNote === note) { S.rangeNote = null; renderStatus(); } }, 10000);
+}
+
 // generic binding: inputs with data-k="path.to.key" inside root update obj
 function bindFields(root, getTarget, { numeric = [], onAfter } = {}) {
   root.querySelectorAll("[data-k]").forEach((el) => {
@@ -2662,7 +2691,7 @@ function renderDisc(m) {
     <label class="field"><span>${t("disc_font")}</span>${selectHtml("font", [["__none__", t("auto")], ...mediaOf("font").map((x) => [x, x.replace(/^media\//, "")])], d.font || "__none__")}<div class="hint">${esc(t("disc_font_hint"))}</div></label>
     <label class="field"><span>${t("first_play")} ${whipHtml("first_play")}</span>${selectHtml("first_play", [["__none__", t("auto")], ...fp], d.first_play || "__none__")}</label>
     <label class="field"><span>${t("title_key")}</span>${selectHtml("title_key", [["__none__", t("first_menu")], ...fp], d.title_key || "__none__")}</label>
-    <label class="field"><span>${t("thumb_offset")}</span><input type="number" data-k="thumbnail_offset" min="0" max="120" step="0.5" style="width:90px" value="${d.thumbnail_offset ?? ""}" placeholder="1"><div class="hint">${esc(t("thumb_offset_hint"))}</div></label>
+    <label class="field"><span>${t("thumb_offset")}</span><input type="number" data-k="thumbnail_offset" min="0" step="0.5" style="width:90px" value="${d.thumbnail_offset ?? ""}" placeholder="1"><div class="hint">${esc(t("thumb_offset_hint"))}</div></label>
     <label class="field"><span>${t("output_folder")}</span><input class="mono" data-k="output_folder" value="${esc(d.output_folder || "")}" placeholder="output"><div class="hint">${esc(t("output_folder_hint"))}</div></label>
     <label class="field"><span>${t("burn_speed")}</span>${selectHtml("burn_speed", burnSpeedOptions(), String(d.burn_speed ?? "__none__"))}<div class="hint">${esc(t("burn_speed_hint"))}</div></label>
     <label class="field"><span></span><label title="${esc(t("subtitles_off_hint"))}"><input type="checkbox" data-k="subtitles_off" ${d.subtitles_off ? "checked" : ""}> ${t("subtitles_off")}</label></label>
@@ -2671,8 +2700,8 @@ function renderDisc(m) {
     <div class="grid2">
       ${[["highlight_color", "highlight", "#FFD400"], ["select_color", "select_color", "#FF5A00"], ["text_color", "text_color", "#FFFFFF"], ["background_color", "background_color", "#000000"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input class="mono" data-k="theme.${k}" maxlength="9" style="width:110px" value="${esc((d.theme || {})[k] || "")}" placeholder="${ph}"></label>`).join("")}
-      <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="12" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
-      <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="8" max="200" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"></label>
+      <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="theme.highlight_width" min="1" max="576" step="1" style="width:90px" value="${(d.theme || {}).highlight_width ?? ""}" placeholder="3"><div class="hint">${esc(t("highlight_width_hint"))}</div></label>
+      <label class="field"><span>${t("theme_font_size")}</span><input type="number" data-k="theme.font_size" min="2" max="576" style="width:90px" value="${(d.theme || {}).font_size ?? ""}" placeholder="32"><div class="hint">${esc(t("size_hint"))}</div></label>
       <label class="field"><span>${t("theme_duration")}</span><input type="number" data-k="theme.menu_duration" min="1" max="1800" step="0.5" style="width:90px" value="${(d.theme || {}).menu_duration ?? ""}" placeholder="5"></label>
     </div>
     <h3>${t("sub_style")}</h3>
@@ -2705,8 +2734,8 @@ function renderDisc(m) {
       // (a number in its range, as the chapter menu's are; empty: the
       // default; DECISIONS §157, §158)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
-      // (0 to 120 s; DECISIONS §158, §177)
-      if (key === "thumbnail_offset") { const v = inRange(val, 0, 120); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
+      // (0 s or more, never past half the chapter; DECISIONS §158, §310)
+      if (key === "thumbnail_offset") { const v = clampSay(val, 0, undefined, false, t("thumb_offset")); if (v === undefined) delete p.disc.thumbnail_offset; else p.disc.thumbnail_offset = v; }
       // (where the app's builds go, and how fast it burns; empty: output/
       // and the writer's own speed; DECISIONS §200)
       if (key === "output_folder") { const v = String(val ?? "").trim(); if (!v || v === "output") delete p.disc.output_folder; else p.disc.output_folder = v; }
@@ -2717,9 +2746,9 @@ function renderDisc(m) {
       if (th && key.startsWith("theme.")) {
         const k = key.slice(6), v = th[k];
         if (k.endsWith("_color")) { if (typeof v === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v.trim())) th[k] = v.trim().toUpperCase(); else delete th[k]; }
-        if (k === "font_size") { const n = inRange(v, 8, 200, true); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "font_size") { const n = clampSay(v, 2, 576, true, t("theme_font_size")); if (n === undefined) delete th[k]; else th[k] = n; }
         if (k === "menu_duration") { const n = inRange(v, 1, 1800); if (n === undefined) delete th[k]; else th[k] = n; }
-        if (k === "highlight_width") { const n = inRange(v, 1, 12, true); if (n === undefined) delete th[k]; else th[k] = n; }
+        if (k === "highlight_width") { const n = clampSay(v, 1, 576, true, t("highlight_width")); if (n === undefined) delete th[k]; else th[k] = n; }
         if (!Object.keys(th).length) delete p.disc.theme;
       }
       // (the pages of names still in the earlier theme's colours take the
@@ -2781,7 +2810,7 @@ function bindScripts(el) {
     ta.onchange = () => commit((p) => { p.scripts[id] = ta.value; }, { render: false });
     row.querySelector("[data-sid]").onchange = (e) => {
       const nid = e.target.value.trim();
-      if (!/^[A-Za-z0-9_-]{1,40}$/.test(nid) || (nid !== id && nid in (P().scripts || {}))) { e.target.value = id; return; }
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(nid) || (nid !== id && nid in (P().scripts || {}))) { e.target.value = id; return; }
       if (nid === id) return;
       commit((p) => {
         renameRefs(p, "script", id, nid);
@@ -2917,7 +2946,7 @@ function renderTitle(m) {
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
-      <input class="ch-name" data-ch-name="${i}" maxlength="120" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
+      <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
       ${i ? `<button class="small danger" data-del="${i}">✕</button>` : ""}</li>`).join("")}</ul>
     <div id="sub-editor"></div>
@@ -3861,7 +3890,7 @@ function bindTitleButtons(el, find) {
         const b = find(p).buttons[i];
         if (k === "start") b.start = Math.max(0, parseTime(inp.value) || 0);
         else if (k === "end") { if (inp.value.trim()) b.end = parseTime(inp.value); else delete b.end; }
-        else if (k === "id") b.id = inp.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40) || b.id;
+        else if (k === "id") b.id = inp.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100) || b.id;
         else if (k === "action") b.action = inp.value;
         else b[k] = Math.max(k === "width" || k === "height" ? 2 : 0, Math.round(Number(inp.value) || 0));
       });
@@ -4033,18 +4062,18 @@ function renderTitleInspector(el) {
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(ph)}"></label>`).join("")}
-      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", cmo.chapters_per_page > 6 ? 20 : 22, 2, 40], ["nav_size", "cm_nav_size", 26, 10, 40],
-        ["heading_size", "cm_heading_size", 32, 10, 60], ["margin", "cm_margin", 84, 0, 100]].map(([k, l, ph, lo, hi]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" max="${hi}" step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : ""}</label>`).join("")}
-      ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, 120, 0.5],
+      ${[["chapters_per_page", "cm_per_page", 6, 1, 12], ["label_size", "cm_label_size", cmo.chapters_per_page > 6 ? 20 : 22, 2], ["nav_size", "cm_nav_size", 26, 2],
+        ["heading_size", "cm_heading_size", 32, 2], ["margin", "cm_margin", 84, 0]].map(([k, l, ph, lo, hi]) =>
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : k === "margin" ? `<div class="hint">${esc(t("cm_fit_hint"))}</div>` : ""}</label>`).join("")}
+      ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, null, 0.5],
         ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" max="${hi}" step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}"><div class="hint">${esc(t(h))}</div></label>`).join("")}
       ${[["heading_align", "cm_heading_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
         ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || d0, `data-cms="${k}" data-default="${d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
-      <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" maxlength="40" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label></fieldset>
+      <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label></fieldset>
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
     <h3></h3><button class="danger" id="del-title">${t("delete")}</button>`;
@@ -4147,16 +4176,19 @@ function renderTitleInspector(el) {
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
-  // (a number in its range, or left empty for the default; DECISIONS §157)
+  // (a number in its range, or left empty for the default; DECISIONS
+  // §157; one brought into it is said; a field with no max has no ceiling,
+  // the check says what does not fit; §310)
+  const lim = (inp) => [Number(inp.min), inp.max === "" ? undefined : Number(inp.max)];
   el.querySelectorAll("[data-cmn]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value.trim() === "" ? undefined : Math.round(Number(inp.value.normalize("NFKC")));
-    cmSet(inp.dataset.cmn, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+    cmSet(inp.dataset.cmn, v === undefined ? undefined : clampSay(v, ...lim(inp), true, fieldName(inp)));
   }));
   // (a number with fractions in its range, or empty for the disc's or
   // the theme's; the layout's choices, the default left out; DECISIONS §181)
   el.querySelectorAll("[data-cmf]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value.trim() === "" ? undefined : Number(inp.value.normalize("NFKC"));
-    cmSet(inp.dataset.cmf, v === undefined || !Number.isFinite(v) ? undefined : Math.min(Number(inp.max), Math.max(Number(inp.min), v)));
+    cmSet(inp.dataset.cmf, v === undefined ? undefined : clampSay(v, ...lim(inp), false, fieldName(inp)));
   }));
   el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
   // (the page number: spaces kept; {p} and {pages} and no other {...})
@@ -4174,7 +4206,7 @@ function renderTitleInspector(el) {
     });
   });
   $("#ti-id").onchange = (e) => {
-    const nid = e.target.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40);
+    const nid = e.target.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
     if (!nid || nid === ti.id || P().titles.some((x) => x.id === nid)) { e.target.value = ti.id; return; }
     const old = ti.id;
     commit((p) => { renameRefs(p, "title", old, nid); find(p).id = nid; });
@@ -4790,11 +4822,11 @@ function animateHtml(it, kind) {
     ${a ? `<label class="field"><span></span><label><input type="checkbox" data-anim-keys ${a.keys ? "checked" : ""}> ${t("anim_keys")}</label></label>` : ""}
     ${a && a.keys ? `<label class="field"><span>${t("anim_keys_list")}</span><textarea data-anim="keys" rows="${Math.min(8, a.keys.length + 1)}" class="mono">${esc(a.keys.map((k) => [k.t ?? 0, k.dx ?? 0, k.dy ?? 0, k.opacity ?? 1].join(" ")).join("\n"))}</textarea><div class="hint">${esc(t("anim_keys_hint"))}</div></label>` : ""}
     ${a && !a.keys ? `<div class="grid2">
-      <label class="field"><span>${t("anim_start")}</span><input type="number" data-anim="start" min="0" max="600" step="0.1" value="${a.start ?? 0}"></label>
-      <label class="field"><span>${t("anim_duration")}</span><input type="number" data-anim="duration" min="0.1" max="60" step="0.1" value="${a.duration ?? 1}"></label>
+      <label class="field"><span>${t("anim_start")}</span><input type="number" data-anim="start" min="0" max="1800" step="0.1" value="${a.start ?? 0}"></label>
+      <label class="field"><span>${t("anim_duration")}</span><input type="number" data-anim="duration" min="0.1" max="1800" step="0.1" value="${a.duration ?? 1}"></label>
       <label class="field"><span>${t("anim_dx")}</span><input type="number" data-anim="dx" min="-1920" max="1920" value="${a.dx ?? 0}"></label>
       <label class="field"><span>${t("anim_dy")}</span><input type="number" data-anim="dy" min="-1080" max="1080" value="${a.dy ?? 0}"></label>
-      ${kind === "image" ? `<label class="field"><span>${t("anim_scale")}</span><input type="number" data-anim="scale" min="5" max="100" value="${Math.round((a.scale ?? 1) * 100)}"></label>` : ""}
+      ${kind === "image" ? `<label class="field"><span>${t("anim_scale")}</span><input type="number" data-anim="scale" min="0.01" max="100" step="any" value="${+((a.scale ?? 1) * 100).toFixed(2)}"></label>` : ""}
       <label class="field"><span></span><label><input type="checkbox" data-anim="fade" ${a.fade ? "checked" : ""}> ${t("anim_fade")}</label></label>
     </div><div class="hint">${esc(t("anim_hint"))}</div>` : ""}</div>`;
 }
@@ -4828,14 +4860,20 @@ function bindAnimate(el, find) {
         keys.push(key);
       }
       keys.sort((x, y) => x.t - y.t);
+      // (98 at most: ffmpeg's expressions nest a level a key; said; §310)
+      if (keys.length > 98) { sayRange(t("anim_keys_list"), keys.length, 2, 98, 98); keys.length = 98; }
       if (keys.length >= 2 && keys.every((x, i) => !i || x.t > keys[i - 1].t)) a.keys = keys;
       return;
     }
     if (k === "fade") { if (inp.checked) a.fade = true; else delete a.fade; return; }
-    const v = Number(inp.value);
-    if (inp.value === "" || Number.isNaN(v)) return;
-    if (k === "scale") { if (v >= 100) delete a.scale; else a.scale = Math.max(5, v) / 100; return; }
-    if ((k === "dx" || k === "dy") && !v) delete a[k]; else a[k] = k === "dx" || k === "dy" ? Math.round(v) : v;
+    const raw = Number(inp.value);
+    if (inp.value === "" || Number.isNaN(raw)) return;
+    // (what the project takes, said when brought into it: a start 0 to
+    // 1800 s, a length 0.1 to 1800 s, a picture from 0.01 % of its size; §310)
+    const [lo, hi] = { start: [0, 1800], duration: [0.1, 1800], dx: [-1920, 1920], dy: [-1080, 1080], scale: [0.01, 100] }[k] || [-Infinity, Infinity];
+    const v = clampSay(raw, lo, hi, k === "dx" || k === "dy", fieldName(inp));
+    if (k === "scale") { if (v >= 100) delete a.scale; else a.scale = v / 100; return; }
+    if ((k === "dx" || k === "dy") && !v) delete a[k]; else a[k] = v;
   })));
 }
 function transformHtml(it, kind) {
@@ -5274,14 +5312,14 @@ function renderMenuInspector(el) {
       <div class="grid2">
         <label class="field"><span>X</span><input type="number" data-k="x" min="0" max="719" value="${it.x}"></label>
         <label class="field"><span>Y</span><input type="number" data-k="y" min="0" max="${discH() - 1}" value="${it.y}"></label>
-        ${isImage ? `<label class="field"><span>${t("width")}</span><input type="number" data-k="width" min="8" max="720" value="${it.width || ""}" placeholder="${t("auto")}"></label>`
-        : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="8" max="200" value="${it.size || ""}" placeholder="${themed(menu, "font_size", 32)}"></label>
+        ${isImage ? `<label class="field"><span>${t("width")}</span><input type="number" data-k="width" min="1" max="720" value="${it.width || ""}" placeholder="${t("auto")}"></label>`
+        : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="2" max="576" value="${it.size || ""}" placeholder="${themed(menu, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
         <label class="field"><span>${t("color")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
         <label class="field"><span>${t("para_align")}</span>${selectHtml("align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], it.align || "left")}</label>
-        <label class="field"><span>${t("line_spacing")}</span><input type="number" data-k="line_spacing" min="-50" max="200" value="${it.line_spacing || 0}"></label>
-        <label class="field"><span>${t(it.vertical ? "box_height" : "box_width")}</span><input type="number" data-k="${it.vertical ? "height" : "width"}" id="text-box" min="8" max="${it.vertical ? 576 : 720}" value="${(it.vertical ? it.height : it.width) || ""}" placeholder="${t("box_none")}"></label>
+        <label class="field"><span>${t("line_spacing")}</span><input type="number" data-k="line_spacing" min="-576" max="576" value="${it.line_spacing || 0}"></label>
+        <label class="field"><span>${t(it.vertical ? "box_height" : "box_width")}</span><input type="number" data-k="${it.vertical ? "height" : "width"}" id="text-box" min="1" max="${it.vertical ? 576 : 720}" value="${(it.vertical ? it.height : it.width) || ""}" placeholder="${t("box_none")}"></label>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" data-k="vertical" ${it.vertical ? "checked" : ""}> ${t("vertical_text")}</label></span></label>
         <label class="field"><span></span><span class="row">
@@ -5292,23 +5330,23 @@ function renderMenuInspector(el) {
       <label class="field"><span>${t("font")}</span>${selectHtml("font", fonts, it.font || "__none__")}<div class="hint">${esc(t("font_hint"))}</div></label>
       <div class="grid2" data-nobind>
         <label class="field"><span><input type="checkbox" id="st-outline" ${it.outline ? "checked" : ""}> ${t("outline")}</span>
-          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}"><input type="number" id="st-outline-w" min="1" max="10" value="${it.outline_width || 2}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-outline-c" value="${esc((it.outline || "#000000").slice(0, 7))}"><input type="number" id="st-outline-w" min="1" max="150" value="${it.outline_width || 2}" style="width:56px"></span></label>
         <label class="field"><span><input type="checkbox" id="st-shadow" ${it.shadow ? "checked" : ""}> ${t("shadow")}</span>
-          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}"><input type="number" id="st-shadow-o" min="1" max="20" value="${it.shadow_offset || 3}" style="width:56px"></span></label>
+          <span class="row"><input type="color" id="st-shadow-c" value="${esc((it.shadow || "#000000").slice(0, 7))}"><input type="number" id="st-shadow-o" min="0" max="720" value="${it.shadow_offset ?? 3}" style="width:56px"></span></label>
       </div>
       <div class="grid2" data-nobind>
         <label class="field"><span></span><span class="row">
           <label><input type="checkbox" id="st-bold" ${it.bold ? "checked" : ""}> <b>${t("bold")}</b></label>
           <label><input type="checkbox" id="st-italic" ${it.italic ? "checked" : ""}> <i>${t("italic")}</i></label></span></label>
-        <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="st-tracking" min="-20" max="100" value="${it.letter_spacing || 0}"></label>
-      </div>
+        <label class="field"><span>${t("letter_spacing")}</span><input type="number" id="st-tracking" min="-720" max="720" value="${it.letter_spacing || 0}"></label>
+      </div><div class="hint">${esc(t("style_hint"))}</div>
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
       <div class="hint">${esc(t("faces_hint"))}</div>`}
       ${sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
         <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
         ${it.thumbnail ? `<div class="grid2">${["x", "y", "w", "h"].map((k) =>
-          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 8 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
-          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="1"></label></div>
+          `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
+          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="1"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
           <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menu.background_video ? "" : "disabled"}> ${t("thumb_anim")}</label></label>
           <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
@@ -5338,6 +5376,11 @@ function renderMenuInspector(el) {
         for (const k of ["vertical", "underline", "strikethrough"]) if (key === k && !o[k]) delete o[k];
         if (key === "vertical") { delete o.width; delete o.height; }   // (the box runs the other way)
         if (key === "align" && o.align === "left") delete o.align;
+        // (what the project takes, said when brought into it: the frame's
+        // place, a size 2 to 576, a box or a picture 1 px or more; §310)
+        const lim = { x: [0, 719], y: [0, 575], size: [2, 576], line_spacing: [-576, 576],
+          width: [1, 720], height: [1, 576] }[key];
+        if (lim && o[key] !== undefined) o[key] = clampSay(o[key], ...lim, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
         if (key === "line_spacing" && !o.line_spacing) delete o.line_spacing;
         if (o.nav && !Object.keys(o.nav).length) delete o.nav;
         if (key === "x" || key === "y") moveArea(o, at.x, at.y);
@@ -5367,8 +5410,11 @@ function renderMenuInspector(el) {
       o.thumbnail = { x: Math.min(o.x, 720 - w), y: Math.max(0, Math.min(o.y - h - 8, discH() - h)), w, h };
     });
     el.querySelectorAll("[data-th]").forEach((inp) => (inp.onchange = () => thSet((o) => {
-      const k = inp.dataset.th, v = inp.value === "" ? undefined : Number(inp.value);
-      if (v === undefined && k === "time") delete o.thumbnail.time; else if (v !== undefined) o.thumbnail[k] = v;
+      const k = inp.dataset.th, raw = inp.value === "" ? undefined : Number(inp.value);
+      // (the rectangle the project takes, said when brought into it; §310)
+      const lim = { x: [0, 719], y: [0, 575], w: [1, 720], h: [1, 576] }[k];
+      const v = lim && raw !== undefined ? clampSay(raw, ...lim, true, fieldName(inp)) : raw === undefined || Number.isFinite(raw) ? raw : undefined;
+      if (v === undefined && k === "time") delete o.thumbnail.time; else if (v !== undefined) o.thumbnail[k] = k === "time" ? Math.max(0, v) : v;
     })));
     if ($("#th-anim")) $("#th-anim").onchange = (e) => thSet((o) => {
       if (e.target.checked) { o.thumbnail.animated = true; delete o.thumbnail.mask_image; } else delete o.thumbnail.animated;
@@ -5389,7 +5435,11 @@ function renderMenuInspector(el) {
         ["shadow", "#st-shadow", "#st-shadow-c", "#st-shadow-o", "shadow_offset", 3]]) {
         if ($(cb).checked) {
           o[k] = $(col).value.toUpperCase() + (k === "shadow" ? "B0" : "");
-          const n = Number($(num).value); if (n && n !== def) o[nk] = n; else delete o[nk];
+          // (an outline 1 to 150 px, a shadow 0 to 720 px: 0 is right under
+          // the letters; said when brought into it; §310)
+          const raw = $(num).value === "" ? def : Number($(num).value);
+          const n = clampSay(raw, k === "shadow" ? 0 : 1, k === "shadow" ? 720 : 150, true, t(k)) ?? def;
+          if (n !== def) o[nk] = n; else delete o[nk];
         } else { delete o[k]; delete o[nk]; }
       }
     });
@@ -5398,7 +5448,7 @@ function renderMenuInspector(el) {
     const face = () => commit((p) => {
       const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
       for (const [k, id] of [["bold", "#st-bold"], ["italic", "#st-italic"]]) { if ($(id).checked) o[k] = true; else delete o[k]; }
-      const ls = Math.max(-20, Math.min(100, Math.round(Number($("#st-tracking").value) || 0)));
+      const ls = clampSay(Number($("#st-tracking").value) || 0, -720, 720, true, t("letter_spacing"));
       if (ls) o.letter_spacing = ls; else delete o.letter_spacing;
       if ($("#st-kerning").checked) delete o.kerning; else o.kerning = false;
     });
@@ -5443,12 +5493,12 @@ function renderMenuInspector(el) {
     <div class="grid2">
       <label class="field"><span>${t("background_color")}</span><input type="color" data-k="background_color" value="${esc(String(themed(menu, "background_color", "#000000")).slice(0, 7))}"></label>
       <label class="field"><span>${t("text_color")}</span><input type="color" data-k="text_color" value="${esc(String(themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>
-      <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="8" max="200" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"></label>
+      <label class="field"><span>${t("font_size")}</span><input type="number" data-k="font_size" min="2" max="576" value="${menu.font_size || ""}" placeholder="${themed(null, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
       <label class="field"><span>${t("duration")}</span><input type="number" data-k="duration" min="1" max="1800" step="0.1" value="${menu.duration || ""}" placeholder="${!menu.background_video && !menu.audio && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto")}"></label>
     </div>
     <label class="field"><span>${t("music")}</span>${selectHtml("audio", [...none, ...mediaOf("audio").map((x) => [x, x])], menu.audio || "__none__")}</label>
     ${colourSetHtml(menu)}
-    <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="12" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
+    <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
     <div class="grid2">
       <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
@@ -5464,7 +5514,7 @@ function renderMenuInspector(el) {
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("default_button")}</span>${selectHtml("default_button", [["__none__", t("auto")], ...(menu.buttons || []).map((b) => [b.id, `${b.id} (${b.label || b.image || ""})`])], menu.default_button || "__none__")}</label>
     <label class="field"><span></span><label><input type="checkbox" id="remember-btn" ${menu.remember_button === false ? "" : "checked"}> ${t("remember_button")}</label></label>
-    <label class="field"><span>${t("button_offset")}</span><input type="number" data-k="button_offset" min="0" max="${Math.max(0, 99 - (menu.buttons || []).length)}" value="${menu.button_offset || ""}" placeholder="0"><div class="hint">${esc(t("button_offset_hint"))}</div></label>
+    <label class="field"><span>${t("button_offset")}</span><input type="number" data-k="button_offset" min="0" max="${offsetMax(menu)}" value="${menu.button_offset || ""}" placeholder="0"><div class="hint">${esc(t("button_offset_hint"))}</div></label>
     ${uopsHtml(menu, "menu")}
     ${orderHtml(t("order_menu"))}
     <h3></h3><button class="danger" id="del-menu">${t("delete")}</button>`;
@@ -5475,12 +5525,19 @@ function renderMenuInspector(el) {
       // (a number in its range, emptied for the default: a length 1 to
       // 1800 s, a fade-out 0 to 10 s, a highlight 1 to 12 px; DECISIONS §181)
       const inRange = (v, lo, hi, whole) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, whole ? Math.round(v) : v)) : undefined);
-      for (const [k, lo, hi, whole] of [["duration", 1, 1800], ["fade_out", 0, 10], ["highlight_width", 1, 12, true]]) {
+      for (const [k, lo, hi, whole] of [["duration", 1, 1800], ["fade_out", 0, 10]]) {
         if (key !== k) continue;
         const n = inRange(val, lo, hi, whole);
         if (n === undefined || (k === "fade_out" && !n)) delete mm[k]; else mm[k] = n;
       }
-      if (key === "button_offset" && !val) delete mm.button_offset;
+      // (a size 2 to 576, a highlight 1 to 576 px, an offset that keeps the
+      // last button's number at 99 or under: said when brought into it; §310)
+      if (key === "font_size" || key === "highlight_width" || key === "button_offset") {
+        const [lo, hi] = key === "font_size" ? [2, 576] : key === "highlight_width" ? [1, 576] : [0, offsetMax(mm)];
+        const n = clampSay(val, lo, hi, true, fieldName(el.querySelector(`[data-k="${key}"]`)));
+        if (n === undefined) delete mm[key]; else mm[key] = n;
+      }
+      if (key === "button_offset" && !mm.button_offset) delete mm.button_offset;
       if (key === "still" && !val) delete mm.still;
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
       // (a loop point from 0, a fade-in 0 to 10 s, as the fade-out; §274)
@@ -5499,7 +5556,7 @@ function renderMenuInspector(el) {
   bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
   $("#menu-id").onchange = (e) => {
-    const nid = e.target.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40);
+    const nid = e.target.value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100);
     if (!nid || nid === menu.id || allMenuIds().includes(nid)) { e.target.value = menu.id; return; }
     const old = menu.id;
     commit((p) => { renameRefs(p, "menu", old, nid); find(p).id = nid; });
@@ -8038,7 +8095,7 @@ function renameBox() {
     <div class="dlg-buttons"><span class="hint" id="rn-err"></span><span class="spacer"></span><button id="rn-ok" class="primary">OK</button></div>`);
   (named ? $("#rn-name") : $("#rn-id")).select();
   $("#rn-ok").onclick = () => {
-    const nid = $("#rn-id").value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40), name = named ? $("#rn-name").value.trim() : null;
+    const nid = $("#rn-id").value.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 100), name = named ? $("#rn-name").value.trim() : null;
     const ids = kind === "menu" ? allMenuIds() : (P()[LISTS[kind]] || []).map((y) => y.id);
     if (!nid || (nid !== id && ids.includes(nid))) { $("#rn-err").textContent = t("id_taken"); return; }
     closeModal();
@@ -8077,9 +8134,10 @@ function dropShadowBox() {
   const row = (k, def, w, wdef, wl) => `<label class="field" data-nobind><span>${t(k === "shadow" ? "shadow" : "outline")}</span><div class="row cset">
       <input type="checkbox" class="shrink" id="ds-${k}-on" ${first[k] ? "checked" : ""}>
       <input type="color" class="shrink" id="ds-${k}" value="${esc((first[k] || def).slice(0, 7).toLowerCase())}">
-      <input type="number" class="shrink" style="width:64px" min="1" max="20" id="ds-${w}" value="${first[w] || wdef}" title="${esc(t(wl))}"><span class="hint shrink">px</span></div></label>`;
+      <input type="number" class="shrink" style="width:64px" min="${k === "shadow" ? 0 : 1}" max="${k === "shadow" ? 720 : 150}" id="ds-${w}" value="${first[w] ?? wdef}" title="${esc(t(wl))}"><span class="hint shrink">px</span></div></label>`;
   openModal(`<h2>${t("cmd_drop_shadow")}</h2><div class="hint">${esc(t("n_selected", { n: ks.length }))}</div>
     ${row("shadow", "#000000", "shadow_offset", 3, "shadow_offset")}${row("outline", "#000000", "outline_width", 2, "outline_width")}
+    <div class="hint">${esc(t("style_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ds-ok" class="primary">OK</button></div>`);
   $("#ds-ok").onclick = () => {
     const v = (id) => $(id).value, on = (id) => $(id).checked;
@@ -8091,7 +8149,10 @@ function dropShadowBox() {
         for (const [a, w, wdef] of [["shadow", "shadow_offset", 3], ["outline", "outline_width", 2]]) {
           if (!on(`#ds-${a}-on`)) { delete it[a]; delete it[w]; continue; }
           it[a] = v(`#ds-${a}`).toUpperCase();
-          const n = Math.max(1, Math.min(20, Math.round(Number(v(`#ds-${w}`)) || wdef)));
+          // (an outline 1 to 150 px, a shadow 0 to 720 px, as the project
+          // takes them; said when brought into it; §310)
+          const raw = v(`#ds-${w}`) === "" ? wdef : Number(v(`#ds-${w}`));
+          const n = clampSay(raw, a === "shadow" ? 0 : 1, a === "shadow" ? 720 : 150, true, t(a)) ?? wdef;
           if (n === wdef) delete it[w]; else it[w] = n;
         }
       }
