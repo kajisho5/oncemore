@@ -12,6 +12,7 @@ from . import __version__, build, burn, graph, later, presets, scaffold, scenes,
 from .errors import OncemoreError, ProjectError
 from .project import PROJECT_FILENAME, load_project
 from .report import Reporter
+from .splitdisc import TEXTS as TEXTS_HELP
 
 
 def _gib(n):
@@ -161,6 +162,27 @@ def cmd_validate(args, rep):
               f"  estimated size: {_gib(s['estimated_bytes'])} of {_gib(s['capacity_bytes'])}",
               f"  menus {_size(s['budget']['menus'])}, free {_size(s['budget']['free'])}"]
     rep.result(s, "\n".join(lines))
+    return 0
+
+
+def cmd_split_disc(args, rep):
+    """A DVD too full for one disc as two projects beside it (DECISIONS §305)."""
+    from . import splitdisc
+    texts = {k: v for k, v in (("next", args.next_text), ("prev", args.prev_text),
+                               ("back", args.back_text)) if v}
+    res = splitdisc.split(args.project, into=args.into, texts=texts, force=args.even_if_fits,
+                          reporter=rep)
+    for n in res["notes"]:
+        rep.warn(n)
+    cut = res["cut"]
+    where = (f"after title {cut['after']!r}" if cut["kind"] == "title"
+             else f"in title {cut['title']!r} at the chapter at {cut['at']:g} s")
+    lines = [f"Split {where}; the project itself is unchanged.", ""]
+    for n, d in enumerate(res["discs"], 1):
+        lines.append(f"  disc {n}: {d['project']}  ({', '.join(d['titles'])}; "
+                     f"{_gib(d['estimated_bytes'])} of {_gib(d['capacity_bytes'])}, "
+                     f"{d['video_bps'] / 1e6:.2f} Mbit/s)")
+    rep.result(res, "\n".join(lines))
     return 0
 
 
@@ -939,6 +961,22 @@ def make_parser():
                    help="check for a DVD, a Blu-ray, the web version or an AVCHD card "
                         "(default: the project's disc.format)")
     s.set_defaults(func=cmd_validate)
+
+    s = sub.add_parser("split-disc", parents=[common],
+                       help="a DVD too full for one disc as two projects beside it "
+                            "(<folder>-disc1, -disc2); the project is not changed")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--into", metavar="DIR",
+                   help="where the two project folders go (default: beside the project's folder)")
+    s.add_argument("--even-if-fits", action="store_true",
+                   help="split a project that fits on one disc too")
+    s.add_argument("--next-text", metavar="TEXT",
+                   help=f"the first disc's notice (default: {TEXTS_HELP['next']!r})")
+    s.add_argument("--prev-text", metavar="TEXT",
+                   help=f"the second disc's notice (default: {TEXTS_HELP['prev']!r})")
+    s.add_argument("--back-text", metavar="TEXT",
+                   help=f"the notice's button (default: {TEXTS_HELP['back']!r})")
+    s.set_defaults(func=cmd_split_disc)
 
     s = sub.add_parser("import-psd", parents=[common],
                        help="make a menu from a layered Photoshop file")

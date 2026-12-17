@@ -521,6 +521,20 @@ const I18N = {
     warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
+    split_disc: "Split into two discs…", split_disc_hint: "Two new projects beside this one's folder, the titles shared between them so each fits",
+    split_ask: "Two new projects are written beside this project's folder (its name with -disc1 and -disc2), the titles shared between them at the place where both halves fit best. This project is not changed. A button or end action that leads to what went to the other disc opens a short notice instead.",
+    split_next: "Continued on Disc 2", split_prev: "Continued from Disc 1", split_back: "Back",
+    split_go: "Split", split_working: "Splitting…", split_done: "The project was split into two discs",
+    split_disc_n: "Disc {n}", split_open: "Open disc {n}", split_nothing: "Nothing was written; the project is as it was.",
+    split_where_title: "Cut after the title {title}.", split_where_chapter: "Cut in the title {title} at a chapter ({time}).",
+    err_split_not_dvd: "Splitting is for a DVD project; a Blu-ray holds five times as much.",
+    err_split_scripts: "The project has navigation scripts, which could jump to either disc, so it is not split.",
+    err_split_empty: "The title {title} has no recording yet.",
+    err_split_no_cut: "There is no place to cut: one title that cannot be cut at a chapter, or playlists that hold titles from both ends of the disc.",
+    err_split_no_fit: "No cut leaves two halves that each fit on the disc.",
+    err_split_fits: "It fits on one disc with a good picture as it is, so it is not split.",
+    err_split_exists: "{folder} already exists. Move or rename it first.",
+    err_split_invalid: "Disc {side} would not pass the project check ({detail}).",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (passthrough or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
@@ -1107,6 +1121,20 @@ const I18N = {
     warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
+    split_disc: "2 枚のディスクに分ける…", split_disc_hint: "このプロジェクトのフォルダの隣に新しいプロジェクトを 2 つ作り、それぞれ 1 枚に入るようにタイトルを分けます",
+    split_ask: "このプロジェクトのフォルダの隣に、新しいプロジェクトを 2 つ書き出します（フォルダ名の後ろに -disc1 と -disc2）。タイトルは、どちらも 1 枚に入り、いちばん均等になるところで分けます。このプロジェクト自体は変わりません。もう 1 枚のほうに移った内容へ進むボタンや終了時の動作は、その代わりに短いお知らせのメニューを開きます。",
+    split_next: "Disc 2 に続きます", split_prev: "Disc 1 からの続きです", split_back: "戻る",
+    split_go: "分ける", split_working: "分けています…", split_done: "プロジェクトを 2 枚のディスクに分けました",
+    split_disc_n: "Disc {n}", split_open: "Disc {n} を開く", split_nothing: "何も書き出していません。プロジェクトはそのままです。",
+    split_where_title: "タイトル「{title}」の後ろで分けました。", split_where_chapter: "タイトル「{title}」をチャプター（{time}）の位置で分けました。",
+    err_split_not_dvd: "2 枚に分けられるのは DVD のプロジェクトだけです。Blu-ray には DVD の約 5 倍入ります。",
+    err_split_scripts: "ナビゲーションスクリプトがあり、どちらのディスクへ飛ぶかわからないため、分けられません。",
+    err_split_empty: "タイトル「{title}」にまだ映像がありません。",
+    err_split_no_cut: "分けられる位置がありません。チャプターで分けられないタイトルが 1 つだけか、プレイリストがディスクの前と後ろのタイトルを両方含んでいます。",
+    err_split_no_fit: "どこで分けても、どちらかが 1 枚に入りません。",
+    err_split_fits: "このままで 1 枚に十分な画質で入るため、分けません。",
+    err_split_exists: "{folder} がすでにあります。先に移動するか名前を変えてください。",
+    err_split_invalid: "Disc {side} がプロジェクトのチェックを通りません（{detail}）。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（パススルーまたは DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
@@ -5970,14 +5998,52 @@ async function runCheck() {
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
       ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
+    bindSplitButton();
   } catch (e) {
     S.onModalGone = null;
-    if (e.data?.issues) showIssues(e.data.issues);
-    else openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}`);
+    // (a size that does not fit comes with an empty list of issues: its own
+    // message is said, not "0 problems"; §305)
+    if (e.data?.issues?.length) showIssues(e.data.issues);
+    else {
+      // (a DVD too full for one disc: it can be made into two; §305)
+      const full = fmt === "dvd" && ["not_fit", "not_fit_full", "estimate_too_big"].includes(errFields(e).code);
+      openModal(`<h2>${esc(errText(e))}</h2>${hintText(e) ? `<p class="hint">${esc(hintText(e))}</p>` : ""}${full ? `<div class="dlg-buttons"><span class="spacer"></span>${splitButtonHtml()}</div>` : ""}`);
+      bindSplitButton();
+    }
   }
+}
+// Split into two discs (§305): offered where the check says the DVD is too
+// full (or its picture too thin); two projects beside this one, which stays
+function splitButtonHtml() { return `<button id="split-disc" title="${esc(t("split_disc_hint"))}">${esc(t("split_disc"))}</button>`; }
+function bindSplitButton() { const b = $("#split-disc"); if (b) b.onclick = () => splitDisc(); }
+async function splitDisc() {
+  if (!(await savedOrSay())) return;
+  openModal(`<h2>${esc(t("split_disc").replace(/…$/, ""))}</h2><p>${esc(t("split_ask"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="split-cancel">${esc(t("cancel"))}</button><button id="split-go" class="primary">${esc(t("split_go"))}</button></div>`);
+  $("#split-cancel").onclick = closeModal;
+  $("#split-go").onclick = async () => {
+    const go = $("#split-go");
+    go.disabled = true; go.textContent = t("split_working");
+    try {
+      const r = await api("/api/split_disc", { method: "POST", body: { texts: { next: t("split_next"), prev: t("split_prev"), back: t("split_back") } } });
+      const c = r.cut;
+      const where = c.kind === "title" ? t("split_where_title", { title: c.after }) : t("split_where_chapter", { title: c.title, time: fmtTime(c.at, false) });
+      openModal(`<h2>✓ ${esc(t("split_done"))}</h2><p>${esc(where)}</p>
+        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono">${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
+        ${r.notes.length ? `<h3>${t("warnings")}</h3><ul class="issues">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+        <div class="dlg-buttons"><span class="spacer"></span>${r.discs.map((d, i) => `<button class="split-open" data-i="${i}">${esc(t("split_open", { n: i + 1 }))}</button>`).join("")}<button id="split-close" class="primary">${esc(t("ok"))}</button></div>`);
+      $("#split-close").onclick = closeModal;
+      for (const b of document.querySelectorAll(".split-open")) b.onclick = async () => {
+        if (!(await leaveProjectOk())) return;
+        try { closeModal(); projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.discs[+b.dataset.i].folder } })); } catch (e) { alert(errText(e)); }
+      };
+    } catch (e) {
+      openModal(`<h2>${esc(errText(e))}</h2><p class="hint">${esc(t("split_nothing"))}</p>`);
+    }
+  };
 }
 // the bit budget: a bar of the whole disc (each title, the menus, the disc's
 // own files, what is left) and each title's rates and size, before encoding

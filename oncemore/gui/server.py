@@ -1457,6 +1457,16 @@ class Handler(BaseHTTPRequestHandler):
             infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
         self.json({"valid": True, "summary": build.summary(project, infos, plan)})
 
+    def api_post_split_disc(self, q):
+        """Check > Split into two discs: the saved project as two projects
+        beside its folder (splitdisc.split; DECISIONS §305). {texts: {next,
+        prev, back}} in the app's language -> the result."""
+        from .. import splitdisc
+        body = self.body_json()
+        texts = {k: str(v) for k, v in (body.get("texts") or {}).items()
+                 if k in splitdisc.TEXTS and str(v or "").strip()}
+        self.json(splitdisc.split(self.app.path, texts=texts, force=bool(body.get("force"))))
+
     def api_post_script_check(self, q):
         """A navigation script's text read as the project would: {text} ->
         {ok, variables, actions} or {ok: false, error}."""

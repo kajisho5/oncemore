@@ -629,6 +629,7 @@ sources — nothing large lives in this repository.
 oncemore init <dir> [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]
 oncemore testdisc <dir> [--format dvd|bluray] [--standard NTSC|PAL] [--aspect 16:9|4:3] [--force]   # a disc for trying a set-top player, with a checklist
 oncemore validate <project> [--no-media] [--format dvd|bluray|web|avchd]   # schema + references + media + size estimate
+oncemore split-disc <project> [--into DIR] [--even-if-fits] [--next-text T] [--prev-text T] [--back-text T]   # a DVD too full for one disc as two projects beside it (<folder>-disc1, -disc2)
 oncemore build <project> -o out/               # out/VIDEO_TS (and out/AUDIO_TS), or out/BDMV for a Blu-ray project
 oncemore build <project> -o out/ --format bluray  # writes out/BDMV (Blu-ray, HD)
 oncemore iso <project> -o bd.iso --format bluray   # a Blu-ray image (UDF 2.50, built-in writer)
@@ -1687,6 +1688,28 @@ navigation (dvdauthor's command language) + menus + titles ─vtskit─▶ VIDEO
   When the titles share less than about 4.5 Mbit/s (a show of more than about
   2 hours on a DVD-5), Check warns that fast movement can look blocky on a TV
   and suggests a DVD-9 or two discs; below 3 Mbit/s it warns as before.
+* **Two discs**: when Check project says a DVD does not fit (or warns that
+  its picture gets too little), it offers *Split into two discs…*
+  (`oncemore split-disc`). It writes two new projects beside the project's
+  folder, `<folder>-disc1` and `<folder>-disc2`, and leaves the project as it
+  is; their recordings stay where they are. The titles are cut where the two
+  halves are most even and each fits (each is checked as Check project
+  would): between two titles, or, when no such cut fits, at a chapter of a
+  title from one recording that can be trimmed (`in` / `out`; not one with
+  clips, a slideshow, angles, buttons over the picture, its own audio
+  tracks, copied sound or picture). Each disc keeps every menu (a title's
+  chapter menu goes with it) and is named `<label>_1` / `_2`. A button, end
+  action or Menu key that leads to what went to the other disc opens a short
+  notice menu instead, with a Back button to the first menu: *Continued on
+  Disc 2* on the first disc, *Continued from Disc 1* on the second (in the
+  app's language; `--next-text`, `--prev-text`, `--back-text` on the command
+  line), and a title cut at a chapter ends on the first disc's notice. Such a
+  button loses its thumbnail (said as a warning). It refuses, saying why and
+  writing nothing, a Blu-ray project, a project with navigation scripts, a
+  title with no recording yet, playlists that would hold titles of both
+  discs, a disc that would not pass the project check, folders that are
+  already there, and a project that fits with a good picture
+  (`--even-if-fits` splits it all the same).
 * **Picture**: scaled and letter-/pillarboxed into 720×480/576, converted to
   29.97 or 25 fps, DAR flagged as 4:3 or 16:9, BT.601 colour. A progressive
   picture (25p, 29.97p, every menu) is flagged as progressive frames in an
