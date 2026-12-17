@@ -473,7 +473,7 @@ const I18N = {
     button_number_hint: "The button's number: the remote's number keys select it by this number. The other buttons are numbered again to close up.",
     button_offset: "Button number offset", button_offset_hint: "Added to every button's number for the number keys: with 10, the first button is 11 (to match chapter numbers, say).",
     confirm_clear_chapters: "Remove every chapter point after the start?",
-    at_add_all: "Add all", at_stream_item: "{n}: {c}, {ch} ch", at_stream_used: "(already a track)",
+    at_add_all: "Add all", at_stream_item: "{n}: {c}, {ch} ch", at_stream_used: "(already a track)", at_stream_pick: "The source's streams…",
     sub_own_look: "Look", sub_own_look_hint: "This track's own size, margin and alignment. Empty: the disc's subtitle look.", sub_align_disc: "The disc's",
     uops: "Remote keys turned off", uops_all_titles: "Apply to all titles", uops_all_menus: "Apply to all menus",
     uops_all_titles_ask: "Turn off these remote keys, and only these, in every title?", uops_all_menus_ask: "Turn off these remote keys, and only these, in every menu?", uops_hint_title: "What the viewer cannot do while this title plays, e.g. skip a notice. Players follow it (DVD: user operations; Blu-ray: UO mask).",
@@ -1066,7 +1066,7 @@ const I18N = {
     button_number_hint: "ボタンの番号：リモコンの数字キーでこの番号のボタンを選びます。他のボタンの番号は詰めて付け直されます。",
     button_offset: "ボタン番号のオフセット", button_offset_hint: "数字キー用に各ボタンの番号へ足す値。10 なら最初のボタンは 11（チャプター番号と合わせるときなど）。",
     confirm_clear_chapters: "先頭以外のチャプターポイントをすべて削除しますか？",
-    at_add_all: "すべて追加", at_stream_item: "{n}：{c}、{ch} ch", at_stream_used: "（追加済み）",
+    at_add_all: "すべて追加", at_stream_item: "{n}：{c}、{ch} ch", at_stream_used: "（追加済み）", at_stream_pick: "素材のストリーム…",
     sub_own_look: "見た目", sub_own_look_hint: "このトラックだけの文字サイズ・余白・配置。空欄はディスクの字幕の見た目に従います。", sub_align_disc: "ディスクの設定",
     uops: "無効にするリモコン操作", uops_all_titles: "すべてのタイトルに適用", uops_all_menus: "すべてのメニューに適用",
     uops_all_titles_ask: "すべてのタイトルで、無効にするリモコン操作をこれと同じにしますか？", uops_all_menus_ask: "すべてのメニューで、無効にするリモコン操作をこれと同じにしますか？", uops_hint_title: "このタイトルの再生中に視聴者ができない操作（注意書きを飛ばせないようにするなど）。プレーヤーはこれに従います（DVD：ユーザー操作、Blu-ray：UO マスク）。",
@@ -8450,10 +8450,13 @@ function addAudioTrackBox() {
     if (!$("#at-src") || $("#at-src").value !== src) return;           // (another source chosen since)
     streams = (info && !info.error && info.audio) || [];
     const box = $("#at-stream-box");
-    if (!streams.length) { $("#at-all").disabled = true; return; }
+    if (!streams.length) { $("#at-all").disabled = true; box.querySelector("#at-pick")?.remove(); return; }
     const used = have(), first = streams.findIndex((_, k) => !used.includes(`${src}#${k}`));
-    box.innerHTML = selectHtml("stream", streams.map((a, k) => [String(k), t("at_stream_item", { n: k, c: (a.codec || "?").toUpperCase(), ch: a.channels || "?" })
-      + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")]), String(Math.max(0, first)), 'id="at-stream"');
+    // (the number stays, for a stream the probe does not list; the list sets it)
+    box.querySelector("#at-pick")?.remove();
+    box.insertAdjacentHTML("beforeend", ` ${selectHtml("pick", [["", t("at_stream_pick")], ...streams.map((a, k) => [String(k), t("at_stream_item", { n: k, c: (a.codec || "?").toUpperCase(), ch: a.channels || "?" })
+      + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")])], "", 'id="at-pick"')}`);
+    $("#at-pick").onchange = (e) => { if (e.target.value !== "") $("#at-stream").value = e.target.value; };
     $("#at-all").disabled = first < 0;
   };
   $("#at-src").onchange = fill;

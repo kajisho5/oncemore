@@ -108,8 +108,10 @@ class TestApp338(unittest.TestCase):
             page.evaluate("closeModal()")
             # Add audio track: the source's streams listed; Add all takes those not yet there
             page.evaluate("addAudioTrackBox()")
-            page.locator("select#at-stream").wait_for(timeout=60000)
-            self.assertIn("(already a track)", page.locator("select#at-stream option").first.inner_text())
+            page.locator("select#at-pick").wait_for(timeout=60000)
+            self.assertIn("(already a track)", page.locator("select#at-pick option").nth(1).inner_text())
+            page.select_option("#at-pick", "0")
+            self.assertEqual(page.input_value("#at-stream"), "0")
             self.assertTrue(page.locator("#at-all").is_disabled())        # (one stream, already there)
             self.assertEqual(errors, [])
             browser.close()

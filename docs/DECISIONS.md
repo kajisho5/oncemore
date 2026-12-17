@@ -7818,7 +7818,8 @@ change once with the new fields; the output does not.
   one switch for every title (a title's own entry, if a page has one, still
   wins).
 * **#242.** Add audio track lists the source's sound streams from the probe
-  (number, codec, channels; the probe has no language) and marks those
+  (number, codec, channels; the probe has no language) beside the stream
+  number, which stays for a stream the probe does not list, and marks those
   already a track; *Add all* adds the rest within the track limit.
 * **#232.** With several objects selected, size, colour and font for the
   texts and text buttons among them (mixed values shown as such).
