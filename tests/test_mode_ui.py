@@ -108,10 +108,10 @@ class TestApp(unittest.TestCase):
             # links cannot choose a navigation script
             self.assertEqual(page.locator("select[data-k=end_action] option[value='commands:go']")
                              .count(), 0)
-            # Transcode now makes the DVD's video: not offered
+            # Transcode now makes the Blu-ray's titles too (§234): offered
             page.click(".nav-item[data-view=title][data-id=t1]", button="right")
-            self.assertTrue(page.locator(".popup button:has-text('Transcode this title now')")
-                            .is_disabled())
+            self.assertFalse(page.locator(".popup button:has-text('Transcode this title now')")
+                             .is_disabled())
             page.keyboard.press("Escape")
             # Build: the Blu-ray's size; no Source row
             page.click("[data-lt=build]")
@@ -181,7 +181,7 @@ class TestDocuments(unittest.TestCase):
         self.assertIn("Blu-ray", fast.help)                  # (two passes on a DVD only)
         for name in ("README.md", "README.ja.md"):
             text = self.read(name)
-            self.assertIn("[--format dvd|bluray|web]", text, name)
+            self.assertIn("[--format dvd|bluray|web|avchd]", text, name)   # (§243)
             self.assertIn("playlist:<id>` |", text, name)
         self.assertNotIn("only chapter thumbnails\n  animate", self.read("README.md"))
         self.assertNotIn("Without it subtitles start off", self.read("README.md"))
