@@ -75,14 +75,17 @@ def script_issues(project, bd=False):
     return out
 
 
-def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False):
+def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=False,
+            capacity=None):
     """Probe every source and plan the bitrate. Used by validate and build.
     With prepare=False slideshows that are not rendered yet are planned from
     their settings instead of being rendered (for a quick status). bd: plan
     for a Blu-ray instead of a DVD; web (with bd): for the web version, which
     plays a title without its buttons over the picture; avchd (with bd): for
     an AVCHD card, a folder like the web version's with the picture capped
-    at AVCHD's rate (§243)."""
+    at AVCHD's rate (§243). capacity: a DVD planned for a disc of that many
+    bytes instead of its target's (split-disc measures a project that does
+    not fit with float("inf"): §305)."""
     tools.require(["ffprobe"])
     issues = []
     infos = {}
@@ -479,7 +482,7 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
               t.video_bitrate if t.transcode else encode.source_video_bps(infos[t.id]),
               not t.transcode)
              for t in project.titles],
-            project.disc.capacity, menu_total, project.disc.video_bitrate,
+            capacity or project.disc.capacity, menu_total, project.disc.video_bitrate,
             motion_seconds=motion_total, other_bytes=rom,
             bigger=None if project.disc.target == "DVD9" else "DVD9"), probe, warnings)
     plan["font"] = font

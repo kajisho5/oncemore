@@ -7756,3 +7756,63 @@ both kept: a SubRip made from a shifted track goes to a file of its own
 shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
+
+## 305. Audit item 92: a DVD too full for one disc made into two
+
+Item 92 of the audit (issue #253, an idea) asked for a DVD-5 that is too
+full to be made into two discs. Before, oncemore said so and stopped: the
+check (`encode.plan_bitrate`) raises `not_fit`, `not_fit_full` or
+`estimate_too_big`, and warns `low_rate` / `low_rate_bigger` ("split the show
+over two discs") when the picture gets less than about 4.5 Mbit/s. In the
+app, Check project showed those errors as *0 problems* with an empty list:
+the server sends `issues: []` with them, and the page took any list, even an
+empty one, for a list of problems. It now shows the error's own message
+(`err_estimate_too_big` and the others, already translated) when the list is
+empty.
+
+`oncemore/splitdisc.py` (`oncemore split-disc`, and *Split into two discs…*
+in the check's dialog for a DVD that does not fit or has the low-rate
+warning, `POST /api/split_disc`) writes two new projects beside the
+project's folder, `<folder>-disc1` and `<folder>-disc2`, and never changes
+the project; their paths are made relative to the new folders (the paths
+the project check reads, found by recording `_Builder.file`), so the
+recordings are not copied.
+
+* **The cut.** Between two titles first, where the two halves are most even
+  in length; then, only when none of those fits, at a chapter of one title,
+  again the most even first. A title is cut at a chapter only when trimming
+  can take it (§205: one recording, no clips, slideshow, angles, own audio
+  tracks, copied sound or picture) and it has no buttons over its picture;
+  the parts are the same title id with `out` / `in` at the chapter, so links
+  stay valid, and chapter links are counted again on the second disc. Each
+  candidate's halves are loaded and checked as Check project does
+  (`build.inspect`, `prepare=False`); the first where both fit is taken. To
+  know the titles' lengths of a project that does not fit, `inspect` takes a
+  `capacity` (the split asks with `float("inf")`); left out, it plans as
+  before.
+* **The menus.** Every menu stays on both discs (a title's chapter menus go
+  with it). A link to a title, chapter, playlist or chapter menu on the other
+  disc (a menu button, a title's end action, buttons over a title, a menu's
+  time-out, `return_to`, `remote_menu`, a chapter menu's back) goes to a
+  notice menu added to that disc (`continued`, or `continued_2` … when taken):
+  a centred line, *Continued on Disc 2* or *Continued from Disc 1*, and a
+  Back button to the first-play menu (or the first menu; `stop` on a disc
+  without menus). The app sends the texts in its language; the command
+  line takes `--next-text`, `--prev-text`, `--back-text`. Such a button
+  loses its `thumbnail`, `override`, `audio` and `subtitle` (a thumbnail
+  needs a title link), and the thumbnail is said as a warning. A title cut
+  at a chapter ends on the first disc's notice. End actions left out are
+  written as they played, so the notice never becomes a title's default end;
+  a disc without menus keeps starting with its first title.
+* **Refused, writing nothing**, with a reason the app says in its language
+  (`split_*` codes): a Blu-ray project, navigation scripts (they may jump to
+  either disc), a title with no recording, no cut (one title that cannot be
+  cut, or playlists holding titles of both ends), no cut that fits, a half
+  that the project check does not accept (the first issue is named), a
+  folder that is already there, and a project that fits with a good picture
+  (`--even-if-fits` splits it anyway).
+
+A project that is not split is built as before. Test:
+`tests/test_split_disc.py` (the cut on small projects, the command with the
+recordings said to be 30 minutes long, and the app's check offering the
+split in Japanese).
