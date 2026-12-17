@@ -1331,7 +1331,8 @@ function parseTime(v) {
   return parts.reduce((acc, p) => acc * 60 + p, 0);
 }
 function fmtTime(sec, ms = true) {
-  sec = Math.max(0, sec);
+  // (to the millisecond first: 59.9996 s is 00:01:00.000, not 00:00:60.000)
+  sec = Math.max(0, ms ? Math.round(sec * 1000) / 1000 : sec);
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   const ss = ms ? s.toFixed(3).padStart(6, "0") : String(Math.floor(s)).padStart(2, "0");
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${ss}`;
@@ -1504,10 +1505,12 @@ function relinkChapters(p, tid, to) {
 }
 // Chapters replaced as a whole (at intervals, at scene changes, from the
 // source): each link to a chapter goes to the new one holding its start
+// (a link to a chapter the title did not have stays as it is, for the
+// check to name)
 function replaceChapters(p, tid, list) {
   const x = p.titles.find((y) => y.id === tid), before = chapterEntries(x).map((c) => c.time);
   setChapters(x, list);
-  relinkChapters(p, tid, (n) => Math.max(1, list.filter((c) => c.time <= (before[n - 1] ?? 0) + 0.001).length));
+  relinkChapters(p, tid, (n) => (n > before.length ? n : Math.max(1, list.filter((c) => c.time <= before[n - 1] + 0.001).length)));
 }
 function setChapters(title, entries) {
   title.chapters = entries.map((e) => {
@@ -1751,20 +1754,27 @@ function commit(fn, { render = true } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
   S.redo = [];
+  const had = menuButtonLinks(S.project);
   fn(S.project);
-  dropLostButtonLinks(S.project);
+  dropLostButtonLinks(S.project, had);
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
 }
-// a link to a button that is gone (deleted, made text) opens its menu as usual
-function dropLostButtonLinks(p) {
+// "menu:<menu>:<button>" of each button the project has
+const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
+// a link to a button that is gone (deleted, made text) opens its menu as usual;
+// in a script's text too, for a button the edit took away (`had`: the links
+// before it), so a script naming a button not made yet keeps it
+function dropLostButtonLinks(p, had) {
   const has = (mid, bid) => ((p.menus || []).find((m) => m.id === mid)?.buttons || []).some((b) => b.id === bid);
   const fix = (a) => {
     const m = /^menu:([^:]+):(.+)$/.exec(a || "");
     return m && !has(m[1], m[2]) ? `menu:${m[1]}` : a;
   };
   if (!p.disc) return;
+  if (had) for (const k of Object.keys(p.scripts || {}))
+    p.scripts[k] = p.scripts[k].replace(/\bmenu:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+(?![A-Za-z0-9_:-])/g, (a) => (had.has(a) ? fix(a) : a));
   p.disc.first_play = fix(p.disc.first_play);
   if (p.disc.title_key) p.disc.title_key = fix(p.disc.title_key);
   for (const ti of p.titles || []) if (ti.end_action) ti.end_action = fix(ti.end_action);
@@ -1905,7 +1915,9 @@ async function reloadProject() {
   applyState(r);
   S.saveProblem = null; S.saveState = "saved"; S.preview = null; S.probes = {};
   const sel = S.sel || {};
-  if (sel.id && !(P()[{ menu: "menus", title: "titles", playlist: "playlists" }[sel.view]] || []).some((x) => x.id === sel.id)) S.sel = { view: "disc" };
+  // (a chapter menu the app makes is a menu too: allMenuIds)
+  const ids = sel.view === "menu" ? allMenuIds() : (P()[{ title: "titles", playlist: "playlists" }[sel.view]] || []).map((x) => x.id);
+  if (sel.id && !ids.includes(sel.id)) S.sel = { view: "disc" };
   S.element = null; S.sels = [];
   renderAll(); refreshEncodeStatus();
 }
@@ -3012,14 +3024,21 @@ function renderTitle(m) {
   // (a name button playing the chapter takes the new name too, DECISIONS §167)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
     const i = Number(inp.dataset.chName), name = inp.value.trim();
-    const before = chapterEntries(P().titles.find((y) => y.id === ti.id))[i]?.name || "";
+    const was = chapterEntries(P().titles.find((y) => y.id === ti.id))[i], before = was?.name || "";
     let labels = [];
     try {
       labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: ti.id, chapter: i + 1, old: before, name } })).labels;
     } catch (e) { alert(nlError(e)); inp.value = before; return; }
+    // (the chapter by its time: one added or deleted while the server
+    // answered moves the numbers; a chapter gone since is left alone)
+    const at = (p) => {
+      const x = p.titles.find((y) => y.id === ti.id), list = x && was ? chapterEntries(x) : [];
+      return { x, list, e: list.find((c) => Math.abs(c.time - was.time) < 0.0005) };
+    };
+    if (!at(P()).e) return;
     commit((p) => {
-      const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x);
-      list[i].name = name; setChapters(x, list);
+      const { x, list, e } = at(p);
+      e.name = name; setChapters(x, list);
       for (const l of labels) {
         const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
         if (b) b.label = l.label;
