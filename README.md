@@ -182,7 +182,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   chapter menu* for a thumbnail menu (a chapter's name under its picture
   shortened to its column); its settings (chapters a page, label size,
   the frame round the labels ...) are listed under the box even before it
-  is ticked, greyed until it is. Set what happens when it ends, audio
+  is ticked, greyed until it is, *Chapters a page* first. Set *When it ends*, audio
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
@@ -201,7 +201,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   *None*, click them in the order wanted; *All, by name* chooses them all in
   name order). Then set each picture's
   duration (0.5 to 600 s) and order, cross-fade or cut, slow zoom (pan & zoom) and music;
-  **Render & play** shows it as it will be on the disc. Every picture starts a
+  **Render the slideshow & play** shows it as it will be on the disc. Every picture starts a
   chapter.
 * **Clips**: under a title's picture, *Add a clip…* joins more videos and still
   pictures into the same title — parts of files (in / out), in any order, of
@@ -225,7 +225,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel, in the order they play (a camera that splits at 4 GB, a
   show recorded in two parts), then *Join files into one title*: a title of
   those clips, after a note on any file of another size or frame rate
-  (converted to the title's) or without sound.
+  (converted to the title's) or without sound; ▲ there moves a file
+  earlier. With fewer than two videos chosen, the greyed command says how
+  to choose them.
 * **Copy and paste between projects**: Edit > Copy of a menu, a title or the
   objects of a menu goes to the system clipboard too, and Edit > Paste in
   another project's window brings it in: the files they use (pictures,
@@ -249,8 +251,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   dragged to a new place in their lists. Choose
   each button's target (a menu, a title, a chapter, an audio or subtitle
   stream). A button can be a picture instead of text (*Image*, highlighted by a
-  frame or by its shape). Use an image or a video as the background. **Exact preview**
-  renders the menu exactly as the disc will show it, with button hit areas.
+  frame or by its shape). Use an image or a video as the background. **Show as on the disc**
+  (View > *Show the menu as on the disc*) renders the menu exactly as the disc will show it, with button hit areas.
 * ▲/▼ in the right-hand panel change the order of titles and menus.
 * **Backups**: before a save replaces the project file, the version it
   replaces is kept in `.oncemore-backup/` next to it (at most every five
@@ -405,7 +407,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   lower finds smaller changes) and puts a chapter at each, at least so many
   seconds apart (1 to 300; an empty field is 10); `oncemore scenes video.mp4`
   lists them. A setting changed after Find (or while it looks) drops what was
-  found and says *The settings changed: press Find again.*
+  found and says *The settings changed: press Find again.* The names
+  dialog says the same when a change drops what its Find showed.
 * **Replace asset** (File menu, or right-click a file): every use of one file
   in the project points to another — also how a missing file is found again
   (missing files are listed first, and the issue list offers it).
@@ -495,17 +498,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (10 % in from each edge), which a TV may cut off. Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
   highlights included).
-* **Pick whip**: drag the ◎ next to a button's link (or a title's end action,
+* **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
   or the disc's first play) to a title, menu or playlist in the project panel
   or the flowchart. In the **flowchart**, drag from one item to another to link
-  them (first play, end actions, or — from one of the buttons listed under a
+  them (first play, *When it ends*, or — from one of the buttons listed under a
   menu, or after picking it — a menu's button); a title, menu or playlist
   dragged in from the project panel links by where it lands (the disc: first
-  play; a title or playlist: its end action; a menu's button: that button; a
+  play; a title or playlist: its *When it ends*; a menu's button: that button; a
   menu: a new button). Items nothing leads to sit in a "Not used" row at the
   bottom. In the project panel, ↑ / ↓ go through the items. A tool key held
   down chooses the tool only while it is held.
-* **Preview** (⇧Space) starts the remote-control preview at the menu you are
+* **Try the disc (Project Preview)** (⇧Space) starts the remote-control preview at the menu you are
   editing; in it, 1–9 press that button, Home is the Title key, Insert the
   Menu key, End plays to the end, Space plays, ⌘← / ⌘→ previous / next
   chapter. Keys pressed quickly one after another are taken in order.
@@ -556,10 +559,28 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   when you allow them and are in another tab or app. A video that cannot be
   read says so in the Monitor and the Timeline, with the error, and **Read
   it again** tries once more (§264). Preview draws again on ⟲ Restart a menu
-  that failed to draw, and an exact preview comes only to the menu it was
+  that failed to draw, and the disc picture (*Show as on the disc*) comes only to the menu it was
   asked for (§265). In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
+* **One word for one thing** (§322–§327): what follows a title, playlist or
+  menu is *When it ends* everywhere (the button's *When it ends (override)*,
+  the check's field name too); button states are *Selected* and *Activated*
+  (*Selected colour*, *Activated colour*), and *Highlight* is only the
+  shape; the three menu lengths (Disc theme, a menu, a title's chapter
+  menu) are each *Menu length (s)* and say what an empty one takes. The
+  Project panel's encoding column says *Encoded* / *At build* / *Used as it
+  is*; the quality fields say *lower is better* in their labels, and the
+  scene threshold *lower finds more*.
+* **Ways to a setting, and reasons** (§322–§327): a title's chapter-menu
+  *Thumbnail offset* has *Disc setting…*, and the names dialog says where
+  the offset is set; + Angle and + Track say why they are greyed; the Build
+  panel says what *Fast encoding* and *Encode everything again* are for and
+  that they last for the session; the drive's device field shows only for
+  *Other…* (or with no drive listed); the theme colours have a picker, and
+  a colour typed wrong is said and not saved; the status bar's issues are a
+  button, and the issues dialog has a *Replace* button for each missing
+  file; the ◉ in the Menus panel says *Played when the disc starts*.
 
 ![A title with its timeline: picture, chapters, audio and subtitle tracks](docs/images/gui-title-en.png)
 
@@ -774,7 +795,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   says.
   In the app, when the jingle finds the acts, an act it does not play before
   can be marked *No attack* (a checkbox under each name; not the first,
-  the recording start). A marked name is left out of the count and the rest
+  the recording start). With the silence way, or before names are typed,
+  the marks are shown greyed with when they can be set. A marked name is left out of the count and the rest
   pair with the found parts in order; the act gets no chapter and no menu
   button (nothing is guessed): after OK, an alert says to play to each, add
   a chapter at the playhead, and add buttons in the menu editor. A mismatch

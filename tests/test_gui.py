@@ -1194,7 +1194,7 @@ class TestGuiBrowser(unittest.TestCase):
             page.fill("#help-search", "")
             page.click("a[data-help=reference]")
             ref = page.locator("#help-reference").inner_text()
-            for word in ("File", "Timeline", "Help", "Add chapter at playhead", "Exact preview"):
+            for word in ("File", "Timeline", "Help", "Add chapter at playhead", "Show the menu as on the disc"):
                 self.assertIn(word, ref)
             # a link inside the text goes to its section
             page.keyboard.press("Escape")
