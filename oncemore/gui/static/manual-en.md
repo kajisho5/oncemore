@@ -592,6 +592,27 @@ Nothing is built again. In the Terminal the same is
 `oncemore burn <path>.iso --copies 10`, which waits for the next blank disc
 between copies.
 
+### A case insert and a disc label {#print}
+
+**File > Print files > Case insert (PDF)** or **Disc label (PDF)** writes a
+PDF into `exports/` at its real size: the insert of a DVD case (a Blu-ray
+case for a Blu-ray project), with the first menu's picture and the disc's
+name on the front, the titles and their named chapters on the back and the
+name on the spine; and the disc's label, 120 mm across, with the edge and
+the hole drawn to cut along. Print it at **actual size** (100 %), not fit
+to page. The text uses the menus' font, so Japanese prints as it shows.
+
+### A disc read back {#import-disc}
+
+When a disc's recordings are lost, **File > Import from disc…** takes its
+titles back: choose its VIDEO_TS folder, the disc's folder or a DVD image
+(.iso). The disc's titles are listed with their length and chapters; tick
+the ones to take and press **Import**. Each is copied into
+`media/<disc>/` and added as a title with its chapters, in one step that
+Undo takes back. A picture the disc takes as it is is used without
+encoding again, so the disc made again looks and sounds the same. The
+disc's menus and subtitles are not taken.
+
 ## Blu-ray {#bluray}
 
 A project is made for a Blu-ray when its *Authoring mode* is Blu-ray (New

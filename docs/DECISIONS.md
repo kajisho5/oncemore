@@ -6355,3 +6355,121 @@ session, writes an LPCM stream's quantization and sample rate into the IFO
 dvdauthor writes it). A project that sets none of the new keys builds as
 1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
 (§222), and the web version's `player.js` holds a `still` menu (§221).
+
+
+## 239. A case insert and a disc label to print
+
+The audit of 1.6.13 (#253, section 1-4): nothing made a case insert or a
+disc label, though the project holds what they show. Checked on main first:
+no command, menu item or file did; `exports/` held frames, menus and
+subtitles only.
+
+* **What.** `oncemore/printables.py` writes two PDF files: the insert of a
+  case, `<name>-jacket-<case>.pdf`, and the disc's label, `<name>-label.pdf`,
+  at their real sizes on A4 (or Letter), with cut lines. The person prints
+  them with the system at actual size; nothing goes over the network.
+* **Sizes.** The common inserts: a DVD case 273 x 183 mm (back and front
+  129.5, spine 14); a Blu-ray case 269 x 148 mm (128.5, spine 12; sources
+  disagree by a millimetre or two, so the cut line is drawn); the disc
+  120 mm, its picture clipped to the edge and to a 22 mm hub (a printable
+  disc's), with the edge and the 15 mm hole drawn for a label sheet. The
+  case follows `disc.format` unless `--case` says.
+* **What it shows.** The front and the disc: the first menu's picture (or a
+  frame, at 1 s, of its video, or its colour), cropped to fill, with the
+  disc's name (`disc.name`, the label in any letters, else the label)
+  outlined for legibility. The back, white for the printer's ink: the name,
+  then each title and its named chapters with their times, smaller to fit,
+  in two columns when long, cut with "… (+n)" when even that is too long,
+  and a line too wide cut with "…". The spine: the name, read top to bottom.
+* **Japanese text.** Drawn as the menus are: ffmpeg's drawtext with
+  `menu.find_font` (a font that has every character, or a clear error), the
+  lines measured with `fontfaces` to fit. Each part is a 300 dpi JPEG; the
+  PDF (written by hand, PDF 1.4) places them (the spine's turned a quarter)
+  and draws the lines with path operators, the label's clip with the
+  even-odd rule. No font is embedded, so no PDF text encoding is needed.
+* **Found on the way.** ffmpeg gives an odd size an even one (1417 became
+  1416), and the PDF then said one width and the JPEG had another (a
+  slanted picture): every size is now even, and the test compares each
+  image's declared size with its JPEG's.
+* **The command and the app.** `oncemore print-files <project> [--only
+  jacket|label] [--case dvd|bluray] [--paper a4|letter] [-o DIR]`; File >
+  Print files > Case insert (PDF) / Disc label (PDF), through
+  `/api/export` (`kind` `jacket` or `label`), shown as the other exports
+  are. The app takes Letter where the browser's language is that of the
+  United States or Canada.
+* **Unchanged.** A project builds as before; nothing is written until asked.
+* **Tests** (`tests/test_print_files.py`, all failing without this entry's
+  change: there is no module, command or export kind): the programme of a
+  project named in Japanese; the DVD jacket's page, cut line (273 x 183 mm,
+  centred), its three pictures' sizes as declared and as their JPEGs are,
+  dark text on the back and the spine; the label's picture, its clip and
+  its three circles; `pdfinfo` reads both; the Blu-ray case on Letter, and
+  a second file next to the first; the command (`--json`, `--only`, `-o`);
+  the app's export and a bad paper refused; the File menu in English and
+  Japanese, and its Disc label item writing the file (Playwright).
+
+
+## 240. A DVD read back as sources
+
+The audit of 1.6.13 (#253, section 1-5): a disc whose recordings are lost
+could not be authored again; sources were only what ffmpeg reads, and no
+part of oncemore read an IFO (vtskit writes them; nothing in the vendored
+libraries reads one). Checked here: ffmpeg reads a title's VOBs as one
+program stream (the navigation packs are a stream it passes over), and
+`transcode: false` with `audio.passthrough` takes oncemore's own titles
+back without encoding.
+
+* **The reader.** `oncemore/discread.py`, written from dvdinfo's ifo.html,
+  ifo_vmg.html, ifo_vts.html and pgc.html only: VIDEO_TS.IFO's table of
+  titles (title set, title number in it, angles), and each VTS IFO's video
+  and audio attributes, chapter table (program chain and program of each
+  chapter) and program chains (each program's entry cell; each cell's
+  time, BCD with the rate in the frame byte, and first and last sectors).
+  A chapter is where its program's entry cell starts. An NTSC disc counts
+  30 frames a second where the picture has 29.97 (`videots.clock`), so a
+  time is turned back by 1001/1000. Angle blocks: the first angle's cells.
+  The times were compared with dvdauthor's IFOs for the same titles and
+  chapters (its output, not its source): the same.
+* **An image.** An .iso is read through its ISO 9660 directory (ECMA-119:
+  the primary volume descriptor, the root's and VIDEO_TS's records), so
+  nothing is mounted (no `hdiutil attach`); an image with no ISO 9660
+  directory is refused with the way out (open it in the Finder and choose
+  its VIDEO_TS). A folder can be VIDEO_TS itself or hold it.
+* **The copy.** A title's cells' sectors, VTS_nn_1.VOB, _2, ... read as
+  one, go to `media/<disc>/title-NN.vob` (a file of that name is kept: the
+  new one is `-2`). The two titles of the test disc copied back to back are
+  VTS_01_1.VOB byte for byte.
+* **Into a project.** Each title becomes a title (`t<N>`, or `disc_t<N>`
+  when the project has that id) with its chapters, the aspect when it is
+  not the disc's, the sound: AC-3 copied (`audio.passthrough`), DTS copied
+  as always, LPCM encoded as LPCM (from the same samples), MPEG audio
+  encoded as AC-3; several sound tracks as `audio_tracks`, matched to
+  ffmpeg's streams by their MPEG ids, with their languages. The picture is
+  used as it is (`transcode: false`) when `encode.dvd_compliance`, the
+  check a build makes, says the project's DVD takes it; else it is encoded
+  and the reasons are said. A folder with no project gets one: the disc's
+  standard, aspect and name (its volume name, else the folder's), DVD-5
+  unless the titles need DVD-9, the first title played first and each
+  title going on to the next.
+* **Not taken:** the disc's menus and navigation, its subtitles
+  (subpictures: ffmpeg would need them as images, a larger change), other
+  angles, a Blu-ray. These are said in the READMEs.
+* **The command and the app.** `oncemore import-disc <disc> [<project>]
+  [--title N] [--list]`; File > Import from disc… (after Import Photoshop
+  design): a chooser of folders and .iso files that lists the disc's titles
+  (length, chapters, sound) as soon as a disc is chosen, ticked; Import
+  copies them (`/api/disc_titles`, `/api/import_disc`) and the project
+  takes them as one undo step, then says which are used as they are.
+* **Unchanged.** Nothing else reads or writes differently.
+* **Tests** (`tests/test_import_disc.py`, all failing without this entry's
+  change): a two-title disc built by oncemore, read as a disc folder, its
+  VIDEO_TS and an image (chapters 0, 4.004, 9.509 and 0, 3.003, lengths,
+  standard, sound, the image's name); the copies are the VOB; dvdauthor's
+  IFOs for the same titles read the same; the command makes a project that
+  builds without encoding a disc whose video and sound packets have the
+  same MD5 as the first and whose chapters read the same; into a PAL
+  project a title is encoded, with the reason, and its id made unique;
+  errors (not a disc, no such title, a missing path); `--list`; the app's
+  two calls; the dialog in Japanese (Playwright): the titles listed, one
+  unticked, the other added, said as used as it is, and taken out by one
+  undo.
