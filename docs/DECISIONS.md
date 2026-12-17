@@ -8929,3 +8929,43 @@ the person sees changes otherwise.
 * Test: `tests/test_app_366.py` (closed with Esc, with ✕, and with another
   dialog over it, the folder list held back until then: no page error, the
   other dialog's text kept; left open, the list comes).
+
+## 367. 1.6.18: issues #201–#252 and audit issue #253, items 75–92
+
+1.6.18 carries §281–§366: items 75–92 of the audit in issue #253 (§281–§305),
+the chapter-menu label floor (§309), the limits no format needs (§310,
+§314–§317), the usability issues #201–#252 (§318–§350; #233 stays open, as
+§338 says, and #239, #241 and #246 were not bugs or done before), the
+ordinary-input and extremes audits (§354–§365), and the Burn disc image fix
+(§366). The numbers between them were set aside for these branches and not
+used. Where two branches met in the same code both are kept:
+
+* **Limits.** §310 (text sizes 2 to 576, ids to 100, chapter names of any
+  length), §314–§317 (sound, quality, fades, Blu-ray menus past 1800 s on a
+  Blu-ray only) and §358 (999 titles and chapters on a Blu-ray, 99 on a DVD)
+  hold together in both schemas, and §309's label floor of 2 with them.
+  The names list's heading floor, 8 in §316 because that was the least a
+  menu text took, is 2 with §310 (field, hint, command line, MCP, README).
+  The keys §338 added take the freed limits (see there), and the id check
+  of §332 says 100 characters, not 40 (`test_confirms_330` types 101).
+* **Long names.** §310's and §354's speed-ups are both in: the font keeps
+  each glyph, advance and kerning pair once (§354's cache, which also covers
+  the fonts §310's covered); `_fit` and the one-line `_cut_middle` measure
+  every cut in one pass when a font is known (§354), and otherwise first cut
+  a name past 120 characters by halves (`_cut_to`, `_longest`, §310); the
+  right-to-left "..." of §357 goes through both; `_ends` (§310) is kept for
+  the names list.
+* **The app.** The check's dialog keeps both its Cancel (§289) and the split
+  offer (§305); the new-project dialog both Quick disc (§301) and *Create
+  empty project* (§330); the status bar both the issues button (§327) and
+  the menu warnings (§364); the server both `/api/stop` and
+  `/api/menu_check`. A menu's length, fade and highlight fields take §317's
+  and §310's ranges with §328's words and §333's greying; the chapter menu's
+  fields keep §322's order and button and §338's disc values. One hint
+  (`menu_duration_hint`) of §317 was left with nothing showing it once §328
+  gave each length field a hint of its own, and was removed. The split's
+  question (§305) says *When it ends* as §328 has it.
+
+Checked with each merged branch's own tests and the suites they touch
+(project, chapter grid, names, menus, text style, theme, silence chapters).
+`docs/release-notes/v1.6.18.md` says it for the person using it.
