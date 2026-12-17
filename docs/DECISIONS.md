@@ -6355,3 +6355,128 @@ session, writes an LPCM stream's quantization and sample rate into the IFO
 dvdauthor writes it). A project that sets none of the new keys builds as
 1.6.12 did, except that a DVD's LPCM from a 24-bit source is now 24-bit
 (§222), and the web version's `player.js` holds a `still` menu (§221).
+
+
+## 234. Transcode now for a Blu-ray
+
+Audit #253 (1-2): the app's Transcode commands were disabled for a Blu-ray
+project, `refreshEncodeStatus` skipped it, and `oncemore transcode` on one
+encoded the titles as a DVD's, which its build never used. So the longest
+encodes all waited for the build. Checked on 1.6.13 before changing it: a
+Blu-ray project's `transcode` wrote MPEG-2 program streams under DVD keys.
+
+How a Blu-ray title's cache key works (unchanged): the DVD title's key
+(`title_cache_key`: sources, settings, the rate) at the title's peak rate,
+the HD frame and quality, and the SHA-256 of its subtitle streams (.sup) and
+of its pop-up menu's IG stream, which the build draws first. So a title can
+be made ahead only if those streams are drawn the same way, byte for byte.
+They are: the subtitles are drawn by ffmpeg from the cues, and
+the pop-up from the menu, with nothing that changes from run to run; the
+test makes a title with both ahead and the build then reports it cached.
+
+* `build.transcode` on a project whose `disc.format` is `bluray` makes its
+  titles as the build does, from the same code (`_bd_title`, which the
+  build's loop now calls, with `_bd_popups` and `bd_title_key`), and keeps
+  them in the encode cache under the build's key. The build's keys and
+  commands are the same as 1.6.13's.
+* The status (`encode_status`, the dots in the project panel) cannot draw
+  the subtitles each time the project changes (one ffmpeg per cue). For a
+  title with subtitles or a pop-up menu, a second key is made from what
+  those streams are drawn from (the tracks, their files and cues, the style
+  and its font; for a pop-up, its menu's key and the whole project, since
+  its buttons' commands come from the whole navigation), and
+  `<that key>.ref` in the cache names the title's entry; it is written
+  whenever the title is encoded or found (build or transcode). A title
+  without either needs no `.ref`. A `.ref` whose entry was pruned is removed
+  when a job ends. A changed project the `.ref` does not cover reads as not
+  transcoded; Transcode now then finds the entry and writes the `.ref`
+  again without encoding.
+* The app: the commands and the status are a Blu-ray project's too;
+  `transcode_bd` says so. The command line's `transcode` follows the
+  project's format.
+* Tests (`tests/test_bd_transcode.py`): a Blu-ray with subtitles and a
+  pop-up: not transcoded, then both transcoded into BDAV streams, the status
+  said without drawing anything, a second transcode finds them, and the
+  build takes both from the cache; a changed subtitle position reads as not
+  transcoded and back as it was as transcoded; the app no longer leaves a
+  Blu-ray out.
+
+
+## 235. The Mac's hardware encoder for a Blu-ray (opt-in)
+
+Audit #253 (1-6). MPEG-2 has no hardware encoder in ffmpeg, so a DVD stays
+as it is. For a Blu-ray's H.264, ffmpeg on a Mac has `h264_videotoolbox`.
+`disc.bluray.hardware_encoder: true` (Disc properties, Blu-ray) uses it for
+the titles when `ffmpeg -encoders` lists it (`tools.has_encoder`).
+
+What x264 is told for a Blu-ray (`stream_video_args`): `bluray-compat`,
+4 slices, AUD, VBR HRD, a key frame at most every second and at each
+chapter (`forced-idr`), High profile level 4.1, the peak rate and the
+Blu-ray VBV buffer, `fake-interlaced` or `interlaced` for 1080i, and a CRF.
+What VideoToolbox can be told through ffmpeg: profile, level, a key frame
+interval, forced key frames, whether B-frames may be used, an average rate,
+and a peak with a buffer (its data rate limit). It has no slices, no HRD,
+no CRF on every Mac, no count of B-frames in a row, and does not code
+fields. So:
+
+* Only progressive pictures use it: 1080p 23.976 film and 720p. A title
+  that goes on the disc as 1080i (25 / 29.97 at 1080), and a copied picture,
+  use x264, with the warning `bd_hw_interlaced`; an ffmpeg without it
+  gives `bd_hw_missing` and everything uses x264. Menus and link
+  transitions always use x264 (short, and their key frames are placed).
+* It is asked for High level 4.1 (`-level 41`: its own option takes the
+  number as well as the name), `-g` one second, the chapters as forced key
+  frames, `-bf 0` (B-frames off, since how many may follow each other
+  cannot be bounded), `-b:v` 3/4 of the title's peak and `-maxrate` the
+  peak with the Blu-ray buffer. The level bounds the reference frames. The
+  transport stream muxer adds the access unit delimiters.
+* What it made is read back before it is kept (`check_hardware_output`):
+  H.264 High (or Main), level at most 4.1, 4:2:0, the disc's frame, no group
+  of pictures over one second (`longest_gop`), and the average rate within
+  the peak. Anything else stops the build with `bd_hw_bad`, saying to turn
+  the setting off. Fewer slices a picture than x264's 4 is a warning (most
+  players play one slice; we cannot say every one does).
+* A project without the key builds exactly as before (same command, same
+  key). The key holds `encoder: videotoolbox` only for a title it made.
+* Not checked here: this Linux ffmpeg has no `h264_videotoolbox`, so its
+  output was not seen. The tests check the commands built (with
+  `has_encoder` stood in for), where x264 is used instead, the warnings,
+  the key, and the read-back with given probes.
+
+
+## 236. Pause, lower priority and encoder threads for a job
+
+Audit #253 (1-7): the app could only cancel a job.
+
+* **Pause / Resume** (the Build panel and the status bar's transcode,
+  `POST /api/job/pause {pause}`): the job's `CancelToken` sends SIGSTOP to
+  its programs and SIGCONT on Resume; a program started meanwhile waits
+  (`popen` checks the token), and oncemore's own steps wait at their next
+  check. Cancel while paused continues the programs first, so they can end.
+* The job's clock leaves the pause out (`CancelToken.clock`): the time
+  gone by, the estimate of the time left (the reporter's `Eta`), ffmpeg's
+  stall watchdog (5 min without progress) and the programs' time limits
+  (`tools.run`'s `timeout`) all count in it, so a long pause stops nothing.
+* A burn is never paused: a writer stopped half way spoils the disc.
+  `burn.burn` runs the writer inside `CancelToken.unpausable()`, which waits
+  for a pause to end first and refuses one while it runs (`pause_burn`); a
+  File > Burn disc image job is refused outright. The app shows no Pause
+  during a burn and says why under the Build panel's disc output and in the
+  burn dialog.
+* **Lower priority** (Preferences, `low_priority`): the programs of a build
+  or a transcode run at niceness 10 (`os.setpriority` on each, after it
+  starts). Turned on during a job it applies to the running programs too;
+  turned off, to the programs started next (lowering a niceness again needs
+  privileges). The burner keeps its priority.
+* **Encoder threads** (Preferences, `encoder_threads`, or
+  `ONCEMORE_THREADS`; 0: none): `-threads N` before each input and before
+  the output of every ffmpeg `run_ffmpeg` runs, and `-filter_threads` /
+  `-filter_complex_threads`. Without a limit the command is as before.
+* Tests (`tests/test_job_control.py`): a paused program is stopped (`T` in
+  /proc) and continues; the clock stands still while paused; a time limit
+  shorter than the pause stops nothing; cancel while paused ends the job; a
+  burn cannot be paused and waits for a pause to end; niceness 10 for a
+  low-priority job's programs, at once when turned on, never for a burn;
+  the thread arguments and the setting; the API (pause, elapsed frozen,
+  burn refused, settings reaching the running job); the app's Pause /
+  Resume and Preferences, and the burn's note.
