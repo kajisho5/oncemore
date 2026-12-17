@@ -362,8 +362,8 @@ const I18N = {
     utpl_saved: "Saved “{n}” to the Library (My templates).",
     chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and poster frames) and opens it.",
     theme_dark: "Dark", theme_light: "Light",
-    theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_burn: "Burning a disc",
-    ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed",
+    theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_slideshows: "Rendering slideshows", busy_burn: "Burning a disc",
+    ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed", ended_slideshows_ok: "The slideshows are rendered", ended_slideshows_fail: "Rendering the slideshows failed",
     ended_burn_ok: "The disc is burned", ended_burn_fail: "Burning failed",
     skin: "Skin", skin_modern: "Modern", skin_classic: "Classic", skin_hint: "Classic: the look of the classic disc authoring apps (mid-grey panels, light fields, amber timecode). The layout is the same.",
     // P48: the full menu bar
@@ -540,7 +540,7 @@ const I18N = {
     err_label_off_menu: "The label of button \"{button}\" in menu \"{menu}\" is empty or off the screen.",
     err_tools_missing: "Some programs oncemore needs are missing ({tools}).", err_tools_missing_hint: "Install them with {install}",
     err_tool_cannot_run: "{tool} cannot be run.", err_tool_failed: "{tool} failed. The log below says why.",
-    err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
+    err_busy: "A build is already running.", err_busy_burn: "A burn is already running.", err_busy_transcode: "A transcode is already running.", err_busy_slideshows: "Slideshows are being rendered.", err_busy_build_burn: "A build and burn is already running.", err_wait_job: "Wait for the build or transcode to finish first.",
     queue: "Queue", queue_add: "Add to queue", queue_add_hint: "Builds in the queue run one after another, each from its project as saved when its turn comes. A burn cannot wait in it; build an image, then burn it.",
     queue_other: "Add another project…", queue_clear: "Clear finished", queue_empty: "Nothing waits in the queue.", queue_up: "Earlier", queue_down: "Later", queue_remove: "Remove from the queue",
     queue_waiting: "Waiting", queue_running: "Building", queue_done: "Done", queue_failed: "Failed", queue_cancelled: "Stopped", queue_iso: "image", queue_folder: "folder", queue_fast: "fast encoding",
@@ -942,8 +942,8 @@ const I18N = {
     utpl_saved: "「{n}」をライブラリ（マイテンプレート）に保存しました。",
     chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
     theme_dark: "ダーク", theme_light: "ライト",
-    theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_burn: "ディスクに書き込み中",
-    ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました",
+    theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_slideshows: "スライドショーを書き出し中", busy_burn: "ディスクに書き込み中",
+    ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました", ended_slideshows_ok: "スライドショーの書き出しが終わりました", ended_slideshows_fail: "スライドショーの書き出しに失敗しました",
     ended_burn_ok: "ディスクに書き込みました", ended_burn_fail: "書き込みに失敗しました",
     skin: "スキン", skin_modern: "モダン", skin_classic: "クラシック", skin_hint: "クラシック：昔ながらのディスクオーサリングアプリの見た目（中間グレーのパネル、明るい入力欄、琥珀色のタイムコード）。配置は同じです。",
     // P48: メニューバー
@@ -1120,7 +1120,7 @@ const I18N = {
     err_label_off_menu: "メニュー「{menu}」のボタン「{button}」の文字が空か、画面の外にあります。",
     err_tools_missing: "oncemore に必要なプログラムがありません（{tools}）。", err_tools_missing_hint: "次のコマンドでインストールしてください。{install}",
     err_tool_cannot_run: "{tool} を実行できません。", err_tool_failed: "{tool} が失敗しました。理由は下のログにあります。",
-    err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
+    err_busy: "ビルドが動いています。", err_busy_burn: "ディスクへの書き込みが動いています。", err_busy_transcode: "トランスコードが動いています。", err_busy_slideshows: "スライドショーを書き出しています。", err_busy_build_burn: "ビルドとディスクへの書き込みが動いています。", err_wait_job: "ビルドか変換が終わるまで待ってください。",
     queue: "キュー", queue_add: "キューに追加", queue_add_hint: "キューのビルドは 1 つずつ順に動きます。どのビルドも、順番が来たときに保存されているプロジェクトから作ります。ディスクへの書き込みはキューに入れられません。イメージを作ってから書き込んでください。",
     queue_other: "ほかのプロジェクトを追加…", queue_clear: "終わったものを消す", queue_empty: "キューで待っているビルドはありません。", queue_up: "前へ", queue_down: "後ろへ", queue_remove: "キューから外す",
     queue_waiting: "待機中", queue_running: "ビルド中", queue_done: "完了", queue_failed: "失敗", queue_cancelled: "中止", queue_iso: "イメージ", queue_folder: "フォルダー", queue_fast: "高速エンコード",
@@ -1955,10 +1955,17 @@ async function transcode(ids) {
   catch (e) { alert(errText(e)); return; }
   followTranscode(r.job);
 }
-// (also after the page is opened again while one runs)
-async function followTranscode(id) {
-  S.transcoding = { id, next: 0, text: t("transcoding"), done: false };
+// (also after the page is opened again while one runs). kind "slideshows":
+// slideshows rendered as a job, said in the same place with its Cancel
+// (§281). What it ended with: { ok, error, cancelled }.
+async function followTranscode(id, kind = "transcode") {
+  const ss = kind === "slideshows";
+  S.transcoding = { id, kind, next: 0, text: t(ss ? "rendering" : "transcoding"), done: false };
+  // (a slideshow's step: "Rendering 1 of 3: name…")
+  const ssText = () => t("rendering_n", { i: S.transcoding.i || 1, n: S.transcoding.n || 1,
+    t: (P()?.titles || []).find((x) => x.id === S.transcoding.item)?.name || S.transcoding.item || "" });
   renderStatus();
+  let cancelled = false;
   for (let misses = 0; ;) {
     let j;
     try { j = await api(`/api/jobs/${id}?since=${S.transcoding.next}`); misses = 0; }
@@ -1971,8 +1978,15 @@ async function followTranscode(id) {
     S.transcoding.next = j.next;
     Object.assign(S.transcoding, { elapsed: j.elapsed, remaining: j.remaining, cancelling: j.cancelling, paused: j.paused, pausable: j.pausable });
     for (const ev of j.events) {
-      if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
-      if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
+      if (ss) {
+        if (ev.event === "work") S.transcoding.n = Object.keys(ev.items || {}).length;
+        if (ev.event === "step" && ev.item) { S.transcoding.i = (S.transcoding.i || 0) + 1; S.transcoding.item = ev.item; S.transcoding.text = ssText(); }
+        if (ev.event === "progress" && ev.item) S.transcoding.text = `${ssText()} ${Math.round(ev.fraction * 100)}%`;
+      } else {
+        if (ev.event === "step" && ev.item) S.transcoding.text = `${t("transcoding")} ${ev.item}`;
+        if (ev.event === "progress") S.transcoding.text = `${t("transcoding")} ${ev.item || ""} ${Math.round(ev.fraction * 100)}%`;
+      }
+      if (ev.event === "error" && ev.cancelled) cancelled = true;
       if (ev.event === "error" && !ev.cancelled) S.transcoding.error = jobError(ev);
     }
     renderStatus();
@@ -1980,10 +1994,12 @@ async function followTranscode(id) {
     await new Promise((res) => setTimeout(res, 500));
   }
   S.transcoding.done = true;
-  jobEnded("transcode", !S.transcoding.error, S.transcoding.error);
-  if (S.transcoding.error) alert(S.transcoding.error);
+  const error = S.transcoding.error;
+  jobEnded(kind, !error, error);
+  if (error) alert(error);
   S.transcoding = null;
   renderStatus(); refreshEncodeStatus();
+  return { ok: !error && !cancelled, error, cancelled };
 }
 
 async function refreshMedia() {
@@ -3416,10 +3432,22 @@ function renderSlideshow(m, ti) {
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
   $("#ss-play").onclick = async () => {
     const btn = $("#ss-play"), msg = $("#proxy-msg"), video = $("#player");
+    // (the title left, or another shown, while it renders or waits: it stops
+    // there, as a title's Play does, and touches nothing of the page; §281)
+    const here = () => S.sel.view === "title" && S.sel.id === ti.id && document.body.contains(video);
     btn.disabled = true; msg.hidden = false; msg.textContent = btn.title = t("rendering");
     try {
       await save();
+      // rendered as a job: its progress and Cancel in the status bar (§281);
+      // while another job runs, here as before
+      if (!busyKind()) {
+        const job = await api("/api/slideshows", { method: "POST", body: { titles: [ti.id] } });
+        const end = await followTranscode(job.job, "slideshows");
+        if (!here()) return;
+        if (!end.ok) { msg.textContent = end.error || t("build_cancelled"); return; }
+      }
       const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
+      if (!here()) return;
       // fitted to the music: the seconds each picture got
       if (sh.fit_to_audio) (r.durations || []).forEach((d, i) => {
         const el = m.querySelector(`[data-slide="${i}"] [data-fitted]`);
@@ -3428,15 +3456,17 @@ function renderSlideshow(m, ti) {
       const format = video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
       for (;;) {
         const st = await api("/api/proxy?" + new URLSearchParams({ path: r.path, format }), { method: "POST" });
+        if (!here()) return;
         if (st.state === "ready") break;
         if (st.state === "error") throw new Error(st.error || t("play_err"));
         msg.textContent = btn.title = t("preparing", { p: Math.round(st.fraction * 100) });
         await new Promise((res) => setTimeout(res, 500));
+        if (!here()) return;
       }
       msg.hidden = true; $("#ss-hint").hidden = true;
       video.src = imgUrl("proxy", { path: r.path, format }); video.hidden = false;
       video.play().catch(() => {});
-    } catch (e) { msg.textContent = errText(e); }
+    } catch (e) { if (here()) msg.textContent = errText(e); }
     finally { btn.disabled = false; btn.removeAttribute("title"); }
   };
 }
@@ -6684,7 +6714,7 @@ async function boot() {
 // the page was opened (or reloaded) while a build or transcode runs
 function resumeJob(job) {
   if (!job || job.queue) return;      // (the queue's builds: followed by loadQueue, §237)
-  if (job.kind === "transcode") { if (!S.transcoding) followTranscode(job.id); return; }
+  if (job.kind === "transcode" || job.kind === "slideshows") { if (!S.transcoding) followTranscode(job.id, job.kind); return; }
   if (job.kind === "burn_image") {
     // (every writer burning: several at once are one dialog; §232)
     const all = (S.runningJobs || []).filter((j) => j.kind === "burn_image" && j.path === job.path);
@@ -7203,7 +7233,7 @@ const COMMANDS = {
   transcode_title: { run: () => transcode([S.sel.id]), when: () => S.sel.view === "title" && editing() && !S.transcoding },
   transcode_all: { run: () => transcode(null), when: () => hasProject() && (P().titles || []).length > 0 && !S.transcoding },
   transcode_settings: { run: () => titleFieldsBox("transcode_settings"), when: () => inTitle() && !curTitle().slideshow },
-  render_slideshows: { run: renderSlideshows, when: () => hasProject() && (P().titles || []).some((x) => x.slideshow) && !S.rendering },
+  render_slideshows: { run: renderSlideshows, when: () => hasProject() && (P().titles || []).some((x) => x.slideshow) && !S.transcoding },
   project_settings: { run: () => { S.leftTab = S.leftTab === "build" ? "project" : S.leftTab; S.activeFrame = "props"; select("disc"); }, when: hasProject },
   rom_folder: { run: romFilesBox, when: hasProject },
   preview: { key: "shift+space", run: () => { S.simFrom = S.sel.view === "menu" && curMenu() ? S.sel.id : null; select("sim"); }, when: () => hasProject() && (P().titles || []).length > 0 },
@@ -7426,7 +7456,7 @@ function postMenuSpec() {
 // browser asks before the page is left (DECISIONS §187)
 function busyKind() {
   if (S.job && !S.job.done) return "build";
-  if (S.transcoding && !S.transcoding.done) return "transcode";
+  if (S.transcoding && !S.transcoding.done) return S.transcoding.kind || "transcode";
   if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
   if (queueBusy()) return "queue";
   return null;
@@ -7894,15 +7924,17 @@ async function renderSlideshows() {
   const list = (P().titles || []).filter((x) => x.slideshow);
   // (made from the project saved, as a build is: a save that fails stops it; §279)
   if (!(await savedOrSay())) return;
-  S.rendering = true;
-  const errors = [];
-  for (const [i, ti] of list.entries()) {
-    openModal(`<h2>${t("cmd_render_slideshows")}</h2><p>${esc(t("rendering_n", { i: i + 1, n: list.length, t: ti.name || ti.id }))}</p>`);
-    try { await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } }); }
-    catch (e) { errors.push(`${ti.name || ti.id}: ${errText(e)}`); }
-  }
-  S.rendering = false;
-  openModal(`<h2>${t("cmd_render_slideshows")}</h2>${errors.length ? `<ul class="issues">${errors.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>✓ ${esc(t("rendered_n", { n: list.length }))}</p>`}`);
+  // a job, as Transcode is: its progress and Cancel in the status bar, the
+  // app free to use meanwhile (§281)
+  askToNotify();
+  let r;
+  try { r = await api("/api/slideshows", { method: "POST", body: {} }); }
+  catch (e) { alert(errText(e)); return; }
+  const end = await followTranscode(r.job, "slideshows");
+  if (!end.ok) return;
+  const note = S.pasteNote = t("rendered_n", { n: list.length });
+  renderStatus();
+  setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {

@@ -7757,6 +7757,42 @@ shown again rather than started over (§260) and keeps its copies and
 writer (§279); the Build panel's partial redraw (§260) marks a failed step
 ✕ (§266). `docs/release-notes/v1.6.17.md` says it for the person using it.
 
+## 281. Audit issue #253, items 75 and 77: slideshows rendered as a job
+
+Both items were checked on 1.6.17 first; both were right.
+
+* **75, File > Render > Slideshows** called `POST /api/slideshow` for each
+  slideshow in turn, each request held open until its render ended, behind
+  a dialog that only named the one being rendered: no progress, no Cancel,
+  the app blocked for as long as it took. It now uses the job machinery the
+  app already has, as Transcode does, rather than a mechanism of its own:
+  `POST /api/slideshows` (`{titles?}`, all by default) starts a job of kind
+  `slideshows` (`render_slideshows` in `gui/server.py`: a `work` event
+  weighted by each slideshow's length, a `step` and `progress` events for
+  each, one already rendered said as such; result `{"slideshows": {id:
+  "rendered" | "cached"}}`). The page follows it with `followTranscode`
+  (now taking the kind): the status bar says *Rendering 1 of 3: name… 40%*
+  with the time left, Pause and Cancel; it is picked up again after a
+  reload, the Mac app asks before quitting while it runs (*Rendering
+  slideshows*), and another job is refused while it runs
+  (`busy_slideshows`). The first slideshow that fails ends the job, as a
+  build does (it went on to the next before). When it ends well the status
+  bar says *N slideshows rendered.* for a few seconds instead of a dialog.
+* **77, a slideshow's Render & play** polled the playback copy with no check
+  that the title was still shown: it went on after the title was left, put
+  the copy into a `<video>` no longer on the page (which can still play its
+  sound) and reached for `#ss-hint`, which was gone. It now stops at each
+  wait when the title is no longer shown, as a title's Play does (§174),
+  and renders through the same job (progress and Cancel in the status bar;
+  Cancel says *Stopped* under the picture). While another job runs it
+  renders as before, in the request. The playback copy itself is made by
+  the server as for any title and is not stopped by leaving.
+
+Tests: `tests/test_app_281.py` (the job, its refusal of a second job and its
+Cancel; Render slideshows and Render & play in the app; the title left while
+it waits), each failing on 1.6.17. The item 72 test (§279) also counts the
+new request.
+
 ## 309. Chapter-menu labels down to size 2
 
 §228 set the floor of `auto_chapter_menu.label_size` at 6 because that was

@@ -35,6 +35,7 @@ API (all JSON unless noted):
   POST /api/clips                    a title made of clips: lengths + joined preview
   POST /api/routing                  a menu's computed remote-control routing
   POST /api/transcode                encode titles now (job), ahead of the build
+  POST /api/slideshows               render slideshows now (job): {titles?}
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
@@ -146,11 +147,36 @@ def busy(kind):
     """Refuse a job while another runs, naming the one that runs (§198)."""
     if kind == "transcode":
         raise OncemoreError("a transcode is already running", code="busy_transcode")
+    if kind == "slideshows":
+        raise OncemoreError("slideshows are being rendered", code="busy_slideshows")
     if kind == "burn_image":
         raise OncemoreError("a burn is already running", code="busy_burn")
     if kind == "disc":
         raise OncemoreError("a build and burn is already running", code="busy_build_burn")
     raise OncemoreError("a build is already running", code="busy")
+
+
+def render_slideshows(project, rep, ids=None):
+    """Render the project's slideshows (all, or those `ids` names) that are
+    not rendered yet, one after another, each reported as a step of
+    "slideshow" with its progress (DECISIONS §281)."""
+    shows = [t for t in project.titles if t.slideshow and (ids is None or t.id in ids)]
+    unknown = set(ids or []) - {t.id for t in shows}
+    if unknown:
+        raise OncemoreError(f"no slideshow title {sorted(unknown)[0]!r}")
+    for t in shows:
+        slideshow.apply(t, project.disc_for(t), encode.probe)      # (fitted to its music)
+    rep.work("slideshow", {t.id: t.slideshow.duration for t in shows})
+    done = {}
+    for t in shows:
+        if slideshow.ensure(t, project.disc_for(t),
+                            os.path.join(os.path.dirname(t.source), f"{t.id}.log"), rep):
+            done[t.id] = "rendered"
+        else:
+            rep.step("slideshow", f"Slideshow '{t.id}' already rendered", item=t.id)
+            rep.progress("slideshow", 1.0, t.id)
+            done[t.id] = "cached"
+    return {"slideshows": done}
 
 
 class JobReporter(Reporter):
@@ -792,6 +818,13 @@ class App:
     def start_transcode(self, titles, fast):
         return self.start_job("transcode",
                               lambda project, rep: build.transcode(project, rep, titles, fast))
+
+    def start_slideshows(self, titles=None):
+        """File > Render > Slideshows and a slideshow's Render & play: the
+        slideshows (all, or the `titles` named) rendered as a job, with its
+        progress, Cancel and Pause (DECISIONS §281)."""
+        return self.start_job("slideshows",
+                              lambda project, rep: render_slideshows(project, rep, titles))
 
     def start_burn(self, iso, device=None, speed=None, test=False, wait_blank=False, at=None):
         """File > Burn disc image: an image already made, written to a blank
@@ -2156,6 +2189,14 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("titles must be a list of title ids")
         job = self.app.start_transcode(titles, bool(body.get("fast")))
         self.json({"job": job.id})
+
+    def api_post_slideshows(self, q):
+        """Render slideshows now (all, or `titles`) as a job (DECISIONS §281)."""
+        titles = self.body_json().get("titles")
+        if titles is not None and not (isinstance(titles, list) and
+                                       all(isinstance(x, str) for x in titles)):
+            raise ValueError("titles must be a list of title ids")
+        self.json({"job": self.app.start_slideshows(titles).id})
 
     def api_post_encode_status(self, q):
         """Which titles are already transcoded (in the encode cache)."""
