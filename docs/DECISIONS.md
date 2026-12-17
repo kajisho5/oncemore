@@ -7386,3 +7386,78 @@ schema now allows a Blu-ray's 32 sound tracks, the app's limits take a
 DVD's 8 from `audio_track_limit` (`input_limits`), so a DVD's Add button
 still stops at 8. `docs/release-notes/v1.6.16.md` says it for the person
 using it.
+
+## 259. A shifted track made SubRip, and a burn that does not answer once
+
+Audit #253 items 27 and 28, checked against the code before anything was
+changed.
+
+* **Item 27, an offset taken off twice.** The audit read the subtitle
+  editor as sending times with the offset taken off back to the file while
+  the track kept its `offset`. It does not: `GET /api/subtitles` says
+  `editable: false` for a track with an offset (and for anything but
+  SubRip), and the editor then saves nothing; its only write is *Convert to
+  .srt to edit*, which writes the times as the title shows them and takes
+  the `offset` key off the track. What did take an offset off twice was
+  that write's name: the file name with `.srt`, so a SubRip track with an
+  offset was rewritten in place. Another track (another title) reading the
+  same file was then shifted by an offset it never had, and Undo gave the
+  track its `offset` back over a file that already held it. The converted
+  cues now go to a file of their own when the name is taken (`name-2.srt`,
+  then `-3` …), so the file a track reads is never rewritten by it; a
+  `.vtt` or `.ass` whose `.srt` name is free is written as before.
+* **Item 28, a poll that fails once.** File > Burn disc image ended a lane
+  as failed (✕, and *Burn again* asking for a new blank disc) at the first
+  request about its job that failed, while the writer went on burning. It
+  now does what the build and the transcode already do (`JOB_MISSES`):
+  asked again each second, given up after 30 misses in a
+  row or at once when the server says the job is gone (404: running jobs
+  are never dropped from `jobs`, so the app was started again). The
+  transcode's own 404 and misses are that same rule, not a bug, and are
+  left as they are.
+
+Tests: `tests/test_audit_259.py` (the convert, the burn's misses).
+
+## 260. Joining clips says what goes; the Build panel keeps what is typed
+
+Audit #253 items 29 to 34.
+
+* **Item 29.** *Add a clip…* on a title from one video took its
+  `audio_tracks`, `angles` and `audio.passthrough` away without a word, and
+  left `audio.codec: "dts"`, which the check refuses on clips ("clips are
+  joined, so their sound is encoded again"). It now asks first, naming what
+  goes (the sound tracks and angles with their number, the AC-3 copy, the
+  DTS sound); No leaves the title as it was, Yes joins and also takes the
+  DTS codec off (the default, AC-3). A title with none of these is joined
+  without a question, as before.
+* **Item 30.** While a build ran, each poll (every half second) drew the
+  whole Build panel again, and so did the encode status after a save: a
+  destination being typed lost its focus, an open list closed.
+  `renderBuild(m, true)` now draws only the buttons at the top and the
+  job's cards (`#build-job`, `display: contents` so the layout is the
+  same); `pollJob` uses it, and the encode status, which the Build panel
+  does not show, no longer redraws that panel.
+* **Item 31.** A clip's In or Out that is not a time was stored as
+  `"NaN:NaN:0NaN"`. It is now said (`trim_bad_time`, as the title's start
+  and end) and not kept. An Out before the In is left to the check
+  (`out_before_in`), as it was.
+* **Item 32, not a bug.** The page asks before it is left with changes too
+  large to send as it goes (over `KEEPALIVE_BYTES`): `beforeunload` calls
+  `saveOnLeave()` and asks when it returns false (§192). Checked in the
+  browser: a 70 KB unsaved edit asks, a small one does not. `pagehide`
+  ignoring the result is right, since the question was asked before it.
+* **Item 33, not a bug.** The page cannot switch projects while a job runs:
+  `/api/switch` and `/api/save_as` refuse with `wait_job` while any job
+  (a burn too) runs, so `projectSwitched` (which clears `S.job`) is never
+  reached then, and there is no running job in the other project to pick
+  up. Checked against the server: both answer 422 `wait_job`.
+* **Item 34.** File > Burn disc image while a burn ran opened the image
+  chooser, and choosing an image replaced the dialog's burn: its progress,
+  Cancel and end were lost, and `busyKind()` no longer saw it (so the page
+  could be left, and the Mac kept awake no more). The command now shows the
+  running burn's dialog again (`S.burnImage.show()`), and `burnImageRun`
+  for another image while a burn runs does the same.
+
+Tests: `tests/test_audit_259.py`, each failing without its change (the
+test that joins a title with nothing to lose pins that no question is
+asked).

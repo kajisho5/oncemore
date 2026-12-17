@@ -186,7 +186,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
   *+ Add cue at playhead* times a new one from where you are; files in other
-  formats can be saved as a new `.srt` to edit. The editor writes the cues
+  formats can be saved as a new `.srt` to edit, and so can a track with an
+  `offset` (its times then hold the offset). That `.srt` is a file of its
+  own (`name-2.srt` when the name is taken): the file the track read is
+  never rewritten, so another track reading it, or Undo, keeps its times
+  as they were. The editor writes the cues
   its own way (cue numbers, comments and anything else it does not show are
   not kept), so the first time it rewrites a file it keeps the file as it
   was beside it (`name.srt.bak`; one already there is never replaced).
@@ -204,7 +208,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   seconds you set, whole (fit) or filling the frame (fill), and a clip goes to
   the next with a cut or a fade through black. The title then
   shows and plays the joined result, the timeline shows each clip, and every
-  clip starts a chapter unless you set chapters yourself.
+  clip starts a chapter unless you set chapters yourself. Joined clips have
+  one sound track, encoded again: a title with more sound tracks, angles,
+  its AC-3 copied or DTS sound is asked about first, naming what goes. An
+  in or out that is not a time is refused, as a title's start and end are.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
@@ -1694,6 +1701,9 @@ By hand:
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),
   burn, then **Burn another copy** after each disc. Nothing is built again.
+  While a burn runs, the command shows that burn again (its progress and
+  Cancel) instead of choosing another image. When the app does not answer
+  once about a burn's progress, the page asks again, as it does for a build.
   An image bigger than the largest disc of its kind (DVD9, BD50) is refused
   before anything is written; a failed burn keeps its log (`output/burn.log`)
   and adds a plain hint (no writer, no blank disc, disc too small,
@@ -1758,7 +1768,9 @@ By hand:
   one (another window, another command line) stops at once and says so, and
   never removes the first one's work. The app runs one job at a time (burns on several writers
   are the exception, above) and says which one
-  runs (a build, a transcode or a burn). **Pause** holds a build or a
+  runs (a build, a transcode or a burn). While a build runs, the Build panel
+  redraws only its buttons and the build's progress, so a field being typed
+  in or a list left open there stays as it is. **Pause** holds a build or a
   transcode (its programs are stopped, SIGSTOP, and go on from where they
   were on **Resume**); the time gone by and the estimate leave the pause
   out, and so do the programs' time limits. A burn cannot be paused, and the

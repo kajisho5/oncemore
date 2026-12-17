@@ -147,6 +147,8 @@ const I18N = {
     err_paste_no_menu: "Open the menu to paste into first.",
     clips: "Clips", add_clip: "Add a clip…", clip_in: "In", clip_out: "Out", clip_end: "end",
     clips_hint: "The clips play one after another as one title. Without chapters of its own, every clip starts a chapter.",
+    clip_add_drops: "Joined clips have one sound track, encoded again. This title would lose {what}. Join the clip anyway?", clip_list_sep: ", ",
+    clip_drop_tracks: "its sound tracks ({n})", clip_drop_angles: "its angles ({n})", clip_drop_copy: "the AC-3 copy", clip_drop_dts: "the DTS sound (made AC-3)",
     joining: "Joining the clips…", clip_whole: "whole file", clips_n: "{n} clips", clip_source_hint: "Add a clip to join more videos and still pictures into this title.",
     clip_still: "still", clip_duration: "Seconds the picture is shown", fit: "Scaling", fit_fit: "Fit (whole picture, bars around)", fit_fill: "Fill (crop the edges)", fit_own: "Slideshow's scaling", fit_title_own: "Title's scaling",
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
@@ -724,6 +726,8 @@ const I18N = {
     err_paste_no_menu: "ペースト先のメニューを先に開いてください。",
     clips: "クリップ", add_clip: "クリップを追加…", clip_in: "イン", clip_out: "アウト", clip_end: "最後",
     clips_hint: "クリップは順番に続けて 1 つのタイトルとして再生されます。チャプターを指定しなければ、クリップごとにチャプターになります。",
+    clip_add_drops: "つないだクリップの音声は 1 トラックで、エンコードし直します。このタイトルの{what}はなくなります。クリップをつなぎますか？", clip_list_sep: "、",
+    clip_drop_tracks: "音声トラック（{n} 本）", clip_drop_angles: "アングル（{n} 個）", clip_drop_copy: "AC-3 のそのままコピー", clip_drop_dts: "DTS 音声（AC-3 にします）",
     joining: "クリップをつないでいます…", clip_whole: "ファイル全体", clips_n: "{n} クリップ", clip_source_hint: "クリップを追加すると、複数の動画や静止画を 1 つのタイトルにつなげられます。",
     clip_still: "静止画", clip_duration: "静止画の表示秒数", fit: "拡大・縮小", fit_fit: "全体を表示（周囲に帯）", fit_fill: "画面いっぱい（端を切り抜き）", fit_own: "スライドショーの設定に従う", fit_title_own: "タイトルの設定に従う",
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
@@ -1395,10 +1399,20 @@ function bindClipEditor(m, ti, seek) {
   const add = m.querySelector("#clip-add");
   if (add) add.onchange = () => {
     const v = add.value;
+    // (what a title from one video has and clips cannot: said first, kept when the person says no; §260)
+    const cur = (P().titles || []).find((y) => y.id === ti.id) || ti, au = cur.audio || {};
+    const drops = cur.clips ? [] : [
+      (cur.audio_tracks || []).length && t("clip_drop_tracks", { n: cur.audio_tracks.length }),
+      (cur.angles || []).length && t("clip_drop_angles", { n: cur.angles.length }),
+      au.passthrough && au.codec !== "dts" && t("clip_drop_copy"),
+      au.codec === "dts" && t("clip_drop_dts")].filter(Boolean);
+    if (v && drops.length && !confirm(t("clip_add_drops", { what: drops.join(t("clip_list_sep")) }))) { add.value = ""; return; }
     if (v) edit((x) => {
       if (!x.clips) {
         // the title's own video becomes the first clip; joined clips have one sound track
         x.clips = [{ source: x.source }]; delete x.source; delete x.audio_tracks; delete x.angles;   // (angles need one video)
+        // (DTS is copied from the source: joined clips are encoded again, as AC-3)
+        if (x.audio?.codec === "dts") delete x.audio.codec;
         // a title's start and end become its first clip's in and out; its
         // chapters (the recording's times) move to the clips' timeline (§205)
         if (x.in != null || x.out != null) {
@@ -1418,10 +1432,12 @@ function bindClipEditor(m, ti, seek) {
   };
   m.querySelectorAll("tr[data-clip]").forEach((row) => {
     const i = Number(row.dataset.clip);
-    row.querySelectorAll("[data-cf]").forEach((inp) => (inp.onchange = () => edit((x) => {
+    row.querySelectorAll("[data-cf]").forEach((inp) => (inp.onchange = () => {
       const v = inp.value.trim();
-      if (v) x.clips[i][inp.dataset.cf] = fmtTime(parseTime(v)); else delete x.clips[i][inp.dataset.cf];
-    })));
+      // (what is not a time is said and not kept, as the title's start and end are; §260)
+      if (v && !Number.isFinite(parseTime(v))) { alert(t("trim_bad_time")); renderMain(); return; }
+      edit((x) => { if (v) x.clips[i][inp.dataset.cf] = fmtTime(parseTime(v)); else delete x.clips[i][inp.dataset.cf]; });
+    }));
     const cd = row.querySelector("[data-cd]");
     if (cd) cd.onchange = () => edit((x) => {
       const v = Math.min(3600, Math.max(0.5, Number(cd.value) || 5));
@@ -1908,10 +1924,11 @@ function refreshEncodeStatus() {
   clearTimeout(S.encTimer);
   S.encTimer = setTimeout(async () => {
     // (a Blu-ray project's titles too: Transcode now makes them as its build does; §234)
-    if (!P() || S.check?.issues?.length) { S.encStatus = null; renderSidebar(); return; }
+    if (!P() || S.check?.issues?.length) { S.encStatus = null; if (!P() || S.leftTab !== "build") renderSidebar(); return; }
     try { S.encStatus = (await api("/api/encode_status", { method: "POST", body: { project: S.project } })).titles; }
     catch (e) { S.encStatus = null; }
-    renderSidebar();
+    // (the Build panel shows none of it: left as it is, with what is typed there; §260)
+    if (S.leftTab !== "build") renderSidebar();
   }, 800);
 }
 async function transcode(ids) {
@@ -3130,7 +3147,12 @@ async function renderSubEditor(ti, playhead, seek) {
     $("#sub-add", box).onclick = () => { const st = playhead(); cues.push({ start: st, end: st + 2, text: t("new_cue_text") }); save(cues); };
   } else {
     $("#sub-convert", box).onclick = async () => {
-      const name = path.replace(/\.[^.]+$/, "") + ".srt";
+      // (to a file of its own when the name is taken, never over the file
+      // this track reads: another track may read it too, and Undo gives the
+      // track that file and its offset back; DECISIONS §259)
+      const base = path.replace(/\.[^.]+$/, ""), used = new Set(S.media.map((x) => x.path));
+      let name = base + ".srt";
+      for (let n = 2; used.has(name); n++) name = `${base}-${n}.srt`;
       await api("/api/subtitles?" + new URLSearchParams({ path: name }), { method: "PUT", body: { cues } });
       await refreshMedia();
       // (written as the title shows them: the offset is in the times now)
@@ -5678,7 +5700,10 @@ function rateTimelineHtml(s) {
       <line class="rt-avg" x1="0" x2="${W}" y1="${Y(s.video_bps).toFixed(1)}" y2="${Y(s.video_bps).toFixed(1)}"/></svg>
     <div class="rt-axis mono muted"><span>0:00:00</span><span>${esc(t("rt_scale", { m: (top / 1e6).toFixed(1) }))}</span><span>${fmtTime(total, false)}</span></div></div>`;
 }
-function renderBuild(m) {
+// (jobOnly: a job's progress, from its polling: only the buttons at the top
+// and the job's cards are drawn again, so what is being typed or chosen in
+// the panel meanwhile stays; DECISIONS §260)
+function renderBuild(m, jobOnly = false) {
   const job = S.job;
   const evs = S.jobEvents;
   const steps = [], progress = {}, details = {};
@@ -5689,12 +5714,52 @@ function renderBuild(m) {
   const result = evs.find((e) => e.event === "result"), error = evs.find((e) => e.event === "error");
   const logs = evs.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
   const d = P().disc, fmt = buildFormat(), kind = S.buildKind || "iso";
-  m.innerHTML = `<div class="build-panel">
-    <div class="build-top"><button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
+  const topHtml = `<button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
       ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-      <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button></div>
+      <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button>`;
+  const jobHtml = `${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
+    const f = progress[`${s.step}:${s.item ?? ""}`];
+    const done = i < steps.length - 1 || (job && job.done);
+    // (a burner that says nothing of its progress: "…" and the time gone by; §188)
+    const unknown = !done && f === undefined && ["burn", "wait"].includes(s.step);
+    const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
+    // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
+    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
+    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
+    // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
+    const more = !done && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
+    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
+  }).join("")}</ul></div>` : ""}
+  ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
+      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+  ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
+  const bindJob = () => {
+    $("#start").onclick = startBuild;
+    $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
+    if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
+      if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
+    };
+    if ($("#pause-job")) $("#pause-job").onclick = async () => {
+      const r = await pauseJob(!S.job.paused);
+      if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
+    };
+    $("#btn-check").onclick = runCheck;
+    const rv = $("#reveal");
+    if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+  };
+  const top = m.querySelector(".build-top"), jobBox = m.querySelector("#build-job");
+  if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
+  m.innerHTML = `<div class="build-panel">
+    <div class="build-top">${topHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
@@ -5738,29 +5803,7 @@ function renderBuild(m) {
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>
-  ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
-    const f = progress[`${s.step}:${s.item ?? ""}`];
-    const done = i < steps.length - 1 || (job && job.done);
-    // (a burner that says nothing of its progress: "…" and the time gone by; §188)
-    const unknown = !done && f === undefined && ["burn", "wait"].includes(s.step);
-    const pct = done ? 100 : f !== undefined ? Math.round(f * 100) : unknown ? 100 : 0;
-    // (a title or menu by its name; the engine's own words, with the id, are the tooltip: §199)
-    const item = s.item == null ? "" : s.step === "encode" ? titleName(s.item) : s.step === "menu" ? menuName(s.item) : s.item;
-    const label = I18N.en["step_" + s.step] ? t("step_" + s.step, { i: item }) : s.message;
-    // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
-    const more = !done && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
-    return `<li><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
-  }).join("")}</ul></div>` : ""}
-  ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
-      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
-      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
-      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
-      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
-      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
-  ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
+  <div id="build-job" style="display:contents">${jobHtml}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
   $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
@@ -5791,19 +5834,8 @@ function renderBuild(m) {
   $("#fast").onchange = (e) => (S.buildFast = e.target.checked);
   $("#nocache").onchange = (e) => (S.buildNoCache = e.target.checked);
   $("#build-at").onchange = (e) => (S.buildAt = e.target.value);     // (this start only, not saved: §233)
-  $("#start").onclick = startBuild;
-  $("#queue-add").onclick = () => queueAdd(null).catch((e) => alert(errText(e)));
   bindQueue();
-  if ($("#cancel-job")) $("#cancel-job").onclick = async () => {
-    if (await cancelJob(steps.at(-1)?.step === "burn") && S.job) { S.job.cancelling = true; renderSidebar(); }
-  };
-  if ($("#pause-job")) $("#pause-job").onclick = async () => {
-    const r = await pauseJob(!S.job.paused);
-    if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
-  };
-  $("#btn-check").onclick = runCheck;
-  const rv = $("#reveal");
-  if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
+  bindJob();
 }
 // where the builds go: the disc's output folder (relative to the project, or a full path; §200)
 function outputDir() {
@@ -5892,7 +5924,7 @@ async function pollJob() {
       jobEnded("build", false, e.message);
     }
   }
-  if (S.leftTab === "build") renderSidebar();
+  if (S.leftTab === "build" && P()) renderBuild($("#sidebar"), true);
   if (!S.job.done) setTimeout(pollJob, S.job.misses ? 1000 : 500);
 }
 
@@ -7054,7 +7086,8 @@ const COMMANDS = {
   build_bd_disc: { run: () => buildAs("bluray", "disc"), when: hasProject },
   build_web: { run: () => buildAs("web", "folder"), when: hasProject },
   reveal: { run: revealProject, when: hasProject },
-  burn_image: { run: () => burnImageBox(), when: () => !!S.dir },
+  // (while a burn runs: that burn's dialog again; §260)
+  burn_image: { run: () => (burnRunning() ? S.burnImage.show() : burnImageBox()), when: () => !!S.dir },
   // File > Print files: the case insert and the disc label as PDF files in exports/ (§239)
   print_jacket: { run: () => exportFile({ kind: "jacket", project: S.project, paper: paperSize() }), when: hasProject },
   print_label: { run: () => exportFile({ kind: "label", project: S.project, paper: paperSize() }), when: hasProject },
@@ -7536,7 +7569,11 @@ async function linkFilesBox(start) {
 // test write (§231), the copies after the first started by themselves once
 // a blank disc is in, and a time to start at (§233) are asked here too.
 function burnLane(device, copies = 0, job = null) { return { device: device || null, copies, job, events: [], next: 0 }; }
+const burnRunning = () => !!S.burnImage?.lanes?.some((L) => L.job && !L.job.done);
 function burnImageRun(info, copies = 0, job = null, more = []) {
+  // (a burn running is shown again, never left behind for another image:
+  // its progress, Cancel and end are this dialog's; §260)
+  if (!job && burnRunning()) { S.burnImage.show(); return; }
   const B = S.burnImage = { info, lanes: [burnLane(job?.device, copies, job), ...more.map((j) => burnLane(j.device, 0, j))] };
   const kind = t({ dvd: "bi_dvd", bluray: "bi_bluray" }[info.kind] || "bi_other");
   // the hint for what went wrong, in the page's language (burn.py's PROBLEMS)
@@ -7615,7 +7652,11 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
       const r = await api(`/api/jobs/${L.job.id}?since=${L.next}`);
       L.events.push(...r.events); L.next = r.next; L.job.done = r.done; L.job.ok = r.ok;
       Object.assign(L.job, { elapsed: r.elapsed, remaining: r.remaining, cancelling: r.cancelling });
+      L.misses = 0;
     } catch (e) {
+      // (as a build's and a transcode's: the job gone, or the server not
+      // answering this many times in a row, ends it; once is asked again; §259)
+      if (e.status !== 404 && (L.misses = (L.misses || 0) + 1) <= JOB_MISSES) { setTimeout(() => poll(L), 1000); return; }
       L.events.push({ event: "error", message: e.message }); L.job.done = true; L.job.ok = false;
     }
     const result = L.events.find((x) => x.event === "result");
@@ -7631,7 +7672,7 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
     try {
       const sp = S.burnSpeed ?? $("#bi-speed")?.value;
       const r = await api("/api/burn_image", { method: "POST", body: { path: info.path, device: L.device || undefined, speed: sp && sp !== "__none__" ? sp : undefined, test: L.test || undefined, ...extra } });
-      L.job = { id: r.job, done: false }; L.events = []; L.next = 0;
+      L.job = { id: r.job, done: false }; L.events = []; L.next = 0; L.misses = 0;
       render(); poll(L);
     } catch (e) {
       L.job = null; L.events = [{ event: "error", message: e.message, hint: e.data?.hint, problem: e.data?.problem }]; render();
@@ -7653,8 +7694,8 @@ function burnImageRun(info, copies = 0, job = null, more = []) {
       startLane(L, at ? { at } : {});
     }
   };
-  openModal("");
-  render();
+  B.show = () => { openModal(""); render(); };
+  B.show();
   for (const L of B.lanes) if (L.job) poll(L);
 }
 function importAsMenu(path, popupFor) {
