@@ -115,7 +115,7 @@
     "action": {
       "type": "string",
       "description": "menu:<id> | menu:<id>:<button id> (that menu with the button highlighted) | title:<id> | chapter:<title id>:<n> (1-based) | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | page:next | page:prev | page:<n> (buttons of a menu with pages: that page of the same menu) | resume | commands:<script id> (a script of the project's scripts, DVD) | stop. playall plays every title in project order, then follows the last title's end_action. resume (menu buttons only) continues the title the remote's Menu / Title key interrupted, or plays the first title when there is nothing to resume.",
-      "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:[1-8]|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,40}|stop)$"
+      "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,40}|stop)$"
     },
     "disc": {
       "type": "object",
@@ -667,7 +667,7 @@
               "height": {"type": "integer", "minimum": 2},
               "action": {
                 "type": "string",
-                "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:[1-8]|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
+                "pattern": "^(menu:[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?|title:[A-Za-z0-9_-]{1,40}|chapter:[A-Za-z0-9_-]{1,40}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,40}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,40}|stop)$",
                 "description": "menu:<id>[:<button id>] | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | lastmenu | stop. A link leaves the title as its end action would; audio and subtitle switch the stream and the title plays on."
               }
             }
@@ -696,8 +696,8 @@
         "audio_tracks": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 8,
-          "description": "Audio streams of this title (replaces the single default track). codec/bitrate come from `audio`.",
+          "maxItems": 32,
+          "description": "Audio streams of this title (replaces the single default track). codec/bitrate come from `audio`. Up to 8 on a DVD (and an AVCHD card), 32 on a Blu-ray.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1094,8 +1094,8 @@
         "audio": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 8,
-          "description": "Audio stream (1-based) to switch to when the button is used, along with its action (e.g. play the film with the commentary)."
+          "maximum": 32,
+          "description": "Audio stream (1-based) to switch to when the button is used, along with its action (e.g. play the film with the commentary). Up to 8 on a DVD, 32 on a Blu-ray."
         },
         "subtitle": {
           "type": "integer",

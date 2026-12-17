@@ -383,6 +383,20 @@ class TestAngles(unittest.TestCase):
         self.assertEqual([os.path.basename(a) for a in t.angles], ["cam2.mp4", "cam3.mp4"])
         self.assertEqual(build(sample_project()).titles[0].angles, [])
 
+    def test_nine_in_all(self):
+        # the DVD format's 9 angles (dvdinfo: an angle block of 2 to 9 cells;
+        # vtskit's titleset takes 2 to 9): the source and 8 more (§251)
+        d = sample_project()
+        d["titles"][0]["angles"] = [f"media/cam{k}.mp4" for k in range(2, 10)]
+        self.assertEqual(len(build(d).titles[0].angles), 8)
+        with open(os.path.join(ROOT, "oncemore", "_vendor", "vtskit", "titleset.py"),
+                  encoding="utf-8") as f:
+            self.assertIn("2 to 9 angles", f.read())
+        for name, said in (("README.md", "9 angles with the source"),
+                           ("README.ja.md", "source と合わせて 9 アングル")):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                self.assertIn(said, f.read())
+
     def test_refused(self):
         d = sample_project()
         d["titles"][0]["angles"] = [f"media/cam{k}.mp4" for k in range(9)]
