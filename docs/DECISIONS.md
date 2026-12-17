@@ -8974,6 +8974,13 @@ used. Where two branches met in the same code both are kept:
   the redraw (a watch on the page's elements while it lasts), so it is never
   seen unlit.
 
+Three checks found on the macOS run of the merged branch, where the branches
+had not looked: `test_clips` now expects a still clip's new message ("must be
+0.5 s or more", §317); `test_names_edge` refuses an infinite and a NaN edge
+instead of 900.5 s, since an edge has no longest any more (§316); and
+SKILL.md lists `oncemore split-disc` (§305), which `test_skill` requires of
+every command.
+
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.

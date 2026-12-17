@@ -70,7 +70,7 @@ class TestClipProject(unittest.TestCase):
         # pictures are shown for a time; videos are trimmed
         self.assertIn("clips[1]: a still picture has no in or out",
                       self.errors(with_still(out=3)))
-        self.assertIn("clips[1].duration: must be from 0.5 s", self.errors(with_still(duration=0.2)))
+        self.assertIn("clips[1].duration: must be 0.5 s or more", self.errors(with_still(duration=0.2)))
         self.assertIn("fit", self.errors(with_still(fit="stretch")))
         data = with_clips()
         data["titles"][1]["clips"][1]["duration"] = 3
