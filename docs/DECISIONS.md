@@ -6663,6 +6663,102 @@ Audit #253 (1-7): the app could only cancel a job.
   burn refused, settings reaching the running job); the app's Pause /
   Resume and Preferences, and the burn's note.
 
+## 237. A queue of builds, of this project or others (#253 item 3)
+
+The audit (#253, §1-3) found that the app had one job slot: a second build
+was refused (`busy`), Start was only disabled, and `oncemore batch` builds
+one template for each row of a CSV, not several projects. Checked on main:
+so it was (`App.start_job` refuses while a job runs; no queue strings in
+app.js; ROADMAP's "Batch builds" not done). So:
+
+* **One job at a time stays.** The queue is a list kept by the server
+  (`App.queue`); each of its builds runs as an ordinary job, and the next one
+  starts when any job ends (`start_job`'s end calls `queue_next`), so a build
+  started with Start while builds wait is not overtaken, and the queue goes
+  on after it. `jobs_lock` became re-entrant for that.
+* **An entry** is a project folder (this one or another, as a full path)
+  and the build's settings: format (none: the project's `disc.format`),
+  image or folder, fast, encode everything again, one MP4. The project is
+  read when its turn comes, as it is saved then, like Start; another project
+  is built in its own authoring mode into its own output folder. The work is
+  the app's Build, moved to `buildqueue.build_output` (the server's Start
+  calls it too, unchanged) so that the queue and `oncemore queue` build
+  exactly what Start builds. It now takes the folder from the project it
+  builds (`project.base_dir`), not from the project open in the app.
+* **A burn cannot wait in the queue** (`queue_burn`): it needs someone at
+  the writer with a blank disc, and a queue runs on its own. Build the
+  image, then burn it (File > Burn disc image). The page greys *Add to
+  queue* when *DVD disc* / *Blu-ray disc* is chosen.
+* **What can be done to it**: a waiting build moved one place earlier or
+  later among the waiting ones (`/api/queue_move`), or removed
+  (`queue_remove`; a finished one is taken off the list the same way, and
+  *Clear finished* takes them all); the running one cancelled
+  (`queue_cancel`; the next then starts). A build that fails (an invalid
+  project, a full disk) is marked failed with its error and code, and the
+  next one starts. At most 100 builds wait (`queue_full`).
+* **A page opened again** reads `/api/queue` at start and follows it (once a
+  second while builds wait or run). `/api/state`'s `job` names the queue's
+  entry (`queue`), and `resumeJob` leaves such a job to the queue: it is not
+  shown as this project's Start. Each build that ends is told once (the Mac
+  app's notification, or the browser's when the page is not in front), with
+  its disc's name; the first read only takes note of the ones that ended
+  before, so a reload does not tell them again. A cancelled build is not
+  told (the person did it). While the queue has builds the page is busy
+  (`busy_queue`): the Mac app asks before it quits, and the browser before
+  the page is left.
+* **Not kept across a restart of the app**: the queue lives in the app's
+  process, as the jobs do. Opening another project is still refused while a
+  build runs (`wait_job`), queue or not, as before.
+* **The command line**: `oncemore queue <project> ... [--kind iso|folder]
+  [--format F] [--fast] [--no-cache]` builds each project in turn the same
+  way, goes on past a project that fails, returns `builds` and `failed`, and
+  exits 1 when one failed. It is in the contract as `disc.queue_builds`.
+  The MCP server has no queue tool yet (ROADMAP).
+* Tests (`tests/test_queue_237.py`): with the build replaced by one that
+  waits to be let go, the API runs builds in order, one at a time, refuses
+  Start meanwhile, moves and removes waiting ones, cancels the running one,
+  goes on past a cancelled and a failed one, refuses a burn and a folder
+  without a project, and starts the queue when a job started by Start ends;
+  the command line builds a real image of one project after a broken one;
+  in the browser, Add to queue, Add another project, a reload that shows the
+  queue again without taking its build as Start's, one notification per
+  build, and Clear finished.
+
+## 238. UHD, HDR and Dolby TrueHD: not planned, and said so (#253 item 14)
+
+The audit (#253) noted that ROADMAP's *Not planned* names DDP, BD-J and 3D
+but says nothing of UHD Blu-ray, HDR output or Dolby TrueHD. What oncemore
+does today, checked on main:
+
+* Every output is SDR, 8-bit: a DVD is MPEG-2, a Blu-ray H.264 at
+  1920×1080 or 1280×720 (`disc.bluray.video`: `1080` or `720` in the
+  schema), the web version and the MP4s H.264 `yuv420p`. An HDR recording
+  (PQ or HLG, BT.2020; `encode._hdr`) is tone-mapped to SDR BT.709 unless a
+  title sets `tone_map: false` (§200, 1.6.7).
+* Sound: `audio.codec` is `ac3`, `lpcm` or `dts` (schema). A TrueHD source
+  is decoded and encoded like any other: tried with a 48 kHz TrueHD track in
+  an MKV as a DVD title, which built (its sound encoded as AC-3, the
+  default codec). `audio.passthrough`
+  refuses it ("only 48 kHz AC-3 can be copied", `build.inspect`).
+
+So ROADMAP's *Not planned* now says, with the reasons: UHD Blu-ray and HDR
+output (HEVC 10-bit, HDR10, HLG, Dolby Vision) are not planned for now: it
+is another format that bdmvkit does not write, for other discs and players,
+and the discs oncemore is for play on DVD and Blu-ray players and in
+browsers; it would start in bdmvkit (§105). Writing TrueHD is not planned:
+a Blu-ray's lossless sound is LPCM or DTS-HD copied whole; ffmpeg's TrueHD
+encoder is experimental, and a Blu-ray's TrueHD track carries an AC-3
+version of the sound beside it, which bdmvkit does not write. Both READMEs'
+*Known limitations* say the same in a few lines. Nothing in the code
+changes.
+
+The test (`tests/test_policy_238.py`) follows `tests/test_promises.py`,
+which reads README and checks the code behind what it says: ROADMAP's *Not
+planned* names UHD, HDR and TrueHD; both READMEs say it in *Known
+limitations*; and the facts they rest on hold (the schema's codecs and
+Blu-ray sizes, `tone_map` on by default, a TrueHD source refused by
+passthrough), so that the text has to change when the code does.
+
 ## 244. 1.6.14: the names dialog and chapter menus, for a stage videographer
 
 1.6.14 is a quick release for a person filming shows, ahead of their next

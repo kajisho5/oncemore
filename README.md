@@ -544,6 +544,7 @@ oncemore import-psd <project> design.psd --menu main [--first-play]   # a menu f
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
 oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
+oncemore queue <project> <project> ... [--kind iso|folder] [--format dvd|bluray|web|mp4] [--fast] [--no-cache]   # several projects built one after another
 oncemore request request.json                  # check a build request (titles, chapters, menu texts, subtitles) and give its token
 oncemore iso --request request.json --confirm TOKEN -o disc.iso   # build it (also build --request)
 oncemore burn out.iso [--device DEV ...] [--layer-break auto|none|SECTOR] [--copies N [--auto]] [--speed max|1-16] [--test] [--at HH:MM]   # write the image to a blank DVD or BD (macOS: hdiutil, else growisofs); N discs, waiting for a blank one between; several writers at once; a test write
@@ -597,6 +598,14 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   stops the batch; its build folder is removed, and the log of the program
   that failed is kept in the temporary folder, where the error points.
   `examples/batch` is a three-session template.
+* `queue` builds several projects one after another (a series of discs,
+  each its own project), each as the app's Build does: in its own authoring
+  mode (or `--format` for all), into its own output folder
+  (`disc.output_folder`, else `output/` in its folder), named after its
+  disc; `--kind folder` writes VIDEO_TS or BDMV instead of an image. A
+  project that fails does not stop the ones after it; the result lists each
+  with its output or its error, and the exit code is 1 when one failed.
+  Ctrl-C stops the whole queue.
 * `request` takes a **build request** instead of a project: what another
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
@@ -1622,7 +1631,19 @@ By hand:
   filters' limits; empty or 0: as many as it likes; `ONCEMORE_THREADS` too,
   the command line included), and **Lower priority** runs a build's or a
   transcode's programs at niceness 10, the running job's at once (turned
-  off, from its next program); a burn keeps its priority. A failure says its cause: a full
+  off, from its next program); a burn keeps its priority. More builds wait in its **queue**:
+  *Add to queue* in Build puts this project's build there with the settings
+  chosen (format, image or folder, fast encoding, encode everything again),
+  and *Add another project…* another project's, in its own authoring mode
+  into its own output folder. They run one after another, each from its
+  project as saved when its turn comes; the queue shows each one's state
+  and the running one's step and times. A waiting build can be moved earlier
+  or later or removed, the running one cancelled (the next then starts); a
+  build that fails does not stop the others, and each build that ends is
+  told once (a notification, as for Build). A burn cannot wait in the queue,
+  as it needs a blank disc put in: build the image, then burn it. The app
+  keeps the queue while it runs, so a page opened again (or reloaded) shows
+  it; quitting the app ends it. A failure says its cause: a full
   disk, a file that is not there, no permission, the disc writing library,
   the burn; a program is named only when nothing else is known.
 
@@ -1670,6 +1691,9 @@ own folder in it, named after the project folder.
   copies 48 kHz AC-3 sources; DTS is copied only (`audio.codec: "dts"`, 5.1 or
   more: a Blu-ray keeps DTS-HD whole, a DVD its core), and a title's tracks
   share one format (no DTS track beside an AC-3 one).
+  Dolby TrueHD is not written: a TrueHD source is encoded as `audio.codec`
+  says (LPCM keeps its samples, at 48 kHz), and `audio.passthrough` refuses
+  it (§238).
   Text subtitles: one font and size per disc, lines centred at the top or
   bottom (image subtitles can be placed anywhere); at most 16 subpicture
   colours per DVD title.
@@ -1704,6 +1728,10 @@ own folder in it, named after the project folder.
   and its background are left out. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
+* Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
+  Dolby Vision on any disc or in the web version. An HDR recording is
+  tone-mapped to SDR (`tone_map`). The policy is in
+  [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same
