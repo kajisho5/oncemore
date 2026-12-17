@@ -55,6 +55,31 @@
         "minLength": 1
       },
       "description": "Navigation commands written by hand (DVD): {script id: text}, run where an action names them (commands:<id>): a menu's or a title's button, a menu's time-out, a title's or a playlist's end. dvdauthor's command language with $name variables and play <action>; links; see the README (Navigation scripts)."
+    },
+    "flowchart": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "type": "object",
+          "maxProperties": 1000,
+          "propertyNames": {
+            "pattern": "^(fp|title_key|playall|stop|lastmenu|(menu|title|playlist):[A-Za-z0-9_-]{1,60})$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          "description": "Where boxes were moved by hand in the app's Flowchart: {node id: [x, y]} in pixels from its top left (fp is the disc, title_key the Title key). A box not named here is placed automatically; nothing on the disc depends on it."
+        }
+      },
+      "description": "The app's Flowchart as the person arranged it (DECISIONS §350). Optional; without it every box is placed automatically."
     }
   },
   "$defs": {

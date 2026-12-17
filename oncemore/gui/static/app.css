@@ -298,6 +298,7 @@ table.clips td.act { white-space: nowrap; }
 .flow-svg .edge.item, .flow-svg .edge.playall { stroke: var(--c-kind-playlist); }
 .flow-svg .arrowhead { fill: var(--muted); }
 .flow-svg .node { cursor: pointer; }
+.flow-svg .node.moving { cursor: grabbing; opacity: .85; }
 .flow-svg .node rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
 .flow-svg .node.menu rect { stroke: var(--c-kind-menu); }
 .flow-svg .node.drop-target > rect:first-child, .flow-svg .bro.drop-target rect { stroke: var(--c-kind-remote); stroke-width: 3; }

@@ -8637,3 +8637,39 @@ change once with the new fields; the output does not.
   all titles (#235).
 
 Tests: `tests/test_defaults_338.py`, `tests/test_app_338.py`.
+
+## 350. Flowchart boxes moved by hand, kept in the project
+
+Issue #248: the Flowchart placed every box from the graph's columns and
+rows, and a drag on a box always made a link (`startWhip`), so a large
+project whose lines crossed could not be tidied. Now Alt-drag (⌥ on a Mac)
+moves a box. A plain drag stays the link: it is how the pick whip works in
+the Project panel, the menu editor and the Flowchart alike, and a menu's
+button rows under its box are themselves drag handles, so a body that moved
+and a handle that linked would split one box into two gestures that look
+the same. Alt is not taken on a Flowchart box by anything else
+(`secondaryClick` is the right button, or Control-click on a Mac). An Alt-click without
+moving still opens the item.
+
+* **Kept**: the optional top-level `flowchart.positions`, `{node id: [x,
+  y]}` in whole pixels from the chart's top left (both schemas; ids `fp`,
+  `title_key`, `playall`, `stop`, `lastmenu`, `menu:`, `title:`,
+  `playlist:<id>`). A box named there is drawn there; every other box is
+  placed as before, and the chart grows to hold the boxes moved. A project
+  without the key draws exactly as 1.6.17 did; nothing the build, the check
+  or the simulator reads depends on it.
+* **Undo**: the move is one `commit` on release, so it is one step of
+  Edit > Undo. A drag the system cancels (`pointercancel`) puts the box back
+  and keeps nothing. On release, places of menus, titles and playlists that
+  are no longer in the chart are dropped, so deleted items leave none.
+* **Renames**: `renameRefs` moves the place of the renamed menu, title or
+  playlist to its new id, and, for a title whose chapter menu takes its name
+  (`chapters_<title>`, no `id` of its own), those menus' places too.
+* **Reset layout**, above the chart (off while nothing was moved), removes
+  the key: one step of Undo as well.
+* The chart keeps its scroll when it is drawn again after an edit, so a box
+  moved down the chart is still in view after the release.
+
+* Tests: `tests/test_flow_layout_350.py` (the schemas; Alt-drag moves and
+  keeps, no link changes, Undo, a renamed title and its chapter menu keep
+  their places, Reset layout; a plain drag still links).

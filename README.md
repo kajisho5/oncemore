@@ -571,7 +571,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Flowchart** shows the whole disc: first play, menus, titles, playlists and
   every link between them (buttons, end actions, time-outs, the remote's Menu
   and Title keys). Boxes a viewer can never reach, or menus they cannot leave,
-  are outlined in red; click a box to edit it.
+  are outlined in red; click a box to edit it. Alt-drag (⌥ on a Mac) a box
+  to move it; the project keeps where it goes (one step of Undo), and
+  **Reset layout** places every box automatically again (see
+  [Flowchart layout](#flowchart-layout)).
 * **Simulator** plays the disc with an on-screen remote (arrows, OK, Menu,
   Title, ⏮ ⏭, play to the end, let a menu time out) before anything is
   encoded: menus are the exact previews with the real highlight, titles show
@@ -1391,6 +1394,22 @@ since what a player does then is not described. The player's languages are
 so a script reading one stops there unless the simulator's state gives it
 (`"player": {"20": 1}`). The flowchart draws an edge
 to each place a script can go. Blu-ray and the web version have no scripts.
+
+### Flowchart layout
+
+The app's Flowchart places every box itself. A box Alt-dragged (⌥ on a Mac)
+somewhere else stays there, kept in the project:
+
+```jsonc
+"flowchart": { "positions": { "title:t1": [624, 180], "menu:chapters": [24, 360] } }
+```
+
+`[x, y]` in pixels from the chart's top left, by box: `fp` (the disc),
+`title_key`, `playall`, `stop`, `lastmenu`, `menu:<id>`, `title:<id>`,
+`playlist:<id>`. A box not named is placed as before, and a project without
+the key looks exactly as before. Renaming an item keeps its place (a
+title's chapter menus named after it too); **Reset layout** takes the key
+away. Nothing on the disc depends on it.
 
 ### Slideshows
 

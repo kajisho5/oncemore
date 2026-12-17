@@ -546,6 +546,10 @@ Title keys).
 * Click a box to edit it. Drag from one item to another to link them; a
   title, menu or playlist dragged in from the Project panel links by where
   it lands.
+* Hold Alt (⌥ on a Mac) and drag a box to move it. A plain drag stays the
+  link, so moving takes the key. The project keeps where the box goes, also
+  when the item is renamed; **Edit > Undo** puts it back, and **Reset
+  layout** above the chart places every box automatically again.
 
 ## Project Preview {#preview}
 
