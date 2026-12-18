@@ -146,8 +146,9 @@ changed request or media file needs a new token (exit 2 otherwise).
 * Encoding takes minutes per title. Use `transcode`, or `--fast` for drafts
   (1 pass on a DVD), and give `transcode` the same `--fast` as the build.
 * oncemore never uses the network (but for the app's Help > Check for Updates,
-  when the person presses it) and adds no copy protection; projects are
-  plain JSON.
+  when the person presses it, and the app's one check at start if the person
+  turned it on; the CLI and MCP never connect) and adds no copy protection;
+  projects are plain JSON.
 
 ## Errors: report them as they are
 

@@ -41,6 +41,12 @@ class GuiServer:
         self._config_was = os.environ.get("ONCEMORE_CONFIG")
         self.config = self._config_was or tempfile.mkdtemp(prefix="oncemore-config-")
         os.environ["ONCEMORE_CONFIG"] = self.config
+        # the app's one question at start (check for updates when it starts?,
+        # DECISIONS §372) answered "no" for the tests, which would otherwise
+        # find it over the page; the tests of that question take this away
+        self._update_was = os.environ.get("ONCEMORE_UPDATE_AT_START")
+        if self._update_was is None:
+            os.environ["ONCEMORE_UPDATE_AT_START"] = "0"
         self.server, self.app = make_server(directory)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -53,6 +59,8 @@ class GuiServer:
             if os.environ.get("ONCEMORE_CONFIG") == self.config:
                 os.environ.pop("ONCEMORE_CONFIG", None)
             shutil.rmtree(self.config, ignore_errors=True)
+        if self._update_was is None and os.environ.get("ONCEMORE_UPDATE_AT_START") == "0":
+            os.environ.pop("ONCEMORE_UPDATE_AT_START", None)
 
     def call(self, path, method="GET", body=None, raw=None, token=True, headers=None):
         h = dict(headers or {})

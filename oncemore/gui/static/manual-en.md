@@ -6,7 +6,10 @@ other menus, check the disc with an on-screen remote, and build a disc image,
 a folder, a burned disc or a web version. Everything here works without an
 internet connection, but **Help > Check for Updates…**, which asks GitHub for
 the latest version when you press **Check** and can download it (the zip for
-your Mac, to Downloads, checked against its SHA-256; you replace the app).
+your Mac, to Downloads, checked against its SHA-256; you replace the app),
+and, if you turned it on, one check when the app starts (at most once a day;
+the app asks once whether you want it, and **Preferences › Updates** changes
+it).
 
 Press **F1** anywhere in the app to open the part of this help about what you
 are working on. **Help > Keyboard shortcuts** (or **?**) lists every key.
