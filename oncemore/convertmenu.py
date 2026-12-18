@@ -111,11 +111,18 @@ def convert(data, title_id, path):
     read from its folder). Returns (new data, report): report has `menus`,
     the new menus' ids (the first page first), and `kept`, the defaults
     written down."""
+    # (a project whose titles are not a list of objects, such as a title
+    # given as a list, is refused by the project check, not AttributeError;
+    # §411)
+    titles = data.get("titles", []) if isinstance(data, dict) else None
+    if not (isinstance(titles, list) and all(isinstance(t, dict) for t in titles)):
+        build_project(copy.deepcopy(data), path, check_files=False)
+        raise OncemoreError(f"{path}: its titles are not a list of titles")
     data = copy.deepcopy(data)
     ti = next((t for t in data.get("titles", []) if t.get("id") == title_id), None)
     if ti is None:
         raise OncemoreError(f"no title {title_id!r}",
-                            hint="the titles: " + ", ".join(t.get("id", "?")
+                            hint="the titles: " + ", ".join(str(t.get("id", "?"))
                                                              for t in data.get("titles", [])),
                             code="no_title", params={"id": title_id})
     spec = ti.get("auto_chapter_menu")

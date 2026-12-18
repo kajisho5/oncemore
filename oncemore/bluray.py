@@ -518,11 +518,14 @@ def check_hardware_output(title, path, disc, max_bps, probe=None, gop=None, slic
 
 
 def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_progress=None,
-                 probes=None, sups=(), popup=None):
+                 probes=None, sups=(), popup=None, frames=None):
     """Encode one title to a Blu-ray transport stream (.m2ts); `sups` are its
     subtitle tracks as PGS streams (pgs.write_sup), muxed in as they are;
     `popup` its pop-up menu as an IG stream (bdmenu.popup_stream; the caller
-    marks it Interactive Graphics in the PMT, bdmenu.patch_ig_stream_type)."""
+    marks it Interactive Graphics in the PMT, bdmenu.patch_ig_stream_type).
+    `frames`: exactly this many pictures (an angle, as many as its title's,
+    so that its pictures start and end with angle 1's; a source a little
+    short has its last picture held to make them up)."""
     if not info.get("has_video"):
         raise OncemoreError(f"title {title.id!r}: {title.source} has no video stream",
                             code="title_no_video", params={"title": title.id})
@@ -547,6 +550,8 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
         inputs = ["-i", title.source] + extra
         vf = encode.fit_filter(info, hd, mode=mode, ivtc=encode.is_ivtc(title),
                                **encode.title_fit(title))
+        if frames:
+            vf += ",tpad=stop_mode=clone:stop_duration=1"
         vin = "0:v:0"
         if "still" in info:
             # sound only: the picture comes from its own input, after the sound's
@@ -587,6 +592,8 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     video = ["-c:v", "copy", "-bsf:v", COPY_BSF] if title.bd_copy else \
         hardware_video_args(title, disc, max_bps) if hardware_for(title, disc) else \
         video_args(title, disc, max_bps, fast)
+    if frames:
+        video = video + ["-frames:v", str(frames)]
     encode.run_ffmpeg(inputs + maps + video + acodec + pids +
                       ["-t", f"{duration:.3f}"] + m2ts_args(out_path),
                       duration, os.path.join(work, "logs", f"title-{title.id}-bd.log"),
@@ -667,13 +674,29 @@ def scan_m2ts(path, video_pid=VIDEO_PID):
                             params={"library": "bdmvkit", "detail": e.message}) from e
 
 
-def program(project, clips=None, menus=None, popups=(), transitions=None):
+def picture_count(path):
+    """How many pictures the video of an encoded .m2ts has (ffmpeg puts each
+    in a packet of its own)."""
+    out = subprocess.run([tools.find("ffprobe"), "-v", "error", "-select_streams", "v:0",
+                          "-count_packets", "-show_entries", "stream=nb_read_packets",
+                          "-of", "csv=p=0", path], capture_output=True, text=True)
+    try:
+        # (the stream is listed again under its program: the first line)
+        return int(out.stdout.split()[0])
+    except (ValueError, IndexError):
+        raise OncemoreError(f"{os.path.basename(path)}: its pictures cannot be counted "
+                            f"({out.stderr.strip()[:200]})") from None
+
+
+def program(project, clips=None, menus=None, popups=(), transitions=None, angles=None):
     """The project as a bdmvkit Program. clips: {title id: encoded .m2ts};
     menus: {menu id: {"m2ts", "still", "still_time", "loop_point", "audio"}}
     (bdmenu.encode_menu); popups: the ids of the titles whose clip carries a
-    pop-up menu; transitions: {link transition video: encoded .m2ts}. Without
-    them it is the navigation alone (the commands of buttons, the objects)."""
-    clips, menus, disc = clips or {}, menus or {}, project.disc
+    pop-up menu; transitions: {link transition video: encoded .m2ts};
+    angles: {title id: [encoded .m2ts of its angles 2, 3, ...]} (bdmvkit
+    0.12.0; §404). Without them it is the navigation alone (the commands of
+    buttons, the objects)."""
+    clips, menus, disc, angles = clips or {}, menus or {}, project.disc, angles or {}
     titles = []
     for t in project.titles:
         titles.append(_program.Title(
@@ -686,12 +709,14 @@ def program(project, clips=None, menus=None, popups=(), transitions=None):
             [_program.Subtitle(lang3(s.lang), bool(s.default), **({"forced": True} if s.forced else {}))
              for s in t.subtitles],
             t.end_action, list(t.prohibit), popup=t.id in popups,
-            hold=bool(t.slideshow and t.slideshow.advance == "manual")))
+            hold=bool(t.slideshow and t.slideshow.advance == "manual"),
+            # (only when it has some: a bdmvkit before 0.12.0 takes none)
+            **({"angles": list(angles[t.id])} if angles.get(t.id) else {})))
     out_menus = []
     for m in project.menus:
         info = menus.get(m.id, {})
         out_menus.append(_program.Menu(
-            m.id, info.get("m2ts"), list(m.buttons), default=m.default_button,
+            m.id, info.get("m2ts"), no_angles(m), default=m.default_button,
             still=info.get("still", True), still_time=info.get("still_time"),
             loop_point=info.get("loop_point"), loop=m.loop, end=m.end_action,
             music=bool(info.get("audio")), prohibit=list(m.prohibit)))
@@ -701,6 +726,17 @@ def program(project, clips=None, menus=None, popups=(), transitions=None):
     return _program.Program(titles, playlists, out_menus, disc.first_play, disc.title_key,
                             fps=disc.fps, video=getattr(disc, "bluray_video", "1080"),
                             transitions=dict(transitions or {}))
+
+
+def no_angles(menu):
+    """A menu's buttons for a Blu-ray, whose buttons cannot change angle:
+    bdmvkit 0.12.0 writes a title's angles (§404) but has no navigation
+    command or action that sets the angle, so only the remote's Angle key
+    changes it. A button that picks an angle (angle:<n>) opens its menu
+    again with itself selected, so it stays where it is (bdmenu.unsupported
+    says so; §403, §410)."""
+    return [dataclasses.replace(b, action=f"menu:{menu.id}:{b.id}")
+            if b.action and b.action.startswith("angle:") else b for b in menu.buttons]
 
 
 def Nav(project):
@@ -727,11 +763,12 @@ def playlist_items(project, kind, ident, pieces):
     return parts_items(_nav._parts(nav.program, nav, kind, ident, pieces))
 
 
-def write_bdmv(project, clips, out_dir, menus=None, popups=(), transitions=None):
+def write_bdmv(project, clips, out_dir, menus=None, popups=(), transitions=None, angles=None):
     """Write the BDMV folder (bdmvkit's nav.write_program); see `program`.
     The streams are moved into BDMV/STREAM."""
     try:
-        out = _nav.write_program(program(project, clips, menus, popups, transitions), out_dir)
+        out = _nav.write_program(program(project, clips, menus, popups, transitions, angles),
+                                 out_dir)
     except BdmvError as e:
         raise OncemoreError(e.message, code="library_failed",
                             params={"library": "bdmvkit", "detail": e.message}) from e

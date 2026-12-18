@@ -1354,6 +1354,10 @@ class TestAngles(unittest.TestCase):
             cls.data = json.load(f)
         cls.data["titles"][1].update({"source": "media/cam1.mp4", "chapters": [0, 2],
                                       "angles": ["media/cam2.mp4"]})
+        # a button that picks angle 2 and stays (before SAMPLE TITLE B, the
+        # last; DECISIONS §403)
+        cls.data["menus"][0]["buttons"].insert(2, {"id": "cam2", "label": "CAMERA 2", "x": 470,
+                                                   "y": 220, "action": "angle:2"})
         with open(cls.path, "w") as f:
             json.dump(cls.data, f)
         cls.iso = os.path.join(cls.tmp, "a.iso")
@@ -1410,6 +1414,31 @@ class TestAngles(unittest.TestCase):
             self.assertTrue(d.next_chapter())                    # chapter 2, still angle 2
             self.assertEqual(d.wait_title(), (2, 2))
             self.assertEqual(d.angle(), (2, 2))
+
+    @unittest.skipUnless(LIBDVDNAV, "libdvdnav not installed")
+    def test_angle_button(self):
+        # the menu's angle button sets the angle and stays; title B then
+        # plays from angle 2, title A (one angle) its only one, as the
+        # simulator says (DECISIONS §403)
+        self.assertEqual(self.rc, 0, self.err + self.out + "\n" + self.streams_report())
+        with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+            d.wait_menu()
+            d.activate(3)                                        # CAMERA 2
+            self.assertEqual(d.domain(), "vtsm")                  # (still the main menu)
+            d.activate(d.button_count())                         # SAMPLE TITLE B
+            self.assertEqual(d.wait_title(), (2, 1))
+            self.assertEqual(d.angle(), (2, 2))
+        with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+            d.wait_menu()
+            d.activate(3)
+            d.activate(1)                                        # PLAY ALL: title A
+            self.assertEqual(d.wait_title()[0], 1)
+            # (libdvdnav keeps the register at 2; a title of one angle has
+            # no angle block, so it plays its one picture: the simulator's
+            # first angle)
+            self.assertEqual(d.angle(), (2, 1))
+            self.assertTrue(d.next_chapter())
+            self.assertEqual(d.wait_title(), (1, 2))
 
     @unittest.skipUnless(LIBDVDNAV, "libdvdnav not installed")
     def test_a_switch_goes_on(self):

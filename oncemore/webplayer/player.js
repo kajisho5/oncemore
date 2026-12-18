@@ -1,18 +1,20 @@
 // The web version of a disc made with oncemore: follows the disc's links as
 // a player does (the rules of oncemore/simulate.py), with window.DISC from
 // disc.js. Keys: arrows and Enter in menus, number keys, M = Menu key,
-// T = Title key, PageUp / PageDown = previous / next chapter, Space = pause.
+// T = Title key, PageUp / PageDown = previous / next chapter, Space = pause,
+// A = Angle key (a title with angles: the next one, at the same moment).
 "use strict";
 (() => {
   const D = window.DISC;
   const $ = (id) => document.getElementById(id);
   const screen = $("screen"), menuBox = $("menu"), image = $("menu-image"), mvideo = $("menu-video"),
     normal = $("menu-normal"), highlight = $("menu-highlight"), hotspots = $("hotspots"),
-    tvideo = $("title"), trans = $("transition"), stopped = $("stopped");
+    tvideo = $("title"), trans = $("transition"), stopped = $("stopped"),
+    angleKey = $("angle-key");
   const S = {
     domain: "stopped", menu: null, button: 0, title: null, chapter: 1, playall: false,
     playlist: null, item: 0, queue: null, pos: 0, endAt: null, override: null, lastMenu: null, menuKey: null,
-    remember: {}, resume: null, loops: 0, subtitle: null, log: [],
+    remember: {}, resume: null, loops: 0, subtitle: null, angle: 1, log: [],
   };
   window.oncemorePlayer = { state: S, press, disc: D };
   let timer = null;
@@ -23,7 +25,7 @@
     if (["stop", "playall", "resume", "lastmenu"].includes(a)) return [a, null, null];
     const i = a.indexOf(":"), kind = a.slice(0, i), rest = a.slice(i + 1);
     if (kind === "chapter") { const j = rest.lastIndexOf(":"); return ["chapter", rest.slice(0, j), +rest.slice(j + 1)]; }
-    if (kind === "audio" || kind === "subtitle") return [kind, null, rest === "off" ? 0 : +rest];
+    if (kind === "audio" || kind === "subtitle" || kind === "angle") return [kind, null, rest === "off" ? 0 : +rest];
     if (kind === "menu") { const j = rest.indexOf(":"); return j < 0 ? ["menu", rest, null] : ["menu", rest.slice(0, j), rest.slice(j + 1)]; }
     return [kind, rest, null];
   }
@@ -32,6 +34,7 @@
     clearTimeout(timer);
     for (const v of [mvideo, tvideo, trans]) v.pause();
     menuBox.hidden = true; tvideo.hidden = true; trans.hidden = true; stopped.hidden = true;
+    angleKey.hidden = true;
   }
 
   // -- menus -------------------------------------------------------------------
@@ -120,7 +123,7 @@
     if (!b) return;
     note(`button ${b.id} -> ${b.action}`);
     const kind = parse(b.action)[0];
-    if (m.remember && kind !== "audio" && kind !== "subtitle") S.remember[S.menu] = S.button;
+    if (m.remember && kind !== "audio" && kind !== "subtitle" && kind !== "angle") S.remember[S.menu] = S.button;
     const go = () => {
       if (b.subtitle != null) S.subtitle = b.subtitle;
       menuCommand(b.action);
@@ -142,9 +145,10 @@
     Object.assign(S, { domain: "title", menu: null, title: id, chapter, loops: 0 });
     S.menuKey = t.menu_key;
     screen.style.setProperty("--ratio", "16 / 9");
-    if (tvideo.dataset.title !== id) {
-      tvideo.dataset.title = id;
-      tvideo.src = t.src;
+    const src = angleSrc(t);
+    if (tvideo.dataset.title !== id || tvideo.dataset.src !== src) {
+      tvideo.dataset.title = id; tvideo.dataset.src = src;
+      tvideo.src = src;
       tvideo.replaceChildren(...t.subtitles.map((s, i) => {
         const tr = document.createElement("track");
         Object.assign(tr, { kind: "subtitles", src: s.src, srclang: s.lang || "und", label: s.lang || `${i + 1}`, default: !!s.default });
@@ -152,6 +156,7 @@
       }));
     }
     tvideo.hidden = false;
+    angleKey.hidden = !(t.angles && t.angles.length > 1);    // (shown for a title with angles)
     const start = at != null ? at : t.chapters[Math.min(chapter, t.chapters.length) - 1] || 0;
     try { tvideo.currentTime = start; } catch (e) { /* not loaded yet */ }
     tvideo.dataset.start = start;
@@ -159,6 +164,23 @@
     play(tvideo);
     note(`title ${id} chapter ${chapter}`);
     screen.focus({ preventScroll: true });
+  }
+  // the angle a title plays: the angle register when it has that many, else
+  // its first (as a DVD player; simulate.py's Simulator.angle)
+  function angleOf(t) { const n = (t.angles || []).length; return S.angle >= 1 && S.angle <= n ? S.angle : 1; }
+  function angleSrc(t) { return t.angles ? t.angles[angleOf(t) - 1] : t.src; }
+  // the Angle key: the next angle, from the same moment
+  function nextAngle() {
+    const t = D.titles[S.title], n = (t.angles || []).length;
+    if (n < 2) { note("no angles here"); return; }
+    S.angle = angleOf(t) % n + 1;
+    const at = tvideo.currentTime, paused = tvideo.paused;
+    tvideo.dataset.src = t.angles[S.angle - 1];
+    tvideo.dataset.start = at;
+    tvideo.src = t.angles[S.angle - 1];
+    try { tvideo.currentTime = at; } catch (e) { /* not loaded yet */ }
+    if (!paused) play(tvideo);
+    note(`angle ${S.angle} of ${n}`);
   }
   function applySubtitle() {
     if (S.subtitle == null) return;
@@ -224,6 +246,7 @@
       if (r) { S.resume = null; playTitle(r.title, r.chapter, r.time); note(`resume ${r.title}`); }
       else { single(); playTitle(D.order[0]); }
     } else if (kind === "subtitle") { S.subtitle = num; applySubtitle(); note(`subtitle ${num || "off"}`); }
+    else if (kind === "angle") { S.angle = num; note(`angle ${num}`); }
     else if (kind === "audio") note(`audio ${num} (the web version has one sound track)`);
     else stop();
   }
@@ -295,7 +318,8 @@
       else post();
     } else if (key === "prev") {
       S.chapter = Math.max(1, S.chapter - 1); tvideo.currentTime = t.chapters[S.chapter - 1]; note(`chapter ${S.chapter}`);
-    } else if (key === "pause") { if (tvideo.paused) play(tvideo); else tvideo.pause(); }
+    } else if (key === "angle") nextAngle();
+    else if (key === "pause") { if (tvideo.paused) play(tvideo); else tvideo.pause(); }
   }
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -303,6 +327,7 @@
     if (e.key === "Enter") key = "enter";
     else if (e.key === "m" || e.key === "M") key = "menu";
     else if (e.key === "t" || e.key === "T") key = "title";
+    else if (e.key === "a" || e.key === "A") key = "angle";
     else if (e.key === "PageDown") key = "next";
     else if (e.key === "PageUp") key = "prev";
     else if (e.key === " " && S.domain === "title") key = "pause";

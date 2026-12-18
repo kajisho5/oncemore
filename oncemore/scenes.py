@@ -22,12 +22,14 @@ def settings(sensitivity="medium", threshold=None, min_gap=10.0):
     """(threshold, min_gap) from a sensitivity name or a threshold of its
     own (it wins), checked: OncemoreError says what is out of range."""
     if threshold is None:
-        if sensitivity not in SENSITIVITY:
+        # (a list or a dict is not a name: said, not TypeError; §411)
+        if not isinstance(sensitivity, str) or sensitivity not in SENSITIVITY:
             raise OncemoreError(f"sensitivity {sensitivity!r} is not low, medium or high")
         threshold = SENSITIVITY[sensitivity]
     try:
         threshold, min_gap = float(threshold), float(min_gap)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        # (OverflowError: an int too large for a float, such as 10**400; §411)
         raise OncemoreError("the threshold and the gap are numbers") from None
     if not THRESHOLD[0] <= threshold <= THRESHOLD[1]:
         raise OncemoreError(f"threshold {threshold:g} is not from {THRESHOLD[0]} to "

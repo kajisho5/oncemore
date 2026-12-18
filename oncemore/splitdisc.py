@@ -189,6 +189,12 @@ class _Half:
         self.notice_used = True
         return f"menu:{self.notice_id}"
 
+    def is_notice(self, action):
+        """Whether a fixed action opens the notice menu: its id exactly, not
+        a menu of one's own whose id starts with it (DECISIONS §408)."""
+        kind, target, _ = parse_action(action)
+        return kind == "menu" and target == self.notice_id
+
     def menu_id(self, mid):
         if mid is None:
             return None
@@ -232,7 +238,7 @@ class _Half:
         d, dd = self.d, self.d["disc"]
         first = dd.get("first_play")
         fixed = self.fix(first) if first else None
-        if fixed and fixed.startswith(f"menu:{self.notice_id}"):
+        if fixed and self.is_notice(fixed):
             fixed = (f"menu:{self.user_menus[0]}" if self.user_menus
                      else f"title:{d['titles'][0]['id']}")
             self.notes.append(f"disc.first_play: {first} is on the other disc; this disc starts "
@@ -241,7 +247,7 @@ class _Half:
             dd["first_play"] = fixed
         if dd.get("title_key"):
             key = self.fix(dd["title_key"])
-            if key.startswith(f"menu:{self.notice_id}"):
+            if self.is_notice(key):
                 dd.pop("title_key")
             else:
                 dd["title_key"] = key
@@ -278,7 +284,7 @@ class _Half:
             for b in m.get("buttons") or []:
                 old = b["action"]
                 b["action"] = self.fix(old)
-                if b["action"] != old and b["action"].startswith(f"menu:{self.notice_id}"):
+                if b["action"] != old and self.is_notice(b["action"]):
                     gone = [k for k in ("thumbnail", "override", "audio", "subtitle") if k in b]
                     for k in gone:
                         b.pop(k)

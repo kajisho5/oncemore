@@ -40,8 +40,10 @@ class Font:
     def __init__(self, path):
         with open(path, "rb") as f:
             self.data = d = f.read()
-        offset = _u32(d, 12) if d[:4] == b"ttcf" else 0
         try:
+            # (a collection cut short in its header is no font either:
+            # DECISIONS §408)
+            offset = _u32(d, 12) if d[:4] == b"ttcf" else 0
             self.tables = _table_dir(d, offset)
         except struct.error:
             raise FontError("not a TrueType/OpenType font") from None
@@ -53,7 +55,12 @@ class Font:
         try:
             self._read()
         except struct.error:
-            raise FontError(f"damaged font: {os.path.basename(path)}") from None
+            raise self._damaged() from None
+
+    def _damaged(self):
+        """The error for a table that is not what it says (one that ends
+        early, an offset past the file): DECISIONS §408."""
+        return FontError(f"damaged font: {os.path.basename(self.path)}")
 
     def _table(self, tag):
         t = self.tables.get(tag)
@@ -121,7 +128,11 @@ class Font:
         """The glyph of a character (0: none)."""
         g = self._glyphs.get(ch)
         if g is None:
-            g = self._glyphs[ch] = self._lookup(ord(ch))
+            try:
+                g = self._lookup(ord(ch))
+            except struct.error:
+                raise self._damaged() from None
+            self._glyphs[ch] = g
         return g
 
     def _lookup(self, cp):
@@ -163,7 +174,11 @@ class Font:
         """A glyph's advance width, in font units."""
         a = self._advances.get(glyph)
         if a is None:
-            a = self._advances[glyph] = self._advance(glyph)
+            try:
+                a = self._advance(glyph)
+            except struct.error:
+                raise self._damaged() from None
+            self._advances[glyph] = a
         return a
 
     def _advance(self, glyph):
@@ -172,6 +187,10 @@ class Font:
         if hhea is None or hmtx is None:
             raise FontError("font has no horizontal metrics")
         n = _u16(d, hhea + 34)
+        if n == 0:
+            # (numberOfHMetrics is at least 1: with 0, the last metric
+            # would be the 4 bytes before hmtx; DECISIONS §408)
+            raise self._damaged()
         return _u16(d, hmtx + 4 * min(glyph, n - 1))
 
     def extent(self):
@@ -329,7 +348,11 @@ class Font:
         once: a long name is measured many times as it is fitted; §310, §354)."""
         k = self._kerns.get((a, b))
         if k is None:
-            k = self._kerns[(a, b)] = self._kern(a, b)
+            try:
+                k = self._kern(a, b)
+            except struct.error:
+                raise self._damaged() from None
+            self._kerns[(a, b)] = k
         return k
 
     def _kern(self, a, b):
@@ -389,9 +412,28 @@ class Font:
         return out
 
 
-@functools.lru_cache(maxsize=64)
+def _stamp(path):
+    """What tells a file from the one read before: its modification time
+    and size (None when it cannot be looked at)."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 def font(path):
+    """The Font of a file, read once for as long as the file is not changed
+    (its time or size): a font replaced on disk is read again (§408)."""
+    return _font(path, _stamp(path))
+
+
+@functools.lru_cache(maxsize=64)
+def _font(path, stamp):
     return Font(path)
+
+
+font.cache_clear = _font.cache_clear
 
 
 def _candidates(path, family):
@@ -420,13 +462,37 @@ def _candidates(path, family):
                 yield p
 
 
-@functools.lru_cache(maxsize=64)
+_FACES = {}        # path -> (its faces, {file or folder looked at: its stamp})
+_FACES_MAX = 64
+
+
 def faces(path):
     """{(bold, italic): font file} of the family of the font at `path` (the
-    regular, bold, italic and bold italic faces it has)."""
+    regular, bold, italic and bold italic faces it has).
+
+    Found once, and again when the font, its folder (a file added, taken
+    away or renamed) or a font file it read has changed since (§408)."""
+    hit = _FACES.get(path)
+    if hit is not None and all(_stamp(p) == s for p, s in hit[1].items()):
+        return hit[0]
+    seen = {path: _stamp(path),
+            os.path.dirname(os.path.abspath(path)): _stamp(os.path.dirname(os.path.abspath(path)))}
+    out = _faces(path, seen)
+    _FACES.pop(path, None)
+    _FACES[path] = (out, seen)
+    while len(_FACES) > _FACES_MAX:
+        del _FACES[next(iter(_FACES))]
+    return out
+
+
+faces.cache_clear = _FACES.clear
+
+
+def _faces(path, seen):
     base = font(path)
     out = {}
     for p in _candidates(path, base.family):
+        seen.setdefault(p, _stamp(p))
         try:
             f = font(p) if os.path.abspath(p) != os.path.abspath(path) else base
         except (OSError, FontError):
