@@ -20,8 +20,8 @@ from ._vendor.vtskit.titleset import VOB_FILE_SECTORS
 from ._vendor.vtskit import __version__ as vtskit_version
 from ._vendor.vtskit import ps as vtskit_ps
 from .errors import Cancelled, OncemoreError, ProjectError, issue
-from .project import (BD_AUDIO_TRACKS, audio_track_limit, button_times, parse_action,
-                      retime_thumbs, title_fps)
+from .project import (BD_ANGLES, BD_AUDIO_TRACKS, angle_limit, audio_track_limit, button_times,
+                      parse_action, retime_thumbs, title_fps)
 from .menu import (MenuBuilder, check_element_fonts, display_width, find_font, link_font,
                    menu_seconds, menu_text)
 
@@ -308,11 +308,32 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             warnings.append(f"{where}.audio.codec: DTS only: a DVD player without a DTS decoder "
                             "plays no sound unless it passes DTS on to an amplifier (DVDs "
                             "normally carry an AC-3 or LPCM track too)")
-        for j, path in enumerate(t.angles):
+        # (a Blu-ray's angles: bdmvkit 0.12.0, changed with a short break;
+        # the web version and an AVCHD card leave them out; §404)
+        drop = t.angles and bd and (web or avchd or not BD_ANGLES)
+        if drop:
+            warnings.append(f"{where}.angles: " + (
+                "the web version leaves angles out" if web else
+                "an AVCHD card leaves angles out" if avchd else
+                "this oncemore's bdmvkit writes no Blu-ray angles; they are left out here"))
+        elif t.angles:
+            most = angle_limit("bluray" if bd else "dvd")
+            if len(t.angles) > most:
+                issues.append(issue(f"{where}.angles",
+                                    f"{len(t.angles)} angles besides the source; "
+                                    f"{'a Blu-ray' if bd else 'a DVD'} title has at most {most} "
+                                    f"({most + 1} with the source): remove "
+                                    f"{len(t.angles) - most}",
+                                    code="too_many_angles", n=len(t.angles), max=most))
+            if bd and t.remote_menu:
+                issues.append(issue(
+                    f"{where}.angles",
+                    f"a Blu-ray title with angles cannot have a pop-up menu (its buttons "
+                    f"would be in angle 1's picture alone): clear the title's Menu-key menu "
+                    f"({t.remote_menu}) or its angles",
+                    code="bd_angles_popup", title=t.id, menu=t.remote_menu))
+        for j, path in enumerate([] if drop else t.angles):
             a = probe(path)
-            if bd:
-                warnings.append(f"{where}.angles: angles are for DVD and are left out here")
-                break
             if not a.get("has_video") or not a.get("duration"):
                 issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
             elif info.get("duration") and a["duration"] < info["duration"] - 0.05:
@@ -1767,10 +1788,12 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
               store, out_dir, image_dir)
     os.makedirs(os.path.join(work, "titles"), exist_ok=True)
     nav, hd, popups = _bd_popups(project, plan, work, reporter)
-    clips = {}
+    clips, angles = {}, {}
+    # (an AVCHD card leaves angles out, and so does a bdmvkit before 0.12.0)
+    with_angles = BD_ANGLES and not avchd
     for t in project.titles:
         clips[t.id] = _bd_title(project, t, infos, plan, work, reporter, fast, cache, store,
-                                popups)[0]
+                                popups, angle_files=angles if with_angles else None)[0]
     menus = {}
     if project.menus:
         for m in hd.menus:
@@ -1803,7 +1826,7 @@ def _build_bluray(project, out_dir, reporter, fast, keep_work, work, cache, imag
             shutil.rmtree(p)
     disc = bluray.write_bdmv(project, clips, out_dir, menus,
                              popups={t.id for t in project.titles if t.remote_menu},
-                             transitions=transitions)
+                             transitions=transitions, angles=angles)
     rom = 0 if avchd else copy_rom_files(project, out_dir)
     size = sum(os.path.getsize(os.path.join(r, f))
                for r, _, fs in os.walk(os.path.join(out_dir, "BDMV")) for f in fs) + rom
@@ -1942,27 +1965,62 @@ def _prune_refs(store):
 
 
 def _bd_title(project, t, infos, plan, work, reporter, fast, cache, store, popups,
-              ahead=False):
+              ahead=False, angle_files=None):
     """Encode one Blu-ray title into work/titles/<id>.m2ts, or take it from
-    the encode cache. Returns (path, "cached" or "transcoded")."""
+    the encode cache. Returns (path, "cached" or "transcoded"). With
+    `angle_files` (a dict), its angles are made too (_bd_angles) and put
+    there under the title's id."""
     out = os.path.join(work, "titles", f"{t.id}.m2ts")
     sups = bluray_subtitles(project, t, plan, work, reporter) if t.subtitles else []
     popup = popups.get(t.remote_menu)
-    vbps, key = bd_title_key(project, t, infos[t.id], plan, fast, sups, popup)
-    ref = bd_ref_key(project, t, infos[t.id], plan, fast)
+    how = _bd_encode(project, t, infos[t.id], plan, work, reporter, fast, cache, store, sups,
+                     popup, out, ahead, bd_ref_key(project, t, infos[t.id], plan, fast))
+    if angle_files is not None and t.angles:
+        angle_files[t.id] = _bd_angles(project, t, infos, plan, work, reporter, fast, cache,
+                                       store, sups, out, ahead)
+    return out, how
+
+
+def _bd_angles(project, t, infos, plan, work, reporter, fast, cache, store, sups, title_out,
+               ahead=False):
+    """A Blu-ray title's angles 2, 3, ... (§404), each encoded as the title
+    is (the same frame rate, chapter key frames, quality and sound tracks,
+    its subtitles muxed in), cut to the title's length and to exactly as
+    many pictures as the title's clip has, so that bdmvkit finds their
+    pictures starting and ending with angle 1's. Returns their .m2ts."""
+    frames = bluray.picture_count(title_out)
+    outs = []
+    for k, path in enumerate(t.angles, 2):
+        v = dataclasses.replace(t, id=f"{t.id}-angle{k}", source=path, remote_menu=None)
+        info = dict(plan["_probes"].get(path) or encode.probe(path),
+                    duration=infos[t.id]["duration"], frames=frames)
+        out = os.path.join(work, "titles", f"{v.id}.m2ts")
+        _bd_encode(project, v, info, plan, work, reporter, fast, cache, store, sups, None, out,
+                   ahead, None, item=t.id, frames=frames)
+        outs.append(out)
+    return outs
+
+
+def _bd_encode(project, t, info, plan, work, reporter, fast, cache, store, sups, popup, out,
+               ahead, ref, item=None, frames=None):
+    """Encode `t` (a title, or one of its angles) into `out`, or take it
+    from the encode cache: "cached" or "transcoded"."""
+    item = item or t.id
+    vbps, key = bd_title_key(project, t, info, plan, fast, sups, popup)
     if _cache_get(cache, key, out):
         reporter.step("encode", f"Title '{t.id}' {'already transcoded' if ahead else 'unchanged (cached)'}",
-                      item=t.id)
+                      item=item)
         _bd_note_ref(store, ref, key)
-        return out, "cached"
+        return "cached"
     hw = bluray.hardware_for(t, project.disc)
     reporter.step("encode", f"{'Transcoding' if ahead else 'Encoding'} title '{t.id}' in HD "
-                  f"({infos[t.id]['duration']:.1f}s"
+                  f"({info['duration']:.1f}s"
                   f"{', picture copied' if t.bd_copy else ''}"
-                  f"{', hardware encoder' if hw else ''})", item=t.id)
-    bluray.encode_title(t, infos[t.id], project.disc, vbps, out, work,
+                  f"{', hardware encoder' if hw else ''})", item=item)
+    bluray.encode_title(t, info, project.disc, vbps, out, work,
                         fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
-                        on_progress=lambda f, tid=t.id: reporter.progress("encode", f, tid))
+                        on_progress=lambda f: reporter.progress("encode", f, item),
+                        frames=frames)
     if popup:
         bdmenu.patch_ig_stream_type(out)
     if hw:
@@ -1973,7 +2031,7 @@ def _bd_title(project, t, infos, plan, work, reporter, fast, cache, store, popup
                           "a strict one may not")
     _cache_put(store, key, out)
     _bd_note_ref(store, ref, key)
-    return out, "transcoded"
+    return "transcoded"
 
 
 def _bd_status(project, fast, infos=None, plan=None):
@@ -2021,9 +2079,11 @@ def _transcode_bluray(project, reporter, title_ids, fast):
         _, _, popups = _bd_popups(project, plan, work, reporter,
                                   only={t.remote_menu for t in wanted if t.remote_menu})
         for t in wanted:
+            angle_files = {}
             out, how = _bd_title(project, t, infos, plan, work, reporter, fast, store, store,
-                                 popups, ahead=True)
-            os.remove(out)
+                                 popups, ahead=True, angle_files=angle_files if BD_ANGLES else None)
+            for path in [out] + angle_files.get(t.id, []):
+                os.remove(path)
             done[t.id] = how
     finally:
         shutil.rmtree(work, ignore_errors=True)

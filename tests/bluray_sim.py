@@ -14,6 +14,7 @@ import ctypes
 import ctypes.util
 
 BD_EVENT_ERROR = 1
+BD_EVENT_ANGLE = 4                # param: the angle playing, 1...N
 BD_EVENT_TITLE = 5
 BD_EVENT_PLAYLIST = 6
 BD_EVENT_CHAPTER = 8
@@ -136,6 +137,22 @@ def load_library():
         lib.bd_get_playlist_info.restype = ctypes.POINTER(TitleInfo)
         lib.bd_get_playlist_info.argtypes = [P, u32, ctypes.c_uint]
         lib.bd_free_title_info.argtypes = [ctypes.POINTER(TitleInfo)]
+        # (multi-angle titles: bluray.h's bd_select_playlist, bd_select_angle,
+        # bd_get_current_angle, bd_read, bd_seek_time, bd_tell_time, bd_get_event)
+        lib.bd_select_playlist.restype = ctypes.c_int
+        lib.bd_select_playlist.argtypes = [P, u32]
+        lib.bd_select_angle.restype = ctypes.c_int
+        lib.bd_select_angle.argtypes = [P, ctypes.c_uint]
+        lib.bd_get_current_angle.restype = ctypes.c_uint
+        lib.bd_get_current_angle.argtypes = [P]
+        lib.bd_read.restype = ctypes.c_int
+        lib.bd_read.argtypes = [P, ctypes.c_char_p, ctypes.c_int]
+        lib.bd_seek_time.restype = ctypes.c_int64
+        lib.bd_seek_time.argtypes = [P, u64]
+        lib.bd_tell_time.restype = u64
+        lib.bd_tell_time.argtypes = [P]
+        lib.bd_get_event.restype = ctypes.c_int
+        lib.bd_get_event.argtypes = [P, ctypes.POINTER(Event)]
         lib.bd_play.restype, lib.bd_play.argtypes = ctypes.c_int, [P]
         lib.bd_read_ext.restype = ctypes.c_int
         lib.bd_read_ext.argtypes = [P, ctypes.c_char_p, ctypes.c_int, ctypes.POINTER(Event)]
@@ -177,6 +194,50 @@ class Disc:
         return {"bluray": bool(d.bluray_detected), "titles": d.num_titles,
                 "hdmv_titles": d.num_hdmv_titles, "first_play": bool(d.first_play_supported),
                 "top_menu": bool(d.top_menu_supported)}
+
+    def angles(self, n):
+        """Playlist n's angle count (bd_get_playlist_info's angle_count)."""
+        self.lib.bd_get_titles(self.bd, 0, 0)
+        p = self.lib.bd_get_playlist_info(self.bd, n, 0)
+        if not p:
+            return None
+        count = p.contents.angle_count
+        self.lib.bd_free_title_info(p)
+        return count
+
+    def read_angle(self, n, angle, units=40, switch_after=None):
+        """Read playlist n (not through the navigation commands) the way a
+        player that is not running the disc's menus does: angle `angle`
+        (0-based) selected before reading, or, with `switch_after` (units
+        read first), selected then and the reading taken back to the time
+        it had reached (bd_seek_time). Returns (the data read after the
+        angle was selected, the angle libbluray says plays, the angle
+        events' params, the time reached before switching in 90 kHz)."""
+        lib, bd = self.lib, self.bd
+        lib.bd_get_titles(bd, 0, 0)
+        if not lib.bd_select_playlist(bd, n):
+            raise RuntimeError(f"bd_select_playlist {n} failed")
+        buf = ctypes.create_string_buffer(6144)
+        before = 0
+        if switch_after:
+            for _ in range(switch_after):
+                lib.bd_read(bd, buf, 6144)
+            before = lib.bd_tell_time(bd)
+        if not lib.bd_select_angle(bd, angle):
+            raise RuntimeError(f"bd_select_angle {angle} failed")
+        if switch_after:
+            lib.bd_seek_time(bd, before)
+        data = bytearray()
+        for _ in range(units):
+            got = lib.bd_read(bd, buf, 6144)
+            if got <= 0:
+                break
+            data += buf.raw[:got]
+        ev, events = Event(), []
+        while lib.bd_get_event(bd, ctypes.byref(ev)):
+            if ev.event == BD_EVENT_ANGLE:
+                events.append(ev.param)
+        return bytes(data), lib.bd_get_current_angle(bd), events, before
 
     def playlist(self, n):
         """Length (s), chapter starts (s) and streams of playlist n (xxxxx.mpls)."""

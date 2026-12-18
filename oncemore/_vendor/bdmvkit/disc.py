@@ -54,6 +54,7 @@ class Title:
     default_subtitle: int = None  # the subtitle track shown when it starts (None: off)
     prohibit: list = dataclasses.field(default_factory=list)           # uops.KEYS names
     forced_subtitle: int = None  # the track of forced subtitles (pgs.write_sup forced)
+    angles: list = dataclasses.field(default_factory=list)   # clips of angles 2, 3 ...
 
 
 @dataclasses.dataclass
@@ -89,15 +90,17 @@ class Menu:
 
 
 def _check_streams(n, title):
-    """The title's sound and subtitle tracks must be in its clip, with the
-    PIDs the playlist gives them (encode.encode_clip makes them so)."""
-    pids = stream_pids(title.clip)
+    """The title's sound and subtitle tracks must be in its clip, and in
+    each of its angles' clips, with the PIDs the playlist gives them
+    (encode.encode_clip makes them so)."""
     want = [("audio", AUDIO_PID, k) for k in range(len(title.audio))] + \
         [("subtitle", PG_PID, k) for k in range(len(title.subtitles))]
-    for kind, first, k in want:
-        if first + k not in pids:
-            raise BdmvError(f"title {n}: {kind} track {k + 1} is not in {title.clip} "
-                            f"(no stream with PID {first + k:#06x})")
+    for clip in [title.clip] + list(title.angles):
+        pids = stream_pids(clip)
+        for kind, first, k in want:
+            if first + k not in pids:
+                raise BdmvError(f"title {n}: {kind} track {k + 1} is not in {clip} "
+                                f"(no stream with PID {first + k:#06x})")
 
 
 class Disc:
@@ -114,7 +117,7 @@ class Disc:
 
     def add_title(self, clip, fps=(24000, 1001), chapters=(0.0,), audio=(("ac3", 2, "und"),),
                   subtitles=(), end=None, default_audio=None, default_subtitle=None,
-                  prohibit=(), forced_subtitle=None):
+                  prohibit=(), forced_subtitle=None, angles=()):
         """Add a title; returns its number (1-based), its id in actions
         ("title:2"). audio: (codec, channels, language[, rate]) per track,
         codec "ac3", "lpcm", "dts", "dtshd" (DTS-HD High Resolution) or
@@ -126,7 +129,11 @@ class Disc:
         none); prohibit: remote keys it does not allow (uops.KEYS);
         forced_subtitle: the track of forced subtitles (written with
         pgs.write_sup(..., forced=True)), selected and not shown as the title
-        starts when no track is the default, so that they appear."""
+        starts when no track is the default, so that they appear.
+        angles: the clips of the title's angles 2, 3 ... (the same scene
+        seen otherwise, switched with the remote's Angle key; `clip` is
+        angle 1), each encoded as `clip` is, with its tracks, frame rate and
+        chapter key frames, and as long; an angle change is not seamless."""
         if tuple(fps) not in FORMATS:
             raise BdmvError(f"{fps[0]}/{fps[1]} fps has no Blu-ray format")
         for codec, _, _, *rate in audio:
@@ -143,7 +150,7 @@ class Disc:
                 raise BdmvError(f"{name} {k}: the title has {n} such tracks")
         self.titles.append(Title(clip, tuple(fps), list(chapters) or [0.0], list(audio),
                                  list(subtitles), end, default_audio, default_subtitle,
-                                 list(prohibit), forced_subtitle))
+                                 list(prohibit), forced_subtitle, list(angles)))
         return len(self.titles)
 
     def add_playlist(self, playlist_id, items, order="sequential", end=None):
@@ -216,7 +223,8 @@ class Disc:
                 [program.Subtitle(_lang(lang), k == t.default_subtitle, k == t.forced_subtitle)
                  for k, lang in enumerate(t.subtitles, 1)], end, list(t.prohibit),
                 popup=n in self.popups,
-                popup_buttons=[_button(b) for b in self.popups.get(n, ((), None))[0]]))
+                popup_buttons=[_button(b) for b in self.popups.get(n, ((), None))[0]],
+                angles=list(t.angles)))
         menus = []
         for m in self.menus:
             still = m.still or not (m.music or (probe and _motion(m)))
@@ -324,3 +332,183 @@ def _ig_buttons(where, buttons, program_buttons, nav, popup=False):
 def _lang(code):
     code = (code or "").lower()
     return code if len(code) == 3 and code.isalpha() else lang3(code)
+
+
+# -- a disc described as JSON (the `build` command) ----------------------------------------
+
+def _fps(text):
+    num, _, den = str(text).partition("/")
+    return int(num), int(den or 1)
+
+
+def _kind(v):
+    """What a JSON value is, in words."""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true or false"
+    if isinstance(v, (int, float)):
+        return "a number"
+    if isinstance(v, str):
+        return "a string" if v else "an empty string"
+    return "a list" if isinstance(v, list) else "an object"
+
+
+def _check(spec):
+    """The JSON types of a disc description, before anything is made: a
+    BdmvError names the first value of the wrong type (a missing key that
+    is needed is still a KeyError). Flags ("play_all", "auto", "still") are
+    read as true or false whatever they are."""
+    def fail(where, what, v):
+        kind = _kind(v)
+        if isinstance(v, list) and v:
+            kind = f"a list of {len(v)} value{'s' if len(v) > 1 else ''}"
+        raise BdmvError(f"the disc description: {where} must be {what}, not {kind}")
+
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def whole(v):
+        return isinstance(v, int) and not isinstance(v, bool)
+
+    def text(v):
+        return isinstance(v, str)
+
+    def name(v):
+        return isinstance(v, str) and v != ""
+
+    def nav(v):
+        return isinstance(v, dict) and all(text(x) for x in v.values())
+
+    def is_list(v):
+        return isinstance(v, list)
+
+    def is_object(v):
+        return isinstance(v, dict)
+
+    def values(where, v, low, what, parts):
+        """A list of `low` to len(parts) values, each (check, what, null)."""
+        if not isinstance(v, list) or not low <= len(v) <= len(parts):
+            fail(where, what, v)
+        for k, (x, (ok, part, null)) in enumerate(zip(v, parts)):
+            if not (x is None and null) and not ok(x):
+                fail(f"{where}[{k}]", part, x)
+
+    def each(where, v, ok, what):
+        """Each value of list v: ok(where, value) checks it, or with `what`,
+        ok(value) says whether it is that."""
+        for k, x in enumerate(v):
+            if what is None:
+                ok(f"{where}[{k}]", x)
+            elif not ok(x):
+                fail(f"{where}[{k}]", what, x)
+
+    TRACK = [(text, "a codec name", False), (whole, "a whole number", False),
+             (text, "a language code", True), (whole, "a whole number", False)]
+    ITEM = [(lambda v: whole(v) or text(v), "a title number", False),
+            (whole, "a whole number", True), (whole, "a whole number", True)]
+
+    def track(where, v):
+        values(where, v, 3, "[codec, channels, language] or [codec, channels, language, rate]",
+               TRACK)
+
+    def item(where, v):
+        if not whole(v):
+            values(where, v, 1, "a title number or [title, first chapter, last chapter]", ITEM)
+
+    LIST = (is_list, "a list", False)
+    FPS = (lambda v: text(v) or number(v), 'a frame rate ("24000/1001")', False)
+    WHOLE = (whole, "a whole number", True)
+    ACTION = (text, "an action", True)
+    # key: (check, what it must be, whether null is allowed, then for a list
+    # what each value must be: a check and its words, or a check of its own)
+    TOP = {"first_play": ACTION, "title_key": ACTION, "titles": LIST, "playlists": LIST,
+           "menus": LIST}
+    BUTTON = {"id": (text, "a string", False),
+              "x": (lambda v: number(v) or text(v), "a number", False),
+              "y": (lambda v: number(v) or text(v), "a number", False),
+              "selected": (name, "a file name", False), "activated": (text, "a file name", True),
+              "normal": (text, "a file name", True), "action": ACTION,
+              "nav": (nav, "an object of button ids", False), "audio": WHOLE, "subtitle": WHOLE,
+              "override": (text, "a string", True)}
+    TITLE = {"clip": (name, "a file name", False), "fps": FPS,
+             "chapters": (*LIST, number, "a number"), "audio": (*LIST, track, None),
+             "subtitles": (*LIST, lambda x: x is None or text(x), "a language code"),
+             "end": ACTION, "default_audio": WHOLE, "default_subtitle": WHOLE,
+             "forced_subtitle": WHOLE, "prohibit": (*LIST, text, "a key name"),
+             "angles": (*LIST, name, "a file name")}
+    POPUP = {"buttons": LIST, "default": (text, "a button id", True)}
+    PLAYLIST = {"id": (text, "a string", False), "items": (*LIST, item, None),
+                "order": (text, "a string", False), "end": ACTION}
+    MENU = {"id": (text, "a string", False), "background": (name, "a file name", False),
+            "buttons": LIST, "fps": FPS, "default": (text, "a button id", True), "loop": WHOLE,
+            "end": ACTION, "prohibit": (*LIST, text, "a key name"),
+            "seconds": (number, "a number", True), "music": (text, "a file name", True),
+            "loop_point": (number, "a number", True)}
+
+    def check(where, o, keys):
+        if not is_object(o):
+            fail(where, "an object", o)
+        for key, (ok, what, null, *elem) in keys.items():
+            w = f"{where}.{key}" if where else key
+            if key not in o or (o[key] is None and null):
+                continue
+            if not ok(o[key]):
+                fail(w, what, o[key])
+            if elem:
+                each(w, o[key], *elem)
+
+    def buttons(where, o):
+        each(where, o, lambda w, b: check(w, b, BUTTON), None)
+
+    if not is_object(spec):
+        raise BdmvError(f"the disc description must be an object, not {_kind(spec)}")
+    check("", spec, TOP)
+    for n, t in enumerate(spec.get("titles", [])):
+        check(f"titles[{n}]", t, TITLE)
+        if t.get("popup"):
+            check(f"titles[{n}].popup", t["popup"], POPUP)
+            buttons(f"titles[{n}].popup.buttons", t["popup"].get("buttons", []))
+    for n, p in enumerate(spec.get("playlists", [])):
+        check(f"playlists[{n}]", p, PLAYLIST)
+    for n, m in enumerate(spec.get("menus", [])):
+        check(f"menus[{n}]", m, MENU)
+        buttons(f"menus[{n}].buttons", m.get("buttons", []))
+
+
+def from_description(spec, base):
+    """A Disc from a disc description (the JSON `build` reads: see
+    __main__), its files relative to `base`; returns (disc, play_all)."""
+    _check(spec)
+    disc = Disc(spec.get("first_play"), spec.get("title_key"))
+    for t in spec.get("titles", []):
+        disc.add_title(os.path.join(base, t["clip"]), fps=_fps(t.get("fps", "24000/1001")),
+                       chapters=t.get("chapters", [0]),
+                       audio=[tuple(a) for a in t.get("audio", [["ac3", 2, "und"]])],
+                       subtitles=t.get("subtitles", []), end=t.get("end"),
+                       default_audio=t.get("default_audio"),
+                       default_subtitle=t.get("default_subtitle"),
+                       prohibit=t.get("prohibit", []), forced_subtitle=t.get("forced_subtitle"),
+                       angles=[os.path.join(base, a) for a in t.get("angles", [])])
+    for p in spec.get("playlists", []):
+        disc.add_playlist(p["id"], p["items"], p.get("order", "sequential"), p.get("end"))
+
+    def file(name):
+        return os.path.join(base, name) if name else None
+
+    def buttons(spec_buttons):
+        return [MenuButton(b["id"], int(b["x"]), int(b["y"]), file(b["selected"]),
+                           file(b.get("activated")), file(b.get("normal")), b.get("action"),
+                           dict(b.get("nav", {})), bool(b.get("auto")), b.get("audio"),
+                           b.get("subtitle"), b.get("override")) for b in spec_buttons]
+
+    for n, t in enumerate(spec.get("titles", []), 1):
+        if t.get("popup"):
+            disc.add_popup(n, buttons(t["popup"]["buttons"]), t["popup"].get("default"))
+    for m in spec.get("menus", []):
+        disc.add_menu(m["id"], file(m["background"]), buttons(m["buttons"]),
+                      fps=_fps(m.get("fps", "24000/1001")), default=m.get("default"),
+                      loop=m.get("loop"), end=m.get("end"), prohibit=m.get("prohibit", []),
+                      seconds=m.get("seconds"), music=file(m.get("music")),
+                      loop_point=m.get("loop_point"), still=bool(m.get("still")))
+    return disc, spec.get("play_all", True)
