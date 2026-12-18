@@ -94,9 +94,10 @@ class TestAudit267(unittest.TestCase):
         with sync_playwright() as p:
             browser, page, errors = self.open(p, ".nav-item[data-view=title][data-id=t1]")
             # the server's answer held until a chapter is added before the renamed one
+            # (a failed answer reaches the app as a failed request would)
             page.evaluate("""() => { const real = window.api; window.api = (url, o) =>
                 url.startsWith('/api/chapter_rename')
-                  ? new Promise((ok) => { window.__answer = () => real(url, o).then(ok); }) : real(url, o); }""")
+                  ? new Promise((ok, no) => { window.__answer = () => { real(url, o).then(ok, no); }; }) : real(url, o); }""")
             inp = page.locator("[data-ch-name='2']")                   # chapter 3, at 16 s
             inp.fill("Finale")
             inp.evaluate("(e) => e.blur()")                         # (change, as a click elsewhere)
@@ -106,7 +107,13 @@ class TestAudit267(unittest.TestCase):
                 list.push({ time: 4, name: "", poster: null }); list.sort((a, b) => a.time - b.time);
                 setChapters(x, list); relinkChapters(p, "t1", (n) => (n >= 2 ? n + 1 : n));
             })""")
-            page.evaluate("() => window.__answer()")
+            # (the answer is let go, not awaited by this evaluate: on CI's
+            # Playwright 1.56 with Chromium 141 an evaluate awaiting the app's
+            # promise through the rename and the redraw it starts failed with
+            # the protocol's "Promise was collected", which that Playwright
+            # reports as "Execution context was destroyed"; the page never
+            # navigated, and the next wait sees the name arrive)
+            page.evaluate("() => { window.__answer(); }")
             page.wait_for_function("() => chapterEntries(S.project.titles[0]).some((c) => c.name)")
             got = page.evaluate("() => chapterEntries(S.project.titles[0]).map((c) => [c.time, c.name])")
             self.assertEqual(got, [[0, ""], [4, ""], [8, ""], [16, "Finale"]])
