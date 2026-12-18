@@ -149,13 +149,18 @@ pub fn slug(name: &str) -> String {
 }
 
 /// library(): ONCEMORE_ENCODE_PRESETS, else encode-presets beside the
-/// templates' library (on a Unix but macOS), from the environment given
+/// templates' library (macOS's Application Support, else XDG), from the
+/// environment given
 pub fn library(env: &dyn Fn(&str) -> Option<String>, home: &str) -> String {
     if let Some(v) = env("ONCEMORE_ENCODE_PRESETS").filter(|v| !v.is_empty()) {
         return v;
     }
     let templates = match env("ONCEMORE_TEMPLATES").filter(|v| !v.is_empty()) {
         Some(t) => t,
+        // (sys.platform == "darwin": the platform this runs on, as Python decides)
+        None if cfg!(target_os = "macos") => {
+            crate::pypath::expanduser("~/Library/Application Support/oncemore/templates", home)
+        }
         None => {
             let base = env("XDG_DATA_HOME")
                 .filter(|v| !v.is_empty())

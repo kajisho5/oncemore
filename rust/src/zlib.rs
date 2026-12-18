@@ -1267,6 +1267,11 @@ fn codes(r: &mut In, l: &Huff, d: &Huff, out: &mut Vec<u8>, max: Option<usize>)
 /// incorrect header check").
 pub fn message(e: ZErr) -> String {
     match e.1 {
+        // (the zlib of macOS, which Python links there, words an invalid
+        // literal/length code its own way)
+        Some("invalid literal/length code") if cfg!(target_os = "macos") => {
+            format!("Error {} while decompressing data: invalid literal/length/distance code", e.0)
+        }
         Some(m) => format!("Error {} while decompressing data: {m}", e.0),
         None => match e.0 {
             -5 => format!("Error {} while decompressing data: incomplete or truncated stream", e.0),

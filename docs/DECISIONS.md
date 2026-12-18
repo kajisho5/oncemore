@@ -10226,7 +10226,12 @@ presetlib (267), projectfile (250), iso (649), png4 (1,226) and fontcheck
 inputs. They pass byte for byte under Python 3.11.18, 3.12.3 and 3.13.18
 (expat 2.6.1 and 2.9.0); `struct`'s words for a byte out of range differ
 between 3.11 and 3.12, so the cases carry the minor version as the request
-cases do. The cases write their files (CSVs, workbooks, ISO images,
+cases do. Two behaviours follow the platform, as Python's do: the
+encode-preset library's place (macOS's Application Support when
+`sys.platform` is darwin, the Rust picking by the system it is built for)
+and the words of the zlib Python links (macOS's says "invalid
+literal/length/distance code" where zlib 1.3 says "invalid literal/length
+code"). The cases write their files (CSVs, workbooks, ISO images,
 fonts) when they are made, and the drivers read the same ones.
 
 **Speed.** `python rust/tools/bench.py` (one process per module, best of
