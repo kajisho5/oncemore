@@ -655,3 +655,156 @@ pub fn format_str(text: &str, spec: &str) -> Result<String> {
     };
     Ok(pad(&t, "", &sp, '<'))
 }
+
+// -- project.fill_label (§399) ----------------------------------------------------
+
+/// project.LABEL_FIELD_MAX: the widest a field of a label may be padded or
+/// cut to (a menu is 1920 pixels wide at most).
+pub const LABEL_FIELD_MAX: i64 = 1920;
+
+fn label_error<T>(m: impl Into<String>) -> Result<T> {
+    err("LabelFormatError", m)
+}
+
+/// The root of a field's name: what comes before its first '.' or '['.
+fn root_of(name: &str) -> &str {
+    match name.find(['.', '[']) {
+        Some(i) => &name[..i],
+        None => name,
+    }
+}
+
+fn reaches(name: &str, root: &str) -> String {
+    format!(
+        "{{{name}}} reaches into {{{root}}}: write {{{root}}} itself (a format spec such as {{{root}:02d}} is fine)"
+    )
+}
+
+/// project.fill_label(fmt, **values) for int values: a label format filled
+/// in through string.Formatter, whose subclass refuses a field that
+/// reaches into a value, a format spec that does not suit it or one wider
+/// than a label (LabelFormatError). A field of another name raises
+/// KeyError, broken braces ValueError, as Python's do (the caller catches
+/// those; which of the three it is does not show).
+pub fn fill_label(fmt: &str, kw: &[(&str, i64)]) -> Result<String> {
+    // (any field that reaches into a value is refused before anything is
+    // filled in, wherever it is, a nested spec too)
+    walk(fmt, 0, kw)?;
+    vformat(fmt, 2, kw)
+}
+
+/// string.Formatter().parse(s), lazily: `each` is called on each piece as
+/// it is read, so a fault later in the text comes after it.
+fn each_piece(fmt: &str, mut each: impl FnMut(Piece) -> Result<()>) -> Result<()> {
+    let s: Vec<char> = fmt.chars().collect();
+    let mut i = 0;
+    while i < s.len() {
+        let (piece, next) = next_piece(&s, i)?;
+        i = next;
+        each(piece)?;
+    }
+    Ok(())
+}
+
+fn walk(fmt: &str, depth: i32, kw: &[(&str, i64)]) -> Result<()> {
+    each_piece(fmt, |piece| {
+        let Some((name, spec, _)) = piece.field else {
+            return Ok(());
+        };
+        let root = root_of(&name);
+        if kw.iter().any(|(k, _)| *k == root) && root != name {
+            return label_error(reaches(&name, root));
+        }
+        if !spec.is_empty() && depth < 2 {
+            walk(&spec, depth + 1, kw)?;
+        }
+        Ok(())
+    })
+}
+
+/// Formatter._vformat: every field's spec is filled in one level down,
+/// and below level 0 is "Max string recursion exceeded".
+fn vformat(fmt: &str, depth: i32, kw: &[(&str, i64)]) -> Result<String> {
+    if depth < 0 {
+        return value_error("Max string recursion exceeded");
+    }
+    let mut out = String::new();
+    each_piece(fmt, |piece| {
+        out.push_str(&piece.literal);
+        let Some((name, spec, conv)) = piece.field else {
+            return Ok(());
+        };
+        // get_field: one of the values as it is; anything else is not
+        // found (an index of the empty args, or a name not given)
+        let root = root_of(&name);
+        let value = match kw.iter().find(|(k, _)| *k == root) {
+            Some((_, v)) if root == name => *v,
+            Some(_) => return label_error(reaches(&name, root)),
+            None if name.is_empty() || name.chars().all(|c| crate::unicode::decimal(c).is_some()) => {
+                return err("IndexError", "tuple index out of range")
+            }
+            None => return err("KeyError", crate::py::repr_str(root)),
+        };
+        let text = match conv {
+            None => None,
+            Some('r' | 's' | 'a') => Some(value.to_string()),
+            Some(c) => {
+                return label_error(format!(
+                    "!{c} is not a conversion (Unknown conversion specifier {c}); use !r, !s or !a, or none"
+                ))
+            }
+        };
+        let spec = vformat(&spec, depth - 1, kw)?;
+        out.push_str(&format_field(value, text.as_deref(), &spec)?);
+        Ok(())
+    })?;
+    Ok(out)
+}
+
+/// The label formatter's format_field: a spec asking for more characters
+/// than a label shows, or one that does not suit the value, is refused.
+fn format_field(value: i64, text: Option<&str>, spec: &str) -> Result<String> {
+    // re.findall(r"\d+", spec): runs of Unicode decimal digits
+    let c: Vec<char> = spec.chars().collect();
+    let mut i = 0;
+    while i < c.len() {
+        if crate::unicode::decimal(c[i]).is_none() {
+            i += 1;
+            continue;
+        }
+        let st = i;
+        while i < c.len() && crate::unicode::decimal(c[i]).is_some() {
+            i += 1;
+        }
+        let d: String = c[st..i].iter().collect();
+        let big = d.trim_start_matches('0').chars().count() > 6
+            || match crate::py::int_of(&d)? {
+                crate::json::Json::Int(v) => v > LABEL_FIELD_MAX,
+                _ => true,
+            };
+        if big {
+            return label_error(format!(
+                "the format spec {} asks for {d} characters; a label can show {LABEL_FIELD_MAX} at most",
+                crate::py::repr_str(spec)
+            ));
+        }
+    }
+    let done = match text {
+        Some(t) => format_str(t, spec),
+        None => format_int(value, spec),
+    };
+    match done {
+        Err(e) if ["ValueError", "TypeError", "OverflowError"].contains(&e.kind.as_str()) => {
+            let shown = match text {
+                Some(t) => crate::py::repr_str(t),
+                None => value.to_string(),
+            };
+            label_error(format!(
+                "the format spec {} does not suit {shown} ({})",
+                crate::py::repr_str(spec),
+                e.message
+            ))
+        }
+        other => other,
+    }
+}

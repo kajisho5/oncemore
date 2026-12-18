@@ -414,7 +414,7 @@
         },
         "label_format": {
           "type": "string",
-          "description": "Label under each thumbnail; {n} is the chapter number. Default: \"Chapter {n}\"."
+          "description": "Label under each thumbnail; {n} is the chapter number, as it is or with a format spec such as {n:02d} (no {n.x} or {n[0]}; a width or precision up to 1920, DECISIONS §399). Default: \"Chapter {n}\"."
         },
         "back_label": {
           "type": "string"

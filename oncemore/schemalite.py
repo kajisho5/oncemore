@@ -8,8 +8,60 @@ minLength, maxLength, pattern, minimum, maximum, anyOf, oneOf, $ref (local
 Annotation keywords (description, default, title, $id, $schema) are ignored.
 """
 
+import json
 import math
 import re
+
+# A number a program can hold: JSON puts no limit on an integer's digits, but
+# what reads a project keeps a number as a 64-bit floating-point number (or
+# a smaller integer), so one beyond its range is refused here, by name, and
+# never reaches the code that would turn it into one (DECISIONS §397).
+TOO_LARGE = ("too large: a number is at most about 1.8e308 and at least about -1.8e308 "
+             "(what a 64-bit floating-point number holds)")
+
+
+def _fits(n):
+    try:
+        float(n)
+    except OverflowError:
+        return False
+    return True
+
+
+class _Long:
+    """An integer of more digits than Python reads (sys.get_int_max_str_digits,
+    4300 by default): kept as its digits, so the reader can name it."""
+
+    def __init__(self, text):
+        self.digits = len(text.lstrip("-"))
+
+
+def parse_int(text):
+    """json.load's parse_int: an integer, or a _Long when it has more digits
+    than int() reads (ValueError there, not a JSON error)."""
+    try:
+        return int(text)
+    except ValueError:
+        return _Long(text)
+
+
+def long_numbers(data, path=()):
+    """(path, message) of each integer parse_int could not read: a reader
+    refuses the file with them and never hands the _Long on."""
+    if isinstance(data, _Long):
+        return [(_path(path), f"{TOO_LARGE}; this one has {data.digits} digits")]
+    if isinstance(data, dict):
+        return [x for k, v in data.items() for x in long_numbers(v, path + (k,))]
+    if isinstance(data, list):
+        return [x for i, v in enumerate(data) for x in long_numbers(v, path + (i,))]
+    return []
+
+
+def loads(text):
+    """json.loads with parse_int, and the integers it could not read:
+    (data, [(path, message)]). With any, the data is not to be used."""
+    data = json.loads(text, parse_int=parse_int)
+    return data, long_numbers(data)
 
 _TYPES = {
     "object": lambda v: isinstance(v, dict),
@@ -78,6 +130,10 @@ def validate(instance, schema, root=None, path=()):
             errors.append((_path(path), f"{instance!r} does not match {schema['pattern']}"))
 
     if _TYPES["number"](instance):
+        if isinstance(instance, int) and not _fits(instance):
+            # (an integer JSON has no limit on; the machine's numbers do: §397)
+            errors.append((_path(path), TOO_LARGE))
+            return errors
         if not math.isfinite(instance):
             errors.append((_path(path), "must be a number (not NaN or infinity)"))
             return errors

@@ -354,18 +354,26 @@ MTIME_NS = 1_700_000_000_123_456_789
 
 
 def _write(folder, files):
-    """The case's files written in its own folder (text as UTF-8, null: not
+    """The case's files written in its own folder (text as UTF-8, {"hex":
+    ...} as those bytes, {"folder": true} a folder in its place, null: not
     there), each with the same modification time."""
     os.makedirs(folder, exist_ok=True)
     for name, text in files.items():
         full = os.path.join(folder, name)
         os.makedirs(os.path.dirname(full), exist_ok=True)
+        if os.path.isdir(full) and text != {"folder": True}:
+            shutil.rmtree(full)
         if text is None:
             if os.path.exists(full):
                 os.remove(full)
             continue
+        if text == {"folder": True}:
+            if os.path.exists(full) and not os.path.isdir(full):
+                os.remove(full)
+            os.makedirs(full, exist_ok=True)
+            continue
         with open(full, "wb") as f:
-            f.write(text.encode("utf-8"))
+            f.write(bytes.fromhex(text["hex"]) if isinstance(text, dict) else text.encode("utf-8"))
         os.utime(full, ns=(MTIME_NS, MTIME_NS))
 
 
@@ -404,9 +412,11 @@ def _patched_file(f):
     error, and the SHA-256 of the file it leaves (unless `digest` is false:
     the benchmark compares the files itself)."""
     def run(src, out, digest=True):
-        out = out.replace("{impl}", "py")
+        template, out = out, out.replace("{impl}", "py")
         shutil.copyfile(src, out)
         result = _try(lambda: f(out))
+        if "message" in result:                 # (the copy's path, as it was given)
+            result["message"] = result["message"].replace(out, template)
         if digest:
             with open(out, "rb") as fh:
                 result["sha256"] = hashlib.sha256(fh.read()).hexdigest()

@@ -112,15 +112,15 @@ pub fn document(name: &Json, settings: &Json) -> Json {
 
 // -- the library's files (step 4, DECISIONS §402) ---------------------------------
 
-/// usertemplates._ID_RE.match(pid): ^[a-z0-9][a-z0-9_-]{0,63}$, where $
-/// also matches before a last "\n"
+/// usertemplates._ID_RE.match(pid): ^[a-z0-9][a-z0-9_-]{0,63}\Z
 pub fn id_ok(pid: &str) -> bool {
-    let body = pid.strip_suffix('\n').unwrap_or(pid);
-    let b = body.as_bytes();
+    let b = pid.as_bytes();
     !b.is_empty()
         && b.len() <= 64
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
-        && b[1..].iter().all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-')
+        && b[1..]
+            .iter()
+            .all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-')
 }
 
 /// usertemplates._slug(name)
@@ -187,7 +187,12 @@ fn os_error<T>(e: std::io::Error) -> Result<T> {
 fn read_text(path: &str) -> Result<std::result::Result<String, crate::errors::PyErr>> {
     let raw = match std::fs::read(path) {
         Ok(r) => r,
-        Err(e) => return Ok(Err(crate::errors::PyErr { kind: "OSError".into(), message: e.to_string() })),
+        Err(e) => {
+            return Ok(Err(crate::errors::PyErr {
+                kind: "OSError".into(),
+                message: e.to_string(),
+            }))
+        }
     };
     let text = crate::zip::utf8(&raw)?;
     Ok(Ok(text.replace("\r\n", "\n").replace('\r', "\n")))
@@ -203,7 +208,10 @@ fn loads(text: &str, v313: bool) -> Result<Json> {
                     crate::pyjson::Fail::Decode(_, p) => p,
                     _ => 0,
                 };
-                crate::errors::raise("JSONDecodeError", format!("{msg}: line {line} column {col} (char {pos})"))
+                crate::errors::raise(
+                    "JSONDecodeError",
+                    format!("{msg}: line {line} column {col} (char {pos})"),
+                )
             }
             Err(m) => value_error(m),
         },
@@ -214,7 +222,10 @@ fn loads(text: &str, v313: bool) -> Result<Json> {
 fn get<'j>(data: &'j Json, key: &str) -> Result<Option<&'j Json>> {
     match data {
         Json::Obj(_) => Ok(data.get(key)),
-        other => crate::errors::raise("AttributeError", format!("'{}' object has no attribute 'get'", other.class())),
+        other => crate::errors::raise(
+            "AttributeError",
+            format!("'{}' object has no attribute 'get'", other.class()),
+        ),
     }
 }
 
@@ -277,8 +288,18 @@ impl Library<'_> {
             let (data, settings) = match found {
                 Ok(x) => x,
                 // (OSError, ValueError, AttributeError: a damaged file is not offered)
-                Err(e) if matches!(e.kind.as_str(), "OSError" | "ValueError" | "AttributeError"
-                    | "JSONDecodeError" | "UnicodeDecodeError") => continue,
+                Err(e)
+                    if matches!(
+                        e.kind.as_str(),
+                        "OSError"
+                            | "ValueError"
+                            | "AttributeError"
+                            | "JSONDecodeError"
+                            | "UnicodeDecodeError"
+                    ) =>
+                {
+                    continue
+                }
                 Err(e) => return Err(e),
             };
             out.push(Json::Obj(vec![
@@ -293,7 +314,11 @@ impl Library<'_> {
     /// save(settings, name): the new preset's id
     pub fn save(&self, settings: &Json, name: &Json) -> Result<String> {
         let settings = check(settings, self.schema)?;
-        let given = if name.truthy() { py_str(name) } else { String::new() };
+        let given = if name.truthy() {
+            py_str(name)
+        } else {
+            String::new()
+        };
         let mut name: String = crate::unicode::strip(&given).chars().take(80).collect();
         if name.is_empty() {
             name = "preset".into();
@@ -311,15 +336,41 @@ impl Library<'_> {
         Ok(pid)
     }
 
-    /// get(pid)
+    /// get(pid): a file that is not JSON (or not UTF-8), holds no preset or
+    /// fails the check is said to be damaged (§405); a bad id is a
+    /// ValueError inside the same try, so it is said the same way
     pub fn get(&self, pid: &str) -> Result<Json> {
-        let path = self.path(pid)?;
-        let text = match read_text(&path)? {
-            Ok(t) => t,
-            Err(_) => return crate::errors::raise("FileNotFoundError", path),
+        let damaged = |why: &str| value_error(format!("the encode preset {pid} is damaged ({why})"));
+        let is_value = |e: &crate::errors::PyErr| {
+            matches!(
+                e.kind.as_str(),
+                "ValueError" | "JSONDecodeError" | "UnicodeDecodeError"
+            )
         };
-        let data = loads(&text, self.v313)?;
-        let settings = check(&or_empty(get(&data, "settings")?), self.schema)?;
+        let path = match self.path(pid) {
+            Ok(p) => p,
+            Err(e) if is_value(&e) => return damaged("it is not JSON"),
+            Err(e) => return Err(e),
+        };
+        let text = match read_text(&path) {
+            Ok(Ok(t)) => t,
+            Ok(Err(_)) => return crate::errors::raise("FileNotFoundError", path),
+            Err(e) if is_value(&e) => return damaged("it is not JSON"),
+            Err(e) => return Err(e),
+        };
+        let data = match loads(&text, self.v313) {
+            Ok(d) => d,
+            Err(e) if is_value(&e) => return damaged("it is not JSON"),
+            Err(e) => return Err(e),
+        };
+        if !matches!(data, Json::Obj(_)) {
+            return damaged("it holds no preset");
+        }
+        let settings = match check(&or_empty(get(&data, "settings")?), self.schema) {
+            Ok(s) => s,
+            Err(e) if e.kind == "ValueError" => return damaged(&e.message),
+            Err(e) => return Err(e),
+        };
         Ok(Json::Obj(vec![
             ("id".into(), Json::str(pid)),
             ("name".into(), named(&data, pid)?),
@@ -337,13 +388,18 @@ impl Library<'_> {
             Err(e) => return Err(e),
         };
         let ok = match &data {
-            Json::Obj(_) => data.get("oncemore_encode_preset").is_some_and(|v| json_cmp_eq(v, FORMAT)),
+            Json::Obj(_) => data
+                .get("oncemore_encode_preset")
+                .is_some_and(|v| json_cmp_eq(v, FORMAT)),
             _ => false,
         };
         if !ok {
             return value_error("not an encode preset file");
         }
-        self.save(&or_empty(data.get("settings")), data.get("name").unwrap_or(&Json::Null))
+        self.save(
+            &or_empty(data.get("settings")),
+            data.get("name").unwrap_or(&Json::Null),
+        )
     }
 
     /// delete(pid)

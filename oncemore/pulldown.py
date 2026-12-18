@@ -21,6 +21,8 @@ removed, so the stream stays valid and the same size.
 import mmap
 import os
 
+from .errors import OncemoreError
+
 PATTERN = ((1, 1), (0, 0), (0, 1), (1, 0))      # (top_field_first, repeat_first_field)
 
 
@@ -59,10 +61,15 @@ def soft_pulldown(b):
 
 def patch_file(path):
     """Apply soft pulldown to an MPEG-2 elementary stream file in place
-    (memory-mapped, so a feature-length stream is not read into memory)."""
-    with open(path, "r+b") as f, mmap.mmap(f.fileno(), 0) as m:
-        n = soft_pulldown(m)
-        m.flush()
+    (memory-mapped, so a feature-length stream is not read into memory).
+    An empty file has no pictures: 0, and it is left as it is (mmap cannot
+    map an empty file; §401)."""
+    with open(path, "r+b") as f:
+        if os.fstat(f.fileno()).st_size == 0:
+            return 0
+        with mmap.mmap(f.fileno(), 0) as m:
+            n = soft_pulldown(m)
+            m.flush()
     return n
 
 
@@ -89,26 +96,42 @@ _WINDOW = 12            # bytes kept between payloads: a start code and the 9 af
 def progressive_program_stream(path):
     """Make the MPEG-2 video of the program stream `path` an interlaced
     sequence of progressive pictures, in place; returns the number of
-    pictures changed (0: the stream already was one)."""
+    pictures changed (0: the stream already was one).
+
+    All or nothing: the stream is gone through once without a change, and
+    only when that reaches its end is it gone through again and changed, so
+    a stream found broken halfway is left as it was (OncemoreError; §401)."""
     with open(path, "r+b") as f:
         if os.fstat(f.fileno()).st_size == 0:
             return 0
         with mmap.mmap(f.fileno(), 0) as m:
-            state = {"seq": None, "pictures": 0}
-            tail, where = b"", []
-            for start, end in _video_payloads(m):
-                data = tail + m[start:end]
-                spans = (where, start, len(tail))
-                done = _flag(m, data, spans, state, len(data) - _WINDOW)
-                if done:
-                    break
-                keep = min(_WINDOW, len(data))
-                tail = data[len(data) - keep:]
-                where = [_at(spans, k) for k in range(len(data) - keep, len(data))]
-            else:
-                _flag(m, tail, (where, 0, len(tail)), state, len(tail))
+            try:
+                _pass(m, write=False)
+            except ValueError as e:
+                raise OncemoreError(f"{path}: {e}; the file is left as it was",
+                                    hint="Build again: the stream is written anew; if it "
+                                         "is damaged again, the encoder is at fault.") from None
+            n = _pass(m, write=True)
             m.flush()
+            return n
+
+
+def _pass(m, write):
+    """Go through the video of the program stream `m` (a mmap), changing
+    its flags when `write`; the number of pictures that are (or would be)
+    changed. ValueError when it is not a program stream."""
+    state = {"seq": None, "pictures": 0, "write": write}
+    tail, where = b"", []
+    for start, end in _video_payloads(m):
+        data = tail + m[start:end]
+        spans = (where, start, len(tail))
+        if _flag(m, data, spans, state, len(data) - _WINDOW):
             return state["pictures"]
+        keep = min(_WINDOW, len(data))
+        tail = data[len(data) - keep:]
+        where = [_at(spans, k) for k in range(len(data) - keep, len(data))]
+    _flag(m, tail, (where, 0, len(tail)), state, len(tail))
+    return state["pictures"]
 
 
 def _at(spans, k):
@@ -118,7 +141,8 @@ def _at(spans, k):
 
 
 def _flag(m, data, spans, state, limit):
-    """Patch the start codes found at positions below `limit` of `data`.
+    """Patch the start codes found at positions below `limit` of `data`
+    (only count them, unless state["write"]).
     Returns True when the stream is no progressive sequence (nothing to do)."""
     i = 0
     while True:
@@ -133,11 +157,13 @@ def _flag(m, data, spans, state, limit):
             else:
                 state["seq"] = True
                 p = _at(spans, i + 5)
-                m[p] = m[p] & 0xF7                      # progressive_sequence = 0
+                if state["write"]:
+                    m[p] = m[p] & 0xF7                  # progressive_sequence = 0
         elif ext == 8 and state["seq"]:                 # picture coding extension
             p = _at(spans, i + 7)
             if not m[p] & 0x02:                         # (shown once: repeat_first_field 0)
-                m[p] = m[p] | 0x80                      # top_field_first = 1
+                if state["write"]:
+                    m[p] = m[p] | 0x80                  # top_field_first = 1
                 state["pictures"] += 1
         i += 4
 

@@ -14,6 +14,7 @@ import os
 import re
 import unicodedata
 import zipfile
+import zlib
 from xml.etree import ElementTree
 
 from .errors import OncemoreError
@@ -48,8 +49,10 @@ def _read(path):
             rows = _xlsx_rows(path)
         except OncemoreError:
             raise
-        except (KeyError, StopIteration, IndexError, ValueError, ElementTree.ParseError):
-            # (a part missing or broken: another zip named .xlsx, a damaged file)
+        except (KeyError, StopIteration, IndexError, ValueError, ElementTree.ParseError,
+                zipfile.BadZipFile, zlib.error):
+            # (a part missing or broken: another zip named .xlsx, a damaged file;
+            # a part whose data is damaged, by its CRC or its deflate, too: §405)
             raise OncemoreError(f"{path}: cannot read it as an Excel workbook",
                                 hint="Open it in Excel and save it again as an Excel Workbook "
                                      "(.xlsx), or as CSV.")
@@ -124,8 +127,11 @@ def _csv_rows(path):
             continue
     else:
         raise OncemoreError(f"{path}: not UTF-8 or Shift_JIS text")
+    # (byte order marks at the start are no text: a file of nothing but
+    # them has no first line, and no names; §405)
+    text = text.lstrip("\ufeff")
     # tab-separated (a .txt from Excel) when the first line has tabs and no commas
-    first = text.lstrip("\ufeff").splitlines()[0] if text.strip() else ""
+    first = text.splitlines()[0] if text.strip() else ""
     delimiter = "\t" if "\t" in first and "," not in first else ","
     try:
         # (newline="": line ends of any kind, a classic Mac's CR included)
@@ -146,7 +152,7 @@ def _date_styles(xml):
     custom = {}
     for f in root.findall("m:numFmts/m:numFmt", NS):
         code = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", f.get("formatCode") or "")
-        custom[int(f.get("numFmtId"))] = re.search(r"[ymdhsYMDHS]", code) is not None
+        custom[int(f.get("numFmtId") or "")] = re.search(r"[ymdhsYMDHS]", code) is not None
     out = set()
     for i, xf in enumerate(root.findall("m:cellXfs/m:xf", NS)):
         n = int(xf.get("numFmtId") or 0)
@@ -157,8 +163,12 @@ def _date_styles(xml):
 
 def _col(ref):
     """0-based column of a cell reference such as "B12"."""
+    m = re.match(r"[A-Z]+", ref)
+    if m is None:
+        # (a reference without its letters, "1A": a broken workbook; §405)
+        raise ValueError(f"cell reference {ref!r} has no column")
     n = 0
-    for ch in re.match(r"[A-Z]+", ref).group(0):
+    for ch in m.group(0):
         n = n * 26 + ord(ch) - 64
     return n - 1
 
@@ -181,9 +191,13 @@ def _sheet_of(wb):
     shown = [x for x in sheets if x.get("state") not in ("hidden", "veryHidden")]
     view = wb.find("m:bookViews/m:workbookView", NS)
     try:
-        active = sheets[int(view.get("activeTab") or 0)] if view is not None else None
-    except (ValueError, IndexError):
-        active = None
+        tab = int(view.get("activeTab") or 0) if view is not None else None
+    except ValueError:
+        tab = None
+    if tab is not None and tab < 0:
+        # (a tab is counted from 0: -1 took the last sheet; §405)
+        raise ValueError(f"the active tab is {tab}")
+    active = sheets[tab] if tab is not None and tab < len(sheets) else None
     return active if active in shown else (shown[0] if shown else None)
 
 
@@ -193,7 +207,8 @@ def sheet_name(path):
     try:
         with zipfile.ZipFile(path) as z:
             sheet = _sheet_of(ElementTree.fromstring(z.read("xl/workbook.xml")))
-    except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError):
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile, zlib.error,
+            ElementTree.ParseError):
         return None
     return sheet.get("name") if sheet is not None else None
 
@@ -217,6 +232,8 @@ def _xlsx_rows(path):
         rels = ElementTree.fromstring(z.read("xl/_rels/workbook.xml.rels"))
         target = next(r.get("Target") for r in rels.findall("rel:Relationship", NS)
                       if r.get("Id") == rid)
+        if not target:
+            raise KeyError(f"relationship {rid} has no target")      # (§405)
         target = target.lstrip("/")
         part = target if target.startswith("xl/") else "xl/" + target
         root = ElementTree.fromstring(z.read(part))
@@ -230,7 +247,12 @@ def _xlsx_rows(path):
         for k, c in enumerate(row.findall("m:c", NS)):
             kind, v = c.get("t"), c.find("m:v", NS)
             if kind == "s" and v is not None:
-                value = shared[int(v.text)]
+                # (an empty <v/>, or an index out of the table, negative
+                # included, is a broken workbook: -1 took the last; §405)
+                i = int(v.text or "")
+                if not 0 <= i < len(shared):
+                    raise IndexError(f"shared string {i} of {len(shared)}")
+                value = shared[i]
             elif kind == "inlineStr":
                 value = _text(c.find("m:is", NS)) if c.find("m:is", NS) is not None else ""
             elif v is not None:

@@ -268,7 +268,7 @@ pub fn disc_name(label: &str) -> Option<String> {
 
 /// project._chapter_label: label_format with the chapter number.
 pub fn chapter_label(fmt: &str, n: i64) -> Result<String> {
-    match pyfmt::format(fmt, &[("n", n)]) {
+    match pyfmt::fill_label(fmt, &[("n", n)]) {
         Ok(s) => Ok(s),
         Err(e) if ["KeyError", "IndexError", "ValueError"].contains(&e.kind.as_str()) => {
             Ok(fmt.replace("{n}", &n.to_string()))
@@ -581,6 +581,19 @@ fn kv(k: &str, v: Json) -> (String, Json) {
 }
 
 impl Builder<'_> {
+    /// parse_bitrate, with a ValueError said as a problem of `at` and
+    /// `instead` used in its place, so the rest is still checked (§397).
+    fn bitrate(&mut self, at: &str, value: &Json, instead: Json) -> Result<Json> {
+        match parse_bitrate(value) {
+            Ok(b) => Ok(b),
+            Err(e) if e.kind == "ValueError" => {
+                self.err(at, &e.message);
+                Ok(instead)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
     fn err(&mut self, at: &str, msg: &str) {
         self.err_c(at, msg, Json::Null, vec![]);
     }
@@ -780,7 +793,7 @@ impl Builder<'_> {
         let video_bitrate = if vb == Json::str("auto") {
             Json::Null
         } else {
-            parse_bitrate(&vb)?
+            self.bitrate("disc.video_bitrate", &vb, Json::Null)?
         };
         let mut disc = Disc {
             label: label.clone(),
@@ -800,7 +813,11 @@ impl Builder<'_> {
             bluray_hardware: get_or(&bluray, "hardware_encoder", Json::Bool(false)) == Json::Bool(true),
             web_height: int(&get_or(&web, "height", Json::Int(720)))?,
             web_quality: int(&get_or(&web, "quality", Json::Int(21)))?,
-            web_audio_bitrate: parse_bitrate(&get_or(&web, "audio_bitrate", Json::str("160k")))?,
+            web_audio_bitrate: self.bitrate(
+                "disc.web.audio_bitrate",
+                &get_or(&web, "audio_bitrate", Json::str("160k")),
+                Json::Int(160_000),
+            )?,
             subtitles_off: truthy(&dd, "subtitles_off"),
             format: get_or(&dd, "format", Json::str("dvd")),
             thumbnail_offset: float(&get_or(&dd, "thumbnail_offset", Json::Float(1.0)))?,
@@ -1559,11 +1576,11 @@ impl Builder<'_> {
             }
             Json::Int(1_536_000)
         } else {
-            parse_bitrate(&get_or(
-                &audio,
-                "bitrate",
-                Json::str(if six { "448k" } else { "192k" }),
-            ))?
+            self.bitrate(
+                &format!("{at}.audio.bitrate"),
+                &get_or(&audio, "bitrate", Json::str(if six { "448k" } else { "192k" })),
+                Json::Int(if six { 448_000 } else { 192_000 }),
+            )?
         };
         if codec == Json::str("ac3") && !between(64_000, &bitrate, 448_000) {
             self.code(
@@ -1862,7 +1879,11 @@ impl Builder<'_> {
         let name = one_line_json(&getn(t, "name"));
         let id = str_of(&getn(t, "id"));
         let video_bitrate = if has(t, "video_bitrate") {
-            parse_bitrate(&getn(t, "video_bitrate"))?
+            self.bitrate(
+                &format!("{at}.video_bitrate"),
+                &getn(t, "video_bitrate"),
+                Json::Null,
+            )?
         } else {
             Json::Null
         };
@@ -3000,16 +3021,35 @@ impl Builder<'_> {
         let mut items_out = Vec::new();
         for (j, spec) in arr_of(pl.get("items")).iter().enumerate() {
             let text = str_of(spec);
-            match playlist_item(&text)? {
-                Some((tid, a, b)) => items_out.push(PlaylistItem {
-                    title_id: tid,
-                    first: a.unwrap_or(1),
-                    last: match (a, b) {
-                        (None, _) => None,
-                        (Some(a), None) => Some(a),
-                        (Some(_), Some(b)) => Some(b),
-                    },
-                }),
+            match playlist_item(&text) {
+                Some((_, a, b))
+                    if a.as_ref().map_or(0, |x| x.len()) > 3 || b.as_ref().map_or(0, |x| x.len()) > 3 =>
+                {
+                    // (no format has a chapter past 999; and int() stops
+                    // at 4300 digits: §397)
+                    self.err(
+                        &format!("{at}.items[{j}]"),
+                        &format!(
+                            "{}: a title has at most 999 chapters",
+                            Json::str(&crate::project::shown(&text, 40)).repr()
+                        ),
+                    );
+                }
+                Some((tid, a, b)) => {
+                    let (a, b) = (
+                        a.map(|x| x.parse::<i64>().unwrap()),
+                        b.map(|x| x.parse::<i64>().unwrap()),
+                    );
+                    items_out.push(PlaylistItem {
+                        title_id: tid,
+                        first: a.unwrap_or(1),
+                        last: match (a, b) {
+                            (None, _) => None,
+                            (Some(a), None) => Some(a),
+                            (Some(_), Some(b)) => Some(b),
+                        },
+                    })
+                }
                 None => self.err(
                     &format!("{at}.items[{j}]"),
                     &format!(
@@ -3062,11 +3102,11 @@ impl Builder<'_> {
         let hh = disc.height();
         let ww = disc.width();
         let mut per_page = get_or(spec, "chapters_per_page", Json::Int(CHAPTERS_PER_PAGE));
-        let margin = get_or(spec, "margin", safe_margin(Num::Int(ww))?);
+        let mut margin = get_or(spec, "margin", safe_margin(Num::Int(ww))?);
         let per = small(&per_page)?;
         let mut label_size = get_or(spec, "label_size", Json::Int(if per <= 6 { 22 } else { 20 }));
-        let nav_size = get_or(spec, "nav_size", Json::Int(26));
-        let heading_size = get_or(spec, "heading_size", Json::Int(32));
+        let mut nav_size = get_or(spec, "nav_size", Json::Int(26));
+        let mut heading_size = get_or(spec, "heading_size", Json::Int(32));
         let offset = float(&get_or(
             spec,
             "thumbnail_offset",
@@ -3085,6 +3125,30 @@ impl Builder<'_> {
         let mask = getn(spec, "thumbnail_mask");
         let mask = if mask == s("rectangle") { Json::Null } else { mask };
         let n = title.chapters.len();
+        // (a field of n that reaches into it ({n.real}, {n[0]}) or a spec
+        // that does not suit it or is wider than a label is said, and the
+        // default used meanwhile; every chapter's number is tried, as a
+        // nested width ({n:{n}}) grows with it; §399)
+        let mut fmt = fmt;
+        for ci in 0..n {
+            match chapter_label(&fmt, ci as i64 + 1) {
+                Ok(_) => {}
+                Err(e) if e.kind == "LabelFormatError" => {
+                    self.err(
+                        &format!("{}.label_format", at(&["label_format"])),
+                        &format!(
+                            "{} cannot be filled in for chapter {}: {}",
+                            Json::str(&fmt).repr(),
+                            ci + 1,
+                            e.message
+                        ),
+                    );
+                    fmt = "Chapter {n}".to_string();
+                    break;
+                }
+                Err(e) => return Err(e),
+            }
+        }
         let mut names: Vec<Vec<char>> = Vec::new();
         for ci in 0..n {
             let given = title.chapter_names.get(ci).cloned().unwrap_or(Json::Null);
@@ -3169,6 +3233,12 @@ impl Builder<'_> {
                     &e.message,
                 );
                 per_page = Json::Int(CHAPTERS_PER_PAGE);
+                // (and the sizes that grid is laid out with: a size such as
+                // 1e308 would measure as infinity; §397)
+                margin = safe_margin(Num::Int(ww))?;
+                label_size = Json::Int(22);
+                heading_size = Json::Int(32);
+                nav_size = Json::Int(26);
                 chapter_grid(&GridArgs {
                     per_page: Json::Int(CHAPTERS_PER_PAGE),
                     width: ww,
@@ -4117,9 +4187,10 @@ fn fix_plays(stmts: &mut [Stmt], fix: &dyn Fn(&str) -> Result<String>) -> Result
     Ok(())
 }
 
-/// _Builder.ITEM_RE: <title>, <title>:<n> or <title>:<first>-<last>
-/// (a number past 64 bits: NotPorted, where Python takes it).
-fn playlist_item(s: &str) -> Result<Option<(String, Option<i64>, Option<i64>)>> {
+/// _Builder.ITEM_RE: <title>, <title>:<n> or <title>:<first>-<last>, with
+/// the numbers as their digits.
+#[allow(clippy::type_complexity)]
+fn playlist_item(s: &str) -> Option<(String, Option<String>, Option<String>)> {
     // (re's $ also matches before a newline at the end)
     let s = s.strip_suffix('\n').unwrap_or(s);
     let (id, rest) = match s.split_once(':') {
@@ -4132,22 +4203,16 @@ fn playlist_item(s: &str) -> Result<Option<(String, Option<i64>, Option<i64>)>> 
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     {
-        return Ok(None);
+        return None;
     }
     let digits =
         |t: &str| t.starts_with(|c: char| ('1'..='9').contains(&c)) && t.chars().all(|c| c.is_ascii_digit());
-    let num = |t: &str| -> Result<i64> {
-        t.parse::<i64>()
-            .or_else(|_| raise("NotPorted", "a playlist item's number past 64 bits"))
-    };
     match rest {
-        None => Ok(Some((id.to_string(), None, None))),
+        None => Some((id.to_string(), None, None)),
         Some(r) => match r.split_once('-') {
-            Some((a, b)) if digits(a) && digits(b) => {
-                Ok(Some((id.to_string(), Some(num(a)?), Some(num(b)?))))
-            }
-            None if digits(r) => Ok(Some((id.to_string(), Some(num(r)?), None))),
-            _ => Ok(None),
+            Some((a, b)) if digits(a) && digits(b) => Some((id.to_string(), Some(a.into()), Some(b.into()))),
+            None if digits(r) => Some((id.to_string(), Some(r.into()), None)),
+            _ => None,
         },
     }
 }

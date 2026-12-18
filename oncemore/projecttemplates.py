@@ -27,7 +27,7 @@ from .errors import OncemoreError
 from .project import BD_CHAPTERS, PROJECT_FILENAME, is_image
 
 FOLDER = "projects"
-_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")        # (\Z, not $: §405)
 # what a title keeps: everything but what comes from its recording
 _TITLE_DROP = ("source", "clips", "slideshow", "chapters", "subtitles", "captions", "angles")
 # what the disc loses: the files and the chapter that belong to one year's recording

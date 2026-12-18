@@ -6,14 +6,27 @@
 //! writes it.
 
 use crate::codecs;
-use crate::errors::{raise, PyErr, Result};
+use crate::errors::{raise, value_error, PyErr, Result};
 use crate::regex::Regex;
 use crate::unicode;
 use crate::xml::{self, Element};
 use crate::zip::{self, Archive};
 
-pub const HEADINGS: [&str; 13] =
-    ["チーム名", "チーム", "団体名", "グループ名", "出演者", "出演者名", "演目", "演目名", "曲名", "名前", "name", "team", "title"];
+pub const HEADINGS: [&str; 13] = [
+    "チーム名",
+    "チーム",
+    "団体名",
+    "グループ名",
+    "出演者",
+    "出演者名",
+    "演目",
+    "演目名",
+    "曲名",
+    "名前",
+    "name",
+    "team",
+    "title",
+];
 const M: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const REL: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -21,7 +34,10 @@ pub const TEMPLATE_ROWS: i64 = 40;
 
 /// OncemoreError(message, hint=...)
 fn oncemore<T>(message: String, hint: Option<&str>) -> Result<T> {
-    Err(PyErr { kind: "OncemoreError".into(), message: encode_hint(&message, hint) })
+    Err(PyErr {
+        kind: "OncemoreError".into(),
+        message: encode_hint(&message, hint),
+    })
 }
 
 /// (the hint travels in the message after a NUL; the driver splits it off)
@@ -88,8 +104,20 @@ fn read_(path: &str) -> Result<Vec<String>> {
     let rows = if ext == ".xlsx" || ext == ".xlsm" {
         match xlsx_rows(path) {
             Ok(r) => r,
-            Err(e) if matches!(e.kind.as_str(), "KeyError" | "StopIteration" | "IndexError" | "ValueError"
-                | "ParseError" | "UnicodeDecodeError") =>
+            // (a part whose data is damaged, by its CRC or its deflate, too:
+            // BadZipFile and zlib.error, which zip.rs raises as "error"; §405)
+            Err(e)
+                if matches!(
+                    e.kind.as_str(),
+                    "KeyError"
+                        | "StopIteration"
+                        | "IndexError"
+                        | "ValueError"
+                        | "ParseError"
+                        | "UnicodeDecodeError"
+                        | "BadZipFile"
+                        | "error"
+                ) =>
             {
                 return oncemore(
                     format!("{path}: cannot read it as an Excel workbook"),
@@ -108,7 +136,10 @@ fn read_(path: &str) -> Result<Vec<String>> {
     };
     let names = names(&rows)?;
     if names.is_empty() {
-        return oncemore(format!("{path}: no names found"), Some("Write one name a row under a heading \"チーム名\"."));
+        return oncemore(
+            format!("{path}: no names found"),
+            Some("Write one name a row under a heading \"チーム名\"."),
+        );
     }
     Ok(names)
 }
@@ -168,14 +199,25 @@ pub fn picked(rows: &[Vec<Cell>]) -> Vec<Cell> {
         for (i, row) in rows.iter().take(5).enumerate() {
             for (j, cell) in row.iter().enumerate() {
                 let above = rows[..i].iter().any(|r| j < r.len() && !blank(&r[j]));
-                let v = if above { exact(cell.text()) } else { heading(cell.text()) };
+                let v = if above {
+                    exact(cell.text())
+                } else {
+                    heading(cell.text())
+                };
                 if v == h {
-                    return rows[i + 1..].iter().filter(|r| j < r.len() && !blank(&r[j])).map(|r| r[j].clone()).collect();
+                    return rows[i + 1..]
+                        .iter()
+                        .filter(|r| j < r.len() && !blank(&r[j]))
+                        .map(|r| r[j].clone())
+                        .collect();
                 }
             }
         }
     }
-    rows.iter().filter(|r| !r.is_empty() && !blank(&r[0])).map(|r| r[0].clone()).collect()
+    rows.iter()
+        .filter(|r| !r.is_empty() && !blank(&r[0]))
+        .map(|r| r[0].clone())
+        .collect()
 }
 
 /// str.splitlines()
@@ -186,7 +228,10 @@ fn splitlines(s: &str) -> Vec<String> {
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
-        if matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}') {
+        if matches!(
+            c,
+            '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}'
+        ) {
             out.push(std::mem::take(&mut cur));
             if c == '\r' && chars.get(i + 1) == Some(&'\n') {
                 i += 1;
@@ -212,17 +257,26 @@ fn csv_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
     let Some(text) = text else {
         return oncemore(format!("{path}: not UTF-8 or Shift_JIS text"), None);
     };
-    let first = if unicode::strip(&text).is_empty() {
+    // (byte order marks at the start are no text; §405)
+    let text = text.trim_start_matches('\u{feff}');
+    let first = if unicode::strip(text).is_empty() {
         String::new()
     } else {
-        match splitlines(text.trim_start_matches('\u{feff}')).into_iter().next() {
+        match splitlines(text).into_iter().next() {
             Some(l) => l,
             None => return raise("IndexError", "list index out of range"),
         }
     };
-    let delim = if first.contains('\t') && !first.contains(',') { '\t' } else { ',' };
-    match csv(&text, delim) {
-        Ok(rows) => Ok(rows.into_iter().map(|r| r.into_iter().map(Cell::Str).collect()).collect()),
+    let delim = if first.contains('\t') && !first.contains(',') {
+        '\t'
+    } else {
+        ','
+    };
+    match csv(text, delim) {
+        Ok(rows) => Ok(rows
+            .into_iter()
+            .map(|r| r.into_iter().map(Cell::Str).collect())
+            .collect()),
         Err(e) => oncemore(format!("{path}: cannot read it as CSV ({e})"), None),
     }
 }
@@ -283,14 +337,15 @@ pub fn csv(text: &str, delim: char) -> std::result::Result<Vec<Vec<String>>, Str
             // each character, then the end of the line (None)
             for c in line.iter().map(|&c| Some(c)).chain(std::iter::once(None)) {
                 let nl = matches!(c, Some('\n') | Some('\r'));
-                let add = |field: &mut String, flen: &mut usize, ch: char| -> std::result::Result<(), String> {
-                    if *flen >= LIMIT {
-                        return Err(format!("field larger than field limit ({LIMIT})"));
-                    }
-                    field.push(ch);
-                    *flen += 1;
-                    Ok(())
-                };
+                let add =
+                    |field: &mut String, flen: &mut usize, ch: char| -> std::result::Result<(), String> {
+                        if *flen >= LIMIT {
+                            return Err(format!("field larger than field limit ({LIMIT})"));
+                        }
+                        field.push(ch);
+                        *flen += 1;
+                        Ok(())
+                    };
                 let save = |fields: &mut Vec<String>, field: &mut String, flen: &mut usize| {
                     fields.push(std::mem::take(field));
                     *flen = 0;
@@ -448,23 +503,22 @@ fn int_of(s: &str) -> Result<i64> {
 fn sheet_of(wb: &Element) -> Result<Option<&Element>> {
     let (sheets_t, sheet_t) = (m("sheets"), m("sheet"));
     let sheets = wb.findall(&[&sheets_t, &sheet_t]);
-    let shown: Vec<&Element> =
-        sheets.iter().copied().filter(|x| !matches!(x.get("state"), Some("hidden") | Some("veryHidden"))).collect();
+    let shown: Vec<&Element> = sheets
+        .iter()
+        .copied()
+        .filter(|x| !matches!(x.get("state"), Some("hidden") | Some("veryHidden")))
+        .collect();
     let view = wb.find(&[&m("bookViews"), &m("workbookView")]);
     let active = match view {
         None => None,
         Some(v) => {
             let tab = v.get("activeTab").filter(|s| !s.is_empty()).unwrap_or("0");
             match crate::py::int_of(tab) {
-                Ok(crate::json::Json::Int(k)) => {
-                    let n = sheets.len() as i64;
-                    let k = if k < 0 { k + n } else { k };
-                    if (0..n).contains(&k) {
-                        Some(sheets[k as usize])
-                    } else {
-                        None
-                    }
+                Ok(t) if t.to_str().starts_with('-') => {
+                    // (a tab is counted from 0: -1 took the last sheet; §405)
+                    return value_error(format!("the active tab is {}", t.to_str()));
                 }
+                Ok(crate::json::Json::Int(k)) if (k as usize) < sheets.len() => Some(sheets[k as usize]),
                 Ok(_) => None,
                 Err(e) if e.kind == "ValueError" => None,
                 Err(e) => return Err(e),
@@ -489,7 +543,9 @@ pub fn sheet_name(path: &str) -> Result<Option<String>> {
     };
     let wb = match z.read("xl/workbook.xml") {
         Ok(b) => b,
-        Err(e) if e.kind == "KeyError" || e.kind == "BadZipFile" || e.kind == "OSError" => return Ok(None),
+        Err(e) if matches!(e.kind.as_str(), "KeyError" | "BadZipFile" | "OSError" | "error") => {
+            return Ok(None)
+        }
         Err(e) => return Err(e),
     };
     let wb = match parse(&wb) {
@@ -497,12 +553,16 @@ pub fn sheet_name(path: &str) -> Result<Option<String>> {
         Err(e) if e.kind == "ParseError" => return Ok(None),
         Err(e) => return Err(e),
     };
-    Ok(sheet_of(&wb)?.and_then(|s| s.get("name")).map(str::to_string))
+    match sheet_of(&wb) {
+        Ok(s) => Ok(s.and_then(|s| s.get("name")).map(str::to_string)),
+        Err(e) if e.kind == "ValueError" => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 const DATE_IDS: [i64; 31] = [
-    14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55,
-    56, 57, 58,
+    14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53,
+    54, 55, 56, 57, 58,
 ];
 
 /// re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", code)
@@ -537,15 +597,7 @@ fn date_styles(data: &[u8]) -> Result<Vec<usize>> {
     let mut custom: Vec<(i64, bool)> = vec![];
     for f in root.findall(&[&m("numFmts"), &m("numFmt")]) {
         let code = strip_quoted(f.get("formatCode").unwrap_or(""));
-        let id = match f.get("numFmtId") {
-            Some(s) => int_of(s)?,
-            None => {
-                return raise(
-                    "TypeError",
-                    "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
-                )
-            }
-        };
+        let id = int_of(f.get("numFmtId").unwrap_or(""))?;
         let dated = code.chars().any(|c| "ymdhsYMDHS".contains(c));
         match custom.iter_mut().find(|(k, _)| *k == id) {
             Some(e) => e.1 = dated,
@@ -555,7 +607,10 @@ fn date_styles(data: &[u8]) -> Result<Vec<usize>> {
     let mut out = vec![];
     for (i, xf) in root.findall(&[&m("cellXfs"), &m("xf")]).into_iter().enumerate() {
         let n = int_of(xf.get("numFmtId").filter(|s| !s.is_empty()).unwrap_or("0"))?;
-        let dated = custom.iter().find(|(k, _)| *k == n).map_or(DATE_IDS.contains(&n), |e| e.1);
+        let dated = custom
+            .iter()
+            .find(|(k, _)| *k == n)
+            .map_or(DATE_IDS.contains(&n), |e| e.1);
         if dated {
             out.push(i);
         }
@@ -567,7 +622,8 @@ fn date_styles(data: &[u8]) -> Result<Vec<usize>> {
 fn col(r: &str) -> Result<i64> {
     let letters: String = r.chars().take_while(|c| c.is_ascii_uppercase()).collect();
     if letters.is_empty() {
-        return raise("AttributeError", "'NoneType' object has no attribute 'group'");
+        // (a reference without its letters, "1A": a broken workbook; §405)
+        return value_error(format!("cell reference {} has no column", crate::py::repr_str(r)));
     }
     if letters.len() > 6 {
         return raise("NotPorted", "a column this far");
@@ -595,7 +651,9 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
     let data = std::fs::read(path).or_else(|e| raise("OSError", e.to_string()))?;
     let z = match Archive::open(data) {
         Ok(z) => z,
-        Err(e) if e.kind == "BadZipFile" => return oncemore(format!("{path}: not an Excel workbook (.xlsx)"), None),
+        Err(e) if e.kind == "BadZipFile" => {
+            return oncemore(format!("{path}: not an Excel workbook (.xlsx)"), None)
+        }
         Err(e) => return Err(e),
     };
     let names = z.names();
@@ -616,18 +674,32 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
     let Some(rel) = rels.findall(&[&rel_t]).into_iter().find(|r| r.get("Id") == rid) else {
         return raise("StopIteration", "");
     };
-    let Some(target) = rel.get("Target") else {
-        return raise("AttributeError", "'NoneType' object has no attribute 'lstrip'");
+    let Some(target) = rel.get("Target").filter(|t| !t.is_empty()) else {
+        return raise(
+            "KeyError",
+            format!("'relationship {} has no target'", rid.unwrap_or("None")),
+        );
     };
     let target = target.trim_start_matches('/');
-    let part = if target.starts_with("xl/") { target.to_string() } else { format!("xl/{target}") };
+    let part = if target.starts_with("xl/") {
+        target.to_string()
+    } else {
+        format!("xl/{target}")
+    };
     let root = parse(&z.read(&part)?)?;
-    let dated = if names.contains(&"xl/styles.xml") { date_styles(&z.read("xl/styles.xml")?)? } else { vec![] };
+    let dated = if names.contains(&"xl/styles.xml") {
+        date_styles(&z.read("xl/styles.xml")?)?
+    } else {
+        vec![]
+    };
     let row_t = m("row");
     let int_re = Regex::new(r"-?\d+\.0").unwrap();
     let mut rows = vec![];
     for (n, row) in root.iter().into_iter().filter(|e| e.tag == row_t).enumerate() {
-        let line = row.get("r").filter(|s| !s.is_empty()).map_or_else(|| (n + 1).to_string(), str::to_string);
+        let line = row
+            .get("r")
+            .filter(|s| !s.is_empty())
+            .map_or_else(|| (n + 1).to_string(), str::to_string);
         if matches!(row.get("hidden"), Some("1") | Some("true")) {
             continue;
         }
@@ -636,19 +708,14 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
             let kind = c.get("t");
             let v = c.find(&[&m("v")]);
             let mut value = if kind == Some("s") && v.is_some() {
-                let Some(t) = &v.unwrap().text else {
-                    return raise(
-                        "TypeError",
-                        "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
-                    );
-                };
-                let i = int_of(t)?;
+                // (an empty <v/>, or an index out of the table, negative
+                // included, is a broken workbook; §405)
+                let t = v.unwrap().text.clone().unwrap_or_default();
                 let n = shared.len() as i64;
-                let i = if i < 0 { i + n } else { i };
-                if !(0..n).contains(&i) {
-                    return raise("IndexError", "list index out of range");
+                match crate::py::int_of(&t)? {
+                    crate::json::Json::Int(i) if (0..n).contains(&i) => Cell::Str(shared[i as usize].clone()),
+                    i => return raise("IndexError", format!("shared string {} of {n}", i.to_str())),
                 }
-                Cell::Str(shared[i as usize].clone())
             } else if kind == Some("inlineStr") {
                 match c.find(&[&m("is")]) {
                     Some(is) => Cell::Str(text(is)?),
@@ -692,7 +759,12 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
             }
             rows.push(
                 (0..=max)
-                    .map(|k| cells.iter().find(|x| x.0 == k).map_or(Cell::Str(String::new()), |x| x.1.clone()))
+                    .map(|k| {
+                        cells
+                            .iter()
+                            .find(|x| x.0 == k)
+                            .map_or(Cell::Str(String::new()), |x| x.1.clone())
+                    })
                     .collect(),
             );
         }
@@ -703,7 +775,10 @@ fn xlsx_rows(path: &str) -> Result<Vec<Vec<Cell>>> {
 // -- the template ------------------------------------------------------------------------
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 enum V<'a> {
@@ -715,7 +790,12 @@ fn sheet(rows: &[Vec<V>], widths: &[i64]) -> String {
     let cols: String = widths
         .iter()
         .enumerate()
-        .map(|(i, w)| format!("<col min=\"{0}\" max=\"{0}\" width=\"{w}\" customWidth=\"1\"/>", i + 1))
+        .map(|(i, w)| {
+            format!(
+                "<col min=\"{0}\" max=\"{0}\" width=\"{w}\" customWidth=\"1\"/>",
+                i + 1
+            )
+        })
         .collect();
     let mut body = String::new();
     for (r, row) in rows.iter().enumerate() {
@@ -727,7 +807,10 @@ fn sheet(rows: &[Vec<V>], widths: &[i64]) -> String {
                 V::Int(v) => cells.push_str(&format!("<c r=\"{rf}\"><v>{v}</v></c>")),
                 V::Str(s) if !s.is_empty() => {
                     let style = if r == 1 { " s=\"1\"" } else { "" };
-                    cells.push_str(&format!("<c r=\"{rf}\" t=\"inlineStr\"{style}><is><t>{}</t></is></c>", esc(s)));
+                    cells.push_str(&format!(
+                        "<c r=\"{rf}\" t=\"inlineStr\"{style}><is><t>{}</t></is></c>",
+                        esc(s)
+                    ));
                 }
                 _ => {}
             }
