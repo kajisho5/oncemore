@@ -9224,3 +9224,99 @@ picture once and not once a page.
   or music is counted whole as before. Test:
   `TestBluRayStillMenusEstimated`.
 * Tests: `tests/test_hunt_179a.py`.
+
+## 378. The Flowchart's places take every id
+
+Bug hunt of 1.6.18 (M1): `flowchart.positions` (§350) took the names
+`menu:`, `title:` and `playlist:` with ids of up to 60 characters, while an
+id may have 100 since §310. Moving the box of a title of 61 characters, or
+renaming an item whose box was moved to such an id, made the project
+invalid (*Show 1 issue(s)*; Build and Check refused). A title's chapter
+menu is `chapters_<title id>`, so a title of 52 characters was already too
+long for it.
+
+* The key's names take `title:` and `playlist:` with ids of up to 100
+  characters, and `menu:` with up to 113 (the menus the titles make, §379).
+  Both schemas.
+* Test: `tests/test_ids_179.py` (`test_positions_take_every_id`).
+
+## 379. A chapter menu named after a long title can be linked to
+
+Bug hunt of 1.6.18 (M2): a title's chapter menu without an id of its own is
+`chapters_<title id>`, and its later pages add `_2`, `_3` ... up to `_999`
+(a Blu-ray's 999 chapters, one a page). With a title id of 92 to 100
+characters the menu had more than 100, and every link that named it was
+refused by the schema (`menu:<id>` took 100), though the app offers it in
+its lists and the disc builds with it.
+
+* The way chosen: links take what the project makes, rather than the ids
+  being made shorter or a title id with a chapter menu held to 91. An id's
+  own limit stays 100 (§310); the names of the menus made are not changed,
+  so no project's links or Flowchart places move.
+* `menu:<id>` in every link of the schema (`#/$defs/action`, the disc's
+  first play and Title key, the end actions, the buttons over a title,
+  `flowchart.positions`) takes up to 113 characters: 9 for `chapters_`, 100
+  for the title id and 4 for `_999`. A new `#/$defs/menu_ref` does the same
+  for a menu named without `menu:` (a title's `remote_menu`, a menu's and a
+  chapter menu's `return_to`), which the app also offers from every menu.
+  A script's `play menu:<id>` takes the same (`navscript`).
+* A link to a menu that is not there is still refused by the project check,
+  so a longer `menu:` refers to nothing new.
+* A working file names at most two ids and a suffix: 113 + 100 stays under
+  255 bytes (§310).
+* Test: `tests/test_ids_179.py` (`test_long_chapter_menu_can_be_linked_to`,
+  `test_script_plays_a_long_chapter_menu`).
+
+## 380. A renamed title takes the links to its chapter menus with it
+
+Bug hunt of 1.6.18 (M3): renaming a title in the app moved the Flowchart
+places of its chapter menus (§350) but not the links to them, so main's
+`menu:chapters_t2` stayed after `t2` became `t2renamed` (*⚠ Show 1
+issue(s)*). The rename also never touched the buttons over a title
+(`titles[].buttons[].action`), and the delete (`dropRefs`) left those and a
+script's `play` pointing at what was gone.
+
+* `renameRefs` (app.js) works out the menus a rename renames: the menu
+  itself, or, for a title whose chapter menu has no id of its own, each of
+  its pages (`chapters_<old>`, `_2` ...) to `chapters_<new>` with the same
+  page. Every link takes them, with a button after them
+  (`menu:chapters_t2_2:c1`): menu buttons, the buttons over a title, end
+  actions, the disc's first play and Title key, a chapter menu's BACK,
+  playlists and the scripts' text; so do the names of a menu without
+  `menu:` (a title's Menu key, a Return), and the Flowchart's places as
+  before. The pages are those `generatedMenus` lists, so a title `t1` does
+  not take the chapter menu of a title `t1_2`.
+* `dropRefs` (a delete): a button over a title whose link goes stops, as a
+  menu's button does; a link to a button of a menu deleted
+  (`menu:<id>:<button>`) goes with the menu; a title's Menu key naming a
+  menu deleted is cleared (the first menu again); and a script's link to
+  what is deleted plays `stop` (`play stop;`), which a script takes.
+* `linkEffects` (the question before a delete, §330) names those too:
+  *button “go” over title “…”* and *script “s”* (English and Japanese).
+* Test: `tests/test_ids_179.py` (`TestRenameAndDelete`, in the browser: the
+  functions, and the ID changed in Properties leaves a valid project).
+
+## 381. Import from template carries the settings §338 added
+
+Bug hunt of 1.6.18 (M7 and two items suspected from the code):
+
+* **What it carries.** Import from template's disc settings left out
+  `disc.audio` and `disc.chapter_menu`, and its title settings a title's
+  `web_quality`, without saying so. `DISC_KEYS` and `TITLE_KEYS`
+  (`projecttemplates.py`) have them now. `disc.chapter_menu` can name files
+  (a background, its music): they are copied into `media/` as the theme's
+  are. The report lists `audio` and `chapter_menu` among the disc settings;
+  the dialog's two choices, the command line's `--disc` and `--titles` and
+  the MCP tool say they include the sound, the look of the chapter menus and
+  the web quality.
+* **Every page of a chapter menu.** `taken_menu_ids` held back a chapter
+  menu's pages `_2` to `_99`; a Blu-ray chapter menu can have up to 999
+  (999 chapters, one a page), so a template menu `chapters_t1_120` was
+  brought in under a page's id. It holds back `_2` to `_999` now (bdmvkit's
+  MAX_CHAPTERS); so does Paste (`clipboard.py`), which did the same.
+* **A renamed id keeps its length.** An id the project has already is
+  renamed `<id>-2`; `_free_id` cut it to 40 characters first (and Paste cut
+  every id to 40), from before §310. Both keep 100 now.
+* README's sentence on the ID field said *up to 40*; it is 100 (§310, as
+  `idProblem` checks).
+* Tests: `tests/test_ids_179.py` (`TestTemplateImport`).

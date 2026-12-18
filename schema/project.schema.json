@@ -64,7 +64,7 @@
           "type": "object",
           "maxProperties": 1000,
           "propertyNames": {
-            "pattern": "^(fp|title_key|playall|stop|lastmenu|(menu|title|playlist):[A-Za-z0-9_-]{1,60})$"
+            "pattern": "^(fp|title_key|playall|stop|lastmenu|menu:[A-Za-z0-9_-]{1,113}|(title|playlist):[A-Za-z0-9_-]{1,100})$"
           },
           "additionalProperties": {
             "type": "array",
@@ -97,6 +97,11 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,100}$",
       "description": "Identifier used in actions, e.g. title:t1 or menu:main: 1 to 100 letters, digits, _ and - (two ids and a suffix name a working file, which a file system keeps under 255 bytes; DECISIONS §310)."
+    },
+    "menu_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,113}$",
+      "description": "A menu named where a menu id is asked for: a menu's own id (1 to 100 characters), or one the titles make, chapters_<title id> with its page (_2 ... _999), up to 113 characters. A link (menu:<id>) takes the same (DECISIONS §379)."
     },
     "prohibit": {
       "type": "array",
@@ -139,7 +144,7 @@
     "action": {
       "type": "string",
       "description": "menu:<id> | menu:<id>:<button id> (that menu with the button highlighted) | title:<id> | chapter:<title id>:<n> (1-based) | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | page:next | page:prev | page:<n> (buttons of a menu with pages: that page of the same menu) | resume | commands:<script id> (a script of the project's scripts, DVD) | stop. playall plays every title in project order, then follows the last title's end_action. resume (menu buttons only) continues the title the remote's Menu / Title key interrupted, or plays the first title when there is nothing to resume.",
-      "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,100}|stop)$"
+      "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|page:(next|prev|[1-9][0-9]?)|resume|commands:[A-Za-z0-9_-]{1,100}|stop)$"
     },
     "disc": {
       "type": "object",
@@ -182,12 +187,12 @@
         },
         "first_play": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}|title:[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "menu:<id> | title:<id> | playall | playlist:<id>. What starts when the disc is inserted. Default: first menu, or first title if there are no menus."
         },
         "title_key": {
           "type": "string",
-          "pattern": "^((menu|title):[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}|title:[A-Za-z0-9_-]{1,100}|playall|playlist:[A-Za-z0-9_-]{1,100})$",
           "description": "What the remote's Title / Top Menu key opens: menu:<id> | title:<id> | playall | playlist:<id>. Default: the first menu."
         },
         "font": {
@@ -395,7 +400,7 @@
           "description": "The chapter menu plays once and then holds its last picture with its buttons working, instead of looping; one with a background_video or audio plays through first (DECISIONS §219). DVD, Blu-ray and the web version (DECISIONS §221). Default false."
         },
         "return_to": {
-          "$ref": "#/$defs/id",
+          "$ref": "#/$defs/menu_ref",
           "description": "DVD: the menu the remote's Return key goes to from the chapter menu's pages (a menu id). Default: none."
         },
         "background": {
@@ -664,11 +669,11 @@
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu | stop. lastmenu returns to the menu shown last. Default: first menu, or stop."
         },
         "remote_menu": {
-          "$ref": "#/$defs/id",
+          "$ref": "#/$defs/menu_ref",
           "description": "Menu opened by the remote's Menu key during this title. Default: the first menu."
         },
         "prohibit": {
@@ -694,7 +699,7 @@
               "height": {"type": "integer", "minimum": 2},
               "action": {
                 "type": "string",
-                "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
+                "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|audio:([1-9]|[12][0-9]|3[0-2])|subtitle:([1-9]|[12][0-9]|3[0-2]|off)|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
                 "description": "menu:<id>[:<button id>] | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | audio:<n> | subtitle:<n> | subtitle:off | lastmenu | stop. A link leaves the title as its end action would; audio and subtitle switch the stream and the title plays on."
               }
             }
@@ -1152,7 +1157,7 @@
         },
         "override": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|stop)$",
           "description": "End action override: when the title this button plays (title:... / chapter:... action) ends, go here instead of the title's own end_action. Only for plays started from this button."
         },
         "transition": {
@@ -1374,7 +1379,7 @@
           "description": "The menu plays once and then holds its last picture with its buttons working, instead of looping: until the viewer acts, or with a loop count for the menu's length each play (a DVD at most 254 s). A menu with background_video, audio, fade_in or animation plays through first (DECISIONS §219); one with nothing that moves or sounds is a one-second clip held at once. Not with loop_point, buttons_at_loop or fade_out (it would hold black). DVD, Blu-ray and the web version (DECISIONS §221). Default false."
         },
         "return_to": {
-          "$ref": "#/$defs/id",
+          "$ref": "#/$defs/menu_ref",
           "description": "DVD: the menu the remote's Return key goes to from this menu (a menu id). Default: none, Return does nothing. A Blu-ray leaves it out."
         },
         "popup_shows": {
@@ -1417,7 +1422,7 @@
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|commands:[A-Za-z0-9_-]{1,100}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "What happens after the last loop (only with a loop count). Default: stop."
         },
         "default_button": {
@@ -1536,7 +1541,7 @@
         },
         "end_action": {
           "type": "string",
-          "pattern": "^(menu:[A-Za-z0-9_-]{1,100}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
+          "pattern": "^(menu:[A-Za-z0-9_-]{1,113}(:[A-Za-z0-9_-]{1,100})?|title:[A-Za-z0-9_-]{1,100}|chapter:[A-Za-z0-9_-]{1,100}:[1-9][0-9]*|playall|playlist:[A-Za-z0-9_-]{1,100}|lastmenu|commands:[A-Za-z0-9_-]{1,100}|stop)$",
           "description": "After the last item: menu:<id> | title:<id> | chapter:<title id>:<n> | playall | playlist:<id> | lastmenu (the menu shown last) | stop. Default: stop."
         },
         "order": {

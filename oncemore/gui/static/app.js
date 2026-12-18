@@ -370,7 +370,7 @@ const I18N = {
     slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
     slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
     imp_template: "Template", imp_bring: "Bring in", imp_menus: "Menus (with their pictures, fonts and music)",
-    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (When it ends, Menu key, chapter menu) on titles of the same id",
+    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style, sound, the look of the chapter menus)", imp_titles: "Title settings (When it ends, Menu key, chapter menu, web quality) on titles of the same id",
     imp_hint: "This project's media, chapters, menus of names and subtitles are not changed. Undo takes it all back.",
     imp_added: "Menus added", imp_renamed: "“{a}” is added as “{b}” (this project has a “{a}”)", imp_disc_set: "Disc settings", imp_titles_set: "Title settings on",
     imp_skipped: "Not taken (this project has no such link)", imp_nothing: "Nothing to bring in.", imp_none: "No project templates yet: File > Save project as template makes one.",
@@ -636,7 +636,7 @@ const I18N = {
     id_empty: "An ID cannot be empty.", id_chars: "An ID can have only the letters A–Z, the digits, - and _, up to 100 of them (for example {x}).", id_used: "The ID {x} is already used.",
     cm_page_format_bad: "Only {p} and {pages} can stand in braces. Kept as it was.", label_empty: "The disc's label cannot be empty. Kept as it was.",
     confirm_del_cue: "Delete subtitle {n} ({x})?\n\nThe file is written at once; Undo does not bring it back.",
-    fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}",
+    fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}", fx_title_button: "button “{button}” over title “{title}”", fx_script: "script “{id}”",
     fx_from_start: "These play one of its chapters and will play the title from its start: {where}.",
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
@@ -1009,7 +1009,7 @@ const I18N = {
     slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。ファイルを選ぶか、ここに動画をドロップしてください。",
     slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
     imp_template: "テンプレート", imp_bring: "読み込むもの", imp_menus: "メニュー（画像・フォント・BGM も）",
-    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー。同じ ID のタイトルに入れます）",
+    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル・音声・チャプターメニューの見た目）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー・Web の画質。同じ ID のタイトルに入れます）",
     imp_hint: "このプロジェクトの素材・チャプター・名前のメニュー・字幕は変わりません。「取り消す」を 1 回押すと、すべて元に戻せます。",
     imp_added: "追加するメニュー", imp_renamed: "「{a}」は「{b}」として追加します（このプロジェクトに「{a}」があるため）", imp_disc_set: "ディスクの設定", imp_titles_set: "設定するタイトル",
     imp_skipped: "読み込まないもの（このプロジェクトにないリンク先）", imp_nothing: "読み込むものがありません。", imp_none: "プロジェクトテンプレートはまだありません。ファイル > プロジェクトをテンプレートとして保存 で作れます。",
@@ -1275,7 +1275,7 @@ const I18N = {
     id_empty: "ID は空にできません。", id_chars: "ID に使えるのは英字 A–Z、数字、- と _ だけで、100 文字までです（たとえば {x}）。", id_used: "ID {x} はすでに使われています。",
     cm_page_format_bad: "{…} に入れられるのは {p} と {pages} だけです。元のままにしました。", label_empty: "ディスクのラベルは空にできません。元のままにしました。",
     confirm_del_cue: "字幕 {n}（{x}）を削除しますか？\n\nファイルはすぐに書き換わり、「取り消す」では戻せません。",
-    fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時",
+    fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時", fx_title_button: "タイトル「{title}」の上のボタン「{button}」", fx_script: "スクリプト「{id}」",
     fx_from_start: "次のものはこのタイトルのチャプターを再生していて、タイトルの先頭から再生するように変わります：{where}。",
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
@@ -1873,10 +1873,19 @@ function selectHtml(name, opts, value, attrs = "") {
     `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
 }
 function renameRefs(p, kind, oldId, newId) {
+  // the menus renamed: the menu itself, or the chapter menus a title makes
+  // named after it (chapters_<id> and its pages), which follow the title in
+  // every link, a script's too, and in the Flowchart (§350, §380)
+  const menus = new Map(kind === "menu" ? [[oldId, newId]] : []);
+  const spec = kind === "title" && (p.titles || []).find((x) => x.id === oldId)?.auto_chapter_menu;
+  if (spec && (spec === true || !spec.id) && oldId !== newId) {
+    const auto = `chapters_${oldId}`;
+    for (const g of generatedMenus(p)) if (g.title === oldId && g.id.startsWith(auto)) menus.set(g.id, `chapters_${newId}${g.id.slice(auto.length)}`);
+  }
   const fix = (a) => {
     if (!a) return a;
-    if (kind === "menu" && a === `menu:${oldId}`) return `menu:${newId}`;
-    if (kind === "menu" && a.startsWith(`menu:${oldId}:`)) return `menu:${newId}:` + a.split(":")[2];
+    const m = /^menu:([^:]+)(:.*)?$/.exec(a);
+    if (m && menus.has(m[1])) return `menu:${menus.get(m[1])}${m[2] || ""}`;
     if (kind === "title") {
       if (a === `title:${oldId}`) return `title:${newId}`;
       if (a.startsWith(`chapter:${oldId}:`)) return `chapter:${newId}:` + a.split(":")[2];
@@ -1885,22 +1894,25 @@ function renameRefs(p, kind, oldId, newId) {
     if (kind === "script" && a === `commands:${oldId}`) return `commands:${newId}`;
     return a;
   };
+  const menuId = (x) => (menus.has(x) ? menus.get(x) : x);
   // (the links inside the scripts: play menu:<id>; ...)
   for (const id of Object.keys(p.scripts || {}))
     p.scripts[id] = p.scripts[id].replace(/\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g, fix);
   p.disc.first_play = fix(p.disc.first_play);
   for (const ti of p.titles || []) {
     ti.end_action = fix(ti.end_action);
-    if (kind === "menu" && ti.remote_menu === oldId) ti.remote_menu = newId;
+    if (ti.remote_menu) ti.remote_menu = menuId(ti.remote_menu);
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object") ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+    // (the buttons over a title link as a menu's do; §380)
+    for (const b of ti.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
     if (m.end_action) m.end_action = fix(m.end_action);
-    if (kind === "menu" && m.return_to === oldId) m.return_to = newId;
+    if (m.return_to) m.return_to = menuId(m.return_to);
   }
   for (const ti of p.titles || [])
-    if (kind === "menu" && ti.auto_chapter_menu?.return_to === oldId) ti.auto_chapter_menu.return_to = newId;
+    if (ti.auto_chapter_menu?.return_to) ti.auto_chapter_menu.return_to = menuId(ti.auto_chapter_menu.return_to);
   p.disc.title_key = fix(p.disc.title_key);
   // (the layer break is <title>:<n>: it follows its title's new id; §266)
   if (kind === "title" && p.disc.layer_break?.startsWith(oldId + ":")) p.disc.layer_break = newId + p.disc.layer_break.slice(oldId.length);
@@ -1913,11 +1925,7 @@ function renameRefs(p, kind, oldId, newId) {
   const ps = p.flowchart?.positions;
   if (ps && ["menu", "title", "playlist"].includes(kind) && oldId !== newId) {
     const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
-    const spec = kind === "title" && (p.titles || []).find((x) => x.id === oldId)?.auto_chapter_menu;
-    if (spec && (spec === true || !spec.id)) {
-      const auto = `chapters_${oldId}`;
-      for (const g of generatedMenus(p)) if (g.title === oldId && g.id.startsWith(auto)) mv(`menu:${g.id}`, `menu:chapters_${newId}${g.id.slice(auto.length)}`);
-    }
+    if (kind === "title") for (const [a, b] of menus) mv(`menu:${a}`, `menu:${b}`);
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
   }
 }
@@ -7997,19 +8005,35 @@ function linkEffects(change, own = []) {
     const was = (before[k] || []).find((z) => z.id === y.id);
     if (was && (was.end_action || null) !== (y.end_action || null)) links.push(t("fx_end_of", { x: q(y.name || y.id) }));
   }
+  // (the buttons over a title and the scripts, said as a menu's buttons are; §380)
+  for (const y of after.titles || []) {
+    const was = (before.titles || []).find((z) => z.id === y.id);
+    for (const b of (was && y.buttons) || []) {
+      const o = (was.buttons || []).find((z) => z.id === b.id);
+      if (o && o.action !== b.action) links.push(t("fx_title_button", { title: y.name || y.id, button: b.id }));
+    }
+  }
+  for (const [k, v] of Object.entries(after.scripts || {}))
+    if ((before.scripts || {})[k] !== undefined && before.scripts[k] !== v) links.push(t("fx_script", { id: k }));
   const kept = new Set((after.playlists || []).map((y) => y.id));
   const playlists = (before.playlists || []).filter((y) => !kept.has(y.id) && !own.includes(y.id)).map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
   return { links, playlists };
 }
 function dropRefs(p, gone, titleId) {
-  const dead = (a) => !!a && (gone.has(a) || (titleId && a.startsWith(`chapter:${titleId}:`)));
+  // (a link to a button of a menu that goes, menu:<id>:<button>, goes with it; §380)
+  const dead = (a) => !!a && (gone.has(a) || gone.has(a.replace(/^(menu:[^:]+):.*$/, "$1")) || (titleId && a.startsWith(`chapter:${titleId}:`)));
+  // (a script's play of what goes plays stop instead, as a button's link does; §380)
+  for (const k of Object.keys(p.scripts || {}))
+    p.scripts[k] = p.scripts[k].replace(/\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g, (a) => (dead(a) ? "stop" : a));
   if (dead(p.disc.first_play)) delete p.disc.first_play;
   if (dead(p.disc.title_key)) delete p.disc.title_key;
   // (a layer break in the title deleted: the disc chooses one again; §266)
   if (titleId && p.disc.layer_break?.startsWith(titleId + ":")) delete p.disc.layer_break;
   for (const ti of p.titles || []) {
     if (dead(ti.end_action)) ti.end_action = "stop";
+    if (ti.remote_menu && dead(`menu:${ti.remote_menu}`)) delete ti.remote_menu;
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && dead(ti.auto_chapter_menu.back)) delete ti.auto_chapter_menu.back;
+    for (const b of ti.buttons || []) if (dead(b.action)) b.action = "stop";
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) {
