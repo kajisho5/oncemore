@@ -3,7 +3,8 @@
 
 * simulate: `seek` with no seconds, `select:²`, `seek:inf`, and End on a
   title whose end plays it again (it played on for ever);
-* request: a file that is not UTF-8, a folder given as the file;
+* request and a project file: a file that is not UTF-8, a folder given as
+  the file;
 * pulldown: a program stream broken halfway is left as it was, and an empty
   elementary stream is no error;
 * layerbreak: a program chain, program or cell number 0 (or past its table)
@@ -153,6 +154,39 @@ class TestRequest(unittest.TestCase):
         self.assertIn("is a folder", cm.exception.message)
         code, out, err = run_cli("request", path)
         self.assertEqual(code, 1, err)
+        self.assertNotIn("Traceback", err)
+
+
+class TestProjectFile(unittest.TestCase):
+    """The same two for a project file: an oncemore error, not a traceback."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="oncemore-401-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_not_utf8(self):
+        from oncemore.project import read_json
+        path = os.path.join(self.tmp, "project.oncemore.json")
+        with open(path, "wb") as f:
+            f.write(b'{"version": 1, "disc": {"label": "\x83e\x83X\x83g"}}')  # Shift_JIS
+        with self.assertRaises(ProjectError) as cm:
+            read_json(path)
+        self.assertEqual(cm.exception.code, "project_not_utf8")
+        code, out, err = run_cli("validate", self.tmp)
+        self.assertNotEqual(code, 0, err)
+        self.assertIn("not UTF-8", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_a_folder_in_its_place(self):
+        from oncemore.project import read_json
+        path = os.path.join(self.tmp, "project.oncemore.json")
+        os.mkdir(path)
+        with self.assertRaises(ProjectError) as cm:
+            read_json(path)
+        self.assertEqual(cm.exception.code, "project_unreadable")
+        code, out, err = run_cli("validate", self.tmp)
+        self.assertNotEqual(code, 0, err)
+        self.assertIn("cannot be read", err)
         self.assertNotIn("Traceback", err)
 
 

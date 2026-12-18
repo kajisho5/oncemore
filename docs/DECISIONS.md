@@ -9903,3 +9903,11 @@ reference output. Tests: `tests/test_port_bugs_401.py` (each case; End
 on a title that loops, run with a time limit so that the old code fails
 rather than hangs; a counted repeat still played through; the command line
 says the simulate errors without a traceback).
+
+The project file had the same two cases. `project.read_json` read a file
+that is not UTF-8 (a project saved by hand in Shift_JIS) or a folder where
+the project file should be with Python's own error: a traceback on the
+command line. It now stops with `project_not_utf8` or `project_unreadable`
+(the file named), which the app shows in English and Japanese like
+`bad_json`. `TestProjectFile` in the same test file reads both, through
+`read_json` and through `oncemore validate`.

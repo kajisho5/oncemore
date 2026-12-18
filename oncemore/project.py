@@ -1030,6 +1030,15 @@ def read_json(path):
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}",
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
+    except UnicodeDecodeError:
+        # (a project file is JSON, which is UTF-8: one saved in another
+        # encoding, or not text at all, is said, not a traceback; §401)
+        raise ProjectError(f"{path}: not UTF-8 text; a project file is JSON written in UTF-8",
+                           code="project_not_utf8", params={"file": path}) from None
+    except OSError as e:
+        # (a folder in its place, or a file this user may not read; §401)
+        raise ProjectError(f"{path}: cannot be read: {e.strerror or e}",
+                           code="project_unreadable", params={"file": path}) from None
 
 
 def load_project(path, check_files=True, slots=False, fmt=None):
