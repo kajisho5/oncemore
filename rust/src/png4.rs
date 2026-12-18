@@ -12,7 +12,11 @@ pub const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
 fn ubyte_error<T>(py312: bool) -> Result<T> {
     raise(
         "error",
-        if py312 { "'B' format requires 0 <= number <= 255" } else { "ubyte format requires 0 <= number <= 255" },
+        if py312 {
+            "'B' format requires 0 <= number <= 255"
+        } else {
+            "ubyte format requires 0 <= number <= 255"
+        },
     )
 }
 
@@ -27,7 +31,11 @@ fn byte_of(v: i64, many: bool) -> Result<u8> {
     if (0..256).contains(&v) {
         Ok(v as u8)
     } else {
-        value_error(if many { "bytes must be in range(0, 256)" } else { "byte must be in range(0, 256)" })
+        value_error(if many {
+            "bytes must be in range(0, 256)"
+        } else {
+            "byte must be in range(0, 256)"
+        })
     }
 }
 
@@ -38,7 +46,11 @@ impl Canvas {
             return value_error("canvas size must be positive");
         }
         let fill = byte_of(fill, false)?;
-        Ok(Canvas { width, height, pixels: vec![fill; (width * height) as usize] })
+        Ok(Canvas {
+            width,
+            height,
+            pixels: vec![fill; (width * height) as usize],
+        })
     }
 
     fn clip(&self, x0: i64, y0: i64, x1: i64, y1: i64) -> (i64, i64, i64, i64) {
@@ -77,17 +89,15 @@ impl Canvas {
         Ok(())
     }
 
-    /// get(x, y): a negative place counts from the end, as Python's does
+    /// get(x, y): a place outside the canvas is no pixel of it (§405)
     pub fn get(&self, x: i64, y: i64) -> Result<u8> {
-        let n = self.pixels.len() as i64;
-        let mut i = y * self.width + x;
-        if i < 0 {
-            i += n;
+        if !((0..self.width).contains(&x) && (0..self.height).contains(&y)) {
+            return raise(
+                "IndexError",
+                format!("({x}, {y}) is outside the {}x{} canvas", self.width, self.height),
+            );
         }
-        if i < 0 || i >= n {
-            return raise("IndexError", "bytearray index out of range");
-        }
-        Ok(self.pixels[i as usize])
+        Ok(self.pixels[(y * self.width + x) as usize])
     }
 
     pub fn used_indices(&self) -> Vec<u8> {
@@ -150,7 +160,10 @@ impl Mask {
     }
 
     pub fn points(&self) -> Vec<(i64, i64)> {
-        self.runs.iter().flat_map(|&(y, x0, x1)| (x0..x1).map(move |x| (x, y))).collect()
+        self.runs
+            .iter()
+            .flat_map(|&(y, x0, x1)| (x0..x1).map(move |x| (x, y)))
+            .collect()
     }
 }
 
@@ -179,10 +192,11 @@ pub fn encode(canvas: &Canvas, palette: &[Vec<i64>], bit_depth: Option<i64>, py3
             None => return value_error("palette has more than 256 entries"),
         },
     };
-    if depth < 0 {
-        return value_error("negative shift count");
+    // (a palette PNG's bit depths; 16 is for other colour types: §405)
+    if ![1, 2, 4, 8].contains(&depth) {
+        return value_error(format!("bit depth must be 1, 2, 4 or 8, not {depth}"));
     }
-    if depth < 63 && n > 1 << depth {
+    if n > 1 << depth {
         return value_error(format!("{n} colours do not fit in {depth} bits"));
     }
     let (w, h) = (canvas.width, canvas.height);
@@ -202,7 +216,11 @@ pub fn encode(canvas: &Canvas, palette: &[Vec<i64>], bit_depth: Option<i64>, py3
         while i < w {
             let mut b: i64 = 0;
             for j in 0..per_byte {
-                let v = if i + j < w { row[(i + j) as usize] as i64 } else { 0 };
+                let v = if i + j < w {
+                    row[(i + j) as usize] as i64
+                } else {
+                    0
+                };
                 b |= v << (8 - depth * (j + 1));
             }
             raw.push(b as u8);
@@ -213,7 +231,10 @@ pub fn encode(canvas: &Canvas, palette: &[Vec<i64>], bit_depth: Option<i64>, py3
     for c in palette {
         let three: Vec<i64> = c.iter().take(3).copied().collect();
         if three.len() != 3 {
-            return raise("error", format!("pack expected 3 items for packing (got {})", three.len()));
+            return raise(
+                "error",
+                format!("pack expected 3 items for packing (got {})", three.len()),
+            );
         }
         for v in three {
             if !(0..256).contains(&v) {
@@ -296,6 +317,11 @@ pub fn read(data: &[u8]) -> Result<(Canvas, Vec<[u8; 4]>)> {
     if ctype != 3 || interlace != 0 {
         return value_error("only non-interlaced palette PNGs are supported");
     }
+    if ![1, 2, 4, 8].contains(&depth) {
+        return value_error(format!(
+            "bit depth {depth} is not one of a palette PNG (1, 2, 4 or 8)"
+        ));
+    }
     let raw = zlib::decompress(&idat).or_else(|m| raise("error", m))?;
     let stride = ((w * depth + 7) / 8) as usize;
     let mut canvas = Canvas::new(w, h, 0)?;
@@ -334,7 +360,14 @@ pub fn read(data: &[u8]) -> Result<(Canvas, Vec<[u8; 4]>)> {
         prev = line;
     }
     let palette = (0..plte.len() / 3)
-        .map(|i| [plte[3 * i], plte[3 * i + 1], plte[3 * i + 2], trns.get(i).copied().unwrap_or(255)])
+        .map(|i| {
+            [
+                plte[3 * i],
+                plte[3 * i + 1],
+                plte[3 * i + 2],
+                trns.get(i).copied().unwrap_or(255),
+            ]
+        })
         .collect();
     Ok((canvas, palette))
 }
@@ -353,7 +386,13 @@ fn unfilter(ftype: u8, line: &mut [u8], prev: &[u8]) -> Result<()> {
             4 => {
                 let p = a + b - c;
                 let (pa, pb, pc) = ((p - a).abs(), (p - b).abs(), (p - c).abs());
-                let pr = if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c };
+                let pr = if pa <= pb && pa <= pc {
+                    a
+                } else if pb <= pc {
+                    b
+                } else {
+                    c
+                };
                 (x + pr) & 0xff
             }
             _ => return value_error(format!("unknown PNG filter {ftype}")),
@@ -413,13 +452,20 @@ fn int16(s: &str) -> Option<i64> {
 /// parse_color(value): '#RRGGBB' or '#RRGGBBAA'
 pub fn parse_color(value: &str) -> Result<[i64; 4]> {
     let s: Vec<char> = value.trim_start_matches('#').chars().collect();
-    if s.len() != 6 && s.len() != 8 {
+    // (hex digits only: int(s, 16) also takes signs, underscores, spaces
+    // and other scripts' digits; §405)
+    if (s.len() != 6 && s.len() != 8) || !s.iter().all(|c| c.is_ascii_hexdigit()) {
         return value_error(format!("invalid colour {}", crate::py::repr_str(value)));
     }
     let part = |k: usize| -> Result<i64> {
         let t: String = s[k..k + 2].iter().collect();
         int16(&t).map_or_else(
-            || value_error(format!("invalid literal for int() with base 16: {}", crate::py::repr_str(&t))),
+            || {
+                value_error(format!(
+                    "invalid literal for int() with base 16: {}",
+                    crate::py::repr_str(&t)
+                ))
+            },
             Ok,
         )
     };

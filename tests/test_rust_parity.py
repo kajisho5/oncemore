@@ -42,8 +42,7 @@ hhea, hmtx, cmap, kern and GPOS; a family's faces, with the font list's
 output given by the case) and psd (layered documents, damaged ones
 included, and the PNG of their pixels).
 
-Step 6 (§409): report (the reporter's lines and its time left), captions'
-clock, scenes (the settings, and detect with ffmpeg's output given by the
+Step 6 (§409): report (the reporter's lines and its time left), scenes (the settings, and detect with ffmpeg's output given by the
 case), avchd (the layout and its checks), iso (the command, the entries and
 make, with the tool's run recorded), clips (resolve, apply, the cache keys,
 the rate and the join check, with ffprobe's answers given), slideshow (its
@@ -387,9 +386,6 @@ class RustParity(unittest.TestCase):
 
     def test_report(self):
         self.check6("report", {"report.reporter": (300, 80), "report.eta": (200, 0)})
-
-    def test_captions(self):
-        self.check6("captions", {"captions.clock": (200, 2)})
 
     def test_scenes(self):
         self.check6("scenes", {"scenes.settings": (70, 250), "scenes.detect": (100, 200)})

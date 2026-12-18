@@ -6,11 +6,11 @@
 
 use crate::codecs;
 use crate::errors::{raise, Result};
-use crate::xml::{self, Element};
 use crate::json::Json;
 use crate::project::{frame_at, parse_time};
 use crate::py::repr_str;
 use crate::unicode;
+use crate::xml::{self, Element};
 
 pub const FORMATS: [&str; 3] = ["text", "ogm", "xml"];
 
@@ -18,14 +18,24 @@ pub const FORMATS: [&str; 3] = ["text", "ogm", "xml"];
 /// UnicodeDecodeError), UTF-8 with or without one, else Shift_JIS (cp932).
 pub fn decode(raw: &[u8]) -> Result<String> {
     if raw.starts_with(b"\xff\xfe") || raw.starts_with(b"\xfe\xff") {
-        return codecs::utf16_bom(raw);
+        // (a lone surrogate, an odd byte at the end: broken UTF-16; §405)
+        return match codecs::utf16_bom(raw) {
+            Err(e) if e.kind == "UnicodeDecodeError" => raise(
+                "OncemoreError",
+                "the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+            ),
+            other => other,
+        };
     }
     if let Some(t) = codecs::utf8_sig(raw) {
         return Ok(t);
     }
     match codecs::cp932(raw) {
         Some(t) => Ok(t),
-        None => raise("OncemoreError", "the chapter file is not UTF-8, UTF-16 or Shift_JIS text"),
+        None => raise(
+            "OncemoreError",
+            "the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+        ),
     }
 }
 
@@ -234,32 +244,48 @@ fn declares(text: &str) -> bool {
     (0..c.len()).any(|i| {
         c[i] == '<'
             && c.get(i + 1) == Some(&'!')
-            && ["DOCTYPE", "ENTITY"]
-                .iter()
-                .any(|w| w.chars().enumerate().all(|(k, ch)| c.get(i + 2 + k).is_some_and(|&x| fold(x) == ch)))
+            && ["DOCTYPE", "ENTITY"].iter().any(|w| {
+                w.chars()
+                    .enumerate()
+                    .all(|(k, ch)| c.get(i + 2 + k).is_some_and(|&x| fold(x) == ch))
+            })
     })
 }
 
 /// _xml(text): Matroska chapter XML
 fn read_xml(text: &str) -> Result<Chapters> {
     if declares(text) {
-        return raise("OncemoreError", "the chapter XML has a DOCTYPE; Matroska chapter XML needs none");
+        return raise(
+            "OncemoreError",
+            "the chapter XML has a DOCTYPE; Matroska chapter XML needs none",
+        );
     }
     let root = match xml::from_str(text.trim_start_matches('\u{feff}'))? {
         Ok(r) => r,
         Err(e) => return raise("OncemoreError", format!("the chapter XML cannot be read: {e}")),
     };
     let all = root.iter();
-    let editions: Vec<&Element> = all.into_iter().filter(|e| local(&e.tag) == "EditionEntry").collect();
+    let editions: Vec<&Element> = all
+        .into_iter()
+        .filter(|e| local(&e.tag) == "EditionEntry")
+        .collect();
     if editions.is_empty() {
-        return raise("OncemoreError", "the XML has no <EditionEntry>: not Matroska chapters");
+        return raise(
+            "OncemoreError",
+            "the XML has no <EditionEntry>: not Matroska chapters",
+        );
     }
     let edition = editions
         .iter()
         .find(|e| flag(e, "EditionFlagDefault").as_deref() == Some("1"))
         .unwrap_or(&editions[0]);
     let mut out = vec![];
-    for (k, atom) in edition.children.iter().filter(|a| local(&a.tag) == "ChapterAtom").enumerate() {
+    for (k, atom) in edition
+        .children
+        .iter()
+        .filter(|a| local(&a.tag) == "ChapterAtom")
+        .enumerate()
+    {
         let k = k + 1;
         if flag(atom, "ChapterFlagHidden").as_deref() == Some("1")
             || flag(atom, "ChapterFlagEnabled").as_deref() == Some("0")
@@ -270,7 +296,10 @@ fn read_xml(text: &str) -> Result<Chapters> {
             return raise("OncemoreError", format!("chapter {k} has no <ChapterTimeStart>"));
         };
         let name = child(atom, "ChapterDisplay").and_then(|d| flag(d, "ChapterString"));
-        out.push((time(&start, &format!("chapter {k}"))?, name.filter(|n| !n.is_empty())));
+        out.push((
+            time(&start, &format!("chapter {k}"))?,
+            name.filter(|n| !n.is_empty()),
+        ));
     }
     Ok(out)
 }

@@ -12,7 +12,7 @@ with no cases, which is what starting each costs (Python's start includes
 importing oncemore). MODULE names limit the run to those modules;
 --repeat N runs each module's cases N times over in one process, for the
 sets too small and fast to time once (step 5 added fontfaces, psd and
-splitdisc; §406; step 6 report, captions, scenes, avchd, isomake, clips,
+splitdisc; §406; step 6 report, scenes, avchd, isomake, clips,
 slideshow, videots, titlebuttons, linkfx, bdmenu, convertmenu, printables
 and psdmenu; §409).
 

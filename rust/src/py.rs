@@ -183,6 +183,49 @@ pub fn integral_text(x: f64) -> String {
     out
 }
 
+/// divmod(n, d) of an integer given as its decimal text (any size) and a
+/// small positive d, with Python's floor: (quotient text, remainder).
+pub fn divmod_text(n: &str, d: u64) -> (String, u64) {
+    let (neg, digits) = match n.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, n),
+    };
+    let mut q: Vec<u8> = Vec::with_capacity(digits.len());
+    let mut r: u64 = 0;
+    for c in digits.bytes() {
+        let v = r * 10 + (c - b'0') as u64;
+        q.push(b'0' + (v / d) as u8);
+        r = v % d;
+    }
+    if neg && r != 0 {
+        // floor: one more in size, and the remainder taken from d
+        let mut i = q.len();
+        loop {
+            if i == 0 {
+                q.insert(0, b'1');
+                break;
+            }
+            i -= 1;
+            if q[i] == b'9' {
+                q[i] = b'0';
+            } else {
+                q[i] += 1;
+                break;
+            }
+        }
+        r = d - r;
+    }
+    let text = String::from_utf8(q).unwrap();
+    let text = text.trim_start_matches('0');
+    let text = if text.is_empty() { "0" } else { text };
+    let q = if neg && text != "0" {
+        format!("-{text}")
+    } else {
+        text.to_string()
+    };
+    (q, r)
+}
+
 /// int(x) of a float, or round(x) (already rounded): Python's errors for
 /// NaN and the infinities.
 pub fn float_to_int(x: f64) -> Result<Json> {

@@ -426,6 +426,15 @@ def navscript_cases(rng):
         if rng.random() < 0.3:
             text += " " + rng.choice(ODD) + " play stop;"
         out.append(C("navscript.script", text, _env(rng)))
+    # (numbers of many digits, refused before int() since 1.6.25, §397)
+    for num in ["65535", "065535", "65536", "99999", "100000", "0000000000065535", "0" * 30,
+                "1" * 12, "1" * 13, "9" * 4301, "٦٥٥٣٥", "٦٥٥٣٦٠", "0" * 7 + "١"]:
+        out.append(C("navscript.script", f"$x = {num}; play stop;", {"seed": 1}))
+        out.append(C("navscript.script", f"$r = random({num}); play stop;", {"seed": 1}))
+        out.append(C("navscript.script", f"$x = {num} $; play stop;", {"seed": 1}))
+    for p in ["s0", "s23", "s24", "s023", "s0023", "s" + "0" * 20 + "7", "s100", "s99999999999",
+              "s999999999999", "s" + "9" * 4400, "s٢٣", "s٢٤"]:
+        out.append(C("navscript.script", f"$x = {p}; play stop;", {"seed": 1, "params": list(range(24))}))
     return out
 
 
@@ -443,9 +452,14 @@ TIME_TEXTS = ["0", "00", "1:30", "01:02:03", "1:02:03.456", "1:60", "1:59.9999",
 
 def project_cases(rng):
     out = []
-    for v in TIMES + TIME_TEXTS + [None, [1], {"a": 1}, 10 ** 20, 10 ** 400, -(10 ** 20)]:
+    for v in TIMES + TIME_TEXTS + [None, [1], {"a": 1}, 10 ** 20, 10 ** 400, -(10 ** 20),
+                                   "9" * 308, "9" * 309, "9" * 309 + ".5", "1:" + "9" * 400,
+                                   "9" * 307 + ":00", "9" * 40, "9" * 41, " " + "9" * 400 + " ",
+                                   "1" + "0" * 4400]:
         out.append(C("project.parse_time", v))
-    for v in TIMES + [10 ** 15, 2 ** 62 // 1000, -3600, 0.0004999, 0.0005, 0.0015, 2.5, 3.5]:
+    for v in TIMES + [10 ** 15, 2 ** 62 // 1000, -3600, 0.0004999, 0.0005, 0.0015, 2.5, 3.5,
+                      1e17, 1e20, 1e40, -1e40, 1e300, 1.7976931348623157e308, -1.7976931348623157e308,
+                      1.7e305, 10 ** 30, -(10 ** 30), 10 ** 305, 10 ** 400, 2 ** 63, -(2 ** 63) - 1]:
         out.append(C("project.format_time", v))
     for _ in range(300):
         out.append(C("project.format_time", round(rng.uniform(-10, 100000), rng.randint(0, 6))))
@@ -480,7 +494,7 @@ def project_cases(rng):
     for v in [192000, 0, -5, 1.9, -1.9, 1e20, float("nan"), float("inf"), True, None, [1], "192k", "192K",
               "5.5M", "5.5m", " 8000000 ", "\u30008M", "0.0005k", "2.5k", "3.5k", "1.5", "k", "5.5G", "5.5 M",
               "-1k", "1e3", "١٢k", "", "9" * 400, "9" * 300 + "M", "123456789012345678901234567890",
-              10 ** 25]:
+              10 ** 25, "9" * 303 + "k", "9" * 309, "9" * 40 + ".5M", " " + "1" * 320 + "K "]:
         out.append(C("project.parse_bitrate", v))
     for _ in range(100):
         out.append(C("project.parse_bitrate", f"{rng.randint(0, 99999)}.{rng.randint(0, 999)}{rng.choice('kKmM ')}".strip()))
@@ -488,7 +502,9 @@ def project_cases(rng):
                         "chapter:t1:+3", "chapter:t1:-3", "chapter:t1:1_000", "chapter:t1:٣",
                         "chapter:t1:" + "9" * 30, "audio:", "audio:x", "audio:1.5", "subtitle:Off",
                         "menu:a:b:c", "menu::b", "stop:", "", ":", "playall:x", "title", "title:a:b",
-                        "audio: 2", "audio:２", "chapter:t1:" + "1" * 4301, "chapter:t1:\u00a03"]:
+                        "audio: 2", "audio:２", "chapter:t1:" + "1" * 4301, "chapter:t1:\u00a03",
+                        "chapter:t1:9999", "chapter:t1:10000", "chapter:t1:0999", "chapter:t1:00001",
+                        "chapter:t1:x" * 3, "chapter:t1:12345", "chapter:t1:abcde"]:
         out.append(C("project.parse_action", s))
     for mid in ["main", "chapters_t1_1", "", "メニュー"]:
         for n in [1, 2, 10, 1.0, 2.0, True, 0, -1]:
@@ -827,6 +843,48 @@ def build_cases(rng):
     for fmt in [" ({p}/{pages})", "{p}", "{pages}", "{p:02d} of {pages:>3}", "{q}", "{}", "{0}", "{p",
                 "{p!r}", "{p.real}", "{p[0]}", "{p:{pages}}", "{p:z}", "", "{{p}}", "{p:c}", "{p:s}", "{p.x}"]:
         out.append(C("project.page_format_ok", fmt))
+    # (§399: label formats as string.Formatter fills them, with its checks)
+    for fmt in ["{n:1921}", "{n:1920}", "{n:>01920}", "{n:" + "0" * 5000 + "5}", "{n:" + "0" * 10 + "1921}",
+                "{n:٢٠٠٠}", "{n:.1921}", "{n!s:.3000}", "{n!r:>{n}{n}}", "{n:{n:{n:{n}}}}", "{m.x}{n.real}",
+                "{n}{n[0]}", "{n.real", "{n[}", "{n!r:q}", "{n!s:=5}", "{n:>{n.real}}", "{n:{n!x}}",
+                "{}{n.real}", "{n:{}}", "{n:{0}}", "{n:{m}}{n.real}", "{n:{n}}}", "{n!a:{n}}", "{n:>1234567}",
+                "{n:{n:{n}}}{n.real}", "{n:{n:{n.real}}}", "{n:{n:{n:{n.real}}}}", "{١}", "{n!r:,}"]:
+        for n in (1, 7, 12, 99, 1000):
+            out.append(C("project.label_format", fmt, n))
+    plain = copy.deepcopy(SMALL)
+    plain["titles"][0]["chapters"] = list(range(0, 1300, 100))
+    for fmt in ["{n:9999}", "{n:{n}{n}}", "{n!s:q}", "{n:>{n}}", "Chapter {n:03}", "{n:{n:{n}}}"]:
+        for base in (SMALL, plain):
+            m = copy.deepcopy(base)
+            m["titles"][0]["auto_chapter_menu"]["label_format"] = fmt
+            out.append(C("project.build", m, _facts()))
+    # (§397: bitrates, playlist chapters and menu sizes too large)
+    for where, value in [("disc.video_bitrate", "9" * 400), ("disc.video_bitrate", "abc"),
+                         ("disc.web.audio_bitrate", "9" * 400 + "k"), ("audio.bitrate", "9" * 400),
+                         ("audio.bitrate", "9" * 309), ("video_bitrate", "9" * 309 + ".5M"),
+                         ("video_bitrate", "5.5M"), ("audio.bitrate", "1" * 50)]:
+        m = copy.deepcopy(SMALL)
+        if where.startswith("disc."):
+            node = m["disc"]
+            for k in where.split(".")[1:-1]:
+                node = node.setdefault(k, {})
+        else:
+            node = m["titles"][0]
+            for k in where.split(".")[:-1]:
+                node = node.setdefault(k, {})
+        node[where.split(".")[-1]] = value
+        for fmt in (None, "web"):
+            out.append(C("project.build", m, _facts(fmt=fmt)))
+    m = copy.deepcopy(SMALL)
+    m["playlists"] = [{"id": "pl", "items": ["only:1234", "only:1-99999", "only:" + "9" * 5000, "only:999",
+                                               "only:1-999", "only:0012", "only:12\n", "only:9999-1",
+                                               "only:" + "1" * 40 + "-2"]}]
+    out.append(C("project.build", m, _facts()))
+    for key, value in [("label_size", 1e308), ("heading_size", 1e308), ("nav_size", 1e308),
+                       ("margin", 1e308), ("chapters_per_page", 99), ("label_size", 10 ** 6)]:
+        m = copy.deepcopy(plain)
+        m["titles"][0]["auto_chapter_menu"][key] = value
+        out.append(C("project.build", m, _facts()))
     for text in ODD + LONG_NAMES + ["Recital 2026 さくら", "Ærøskøbing Łódź", "ﬁve ﬂowers", "  a  b  ",
                                     "a" * 40, "ÅÄÖ åäö", "Straße", "İstanbul ılık", "x🎂y", "🎂", "\t\n",
                                     "SAMPLE_DISC", "sample disc", "a\u3000b\u00a0c", "𠮷野家"]:
@@ -1081,6 +1139,15 @@ def simulate_cases(rng):
     for v in _variants():
         for _ in range(60):
             out.append(C("simulate.run", v, _facts(), *_sim_args(rng, v)))
+    # (§401: End on a title whose end leads back to itself; select by a
+    # number of another script; seek with no place)
+    for end in ["title:only", "chapter:only:2", "chapter:only:13", "commands:s", "stop"]:
+        m = copy.deepcopy(SMALL)
+        m["titles"][0]["end_action"] = end
+        m["scripts"] = {"s": "$n += 1; if ($n >= 3) { play stop; } else play title:only;"}
+        keys = ["end", "end", "play", "seek:50", "end", "select:٢", "select:²", "seek", "end", "menu", "end"]
+        for seed in (1, 2):
+            out.append(C("simulate.run", m, _facts(), keys, seed, None))
     return out
 
 
@@ -1254,6 +1321,23 @@ def request_cases(rng, folder=None):
         facts = {"every_file": rng.random() < 0.7, "home": "/home/u"}
         out.append(C("request.request", os.path.join(folder, f"case{k}"), files, "request.json", facts,
                      givens, minor))
+    # (§397: integers of more digits than Python reads; §401: a folder in
+    # the request's place, a request that is not UTF-8)
+    base = json.dumps(variants[0])
+    long = "1" + "0" * 4400
+    texts = [base.replace('{"time": 0,', '{"time": ' + long + ',', 1),
+             base.replace('{"time": 0,', '{"time": -' + long + ',', 1),
+             base[:-1] + ', "x": [1, {"y": ' + long + '}], "z": ' + "9" * 4301 + "}",
+             base[:-1] + ', "x": ' + long + ', "x": 2}',
+             base[:-1] + ', "x": ' + "9" * 4300 + "}",
+             base[:-1] + ', "x": ' + long + ".5}",
+             "[" + long + ", 1]", long, "[" + long + ", ]",
+             {"hex": base.encode("utf-8").hex() + "ff"}, {"hex": "efbbbf" + base.encode("cp932", "replace").hex()},
+             {"hex": "feff" + base.encode("utf-16-be").hex()}, {"folder": True}]
+    for k, text in enumerate(texts):
+        files = {"request.json": text, "media/one.mpg": "video", "media/two.mpg": "video"}
+        out.append(C("request.request", os.path.join(folder, f"long{k}"), files, "request.json",
+                     {"every_file": True, "home": "/home/u"}, givens, minor))
     return out
 
 
@@ -1693,6 +1777,11 @@ def chapterfile_cases(rng):
         elif r < 0.6:
             raw = b"\xff\xfe" + text.encode("utf-16-le") + rng.choice([b"\x00", b"\x00\xd8", b"\x00\xdc\x41\x00", b""])
         out.append(C("chapterfile.decode", raw.hex()))
+    # (broken UTF-16: an odd byte at the end, lone surrogates; §405)
+    for raw in [b"\xff\xfea\x00b", b"\xff\xfe\x00\xd8a\x00", b"\xfe\xff\xdc\x00\x00a", b"\xff\xfe",
+                b"\xfe\xff\x00", b"\xff\xfe\x3d\xd8\x02\xde", b"\xff\xfe\x3d\xd8", b"\xfe\xff\xd8\x3d\xd8\x3d",
+                b"\xff\xfe\xff\xfea\x00"]:
+        out.append(C("chapterfile.decode", raw.hex()))
     return out
 
 
@@ -1754,6 +1843,7 @@ def _vts_ifo(rng, titles):
         cells = [1 + j * rng.choice([1, 1, 2]) for j in range(len(sectors))]
         ncells = max(cells) if cells else 0
         struct.pack_into(">HH", pgc, 0xE6, 0xEC, 0xEC + len(sectors))
+        pgc[2], pgc[3] = len(sectors), ncells          # (its programs and cells, counted: §401)
         pgc += bytes(cells)
         cpb = bytearray(24 * ncells)
         for j, c in enumerate(cells):
@@ -1823,6 +1913,15 @@ def layerbreak_cases(rng):
             ifos[name] = _damage(rng, ifos[name])
         if k % 17 == 5:
             ifos.pop(rng.choice(sorted(ifos)))
+        if k % 23 == 7:                                 # (a titleset IFO shorter than its header)
+            name = rng.choice(sorted(n for n in ifos if n != "VIDEO_TS.IFO") or ["VTS_01_0.IFO"])
+            ifos[name] = ifos.get(name, b"DVDVIDEO-VTS")[:rng.choice([12, 0xC5, 0xC7])]
+        if k % 29 == 11:                                # (a program chain, program or cell out of its table)
+            name = rng.choice(sorted(n for n in ifos if n != "VIDEO_TS.IFO") or ["VTS_01_0.IFO"])
+            if name in ifos and len(ifos[name]) > 4096 + 0x200:
+                b = bytearray(ifos[name])
+                b[rng.choice([2048 + 13, 2048 + 15, 4096 + 0x10 + 2, 4096 + 0x10 + 0xEC])] = rng.choice([0, 9, 255])
+                ifos[name] = bytes(b)
         total = rng.choice([rng.randint(2_000_000, 4_300_000), rng.randint(0, 2_300_000), 2_295_104, 2_295_105])
         want = rng.choice([None, None, [1, 1, 2], [1, 2, 1], [2, 1, 3], [9, 9, 9], [1, 1]])
         out.append(C("layerbreak.read", {n: v.hex() for n, v in ifos.items()}, total, want, rng.random() < 0.5))
@@ -3516,16 +3615,6 @@ def report_cases(rng):
     return out
 
 
-def captions_cases(rng):
-    out = []
-    for t in [0, 0.0, 0.0005, 0.0015, 0.0025, 1.9995, 59.9999, 3599.9995, 3600, 86399.999, 360000.5, -0.0004,
-              -1.5, -3600.25, 1e-9, 0.1 + 0.2, 1e9, float("nan"), float("inf"), float("-inf"), 7, -7]:
-        out.append(C("captions.clock", t))
-    for _ in range(200):
-        out.append(C("captions.clock", round(rng.uniform(-100, 100000), rng.choice([0, 1, 3, 4, 7]))))
-    return out
-
-
 SCENE_VALUES = [None, 0.3, "0.3", " 0.25 ", "1e-1", "nan", "inf", "-inf", 0.05, 0.95, 0.0499999, 0.95000001,
                 1, 0, True, False, "abc", [], {}, 10 ** 400, "١", "0_5", "", 2, -0.5, 1.0, 1e-300, "10", 10, 0.999]
 
@@ -4084,7 +4173,6 @@ MODULES = {
     "psd": psd_cases,
     "splitdisc": splitdisc_cases,
     "report": report_cases,
-    "captions": captions_cases,
     "scenes": scenes_cases,
     "avchd": avchd_cases,
     "isomake": isomake_cases,

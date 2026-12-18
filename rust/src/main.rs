@@ -435,9 +435,32 @@ fn write_files(folder: &str, given: &Json) -> Result<()> {
     for (name, text) in obj_items(given) {
         let full = build::join(folder, &name);
         std::fs::create_dir_all(build::dirname(&full)).map_err(io)?;
-        match text {
-            Json::Str(t) => {
-                std::fs::write(&full, t.as_bytes()).map_err(io)?;
+        let folder_here = text.get("folder") == Some(&Json::Bool(true));
+        if std::path::Path::new(&full).is_dir() && !folder_here {
+            std::fs::remove_dir_all(&full).map_err(io)?;
+        }
+        let bytes = match &text {
+            Json::Str(t) => Some(t.as_bytes().to_vec()),
+            Json::Obj(_) if !folder_here => match text.get("hex") {
+                Some(Json::Str(h)) => Some(
+                    (0..h.len() / 2)
+                        .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap())
+                        .collect(),
+                ),
+                _ => None,
+            },
+            _ => None,
+        };
+        if folder_here {
+            if std::path::Path::new(&full).is_file() {
+                std::fs::remove_file(&full).map_err(io)?;
+            }
+            std::fs::create_dir_all(&full).map_err(io)?;
+            continue;
+        }
+        match bytes {
+            Some(t) => {
+                std::fs::write(&full, &t).map_err(io)?;
                 let when = std::time::UNIX_EPOCH + std::time::Duration::from_nanos(MTIME_NS as u64);
                 std::fs::File::options()
                     .write(true)
@@ -843,7 +866,7 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                     ifos.iter()
                         .filter(|(k, _)| k != "VIDEO_TS.IFO")
                         .map(|(k, v)| {
-                            let r = layerbreak::chapter_cells(v).map(|c| {
+                            let r = layerbreak::chapter_cells(v, "the titleset IFO").map(|c| {
                                 Json::Arr(c.into_iter().map(|(a, b, s)| ints(vec![a, b, s])).collect())
                             });
                             (k.clone(), try_(r))
@@ -973,7 +996,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             Json::Arr(vec![Json::Int(n), Json::Str(hex(&b))])
         }
         "pulldown.patch_file" | "pulldown.progressive" => {
-            let out = string(&a(1))?.replace("{impl}", "rs");
+            let template = string(&a(1))?.to_string();
+            let out = template.replace("{impl}", "rs");
             if let Err(e) = std::fs::copy(string(&a(0))?, &out) {
                 return raise("OSError", e.to_string());
             }
@@ -983,7 +1007,12 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                 } else {
                     pulldown::progressive_program_stream(&out)
                 }
-                .map(Json::Int),
+                .map(Json::Int)
+                // (the copy's path, as it was given)
+                .map_err(|mut e| {
+                    e.message = e.message.replace(&out, &template);
+                    e
+                }),
             );
             if a(2) != Json::Bool(false) {
                 let mut h = sha256::Sha256::new();
@@ -1018,8 +1047,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
 }
 
 /// the parity6 driver's modules
-const STEP6: [&str; 16] = [
-    "report.", "captions.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
+const STEP6: [&str; 15] = [
+    "report.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
     "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
 ];
 

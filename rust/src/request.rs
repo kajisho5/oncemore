@@ -42,6 +42,14 @@ pub fn read_request(path: &str, schema: &Json, host: &dyn Host, v313: bool) -> O
         return raise("NotPorted", "a relative request path");
     }
     let path = build::normpath(path);
+    if host.is_dir(&path) {
+        // (open() says IsADirectoryError; §401)
+        return Ok(Err(Refused {
+            class: "OncemoreError",
+            message: format!("{path}: is a folder, not a build request file"),
+            issues: vec![],
+        }));
+    }
     let Some(bytes) = host.read(&path) else {
         return Ok(Err(Refused {
             class: "OncemoreError",
@@ -51,11 +59,16 @@ pub fn read_request(path: &str, schema: &Json, host: &dyn Host, v313: bool) -> O
     };
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
     let Ok(text) = std::str::from_utf8(bytes) else {
-        return raise("NotPorted", "a request that is not UTF-8");
+        // (a request is JSON, which is UTF-8; §401)
+        return Ok(Err(Refused {
+            class: "ProjectError",
+            message: format!("{path}: not UTF-8 text; a build request is JSON written in UTF-8"),
+            issues: vec![],
+        }));
     };
     // (read in text mode: universal newlines)
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
-    let data = match pyjson::loads(&text, v313)? {
+    let (data, long) = match pyjson::loads_long(&text, v313)? {
         Ok(v) => v,
         Err(f) => {
             return match f.located(&text) {
@@ -68,7 +81,16 @@ pub fn read_request(path: &str, schema: &Json, host: &dyn Host, v313: bool) -> O
             }
         }
     };
-    let found = schemalite::validate(&data, schema)?;
+    // (an integer of more digits than Python reads is named, never read: §397)
+    let found = if long.is_empty() {
+        schemalite::validate(&data, schema)?
+    } else {
+        Json::Arr(
+            long.into_iter()
+                .map(|(p, m)| Json::Arr(vec![Json::str(&p), Json::str(&m)]))
+                .collect(),
+        )
+    };
     let issues: Vec<Json> = found
         .as_arr()
         .unwrap()

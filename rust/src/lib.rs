@@ -47,7 +47,6 @@ pub mod zip;
 pub mod xml;
 pub mod zlib;
 pub mod avchd;
-pub mod captions;
 pub mod iso;
 pub mod pyos;
 pub mod report;
