@@ -716,7 +716,7 @@ def program(project, clips=None, menus=None, popups=(), transitions=None, angles
     for m in project.menus:
         info = menus.get(m.id, {})
         out_menus.append(_program.Menu(
-            m.id, info.get("m2ts"), list(m.buttons), default=m.default_button,
+            m.id, info.get("m2ts"), no_angles(m), default=m.default_button,
             still=info.get("still", True), still_time=info.get("still_time"),
             loop_point=info.get("loop_point"), loop=m.loop, end=m.end_action,
             music=bool(info.get("audio")), prohibit=list(m.prohibit)))
@@ -726,6 +726,17 @@ def program(project, clips=None, menus=None, popups=(), transitions=None, angles
     return _program.Program(titles, playlists, out_menus, disc.first_play, disc.title_key,
                             fps=disc.fps, video=getattr(disc, "bluray_video", "1080"),
                             transitions=dict(transitions or {}))
+
+
+def no_angles(menu):
+    """A menu's buttons for a Blu-ray, whose buttons cannot change angle:
+    bdmvkit 0.12.0 writes a title's angles (§404) but has no navigation
+    command or action that sets the angle, so only the remote's Angle key
+    changes it. A button that picks an angle (angle:<n>) opens its menu
+    again with itself selected, so it stays where it is (bdmenu.unsupported
+    says so; §403, §410)."""
+    return [dataclasses.replace(b, action=f"menu:{menu.id}:{b.id}")
+            if b.action and b.action.startswith("angle:") else b for b in menu.buttons]
 
 
 def Nav(project):

@@ -10082,6 +10082,75 @@ command line. It now stops with `project_not_utf8` or `project_unreadable`
 `bad_json`. `TestProjectFile` in the same test file reads both, through
 `read_json` and through `oncemore validate`.
 
+## 403. Angles in the app: the timeline, angle buttons, the Angle key, the flowchart
+
+Issue #75 left open the app's side of multi-angle titles (§93): Properties
+> Angles could add, pick, order and remove the videos, but nothing else
+showed them or let a viewer reach them. Now, modelled on how the app treats
+sound and subtitle streams:
+
+* **The timeline** draws each angle (2, 3, ...) as a lane under the title's
+  picture, with the angle's file name and pictures, as long as the title.
+  A title made of clips has no angles, so none are drawn there.
+* **An `angle:<n>` action** (1–9) for menu buttons and buttons over a
+  title, beside `audio:<n>` and `subtitle:<n>`. The navigation already
+  has the command: dvdauthor's language, which vtskit.lang compiles, takes
+  `angle = n;` and writes it as SetSTN's angle field (dvdinfo: SetSTN sets
+  the audio, sub-picture and angle stream numbers; SPRM 3 is the angle).
+  Nothing is invented: `author.py` writes `angle = n;` where it writes
+  `audio = n - 1;`. Like a stream button it stays on the menu (a
+  remembered menu does not take it as its last button; the flowchart draws
+  no arrow, and a menu of only angle buttons is "stuck" as one of stream
+  buttons is). Over a title it switches and the title plays on.
+  libdvdnav, through `tests/dvdnav_sim.py`, shows what a player does with
+  it: after the button, a title with two angles starts in angle 2
+  (`dvdnav_get_angle_info` gives 2 of 2), and a title of one angle plays
+  as before (the register stays 2, 2 of 1: the title has no angle block,
+  so there is nothing else to play). The simulator says the same: its
+  state keeps `angle` (the register) and `Simulator.angle(state, title)`
+  is the angle a title plays, the register when the title has that many,
+  else 1.
+* **The limit** is the format's: 1 to 9 in the schema. A number no title
+  of the project has is not refused; the check says "no title has 3
+  angles (the most is 2)" as a hint. The app offers Angle 1 to the
+  project's most angles, and none on a Blu-ray project.
+* **The Angle key.** `simulate.py` takes the key `angle`: in a title with
+  angles the next one (after the last, the first), elsewhere a note that
+  there are none. The Project Preview has ANGLE on its remote and the A
+  key; its status and the picture's caption say "Angle 2 of 3", and the
+  picture is that angle's own video at the same time. `oncemore simulate`
+  and the MCP `simulate` tool take `angle`, and print "angle 2 of 3" after
+  a title's chapter when it has angles.
+* **The flowchart**'s title boxes say "· 2 angles" under the chapters; the
+  graph's title nodes carry `angles` (1 for a title without).
+* **The web version** had left angles out. It now encodes each angle as an
+  MP4 of its own, as the disc encodes it (the title with the angle's
+  picture, cut to the title's length), lists them in `disc.js` as the
+  title's `angles`, and the player switches between them with the A key or
+  an Angle button shown under a title that has angles, going on from the
+  same moment. An `angle:<n>` button sets the angle the next title plays
+  in, as on the disc.
+* **A Blu-ray** has no angles here (§251). bdmvkit refuses an action it
+  does not know, and the format's angle change has no title of ours to
+  act on, so an angle button is written as a link to its own menu with
+  itself selected (it stays where it is), and the build warns that it does
+  nothing there; in a pop-up menu it closes the pop-up. That is a hint, not
+  a refusal: the same project still builds a DVD with its angles.
+
+Not done: an `angle` key among a title's `prohibit` keys (the DVD's user
+operation 22, angle change) and a button's own `angle` beside its `audio`
+and `subtitle` (a "play from camera 2" button in one press: today two
+buttons, or a script `angle = 2; play title:t2;`). Scripts already set and
+read `angle`.
+
+Tests: `tests/test_angles_app.py` (the action, its commands compiled by
+vtskit, the simulator's key and button, the graph, the Blu-ray, `oncemore
+simulate`, and a web build with its player in Chromium),
+`tests/test_angles_gui.py` `TestAnglesInTheApp` (the timeline lane, the
+flowchart, the link's options, the Project Preview's ANGLE and A key and
+an angle button), and `tests/test_e2e.py` `TestAngles.test_angle_button`
+(the built disc through libdvdnav).
+
 ## 404. Multi-angle titles on a Blu-ray (bdmvkit 0.12.0)
 
 §93 and §251 left a title's angles off a Blu-ray with a warning: the public

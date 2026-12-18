@@ -210,7 +210,7 @@ const I18N = {
     go_to_title: "Open title",
     build_iso: "Disc image (.iso)", build_folder: "VIDEO_TS folder", build_disc: "DVD disc (the image, then burned)",
     build_format: "Format", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web (HTML5)", build_web_folder: "A folder with index.html (open it in a browser, or put it on a web server)",
-    web_note: "The disc for browsers: the menus with their buttons, the titles as MP4 with chapters and subtitles, and the links as on the disc. One sound track per title; picture subtitles, angles and closed captions are left out, and so are buttons over a title (the title plays without them).", build_bdmv: "BDMV folder", build_bd_disc: "Blu-ray disc (the image, then burned)", bd_size: "Disc size",
+    web_note: "The disc for browsers: the menus with their buttons, the titles as MP4 with chapters and subtitles (and an MP4 for each angle, the A key switching), and the links as on the disc. One sound track per title; picture subtitles and closed captions are left out, and so are buttons over a title (the title plays without them).", build_bdmv: "BDMV folder", build_bd_disc: "Blu-ray disc (the image, then burned)", bd_size: "Disc size",
     bd_picture: "Picture", bd_1080: "1920×1080 (1080i 25 / 29.97, film 1080p 23.976)", bd_720: "1280×720 (720p 50 / 59.94: keeps 50 or 60 frames a second)", bd_note: "Blu-ray: titles in HD with chapters, playlists, Play All, menus (pop-up menus too), subtitles and angles (changed with a short break). Buttons over a title, closed captions and navigation scripts are DVD-only.",
     recorder: "Recorder", recorder_hint: "Choose the drive (the first one when none is chosen), or type its device under “Other”. Insert a blank disc (DVD, or BD for a Blu-ray) before you build.",
     burned: "Burned to the disc", step_burn: "Burning the disc", fast: "Fast encoding (DVD: one pass; a little lower quality)",
@@ -270,7 +270,7 @@ const I18N = {
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
     scripts: "Navigation scripts", scripts_hint: "A few lines of navigation for what a link cannot do: count, remember, choose at random. A menu's or a title's button, a menu's time-out or the end of a title or playlist runs one when its link is “Script: …”. $name is a variable (0 when the disc starts); play <link>; goes somewhere, e.g. play menu:main; or play title:t1;. DVD only.", add_script: "+ Script", script_item: "Script: {s}", script_ok: "Variables: {v} · goes to: {a}", script_none: "none", sim_vars: "Variables",
-    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (an AVCHD card and the web version leave them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
+    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angle_item: "Angle {n}", angle_of: "Angle {n} of {m}", n_angles: "{n} angles", sim_angle_key: "Angle key (A): the next angle of a title with angles", sim_no_angles: "No angles here", tl_angle: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (an AVCHD card leaves them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
     frame_err: "Cannot show this frame", preview_err: "Preview failed",
     confirm_delete: "Delete “{x}”?", chapter_at: "Chapter {n}", playhead: "Playhead",
     workspace: "Workspace", menu_bar: "Menu bar", drag_resize: "Drag to resize", close_window: "Close", ws_default: "Default", monitor: "Monitor", no_menus: "(no Menus)", no_timelines: "(no Timelines)",
@@ -857,7 +857,7 @@ const I18N = {
     go_to_title: "タイトルを開く",
     build_iso: "ディスクイメージ（.iso）", build_folder: "VIDEO_TS フォルダー", build_disc: "DVD ディスク（イメージを作って書き込み）",
     build_format: "フォーマット", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web（HTML5）", build_web_folder: "index.html の入ったフォルダー（ブラウザで開くか、Web サーバーに置きます）",
-    web_note: "ブラウザ向けのディスク：ボタン付きのメニュー、チャプターと字幕付きの MP4 のタイトル、ディスクと同じリンク。音声はタイトルごとに 1 本です。画像の字幕、アングル、クローズドキャプション、タイトル上のボタンは省きます（タイトルはボタンなしで再生されます）。", build_bdmv: "BDMV フォルダー", build_bd_disc: "Blu-ray ディスク（イメージを作って書き込み）", bd_size: "ディスク容量",
+    web_note: "ブラウザ向けのディスク：ボタン付きのメニュー、チャプターと字幕付きの MP4 のタイトル（アングルはそれぞれ MP4 にし、A キーで切り替え）、ディスクと同じリンク。音声はタイトルごとに 1 本です。画像の字幕、クローズドキャプション、タイトル上のボタンは省きます（タイトルはボタンなしで再生されます）。", build_bdmv: "BDMV フォルダー", build_bd_disc: "Blu-ray ディスク（イメージを作って書き込み）", bd_size: "ディスク容量",
     bd_picture: "映像", bd_1080: "1920×1080（1080i 25／29.97、フィルムは 1080p 23.976）", bd_720: "1280×720（720p 50／59.94：毎秒 50／60 コマのまま）", bd_note: "Blu-ray: タイトルを HD で、チャプター・プレイリスト・全タイトルの連続再生・メニュー（ポップアップメニューも）・字幕・アングル（切り替えに少し途切れがあります）付きでビルドします。タイトル上のボタン、クローズドキャプション、ナビゲーションスクリプトは DVD のみです。",
     recorder: "ドライブ", recorder_hint: "ドライブを選びます（選ばなければ最初のドライブ）。一覧にないときは「その他」でデバイス名を入力します。ビルドの前に空のディスク（Blu-ray なら BD）を入れてください。",
     burned: "ディスクに書き込みました", step_burn: "ディスクに書き込み", fast: "高速エンコード（DVD は 1 パス。画質はやや下がります）",
@@ -917,7 +917,7 @@ const I18N = {
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
     scripts: "ナビゲーションスクリプト", scripts_hint: "リンクだけではできないこと（回数を数える、覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。メニューやタイトルのボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクを「スクリプト：…」にすると実行されます。$name は変数（ディスク開始時は 0）、play <リンク>; で移動します（例：play menu:main; play title:t1;）。DVD のみ。", add_script: "＋スクリプト", script_item: "スクリプト：{s}", script_ok: "変数：{v} · 行き先：{a}", script_none: "なし", sim_vars: "変数",
-    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD カードと Web 版では省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
+    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angle_item: "アングル {n}", angle_of: "アングル {n}／{m}", n_angles: "{n} アングル", sim_angle_key: "アングルキー（A）：アングルのあるタイトルで次のアングルへ", sim_no_angles: "ここにはアングルがありません", tl_angle: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD カードでは省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
     frame_err: "このフレームを表示できません", preview_err: "プレビューに失敗",
     confirm_delete: "「{x}」を削除しますか？", chapter_at: "チャプター {n}", playhead: "再生位置",
     workspace: "ワークスペース", menu_bar: "メニューバー", drag_resize: "ドラッグしてサイズを変更", close_window: "閉じる", ws_default: "初期設定", monitor: "モニター", no_menus: "（メニューなし）", no_timelines: "（タイムラインなし）",
@@ -1732,6 +1732,7 @@ function actionLabel(a) {
   if (a in words) return words[a];
   let k = /^audio:(\d+)$/.exec(a); if (k) return t("audio_item", { n: k[1] });
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
+  k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
   return a;
 }
 // one line of the Project Preview's log (simulate.py's notes) in the page's language
@@ -1747,6 +1748,9 @@ function simLogText(line) {
     [/^audio (\d+)$/, (m) => t("audio_n", { n: m[1] })],
     [/^subtitle off$/, () => t("sub_off")],
     [/^subtitle (\d+)$/, (m) => t("sub_n", { n: m[1] })],
+    [/^angle (\d+) of (\d+)$/, (m) => t("angle_of", { n: m[1], m: m[2] })],
+    [/^angle (\d+)$/, (m) => t("angle_item", { n: m[1] })],
+    [/^no angles here$/, () => t("sim_no_angles")],
     [/^override: (.+)$/, (m) => t("simlog_override", { a: actionLabel(m[1]) })],
     [/^(\S+) not allowed here$/, (m) => t("simlog_not_allowed", { k: m[1] })],
     [/^no button (\S+) here$/, (m) => t("simlog_no_button", { n: m[1] })],
@@ -1792,6 +1796,9 @@ function actionOptions({ forButton = true, allowStop = true, includeChapters = f
     if (na > 1) for (let i = 1; i <= na; i++) opts.push([`audio:${i}`, t("audio_item", { n: i })]);
     for (let i = 1; i <= ns; i++) opts.push([`subtitle:${i}`, t("subtitle_item", { n: i })]);
     if (ns) opts.push(["subtitle:off", t("subtitle_off")]);
+    // the angle titles play in (DVD: a Blu-ray here has no angles; §403)
+    const ng = Math.max(1, ...(p.titles || []).map((x) => 1 + (x.angles || []).length));
+    if (ng > 1 && !isBD()) for (let i = 1; i <= ng; i++) opts.push([`angle:${i}`, t("angle_item", { n: i })]);
   }
   // (navigation scripts: DVD, buttons and end actions)
   if (allowScripts) for (const id of Object.keys(p.scripts || {})) opts.push([`commands:${id}`, t("script_item", { s: id })]);
@@ -4066,7 +4073,7 @@ async function renderFlow(m) {
     }
     return x;
   }).join(" · ");
-  const sub = (n) => n.kind === "menu" ? `${t("menu")} · ${n.buttons}` : n.kind === "title" ? `${t("title")} ${n.number} · ${n.chapters} ch` : n.kind === "playlist" ? `${t("playlist")} · ${n.items}` : "";
+  const sub = (n) => n.kind === "menu" ? `${t("menu")} · ${n.buttons}` : n.kind === "title" ? `${t("title")} ${n.number} · ${n.chapters} ch${n.angles > 1 ? " · " + t("n_angles", { n: n.angles }) : ""}` : n.kind === "playlist" ? `${t("playlist")} · ${n.items}` : "";
   const thumb = (n) => {
     const [kind, ...rest] = n.id.split(":"), id = rest.join(":");
     if (kind === "menu") {
@@ -4237,7 +4244,7 @@ function flowLink(src, action, ev, btn = null) {
 }
 
 // ---------------------------------------------------------------- disc simulator
-const SIM_KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", m: "menu", t: "title", n: "next", p: "prev" };
+const SIM_KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", m: "menu", t: "title", n: "next", p: "prev", a: "angle" };
 // keys go one after another: each is sent with the state the one before
 // it left (a key pressed while the last is still on its way waits).
 // ⟲ Restart (simRestart) drops the keys still waiting and the answer on its
@@ -4306,6 +4313,7 @@ async function renderSim(m) {
         <div class="keys"><button data-key="menu">MENU</button><button data-key="title">TITLE</button></div>
         <div class="keys"><button data-key="prev" title="⏮">⏮</button><button data-key="play" title="${esc(t("play_chapter"))}">▶</button><button data-key="next" title="⏭">⏭</button></div>
         <div class="keys"><button data-key="end" title="${esc(t("sim_to_end"))}">⏭⏭</button><button data-key="timeout" title="${esc(t("time_out"))}">⏱</button></div>
+        <div class="keys"><button data-key="angle" id="sim-angle" title="${esc(t("sim_angle_key"))}">ANGLE</button></div>
       </div>
     </div>
     <div class="sim-status" id="sim-status"></div></div>`;
@@ -4376,12 +4384,14 @@ async function renderSimScreen() {
     const name = (ti.names || [])[k - 1];
     // the buttons over the title shown now: the selected one lit in its colour
     const tb = ti.buttons || [], [sw, sh] = ti.size || [720, 480];
+    // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
+    const angleNow = ti.angles > 1 ? ` · <span class="sim-angle-now">${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "";
     scr.innerHTML = `<img class="base" src="${imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 })}" alt="">
       ${tb.map((x, i) => `<div class="hit tbtn-sim" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%;${i + 1 === s.button ? `background:${esc(ti.colors[0])}` : ""}" title="${esc(x.id)} → ${esc(actionLabel(x.action))}"></div>`).join("")}
-      <div class="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}</div>`;
+      <div class="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))} · ${esc(flags)}
+    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${angleNow} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       ${log}`;
     // (the picture is fetched: the screen says so until it is there)
@@ -7424,7 +7434,11 @@ async function renderTimeline() {
   for (let x = 0; x <= dur; x += step) ticks.push(`<span class="tick" style="left:${x * pps}px">${fmtTime(x).replace(/\.\d+$/, "").replace(/^00:/, "")}</span>`);
   const thumbW = 78, nThumb = Math.min(200, Math.ceil(width / thumbW));
   // (asked for as they come into view, not all at once; §286)
-  const thumbs = Array.from({ length: nThumb }, (_, k) => `<img loading="lazy" src="${imgUrl("frame", { path: src, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px" alt="">`).join("");
+  const thumbsOf = (path) => Array.from({ length: nThumb }, (_, k) => `<img loading="lazy" src="${imgUrl("frame", { path, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px" alt="">`).join("");
+  const thumbs = thumbsOf(src);
+  // the title's angles 2, 3, ... under its picture: each video, as long as the title (§403)
+  const angleLanes = () => (join ? [] : ti.angles || []).map((a, k) => lane(t("tl_angle", { n: k + 2 }), "video angle",
+    `<span class="vname" title="${esc(a)}">${esc(a.replace(/^media\//, ""))}</span>` + thumbsOf(a), "title")).join("");
   const entries = chapterEntries(ti);
   // View > Show chapter names: in the time ruler, for this timeline
   if (chapterNamesOn(ti.id)) ticks.push(...entries.map((c, i) => `<span class="ch-name" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}">${esc(c.name || t("chapter_label", { n: i + 1 }))}</span>`));
@@ -7440,6 +7454,7 @@ async function renderTimeline() {
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${ticks.join("")}</div></div>
     ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title")}
+    ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title") : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span>${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter")}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio")

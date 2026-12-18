@@ -149,13 +149,19 @@ class TestChecks(unittest.TestCase):
             self.assertNotEqual(rc, 0, out)
             self.assertIn("shorter than the title", " ".join(i["message"] for i in found), fmt)
 
-    def test_web_and_avchd_leave_them_out(self):
+    def test_avchd_leaves_them_out(self):
         write(self.tmp, self.project(angles=["short.mp4"], remote_menu="pop"))
-        for fmt, said in (("web", "the web version leaves angles out"),
-                          ("avchd", "an AVCHD card leaves angles out")):
-            rc, found, warns, out = issues(self.tmp, fmt)
-            self.assertEqual((rc, found), (0, []), out)
-            self.assertTrue([w for w in warns if said in w], (fmt, warns))
+        rc, found, warns, out = issues(self.tmp, "avchd")
+        self.assertEqual((rc, found), (0, []), out)
+        self.assertTrue([w for w in warns if "an AVCHD card leaves angles out" in w], warns)
+
+    def test_the_web_version_keeps_them(self):
+        # (the web version plays each angle as an MP4 of its own, §403: the
+        # Blu-ray's checks are not its own, and nothing is left out; §410)
+        write(self.tmp, self.project(angles=["b.mp4"], remote_menu="pop"))
+        rc, found, warns, out = issues(self.tmp, "web")
+        self.assertEqual((rc, found), (0, []), out)
+        self.assertFalse([w for w in warns if "angle" in w], warns)
 
 
 @unittest.skipUnless(have("ffmpeg", "ffprobe"), "needs ffmpeg")

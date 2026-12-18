@@ -309,14 +309,14 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                             "plays no sound unless it passes DTS on to an amplifier (DVDs "
                             "normally carry an AC-3 or LPCM track too)")
         # (a Blu-ray's angles: bdmvkit 0.12.0, changed with a short break;
-        # the web version and an AVCHD card leave them out; §404)
-        drop = t.angles and bd and (web or avchd or not BD_ANGLES)
+        # an AVCHD card leaves them out, §404; the web version plays each
+        # as an MP4 of its own, §403)
+        drop = t.angles and bd and not web and (avchd or not BD_ANGLES)
         if drop:
             warnings.append(f"{where}.angles: " + (
-                "the web version leaves angles out" if web else
                 "an AVCHD card leaves angles out" if avchd else
                 "this oncemore's bdmvkit writes no Blu-ray angles; they are left out here"))
-        elif t.angles:
+        elif t.angles and not web:
             most = angle_limit("bluray" if bd else "dvd")
             if len(t.angles) > most:
                 issues.append(issue(f"{where}.angles",
@@ -334,6 +334,11 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                     code="bd_angles_popup", title=t.id, menu=t.remote_menu))
         for j, path in enumerate([] if drop else t.angles):
             a = probe(path)
+            if web:
+                # (the web version plays each angle as an MP4 of its own; §403)
+                if not a.get("has_video") or not a.get("duration"):
+                    issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
+                continue
             if not a.get("has_video") or not a.get("duration"):
                 issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
             elif info.get("duration") and a["duration"] < info["duration"] - 0.05:
@@ -1865,7 +1870,12 @@ def _bd_popups(project, plan, work, reporter, only=None):
         reporter.step("menu", f"Rendering pop-up menu '{m_id}'", item=m_id)
 
         def popup_commands(b):
-            stays = parse_action(b.action)[0] in ("audio", "subtitle")
+            kind = parse_action(b.action)[0]
+            if kind == "angle":
+                # (a Blu-ray button cannot change angle, bdmvkit having no command
+                # for it: the button closes the pop-up; §403, §410)
+                return [bluray.popup_off()]
+            stays = kind in ("audio", "subtitle")
             return nav.button(b) + ([bluray.popup_off()] if stays else [])
         popups[m_id] = bdmenu.popup_stream(
             hd, hd.menu(m_id), work, plan["font"], popup_commands,

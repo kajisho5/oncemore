@@ -192,8 +192,14 @@ together, or a slideshow.
 * **Multi-angle titles** (Properties > Angles, DVD and Blu-ray): other videos
   of the same scene, switched with the remote's Angle key. A DVD changes
   angle without a break, a Blu-ray with a short one. A Blu-ray title with
-  angles cannot have a pop-up menu. An AVCHD card and the web version leave
-  angles out.
+  angles cannot have a pop-up menu. An AVCHD card leaves angles out; the
+  web version plays each angle as a video of its own (the A key switches).
+  The timeline shows each angle's video under the title's picture and the
+  flowchart how many angles a title has. A button's link *Angle n* picks
+  the angle titles play in (a camera choice on a menu: it stays on the
+  menu); a title with fewer angles plays its first. On a Blu-ray such a
+  button does nothing (its buttons cannot change angle; the remote's Angle
+  key does).
 
 ### Chapters {#chapters}
 
@@ -574,8 +580,12 @@ In a title with buttons over it, *Time in the title* under the picture
 moves through the title: the buttons shown then answer the arrows, OK and
 the number keys.
 
+In a title with angles, ANGLE on the remote (or A) goes to the next angle:
+the picture is that angle's video, and the status says which angle of how
+many plays.
+
 Keys: the arrow keys and Enter; 1–9 press that button; Home is the Title
-key, Insert the Menu key; End plays to the end; Space plays; ⌘← / ⌘→ go to
+key, Insert the Menu key; A the Angle key; End plays to the end; Space plays; ⌘← / ⌘→ go to
 the previous or next chapter. *Insert disc again* starts over; ✕ closes the
 preview.
 
@@ -729,6 +739,8 @@ the menus with their buttons and highlights (arrow keys, Enter, the mouse
 and the number keys), every title with its chapters and subtitles, and the
 disc's links. Open `index.html` from the folder, or put the folder on any web
 server. A browser plays the first sound track and shows text subtitles only.
+A title's angles are an MP4 each: the A key (or Angle under the picture)
+goes to the next one at the same moment.
 A menu with **Hold the picture** plays once and holds there too, as on a DVD,
 with a loop count for the menu's length each time (§221).
 
