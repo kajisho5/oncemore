@@ -9880,6 +9880,103 @@ The same test also read the running job's priority as soon as the setting
 was saved, before the server lowers the job; it now waits for both (the
 same change as in §396's pull request).
 
+## 396. Rust port of the core, step 1
+
+The first step of the move to Rust (phase 4): oncemore's pure calculations
+are ported to Rust under `rust/`, beside the Python package, and proved
+equal to it byte for byte. Nothing in `oncemore/` changes; the Python
+package is still the one that runs and ships, and the app moves to the
+Rust code only when all of oncemore is ported (it becomes 2.0.0 then, not
+before). The crate (`oncemore-core`) uses the standard library only, has
+`publish = false` (it will ship only inside the Mac app) and is laid out as
+bdmvkit's and vtskit's ports are.
+
+**Which modules are pure calculation.** Outside `_vendor/` and `gui/`, a
+module counts when it runs no program (no subprocess, nothing of `tools`)
+and opens a file three times at most. Ranked by how many modules and tests
+import it: `project` (136; its functions, not yet `build_project`),
+`errors` (130), `png4` (16), `author` (14), `simulate` (13), `schemalite`
+(13), `pulldown` (7), `graph` (7), `uops` (6), `navscript` (6),
+`navigation` (4), `typeset`, `request`, `presets`, `namelist`,
+`layerbreak`, `fontcheck` (3 each), `templates`, `splitdisc`, `space`,
+`psd`, `lpcmfix`, `chapterfile` (2 each) and `encodepresets` (1).
+
+**Ported in this step.**
+
+| Module | Python lines | What |
+|---|---|---|
+| `errors` | 63 | `issue`, `coded`, the exit codes |
+| `uops` | 59 | the DVD and Blu-ray masks |
+| `navigation` | 87 | up, down, left, right between buttons |
+| `schemalite` | 145 | the whole validator, every keyword, the same messages in the same order |
+| `navscript` | 570 | reading and refusing a script, its variables and actions, `expand`, `run` |
+| `typeset` | 109 | `wrap`, `wide` |
+| `project` (part) | about 400 of 2903 | `parse_time`, `format_time`, `gop_limits`, `keyframe_plan`, `frame_at`, `thumb_time`, `chapter_points`, `parse_bitrate`, `parse_action`, `page_id`, the limits of each format, `input_limits`, `clip_starts`, `source_at`, `button_times`, `button_stretches`, `one_line`, `_picture_label`, `safe_margin`, `nav_row`, `heading_y`, `chapter_grid` |
+
+What Python itself does is ported with them (`rust/src/py.rs`,
+`json.rs`, `regex.rs`, `unicode.rs`): `json.load` (ints of any size, NaN
+and Infinity, a repeated key keeping its first place), `json.dumps`,
+`repr()` of floats and strings, `int()` of a string (digits of every
+script, `_`, the 4300-digit limit), `round()` half to even and `round(x,
+6)`, Python's `==` and `<` between ints and floats, and the few regular
+expressions used (a backtracking matcher, so the same strings match;
+`\d`, `\w` and `\s` are Unicode's, from tables `rust/tools/unicode_tables.py`
+writes from Python).
+
+**How parity is checked.** `tests/test_rust_parity.py` builds the Rust
+driver (`oncemore-core parity CASES.json`) and runs it and
+`tests/rust_parity_cli.py`, which calls oncemore's own functions, on the
+same cases, and compares their output as bytes: one line a case, the
+result as JSON or the exception's class and message, so a refusal must
+use the same words. `tests/rust_parity_cases.py` makes 10,238 cases, the
+same every time: the example projects, projects made from the schema
+itself and projects broken a key at a time (wrong types, NaN, infinities,
+huge ints, unknown keys), small schemas for each keyword; every script in
+the navscript tests, 700 made from its grammar and 500 of random tokens,
+each run in the simulator; times, frames and layouts at their edges.
+Without cargo the test is skipped; CI installs a Rust toolchain on Ubuntu
+and macOS and runs it on its own first, failing on any skip. It passes
+with Python 3.11, 3.12 and 3.13. `python rust/tools/bench.py` times both:
+on a 4-core Linux machine the cases took 0.84 s of Python and 0.35 s of
+Rust (each less its start, 0.13 s and 0.002 s), most of Rust's in reading
+and writing the cases' JSON.
+
+**Two faults of the Python code** were found and ported as they are (the
+port matches; fixing them is for a change of its own, with its test):
+
+* A project with an integer too large for a float in a number's place
+  (`"thumbnail_offset": 1` followed by 400 zeros) stops `oncemore validate`
+  with a traceback, `OverflowError: int too large to convert to float`,
+  from `schemalite.validate`'s `math.isfinite`, instead of saying what is
+  wrong.
+* A script with a number of more than 4300 digits (`$x = 111…1;`) stops it
+  with `ValueError: Exceeds the limit (4300 digits) for integer string
+  conversion`: `navscript` reads the number with `int()`, and
+  `project.build_project` catches only `ScriptError`.
+
+Both were fixed in 1.6.25 (§397, §407), and the Rust now follows the fix:
+`schemalite` names such an integer as too large, and `navscript` refuses a
+number of more than five digits (and an `s` parameter of more than two)
+before reading it, with §397's words; `parse_time`, `parse_bitrate`,
+`parse_action` and `format_time` follow §397 too, and the cases have more
+of these numbers (10,323 cases now).
+
+**What is not ported.** The rest of the list: `build_project` and the
+model of `project` (the largest piece, and what most of the rest needs),
+`png4` (its deflate must give zlib's bytes), `author`, `simulate`, `graph`,
+`pulldown`, `request`, `presets`, `namelist`, `layerbreak`, `fontcheck`,
+`templates`, `splitdisc`, `space`, `psd`, `lpcmfix`, `chapterfile`,
+`encodepresets`, and `project`'s label fitting (which measures with the
+menu font). The Rust JSON reader does not take a lone surrogate (`"\ud800"`),
+which Python's does; the cases have none.
+
+`tests/test_job_control.test_pause_button_and_preferences` now waits until
+the running job is lowered, not only until the setting is saved. The server
+saves `low_priority` and then lowers the running job, and the test read the
+job between the two (this pull request's first CI run on Ubuntu). A 0.5 s
+pause between the two steps in the server made it fail every time before
+this change and pass after it.
+
 ## 397. Numbers too large: a validation error, never a crash
 
 The Rust port of the core found two inputs that stopped `oncemore validate`
@@ -9952,6 +10049,174 @@ before.
 
 Tests: `tests/test_huge_numbers_397.py`.
 
+## 398. Rust port of the core, step 2
+
+The second step of the move to Rust (§396): `lpcmfix`, which the owner
+asked for first, and then `project.build_project`, the project model every
+other part reads, are ported to `rust/` and proved equal to the Python
+code. As in step 1 nothing in `oncemore/` changes, there is no version
+bump, and the crate stays std-only and unpublished. (§397 is the fix for
+huge numbers on its own branch; this entry follows it.)
+
+**Ported in this step.**
+
+| Python | Lines | Rust |
+|---|---|---|
+| `lpcmfix` | 115 (all) | `lpcmfix.rs`: `fix_buffer`, `fix_file` |
+| `project`: `build_project` and `_Builder` | 1571 | `build.rs` |
+| `project`: the model (`Disc` to `Project`, its properties) | 543 | `model.rs` |
+| `project`: label fitting, `_chapter_label`, `_page_format_ok`, `normalize_label`, `disc_name`, `is_image` | about 230 | `labels.rs`, `build.rs` |
+| `silencechapters`: `_width`, `_cut_to`, `right_to_left`, `ellipsized`, `_fit` | about 80 | `labels.rs` |
+| `fontfaces.Font`: `offsets`, `cut_widths` (the measuring, not the reading of a font file) | about 50 | `labels.rs` |
+| `author`: the registers (`button_reg` to `script_registers`), `end_chapters` | about 90 | `author.rs` |
+| `slideshow`: `Slide`, `Slideshow` (`starts`, `fade`, `music`) | about 60 | `model.rs` |
+| `subtitles`: `TIMECODE`, `timecode_seconds` | about 20 | `subtitles.rs` |
+| Python's `str.format` for an int (`label_format`, `page_format`) | | `pyfmt.rs` |
+
+With step 1's 400 lines, `project.py` is ported but for what reads files
+(`read_json`, `load_project`, `load_schema`, `resolve_project_path`).
+
+**The seam for files and tools.** A build asks the computer four things:
+whether a file (or a folder, for `rom_files`) is there, what `~` is, the
+menu font that generated chapter labels are measured with (`_label_font`,
+which reads the font file), and where a slideshow's video is in the cache
+(`slideshow.output_path`, a hash of slideshow.py's code and the pictures'
+sizes and times). In Rust these go through a trait, `build::Host`; the
+build itself does nothing else outside. A parity case gives both sides the
+same answers as data: `path` (the project file), `files` and `dirs` (the
+paths, as `_Builder.file` makes them, that are a file or a folder),
+`every_file`, `home`, `font` (none, which is
+`silencechapters`' estimate, or a recorded font: units per em, the
+advance of each character, kerned pairs, ascender and descender, line
+height), `check_files`, `slots`, `fmt`, and `float_sum`.
+`tests/rust_parity_cli.py` puts them in place of `project.os`,
+`project._label_font` and `slideshow.output_path` for the one call (a
+`fontfaces.Font` subclass whose own `offsets` and `cut_widths` measure
+with the recorded numbers); the Rust driver implements `Host` with them.
+The slideshow's path is the host's, so both write
+`slideshow:<folder>:<slides>:<standard>:<aspect>`. ffprobe is not asked:
+`build_project` reads no media (the build's inspection does, later).
+`float_sum` is there because Python 3.12 made `sum()` of floats
+compensated (Neumaier) where 3.11 adds plainly; labels are measured with
+`sum()`, and the Rust side does what the Python that made the cases does.
+
+**Parity.** The build's result is compared whole: the model with every
+field (as `dataclasses.fields` orders them; scripts as `repr`), what the
+build reads off it (the disc's size, rate, aspect and capacity, each
+title's bit rates and chapter points, titlesets, `actions`,
+`entry_buttons`, `link_transitions`, the stream languages, every register
+`author` hands out, `script_registers` with its `ValueError`,
+`end_chapters`, the playlist states), and, for a project with problems,
+`ProjectError`'s message, code and every issue in order. The cases
+(`build` in `tests/rust_parity_cases.py`: 3479 builds, of which 1977
+build, 1118 have problems, 382 fail the schema and 2 raise; and 544 calls
+of the functions below):
+
+* the example projects (basic and batch) with files missing, present,
+  with the recorded font, built as a Blu-ray, as a project template;
+* 932 projects that oncemore's own tests build, recorded by
+  `rust/tools/record_projects.py --each` (it runs each test module that
+  builds a project with `_Builder` watched, for at most 45 s each, and
+  keeps the plain-JSON projects with the file facts the build saw, paths
+  made `/p`, `/repo`, `/home/u`, `/t/<n>`) in
+  `tests/rust_parity_projects.json`;
+* three projects written for the port that use nearly every key (titles
+  from clips, stills, a slideshow, a trim with in and out, buttons over the
+  picture, captions, several audio and subtitle tracks, a menu with pages,
+  hidden buttons, key-frame animation, a drawn highlight, a thumbnail,
+  playlists, scripts; PAL with long chapter names in four scripts; a
+  Blu-ray with DTS), one of them over the player's registers;
+* 2500 of those mutated a key at a time from values of the same key
+  elsewhere, ordinary values and actions (8 % of the ones the schema
+  refuses are kept, for the schema's errors), with the facts drawn at
+  random;
+* `label_format` and `page_format` in every form `str.format` takes or
+  refuses (nested specs, conversions, attributes, indexes), and builds
+  that use the ones that raise; `normalize_label` and `disc_name` on
+  every script; subtitle timecodes.
+
+`lpcmfix` is compared on the bytes it leaves, in 244 cases on 172 program
+streams: made with ffmpeg as `encode.audio_args` and `-f dvd` make them (16-bit with the
+80- or 160-sample framing and without it, 24-bit `pcm_dvd`, 48 and
+96 kHz, mono, stereo and 5.1, one with an MPEG-2 picture; 20-bit ones are
+24-bit streams whose headers say 20, as ffmpeg writes no 20-bit LPCM),
+each also cut short three ways, with headers changed six ways, with no PTS
+on its first packet; packets holding more than 255 frames (Python's
+`bytearray` raises `ValueError: byte must be in range(0, 256)`; the Rust
+the same, after writing the chunks before it, as Python does), packets
+made by hand in every format, noise with start codes in it, an empty file,
+a missing one and a folder; read in chunks of 1 MiB and, for a third of
+them, 1, 100, 3000, 2048, 4096 or 14336 bytes, 0, or all at once. Each
+implementation fixes its own copy and the test compares the files
+(`test_lpcmfix`; ffmpeg is installed on CI before the parity step).
+
+All the parity cases, step 1's and these, are 14,531 (after 1.6.25's
+merge, below), and 244 of
+`lpcmfix`. They pass with Python 3.11, 3.12 and 3.13.
+
+**Time** (a 4-core Linux machine, ffmpeg 6.1). `python rust/tools/bench.py`,
+each less its start (0.14 s and 0.002 s): the build's 4208 cases took
+10.05 s of Python and 1.62 s of Rust (6.2 times), much of Rust's in reading
+the 6 MB of cases and writing the 46 MB of results; all 14,531 cases 10.38 s
+and 1.84 s (measured again after 1.6.25's merge). `python rust/tools/bench.py --lpcm 60`, `fix_file` on
+60-minute streams made as above (the file in the page cache; each
+implementation on its own copy, the copies compared after):
+
+| Stream | MB | Packets | Python s | Rust s |
+|---|---|---|---|---|
+| 24-bit 96 kHz stereo | 2113 | 1,031,642 | 3.83 | 1.89 |
+| 24-bit 48 kHz stereo | 1056 | 515,821 | 2.19 | 0.39 |
+| 16-bit 48 kHz stereo | 704 | 343,539 | 0.99 | 0.21 |
+
+lpcmfix reads and writes the whole file, so the disk sets the time at this
+size; in Python each packet costs 2 to 3.5 µs more.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `auto_chapter_menu.label_format` (or `disc.chapter_menu`'s) `"{n[0]}"`
+  stops the build with `TypeError: 'int' object is not subscriptable`
+  and `"{n.foo}"` with `AttributeError: 'int' object has no attribute
+  'foo'`: `_chapter_label` catches `KeyError`, `IndexError` and
+  `ValueError` only (`_page_format_ok` catches `TypeError` too, so a
+  `page_format` is refused properly). `"{n.bit_length}"` is taken and
+  puts `<built-in method bit_length of int object at 0x…>`, an address
+  that changes every run, into each label (Rust says NotPorted there).
+* `"{n:{n}}"` makes the label as wide as the chapter's number (a chapter
+  999 label is 999 characters), and `"{n:{n}{n}}"` 11 to 999999 wide; at
+  1234567 Python raises `MemoryError`. Harmless at real chapter counts,
+  but nothing limits it.
+
+Both were fixed in 1.6.25 (§399, §407), and the Rust now follows the fix:
+`pyfmt::fill_label` fills a label as `project.fill_label` does (through
+`string.Formatter`, whose nesting goes a level deeper than `str.format`'s),
+refusing a field that reaches into `n`, a conversion other than `!r`, `!s`
+and `!a`, a spec that does not suit the value and one asking for more than
+1920 characters with `LabelFormatError`, which the build says as a problem
+of `label_format` and then uses `"Chapter {n}"`.
+
+**Where Rust must follow §397 once it is merged** (done when 1.6.25 was
+merged into this branch: every item below is ported, with §397's cases and
+more for the builder's bit rates, playlist items and menu sizes). The model keeps an
+integer in 64 bits; past that a Rust build raises `NotPorted` where Python
+goes on (the cases keep their numbers within 64 bits; a project with
+2**64 in an integer field is a Python-only case for now). After §397:
+`schemalite` must refuse an integer beyond a float's range with
+`TOO_LARGE`'s message (step 1's port raises `OverflowError` as Python did);
+`navscript` must refuse a number of more than five digits with §397's
+words; the builder's `bitrate()` and the time strings that overflow must
+say "too large"; a chapter action's number of more than four digits is
+taken as 10000 and a playlist item's of more than three refused (Rust's
+`playlist_item` raises `NotPorted` past 64 bits today); and after the
+chapter menu's "do not fit" error the menu is laid out with the default
+sizes. Each comes with the cases §397 adds.
+
+**What is not ported.** `simulate`, `graph`, `request`, `pulldown`,
+`presets`, `png4`, `namelist`, `layerbreak`, `fontcheck`, `templates`,
+`splitdisc`, `space`, `psd`, `chapterfile`, `encodepresets`, the rest of
+`author` (the command text), reading a font file (`fontfaces` beyond
+measuring), and `project`'s file reading. Python's `str.format` is ported
+for ints only.
+
 ## 399. label_format: a field of n with an ordinary format spec
 
 Porting `project._chapter_label` to Rust found three things the
@@ -10006,6 +10271,157 @@ checked a format with `n=1` and filled it in later with `str.format`.
 
 The schema's description says the same in both copies; the contract is
 unchanged. Test: `tests/test_label_format_399.py`.
+
+## 400. Rust port of the core, step 3
+
+The third step of the move to Rust (§396, §398), on the same terms:
+nothing in `oncemore/` changes, there is no version bump, the crate stays
+std-only and unpublished, and every function ported is proved equal to
+the Python code by the parity cases, Python's current behaviour copied
+with its faults (listed below, not fixed here). (§399 is another open
+change on its own branch; this entry follows it.)
+
+**Ported in this step.**
+
+| Python | Lines | Rust |
+|---|---|---|
+| `author`: the command text (`button_command` to `build_xml`, the playlist states, the dvdauthor XML) | about 690 | `author.rs` |
+| `simulate` | 541 (all) | `simulate.rs`, with Python's `random` (Mersenne Twister, `seed`, `randint`) in `pyrandom.rs` |
+| `graph` | 219 (all) | `graph.rs` |
+| `request`: `read_request`, `to_project`, `token`, `confirmed`, `expected_chapters` | about 165 (not `dvd_chapters`) | `request.rs`, `pyjson.rs` (where and why `json.loads` refuses a text), `sha256.rs` |
+| `pulldown` | 165 (all) | `pulldown.rs` |
+| `templates` | 182 (all) | `templates.rs` |
+| `encodepresets`: `settings_of`, `check`, `document` | about 60 (not the library's files) | `encodepresets.rs` |
+| `presets` (with `projecttemplates.slots`) | 193 (all) | `presets.rs` (the presets' data as JSON) |
+| `chapterfile`: `decode` (UTF-8, UTF-16), `detect`, the text and OGM forms, `parse`, `keep_frame`, `clock`, `write` (all three forms), `entries` | about 185 (not reading XML, not Shift_JIS, not `fps_of`) | `chapterfile.rs` |
+| `layerbreak`: `chapter_cells`, `vts_bases`, `chapters`, `problem`, `needed`, `pick` | about 145 (not reading an ISO image) | `layerbreak.rs` |
+| `space` | 72 (all) | `space.rs` |
+
+**The seam.** `build::Host` gains what these ask of the computer: a
+file's bytes and its size and modification time (`request`'s token), a
+folder's device and the free space on its disk (`space`). `build::Disk`
+answers from the real files (std has no `statvfs`, so its free space is
+"not known", which `space.check` skips as Python skips a disk it cannot
+ask). The request cases write real files, each case in its own folder
+and every file with the same modification time (1,700,000,000.123456789
+s), so both sides hash the same; `space` is given made-up disks, and
+`pulldown` and `presets.new` work on their own copies (`{impl}`), the
+files they leave compared by SHA-256 or text.
+
+**Python's own words.** `read_request` puts `json.loads`'s message in its
+error with the line and column, so `pyjson.rs` follows CPython's scanner
+(`_json.c`'s order of checks, positions in characters, universal
+newlines, the BOM `utf-8-sig` strips and the one it leaves), including
+where 3.13 differs from 3.11 and 3.12 (the trailing comma it names, the
+`\uXXXX` escape at the end of the text); a case carries the Python minor
+version that made it. A JSON int of more than 4300 digits raises
+`ValueError` as `int()` does. `struct.unpack_from`'s and indexing's
+messages (also at negative offsets) are those of `layerbreak` on broken
+IFO files. Python's `str.upper` and `str.lower` come from tables made by
+`rust/tools/unicode_tables.py`, as do `isdigit` and the East Asian width.
+
+**Parity.** 25,109 new cases (all: 39,230, and lpcmfix's 244), 0
+differences with Python 3.11, 3.12 and 3.13 (after 1.6.25 was merged in,
+below: 39,637 in all, with `simulate` 4424, `request` 413, `chapterfile`
+2729 and `author` 3544):
+
+| Module | Cases | What |
+|---|---|---|
+| `author` | 3509 | every built project of `build` and variants (first play, playlists, loops, scripts, cross-titleset ends): the XML or its error, and each action as a menu, button, end and title-button command |
+| `simulate` | 4379 | 5 to 30 keys pressed on 2796 different projects (`build`'s and the variants), the state after each and what is on screen; scripts' `random` from the seed |
+| `graph` | 3494 | nodes, edges, layout, what is reachable, the checks |
+| `json` | 2510 | `json.loads` on texts and 2500 broken copies |
+| `request` | 400 | request files read (schema problems, broken JSON, CRLF, two BOMs, none), the project, token and chapters, `confirmed` with no, a wrong and the right token |
+| `pulldown` | 1214 (+8 with ffmpeg) | `soft_pulldown` on made-up elementary streams; both file functions on program streams cut anywhere, interlaced, broken, empty, and streams made with ffmpeg |
+| `templates` | 2045 | every template on made-up projects (Japanese and other scripts, cut labels, no titles to eight) and refused ones |
+| `encodepresets` | 3014 | settings of titles, every key with good and wrong values |
+| `presets` | 314 | the list, each project, new projects written |
+| `chapterfile` | 2720 | chapter files in both forms, broken ones, every line end; `clock` and `keep_frame` at six frame rates; UTF-8 and UTF-16 bytes |
+| `layerbreak` | 700 | made-up IFO files of one to three titlesets, damaged ones, the break picked with and without moving VIDEO_TS |
+| `space` | 810 | made-up disks, refusals and warnings; `gb` |
+
+**Time** (a 4-core Linux machine, Python 3.13). `python rust/tools/bench.py`
+(best of 3, each process's start included: 0.152 s and 0.002 s; measured
+again after 1.6.25 was merged in):
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| `author` | 3544 | 12.80 | 2.71 | 4.7 |
+| `simulate` | 4424 | 19.43 | 2.98 | 6.5 |
+| `graph` | 3529 | 8.86 | 1.56 | 5.7 |
+| `json` | 2510 | 0.164 | 0.009 | 18.4 |
+| `request` | 413 | 1.67 | 0.55 | 3.0 |
+| `pulldown` | 1214 | 0.515 | 0.159 | 3.2 |
+| `templates` | 2045 | 0.259 | 0.076 | 3.4 |
+| `encodepresets` | 3014 | 0.817 | 0.253 | 3.2 |
+| `presets` | 314 | 0.279 | 0.070 | 4.0 |
+| `chapterfile` | 2729 | 0.243 | 0.030 | 8.0 |
+| `layerbreak` | 700 | 0.280 | 0.218 | 1.3 |
+| `space` | 810 | 0.150 | 0.008 | 17.9 |
+| all 39,637 cases, less start | | 54.65 | 10.67 | 5.1 |
+
+The author, simulate and graph cases build their project first (as
+`build` does, 4 to 5 times faster in Rust) and much of Rust's time is in
+reading the cases and writing the results; request, pulldown, presets and
+layerbreak spend theirs on files. `python rust/tools/bench.py --pulldown
+20` (20-minute streams, 720x480 at 6 Mbit/s, the file copied first in
+both, the copies compared after):
+
+| Stream | MB | Pictures | Python s | Rust s | Ratio |
+|---|---|---|---|---|---|
+| film ES, `patch_file` | 683 | 28,773 | 1.69 | 1.29 | 1.3 |
+| 29.97p PS, `progressive_program_stream` | 793 | 35,964 | 4.34 | 2.23 | 1.9 |
+
+(Measured again after 1.6.25: `progressive_program_stream` now goes
+through the stream twice, once to check it and once to change it, §401.)
+
+pulldown's search for start codes is `bytes.find`, C in Python, so the
+copy and the disk set most of either time.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `simulate`: the key `seek` without `:seconds` in a title raises
+  `UnboundLocalError` (`arg` is read before it is set).
+* `simulate`: `end` on a title whose end action plays the same title
+  again never returns (the harness stops it after 10,000 chapters on one
+  key, the same in both).
+* `simulate`: `select:²` (a digit `isdigit` takes and `int` does not)
+  raises `ValueError` from `int()`; the number key `²` is refused properly.
+* `request`: a chapter time beyond a float's range (`10**400`) passes the
+  schema (`minimum: 0`) and `to_project` raises `OverflowError`, not
+  an `OncemoreError`; a request file that is not UTF-8, a folder in its
+  place, or an int of more than 4300 digits in it also escape as
+  `UnicodeDecodeError`, `IsADirectoryError` and `ValueError`.
+* `pulldown.progressive_program_stream`: a stream that turns out broken
+  halfway raises `ValueError` after the pictures before it were changed
+  (the map keeps them), leaving the file half done; `patch_file` on an
+  empty file raises `ValueError: cannot mmap an empty file`.
+* `layerbreak.chapter_cells`: a program or cell number 0 reads the byte or
+  the cell entry before its table instead of being refused, and a damaged
+  IFO escapes as `struct.error`, `IndexError` or `KeyError`, not
+  `OncemoreError`.
+
+All of these were fixed in 1.6.25 (§397, §401, §407), and the Rust now
+follows the fixes: `seek` alone and a seek to nan or inf are refused,
+`end` stops when the title starts again as it did before (the state, less
+its log, compared as `json.dumps` with sorted keys writes it), `select:`
+takes decimal digits only; `read_request` reads ints of any length and
+names those over 4300 digits, refuses a folder and a file that is not
+UTF-8, and the schema now refuses an int beyond a float's range;
+`progressive_program_stream` checks the whole stream before it changes a
+byte and `patch_file` leaves an empty file as it is; `layerbreak` names a
+program chain, program or cell out of its table and a damaged IFO. The
+cases' IFO files now count their programs and cells (they had none, which
+the new checks refuse), and more cases cover each fix; broken UTF-16
+chapter files are refused as §405 says (they were `NotPorted`).
+
+**What is not ported.** `splitdisc`, `namelist` (Unicode NFKC, the CSV
+reader and reading a workbook), `fontcheck` and reading a font file
+(`fontfaces` beyond measuring), `png4`, `psd`, `project`'s file reading,
+reading Matroska chapter XML and Shift_JIS chapter files,
+`request.dvd_chapters` and `layerbreak`'s ISO reading, and the encode presets'
+library files. Python's `str.format` is still ported for ints only; no
+module ported so far needs more.
 
 ## 401. Port findings: simulate, request, pulldown and layerbreak, oncemore errors
 
@@ -10081,6 +10497,143 @@ command line. It now stops with `project_not_utf8` or `project_unreadable`
 (the file named), which the app shows in English and Japanese like
 `bad_json`. `TestProjectFile` in the same test file reads both, through
 `read_json` and through `oncemore validate`.
+
+## 402. Rust port of the core, step 4
+
+Step 4 of the port (method A, §396): more of the core in Rust beside the
+Python, which stays the code that runs and ships, each part proved equal
+by `tests/test_rust_parity.py`. The patterns of steps 1 to 3 stand: the
+standard library only, a crate that is not published, the computer asked
+through real files the cases write (or the `build::Host` answers), and
+Python's behaviour copied, faults included.
+
+**Ported.**
+
+* `namelist`: a name list from CSV (UTF-8 with or without a BOM, UTF-16,
+  Shift_JIS; Python's `csv` reader, field limit included) or from a
+  workbook (the active tab, hidden rows and sheets, shared and inline
+  strings, readings left out, dates found by their number format), the
+  heading found through NFKC, and the template written byte for byte.
+  Under it, new to the crate: `zlib.rs` (zlib's deflate at levels 4 to 9,
+  byte for byte, lazy matching on its hash chains, and inflate with zlib's
+  error messages and `decompressobj`'s length limit), `zip.rs` (zipfile's
+  reading with its errors and checks, overlapping entries included, and
+  its writing), `xml.rs` (ElementTree on expat: the tree, namespaces, and
+  every not-well-formed message with expat's line and column; DOCTYPE is
+  refused as not ported, nothing oncemore reads has one), `codecs.rs` and
+  `codec_tables.rs` (cp932, Mac Roman, UTF-16 with Python's error words,
+  NFKC from Python 3.13's tables, `rust/tools/codec_tables.py`).
+* `png4` (canvases, masks, palette PNGs written and read, colours' text)
+  and `fontcheck` (a font's cmap, formats 4 and 12, collections, with
+  `struct`'s errors on a short file).
+* `project.resolve_project_path` and `read_json`, so `load_project` reads
+  the file as Python does (CRLF, a BOM, not UTF-8, 5000-digit ints).
+* `chapterfile`: Matroska chapter XML and Shift_JIS files.
+* `layerbreak.read_folder`, `iso_video_ts`, `iso_chapters` and
+  `request.dvd_chapters` (with `batch._iso9660_files`): the directory
+  records' big-endian halves in one and little-endian in the other, as
+  the Python reads them.
+* `encodepresets`' library: `library`, list, save (slugged ids counted
+  up), get, import and delete, on real folders.
+
+`str.format` beyond ints was not needed: nothing ported uses it.
+
+**Cases.** New modules zlib (1,166), xml (1,505), namelist (942),
+presetlib (267), projectfile (250), iso (649), png4 (1,226) and fontcheck
+(820), and chapterfile grew by 900 (XML, Shift_JIS, broken UTF-16): about
+7,700 new cases, close to 50,000 in all, each set with broken and damaged
+inputs. They pass byte for byte under Python 3.11.18, 3.12.3 and 3.13.18
+(expat 2.6.1 and 2.9.0); `struct`'s words for a byte out of range differ
+between 3.11 and 3.12, so the cases carry the minor version as the request
+cases do. Two behaviours follow the platform, as Python's do: the
+encode-preset library's place (macOS's Application Support when
+`sys.platform` is darwin, the Rust picking by the system it is built for)
+and the words of the zlib Python links (macOS's says "invalid
+literal/length/distance code" where zlib 1.3 says "invalid literal/length
+code"). The cases write their files (CSVs, workbooks, ISO images,
+fonts) when they are made, and the drivers read the same ones.
+
+**Speed.** `python rust/tools/bench.py` (one process per module, best of
+3, Python's start 0.2 s, Rust's 2 ms) gives 4.1 times overall less start,
+65.7 s against 16.0 s. The step 4 modules run small fast cases, so they
+were timed again with each set repeated ten times, start taken off:
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| zlib | 11,660 | 1.97 | 3.32 | 0.6 |
+| xml | 15,050 | 0.36 | 0.19 | 1.9 |
+| namelist | 9,260 | 2.60 | 0.95 | 2.7 |
+| presetlib | 2,670 | 12.60 | 2.74 | 4.6 |
+| projectfile | 2,500 | 7.09 | 1.84 | 3.9 |
+| iso | 6,490 | 0.52 | 0.23 | 2.3 |
+| png4 | 12,260 | 0.85 | 0.60 | 1.4 |
+| fontcheck | 8,200 | 0.22 | 0.10 | 2.2 |
+| chapterfile | 36,200 | 1.88 | 0.56 | 3.3 |
+| step 4 | | 28.09 | 10.53 | 2.7 |
+
+zlib is slower in Rust: Python's `zlib` is C with its own fast paths
+and the Rust deflate is a plain port; the step 4 drivers also pay for hex
+in and out. Where Python calls C (zlib, expat, `bytes.find`) the gain is
+small; where it runs Python (building the project, the simulator, the
+library, the project file) it is 4 to 5 times.
+
+**A whole disc.** `tools/measure.py` (§387) on `examples/basic` (made by
+`oncemore init`: two titles, 24 s and 12 s, two menus), 4 cores:
+
+| Build | Wall s | Programs only | Python only | Neither | oncemore CPU s |
+|---|---|---|---|---|---|
+| DVD | 19.2 | 16.5 s (86.0%) | 1.1 s (5.9%) | 1.6 s (8.1%) | 1.1 |
+| Blu-ray | 49.2 | 46.3 s (94.0%) | 1.6 s (3.2%) | 1.4 s (2.8%) | 1.9 |
+
+ffmpeg encoding is 86 to 94 % of a build; oncemore's own code is 3 to 6 %
+of the wall time (png4 is half of it: 0.5 s and 0.9 s of CPU), so Rust
+can take at most about that share off a build. Longer titles make the
+share smaller.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `namelist`: a CSV whose text is only byte order marks raises
+  `IndexError` (`splitlines()[0]` of nothing); in a workbook, a
+  relationship without `Target` raises `AttributeError`, a number format
+  without `numFmtId` and a shared-string cell with an empty `<v/>` raise
+  `TypeError`, a cell reference without letters (`1A`) raises
+  `AttributeError`, none of them the "cannot read it" error; a negative
+  shared-string index or `activeTab` takes an entry from the end; a damaged
+  part's `zlib.error` or `BadZipFile` (bad CRC) escapes, and `sheet_name`
+  lets them through too.
+* `usertemplates._ID_RE` ends in `$`, so an id with a last newline
+  (`"abc\n"`) passes and names the file `abc\n.json`.
+* `chapterfile.decode`: broken UTF-16 escapes as `UnicodeDecodeError`.
+* `project.read_json`: a file that is not UTF-8, a folder, or an int of
+  more than 4300 digits escapes as `UnicodeDecodeError`,
+  `IsADirectoryError` or `ValueError`, not `ProjectError`.
+* `encodepresets.get`: damaged JSON escapes as `JSONDecodeError`, and a
+  file that holds no object as `AttributeError`.
+* `layerbreak.iso_chapters`: an image without `VIDEO_TS.IFO` raises
+  `KeyError`; a short directory record raises `IndexError`.
+  `request.dvd_chapters`: a title number 0 in the title table takes the
+  titleset's last title (index -1); damaged tables escape as
+  `struct.error`, `IndexError` and `KeyError`.
+* `png4`: a bit depth over 8 (but 8) raises `ValueError: range() arg 3
+  must not be zero` on writing and `ZeroDivisionError` on reading;
+  `Canvas.get` takes negative places from the end; `parse_color` takes
+  `#-1-2-3` (signs, other scripts' digits, underscores: `int(s, 16)`).
+
+All of these were fixed in 1.6.25 (§405; §401 and §397 for `read_json`;
+§407), and the Rust now follows the fixes: each is the same refusal,
+byte for byte, and the same cases pass.
+
+**What is not ported.** `splitdisc` (it runs `build.inspect` and a
+recording builder), `fontfaces` beyond measuring (the name, OS/2, hhea,
+hmtx, kern and GPOS tables, and finding faces through fc-list) and `psd`.
+Before oncemore can switch to the Rust core (phase 5): those three; the
+parts that run programs (encode, the menu renderer's ffmpeg calls,
+`tools.run`), the build's orchestration (`build.py`), the GUI server and
+the CLI; a way to call Rust from Python (a CPython extension built with
+the standard library's C API only, or the driver as a subprocess), with
+wheels or binaries for each platform CI builds; the zlib speed; and the
+vendored libraries (vtskit, udfkit, bdmvkit, dvdcc), which are their own
+repositories.
 
 ## 403. Angles in the app: the timeline, angle buttons, the Angle key, the flowchart
 
@@ -10269,6 +10822,109 @@ or damaged. The Rust port copies the old behaviour; a later step brings it
 in line. Tests: `tests/test_port_bugs_405.py` (each case; on main before
 this change 22 of its 25 tests fail, the other three check its builders).
 
+## 406. Rust port of the core, step 5
+
+Step 5 of the port (method A, §396): the three modules §402 left out, in
+Rust beside the Python, which stays the code that runs and ships, each
+proved equal by `tests/test_rust_parity.py`. The patterns of the earlier
+steps stand: the standard library only, a crate that is not published,
+programs kept out of the crate (their output is the case's), and Python's
+behaviour copied, faults included.
+
+**Ported.**
+
+* `splitdisc` (`rust/src/splitdisc.rs`): the cuts in the order they are
+  tried, the two halves (`_Half`: links to the other disc turned into the
+  notice menu, the cut title's chapters renumbered, chapter menus' pages,
+  playlists, labels cut to 30 or 29 characters), `plan`, `rebase`, the
+  paths a project reads (`_paths`: `build::recorded_files`, the
+  project builder of step 2 recording every path it asks about) and
+  `split` itself (the project read and built, the inspection, the two
+  folders written as `json.dump(indent=2, ensure_ascii=False)` writes
+  them). `build.inspect` encodes nothing but needs ffprobe's answers, so
+  it is a seam (`splitdisc::Inspect`) as fc-list is: the cases make up
+  each title's length, the bytes a second and the disc's room, and both
+  drivers answer from them, too full, low, or refusing a broken title.
+* the rest of `fontfaces` (`rust/src/fontfaces.rs`): a font file read as
+  `Font` reads it (the name table in its three encodings and ranks, OS/2
+  weight and style bits, head, hhea, hmtx with its last advance repeated,
+  cmap formats 4 and 12, a GPOS kern feature's pair lookups, formats 1
+  and 2, through extension lookups, and the old kern table), `offsets`
+  and `cut_widths`, and `faces`/`face`: the folder's fonts first, then
+  fc-list's, whose output (or failure, or absence) is the case's. The
+  Python's caches (`cached_property` and the per-font dicts) are kept,
+  results only, as there; its `lru_cache` of fonts and families per
+  process is not, which is the same while the files do not change.
+* `psd` (`rust/src/psd.rs`): a PSD or PSB read as `read_psd` reads it
+  (header, resources with guides and alpha ids, layer records with masks
+  and every additional-info block it looks at, the group tree, 8 and 16
+  bits, `Lr16`, channels raw, PackBits, ZIP and ZIP with prediction, the
+  merged image), layers' and the document's pixels, masks applied, and
+  `png_bytes`. ZIP goes through `zlib.rs` (§402), whose words follow the
+  zlib of the platform; the three modules have no other platform branch.
+
+**Cases.** New modules fontfaces (399: about 220 fonts made up, a third of
+them damaged, edge files, the computer's own fonts, families in folders
+with fc-list's output given or failing), psd (727: documents made with
+`tests/psd_writer.py`, a third damaged, from a file or from bytes, and
+`png_bytes`) and splitdisc (1,819: cuts and plans on made-up projects and
+the projects the tests build, recorded for §398, rebase, paths, and 300 splits of project folders
+written to disk). With them the parity cases are about 50,000. They pass
+byte for byte under Python 3.11.18, 3.12.3 and 3.13.18, and with four
+other seeds; the split and plan cases carry the minor version and the
+kind of `sum()` (§398) of the Python that made them.
+
+**Speed.** `python rust/tools/bench.py` (one process per module, best of
+3; Python's start 0.16 s, Rust's 2 ms): 4.4 times overall less start,
+63.7 s against 14.3 s for 49,900 cases. `bench.py` now takes module names
+and `--repeat N`; the step 5 sets, ten times over, start taken off:
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| fontfaces | 3,990 | 10.39 | 5.70 | 1.8 |
+| psd | 7,270 | 2.37 | 0.96 | 2.5 |
+| splitdisc | 18,190 | 23.37 | 9.01 | 2.6 |
+| step 5 | | 35.95 | 15.67 | 2.3 |
+
+fontfaces spends most of both on reading whole font files (the
+computer's fonts are up to 30 MB, and `Font` reads all of a file): the
+system's time is most of each. psd's time is PackBits and zlib; splitdisc's
+is the project builder, run for each half tried.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `fontfaces`: a collection whose header is shorter than 16 bytes raises
+  `struct.error` from `Font()` (the read is outside its `try`), and
+  `faces`/`face` let it through (they catch `OSError` and `FontError`
+  only), so a cut-short `.ttc` beside a menu font is a traceback; a
+  `numberOfHMetrics` of 0 makes `advance` read the four bytes before the
+  hmtx table (or, at the start of the file, from its end through a
+  negative offset); `struct.error` from glyph, advance and kern lookups
+  in a damaged table escapes as itself, not `FontError`; and a font file
+  changed on disk is not read again by a running process (`lru_cache`).
+* `splitdisc._Half._links`: `startswith(f"menu:{notice_id}")` takes a
+  link to a menu of one's own whose id starts with the notice's
+  (`continuedX` when the notice is `continued`) for the notice: the
+  first play is moved to the first menu with a note that it "is on the
+  other disc" (written once for each disc), and the Title key is dropped.
+* `psd.png_bytes`: a negative width and height whose product passes the
+  length check raise `struct.error` instead of `ValueError`.
+
+None of these is among 1.6.25's fixes (§407), so the Rust still copies
+them; the modules under step 5 that 1.6.25 did fix (from steps 1 to 4)
+follow the fixed Python, as §396 to §402 say.
+All of them were fixed in 1.6.26 (§408), and the Rust now follows (§412).
+
+**What is not ported.** Before oncemore can switch to the Rust core
+(phase 5): the parts that run programs (encode and its bit-rate plan,
+`build.inspect`'s ffprobe, the menu renderer's ffmpeg calls,
+`tools.run`, fc-list), the build's orchestration (`build.py`), the GUI
+server and the CLI; a way to call Rust from Python (a CPython extension
+built with the standard library's C API only, or the driver as a
+subprocess), with wheels or binaries for each platform CI builds; the
+zlib speed; and the vendored libraries (vtskit, udfkit, bdmvkit, dvdcc),
+which are their own repositories.
+
 ## 407. 1.6.25: the fixes the Rust port found
 
 1.6.25 gathers four pull requests made from what the Rust port of the core
@@ -10283,7 +10939,6 @@ of changes: `tools/golden.py check` matches every reference output. The
 release notes are `docs/release-notes/v1.6.25.md`; the version is 1.6.25 in
 `oncemore/__init__.py`, `pyproject.toml` and the contract, which
 `tests/test_promises.py` and `tests/test_contract_file.py` check.
-
 
 ## 408. The step-5 port's Python bugs
 
@@ -10341,6 +10996,127 @@ The Rust port copies the old behaviour; a later step brings it in line.
 Tests: `tests/test_port_bugs_408.py` (fonts made in the test, with
 damaged tables; on main before this change 10 of its 13 tests fail, the
 other three check the made font, a good PNG and the notice itself).
+
+## 409. Rust port of the core, step 6
+
+Step 6 of the port (method A, §396): the modules around the build that
+mostly compute, in Rust beside the Python, which stays the code that runs
+and ships, each proved equal by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases.py`. The patterns of §406 stand: the standard
+library only, a crate that is not published, Python's behaviour copied
+with its faults, and every program kept out: where a module runs ffmpeg,
+ffprobe, an ISO tool or the menu renderer, or asks for the menu font, the
+Rust takes a trait (`IsoHost`, `LinkHost`, `PsdHost`, `SlideHost`,
+`PrintHost`, a probe function) and both drivers answer from the case and
+record what was asked, as step 5 did for `build.inspect` and fc-list.
+(§407 and §408 are other branches'.)
+
+**Ported** (`rust/src/<module>.rs`; the drivers' side in
+`rust/src/parity6.rs` and the step-6 part of `tests/rust_parity_cli.py`):
+
+* `report`: the reporter's lines (for people on stderr, JSON Lines on
+  stdout) and `Eta`; the clock and whether stderr is a terminal are given.
+* `scenes`: the settings, the ffmpeg command and the
+  cuts read from showinfo lines (ffmpeg's exit status and stderr given).
+* `avchd`: the video cap, the issues, the 8.3 names and the layout of a
+  BDMV folder written to disk.
+* `iso`: the command of each tool, the entries of a VIDEO_TS folder (with
+  the staging folder of hard links) and `make_iso`'s steps.
+* `clips`: lengths in whole frames, resolve, apply, the thumbnails' times,
+  the cache keys and folder (`settings.cache_dir`), the rate and the join
+  check, with ffprobe's answers given.
+* `slideshow`: music, duration (`sum()` as each Python adds, §398), pan
+  and zoom, starts, the seeded random transitions (`random.Random(str)`:
+  SHA-512 seeding, `rust/src/sha512.rs`), fades, the ffmpeg graph whole
+  and in pieces, the music graph, `fit_to`, `overrun`, `output_path` (its
+  key reads `oncemore/slideshow.py`'s own text, as `_code()` does),
+  `render` and `ensure` with `encode.run_ffmpeg` recorded, and `apply`.
+* `videots`: the colours, the clock, the menus' most buttons, a menu's
+  seconds, a still's hold and the vtskit `Disc` of the project.
+* `titlebuttons`: the stretches, colours and vtskit buttons of each.
+* `linkfx`: the transitions, the target menu and `render` (the menu
+  pictures and ffmpeg recorded).
+* `bdmenu`: still menus, the frame and its map, a menu scaled, what is
+  left out, the pop-up states and decorations, the pixels of a look.
+* `convertmenu`: page ids, a chapter menu written as menus, `convert` and
+  `convert_file` (the project builder of step 2 as `build`).
+* `printables`: the sizes, the programme, the background, the drawtext
+  filters of the jacket and the label (text measured with `fontfaces`, cut
+  with "…"), the PDF writer and `make` (ffmpeg, the font and the work
+  folder given).
+* `psdmenu`: names to actions, the layers' bounds and alpha, the parts and
+  `import_psd` (ffmpeg recorded).
+
+**Left out**, and why: `discimage` (all of it is udfkit's writers, a
+vendored library of its own repository); `captions` (since 1.6.25, §395,
+it is `load` and `inject_file` only, both dvdcc's: its own `_clock`, ported
+first, went with it); `videots.write` and `titlebuttons.compile_buttons`
+and the mux (vtskit); `bdmenu`'s interactive streams and encoding
+(bdmvkit, ffmpeg); `clips.render_preview` (an ffmpeg run of
+`encode.clip_graph`, part of encode); the menu renderer and `find_font`
+(fc-list), which the cases answer; a stopped job
+(`tools.check_cancelled`), the orchestration's. cli, web, mcp, encode,
+build orchestration, `tools.run`, burn, settings and update are not part
+of this step.
+
+**Cases.** report 750, scenes 801, avchd 578, isomake 222,
+clips 516, slideshow 684, videots 548, titlebuttons 519, linkfx 169,
+bdmenu 519, convertmenu 387, printables 224 and psdmenu 470: 6,387 in
+all, 56,694 with the earlier steps'. Each module's test also counts
+the cases that ran and those refused per function, so a generator change
+that stops reaching a path fails. They pass byte for byte under Python
+3.11.18, 3.12.3 and 3.13.18. Cases that hash their own folder's path
+(`slideshow.output_path`) use one folder for both drivers.
+
+**Speed.** `python rust/tools/bench.py` (one process per module, best of
+3; Python's start 0.20 s, Rust's 2 ms): 4.6 times overall less start,
+82.9 s against 17.9 s for 56,694 cases. The step 6 sets, ten times over
+(`--repeat 10`), start taken off:
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| report | 7,500 | 0.29 | 0.20 | 1.4 |
+| scenes | 8,010 | 0.17 | 0.11 | 1.5 |
+| avchd | 5,780 | 15.68 | 3.84 | 4.1 |
+| isomake | 2,220 | 5.02 | 3.28 | 1.5 |
+| clips | 5,160 | 9.86 | 1.66 | 6.0 |
+| slideshow | 6,840 | 6.54 | 2.48 | 2.6 |
+| videots | 5,480 | 12.33 | 1.84 | 6.7 |
+| titlebuttons | 5,190 | 13.92 | 2.14 | 6.5 |
+| linkfx | 1,690 | 7.01 | 1.86 | 3.8 |
+| bdmenu | 5,190 | 15.56 | 2.74 | 5.7 |
+| convertmenu | 3,870 | 8.12 | 1.63 | 5.0 |
+| printables | 2,240 | 96.55 | 11.77 | 8.2 |
+| psdmenu | 4,700 | 11.83 | 7.43 | 1.6 |
+| step 6 | | 202.90 | 40.97 | 5.0 |
+
+Most of the sets that start from a project (avchd, clips, videots,
+titlebuttons, bdmenu, convertmenu) spend their time in the project
+builder of step 2. printables's is measuring text: `clip` measures each
+shortened line again from its start, so a long name costs its length
+squared. isomake, psdmenu and linkfx write and walk folders and files (hard
+links, the PSD read, the recorded pictures), which is the system's time in
+both; report and scenes are too small to show more than the start.
+
+**Python faults found** (ported as they are, not fixed here; each seen in
+the Python driver's output for the cases named):
+
+* `scenes.settings`: a sensitivity that is not hashable (a list) raises
+  `TypeError` from `in SENSITIVITY`, and a threshold or gap too large for
+  a float (an int of 400 digits) raises `OverflowError`, which the
+  `except (TypeError, ValueError)` does not catch; both escape instead of
+  the OncemoreError the function promises (`scenes.settings` cases).
+* `bdmenu.scale_menu`: an image button without a width whose picture the
+  probe cannot size (an answer with no `width`, as for a file that is not
+  a picture) raises `KeyError: 'width'` (`bdmenu.built`).
+* `convertmenu.convert`: a title or menu that is not an object raises
+  `AttributeError` (`'list' object has no attribute 'get'`) before the
+  project check that would refuse it as a ProjectError.
+* `psdmenu.import_psd`: a disc standard other than NTSC or PAL in the
+  project data raises `KeyError` from `STANDARDS[...]` instead of a
+  refusal.
+
+All four were fixed in 1.6.26 (§411), and the Rust now follows (§412).
 
 ## 410. 1.6.26: angles everywhere, and the step-5 port's fixes
 
@@ -10436,3 +11212,59 @@ No new error code: the messages are the existing ones or name the value.
 Nothing a disc is made of changes. Tests: `tests/test_port_bugs_411.py`
 (on main before this change 7 of its 9 tests fail; the other two check
 that good values work as before).
+
+
+## 412. The Rust core, steps 1–6, on main
+
+The six step pull requests of the Rust port (#265, #268, #270, #273, #277
+and #280; §396 to §409), each based on the one before, land on main
+together through one branch, `claude/rust-core-all` (step 6 with main
+merged in), so that CI runs once for them. Their DECISIONS entries keep
+their numbers.
+
+Main had moved to 1.6.26 (§410) since the stack was last brought up to
+date, and the Python it copies had changed. The Rust follows it, byte for
+byte as before:
+
+* **Angles (§403, §404).** `project`: `angle:<n>` is parsed (`angle`, no
+  target, `int(n)`), `angle_limit` (8 on a DVD, 254 on a Blu-ray) and
+  `input_limits`' angles for each format; `build_project` refuses more
+  angles than the format takes (`too_many_angles`) and warns of an
+  `angle:<n>` past every title's. `author` writes `angle = n;` from a menu
+  button, a title button and an end, and a menu button that sets the angle
+  does not remember the button. `simulate` has the angle register, the
+  Angle key and the `angle:` action; `graph` gives a title node its
+  angles and draws no edge for an angle button. `bdmenu.unsupported` warns
+  of an angle button on a Blu-ray. (`build.inspect` and the Blu-ray build
+  are not ported.)
+* **§408.** `fontfaces`: a collection cut short is no font, a
+  numberOfHMetrics of 0 and lookups in a damaged table are `damaged font`;
+  the Rust reads each font afresh, which is what the Python's new caches
+  give. `splitdisc` compares the notice's id exactly; `psd.png_bytes`
+  refuses a size outside 0 to 2**31 - 1.
+* **§411.** `scenes.settings`, `bdmenu.scale_menu`, `convertmenu.convert`
+  and `psdmenu.import_psd` say what is wrong as the Python now does.
+
+The parity cases (`tests/rust_parity_cases.py`) gained what the generator
+did not already make: angle actions, projects with angles on each format
+(too many included), the Angle key, pictures without a size, angle
+buttons on a Blu-ray, titles that are not a list, sensitivities that are
+not names and numbers too large for a float, standards that are not NTSC
+or PAL, notice ids that are a prefix of a menu's, PNG sizes out of range
+and fonts with no horizontal metrics. `test_fontfaces` now checks that no
+`struct.error` escapes and that damaged lookups are `FontError`. There are
+57,063 cases; they pass byte for byte. `python rust/tools/bench.py`, all
+modules, start taken off: 72.5 s for Python against 14.4 s for Rust, 5.0
+times.
+
+macOS CI found one more difference in zlib's words. The zlib of macOS
+words a bad literal/length or distance code "invalid literal/length/distance
+code" only inside its fast decoding loop; outside it, it uses zlib's own
+words. A distance code found with 10 bytes of input left came out in
+zlib's words, one with 52 left in the joined words. The Rust now picks the
+joined words on macOS only when at least 16 bytes of input are left and
+there are 258 bytes of output room, where it had used them for every bad
+literal/length code. The macOS run of `test_zlib` is the test.
+
+The app does not use the Rust yet: the Python package is still the code
+that runs and ships (§396).

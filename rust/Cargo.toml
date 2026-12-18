@@ -1,0 +1,25 @@
+[package]
+name = "oncemore-core"
+# (not oncemore's version: the Python package is the one released, and
+# the app moves to this code only when all of it is ported; DECISIONS §396)
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "oncemore's pure calculations (project checks, times, navigation, scripts), ported from the Python package and proved equal to it by parity tests"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/kajisho5/oncemore"
+# not on crates.io: it ships only inside the Mac app, once the switch is made
+publish = false
+
+[lib]
+name = "oncemore_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "oncemore-core"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+codegen-units = 1

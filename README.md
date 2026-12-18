@@ -2374,6 +2374,68 @@ and says how long each layer took (vtskit, udfkit, dvdcc, bdmvkit's stream
 scanning, lpcmfix, png4, the rest of oncemore) and how long ffmpeg ran.
 Measurements are in `docs/measurements/`.
 
+### The Rust port (for contributors)
+
+A Rust port of the core is in progress under `rust/`; it is not used yet.
+The Python package is the one that runs and ships. So far the port has:
+the project schema check (`schemalite`), navigation scripts (`navscript`),
+button navigation, the remote keys a title forbids, menu text wrapping,
+the error records, the time, frame, action and chapter-menu layout
+functions of `project`, and `build_project` itself (the project model, the
+generated chapter menus with their labels fitted, and every problem the
+check reports); `lpcmfix`, which repairs the LPCM headers of an encoded
+title, and `pulldown` (soft 3:2 pulldown and progressive pictures flagged
+in a program stream); `author`'s command text and the dvdauthor XML it
+writes; the disc simulator (`simulate`) and the navigation graph
+(`graph`); build requests (`request`: the file read with Python's own JSON
+error messages, the project made from it, its confirmation token);
+the menu templates, the encode and project presets, chapter files
+(text and OGM forms read, all three written), the layer break of a
+dual-layer disc read from its IFO files, and the free-space check.
+Step 4 added the name lists (`namelist`: CSV in UTF-8, UTF-16 or
+Shift_JIS, workbooks read and the template written), which needed zlib's
+deflate and inflate, a zip reader and writer, an XML parser with expat's
+error messages, and Unicode NFKC, all in the standard library; `png4`,
+`fontcheck`, the project file read (`load_project`), Matroska chapter XML
+and Shift_JIS chapter files, the IFO files of a DVD image or a VIDEO_TS
+folder (`layerbreak`, `request.dvd_chapters`), and the encode presets'
+library files. Step 5 added `splitdisc` (a too-full DVD made into two
+projects), the rest of `fontfaces` (a font file's names, weight, widths
+and kerning, and a family's faces, the font list's output given to both
+as data) and `psd` (layered documents read, damaged ones included).
+Step 6 added the modules around the build that mostly compute: the
+progress reporter (`report`), scene-change settings and
+their reading of ffmpeg's output (`scenes`), the AVCHD layout, the ISO
+image's command and entries (`iso`), clips (their times, keys and the
+join check), slideshows (times, transitions, the ffmpeg graph, the cache
+name, the render and the fit to the music), what a DVD's menus and titles
+become (`videots`), buttons on titles, link transitions (`linkfx`),
+Blu-ray menus (`bdmenu`), menu conversion between DVD and Blu-ray
+(`convertmenu`), the printables (the jacket and the label: their text
+filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
+ffprobe and the ISO tool are not run, their answers are the case's.
+The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
+and the six steps land on main together (DECISIONS §412).
+`tests/test_rust_parity.py` runs the Python package and the Rust driver on
+the same cases, about fifty-seven thousand of them with the refused inputs and
+the projects the tests build, and fails on any byte that differs (for
+`lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
+`cargo` and is skipped without it (CI installs it). Where the code would
+ask the computer (whether a file is there, the menu font, the slideshow
+cache, a disk's free space), both are given the same recorded answers or
+the same real files. The crate uses the standard library only and is not
+published.
+
+```sh
+cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
+python -m unittest tests.test_rust_parity       # Python and Rust on the same cases
+python rust/tools/bench.py                      # the time each takes
+python rust/tools/bench.py --repeat 10 psd      # one module's cases ten times over
+python rust/tools/bench.py --lpcm 60            # lpcmfix on 60-minute streams
+python rust/tools/bench.py --pulldown 20        # pulldown on 20-minute streams
+python rust/tools/record_projects.py --each     # record the projects the tests build
+```
+
 ## Support oncemore
 
 oncemore is free and stays free. If it saves you time, you can support its
