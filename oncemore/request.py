@@ -46,12 +46,13 @@ def read_request(path):
     path = os.path.abspath(path)
     try:
         with open(path, encoding="utf-8-sig") as f:
-            data = json.load(f)
+            data, long = schemalite.loads(f.read())
     except FileNotFoundError:
         raise OncemoreError(f"{path}: file not found") from None
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}") from None
-    issues = [{"path": p, "message": m} for p, m in schemalite.validate(data, load_schema())]
+    # (an integer of more digits than Python reads is named, never read: §397)
+    issues = [{"path": p, "message": m} for p, m in long or schemalite.validate(data, load_schema())]
     if issues:
         raise ProjectError(f"{path}: does not match the build request schema ({SCHEMA})", issues)
     return data, path

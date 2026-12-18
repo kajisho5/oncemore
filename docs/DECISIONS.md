@@ -9880,3 +9880,74 @@ The same test also read the running job's priority as soon as the setting
 was saved, before the server lowers the job; it now waits for both (the
 same change as in §396's pull request).
 
+## 397. Numbers too large: a validation error, never a crash
+
+The Rust port of the core found two inputs that stopped `oncemore validate`
+with a traceback (exit code 1) instead of the usual list of problems (exit
+code 2). `disc.thumbnail_offset` set to `1` followed by 400 zeros, a JSON
+integer, reached `math.isfinite` in `schemalite.validate`, which raised
+`OverflowError: int too large to convert to float`. A navigation script
+`$x = 1111…; play stop;` with 4301 digits reached `int()` in
+`navscript._tokens`, which raised Python's `ValueError` for integers of more
+than 4300 digits (`sys.get_int_max_str_digits`); `build_project` only takes
+`ScriptError`.
+
+The rule is §310's: refuse only what the format or the machine cannot hold,
+with the format's own range where it has one.
+
+* **The machine's range.** JSON puts no limit on an integer, but what reads
+  a project (Python's `float()` in `project.py`, and the Rust port) keeps a
+  number as a 64-bit float, about ±1.8e308. `schemalite.validate` now says
+  an integer beyond it is *too large* before anything else is checked
+  (`schemalite.TOO_LARGE`), for every number of the schema, so `minimum`,
+  `maximum` and the builder's `float()` calls never see one: a schema
+  problem stops `build_project` before the builder runs. An integer that a
+  float holds is checked as before (`2**64` in an integer field is still
+  taken). The message: `disc.thumbnail_offset: too large: a number is at most
+  about 1.8e308 and at least about -1.8e308 (what a 64-bit floating-point
+  number holds)`.
+* **More digits than Python reads.** `json.load` raises the same
+  `ValueError` for an integer of more than 4300 digits, before any check.
+  `schemalite.loads` reads with a `parse_int` that keeps such a number as
+  its digits (`_Long`), and `long_numbers` names each; `project.read_json`,
+  `request.read_request` and the app's request body (`server.body_json`)
+  refuse the file or the request with them (code `schema_invalid`, exit
+  code 2; 422 from the app), and the data is never used. The message ends
+  `; this one has 5001 digits`.
+* **A script's numbers.** A register holds 16 bits, so a number written in
+  a script is 0 to 65535, as `term` said before; one of more than five
+  digits (leading zeros aside) is now refused in `_tokens` without `int()`:
+  `scripts.s1: 1111111111… (4301 digits) is not 0 to 65535: a DVD register
+  holds 16 bits`. `s` and a number of any length is refused the same way
+  (`the player's parameters are s0 to s23`), where `int()` raised too.
+* **Strings that hold numbers.** A time string (`"1"` and 400 zeros) and a
+  bitrate string (`"999…M"`) match the schema's patterns and became
+  infinity in `float()`; a time then raised `OverflowError` in
+  `format_time`, a bitrate in `parse_bitrate`. Both now say `invalid time
+  '…': too large for a number of seconds` / `invalid bitrate '…': too large`
+  for that field (the builder's new `bitrate()` records it; the times
+  already were). `format_time` also takes a finite time near 1.8e308,
+  whose milliseconds overflow.
+* **Numbers in ids.** `chapter:<title>:<n>` and a playlist's `<title>:<a>-<b>`
+  read `n` with `int()`; no format has a chapter past 999, so an action's
+  number of more than four digits is taken as 10000 (refused as `title 't1'
+  has only 3 chapters`) and a playlist's of more than three is refused as
+  `a title has at most 999 chapters`.
+* **A chapter menu size that does not fit.** A `nav_size` of 1e308 already
+  got the "do not fit" error, but the menu was then laid out with it, and its
+  label measured infinite (`math.ceil`). After that error the menu is made
+  with the default sizes, only to find further problems.
+
+What else was looked at: every `int()` and `float()` on a project value in
+`project.py` (all after the schema, so covered by the first point; the
+string ones are above); `encodepresets.check` (its `parse_bitrate` now
+raises a `ValueError` it already reports); the app's server, whose `check()`
+promised never to raise and did, and whose request body raised "bad request:
+Exceeds the limit" (the test saves and validates such a project through it);
+the MCP server, which answers a line it cannot read with JSON-RPC's parse
+error and otherwise goes through `build_project`; and the command line's exit
+code (2, the test runs it). A finite but huge value that passes the checks
+(an `in` of 1e300 seconds) is left to the checks against the source, as
+before.
+
+Tests: `tests/test_huge_numbers_397.py`.

@@ -780,6 +780,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   a DVD is held to 8, 99 and 99, and the message says which format's limit
   it is (§358). The app's *Check project* checks against the format chosen
   in the Build panel, as `--format` does (§375).
+* A number too large for the machine is a validation error that names the
+  field (exit code 2, as any invalid project): a number past about
+  1.8e308, what a 64-bit floating-point number holds, whether written as
+  digits (`1` and 400 zeros) or as a time or bitrate string, and one of more
+  than 4300 digits, which Python does not read. A number in a navigation
+  script is 0 to 65535, a DVD register's 16 bits, however many digits it
+  has (§397).
 * `validate` and `build` warn, and go on, where a source makes a title the
   person may not mean: one shorter than a second (a source of a frame or
   two), sound with no picture and no `picture` (the title is black), and
