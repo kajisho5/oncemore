@@ -506,6 +506,7 @@ const I18N = {
     uop_search: "Number keys (title, chapter, time search)", uop_menu: "Menu / Pop-up key", uop_title: "Title / Top Menu key", uop_audio: "Audio change", uop_subtitle: "Subtitle change",
     // errors, check issues and navigation notes by their code (DECISIONS §189)
     err_project_not_found: "The project file is not there ({file}).", err_bad_json: "The project file cannot be read (line {line}, column {column}).",
+    err_project_not_utf8: "The project file is not UTF-8 text ({file}).", err_project_unreadable: "The project file cannot be opened ({file}).",
     err_schema_invalid: "The project has settings oncemore cannot use.", err_project_invalid: "The project has problems.",
     err_file_not_found: "File not found ({file}).", err_video_bitrate_range: "The video bitrate is from 1M to 8M.",
     err_web_audio_bitrate_range: "The sound bitrate is from 64k to 320k.", err_page_no_buttons: "Page {n} has no buttons.",
@@ -1148,6 +1149,7 @@ const I18N = {
     uop_search: "数字キー（タイトル・チャプター・時間の検索）", uop_menu: "メニュー／ポップアップキー", uop_title: "タイトル／トップメニューキー", uop_audio: "音声の切り替え", uop_subtitle: "字幕の切り替え",
     // errors, check issues and navigation notes by their code (DECISIONS §189)
     err_project_not_found: "プロジェクトファイルがありません（{file}）。", err_bad_json: "プロジェクトファイルを読めません（{line} 行目 {column} 文字目）。",
+    err_project_not_utf8: "プロジェクトファイルが UTF-8 の文字ではありません（{file}）。", err_project_unreadable: "プロジェクトファイルを開けません（{file}）。",
     err_schema_invalid: "プロジェクトに oncemore が使えない設定があります。", err_project_invalid: "プロジェクトに問題があります。",
     err_file_not_found: "ファイルが見つかりません（{file}）。", err_video_bitrate_range: "映像のビットレートは 1M から 8M までです。",
     err_web_audio_bitrate_range: "音声のビットレートは 64k から 320k までです。", err_page_no_buttons: "{n} ページ目にボタンがありません。",

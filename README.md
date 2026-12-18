@@ -780,6 +780,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   a DVD is held to 8, 99 and 99, and the message says which format's limit
   it is (§358). The app's *Check project* checks against the format chosen
   in the Build panel, as `--format` does (§375).
+* A number too large for the machine is a validation error that names the
+  field (exit code 2, as any invalid project): a number past about
+  1.8e308, what a 64-bit floating-point number holds, whether written as
+  digits (`1` and 400 zeros) or as a time or bitrate string, and one of more
+  than 4300 digits, which Python does not read. A number in a navigation
+  script is 0 to 65535, a DVD register's 16 bits, however many digits it
+  has (§397).
 * `validate` and `build` warn, and go on, where a source makes a title the
   person may not mean: one shorter than a second (a source of a frame or
   two), sound with no picture and no `picture` (the title is black), and
@@ -788,6 +795,22 @@ with `python contract/generate.py` after a contract change or a version bump; a 
 * An output folder that may not be written in stops the build before
   anything is encoded, with exit code 1 and the folder named (not oncemore's
   hidden work folder inside it; §362).
+* Input that is not what it should be stops with oncemore's own message,
+  never a Python error (§401): `simulate`'s `seek` with no seconds (it is
+  `seek:<seconds>`) and `select:` with a character that is a digit but not a
+  number (`select:²`); a build request or a project file that is not
+  UTF-8, or a folder given for it; a video stream found broken halfway through its flags, which is
+  left as it was (all or nothing); and a DVD's IFO files whose program
+  chain, program or cell numbers are 0 or past their tables, or whose
+  tables go past the end of the file, when the layer break is read.
+  `simulate`'s `end` on a title whose end plays it again (its end action, or
+  a script) stops when the title starts again as it did before, as a player
+  would play it on and on, and says so.
+* A damaged or odd input file is said, not a Python error (§405): a name
+  list that is a CSV of byte order marks only or a broken workbook, broken
+  UTF-16 in a chapter file, a damaged encode preset, a DVD image whose title
+  table names title 0, a titleset with no IFO or no VIDEO_TS.IFO, and a
+  colour such as `#-1-2-3`; a template or preset id may not end in a newline.
 * A damaged font is skipped or said, not a Python error (§408): a font
   collection (`.ttc`) cut short in its header beside the menu font, a font
   whose `hhea` gives no horizontal metrics, and a table that ends early when
@@ -944,7 +967,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
   `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
-  `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
+  `"{n:02d}  {name}"`; no `{n.x}` or `{name[0]}`, and no width over 1920), `background_color`, `highlight_color`,
   `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page,
   2 to 24, default 12; nine in three columns is three rows) and `columns`
   (1 to 3, default 2; the list is kept in the title-safe area; the rows and the label size follow, smaller from 10
@@ -1163,7 +1186,9 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 `auto_chapter_menu` object: `id` (default `chapters_<title id>`; extra pages get
 `_2`, `_3`…; such an id can be longer than an id's 100 characters, up to 113,
 and a link names it as it is), `title` (heading), `back` (action of the BACK button, default:
-the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
+the first-play menu), `label_format` (default `"Chapter {n}"`; `{n}` the
+number, as it is or with a format spec such as `{n:02d}`; `{n.x}`, `{n[0]}`, a spec
+that does not suit a number and a width over 1920 are problems, §399), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
 motion chapter menu), `animated_thumbnails` (with a motion background, the
@@ -2250,7 +2275,10 @@ chapter); input that was accepted before is written byte for byte as
 before (DECISIONS §394). 1.6.24 takes bdmvkit 0.11.3, udfkit 0.3.3 and
 dvdcc 0.2.2: a picture in an image script that is sent as captions is
 named once, in dvdcc's own note, and two settings changed in Preferences
-at the same moment are both kept (DECISIONS §395).
+at the same moment are both kept (DECISIONS §395). 1.6.25 gathers the fixes the
+Rust port of the core found (§397, §399, §401, §405): input that stopped
+oncemore with a Python error now stops with its own message, and discs are
+written byte for byte as before (DECISIONS §407).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that

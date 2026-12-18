@@ -110,7 +110,7 @@ from importlib import resources
 
 from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
-               settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
+               schemalite, settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
@@ -1221,7 +1221,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(n) or b"{}")
+        body, long = schemalite.loads(self.rfile.read(n) or b"{}")
+        if long:
+            # (an integer of more digits than Python reads: named, as the
+            # project's checks name a number too large; §397)
+            raise ProjectError("the request has a number too large",
+                               [{"path": p, "message": m} for p, m in long], code="schema_invalid")
         if not isinstance(body, dict):
             raise ValueError("the request body must be a JSON object")
         return body
