@@ -9015,3 +9015,85 @@ minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.
+
+## 374. The status bar's menu check: one at a time, the newest only
+
+The round-7 bug hunt on 1.6.18 (H1) found that the menu check of §364 could
+stall the app for minutes. Each save asked for `/api/menu_check` half a
+second later; every one ran in full (its key held the whole `disc`, so a
+new label was a new check), one after another under the check's lock. A
+DVD of 99 chapters with a chapter menu takes about 25 s a check; seven
+quick edits of a 999-chapter Blu-ray kept a plain request of the page
+waiting 213 s, since the browser's six connections to the server were all
+held by checks waiting their turn. Reproduced on the server: three label
+edits a second apart, each followed by a check, answered at 28, 55 and
+80 s.
+
+* A newer check stops the one running (its `CancelToken`; `menu.glyphs`
+  and the text measuring look at it before each ffmpeg run), and that one
+  answers `{"stale": true}` at once. One waiting for the lock whose project
+  was saved again since it was read (its `rev`) is not started either. A
+  stopped check is not kept. The same three edits now answer at 1, 2 and
+  27 s, the first two stale.
+* The answer is kept for what the menus are laid out from: the menus, the
+  disc's standard, aspect and font, the font chosen and the pictures'
+  times. An edit of the label, the bitrate or a title's sound does not
+  check the menus again.
+* The page drops a stale answer, as it drops one for an older revision.
+* Test: `tests/test_hunt_179a.py` (`TestOneMenuCheckAtATime`).
+
+## 375. The app's Check takes the Build panel's format for the limits
+
+§358 made `validate --format` check the format's limits, and the app's
+Build through `start_job`, but the app's Check (`/api/validate`) read the
+project with its own `disc.format`, although the page sends the Build
+panel's format (hunt item M4). A DVD project of 110 chapters
+checked as a Blu-ray was refused ("a DVD title has at most 99"), and a
+Blu-ray project checked as a DVD was passed, which the DVD build then
+refused. `/api/validate` now reads the format first and builds the project
+with `fmt`, as the command does.
+
+* Test: `tests/test_hunt_179a.py` (`TestCheckTakesTheBuildFormat`).
+
+## 376. A problem with disc.chapter_menu is said there, once
+
+disc.chapter_menu (§338) is merged into each title's `auto_chapter_menu`
+before the pages are made, so a missing `background` given there was said
+under every title with a chapter menu
+(`titles[0].auto_chapter_menu.background`, `titles[1]...`), a key none of
+them has, and the app pointed at the title's empty field (hunt item M8).
+`chapter_menus` now knows the title's own keys: a problem with a key that
+comes from the disc (a file not found, a page format, a layout that does
+not fit, the margin, a still menu that moves) is said as
+`disc.chapter_menu.<key>` (a layout as `disc.chapter_menu`); one with the
+title's own key as before. The project check says an issue with the same
+place and words once, so the disc's is said once, and a title's own missing
+picture once and not once a page.
+
+* Test: `tests/test_hunt_179a.py` (`TestDiscChapterMenuSaidThere`).
+
+## 377. Smaller items of the round-7 hunt
+
+* **disc.audio's loudness on a title without sound** (L1). Every slideshow
+  without music was warned "the title has no sound, so loudness do
+  nothing", naming the title, although the title set nothing: the disc's
+  value applies to every title with sound. A title now knows whether its
+  loudness is its own (`Title.loudness_from_disc`), and only its own is
+  said; one key "does nothing". Test: `TestDiscLoudnessOnSilentTitles`.
+* **A build request held a Blu-ray to 99 chapters** (L4). The request's
+  schema (both copies) allows 999 chapters a title, as §358 allows a
+  Blu-ray, and says that a DVD title has at most 99, counted with the one at
+  0; the project check holds a DVD to 99, as for a project. Test:
+  `TestRequestChaptersFollowTheFormat`.
+* **The Blu-ray size estimate counted a still menu by its time-out**
+  (suspected item 4). The plan counted each menu's seconds (5 by default)
+  at the peak rate, about 25 MiB a menu, but a still Blu-ray menu is
+  encoded as a clip of `bdmenu.STILL_SECONDS` (1 s) whose picture is held.
+  Measured: a `--fast` Blu-ray of one title with a 99-chapter menu (18
+  menus) writes its menus as 0.1 to 0.22 MiB each (3.6 MiB in all); the
+  estimate said about 450 MiB for them. A still menu (`bdmenu.plays_still`,
+  the test `encode_menu` itself uses) is now counted as its one second at
+  the peak, still an upper bound (89 MiB for those 18); a menu with motion
+  or music is counted whole as before. Test:
+  `TestBluRayStillMenusEstimated`.
+* Tests: `tests/test_hunt_179a.py`.

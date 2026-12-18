@@ -553,7 +553,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture, and, on a menu of your own, one outside the title-safe area
   (10 % in from each edge), which a TV may cut off. The status bar says
   these too, a moment after each change: *⚠ n warning(s)* next to the
-  issues lists them, with the project's other warnings. Object > Rotate and Flip
+  issues lists them, with the project's other warnings. Only the newest of
+  these checks runs: a later change stops the one still drawing, and a
+  change the menus do not draw from (the label, a title's sound) does not
+  start one (§374). Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
@@ -752,7 +755,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   project built with `--format bluray` may have a Blu-ray's 32 sound tracks
   a title, 999 titles and 999 chapters a title; a Blu-ray project built as
   a DVD is held to 8, 99 and 99, and the message says which format's limit
-  it is (§358).
+  it is (§358). The app's *Check project* checks against the format chosen
+  in the Build panel, as `--format` does (§375).
 * `validate` and `build` warn, and go on, where a source makes a title the
   person may not mean: one shorter than a second (a source of a frame or
   two), sound with no picture and no `picture` (the title is black), and
@@ -793,7 +797,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
   (`oncemore/build-request@1`): up to five titles in play order, each with
-  its source, named chapters (a session per chapter) and subtitle tracks, a
+  its source, named chapters (a session per chapter; up to 999 on a
+  Blu-ray, 99 on a DVD, §377) and subtitle tracks, a
   menu heading and up to three lines, the label (taken as a project takes
   it: normalised, and a longer one cut to 32 with a warning, §316) and the
   format. oncemore
@@ -1068,8 +1073,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
-| `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -70 to -5 LUFS (as a title's). Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
-| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. In the app: *Use for every title* in a title's chapter-menu settings moves its look here, and the empty fields show the disc's values | none |
+| `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -70 to -5 LUFS (as a title's). Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. A title without sound is not warned about the loudness it takes from here (§377). In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
+| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. A problem with a value given here (a picture not found, a layout that does not fit) is said once, as `disc.chapter_menu.<key>`, not under every title (§376). In the app: *Use for every title* in a title's chapter-menu settings moves its look here, and the empty fields show the disc's values | none |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
@@ -1183,7 +1188,7 @@ the menu's length too.
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
 | `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` -1000 to 1000 (ffmpeg's `eq`; 1: as it is; under 0 a negative picture, over about 3 harsh: §317) and `saturation` 0 to 3 (1: as it is; 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds (1 or more, fractions too; on a DVD at most 1800, refused by the check above it; a Blu-ray's menus have no longest, nor the length taken from their music or video: §317). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800 on a DVD), else 5 |
+| `duration` | loop length, seconds (1 or more, fractions too; on a DVD at most 1800, refused by the check above it; a Blu-ray's menus have no longest, nor the length taken from their music or video: §317). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded). On a Blu-ray a still menu is a clip of one second whose picture is held, and the size estimate counts it so (§377) | video / music length (≤ 1800 on a DVD), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro (the app keeps it at 0 or more) | `0` |
 | `fade_in` | seconds the menu fades in from black (picture and sound), ending at least 0.5 s before the end of the menu (the check says when not: §317); played once, repeats start after it | `0` |

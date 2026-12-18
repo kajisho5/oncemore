@@ -39,6 +39,14 @@ from .project import Disc
 STILL_SECONDS = 1.0            # a still menu's clip; the playlist holds its last picture
 
 
+def plays_still(menu):
+    """A menu with nothing that moves or sounds: encoded as a clip of
+    STILL_SECONDS whose last picture the playlist holds, however long the
+    menu is (its time-out is the playlist's; §377)."""
+    return not (menu.background_video or menu.audio or menu.fade_in or menu.fade_out
+                or animated(menu))
+
+
 class HDDisc(Disc):
     """The disc settings with the 16:9 HD frame (for drawing menus)."""
 
@@ -353,8 +361,7 @@ def encode_menu(project, menu, work, font, commands, max_bps, fast=False, on_pro
                           follow_selection=menu.id in project.entry_buttons))
     music = menu.audio or (menu.background_video if menu.background_video and
                            mb._probe(menu.background_video).get("has_audio") else None)
-    still = not (menu.background_video or music or menu.fade_in or menu.fade_out
-                 or animated(menu))
+    still = plays_still(menu)
     # (`still` with motion: encoded whole, played once, its last picture
     # held, buttons live: bdmvkit's still mode on a video clip; §219)
     held = still or menu.still
