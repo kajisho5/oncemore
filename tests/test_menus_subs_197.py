@@ -9,7 +9,6 @@ import json
 import os
 import random
 import shutil
-import struct
 import subprocess
 import tempfile
 import time
@@ -331,14 +330,16 @@ class TestSubtitleEncodable(unittest.TestCase):
         self.fail("no unit of the short size found")
 
     def packets(self, cue):
-        from oncemore._vendor.vtskit import subtitles as vsubs
+        from oncemore._vendor.vtskit import spu as vspu, subtitles as vsubs
         like = b"\x00\x00\x01\xba\x44\x00\x04\x00\x04\x01\x01\x89\xc3\xf8"
-        return vsubs._packets(vsubs.unit(cue), 90000, 0x20, 0, like)
+        return vspu.packs(vsubs.unit(cue), 90000, 0x20, 0, like)
 
     def test_short_unit_is_made_encodable(self):
         cue = self.short_cue()
-        with self.assertRaises(struct.error):       # the library's limit, as it is
-            self.packets(cue)
+        # vtskit 0.7.2 packs such a unit too (PES header stuffing; DECISIONS
+        # §392); oncemore still adds the line, so its discs stay as they were
+        packs, _ = self.packets(cue)
+        self.assertTrue(all(len(p) == 2048 for p in packs))
         h = cue.picture.height
         cue = subtitles._encodable(cue, 480)
         self.assertGreater(cue.picture.height, h)
