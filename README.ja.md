@@ -1466,6 +1466,23 @@ oncemore の一部は、他のツールからも使えるよう単体のライ�
 
 `.github/workflows/library-updates.yml` が毎日 PyPI を見て、oncemore が持つライブラリに新しいリリースがあれば、それを取り込むドラフトの PR を作り、CI を走らせます。マージするかどうかは人が決めます（同じ一覧は `python tools/vendor.py --outdated` で見られます）。
 
+### 参照出力と時間の計測（開発する人向け）
+
+`tools/golden.py` は決まった一組のディスクをビルドし、その中身を `tests/golden/manifest.json` と比べます（§387）。ディスクを変えないはずの変更が、本当に何も変えていないことを示せます。
+
+```sh
+python tools/golden.py check          # ビルドして比べる。すべて一致すれば終了コード 0
+python tools/golden.py record         # ディスクを変えるための変更の後、manifest を書き直す
+python tools/golden.py twice          # 2回ビルドして、その2つを比べる
+python tools/golden.py list           # フィクスチャの一覧
+```
+
+* `lib-*` のフィクスチャは、udfkit・vtskit・bdmvkit・dvdcc・png4 を決まった入力で動かします。ffmpeg を使わないので、どのコンピュータでも同じ結果になります。
+* ビルドのフィクスチャ（`oncemore init` のサンプルを DVD・PAL の DVD・Blu-ray で、`oncemore testdisc` を DVD で）は、ディスクの全ファイルと ISO の SHA-256、それらの元になる作業ファイル（エンコードしたストリーム、メニューの `.sup`）、PNG はピクセルで、そして ffmpeg と ffprobe の全コマンドをビルドのフォルダを置き換えた形で記録します。ffmpeg の出力はバージョンとコンピュータで変わるので、これらは ffmpeg ごと（バージョン、OS、CPU）に持ちます。別の ffmpeg ではビルドして報告し、比べません。
+* 毎回同じビルドになるよう、ハーネスは ISO の日付を固定し、ffmpeg を1スレッドにし（`ONCEMORE_THREADS=1`）、キャッシュと設定のフォルダを新しく作ります。ffmpeg のコマンドは `ONCEMORE_FFMPEG` と `ONCEMORE_FFPROBE` を通して読みます。oncemore 自体は変えていません。
+
+`tools/measure.py <project> -o disc.iso [--format bluray]` はプロジェクトをビルドし、各層（vtskit、udfkit、dvdcc、bdmvkit のストリーム読み取り、lpcmfix、png4、それ以外の oncemore）にかかった時間と、ffmpeg が動いていた時間を示します。計測結果は `docs/measurements/` にあります。
+
 ## oncemore を支援する
 
 oncemore は無料で、これからも無料です。役に立ったら [GitHub Sponsors](https://github.com/sponsors/kajisho5)（このリポジトリ上部の

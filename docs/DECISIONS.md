@@ -9430,3 +9430,89 @@ Two meetings of §368 and §379/§380, checked on the merged branch:
 
 No test of the branches had to be changed after the merge.
 `docs/release-notes/v1.6.19.md` says it for the person using it.
+
+## 387. Reference outputs and per-layer timings, before any layer is rewritten
+
+Before a layer of oncemore is written again in another language, there
+must be a way to show that the new one makes the same disc, and numbers
+that say which layers are worth it. Two tools, neither of which changes
+what oncemore does:
+
+**`tools/golden.py`** (`record`, `check`, `twice`, `list`) builds fixed
+fixtures and compares them with `tests/golden/manifest.json`.
+
+* What was found first, on Ubuntu 24.04's ffmpeg 6.1.1 (x86_64, 4 cores):
+  two builds of the `oncemore init` sample, made at the same time in other
+  folders, gave the same bytes in every file of VIDEO_TS and of BDMV and in
+  every encoded stream, with ffmpeg's default threads; the 2-pass DVD as
+  well. The ISOs differed: udfkit stamps an image with the time it is
+  written (`date=None`), and a Blu-ray image built a second later differed
+  in 528 bytes (its dates and the descriptor checksums over them); written
+  again from the same folder with one date, the two images were the same.
+  The number of ffmpeg's threads does change the output:
+  `ONCEMORE_THREADS=1` and `=3` gave other VOBs and M2TS than each other
+  and than the default (as many as the cores), while two builds with the
+  same number agreed. `oncemore testdisc`'s Matroska files are not the
+  same from one `testdisc` to the next (the muxer's random ids and date),
+  yet the discs built from them were.
+* So the harness fixes the ISO's date (`FIXED_DATE`, 2000-01-01, given to
+  `discimage.write_dvd` / `write_bluray` in the harness's own process
+  only), gives ffmpeg one thread (`ONCEMORE_THREADS=1`, Preferences >
+  Encoder threads, so the result does not depend on the computer's cores),
+  and builds with a new cache and settings folder, `--no-cache` and the
+  built-in ISO writer. ffmpeg's `-bitexact` flags were not needed: with
+  these, recording and checking minutes apart agreed on all ten fixtures.
+  The commands that render a menu's PNGs and grab thumbnails run without
+  `-threads` (`thread_args` covers the encodes only); they produced the
+  same pixels each time here.
+* **What is recorded.** For each build: the SHA-256 of every file of the
+  disc, of the ISO, and of the work files that go into them (the encoded
+  `.mpg`, the menus' `.sup`, the subtitle streams; `navigation.xml` and
+  `build.json` with the build's folders replaced); each PNG by its decoded
+  pixels (its rows unfiltered, with its header and palette: a PNG's bytes
+  depend on zlib, its pixels do not); and every ffmpeg and ffprobe command,
+  with the folders as `<BUILD>`, `<PROJECT>`, `<ISO>`, `<TEMP>` and
+  tempfile's random names as `<RANDOM>`, sorted (titles are encoded side
+  by side).
+* **Catching the commands** without touching oncemore: `tools.find` already
+  takes `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE`, and every ffmpeg and
+  ffprobe oncemore runs, through `tools.run`, `tools.popen` or
+  `subprocess.run`, is found by it. The harness points them at a small
+  wrapper that writes its argv to a file and `os.execv`s the real program.
+  When the harness is not used nothing of this runs, so it costs nothing.
+* **Across computers.** The fixtures `lib-*` run udfkit (a DVD and a
+  Blu-ray image of a fixed tree), vtskit (subpicture units), bdmvkit (a PG
+  and an IG stream), dvdcc (caption user data) and png4 (by pixels) on
+  fixed input with no ffmpeg; the manifest has one answer for them, for
+  every computer. What ffmpeg encodes depends on its version and the
+  computer, and everything after it (IFO sector numbers, CLPI maps, the
+  ISO) with it, so the builds' answers are kept per `ffmpeg_key()`
+  (version, system, machine). `check` compares a build only where the
+  manifest has an answer for this ffmpeg; otherwise it says it built and
+  did not compare (`--strict` makes that exit 3). The manifest holds the
+  answer for `6.1.1-3ubuntu5 Linux x86_64`, the ffmpeg of CI's Ubuntu
+  24.04 runner.
+* Fixtures: `sample-dvd` (init, 2 passes), `sample-bluray` (init,
+  `--fast`), `sample-dvd-pal` (init `--standard PAL --aspect 4:3`,
+  `--fast`) and `testdisc-dvd` (`oncemore testdisc`: subtitles, 5.1, a
+  motion menu; `--fast`). The examples in `examples/` need recordings that
+  are not in the repository, so they are not fixtures.
+
+**`tools/measure.py`** builds a project in its own process and puts the
+time on layers by looking at every thread's stack every 5 ms
+(`sys._current_frames`), the innermost frame of oncemore deciding (vtskit,
+udfkit, dvdcc, bdmvkit's `m2ts.py`, the rest of bdmvkit, lpcmfix, png4, the
+rest of oncemore), with each thread's own CPU clock
+(`time.pthread_getcpuclockid`; Linux) so a thread blocked reading ffmpeg's
+output is not counted as working. ffmpeg runs through the same wrapper,
+timed (start, end, its CPU from `wait4`). The results for a 65-minute DVD
+and a 10-minute Blu-ray are in `docs/measurements/phase0.md`.
+
+Test: `tests/test_golden_387.py`. The library fixtures against the
+manifest; the sample project built twice as a DVD and twice as a Blu-ray,
+the two builds equal (on any computer), the ISO's date the fixed one, the
+commands caught with no folder of the build left in them, and, where the
+manifest has an answer for this ffmpeg (CI's Ubuntu), equal to it; PNGs
+compared by pixels (the same picture compressed again matches, one pixel
+more does not); `check` exits 1 and names the file when the manifest is
+changed.

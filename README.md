@@ -2212,6 +2212,38 @@ release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
 
+### Reference outputs and timings (for contributors)
+
+`tools/golden.py` builds a fixed set of discs and compares what they are
+made of with `tests/golden/manifest.json` (§387), so a change that should
+not change any disc can be shown not to:
+
+```sh
+python tools/golden.py check          # build, compare; exit 0 when all match
+python tools/golden.py record         # write the manifest again after a change meant to change a disc
+python tools/golden.py twice          # build twice and compare the two builds
+python tools/golden.py list           # the fixtures
+```
+
+* The `lib-*` fixtures run udfkit, vtskit, bdmvkit, dvdcc and png4 on fixed
+  input, with no ffmpeg: they are the same on every computer.
+* The builds (the `oncemore init` sample as a DVD, a PAL DVD and a
+  Blu-ray, and `oncemore testdisc` as a DVD) record the SHA-256 of every file of the disc and of the ISO, the
+  work files that go into them (the encoded streams, the menus' `.sup`), the
+  PNGs by their pixels, and every ffmpeg and ffprobe command with the
+  build's folders as placeholders. ffmpeg's output changes with its version
+  and the computer, so these are kept per ffmpeg (version, system, machine);
+  with another ffmpeg they are built and reported, not compared.
+* For a build to come out the same each time, the harness gives the ISO a
+  fixed date and ffmpeg one thread (`ONCEMORE_THREADS=1`), with a new cache
+  and settings folder. It reads ffmpeg's commands through `ONCEMORE_FFMPEG`
+  and `ONCEMORE_FFPROBE`; oncemore itself is not changed.
+
+`tools/measure.py <project> -o disc.iso [--format bluray]` builds a project
+and says how long each layer took (vtskit, udfkit, dvdcc, bdmvkit's stream
+scanning, lpcmfix, png4, the rest of oncemore) and how long ffmpeg ran.
+Measurements are in `docs/measurements/`.
+
 ## Support oncemore
 
 oncemore is free and stays free. If it saves you time, you can support its

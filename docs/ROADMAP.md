@@ -523,6 +523,9 @@ pages, read page by page against the code; most important first)
 - [x] DVD titlesets written by oncemore itself (vtskit) instead of dvdauthor
   ([#75](https://github.com/kajisho5/oncemore/issues/75))
 - [x] Multi-angle titles ([#75](https://github.com/kajisho5/oncemore/issues/75))
+- [x] Reference outputs of every layer (`tools/golden.py`) and where a
+  build's time goes (`tools/measure.py`), to check a rewrite of any layer
+  against (§387, `docs/measurements/phase0.md`)
 
 **Not planned**
 
