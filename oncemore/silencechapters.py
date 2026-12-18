@@ -576,6 +576,19 @@ def ellipsized(text, k):
     return text[:k].rstrip() + "..."
 
 
+def _fill(fmt, n, name):
+    """The label_format menu option filled in for name `n` (checked with
+    n=1 when the options are read; a nested width such as {n:{n}{n}} grows
+    with the number, so it is checked again here; §399)."""
+    from .project import LabelFormatError, fill_label
+    try:
+        return fill_label(fmt, n=n, name=name)
+    except LabelFormatError as e:
+        raise OncemoreError(f"menu option label_format: {fmt!r} cannot be filled in "
+                            f"for name {n} ({e})", hint="Use {n} for the number (or {n:02d}) "
+                                                        "and {name} for the name.") from None
+
+
 def _fit(text, width, size, squeeze, font=None):
     if _width(text, size, squeeze, font) <= width:
         return text
@@ -714,9 +727,10 @@ def menu_options(raw):
             if not isinstance(v, str) or not v.strip() or len(v) > 40:
                 raise OncemoreError(f"menu option {k}: give 1 to 40 characters")
             if k == "label_format":
+                from .project import LabelFormatError, fill_label
                 try:
-                    v.format(n=1, name="x")
-                except (KeyError, IndexError, ValueError, AttributeError) as e:
+                    fill_label(v, n=1, name="x")
+                except (KeyError, IndexError, ValueError, LabelFormatError) as e:
                     raise OncemoreError(f"menu option label_format: {v!r} cannot be filled in "
                                         f"({e})", hint="Use {n} for the number (or {n:02d}) "
                                                        "and {name} for the name.") from None
@@ -808,8 +822,7 @@ def menu(menu_id, title_id, names, heading, height=480, aspect="16:9", font=None
         for slot, name in enumerate(names[p * per_page:(p + 1) * per_page]):
             i = p * per_page + slot
             col, row = divmod(slot, g["rows"])
-            label = _fit(o["label_format"].format(n=i + 1, name=name), col_w, size, squeeze,
-                         font)
+            label = _fit(_fill(o["label_format"], i + 1, name), col_w, size, squeeze, font)
             buttons.append({"id": f"act{i + 1}", "label": label, "x": LEFT + col * g["pitch"],
                             "y": top + row * dy, "size": size,
                             "action": f"chapter:{title_id}:{i + first}"})
