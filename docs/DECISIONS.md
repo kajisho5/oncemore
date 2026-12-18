@@ -9919,3 +9919,10 @@ model of `project` (the largest piece, and what most of the rest needs),
 `encodepresets`, and `project`'s label fitting (which measures with the
 menu font). The Rust JSON reader does not take a lone surrogate (`"\ud800"`),
 which Python's does; the cases have none.
+
+`tests/test_job_control.test_pause_button_and_preferences` now waits until
+the running job is lowered, not only until the setting is saved. The server
+saves `low_priority` and then lowers the running job, and the test read the
+job between the two (this pull request's first CI run on Ubuntu). A 0.5 s
+pause between the two steps in the server made it fail every time before
+this change and pass after it.
