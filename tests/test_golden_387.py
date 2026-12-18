@@ -207,7 +207,9 @@ class TestOtherComputers(unittest.TestCase):
     """record --builds-only --out on another computer (CI's Mac), merge here.
     The builds are faked: what is tested is the file and the merge."""
 
-    KEY = "9.1 Darwin arm64"
+    # a computer no manifest holds: the real Mac's answers are in the
+    # manifest (§390), and the merge must leave them alone like the rest
+    KEY = "0.0 TestOS fake64"
 
     @staticmethod
     def fake_build(name, work):

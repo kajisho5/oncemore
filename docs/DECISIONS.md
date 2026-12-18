@@ -9686,3 +9686,11 @@ first macOS CI run of this release (the `golden-builds-macos` artifact,
 builds against the manifest has nothing to compare with and compares
 nothing, as §387 planned (the two builds there are still compared with
 each other).
+
+The release also takes vtskit 0.7.1 (`tools/vendor.py vtskit --pypi
+0.7.1`): its program-stream reader reads the packs in blocks and finds
+start codes with one search, which made writing a 4-minute test title
+about 36% faster (2.9 s to 1.85 s on a 4-core Linux test machine). The files it
+writes are the same, byte for byte: vtskit's own suite compares 294 files
+by digest, and the reference outputs of §387 still match.
+`tests/test_vendor.py` now asks for 0.7.1 at least.
