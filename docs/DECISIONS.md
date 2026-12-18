@@ -10082,6 +10082,66 @@ command line. It now stops with `project_not_utf8` or `project_unreadable`
 `bad_json`. `TestProjectFile` in the same test file reads both, through
 `read_json` and through `oncemore validate`.
 
+## 404. Multi-angle titles on a Blu-ray (bdmvkit 0.12.0)
+
+§93 and §251 left a title's angles off a Blu-ray with a warning: the public
+descriptions do not say how seamless angles must be interleaved. bdmvkit
+0.12.0 writes angles that change with a break instead (`Disc.add_title(...,
+angles=[...])`, `program.Title.angles`): the title's play item carries the
+angle block (`is_seamless_angle_change` 0), and each angle is a clip of its
+own, numbered after all the others, so a disc without angles keeps its
+bytes. A player changes angle by going on in the other clip from its key
+frame at the time reached (libbluray: `bd_select_angle`, then
+`bd_seek_time`). oncemore takes it:
+
+* **Encoding.** As on the DVD (§93), each angle is the title encoded again
+  from the angle's video (`dataclasses.replace(t, source=angle)`), so it
+  has the title's frame rate, picture mode, quality, chapter key frames and
+  sound tracks (taken from the title's own sources), its subtitles' PGS
+  streams muxed in, cut to the title's length and to exactly the title's
+  number of pictures (`bluray.picture_count`, `-frames:v`; a video a little
+  short has its last picture held with `tpad`, so bdmvkit finds the
+  pictures of every angle starting and ending with angle 1's). Each is
+  cached as a title of its own (`<id>-angle2`, ...; its key holds the
+  picture count). `build._bd_angles`; Transcode now makes them too.
+* **Checked before encoding**, with what bdmvkit would refuse said as a
+  project problem: more angles than a play item holds
+  (`too_many_angles`: 254 besides the source on a Blu-ray, from the
+  vendored bdmvkit's `MAX_ANGLES`, 8 on a DVD; `project.angle_limit`, the
+  schema's `maxItems` raised to 254 and the app's + Angle stopping at the
+  format's number, as audio tracks do, §252); an angle shorter than the
+  title (the check that was there, now for a Blu-ray too); a pop-up menu
+  (`remote_menu`) on a Blu-ray title with angles (`bd_angles_popup`, whose
+  message says to clear the Menu-key menu or the angles; on a DVD the
+  Menu-key menu is a menu of its own and stays allowed). An angle without
+  the title's sound or subtitle tracks, or with another frame rate, cannot
+  come out of oncemore's encoding, so it needs no check.
+* **Left out** with a warning, as before: on an AVCHD card (the card's
+  limits are not in the public descriptions, §243) and in the web version;
+  and on a Blu-ray if the vendored bdmvkit is older than 0.12.0
+  (`project.BD_ANGLES` None).
+* **The app.** + Angle works in a project made for a Blu-ray; the Angles
+  section says that a Blu-ray changes angle with a short break and a DVD
+  without one, and, with a Menu-key menu set, that the title cannot keep
+  it. The Blu-ray note no longer lists angles as DVD-only.
+* **Known limitations**: a Blu-ray's angle change has a short break; a DVD's
+  has none.
+* **The library.** oncemore takes bdmvkit 0.12.0 from PyPI
+  (`tools/vendor.py bdmvkit --pypi 0.12.0`; `tests/test_vendor.py` asks for
+  it). It carries 0.11.3 as well, whose changes are to `disc.json` (its
+  values' types checked, a title's `forced_subtitle`), which oncemore does
+  not write: oncemore builds bdmvkit's Program itself, and a disc without
+  angles is written byte for byte as before (`tools/golden.py check`).
+
+Tests: `tests/test_bd_angles.py` (the limits, the checks through
+`validate`, a Blu-ray of a title with two angles, chapters and subtitles
+built and read back with libbluray: three angles, each angle's clip played,
+an angle changed half way going on from a key frame of the other clip;
+every clip with the sound and subtitle streams and the same span of
+pictures; the angles cached; the app). `tests/bluray_sim.py`, the
+libbluray wrapper gained `angles` and `read_angle` (bluray.h's
+`bd_select_angle`, `bd_seek_time`), as bdmvkit's tests have them.
+
 ## 405. Port findings, step 4: name lists, ids, chapter files, presets, DVD images and PNGs
 
 The Rust port's step 4 (PR #273, §402) copied Python's behaviour, faults

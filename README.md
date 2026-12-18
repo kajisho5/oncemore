@@ -423,10 +423,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (the letters, or a picture's opaque pixels), a frame, a line under it, or a
   rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
   filled or just its outline). The highlight picture can still replace it.
-* **Multi-angle titles** (a title's Properties > Angles, DVD): other videos
-  of the same scene, switched with the remote's Angle key without a break
-  (the new angle from the next interleaved unit, about a second); add,
-  pick, order and remove them there (the title's own video is angle 1).
+* **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
+  other videos of the same scene, switched with the remote's Angle key; on
+  a DVD without a break (the new angle from the next interleaved unit,
+  about a second), on a Blu-ray with a short break (the player goes on in
+  the other angle's clip from its key frame at that time); add, pick,
+  order and remove them there (the title's own video is angle 1).
 * **Buttons over a title** (a title's Properties > Buttons over the title,
   DVD): areas of the picture the viewer selects and presses while the title
   plays, each from a start to an end (a "skip intro" over the opening, links
@@ -453,8 +455,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **The format's limits at input time**: the Add buttons stop where the
   project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
   title, 99 chapters, 99 buttons over a title, 36 buttons a menu, 99
-  titles, menus and playlists; on a Blu-ray 32 audio tracks, 999 chapters
-  and 999 titles, §358). There the button is greyed out and says the
+  titles, menus and playlists; on a Blu-ray 32 audio tracks, 254 angles,
+  999 chapters and 999 titles, §358, §404). There the button is greyed out and says the
   limit, and a menu command or key that would add one says it instead. The
   numbers come from the project schema, so the app and the check agree (§254).
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
@@ -1152,7 +1154,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
-| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8 (9 angles with the source, the DVD format's limit), each at least as long as the source, encoded with the title's settings and sound | `[]` |
+| `angles` | more views of the same scene: video files the viewer switches between with the remote's Angle key, the `source` being angle 1; each at least as long as the source, encoded with the title's settings, chapters and sound (its subtitles too). A DVD title takes up to 8 (9 angles with the source, the DVD format's limit) and changes angle without a break; a Blu-ray title takes up to 254 (255 with the source) and changes angle with a short break, and cannot also have a pop-up menu (`remote_menu`). An AVCHD card and the web version leave them out | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing. Up to 99 on a DVD (and an AVCHD card), 999 on a Blu-ray (§358). An object with a wrong key is told which key it misses (`time`) | `[0]` |
@@ -1801,6 +1803,13 @@ metadata file and its mirror):
   menus hold their picture; menus with motion or music repeat
   (from the loop point); with a loop count a menu plays that many times
   (a still one for its length each time) and then follows its end action;
+* angles: a title's `angles` as a Blu-ray multi-angle title, each angle a
+  clip of its own encoded as the title is (the same frame rate, chapter key
+  frames, sound tracks and subtitles, cut to the title's pictures). The
+  remote's Angle key changes angle with a short break: the player goes on
+  in the other clip from its key frame at that time (a DVD's angles change
+  without one). A title with angles cannot have a pop-up menu, as its
+  buttons would be in the first angle's clip alone; the check says so;
 * `disc.bluray.target` (`BD25` or `BD50`) caps the video rate so the
   titles always fit; within it the titles are encoded at the quality of
   `disc.bluray.quality` (x264 CRF 19 unless set; the disc's settings,
@@ -2229,10 +2238,13 @@ own folder in it, named after the project folder.
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
   [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
-* Angles are for DVD; a Blu-ray build leaves them out. The public
-  descriptions of the Blu-ray format give a playlist's angle fields, but
-  not how a multi-angle clip must be interleaved on the disc for a player
-  to switch angles, so oncemore does not write one (§251).
+* On a Blu-ray, changing angle has a short break; on a DVD it has none.
+  A seamless Blu-ray angle change needs the angles cut into interleaved
+  units laid on the disc in turn, and the public descriptions of the
+  format do not give their sizes or how they must line up, so oncemore
+  writes each angle as a clip of its own (§251, §404). A Blu-ray title
+  with angles cannot have a pop-up menu. An AVCHD card and the web version
+  leave angles out.
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same

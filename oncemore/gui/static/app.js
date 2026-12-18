@@ -211,7 +211,7 @@ const I18N = {
     build_iso: "Disc image (.iso)", build_folder: "VIDEO_TS folder", build_disc: "DVD disc (the image, then burned)",
     build_format: "Format", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web (HTML5)", build_web_folder: "A folder with index.html (open it in a browser, or put it on a web server)",
     web_note: "The disc for browsers: the menus with their buttons, the titles as MP4 with chapters and subtitles, and the links as on the disc. One sound track per title; picture subtitles, angles and closed captions are left out, and so are buttons over a title (the title plays without them).", build_bdmv: "BDMV folder", build_bd_disc: "Blu-ray disc (the image, then burned)", bd_size: "Disc size",
-    bd_picture: "Picture", bd_1080: "1920×1080 (1080i 25 / 29.97, film 1080p 23.976)", bd_720: "1280×720 (720p 50 / 59.94: keeps 50 or 60 frames a second)", bd_note: "Blu-ray: titles in HD with chapters, playlists, Play All, menus (pop-up menus too) and subtitles. Buttons over a title, angles, closed captions and navigation scripts are DVD-only.",
+    bd_picture: "Picture", bd_1080: "1920×1080 (1080i 25 / 29.97, film 1080p 23.976)", bd_720: "1280×720 (720p 50 / 59.94: keeps 50 or 60 frames a second)", bd_note: "Blu-ray: titles in HD with chapters, playlists, Play All, menus (pop-up menus too), subtitles and angles (changed with a short break). Buttons over a title, closed captions and navigation scripts are DVD-only.",
     recorder: "Recorder", recorder_hint: "Choose the drive (the first one when none is chosen), or type its device under “Other”. Insert a blank disc (DVD, or BD for a Blu-ray) before you build.",
     burned: "Burned to the disc", step_burn: "Burning the disc", fast: "Fast encoding (DVD: one pass; a little lower quality)",
     start_build: "Start", building: "Building…", build_done: "Done", build_failed: "Build failed",
@@ -256,7 +256,7 @@ const I18N = {
     limit_reached: "The disc can have at most {n} of these, so there is no room for another.",
     tbtn: "Buttons over the title", tbtn_add: "+ Button", tbtn_hint: "Areas of the picture the viewer selects with the arrow keys and presses with OK while the title plays (DVD only: a Blu-ray build stops on them; the web version plays the title without them). Draw what they look like into the video; the disc lights the area. On the picture, drag a box to move it and its corner to resize it.", tbtn_from: "From", tbtn_to: "To", tbtn_to_end: "the end", tbtn_here: "Set to the playhead", tbtn_subs: "A title with subtitles cannot have buttons over it yet: the player lights the buttons in the subtitle stream it shows.", tbtn_hl: "Selected", tbtn_sel: "Activated", tbtn_link: "Link", sim_time: "Time in the title",
     tbtn_bd: "This project is made for a Blu-ray, which has no buttons over a title: a Blu-ray build stops on them (they still go on a DVD).",
-    angles_bd: "This project is made for a Blu-ray: its build leaves angles out (they still go on a DVD).",
+    angles_bd: "On a Blu-ray, changing angle has a short break (on a DVD it has none).", angles_bd_popup: "A Blu-ray title with angles cannot have a pop-up menu: clear its Menu-key menu or its angles.",
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
     transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
@@ -270,7 +270,7 @@ const I18N = {
     adj_brightness: "Brightness", adj_contrast: "Contrast %", adj_saturation: "Saturation %", adj_reset: "Reset",
     adj_hint: "Made to the picture before it is placed (crop, then brightness, contrast and saturation), as the disc gets it.",
     scripts: "Navigation scripts", scripts_hint: "A few lines of navigation for what a link cannot do: count, remember, choose at random. A menu's or a title's button, a menu's time-out or the end of a title or playlist runs one when its link is “Script: …”. $name is a variable (0 when the disc starts); play <link>; goes somewhere, e.g. play menu:main; or play title:t1;. DVD only.", add_script: "+ Script", script_item: "Script: {s}", script_ok: "Variables: {v} · goes to: {a}", script_none: "none", sim_vars: "Variables",
-    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (DVD only; a Blu-ray build leaves them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
+    angles: "Angles", add_angle: "+ Angle", angle_n: "Angle {n}", angles_hint: "Other views of the same scene, switched with the remote's Angle key (an AVCHD card and the web version leave them out). Each video must be at least as long as the title's; it is encoded with the title's settings and sound.", angles_none: "Angles need a single video file as the title's source.", angles_no_video: "To add an angle, import another video first: the project has no video but this title's.",
     frame_err: "Cannot show this frame", preview_err: "Preview failed",
     confirm_delete: "Delete “{x}”?", chapter_at: "Chapter {n}", playhead: "Playhead",
     workspace: "Workspace", menu_bar: "Menu bar", drag_resize: "Drag to resize", close_window: "Close", ws_default: "Default", monitor: "Monitor", no_menus: "(no Menus)", no_timelines: "(no Timelines)",
@@ -514,7 +514,7 @@ const I18N = {
     err_ac3_bitrate_range: "The AC-3 bitrate is from 64k to 448k.", err_title_no_source: "Give the title a video, a slideshow or clips.",
     err_lpcm_bits: "LPCM bits are auto, 16 or 24.", err_lpcm_rate: "{n} tracks of 24-bit LPCM need {rate} Mbit/s; a DVD carries 9.8 Mbit/s and the picture needs at least 1. Set LPCM bits to 16 or Auto.", err_dither: "Dither is triangular, triangular_hp, shibata or none.",
     err_out_before_in: "The out point must be after the in point.", err_no_recording: "Title \"{title}\" has no recording yet. Add its video.",
-    err_one_default_audio: "Only one audio track can be the default.", err_keys_and_more: "Key frames set the movement and fading themselves; remove the other animation settings.", err_keys_too_few: "Key frames need at least two: where the object starts and where it goes.", err_keys_order: "Each key frame's time must be later than the one before it.", err_transition_both: "A button has either a transition video or a transition made here, not both.", err_too_many_audio_tracks: "This title has {n} audio tracks; a title on this disc has at most {max}.", err_one_default_subtitle: "Only one subtitle track can be the default.",
+    err_one_default_audio: "Only one audio track can be the default.", err_keys_and_more: "Key frames set the movement and fading themselves; remove the other animation settings.", err_keys_too_few: "Key frames need at least two: where the object starts and where it goes.", err_keys_order: "Each key frame's time must be later than the one before it.", err_transition_both: "A button has either a transition video or a transition made here, not both.", err_too_many_audio_tracks: "This title has {n} audio tracks; a title on this disc has at most {max}.", err_too_many_angles: "This title has {n} angles besides its video; a title on this disc has at most {max}. Remove some.", err_bd_angles_popup: "A Blu-ray title with angles cannot have a pop-up menu ({menu}): clear the title's Menu-key menu or its angles.", err_one_default_subtitle: "Only one subtitle track can be the default.",
     err_captions_ntsc: "Closed captions (line 21) are for NTSC discs.", err_pulldown_ntsc: "3:2 pulldown is for NTSC discs.",
     err_end_before_start: "The end must be after the start.", err_all_buttons_hidden: "Every button is hidden. A menu needs at least one.",
     err_y_too_low: "It must be higher than {max} (the bottom of a {standard} picture).", err_no_button_here: "There is no button \"{id}\" in this menu.",
@@ -858,7 +858,7 @@ const I18N = {
     build_iso: "ディスクイメージ（.iso）", build_folder: "VIDEO_TS フォルダー", build_disc: "DVD ディスク（イメージを作って書き込み）",
     build_format: "フォーマット", format_dvd: "DVD", format_bluray: "Blu-ray", format_web: "Web（HTML5）", build_web_folder: "index.html の入ったフォルダー（ブラウザで開くか、Web サーバーに置きます）",
     web_note: "ブラウザ向けのディスク：ボタン付きのメニュー、チャプターと字幕付きの MP4 のタイトル、ディスクと同じリンク。音声はタイトルごとに 1 本です。画像の字幕、アングル、クローズドキャプション、タイトル上のボタンは省きます（タイトルはボタンなしで再生されます）。", build_bdmv: "BDMV フォルダー", build_bd_disc: "Blu-ray ディスク（イメージを作って書き込み）", bd_size: "ディスク容量",
-    bd_picture: "映像", bd_1080: "1920×1080（1080i 25／29.97、フィルムは 1080p 23.976）", bd_720: "1280×720（720p 50／59.94：毎秒 50／60 コマのまま）", bd_note: "Blu-ray: タイトルを HD で、チャプター・プレイリスト・全タイトルの連続再生・メニュー（ポップアップメニューも）・字幕付きでビルドします。タイトル上のボタン、アングル、クローズドキャプション、ナビゲーションスクリプトは DVD のみです。",
+    bd_picture: "映像", bd_1080: "1920×1080（1080i 25／29.97、フィルムは 1080p 23.976）", bd_720: "1280×720（720p 50／59.94：毎秒 50／60 コマのまま）", bd_note: "Blu-ray: タイトルを HD で、チャプター・プレイリスト・全タイトルの連続再生・メニュー（ポップアップメニューも）・字幕・アングル（切り替えに少し途切れがあります）付きでビルドします。タイトル上のボタン、クローズドキャプション、ナビゲーションスクリプトは DVD のみです。",
     recorder: "ドライブ", recorder_hint: "ドライブを選びます（選ばなければ最初のドライブ）。一覧にないときは「その他」でデバイス名を入力します。ビルドの前に空のディスク（Blu-ray なら BD）を入れてください。",
     burned: "ディスクに書き込みました", step_burn: "ディスクに書き込み", fast: "高速エンコード（DVD は 1 パス。画質はやや下がります）",
     start_build: "開始", building: "ビルド中…", build_done: "完了", build_failed: "ビルドに失敗",
@@ -903,7 +903,7 @@ const I18N = {
     limit_reached: "ディスクに入れられるのは {n} 個までなので、これ以上は追加できません。",
     tbtn: "タイトル上のボタン", tbtn_add: "＋ボタン", tbtn_hint: "タイトルの再生中に、矢印キーで選び 決定で押せる映像上の領域です（DVD のみ。Blu-ray のビルドはこれがあると止まり、Web 版はボタンなしで再生します）。見た目は映像に描いておき、ディスクはその領域を光らせます。映像上の枠はドラッグで移動、角のドラッグで大きさを変えられます。", tbtn_from: "開始", tbtn_to: "終了", tbtn_to_end: "最後まで", tbtn_here: "再生位置にする", tbtn_subs: "字幕のあるタイトルには、まだボタンを置けません（プレーヤーは表示中の字幕ストリームの上でボタンを光らせるため）。", tbtn_hl: "選択中", tbtn_sel: "決定時", tbtn_link: "リンク", sim_time: "タイトル内の時刻",
     tbtn_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはタイトル上のボタンがありません。Blu-ray のビルドはこれがあると止まります（DVD には入ります）。",
-    angles_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではアングルを省きます（DVD には入ります）。",
+    angles_bd: "Blu-ray ではアングルを切り替えるときに映像が少し途切れます（DVD では途切れません）。", angles_bd_popup: "アングルのある Blu-ray のタイトルにはポップアップメニューを付けられません。メニューキーのメニューかアングルを外してください。",
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
     transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
@@ -917,7 +917,7 @@ const I18N = {
     adj_brightness: "明るさ", adj_contrast: "コントラスト %", adj_saturation: "彩度 %", adj_reset: "リセット",
     adj_hint: "配置する前の画像に対して行います（切り抜き、続いて明るさ・コントラスト・彩度）。ディスクにもこのとおり入ります。",
     scripts: "ナビゲーションスクリプト", scripts_hint: "リンクだけではできないこと（回数を数える、覚えておく、ランダムに選ぶ）を数行のナビゲーションで書けます。メニューやタイトルのボタン、メニューのタイムアウト、タイトル・プレイリストの終了時のリンクを「スクリプト：…」にすると実行されます。$name は変数（ディスク開始時は 0）、play <リンク>; で移動します（例：play menu:main; play title:t1;）。DVD のみ。", add_script: "＋スクリプト", script_item: "スクリプト：{s}", script_ok: "変数：{v} · 行き先：{a}", script_none: "なし", sim_vars: "変数",
-    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（DVD のみ。Blu-ray のビルドでは省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
+    angles: "アングル", add_angle: "＋アングル", angle_n: "アングル {n}", angles_hint: "同じ場面の別の映像で、リモコンのアングルキーで切り替えます（AVCHD カードと Web 版では省きます）。各動画はタイトルの長さ以上が必要で、タイトルと同じ設定・音声でエンコードします。", angles_none: "アングルを使うには、タイトルのソースが 1 本の動画ファイルである必要があります。", angles_no_video: "アングルにできる動画がほかにありません。先に別の動画を読み込んでください。",
     frame_err: "このフレームを表示できません", preview_err: "プレビューに失敗",
     confirm_delete: "「{x}」を削除しますか？", chapter_at: "チャプター {n}", playhead: "再生位置",
     workspace: "ワークスペース", menu_bar: "メニューバー", drag_resize: "ドラッグしてサイズを変更", close_window: "閉じる", ws_default: "初期設定", monitor: "モニター", no_menus: "（メニューなし）", no_timelines: "（タイムラインなし）",
@@ -1157,7 +1157,7 @@ const I18N = {
     err_ac3_bitrate_range: "AC-3 のビットレートは 64k から 448k までです。", err_title_no_source: "タイトルに映像、スライドショー、クリップのどれかを入れてください。",
     err_lpcm_bits: "LPCM のビット数は auto、16、24 のどれかです。", err_lpcm_rate: "24 ビット LPCM の音声 {n} 本で {rate} Mbit/s になります。DVD の転送レートは 9.8 Mbit/s で、映像に少なくとも 1 Mbit/s 要ります。LPCM のビット数を 16 か自動にしてください。", err_dither: "ディザーは triangular、triangular_hp、shibata、none のどれかです。",
     err_out_before_in: "アウト点はイン点より後ろにしてください。", err_no_recording: "タイトル「{title}」にはまだ映像がありません。映像を追加してください。",
-    err_one_default_audio: "最初に流れる音声トラックは 1 つだけです。", err_keys_and_more: "キーフレームで動きとフェードを指定しているときは、ほかのアニメーションの設定を外してください。", err_keys_too_few: "キーフレームは動き始めの位置と行き先の位置の 2 つ以上が必要です。", err_keys_order: "キーフレームの時刻は 1 つ前のキーフレームより後にしてください。", err_transition_both: "ボタンのトランジションは動画ファイルか、ここで作るトランジションのどちらか 1 つにしてください。", err_too_many_audio_tracks: "このタイトルの音声トラックは {n} 本です。このディスクでは 1 タイトル {max} 本までです。", err_one_default_subtitle: "最初に出る字幕トラックは 1 つだけです。",
+    err_one_default_audio: "最初に流れる音声トラックは 1 つだけです。", err_keys_and_more: "キーフレームで動きとフェードを指定しているときは、ほかのアニメーションの設定を外してください。", err_keys_too_few: "キーフレームは動き始めの位置と行き先の位置の 2 つ以上が必要です。", err_keys_order: "キーフレームの時刻は 1 つ前のキーフレームより後にしてください。", err_transition_both: "ボタンのトランジションは動画ファイルか、ここで作るトランジションのどちらか 1 つにしてください。", err_too_many_audio_tracks: "このタイトルの音声トラックは {n} 本です。このディスクでは 1 タイトル {max} 本までです。", err_too_many_angles: "このタイトルには元の映像のほかにアングルが {n} 個あります。このディスクでは 1 タイトル {max} 個までです。減らしてください。", err_bd_angles_popup: "アングルのある Blu-ray のタイトルにはポップアップメニュー（{menu}）を付けられません。タイトルのメニューキーのメニューかアングルを外してください。", err_one_default_subtitle: "最初に出る字幕トラックは 1 つだけです。",
     err_captions_ntsc: "クローズドキャプション（ライン 21）は NTSC のディスク用です。", err_pulldown_ntsc: "3:2 プルダウンは NTSC のディスク用です。",
     err_end_before_start: "終わりは始まりより後ろにしてください。", err_all_buttons_hidden: "ボタンがすべて隠れています。メニューには 1 つ以上のボタンが必要です。",
     err_y_too_low: "位置が下すぎます。{max} より上にしてください（{standard} の画面の下端）。", err_no_button_here: "このメニューにボタン「{id}」はありません。",
@@ -4433,16 +4433,17 @@ function anglesHtml(ti) {
   const vids = angleChoices(ti);
   return `<h3>${t("angles")}</h3>
     <div class="hint">${esc(t("angles_hint"))}</div>
-    ${isBD() ? `<div class="hint warn">${esc(t("angles_bd"))}</div>` : ""}
+    ${isBD() ? `<div class="hint">${esc(t("angles_bd"))}</div>` : ""}
+    ${isBD() && angles.length && ti.remote_menu ? `<div class="hint warn" id="angle-popup">${esc(t("angles_bd_popup"))}</div>` : ""}
     <div class="row" style="margin:6px 0"><span class="shrink hint">${esc(t("angle_n", { n: 1 }))}</span><span class="mono">${esc(ti.source || "")}</span></div>
     ${angles.map((a, i) => `<div class="row" style="margin:6px 0" data-angle="${i}" data-nobind>
       <span class="shrink hint">${esc(t("angle_n", { n: i + 2 }))}</span>
       ${selectHtml("angle", vids.map((v) => [v, v.replace(/^media\//, "")]), a)}
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="▲">▲</button>
       <button class="small danger shrink" data-del-angle="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0 && !isBD())}>${t("add_angle")}</button>
+    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0)}>${t("add_angle")}</button>
     ${limitNote("angles", angles.length)}
-    ${full("angles", angles.length) || isBD() ? "" : !ok ? `<div class="hint" id="angle-why">${esc(t("angles_none"))}</div>`
+    ${full("angles", angles.length) ? "" : !ok ? `<div class="hint" id="angle-why">${esc(t("angles_none"))}</div>`
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
 }
 function bindAngles(el, find) {

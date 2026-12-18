@@ -93,11 +93,12 @@ class TestApp(unittest.TestCase):
             browser, page, errors = self.open(p)
             page.click(".nav-item[data-view=title][data-id=t1]")
             # DVD-only parts of a title: said so, and nothing new added
-            for sel in ("#add-tbtn", "#add-angle"):
-                self.assertTrue(page.locator(sel).is_disabled(), sel)
+            self.assertTrue(page.locator("#add-tbtn").is_disabled())
             body = page.locator("#inspector").inner_text()
             self.assertIn("a Blu-ray build stops on them", body)
-            self.assertIn("its build leaves angles out", body)
+            # angles go on a Blu-ray too (§404), changed with a short break
+            self.assertFalse(page.locator("#add-angle").is_disabled())
+            self.assertIn("changing angle has a short break", body)
             self.assertIn("its build leaves closed captions out", body)
             # a Blu-ray keeps no fields; the per-title DVD bitrate is not offered
             scans = page.locator("select[data-k=scan] option").evaluate_all(

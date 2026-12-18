@@ -189,8 +189,11 @@ together, or a slideshow.
   with **File > Transcode > Transcode this title now** or *Transcode all
   titles now*; the build then reuses them. A filled dot next to a title in
   the Project panel means it is transcoded.
-* **Multi-angle titles** (Properties > Angles, DVD): other videos of the same
-  scene, switched with the remote's Angle key.
+* **Multi-angle titles** (Properties > Angles, DVD and Blu-ray): other videos
+  of the same scene, switched with the remote's Angle key. A DVD changes
+  angle without a break, a Blu-ray with a short one. A Blu-ray title with
+  angles cannot have a pop-up menu. An AVCHD card and the web version leave
+  angles out.
 
 ### Chapters {#chapters}
 
@@ -706,9 +709,10 @@ Blu-ray, and the Build panel can still make the other. Titles are encoded in
 HD (1920 × 1080, or 1280 × 720 when the Picture setting says 720p);
 subtitles become Blu-ray subtitle streams with smooth edges; menus are drawn
 at HD size with highlights in any colour and opacity; Play All and playlists
-work as on the DVD, and a title's Menu-key menu becomes its pop-up menu. The
-disc size (BD-25 or BD-50) caps the video rate so the titles fit. Buttons
-over a title, angles, closed captions and navigation scripts are DVD-only:
+work as on the DVD, and a title's Menu-key menu becomes its pop-up menu.
+Angles go on too, but changing angle has a short break (on a DVD it has
+none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
+Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
 ### AVCHD: an SD card or a USB stick {#avchd}
