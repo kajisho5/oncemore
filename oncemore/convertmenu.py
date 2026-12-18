@@ -78,6 +78,14 @@ def _menu_entry(m, spec, theme, disc_offset):
             e["label"] = b.label
         e.update({"x": b.x, "y": b.y, "action": b.action, "size": b.size,
                   "highlight": b.highlight})
+        if b.area is not None:
+            # (the line under a chapter's picture, `selection: "line"`; §393)
+            a = b.area
+            e["highlight_area"] = {"x": a.x, "y": a.y, "w": a.w, "h": a.h}
+            if a.form != "rectangle":
+                e["highlight_area"]["form"] = a.form
+            if not a.filled:
+                e["highlight_area"]["filled"] = False
         if b.nav:
             e["nav"] = dict(b.nav)
         th = b.thumb

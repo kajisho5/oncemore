@@ -195,7 +195,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   time, while you go on working. Tick *Generate a
   chapter menu* for a thumbnail menu (a chapter's name under its picture
   shortened to its column); its settings (chapters a page, label size,
-  the frame round the labels ...) are listed under the box even before it
+  how the selected chapter is shown ...) are listed under the box even before it
   is ticked, greyed until it is, *Chapters a page* first. Set *When it ends*, audio
   tracks and subtitles (`.srt`, `.vtt`, `.ass` / `.ssa`, text scripts) in the right-hand panel. Below the
   timeline, **Subtitles** edits the cues (start / end, text, top or bottom):
@@ -544,7 +544,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the menu beside it, Esc closes it; the Project panel's list is one Tab
   stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
   the panel's tabs), Enter opens, Delete or Backspace deletes (asking
-  first); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  first); when the durations come in, the rows are updated where they are,
+  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. Shift+F10 or the
   ContextMenu key opens the right-click menu of the row with focus, the
   Project panel's chosen row or the menu's chosen object, under it, with
   ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
@@ -1182,13 +1183,25 @@ tallest, at the same place under each picture; `fit` fits each frame to
 its own letters, as before 1.6.14; `none` draws no frame round the label
 or the picture, and the selected label's letters change colour instead.
 Left out, it is `even` when the labels take two lines and `fit` when not
-(in the app *Frame round the labels*, *Automatic*).
+(in the app *How the selected chapter is shown*, *Frames (automatic)*).
 `labels: false` leaves the labels out (in the app, untick *Labels under the
 pictures*): the pictures grow into the room the labels took, and the frame
 round the selected picture shows the selection. `label_size`,
 `label_format`, `label_align` and `label_frame` are then not used; with
 `label_frame: "none"` the picture's frame is drawn all the same, with a
 warning, as nothing else would show which chapter is selected (§389).
+`selection: "line"` shows the selected chapter with a line under its
+picture instead of any frame: as wide as the picture, 2 lines under it and
+4 high (on the 480-line grid; 9 on a Blu-ray's 1080), in the highlight
+colour, with labels or without; `label_frame` is then not used. It is drawn
+as a button's drawn highlight, so it is the same on the DVD, the Blu-ray
+and the web version, and a converted menu keeps it as `highlight_area`.
+`selection` left out (or `"frame"`) is the frames as before, and such menus
+are built as before. In the app all of this is one setting, *How the
+selected chapter is shown*: *Frames (automatic)*, two kinds of frames,
+*The label changes colour, no frame* and *A line under the picture, no
+frame*; with labels off, *A frame round the picture* or the line, and the
+choices for labels say "(needs labels)" (§393).
 Like the other look keys it can be given in `disc.chapter_menu`.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on

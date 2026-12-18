@@ -311,8 +311,17 @@ class TestApp(unittest.TestCase):
         page.wait_for_selector("#cm-labels")
         return browser, page, errors
 
+    # (label_frame is in "how the selected chapter is shown" since §393:
+    # its frames' choices, which need labels)
     LABEL_FIELDS = ("[data-cm=label_format]", "[data-cmn=label_size]",
-                    "[data-cms=label_align]", "[data-cms=label_frame]")
+                    "[data-cms=label_align]", "#cm-selection option[value=even]",
+                    "#cm-selection option[value=fit]", "#cm-selection option[value=none]")
+
+    @staticmethod
+    def disabled(page, sel):
+        """Disabled as the browser has it (CSS :disabled): Playwright 1.56,
+        CI's, does not count an <option>'s disabled attribute in is_disabled."""
+        return page.eval_on_selector(sel, "e => e.matches(':disabled')")
 
     def test_the_box(self):
         cm = lambda: self.project()["titles"][0].get("auto_chapter_menu")
@@ -321,13 +330,13 @@ class TestApp(unittest.TestCase):
             self.assertIn("サムネイルの下にラベルを付ける", page.inner_text("#cm-settings"))
             self.assertTrue(page.is_checked("#cm-labels"))
             for sel in self.LABEL_FIELDS:
-                self.assertFalse(page.is_disabled(sel), sel)
+                self.assertFalse(self.disabled(page, sel), sel)
             page.uncheck("#cm-labels")
             self.until(page, lambda: isinstance(cm(), dict) and cm().get("labels") is False,
                        "labels: false not kept")
             page.wait_for_selector("#cm-labels:not(:checked)")
             for sel in self.LABEL_FIELDS:
-                self.assertTrue(page.is_disabled(sel), sel)
+                self.assertTrue(self.disabled(page, sel), sel)
             # (the other settings stay open)
             self.assertFalse(page.is_disabled("[data-cmn=chapters_per_page]"))
             page.check("#cm-labels")

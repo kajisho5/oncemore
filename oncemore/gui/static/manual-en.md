@@ -360,11 +360,13 @@ Viewer**.
   index…** makes a title's chapter menu, six chapters a page, with their
   names and poster frames.
   In a title's properties, the settings of the generated chapter menu (how
-  many a page, the label size from 6 to 40, **Frame round the labels**: automatic, the
-  same height on a page, fitted to each label, or none; **Labels under the
-  pictures**, untick it for larger pictures without labels, the frame round
-  the selected one showing it) sit under its checkbox and are used once it
-  is ticked.
+  many a page, the label size from 6 to 40, **Labels under the
+  pictures**, untick it for larger pictures without labels;
+  **How the selected chapter is shown**: frames (automatic, every label's as high, or
+  each fitted to its label), the label changing colour with no frame, or a
+  line under the picture with no frame; without labels, a frame round the
+  picture or the line, the choices for labels saying they need them) sit
+  under its checkbox and are used once it is ticked.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).
