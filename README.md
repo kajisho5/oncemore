@@ -2268,7 +2268,10 @@ chapter); input that was accepted before is written byte for byte as
 before (DECISIONS §394). 1.6.24 takes bdmvkit 0.11.3, udfkit 0.3.3 and
 dvdcc 0.2.2: a picture in an image script that is sent as captions is
 named once, in dvdcc's own note, and two settings changed in Preferences
-at the same moment are both kept (DECISIONS §395).
+at the same moment are both kept (DECISIONS §395). 1.6.25 gathers the fixes the
+Rust port of the core found (§397, §399, §401, §405): input that stopped
+oncemore with a Python error now stops with its own message, and discs are
+written byte for byte as before (DECISIONS §407).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that

@@ -10139,3 +10139,18 @@ oncemore never writes any of these; they come from files made elsewhere,
 or damaged. The Rust port copies the old behaviour; a later step brings it
 in line. Tests: `tests/test_port_bugs_405.py` (each case; on main before
 this change 22 of its 25 tests fail, the other three check its builders).
+
+## 407. 1.6.25: the fixes the Rust port found
+
+1.6.25 gathers four pull requests made from what the Rust port of the core
+found (§396 to §402): numbers too large for a float or for Python's int
+(§397), `label_format` fields that reach into a value or ask for a width
+over 1920 (§399), and inputs that stopped oncemore with Python's own error
+(§401, §405). They were merged into one branch so that CI runs once for the
+four; their DECISIONS entries keep their numbers. `read_json` and
+`read_request` take both §397's check of the integers read and §401's
+answers for a file that is not UTF-8 or is a folder. Nothing a disc is made
+of changes: `tools/golden.py check` matches every reference output. The
+release notes are `docs/release-notes/v1.6.25.md`; the version is 1.6.25 in
+`oncemore/__init__.py`, `pyproject.toml` and the contract, which
+`tests/test_promises.py` and `tests/test_contract_file.py` check.
