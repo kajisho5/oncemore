@@ -811,6 +811,12 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   UTF-16 in a chapter file, a damaged encode preset, a DVD image whose title
   table names title 0, a titleset with no IFO or no VIDEO_TS.IFO, and a
   colour such as `#-1-2-3`; a template or preset id may not end in a newline.
+* More odd input is said, not a Python error (§411): a scene-detection
+  sensitivity that is not a name or a threshold too large for a number, an
+  image button whose picture's size cannot be read when a menu is scaled
+  for Blu-ray, a title that is not an object when a chapter menu is
+  converted, and a disc standard other than NTSC or PAL when a Photoshop
+  file is imported.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).

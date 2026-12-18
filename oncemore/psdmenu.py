@@ -190,9 +190,16 @@ def import_psd(psd_path, project, menu_id, out_dir, rel_base):
     re-import) and to guess actions. Pictures are written to `out_dir`;
     paths in the returned menu are relative to `rel_base`.
     Returns (menu dict, notes)."""
+    disc = project.get("disc") if isinstance(project, dict) else None
+    standard = disc.get("standard") if isinstance(disc, dict) else None
+    # (a standard other than NTSC or PAL is said, not KeyError; §411)
+    if not isinstance(standard, str) or standard not in STANDARDS:
+        raise OncemoreError(f"the disc standard {standard!r} is not "
+                            + " or ".join(STANDARDS),
+                            hint="set the project's disc.standard to "
+                                 + " or ".join(STANDARDS))
     tools.require(["ffmpeg"])
     doc = psd.read_psd(psd_path)
-    disc = project["disc"]
     W, H = STANDARDS[disc["standard"]][:2]
     dw = display_width(Disc(label="X", standard=disc["standard"],
                             aspect=disc.get("aspect", "16:9"), target="DVD5", first_play=None))
