@@ -1213,9 +1213,13 @@ did: the heading and page number as a text, each chapter a button with its
 label, BACK, PREV and NEXT with their links, the colours, length,
 background and music. The pages keep their ids (`chapters`, `chapters_2`
 …), so every link to them still goes there; the title's
-`auto_chapter_menu` is taken away. The app asks first, since the menus then
-no longer follow the chapters: a chapter added or removed later is not on
-them. One Undo takes it back (§368).
+`auto_chapter_menu` is taken away. They are menus of their own from then
+on: renaming the title later leaves their ids and the links to them as
+they are. A page whose id would have more than 100 characters (a menu
+named after a long title id) cannot be a menu of its own:
+shorten the title's ID first (§386). The app asks first, since the menus
+then no longer follow the chapters: a chapter added or removed later is
+not on them. One Undo takes it back (§368).
 
 **menus[]** (≤ 99)
 

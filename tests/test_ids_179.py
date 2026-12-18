@@ -253,6 +253,61 @@ class TestRenameAndDelete(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_converted_menus_stay_on_rename(self):
+        # (a chapter menu converted to ordinary menus (§368) keeps the ids
+        # chapters_t2, chapters_t2_2: they are menus of their own now, so a
+        # rename of t2 leaves them, their links and their Flowchart places
+        # alone; release 1.6.19, §386)
+        from oncemore.convertmenu import convert_file
+        path = os.path.join(self.dir, PROJECT_FILENAME)
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        d["flowchart"] = {"positions": {"menu:chapters_t2": [300, 40], "title:t2": [300, 200]}}
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=2)
+        report = convert_file(self.dir, "t2")
+        self.assertEqual(report["menus"], ["chapters_t2", "chapters_t2_2"])
+        with sync_playwright() as p:
+            from .test_gui import TestGuiBrowser
+            browser = TestGuiBrowser.launch(self, p)
+            page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{self.s.base}/#token={self.s.app.token}")
+            page.locator(".nav-item[data-view=title][data-id=t1]").wait_for(timeout=120000)
+            got = page.evaluate("""() => {
+                const p = JSON.parse(JSON.stringify(P()));
+                renameRefs(p, "title", "t2", "t3"); p.titles[1].id = "t3";
+                return { menu: p.menus[0].buttons.find((b) => b.id === "cm").action,
+                         ret: p.menus[0].return_to, title: p.titles[0].buttons.map((b) => b.action),
+                         key: p.titles[1].remote_menu, script: p.scripts.s,
+                         places: Object.keys(p.flowchart.positions).sort(),
+                         chapters: p.menus.find((m) => m.id === "chapters_t2_2").buttons[0].action }; }""")
+            self.assertEqual(got, {"menu": "menu:chapters_t2", "ret": "chapters_t2",
+                                   "title": ["title:t3", "menu:chapters_t2_2", "menu:main"],
+                                   "key": "chapters_t2_2", "script": "play menu:chapters_t2_2;",
+                                   "places": ["menu:chapters_t2", "title:t3"],
+                                   "chapters": "chapter:t3:7"})
+            # in Properties: the title's ID changed, the project is valid
+            page.click(".nav-item[data-view=title][data-id=t2]")
+            inp = page.locator("#ti-id")
+            inp.wait_for()
+            inp.fill("t2renamed")
+            inp.dispatch_event("change")
+            for _ in range(100):
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+                if d["titles"][1]["id"] == "t2renamed":
+                    break
+                page.wait_for_timeout(100)
+            self.assertEqual(d["titles"][1]["id"], "t2renamed")
+            self.assertEqual(d["menus"][0]["buttons"][-1]["action"], "menu:chapters_t2")
+            self.assertEqual(d["titles"][0]["buttons"][1]["action"], "menu:chapters_t2_2")
+            self.assertIn("chapters_t2_2", [m["id"] for m in d["menus"]])
+            build_project(d, path, check_files=False)
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,8 @@ import os
 from .errors import OncemoreError
 from .project import DEFAULT_BG, build_project, read_json, resolve_project_path
 
+MAX_MENU_ID = 100      # characters of a menu's own id (the schema's; DECISIONS §310)
+
 
 def page_ids(base, project):
     """The ids of a chapter menu's pages as the project has them: <base>,
@@ -120,6 +122,17 @@ def convert(data, title_id, path):
     ids = page_ids(base, before)
     if not ids:
         raise OncemoreError(f"title {title_id!r}: its chapter menu made no page")
+    # (a page named after a long title, chapters_<title id>_<page>, can be
+    # linked to (§379), but an ordinary menu's id has at most 100 characters
+    # (§310): said here, before the project is changed)
+    long_ids = [mid for mid in ids if len(mid) > MAX_MENU_ID]
+    if long_ids:
+        raise OncemoreError(
+            f"title {title_id!r}: its chapter menu's page {long_ids[0]!r} would be a menu "
+            f"with an id of more than {MAX_MENU_ID} characters",
+            hint="give the title a shorter id first (the links to its chapter menu follow it)",
+            code="convert_id_long", params={"id": title_id, "menu": long_ids[0],
+                                            "max": MAX_MENU_ID})
     theme = disc.get("theme") or {}
     entries = [_menu_entry(before.menu(mid), full, theme, before.disc.thumbnail_offset)
                for mid in ids]

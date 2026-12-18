@@ -168,6 +168,36 @@ class TestConvert(unittest.TestCase):
         self.assertEqual(e.exception.code, "no_title")
         self.assertIn("auto_chapter_menu", data["titles"][0])        # (not changed)
 
+    def test_a_page_too_long_for_a_menu_id_refused(self):
+        # (a chapter menu named after a long title can be
+        # linked to (§379), but its pages cannot be menus of their own (an
+        # id has 100 characters, §310): refused with a reason, not as an
+        # invalid project; release 1.6.19, §386)
+        from oncemore.errors import OncemoreError
+        tid = "t" * 90                  # (chapters_<90> is 99 characters, its page 2 101)
+        data = json.loads(json.dumps(project({"chapters_per_page": 2}))
+                          .replace("chapters_t1", f"chapters_{tid}")
+                          .replace('"chapter:t1', f'"chapter:{tid}')
+                          .replace('"id": "t1"', f'"id": "{tid}"'))
+        build_project(copy.deepcopy(data), self.path, check_files=False)
+        with self.assertRaises(OncemoreError) as e:
+            self.convert(data, tid)
+        self.assertEqual(e.exception.code, "convert_id_long")
+        self.assertEqual(e.exception.params["menu"], f"chapters_{tid}_2")
+        self.assertIn("auto_chapter_menu", data["titles"][0])        # (not changed)
+        # (a title of 88 characters converts: chapters_<88>_3 is 99)
+        tid = "t" * 88
+        data = json.loads(json.dumps(project({"chapters_per_page": 2}))
+                          .replace("chapters_t1", f"chapters_{tid}")
+                          .replace('"chapter:t1', f'"chapter:{tid}')
+                          .replace('"id": "t1"', f'"id": "{tid}"'))
+        new, report = self.convert(data, tid)
+        self.assertEqual(report["menus"][-1], f"chapters_{tid}_3")
+        build_project(new, self.path, check_files=False)
+        # and every error code the app says has its words in both languages
+        with open(os.path.join(ROOT, "oncemore", "gui", "static", "app.js"), encoding="utf-8") as f:
+            self.assertEqual(f.read().count("err_convert_id_long:"), 2)
+
     def test_a_picture_label_of_ones_own(self):
         # two lines on a button with a thumbnail, one on any other (§355)
         data = project({"id": "chapters"})
