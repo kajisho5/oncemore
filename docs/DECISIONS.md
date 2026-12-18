@@ -9729,3 +9729,10 @@ is written byte for byte as in 0.7.1. oncemore takes the release with
 `tools/vendor.py vtskit --pypi 0.7.2`; `tests/test_vendor.py` asks for 0.7.2
 at least and inserts units of every size round one and two packs, which
 fails with 0.7.1.
+
+In oncemore the gap could stop a build only through a DVD menu's highlight
+picture (vtskit's `titleset` puts it in with `spu.insert`): subtitles have
+avoided it since §197 by making such a cue one line taller. That line
+stays, so every subtitle stream is written as before; the test of §197
+now checks that vtskit packs the short unit itself (`spu.packs`, which
+replaces the private `subtitles._packets` it called).
