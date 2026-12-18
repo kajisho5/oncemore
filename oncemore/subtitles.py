@@ -856,10 +856,11 @@ def mux_streams(title_mpg, stream_xmls, work, standard, log_prefix=None):
 def _short_pad(size):
     """Whether a subpicture unit of `size` bytes leaves its last pack 1 to 5
     bytes short of a sector. vtskit 0.3.1 fills such a gap with a padding
-    packet, whose own header is 6 bytes, and fails with struct.error
-    (vtskit/subtitles.py `_packets`): a cue that encodes to such a size is
-    made a little taller instead (DECISIONS §197). The room in a pack is
-    as `_packets` gives it: the sector less the pack header (14), the PES
+    packet, whose own header is 6 bytes, and fails with struct.error: a
+    cue that encodes to such a size is made a little taller instead
+    (DECISIONS §197). vtskit 0.7.2 stuffs the gap itself (§392); the line
+    stays so that subtitle streams are written as before. The room in a
+    pack is as `spu.packs` gives it: the sector less the pack header (14), the PES
     header (6 + 8 for the first pack, 6 + 3 for the others) and the
     substream number (1)."""
     from ._vendor.vtskit import ps as vps
