@@ -41,23 +41,53 @@ def _u32(b, o):
     return struct.unpack_from(">I", b, o)[0]
 
 
-def chapter_cells(ifo):
+def _damaged(name, why):
+    return OncemoreError(f"{name} is damaged: {why}",
+                         hint="Build the disc again; an image made elsewhere may be damaged.")
+
+
+def chapter_cells(ifo, name="the titleset IFO"):
     """The chapters of a VTS_NN_0.IFO (its bytes): [(title number in the
     titleset, chapter, first sector)], the sector relative to the start of
-    the title VOBs."""
+    the title VOBs.
+
+    Program chain, program and cell numbers count from 1, and each must be
+    in its table: a 0 would read the entry before the table, and a number
+    past it what follows (§401). A table that points past the file's end
+    is said to be damaged, as is any number out of its table."""
     if ifo[:12] != b"DVDVIDEO-VTS":
-        raise OncemoreError("not a titleset IFO")
+        raise OncemoreError(f"{name} is not a titleset IFO")
+    try:
+        return _chapter_cells(ifo, name)
+    except (struct.error, IndexError):
+        raise _damaged(name, "a table points past the end of the file") from None
+
+
+def _chapter_cells(ifo, name):
     ptt = _u32(ifo, 0xC8) * SECTOR
     pgcit = _u32(ifo, 0xCC) * SECTOR
     ntitles, end = _u16(ifo, ptt), ptt + _u32(ifo, ptt + 4) + 1
+    npgcs = _u16(ifo, pgcit)
     offsets = [ptt + _u32(ifo, ptt + 8 + 4 * k) for k in range(ntitles)] + [end]
     out = []
     for ttn in range(1, ntitles + 1):
         a, b = offsets[ttn - 1], offsets[ttn]
         for ch, o in enumerate(range(a, b - 3, 4), 1):
             pgcn, pgn = _u16(ifo, o), _u16(ifo, o + 2)
+            where = f"title {ttn} chapter {ch}"
+            if not 1 <= pgcn <= npgcs:
+                raise _damaged(name, f"{where} is in program chain {pgcn}, and there are "
+                                     f"{npgcs} (numbered from 1)")
             pgc = pgcit + _u32(ifo, pgcit + 8 + 8 * (pgcn - 1) + 4)
+            # (a program chain's number of programs and of cells: bytes 2 and 3)
+            nprograms, ncells = ifo[pgc + 2], ifo[pgc + 3]
+            if not 1 <= pgn <= nprograms:
+                raise _damaged(name, f"{where} is program {pgn} of program chain {pgcn}, "
+                                     f"which has {nprograms} (numbered from 1)")
             cell = ifo[pgc + _u16(ifo, pgc + 0xE6) + pgn - 1]          # the program's entry cell
+            if not 1 <= cell <= ncells:
+                raise _damaged(name, f"{where} starts at cell {cell} of program chain {pgcn}, "
+                                     f"which has {ncells} (numbered from 1)")
             cpb = pgc + _u16(ifo, pgc + 0xE8) + 24 * (cell - 1)
             out.append((ttn, ch, _u32(ifo, cpb + 8)))
     return out
@@ -66,16 +96,30 @@ def chapter_cells(ifo):
 def vts_bases(ifo_bytes):
     """{titleset: sector of its title VOBs, relative to VIDEO_TS.IFO} from
     the VMG and VTS IFOs ({"VIDEO_TS.IFO": bytes, "VTS_01_0.IFO": bytes, ...})."""
-    vmg = ifo_bytes["VIDEO_TS.IFO"]
+    vmg = ifo_bytes.get("VIDEO_TS.IFO")
+    if vmg is None:
+        raise OncemoreError("there is no VIDEO_TS.IFO")
     if vmg[:12] != b"DVDVIDEO-VMG":
         raise OncemoreError("VIDEO_TS.IFO is not a DVD-Video IFO")
-    tt = _u32(vmg, 0xC4) * SECTOR
     starts = {}
-    for k in range(_u16(vmg, tt)):
-        o = tt + 8 + 12 * k
-        starts[vmg[o + 6]] = _u32(vmg, o + 8)
-    return {vts: start + _u32(ifo_bytes[f"VTS_{vts:02d}_0.IFO"], 0xC4)
-            for vts, start in starts.items()}
+    try:
+        tt = _u32(vmg, 0xC4) * SECTOR
+        for k in range(_u16(vmg, tt)):
+            o = tt + 8 + 12 * k
+            starts[vmg[o + 6]] = _u32(vmg, o + 8)
+    except (struct.error, IndexError):
+        raise _damaged("VIDEO_TS.IFO", "its title table goes past the end of the file") from None
+    out = {}
+    for vts, start in starts.items():
+        name = f"VTS_{vts:02d}_0.IFO"
+        if name not in ifo_bytes:
+            raise _damaged("VIDEO_TS.IFO", f"its title table names titleset {vts}, and there "
+                                           f"is no {name}")
+        try:
+            out[vts] = start + _u32(ifo_bytes[name], 0xC4)
+        except struct.error:
+            raise _damaged(name, "it is shorter than its header") from None
+    return out
 
 
 def chapters(ifo_bytes):
@@ -83,7 +127,8 @@ def chapters(ifo_bytes):
     relative to VIDEO_TS.IFO)], in disc order."""
     out = []
     for vts, base in sorted(vts_bases(ifo_bytes).items()):
-        for ttn, ch, s in chapter_cells(ifo_bytes[f"VTS_{vts:02d}_0.IFO"]):
+        name = f"VTS_{vts:02d}_0.IFO"
+        for ttn, ch, s in chapter_cells(ifo_bytes[name], name):
             out.append((vts, ttn, ch, base + s))
     return sorted(out, key=lambda c: c[3])
 
@@ -118,6 +163,13 @@ def _records(f, lba, size):
 
 def iso_video_ts(path):
     """{file name: (first sector, bytes)} of VIDEO_TS in an ISO image."""
+    try:
+        return _iso_video_ts(path)
+    except (struct.error, IndexError):
+        raise _damaged(path, "its ISO 9660 directory goes past the end of the image") from None
+
+
+def _iso_video_ts(path):
     with open(path, "rb") as f:
         f.seek(16 * SECTOR)
         pvd = f.read(SECTOR)
@@ -140,6 +192,8 @@ def iso_chapters(path):
             if n == "VIDEO_TS.IFO" or n.endswith("_0.IFO"):
                 f.seek(lba * SECTOR)
                 ifos[n] = f.read(size)
+    if "VIDEO_TS.IFO" not in files:
+        raise OncemoreError(f"{path} has no VIDEO_TS.IFO in its VIDEO_TS folder")
     at = files["VIDEO_TS.IFO"][0]
     return [(v, t, c, at + s) for v, t, c, s in chapters(ifos)], os.path.getsize(path) // SECTOR
 

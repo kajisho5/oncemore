@@ -10006,3 +10006,78 @@ checked a format with `n=1` and filled it in later with `str.format`.
 
 The schema's description says the same in both copies; the contract is
 unchanged. Test: `tests/test_label_format_399.py`.
+
+## 401. Port findings: simulate, request, pulldown and layerbreak, oncemore errors
+
+Porting oncemore to Rust ran these modules with input outside what they
+are usually given, and found places where Python's own error escaped (a
+traceback where oncemore says what is wrong), one that never returned, and
+one that left a file half changed. The owner's rule on limits applies: none
+of this limits what a person can make; each is a clear message, or what a
+player does.
+
+* **simulate.** The key `seek` with no `:seconds` reached the title's code
+  with no number (`UnboundLocalError`); it is now refused as `seek: say
+  where, as seek:<seconds into the title>`. `seek:inf` and `seek:nan` read
+  as numbers and are refused the same way (no place in a title).
+  `select:²` passed `str.isdigit` and failed in `int()` with a plain
+  `ValueError` that the command line does not take; `_pick` asks
+  `isdecimal`, so it is `no such button here`. `number:²` was already
+  refused. `end` played chapters until another title or a menu came, so a
+  title whose end plays it again (`end_action: "title:t1"` on t1, or a
+  script) never returned. A player plays such a title on and on; `end` now
+  stops the first time the title starts again in a state it was in before
+  (every register the same, the state's JSON without the log), and the log
+  says `title t1 plays again from chapter 1, as it did before: its end leads
+  back to it, so a player plays it again and again`. A title played again a
+  counted number of times by a script (a variable going up each time) is
+  still played through to where it goes next, as before: its states
+  differ. A script that draws `random(n)` can come back to a state it was
+  in and leave later; `end` stops there, and pressing it again draws again.
+* **request.** A request file that is not UTF-8 escaped as
+  `UnicodeDecodeError`, a folder in its place as `IsADirectoryError` (on
+  Windows `PermissionError`): now `<path>: not UTF-8 text; a build request
+  is JSON written in UTF-8` (exit code 2, as invalid JSON) and `<path>: is a
+  folder, not a build request file` (exit code 1, as a file not found), and
+  any other read error names the file. A chapter time of `10**400` (a JSON
+  integer no float holds) and an integer of more than 4,300 digits are
+  §397's (PR #267, `schemalite.validate` and `schemalite.loads`, which
+  `read_request` uses): they are not changed here. A finite time as large
+  as 1.5e308 already reaches the project's checks.
+* **pulldown.** `progressive_program_stream` changed the flags pack by pack
+  while it read the packs, so a stream found broken halfway (`not a program
+  stream at byte …`) was left with its first part changed and its second
+  not. It now goes through the stream twice: once without a change, and only
+  when that reaches the end (or finds the stream needs nothing) again,
+  changing it. A broken stream is left byte for byte as it was, with an
+  OncemoreError naming the file. The second pass reads the pack headers
+  again; nothing is copied, as a feature-length stream would be by a
+  temporary file. `patch_file` on an empty file raised `ValueError: cannot
+  mmap an empty file`; it returns 0 pictures, as
+  `progressive_program_stream` already did.
+* **layerbreak.** Program chain, program and cell numbers in a VTS IFO
+  count from 1. A 0 read the entry just before its table without a word,
+  and a number past the table what follows it; each is now checked against
+  its table (the number of program chains in the PGCIT, a program chain's
+  programs and cells in its bytes 2 and 3, dvdinfo's pgc.html) and refused
+  as `VTS_01_0.IFO is damaged: title 1 chapter 2 is program 0 of program
+  chain 1, which has 2 (numbered from 1)`. A table that points past the end
+  of the file (`struct.error`, `IndexError`), a titleset in VIDEO_TS.IFO's
+  title table with no VTS_NN_0.IFO, no VIDEO_TS.IFO, and an ISO 9660
+  directory record too short for its fields (`KeyError`, `IndexError`) are
+  said the same way, naming the file. A disc oncemore builds has none of
+  these; they come from an image made elsewhere, or damaged.
+
+Nothing a disc is made of changes: `tools/golden.py check` matches every
+reference output. Tests: `tests/test_port_bugs_401.py` (each case; End
+on a title that loops, run with a time limit so that the old code fails
+rather than hangs; a counted repeat still played through; the command line
+says the simulate errors without a traceback).
+
+The project file had the same two cases. `project.read_json` read a file
+that is not UTF-8 (a project saved by hand in Shift_JIS) or a folder where
+the project file should be with Python's own error: a traceback on the
+command line. It now stops with `project_not_utf8` or `project_unreadable`
+(the file named), which the app shows in English and Japanese like
+`bad_json`. `TestProjectFile` in the same test file reads both, through
+`read_json` and through `oncemore validate`.

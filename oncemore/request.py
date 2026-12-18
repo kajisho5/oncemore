@@ -44,6 +44,10 @@ def load_schema():
 def read_request(path):
     """The request (checked against its schema) and its absolute path."""
     path = os.path.abspath(path)
+    if os.path.isdir(path):
+        # (open() says IsADirectoryError, or PermissionError on Windows; §401)
+        raise OncemoreError(f"{path}: is a folder, not a build request file",
+                            hint="Give the request's .json file.")
     try:
         with open(path, encoding="utf-8-sig") as f:
             data, long = schemalite.loads(f.read())
@@ -51,6 +55,12 @@ def read_request(path):
         raise OncemoreError(f"{path}: file not found") from None
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}") from None
+    except UnicodeDecodeError:
+        # (a request is JSON, which is UTF-8; §401)
+        raise ProjectError(f"{path}: not UTF-8 text; a build request is JSON written in UTF-8") \
+            from None
+    except OSError as e:
+        raise OncemoreError(f"{path}: cannot be read: {e.strerror or e}") from None
     # (an integer of more digits than Python reads is named, never read: §397)
     issues = [{"path": p, "message": m} for p, m in long or schemalite.validate(data, load_schema())]
     if issues:
