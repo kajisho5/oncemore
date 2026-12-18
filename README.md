@@ -2235,6 +2235,13 @@ and the PGS subtitles; oncemore still encodes the clips and draws the menus
 and pop-up menus (each button's pictures) itself, until bdmvkit releases
 those.
 
+Since 1.6.23 (vtskit 0.7.3, bdmvkit 0.11.2) input a library cannot write
+stops with that library's error naming the value, where it used to fail
+inside the library or, in a few cases, be written wrong without a word (a
+DVD jump into another title set to a chapter over 255 arrived at another
+chapter); input that was accepted before is written byte for byte as
+before (DECISIONS §394).
+
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call

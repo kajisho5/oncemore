@@ -132,6 +132,10 @@ class TestBuiltStill(unittest.TestCase):
             };""")
         page.goto("file://" + os.path.join(self.out, "index.html"))
         page.wait_for_function("window.oncemorePlayer && window.oncemorePlayer.state.domain === 'menu'")
+        # install() leaves the clock running with real time, so a slow
+        # machine could pass a hold between two steps: stop it here and move
+        # it only by run_for (the 1.6.23 CI failure)
+        page.clock.pause_at(page.evaluate("Date.now()") + 1)
         return page, errors
 
     def state(self, page):

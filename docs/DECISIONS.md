@@ -9808,6 +9808,35 @@ schema's two copies stay the same); the contract is unchanged. Tests:
 Blu-ray, a DVD built with the line and its highlight picture, conversion,
 the old output unchanged, the app's setting).
 
+## 394. 1.6.23: vtskit 0.7.3 and bdmvkit 0.11.2, clear errors
+
+Porting vtskit and bdmvkit to Rust ran every function with input outside
+what oncemore sends, and found places where the Python libraries failed
+with Python's own errors (TypeError, struct.error, OverflowError,
+IndexError) or, in a few cases, wrote a wrong value without a word: a
+jump through the video manager into another title set's chapter 256 or
+higher carried the chapter in one byte and arrived elsewhere. vtskit 0.7.3
+and bdmvkit 0.11.2 refuse such input with VtsError / their own error that
+names the value; their tests feed each case. Input that was accepted
+before is written byte for byte as before: `tools/golden.py check` matches
+all ten fixtures with both releases. oncemore takes them with
+`tools/vendor.py`; `tests/test_vendor.py` asks for 0.7.3 and 0.11.2 at
+least. oncemore's own scripts already read `||` and `&&` as `or` and `and`
+before vtskit sees them, so 0.7.3 reading them too changes nothing here.
+
+bdmvkit 0.11.2 also stops its own `encode_menu` hanging on a menu
+picture ffmpeg cannot decode (it decodes one frame first). oncemore draws
+and encodes its Blu-ray menus itself (`bdmenu.encode_menu`) and does not
+call that function, so this changes nothing here.
+
+The web player's still-menu tests (`tests/test_web_still.py`) now pause
+Playwright's clock once the player has opened. `clock.install()` leaves
+the fake clock running with real time, so on a slow machine the time
+between two steps could pass a 3-second hold and the menu timed out early
+(1.6.23's first CI run on Ubuntu). With the clock paused, it moves only by
+`run_for`. Adding a 0.3 s pause between two steps made the test fail
+before this change and pass after it.
+
 ## 396. Rust port of the core, step 1
 
 The first step of the move to Rust (phase 4): oncemore's pure calculations
