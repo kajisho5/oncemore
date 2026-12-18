@@ -1223,7 +1223,7 @@ def heading_y(height):
 
 
 def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_size=32,
-                 nav_size=26, lines=1, line_pitch=None, tall=1.45):
+                 nav_size=26, lines=1, line_pitch=None, tall=1.45, labels=True):
     """Where a chapter menu's pictures go: {"cols", "rows", "thumb_w",
     "thumb_h", "xs", "row_y", "label_xs", "label_w"} for `per_page`
     pictures a page on a menu `width` x `height` (storage pixels), or a
@@ -1238,7 +1238,8 @@ def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_si
     descender; room for 1.45 at least), for the labels and the BACK row
     alike, so a font that reaches further keeps them apart. "left": where
     the heading and BACK start, the first picture's left (the margin with
-    one column), so the page lines up."""
+    one column), so the page lines up. `labels` False: no labels under the
+    pictures, which take their room (DECISIONS §389)."""
     k = height / 480
     if margin is None:
         margin = safe_margin(width)
@@ -1251,7 +1252,11 @@ def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_si
     # the next row's frame (and of the BACK / PREV / NEXT row)
     area = 56 * k + max(0, label_size - 22) * 1.25 \
         + max(0, math.ceil(label_size * tall) - math.ceil(label_size * 1.45))
-    if lines > 1:
+    if not labels:
+        # (no label: under a picture only the room that keeps its frame and
+        # its button's area clear of the next row's and of BACK; §389)
+        area = 24 * k
+    elif lines > 1:
         # (each line more as far down as drawtext sets it: the font's
         # line height, its line gap included)
         area += (lines - 1) * max(line_pitch or 0, math.ceil(label_size * 1.45))
@@ -1261,6 +1266,9 @@ def chapter_grid(per_page, width, height, margin=None, label_size=22, heading_si
     thumb_w = wide if thumb_h == wide * height // width else thumb_h * width // height
     # (a picture under a twelfth of the screen's height is too small to tell)
     if thumb_h < 40 * k or cell < 1:
+        if not labels:
+            raise ValueError(f"{per_page} chapters a page do not fit with a heading of "
+                             f"{heading_size} and a margin of {margin}")
         raise ValueError(f"{per_page} chapters a page do not fit with labels of {label_size}, "
                          f"a heading of {heading_size} and a margin of {margin}")
     if cols > 1:
@@ -2542,13 +2550,21 @@ class _Builder:
         names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
                  or _chapter_label(fmt, ci + 1) for ci in range(n)]
         tall = self._tall(disc)
+        # (labels off: the pictures alone, larger, in the labels' room, and
+        # the frame round the selected picture shows the selection whatever
+        # label_frame says, as there is no label to light up; §389)
+        labelled = spec.get("labels", True) is not False
+        if not labelled and spec.get("label_frame") == "none":
+            self.warn(f"{at('label_frame')}.label_frame: \"none\" leaves nothing to "
+                      "show the selected chapter without labels; the frame round the "
+                      "picture shows it")
         try:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
-                                nav_size, tall=tall)
+                                nav_size, tall=tall, labels=labelled)
         except ValueError as e:
             self.err(at("chapters_per_page", "margin", "label_size", "heading_size", "nav_size"),
                      str(e))
-            grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
+            grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H, labels=labelled)
             per_page = CHAPTERS_PER_PAGE
         # (a name of any length (§310): past 120 characters only its first
         # and last characters can show in two lines of a label, so the rest
@@ -2562,7 +2578,7 @@ class _Builder:
         # smaller is tried, unless the size is one's own: a wide font (the
         # Mac's) needs it at eight a page; §197)
         lines = 1
-        if any(_label_width(x, label_size, disc) > grid["label_w"] for x in names):
+        if labelled and any(_label_width(x, label_size, disc) > grid["label_w"] for x in names):
             sizes = [label_size] + ([label_size - 2] if "label_size" not in spec
                                     and label_size > 18 else [])
             chosen = None
@@ -2588,7 +2604,8 @@ class _Builder:
         # label of one line beside one of two is not a shorter frame; by
         # default when the labels take two lines; or none at all, the
         # selected label's letters showing it; DECISIONS §229)
-        label_frame = spec.get("label_frame") or ("even" if lines > 1 else "fit")
+        label_frame = (spec.get("label_frame") or ("even" if lines > 1 else "fit")) \
+            if labelled else "fit"
         cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
         safe = safe_margin(disc.width)
         if min(grid["left"], grid["xs"][0]) < safe or \
@@ -2612,7 +2629,7 @@ class _Builder:
             buttons = []
             # (two names cut to the same label keep their ends; §193)
             labels = _fit_apart([names[ci] for ci in chaps], grid["label_w"], label_size,
-                                disc, lines)
+                                disc, lines) if labelled else [""] * len(chaps)
             for slot, ci in enumerate(chaps):
                 col, row = slot % cols, slot // cols
                 x = grid["xs"][col]
@@ -2624,7 +2641,7 @@ class _Builder:
                 if lines > 1:
                     label = _wrap_label(label, grid["label_w"], label_size, disc)
                 lx = grid["label_xs"][col]
-                if label_align == "center":
+                if label_align == "center" and label:
                     w = max(_label_width(x, label_size, disc) for x in label.split("\n"))
                     lx = max(0, min(disc.width - math.ceil(w), round(x + (thumb_w - w) / 2)))
                 buttons.append(Button(

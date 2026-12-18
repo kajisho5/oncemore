@@ -468,6 +468,11 @@
           "maximum": 12,
           "description": "Thumbnails a page (DECISIONS §157): 1-3 in one row, 4 in 2x2, 5-6 in 3x2, 7-8 in 4x2, 9 in 3x3, 10-12 in 4x3. Default 6."
         },
+        "labels": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: no label under the thumbnails; the thumbnails are larger, in the room the labels took, and the frame round the selected thumbnail shows the selection (label_size, label_format, label_align and label_frame are then not used: with label_frame \"none\" the thumbnail's frame is drawn all the same, with a warning, so the selected chapter always shows). The chapters keep their names. Default true (DECISIONS §389)."
+        },
         "label_size": {
           "type": "integer",
           "minimum": 2,
@@ -1088,7 +1093,7 @@
         "label": {
           "type": "string",
           "minLength": 1,
-          "description": "Text of the button. Optional for image buttons (then only shown in the editor). One line; a button with a thumbnail may have two, separated by a newline (a chapter menu made an ordinary one keeps its labels wrapped under the pictures; DECISIONS §368)."
+          "description": "Text of the button. Optional for image buttons (then only shown in the editor) and for buttons with a thumbnail (the frame round the picture then shows the selection, as a chapter menu without labels made an ordinary one has; DECISIONS §389). One line; a button with a thumbnail may have two, separated by a newline (a chapter menu made an ordinary one keeps its labels wrapped under the pictures; DECISIONS §368)."
         },
         "image": {
           "type": "string",
@@ -1289,6 +1294,11 @@
         {
           "required": [
             "highlight_image"
+          ]
+        },
+        {
+          "required": [
+            "thumbnail"
           ]
         }
       ]

@@ -9600,3 +9600,52 @@ stays under 30 000 characters for tall cues, and an HD group holds 16.
 so a fixture whose commands differ (several lines) made "4 of 10 fixtures
 match" out of one; it now counts each fixture once. Test:
 `test_golden_387.TestLibraryFixtures.test_check_counts_a_fixture_once_whatever_its_lines`.
+
+## 389. A chapter menu without labels
+
+A person asked whether the chapter menu's labels (the chapter names under
+the thumbnails) and the frame round the thumbnails can be switched off. The
+frame could (`label_frame: "none"`, §229) and the labels' size is free from
+2 up (§309), but there was no way to leave the labels out.
+
+`auto_chapter_menu.labels: false` (default true; like the other look keys
+it can be given in `disc.chapter_menu`, §338, and a title's own goes over
+the disc's) leaves them out:
+
+* **The pictures take the labels' room.** `chapter_grid` keeps, under each
+  row of pictures, only the 24 lines (on the 480-line grid) that keep the
+  frame of a picture and its button's area clear of the next row's and of
+  BACK, instead of the label's 56 and more. The rows and columns are where
+  they were. Where the rows' height limits the pictures they grow (4 a
+  page: 189 x 126 instead of 141 x 94; 5 and 6: 168 x 112 instead of
+  141 x 94; 9 to 12: 114 x 76 instead of 66 x 44). One to three, seven and
+  eight a page are as wide as their columns let them be already and keep
+  their size; the cap of a picture's width at a column more than there are
+  was kept, as it is the layout's choice and not the labels'.
+* **The selection shows on the picture.** A button with a thumbnail and no
+  label lights up with the frame round its picture (`menu._layout`), on the
+  DVD, the Blu-ray (its IG buttons are the same shapes) and the web
+  version. `label_frame` is about frames round labels and is not used, nor
+  are `label_size`, `label_format` and `label_align`. Labels off with
+  `label_frame: "none"` would leave nothing showing which chapter is
+  selected; it is not refused (the two can come from different places: the
+  disc's `label_frame` and a title's `labels`, and refusing would make the
+  person set a frame for labels that are not there), but the frame round
+  the picture is drawn all the same and the check warns where the
+  `label_frame` is.
+* **Converted** (§368), such a page becomes picture buttons with no
+  `label`, highlight `frame`. An ordinary menu's button with a thumbnail
+  and no label now lights up the same way; before, the schema refused it
+  (a button needed a `label`, an `image` or a `highlight_image`; a
+  `thumbnail` is now enough) and the layout stopped on its empty label
+  (`label_off_menu`). The schema's `label` says so.
+* **The app**: *Labels under the pictures* (*サムネイルの下にラベルを付ける*)
+  in the title's chapter-menu settings, above the label size; unticked, the
+  label format, size, position and frame are greyed. Ticked is no key (or
+  `labels: true` when the disc's is false).
+
+The CLI and MCP read and write the project file, which takes the key (the
+schema's two copies stay the same); the contract is unchanged. Tests:
+`tests/test_cm_labels_389.py` (the grid, the project, the highlight
+shapes on DVD and Blu-ray, a DVD built without labels, conversion, the app's
+box).
