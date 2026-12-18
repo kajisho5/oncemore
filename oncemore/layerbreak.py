@@ -140,6 +140,8 @@ def iso_chapters(path):
             if n == "VIDEO_TS.IFO" or n.endswith("_0.IFO"):
                 f.seek(lba * SECTOR)
                 ifos[n] = f.read(size)
+    if "VIDEO_TS.IFO" not in files:
+        raise OncemoreError(f"{path} has no VIDEO_TS.IFO in its VIDEO_TS folder")
     at = files["VIDEO_TS.IFO"][0]
     return [(v, t, c, at + s) for v, t, c, s in chapters(ifos)], os.path.getsize(path) // SECTOR
 
