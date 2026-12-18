@@ -982,6 +982,689 @@ def lpcmfix_cases(rng, folder, ffmpeg):
     out.append(C("lpcmfix.fix_file", None, folder, 2048))
     return out
 
+# -- what reads a built project: author, graph, simulate --------------------------------
+#
+# The build's own cases (every project of build_cases, with its facts) given
+# to a function of the built project; a project with problems gives its
+# error, as the build's case does.
+
+def _built(rng, fn, extra=lambda rng, data: []):
+    out = []
+    for c in build_cases(random.Random("build-393")):
+        if c["fn"] == "project.build":
+            out.append(C(fn, *c["args"], *extra(rng, c["args"][0])))
+    return out
+
+
+# the disc with more of what the navigation is made of: titlesets, routes
+# between them, a playlist across them, title keys of each kind
+def _variants():
+    out = []
+    for tk in [None, "menu:extras", "menu:chapters_t1", "title:t2", "playall", "playlist:best"]:
+        for t3 in ["4:3", "16:9"]:
+            v = copy.deepcopy(RICH)
+            if tk:
+                v["disc"]["title_key"] = tk
+            v["titles"][2]["aspect"] = t3
+            v["titles"][2]["end_action"] = "chapter:t1:3"
+            v["titles"][3]["end_action"] = "chapter:t3:2" if t3 == "4:3" else "lastmenu"
+            v["titles"][2]["remote_menu"] = "extras"
+            out.append(v)
+    v = copy.deepcopy(RICH)
+    v["disc"]["first_play"] = "playlist:best"
+    del v["menus"][1]["loop"]
+    v["menus"][0]["buttons_at_loop"] = True
+    out.append(v)
+    # scripts that read the player and set its registers, behind the first
+    # buttons the keys reach
+    v = copy.deepcopy(RICH)
+    v["scripts"].update({
+        "lang": "if (audio_language == 'ja' or s20 == 2) play title:t2; else play menu:extras;",
+        "regs": "button = 2048; subtitle = 65; angle = 2; $n += 1; if ($n > 2) play title:t1; else play menu:extras;",
+        "odd": "$d = s13; play stop;",
+        "count": "$c += 1; $c *= 300; $c *= 300; play stop;",
+        "rand": "$r = random(4) + 1; if ($r == 2) play chapter:t1:3; else play playlist:best;"})
+    v["menus"][0]["buttons"][0]["action"] = "commands:lang"
+    v["menus"][0]["buttons"][1]["action"] = "commands:regs"
+    v["menus"][0]["buttons"][2].pop("override")
+    v["menus"][0]["buttons"][2].pop("thumbnail")
+    v["menus"][0]["buttons"][2]["action"] = "commands:rand"
+    v["menus"][1]["buttons"][1]["action"] = "commands:odd"
+    v["menus"][1]["buttons"][2]["action"] = "commands:count"
+    v["titles"][3]["buttons"][0]["action"] = "commands:rand"
+    v["titles"][0]["end_action"] = "commands:regs"
+    out.append(v)
+    v = copy.deepcopy(SMALL)
+    v["disc"]["first_play"] = "playall"
+    v["disc"]["subtitles_off"] = True
+    out.append(v)
+    return out
+
+
+def author_cases(rng):
+    out = _built(rng, "author.commands")
+    for v in _variants():
+        for facts in (_facts(), _facts(every_file=True, check_files=True)):
+            out.append(C("author.commands", v, facts))
+    return out
+
+
+SIM_KEYS = ["up", "down", "left", "right", "enter", "menu", "title", "next", "prev", "play", "end", "timeout",
+            "seek", "return"]
+ODD_KEYS = ["select:1", "select:2", "select:9", "select:x", "select:²", "select:", "seek:5", "seek:-3",
+            "seek:1e9", "seek:nan", "seek:inf", "seek:abc", "seek:1_0", "seek: 12.5 ", "seek:", "seek:٣",
+            "3", "1", "12", "²", "１", "number:2", "number:11", "number:x", "number:", "number:-1",
+            "number:" + "9" * 30, "bogus", "UP", "Enter", ""]
+PLAYERS = [None, None, None, {"16": 27233, "0": 25966}, {"20": 2, "16": "27233", "18": 1.5, "13": True}]
+
+
+def _sim_args(rng, data):
+    def items(v, key):
+        got = v.get(key) if isinstance(v, dict) else None
+        return [x for x in got if isinstance(x, dict)] if isinstance(got, list) else []
+    ids = [b.get("id") for k in ("menus", "titles") for x in items(data, k) for b in items(x, "buttons")]
+    ids = [i for i in ids if isinstance(i, str)]
+    keys = []
+    for _ in range(rng.randint(5, 30)):
+        roll = rng.random()
+        if roll < 0.7:
+            keys.append(rng.choice(SIM_KEYS))
+        elif roll < 0.85 and ids:
+            keys.append("select:" + rng.choice(ids))
+        else:
+            keys.append(rng.choice(ODD_KEYS))
+    return [keys, rng.randint(0, 2 ** 40), rng.choice(PLAYERS)]
+
+
+def simulate_cases(rng):
+    out = _built(rng, "simulate.run", _sim_args)
+    for v in _variants():
+        for _ in range(60):
+            out.append(C("simulate.run", v, _facts(), *_sim_args(rng, v)))
+    return out
+
+
+def graph_cases(rng):
+    out = _built(rng, "graph.build")
+    for v in _variants():
+        out.append(C("graph.build", v, _facts()))
+    return out
+
+
+JSON_TEXTS = [
+    '{"a": [1, 2.5, -0, 1e5, 1E-2, true, false, null], "b": {"c": "d\\n\\u00e9"}}',
+    '[NaN, Infinity, -Infinity, 0.5e+3, "\\ud83d\\ude00", "\\/"]',
+    '\n\t{ "k" :\r\n "v" , "k2":[ ] ,"k3":{}}  \n',
+    '"\\u1234"', '"\\ud83d\\ude00"', '"\u00e9\U0001f600"', '12', '-0.0', '0', '""', '[[[[1]]]]',
+    '{"titles": [{"name": "A", "source": "a.mpg", "chapters": [{"time": "0:01:00.5"}]}]}',
+]
+JSON_BITS = ['"', '\\', 'u', 'd83d', 'dc00', '00e9', ',', ':', '[', ']', '{', '}', ' ', '\n', '\r', '\t',
+             '0', '1', '9', '-', '+', '.', 'e', 'E', 'x', 'null', 'tru', 'NaN', 'Inf', '\x01', '\x1f',
+             '\ufeff', '\u00e9', '\U0001f600', "'", '/', 'b', 'n']
+
+
+def _mutate_text(rng, text, bits):
+    for _ in range(rng.randint(1, 3)):
+        k = rng.randint(0, len(text))
+        how = rng.random()
+        if how < 0.4:
+            text = text[:k] + rng.choice(bits) + text[k:]
+        elif how < 0.7:
+            text = text[:k] + text[k + rng.randint(1, 3):]
+        elif how < 0.85:
+            text = text[:k]
+        else:
+            text = text[:k] + rng.choice(bits) + text[k + 1:]
+    return text
+
+
+def _surrogates(v):
+    """Whether a value read holds a lone surrogate (which Rust's str cannot)."""
+    if isinstance(v, str):
+        return any(0xD800 <= ord(c) < 0xE000 for c in v)
+    if isinstance(v, list):
+        return any(_surrogates(x) for x in v)
+    if isinstance(v, dict):
+        return any(_surrogates(k) or _surrogates(x) for k, x in v.items())
+    return False
+
+
+def _readable(text):
+    try:
+        return not _surrogates(json.loads(text))
+    except RecursionError:
+        return False
+    except ValueError:
+        return True
+
+
+def json_cases(rng):
+    """json.loads on texts and broken copies of them: the value, or where and
+    why it is refused (Python 3.13's words where they differ)."""
+    minor = sys.version_info[1]
+    texts = list(JSON_TEXTS) + ['[1, ]', '{"a":1,}', '"\\u12', '"\\ud83d\\ude0', '"\\ud83d\\u', '1.', '1e',
+                                '1e+', '-', '\ufeff[]', '', ' ', '9' * 4300, '9' * 4301, '-' + '9' * 4301,
+                                '[1, ' + '2' * 5000 + ']', '[1, ' + '2' * 5000 + '.5]', '[1e999, -1e999]']
+    for _ in range(2500):
+        texts.append(_mutate_text(rng, rng.choice(JSON_TEXTS), JSON_BITS))
+    return [C("json.loads", t, minor) for t in texts if _readable(t)]
+
+
+REQUEST = {"schema": "oncemore/build-request@1", "label": "Spring Concert 2026",
+           "titles": [{"name": "Part one", "source": "media/one.mpg",
+                       "chapters": [{"time": 0, "name": "Opening"}, {"time": "0:05:00", "name": "Song"},
+                                    {"time": 612.5}],
+                       "subtitles": [{"file": "media/one.srt", "lang": "en", "default": True}]},
+                      {"name": "Part two \u00e9\u66f2", "source": "media/two.mpg",
+                       "chapters": [{"time": "0:01:00.250", "name": "Encore"}]},
+                      {"name": "Credits", "source": "~/oncemore-parity-missing/credits.mpg"}],
+           "menu": {"heading": "Spring Concert", "texts": ["12 May 2026", "Town hall"],
+                    "play_label": "WATCH", "chapters_label": "SCENES"}}
+
+
+def _request_variants(rng):
+    one = {"schema": "oncemore/build-request@1", "label": "home video",
+           "titles": [{"name": "Summer", "source": "summer.mpg",
+                       "chapters": [{"time": "00:00:30", "name": "Beach"}, {"time": 95}]}]}
+    out = [REQUEST, one]
+    v = copy.deepcopy(one)
+    v.update(format="bluray", standard="PAL", aspect="4:3")
+    v["titles"][0]["chapters"] = []
+    out.append(v)
+    v = copy.deepcopy(one)
+    v["titles"][0]["chapters"] = [{"time": 0}, {"time": 0.0}, {"time": "0:00:00.000"}]
+    v["menu"] = {}
+    out.append(v)
+    v = copy.deepcopy(REQUEST)
+    v["titles"][0]["chapters"] = [{"time": 1e-9}]
+    v["titles"][1].pop("chapters")
+    v["titles"][1]["subtitles"] = []
+    v["menu"] = {"texts": []}
+    out.append(v)
+    v = copy.deepcopy(one)
+    v["titles"][0]["chapters"] = [{"time": 10 ** 400}]
+    out.append(v)
+    v = copy.deepcopy(one)
+    v["titles"][0]["chapters"] = [{"time": float(k * 7)} for k in range(1, 120)]
+    out.append(v)
+    return out
+
+
+def _break_request(rng, req):
+    r = copy.deepcopy(req)
+    how = rng.randint(0, 9)
+    t = rng.choice(r["titles"])
+    if how == 0:
+        r.pop(rng.choice(["schema", "label", "titles"]))
+    elif how == 1:
+        r[rng.choice(["label", "format", "standard", "aspect", "extra"])] = rng.choice(
+            ["", "dvd", "DVD", 5, None, "PAL", "4:3", "16:10", [], "x" * 40])
+    elif how == 2:
+        t[rng.choice(["name", "source", "chapters", "subtitles", "other"])] = rng.choice(
+            ["", "a.mpg", 3, [], [{}], None, "x" * 70])
+    elif how == 3:
+        t["chapters"] = [{"time": rng.choice(["1:60:00", "0:00:00.1234", "100:00:00", "0:0:1", -1, "5",
+                                              True, None, 12.5, "09:59:59.999"])}]
+    elif how == 4:
+        t["subtitles"] = [{"file": rng.choice(["", "s.srt", 4]), "lang": rng.choice(["en", "EN", "eng", 1]),
+                           "default": rng.choice([True, "yes"])}]
+    elif how == 5:
+        r["menu"] = rng.choice([{"heading": ""}, {"texts": ["a", "b", "c", "d"]}, {"play_label": "x" * 31},
+                                {"other": 1}, [], {"texts": [""]}, {"chapters_label": "C"}])
+    elif how == 6:
+        r["titles"] = r["titles"] * rng.randint(2, 3)
+    elif how == 7:
+        r["titles"] = []
+    elif how == 8:
+        r["schema"] = rng.choice(["oncemore/build-request@2", 1])
+    else:
+        r = rng.choice([[], "text", 1, None, {"schema": "oncemore/build-request@1"}])
+    return r
+
+
+def request_cases(rng, folder=None):
+    """A build request file in a folder of its own (with its video and
+    subtitle files there or not, all with one modification time): read as
+    read_request reads it, its project, token and chapters, and confirmed()
+    with no token, a wrong one and its own; the project is built with the
+    case's facts. Broken files: schema problems, JSON broken in its text,
+    CRLF line ends, a second BOM, and no file at all."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-request")
+    minor = sys.version_info[1]
+    givens = [None, "", "{token}", "0123456789abcdef"]
+    out = []
+    variants = _request_variants(rng)
+    for k in range(400):
+        req = rng.choice(variants)
+        if k % 3 == 1:
+            req = _break_request(rng, req)
+        text = json.dumps(req, indent=rng.choice([None, 2]), ensure_ascii=rng.random() < 0.5)
+        if k % 5 == 2:
+            text = _mutate_text(rng, text, JSON_BITS)
+            if not _readable(text):
+                continue
+        if k % 7 == 3:
+            text = text.replace("\n", "\r\n")
+        if k % 11 == 4:
+            text = rng.choice(["\ufeff", "\ufeff\ufeff", ""]) + text
+        files = {"request.json": text if k % 37 != 5 else None}
+        for name in ("media/one.mpg", "media/two.mpg", "media/one.srt", "summer.mpg"):
+            files[name] = rng.choice([None, "", "video " * rng.randint(1, 50)])
+        facts = {"every_file": rng.random() < 0.7, "home": "/home/u"}
+        out.append(C("request.request", os.path.join(folder, f"case{k}"), files, "request.json", facts,
+                     givens, minor))
+    return out
+
+
+def _es(rng, interlaced=False, pictures=None):
+    """An MPEG-2 video elementary stream's headers, with random bytes for
+    the slices (no start code in them): sequence header and extension,
+    GOPs, pictures in coded order with their temporal references, picture
+    coding extensions."""
+    def junk(n):
+        return bytes(rng.choice([rng.randint(1, 255), 0]) if k % 3 else rng.randint(1, 255) for k in range(n))
+    out = bytearray()
+    seq_ext = bytes([0x14 | rng.randint(0, 3), 0x8A if not interlaced else 0x82, 0, 0x01, 0, 0])
+    for g in range(rng.randint(1, 4)):
+        out += b"\x00\x00\x01\xb3" + bytes([0x2d, 0x01, 0xe0, rng.choice([0x31, 0x34, 0x24]), 0xff, 0xff, 0xe0, 0x18])
+        out += b"\x00\x00\x01\xb5" + seq_ext
+        out += b"\x00\x00\x01\xb8" + junk(4)
+        n = pictures or rng.randint(1, 12)
+        order = list(range(n))
+        if rng.random() < 0.6:
+            rng.shuffle(order)
+        for tr in order:
+            if rng.random() < 0.05:
+                tr = rng.randint(0, 1023)
+            out += b"\x00\x00\x01\x00" + bytes([tr >> 2, ((tr & 3) << 6) | rng.randint(0, 63)]) + junk(2)
+            out += b"\x00\x00\x01\xb5" + bytes([0x8f, 0xff, rng.randint(0, 255), rng.randint(0, 255), 0x80])
+            out += b"\x00\x00\x01\x01" + junk(rng.randint(0, 40))
+        if rng.random() < 0.2:
+            out += b"\x00\x00\x01\xb5" + bytes([0x2f]) + junk(5)
+    return bytes(out)
+
+
+def _ps(rng, es, broken=False):
+    """A program stream carrying `es` in video packets cut anywhere, with
+    pack headers, audio and padding packets between."""
+    out, o = bytearray(), 0
+    while o < len(es):
+        out += b"\x00\x00\x01\xba" + bytes([0x44, 0, 4, 0, 4, 1, 1, 0x89, 0xc3]) + bytes([0xf8 | (s := rng.randint(0, 3))])
+        out += b"\xff" * s
+        for _ in range(rng.randint(0, 2)):
+            kind = rng.choice([0xc0, 0xbd, 0xbe])
+            body = bytes(rng.randint(1, 255) for _ in range(rng.randint(0, 20)))
+            out += b"\x00\x00\x01" + bytes([kind]) + len(body).to_bytes(2, "big") + body
+        n = rng.randint(1, 60)
+        hdr = rng.choice([0, 0, 5, 3])
+        payload = es[o:o + n]
+        o += n
+        body = bytes([0x81, 0x80, hdr]) + b"\x21" * hdr + payload
+        out += b"\x00\x00\x01" + bytes([rng.choice([0xe0, 0xe0, 0xe1])]) + len(body).to_bytes(2, "big") + body
+    if rng.random() < 0.5:
+        out += b"\x00\x00\x01\xb9"
+    if broken:
+        how = rng.randint(0, 3)
+        k = rng.randint(0, len(out))
+        if how == 0:
+            out[k:k] = b"\x12\x34"
+        elif how == 1:
+            del out[k:]
+        elif how == 2:
+            out[k:k] = b"\x00\x00\x01\xe0\x00\x02\x81"
+        else:
+            out[k:k] = b"\x00\x00\x01\xe0\x00\x05\x81\x80\x40\x00\x00"
+    return bytes(out)
+
+
+def pulldown_cases(rng, folder=None, ffmpeg=None):
+    """soft_pulldown on elementary streams (with B-frame orders, odd
+    temporal references, cut short); patch_file and
+    progressive_program_stream on files: program streams cut anywhere,
+    interlaced ones (left alone), broken ones (refused halfway), empty and
+    tiny files, and, with ffmpeg, streams as oncemore's encoder makes them."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-pulldown")
+    os.makedirs(folder, exist_ok=True)
+    out = []
+    for k in range(600):
+        es = _es(rng, interlaced=rng.random() < 0.1)
+        if k % 4 == 1:
+            es = es[:rng.randint(0, len(es))]
+        out.append(C("pulldown.soft_pulldown", es.hex()))
+    for x in ["", "000001", "000001b3", "000001b5" + "18" * 5, "00000100" + "ff" * 5, "0000010000000001b58f"]:
+        out.append(C("pulldown.soft_pulldown", x))
+    files = []
+
+    def add(name, data):
+        path = os.path.join(folder, name)
+        with open(path, "wb") as f:
+            f.write(data)
+        files.append(path)
+
+    for k in range(150):
+        es = _es(rng, interlaced=k % 10 == 3)
+        add(f"es{k}.m2v", es)
+        add(f"ps{k}.mpg", _ps(rng, es, broken=k % 5 == 2))
+    for name, data in (("empty", b""), ("tiny", b"\x00\x00\x01"), ("pack", b"\x00\x00\x01\xba\x44"),
+                       ("noise", bytes(rng.randint(0, 255) for _ in range(3000)))):
+        add(name + ".bin", data)
+    if ffmpeg:
+        import subprocess
+        for name, opts in (("film.m2v", ["-r", "24000/1001", "-f", "mpeg2video"]),
+                           ("p25.mpg", ["-r", "25"] + DVD_MUX), ("p30.mpg", ["-r", "30000/1001"] + DVD_MUX),
+                           ("i30.mpg", ["-r", "30000/1001", "-flags", "+ilme+ildct"] + DVD_MUX)):
+            path = os.path.join(folder, name)
+            subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+                            "testsrc2=size=720x480:duration=4", "-c:v", "mpeg2video", "-bf", "2", "-g", "12"]
+                           + opts + [path], check=True, capture_output=True)
+            files.append(path)
+    for k, path in enumerate(files):
+        for fn in ("pulldown.patch_file", "pulldown.progressive"):
+            out.append(C(fn, path, os.path.join(folder, f"{{impl}}-{k}-{fn[9:]}.out")))
+    return out
+
+
+NAMES = ["Part one", "", "Straße", "\u212a\u00e9lvin", "\u7b2c\u4e00\u90e8 \u767a\u8868\u4f1a", "x" * 40,
+         "  spaced  out  ", "\u0130stanbul", "\uff21\uff22\uff23 wide", "a_b-c.d", "\u03c3\u03a3",
+         "\u30b7\u30fc\u30f3" * 9, "ﬁne", "Ünïcödé ŉ", "123", "!!!", "\u00a0nbsp\u3000ideo\u3000"]
+
+
+def _menu_project(rng):
+    titles = []
+    for k in range(rng.choice([0, 1, 1, 2, 3, 6, 8])):
+        t = {"id": rng.choice([f"t{k + 1}", f"title_{k}", f"\u984c{k}"])}
+        if rng.random() < 0.8:
+            t["name"] = rng.choice(NAMES)
+        if rng.random() < 0.5:
+            t["auto_chapter_menu"] = rng.choice([True, {}, {"id": "scenes"}, {"id": None}, {"id": f"c{k}"}, 1,
+                                                 "yes", {"title": "x"}])
+        if rng.random() < 0.4:
+            t["audio_tracks"] = [{}] * rng.randint(0, 8)
+        if rng.random() < 0.4:
+            t["subtitles"] = [{}] * rng.randint(0, 32)
+        titles.append(t)
+    disc = {"standard": rng.choice(["NTSC", "PAL"]), "aspect": rng.choice(["16:9", "4:3", None])}
+    if rng.random() < 0.8:
+        disc["label"] = rng.choice(["MY_WEDDING_2026", "SPRING_CONCERT", "A", "", "VERY_LONG_LABEL_" * 3,
+                                    "\u7d50\u5a5a\u5f0f_\u62ab\u9732\u5bb4", "\u767a\u8868\u4f1a" * 10])
+    data = {"disc": disc}
+    if titles or rng.random() < 0.5:
+        data["titles"] = titles
+    if rng.random() < 0.4:
+        data["playlists"] = [{"id": f"pl{k}", **({"name": rng.choice(NAMES)} if rng.random() < 0.7 else {})}
+                             for k in range(rng.randint(0, 5))]
+    return data
+
+
+def templates_cases(rng):
+    """make_menu with every template on made-up projects: no titles to
+    eight, Japanese and other letters in the names and the label (cut to
+    fit, ids from the action), chapter menus given every way, playlists,
+    streams, NTSC and PAL, 4:3; and refused templates and standards."""
+    out = []
+    for k in range(2000):
+        data = _menu_project(rng)
+        tpl = rng.choice(["classic", "banner", "minimal", "setup"])
+        out.append(C("templates.make_menu", tpl, data, rng.choice(["main", "m2"]),
+                     rng.choice([None, None, "menu:main", ""]), FLOAT_SUM))
+    for tpl, data in (("fancy", {"disc": {"standard": "NTSC"}}), ("classic", {"disc": {"standard": "SECAM"}}),
+                      ("classic", {}), ("setup", {"disc": {}}), ("banner", {"disc": {"standard": "PAL"}})):
+        out.append(C("templates.make_menu", tpl, data, "main", None, FLOAT_SUM))
+    for _ in range(40):
+        data = _menu_project(rng)
+        how = rng.randint(0, 3)
+        tpl = rng.choice(["classic", "banner", "minimal", "setup"])
+        if how == 0:
+            data.pop("disc")
+        elif how == 1:
+            data["disc"]["standard"] = rng.choice(["SECAM", "ntsc", "", "NTSC-J"])
+        elif how == 2:
+            tpl = rng.choice(["Classic", "", "grid", "setup "])
+        else:
+            data["titles"] = [{"name": "Untitled"}]
+        out.append(C("templates.make_menu", tpl, data, "main", None, FLOAT_SUM))
+    return out
+
+
+ENCODE_VALUES = {
+    "video_bitrate": ["5M", "8M", "1M", "999k", "9M", 6000000, 5.5e6, "6.5M", "fast", True, None, 1e309, -1, "8000k",
+                      "8000001", 8000000.5, "1.0M"],
+    "scan": ["progressive", "interlaced", "tff", "bff", "auto", 1, None],
+    "fit": ["fit", "fill", "stretch", "crop", "pad", "", None],
+    "tone_map": [True, False, "auto", "hable", None, 0],
+    "codec": ["ac3", "lpcm", "mp2", "dts", "aac", 3, None],
+    "bitrate": ["192k", "256k", "448k", "640k", "1M", 192000, "x", None],
+    "channels": [1, 2, 6, 8, 0, "2", 2.0, None],
+    "passthrough": [True, False, "yes", None],
+    "lpcm_bits": [16, 20, 24, 32, "24", None],
+    "dither": [True, False, "triangular", None],
+    "loudness": [-23, -16, -70, 0, 5, "-23", -23.5, None],
+}
+
+
+def encodepresets_cases(rng):
+    """settings_of on titles, check on settings: every key with good and
+    wrong values, keys that are no encode setting, settings and audio of
+    the wrong type, bit rates outside 1M to 8M."""
+    out = []
+    picture = ["video_bitrate", "scan", "fit", "tone_map"]
+    sound = ["codec", "bitrate", "channels", "passthrough", "lpcm_bits", "dither", "loudness"]
+    for _ in range(1500):
+        s = {k: rng.choice(ENCODE_VALUES[k]) for k in rng.sample(picture, rng.randint(0, 4))}
+        if rng.random() < 0.7:
+            s["audio"] = {k: rng.choice(ENCODE_VALUES[k]) for k in rng.sample(sound, rng.randint(0, 5))}
+        if rng.random() < 0.15:
+            rng.choice([s, s.get("audio", s)])[rng.choice(["language", "delay", "gain", "name", "x"])] = 1
+        if rng.random() < 0.03:
+            s["audio"] = rng.choice([None, [], "ac3", 1])
+        title = dict(s, id="t1", name="Part", source="a.mp4")
+        out.append(C("encodepresets.settings_of", title))
+        out.append(C("encodepresets.check", {k: v for k, v in s.items() if v is not None}
+                     if rng.random() < 0.6 else s))
+    for x in ([], "x", None, 1, {}, {"audio": {}}):
+        out.append(C("encodepresets.check", x))
+        out.append(C("encodepresets.settings_of", x))
+    out.append(C("encodepresets.document", "Mine", {"scan": "progressive"}))
+    out.append(C("encodepresets.document", "\u79c1\u306e", {}))
+    return out
+
+
+def presets_cases(rng, folder=None):
+    """The presets listed (in each language and none), each one's project,
+    unknown ones, and new projects from them: labels, standards and
+    aspects given, refused, and a folder that already has a project."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-presets")
+    ids = ["recital-dvd", "wedding-bluray", "concert-hifi-bluray", "concert-hifi-dvd", "home-movies"]
+    out = [C("presets.list", lang) for lang in (None, "en", "ja", "fr", "")]
+    out += [C("presets.project", pid) for pid in ids + ["", "Recital-DVD", "nope", "home-movies "]]
+    for k in range(300):
+        out.append(C("presets.new", os.path.join(folder, f"{{impl}}-{k}"), rng.choice(ids + ["missing"]),
+                     rng.choice([None, "", "  ", " Our day ", "\u7d50\u5a5a\u5f0f", 5, "x" * 50]),
+                     rng.choice([None, "NTSC", "PAL", "SECAM", "ntsc", 1]),
+                     rng.choice([None, "16:9", "4:3", "21:9"]), rng.random() < 0.3,
+                     rng.choice([None, None, None, "{}", ""])))
+    return out
+
+
+CHAPTER_NAMES = ["Opening", "Act 2", "", "  ", "\u7b2c\u4e00\u5e55", "Q&A <live>", "a\tb", "x" * 90, "#hash",
+                 "=eq", "Name=Value", "\u00a0nbsp\u00a0", "Straße"]
+CHAPTER_TIMES = ["00:00:00.000", "0:00", "0", "00:12:30.000", "12:30", "75", "1:02:03.5", "1:02:03,250",
+                 "00:00:01.0005", "1:2:3", "00:10:00.123456789", "99:59:59.999", "3600", "0.0004",
+                 "00:00:00.0015", "5:00", "0:05:00.000", "00:45:10.010", "2:00:00"]
+BAD_TIMES = ["0:60:00", "-1", "abc", "", "\u0661\u0662", "1e3", "1:2:3:4"]
+FPS = [[30000, 1001], [25, 1], [24000, 1001], [60000, 1001], [50, 1], [24, 1]]
+
+
+def _chapter_text(rng):
+    lines = []
+    form = rng.choice(["text", "ogm", "ogm-lower", "mixed"])
+    for k in range(rng.randint(0, 12)):
+        t = rng.choice(CHAPTER_TIMES if rng.random() < 0.97 else BAD_TIMES)
+        n = rng.choice(CHAPTER_NAMES)
+        if form == "text" or (form == "mixed" and rng.random() < 0.5):
+            lines.append(rng.choice([f"{t} {n}", f"{t}\t{n}", t, f"  {t}   {n}  ", f"# {t}", ""]))
+        else:
+            num = rng.choice([f"{k + 1:02d}", str(k + 1), f"{k + 1:03d}", "\u0661", "7"])
+            word = "chapter" if form == "ogm-lower" else rng.choice(["CHAPTER", "Chapter", "CHAPTER"])
+            if rng.random() < 0.95:
+                lines.append(f"{word}{num}{rng.choice(['=', ' = ', '='])}{t}")
+            if rng.random() < 0.8:
+                lines.append(f"{word}{num}{rng.choice(['NAME', 'name', 'NAME '])}={n}")
+    if rng.random() < 0.05:
+        lines.insert(rng.randint(0, len(lines)), rng.choice(["garbage", "CHAPTERx=1", "\u2028", "\x0c"]))
+    end = rng.choice(["\n", "\r\n", "\r", "\u2028", "\x1e"])
+    text = end.join(lines) + rng.choice(["", end])
+    if rng.random() < 0.1:
+        text = rng.choice(["\ufeff", " \n", "\t"]) + text
+    return text
+
+
+def chapterfile_cases(rng):
+    """Chapter files in the text and OGM forms (and broken ones), read,
+    written in each form and kept on frames; clock and keep_frame at
+    every frame rate; bytes as UTF-8, UTF-8 with a BOM and UTF-16."""
+    out = []
+    for _ in range(1500):
+        text = _chapter_text(rng)
+        out.append(C("chapterfile.read", text, rng.choice([None] * 8 + ["text", "ogm", "srt", ""]), rng.choice(FPS)))
+    for _ in range(600):
+        t = rng.choice([rng.uniform(0, 7200), rng.randint(0, 7200) / 1000, rng.randint(0, 100) / 29.97,
+                        rng.randint(0, 100000) * 1001 / 30000, 0.0, -1.5, 1e-9, 0.0005, 0.0015, 2.5e-3])
+        out.append(C("chapterfile.keep_frame", t, rng.choice(FPS)))
+        out.append(C("chapterfile.clock", t, rng.choice([0, 1, 3, 6, 9])))
+    for text in ["CHAPTER01=00:00:00.000", "Chapter list", "\u7b2c1\u7ae0 00:01", "<x>"]:
+        for enc in ("utf-8", "utf-8-sig", "utf-16", "utf-16-be", "utf-16-le"):
+            raw = text.encode(enc)
+            if enc == "utf-16-be":
+                raw = b"\xfe\xff" + raw
+            elif enc == "utf-16-le":
+                raw = b"\xff\xfe" + raw
+            out.append(C("chapterfile.decode", raw.hex()))
+    return out
+
+
+def _vts_ifo(rng, titles):
+    """A titleset IFO's bytes: its part-of-title table (sector 1) and its
+    program chains (sector 2 on), each title one PGC with its chapters'
+    programs and cells; `titles`: the first sectors of each title's chapters."""
+    import struct
+    b = bytearray(2048 * 3)
+    b[:12] = b"DVDVIDEO-VTS"
+    struct.pack_into(">III", b, 0xC4, rng.randint(0, 4000), 1, 2)
+    ptt = bytearray(struct.pack(">HHI", len(titles), 0, 0) + bytes(4 * len(titles)))
+    for k, sectors in enumerate(titles):
+        struct.pack_into(">I", ptt, 8 + 4 * k, len(ptt))
+        for pg in range(1, len(sectors) + 1):
+            ptt += struct.pack(">HH", k + 1, pg)
+    struct.pack_into(">I", ptt, 4, len(ptt) - 1)
+    b[2048:2048 + len(ptt)] = ptt
+    pgcit = bytearray(struct.pack(">HHI", len(titles), 0, 0) + bytes(8 * len(titles)))
+    for k, sectors in enumerate(titles):
+        struct.pack_into(">I", pgcit, 8 + 8 * k + 4, len(pgcit))
+        pgc = bytearray(0xEC)
+        cells = [1 + j * rng.choice([1, 1, 2]) for j in range(len(sectors))]
+        ncells = max(cells) if cells else 0
+        struct.pack_into(">HH", pgc, 0xE6, 0xEC, 0xEC + len(sectors))
+        pgc += bytes(cells)
+        cpb = bytearray(24 * ncells)
+        for j, c in enumerate(cells):
+            struct.pack_into(">I", cpb, 24 * (c - 1) + 8, sectors[j])
+        pgcit += pgc + cpb
+    b[4096:4096 + len(pgcit)] = pgcit
+    return bytes(b)
+
+
+def _ifos(rng):
+    sets = rng.randint(1, 3)
+    ifos, tt, at = {}, [], rng.randint(0, 2000)
+    for v in range(1, sets + 1):
+        titles = []
+        for _ in range(rng.randint(1, 3)):
+            n = rng.randint(1, 8)
+            starts = sorted(rng.sample(range(0, 2_400_000), n))
+            starts[0] = 0
+            titles.append(starts)
+        ifos[f"VTS_{v:02d}_0.IFO"] = _vts_ifo(rng, titles)
+        for k in range(len(titles)):
+            tt.append((v, k + 1, at))
+        at += rng.randint(1_000, 400_000)
+    import struct
+    vmg = bytearray(2048 * 2)
+    vmg[:12] = b"DVDVIDEO-VMG"
+    struct.pack_into(">I", vmg, 0xC4, 1)
+    struct.pack_into(">HHI", vmg, 2048, len(tt), 0, 8 + 12 * len(tt) - 1)
+    for k, (v, ttn, start) in enumerate(tt):
+        o = 2048 + 8 + 12 * k
+        vmg[o + 6], vmg[o + 7] = v, ttn
+        struct.pack_into(">I", vmg, o + 8, start)
+    ifos["VIDEO_TS.IFO"] = bytes(vmg)
+    return ifos
+
+
+def _damage(rng, data):
+    b = bytearray(data)
+    how = rng.randint(0, 3)
+    if how == 0:
+        for _ in range(rng.randint(1, 6)):
+            k = rng.choice([0xC4, 0xC8, 0xCC, 2048, 2048 + 4, 2048 + 8, 4096 + 8 + 4, 4096 + 0xEC, 4096 + 0xEE]
+                           + [rng.randint(0, len(b) - 1)])
+            if k < len(b):
+                b[k] = rng.randint(0, 255)
+    elif how == 1:
+        del b[rng.randint(0, len(b)):]
+    elif how == 2:
+        b[rng.randint(0, 11)] ^= 0x20
+    else:
+        k = rng.randint(min(2048, len(b) - 1), len(b) - 1)
+        b[k:k + 4] = bytes(4)
+    return bytes(b)
+
+
+def layerbreak_cases(rng):
+    """Chapters read from made-up IFO files (one to three titlesets, chapters
+    spread over the disc) and damaged ones (bytes changed, cut short, a
+    wrong identifier, a missing titleset IFO), and the layer break picked:
+    the first chapter that works, a chapter asked for, with and without
+    moving VIDEO_TS."""
+    out = []
+    for k in range(700):
+        ifos = _ifos(rng)
+        if k % 3 == 1:
+            name = rng.choice(sorted(ifos))
+            ifos[name] = _damage(rng, ifos[name])
+        if k % 17 == 5:
+            ifos.pop(rng.choice(sorted(ifos)))
+        total = rng.choice([rng.randint(2_000_000, 4_300_000), rng.randint(0, 2_300_000), 2_295_104, 2_295_105])
+        want = rng.choice([None, None, [1, 1, 2], [1, 2, 1], [2, 1, 3], [9, 9, 9], [1, 1]])
+        out.append(C("layerbreak.read", {n: v.hex() for n, v in ifos.items()}, total, want, rng.random() < 0.5))
+    return out
+
+
+def space_cases(rng):
+    """space.check on made-up disks: folders that are there or not yet
+    (measured at the nearest one above), several on one disk added up, a
+    disk that cannot be asked, too little space (refused) and a little
+    (warned); gb on amounts around each rounding."""
+    out = []
+    folders = ["/", "/work", "/work/out", "/work/out/disc", "/media/usb", "/media/usb/build", "/tmp"]
+    for _ in range(800):
+        disks = {}
+        for f in rng.sample(folders, rng.randint(0, len(folders))):
+            disks[f] = {"dev": rng.choice([1, 2, 3, None]), "free": rng.choice(
+                [rng.randint(0, 50 * 10 ** 9), 10 ** 9, 0, None, 4_700_000_000, 2 ** 62])}
+        needs = [[rng.choice(folders + ["/work/out/disc/VIDEO_TS", "/nowhere/x"]),
+                  rng.choice([rng.randint(1, 20 * 10 ** 9), 0, None, -5, 4.5e9, 1, True, 999_999_999]),
+                  rng.choice(["the encoded titles", "the disc folder", "the image"])]
+                 for _ in range(rng.randint(0, 5))]
+        out.append(C("space.check", needs, disks))
+    for n in [0, 1, 49_999_999, 50_000_000, 150_000_000, 250_000_000, 4.7e9, 1e20, -1e8, 123456789012]:
+        out.append(C("space.gb", n))
+    return out
+
+
 MODULES = {
     "errors": errors_cases,
     "uops": uops_cases,
@@ -991,6 +1674,18 @@ MODULES = {
     "project": project_cases,
     "typeset": typeset_cases,
     "build": build_cases,
+    "author": author_cases,
+    "simulate": simulate_cases,
+    "graph": graph_cases,
+    "json": json_cases,
+    "request": request_cases,
+    "pulldown": pulldown_cases,
+    "templates": templates_cases,
+    "encodepresets": encodepresets_cases,
+    "presets": presets_cases,
+    "chapterfile": chapterfile_cases,
+    "layerbreak": layerbreak_cases,
+    "space": space_cases,
 }
 
 

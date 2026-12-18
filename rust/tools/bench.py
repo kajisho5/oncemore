@@ -2,6 +2,7 @@
 
     python rust/tools/bench.py
     python rust/tools/bench.py --lpcm MINUTES
+    python rust/tools/bench.py --pulldown MINUTES
 
 For each ported module: the cases of tests/rust_parity_cases.py run by
 tests/rust_parity_cli.py (Python) and by the Rust driver (built first with
@@ -12,7 +13,13 @@ importing oncemore).
 --lpcm: lpcmfix.fix_file on long program streams made with ffmpeg as
 oncemore's encoder makes them (24-bit 96 kHz stereo, 24-bit 48 kHz stereo,
 16-bit 48 kHz stereo, MINUTES long), each implementation on its own copy;
-the files they leave are compared too."""
+the files they leave are compared too.
+
+--pulldown: pulldown.patch_file on an MPEG-2 elementary stream of film
+(23.976 fps, 720x480, 6 Mbit/s, MINUTES long) and
+progressive_program_stream on a DVD program stream of 29.97p video made
+the same way, each implementation on its own copy; the copies are
+compared after."""
 
 import json
 import os
@@ -73,6 +80,42 @@ def lpcm(minutes):
                 os.remove(p)
 
 
+def pulldown(minutes):
+    import filecmp
+    import shutil
+    subprocess.run(["cargo", "build", "--release", "--quiet", "--manifest-path",
+                    os.path.join(ROOT, "rust", "Cargo.toml")], check=True)
+    ffmpeg = shutil.which("ffmpeg")
+    jobs = [("film ES, patch_file", "pulldown.patch_file", "m2v",
+             ["-r", "24000/1001", "-f", "mpeg2video"]),
+            ("29.97p PS, progressive", "pulldown.progressive", "mpg",
+             ["-r", "30000/1001"] + rust_parity_cases.DVD_MUX)]
+    print(f"{'stream':<24}{'MB':>7}{'pictures':>10}{'Python s':>10}{'Rust s':>8}{'ratio':>7}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for what, fn, ext, opts in jobs:
+            src = os.path.join(tmp, "src." + ext)
+            subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+                            f"testsrc2=size=720x480:duration={minutes * 60}", "-c:v", "mpeg2video",
+                            "-b:v", "6M", "-g", "12", "-bf", "2"] + opts + [src], check=True)
+            times, outs = {}, {}
+            for name, cmd in (("py", [sys.executable, os.path.join(ROOT, "tests", "rust_parity_cli.py")]),
+                              ("rs", [BIN, "parity"])):
+                outs[name] = os.path.join(tmp, f"{name}.{ext}")
+                cases = os.path.join(tmp, name + ".json")
+                with open(cases, "w") as f:
+                    json.dump([{"fn": fn, "args": [src, os.path.join(tmp, "{impl}." + ext), False]}], f)
+                t = time.perf_counter()
+                r = subprocess.run(cmd + [cases], check=True, capture_output=True, cwd=ROOT)
+                times[name] = (time.perf_counter() - t, json.loads(r.stdout)["ok"])
+            if not filecmp.cmp(outs["py"], outs["rs"], shallow=False) or times["py"][1] != times["rs"][1]:
+                raise SystemExit(f"{what}: the implementations differ")
+            mb = os.path.getsize(src) / 1e6
+            print(f"{what:<24}{mb:>7.0f}{times['py'][1]['ok']:>10}{times['py'][0]:>10.2f}{times['rs'][0]:>8.2f}"
+                  f"{times['py'][0] / times['rs'][0]:>7.1f}")
+            for p in [src] + list(outs.values()):
+                os.remove(p)
+
+
 def main():
     subprocess.run(["cargo", "build", "--release", "--quiet", "--manifest-path",
                     os.path.join(ROOT, "rust", "Cargo.toml")], check=True)
@@ -100,7 +143,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--lpcm"]:
+    if sys.argv[1:2] == ["--pulldown"]:
+        pulldown(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
+    elif sys.argv[1:2] == ["--lpcm"]:
         lpcm(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
     else:
         main()

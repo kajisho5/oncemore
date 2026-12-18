@@ -10,10 +10,13 @@ use oncemore_core::build::{self, Built, Host};
 use oncemore_core::errors::{self, raise, PyErr, Result};
 use oncemore_core::json::{self, Json};
 use oncemore_core::labels::Font;
-use oncemore_core::model::{Disc, Slideshow};
+use oncemore_core::model::{Disc, Menu, Project, Slideshow, Title};
 use oncemore_core::navscript::{self, Env};
 use oncemore_core::py::Num;
-use oncemore_core::{lpcmfix, navigation, project, schemalite, subtitles, typeset, uops};
+use oncemore_core::{
+    author, chapterfile, encodepresets, graph, layerbreak, lpcmfix, navigation, presets, project, pulldown,
+    py, pyjson, request, schemalite, sha256, simulate, space, subtitles, templates, typeset, uops,
+};
 
 fn arg(args: &[Json], i: usize) -> Json {
     args.get(i).cloned().unwrap_or(Json::Null)
@@ -145,7 +148,7 @@ fn script(args: &[Json]) -> Result<Json> {
         .enumerate()
         .map(|(i, v)| (v.clone(), format!("g{}", i + 3)))
         .collect();
-    let expanded = navscript::expand(&stmts, &regs, &|a| format!("<{a}>;"))?;
+    let expanded = navscript::expand(&stmts, &regs, &|a| Ok(format!("<{a}>;")))?;
     let mut e = TestEnv {
         vars: obj_items(env.get("vars").unwrap_or(&Json::Null)),
         registers: obj_items(env.get("registers").unwrap_or(&Json::Null)),
@@ -252,7 +255,9 @@ impl Host for Facts {
     }
 }
 
-fn build_case(data: &Json, facts: &Json, schema: &Json) -> Result<Json> {
+/// build_project with the case's facts: the project, or the ProjectError's
+/// {"error", "code", "params", "issues"}.
+fn built(data: &Json, facts: &Json, schema: &Json) -> Result<std::result::Result<Box<Project>, Json>> {
     let strings = |k: &str| -> std::collections::HashSet<String> {
         match facts.get(k) {
             Some(Json::Arr(a)) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
@@ -287,18 +292,255 @@ fn build_case(data: &Json, facts: &Json, schema: &Json) -> Result<Json> {
                 message,
                 code,
                 issues,
-            } => Json::Obj(vec![
+            } => Err(Json::Obj(vec![
                 ("error".into(), Json::str(&message)),
                 ("code".into(), Json::str(&code)),
                 ("params".into(), Json::Obj(vec![])),
                 ("issues".into(), Json::Arr(issues)),
-            ]),
-            Built::Project(p) => Json::Obj(vec![
-                ("project".into(), p.to_json()),
-                ("derived".into(), build::derived(&p)?),
-            ]),
+            ])),
+            Built::Project(p) => Ok(p),
         },
     )
+}
+
+fn build_case(data: &Json, facts: &Json, schema: &Json) -> Result<Json> {
+    Ok(match built(data, facts, schema)? {
+        Err(e) => e,
+        Ok(p) => Json::Obj(vec![
+            ("project".into(), p.to_json()),
+            ("derived".into(), build::derived(&p)?),
+        ]),
+    })
+}
+
+fn py311(facts: &Json) -> bool {
+    facts.get("float_sum").and_then(Json::as_str) == Some("plain")
+}
+
+fn try_(r: Result<Json>) -> Json {
+    match r {
+        Ok(v) => Json::Obj(vec![("ok".into(), v)]),
+        Err(e) => raised(&e),
+    }
+}
+
+/// build_xml's files, named as rust_parity_cli._Files names them.
+struct XmlFiles;
+
+impl author::Files for XmlFiles {
+    fn menu(&self, m: &Menu) -> Result<(String, Option<String>)> {
+        Ok(if m.buttons_at_loop {
+            (
+                format!("/w/{}-intro.mpg", m.id),
+                Some(format!("/w/{}-loop.mpg", m.id)),
+            )
+        } else {
+            (format!("/w/{}.mpg", m.id), None)
+        })
+    }
+    fn title(&self, t: &Title) -> Result<String> {
+        Ok(format!("/w/{}.mpg", t.id))
+    }
+    fn transition(&self, video: &Json) -> Result<String> {
+        Ok(format!("{}.mpg", video.to_str()))
+    }
+}
+
+fn simulate_case(p: &Project, facts: &Json, keys: &Json, seed: &Json, player: &Json) -> Result<Json> {
+    let seed = match seed {
+        Json::Null => 1,
+        v => int(v)?,
+    };
+    let sim = simulate::Simulator::new(p, seed, py311(facts));
+    let mut s = match sim.start() {
+        Ok(s) => s,
+        Err(e) => return Ok(Json::Obj(vec![("start".into(), raised(&e))])),
+    };
+    let started = Json::Obj(s.clone());
+    if !matches!(player, Json::Null) {
+        json::set(&mut s, "player", player.clone());
+    }
+    let mut steps = Vec::new();
+    for k in list(keys)? {
+        *sim.chapter_budget.borrow_mut() = 10000;
+        let mut step = match sim.press(&mut s, string(k)?) {
+            Ok(()) => vec![("ok".to_string(), Json::Obj(s.clone()))],
+            Err(e) => vec![
+                ("raise".into(), Json::str(&e.kind)),
+                ("message".into(), Json::str(&e.message)),
+                ("state".into(), Json::Obj(s.clone())),
+            ],
+        };
+        step.push(("view".into(), try_(sim.view(&s))));
+        steps.push(Json::Obj(step));
+    }
+    Ok(Json::Obj(vec![
+        ("start".into(), Json::Obj(vec![("ok".into(), started)])),
+        ("steps".into(), Json::Arr(steps)),
+    ]))
+}
+
+fn author_case(p: &Project, facts: &Json) -> Result<Json> {
+    let old = py311(facts);
+    let s = |r: Result<String>| try_(r.map(Json::Str));
+    let mut actions: Vec<String> = Vec::new();
+    for a in p.actions(true)?.into_iter().chain(p.actions(false)?) {
+        if !actions.contains(&a) {
+            actions.push(a);
+        }
+    }
+    let sets = p.titleset_count().unwrap_or(1).min(3);
+    let mut rows = Vec::new();
+    for a in &actions {
+        rows.push(Json::Arr(vec![
+            Json::str(a),
+            s(author::menu_domain_command(p, a)),
+            s(author::button_command(p, a, None, None)),
+            Json::Arr((1..=sets).map(|ts| s(author::end_cmd(p, a, ts))).collect()),
+            s(match p.titles.first() {
+                Some(t) => author::title_button_command(p, t, a),
+                None => errors::raise("IndexError", "list index out of range"),
+            }),
+            s(author::end_command(p, a, None)),
+        ]));
+    }
+    Ok(Json::Obj(vec![
+        ("xml".into(), s(author::build_xml(p, &XmlFiles, "/out/DVD", old))),
+        ("actions".into(), Json::Arr(rows)),
+    ]))
+}
+
+fn refused(r: request::Refused) -> Json {
+    Json::Obj(vec![
+        ("class".into(), Json::str(r.class)),
+        ("error".into(), Json::Str(r.message)),
+        ("issues".into(), Json::Arr(r.issues)),
+    ])
+}
+
+const MTIME_NS: i64 = 1_700_000_000_123_456_789;
+
+/// The case's files written in its own folder (as the Python driver's
+/// _write writes them).
+fn write_files(folder: &str, given: &Json) -> Result<()> {
+    let io = |e: std::io::Error| errors::PyErr {
+        kind: "OSError".into(),
+        message: e.to_string(),
+    };
+    std::fs::create_dir_all(folder).map_err(io)?;
+    for (name, text) in obj_items(given) {
+        let full = build::join(folder, &name);
+        std::fs::create_dir_all(build::dirname(&full)).map_err(io)?;
+        match text {
+            Json::Str(t) => {
+                std::fs::write(&full, t.as_bytes()).map_err(io)?;
+                let when = std::time::UNIX_EPOCH + std::time::Duration::from_nanos(MTIME_NS as u64);
+                std::fs::File::options()
+                    .write(true)
+                    .open(&full)
+                    .and_then(|f| {
+                        f.set_times(std::fs::FileTimes::new().set_accessed(when).set_modified(when))
+                    })
+                    .map_err(io)?;
+            }
+            _ => {
+                if std::path::Path::new(&full).exists() {
+                    std::fs::remove_file(&full).map_err(io)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn request_case(args: &[Json], files: &mut Files) -> Result<Json> {
+    let a = |i| arg(args, i);
+    let folder = string(&a(0))?.to_string();
+    write_files(&folder, &a(1))?;
+    let v313 = int(&a(5))? >= 13;
+    let req_schema = Json::Obj(vec![(
+        "$file".into(),
+        Json::str("oncemore/build-request.schema.json"),
+    )]);
+    let proj_schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+    let req_schema = files.resolve(&req_schema)?.clone();
+    let proj_schema = files.resolve(&proj_schema)?.clone();
+    let host = build::Disk;
+    let full = build::join(&folder, string(&a(2))?);
+    let (req, path) = match request::read_request(&full, &req_schema, &host, v313)? {
+        Err(r) => return Ok(Json::Obj(vec![("read".into(), refused(r))])),
+        Ok(x) => x,
+    };
+    let tok = request::token(&req, &path, &host)?;
+    let mut facts = obj_items(&a(3));
+    json::set(&mut facts, "path", Json::str(&path));
+    let facts = Json::Obj(facts);
+    let mut confirmed = vec![];
+    for given in a(4).as_arr().cloned().unwrap_or_default() {
+        let given = if given.as_str() == Some("{token}") {
+            Json::str(&tok)
+        } else {
+            given
+        };
+        confirmed.push(match request::confirm_refusal(&path, &given, &tok) {
+            Some(r) => refused(r),
+            None => match built(&request::to_project(&req)?, &facts, &proj_schema)? {
+                Err(e) => Json::Obj(vec![
+                    ("class".into(), Json::str("ProjectError")),
+                    ("error".into(), e.get("error").unwrap().clone()),
+                    ("issues".into(), e.get("issues").unwrap().clone()),
+                ]),
+                Ok(p) => Json::Obj(vec![
+                    (
+                        "titles".into(),
+                        Json::Arr(p.titles.iter().map(|t| Json::str(&t.id)).collect()),
+                    ),
+                    (
+                        "menus".into(),
+                        Json::Arr(p.menus.iter().map(|m| Json::str(&m.id)).collect()),
+                    ),
+                    (
+                        "warnings".into(),
+                        Json::Arr(p.warnings.iter().map(|w| Json::str(w)).collect()),
+                    ),
+                ]),
+            },
+        });
+    }
+    Ok(Json::Obj(vec![
+        ("read".into(), req.clone()),
+        ("path".into(), Json::Str(path)),
+        ("project".into(), request::to_project(&req)?),
+        ("token".into(), Json::Str(tok)),
+        (
+            "chapters".into(),
+            Json::Arr(
+                request::expected_chapters(&req)?
+                    .into_iter()
+                    .map(Json::Int)
+                    .collect(),
+            ),
+        ),
+        ("confirmed".into(), Json::Arr(confirmed)),
+    ]))
+}
+
+fn chapter_json(c: &[(f64, Option<String>)]) -> Json {
+    Json::Arr(
+        c.iter()
+            .map(|(t, n)| Json::Arr(vec![Json::Float(*t), n.as_deref().map_or(Json::Null, Json::str)]))
+            .collect(),
+    )
+}
+
+fn unhex(s: &str) -> Vec<u8> {
+    (0..s.len() / 2)
+        .map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
+        .collect()
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
 fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
@@ -444,6 +686,41 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             let (schema, data) = (cached(&files.cache, &schema), cached(&files.cache, &given));
             build_case(data, &a(1), schema)?
         }
+        _ if f.starts_with("author.") || f.starts_with("graph.") || f.starts_with("simulate.") => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            let given = a(0);
+            files.resolve(&schema)?;
+            files.resolve(&given)?;
+            fn cached<'a>(cache: &'a HashMap<String, Json>, v: &'a Json) -> &'a Json {
+                match v.get("$file") {
+                    Some(Json::Str(p)) => &cache[p],
+                    _ => v,
+                }
+            }
+            let (schema, data) = (cached(&files.cache, &schema), cached(&files.cache, &given));
+            let facts = a(1);
+            match built(data, &facts, schema)? {
+                Err(e) => e,
+                Ok(p) => match f {
+                    "author.commands" => author_case(&p, &facts)?,
+                    "graph.build" => {
+                        let g = graph::build(&p)?;
+                        let r = graph::reachable(&g);
+                        Json::Obj(vec![
+                            ("build".into(), g),
+                            (
+                                "reachable".into(),
+                                Json::Arr(r.into_iter().map(Json::Str).collect()),
+                            ),
+                            ("check".into(), graph::check(&p, true)?),
+                            ("plain".into(), graph::check(&p, false)?),
+                        ])
+                    }
+                    "simulate.run" => simulate_case(&p, &facts, &a(2), &a(3), &a(4))?,
+                    _ => return raise("NameError", format!("no function {f}")),
+                },
+            }
+        }
         "project.label_format" => Json::Str(build::chapter_label(string(&a(0))?, int(&a(1))?)?),
         "project.page_format_ok" => Json::Bool(build::page_format_ok(string(&a(0))?)?),
         "project.normalize_label" => Json::Str(build::normalize_label(string(&a(0))?)),
@@ -463,6 +740,255 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                 }
             }
             Json::Int(lpcmfix::fix_file(&out, int(&a(2))?)? as i64)
+        }
+        "json.loads" => {
+            let given = a(0);
+            let text = string(&given)?;
+            match pyjson::loads(text, int(&a(1))? >= 13)? {
+                Ok(v) => Json::Obj(vec![("value".into(), v)]),
+                Err(f) => match f.located(text) {
+                    Ok((msg, line, col)) => {
+                        let pos = match f {
+                            pyjson::Fail::Decode(_, p) => p,
+                            _ => 0,
+                        };
+                        Json::Obj(vec![(
+                            "decode".into(),
+                            Json::Arr(vec![
+                                Json::Str(msg),
+                                Json::Int(pos as i64),
+                                Json::Int(line as i64),
+                                Json::Int(col as i64),
+                            ]),
+                        )])
+                    }
+                    Err(m) => return raise("ValueError", m),
+                },
+            }
+        }
+        "request.request" => return request_case(args, files),
+        "space.gb" => Json::Str(space::gb(py::to_float(&a(0))?)),
+        "space.check" => {
+            struct Disks(Json);
+            impl Host for Disks {
+                fn is_file(&self, _: &str) -> bool {
+                    false
+                }
+                fn exists(&self, p: &str) -> bool {
+                    self.0.has(p)
+                }
+                fn is_dir(&self, p: &str) -> bool {
+                    self.0.has(p)
+                }
+                fn home(&self) -> String {
+                    "/".into()
+                }
+                fn font(&self) -> Option<&Font> {
+                    None
+                }
+                fn slideshow_path(&self, base: &str, _: &Slideshow, _: &Disc) -> String {
+                    base.into()
+                }
+                fn device(&self, p: &str) -> Option<u64> {
+                    match self.0.get(p).and_then(|d| d.get("dev")) {
+                        Some(Json::Int(i)) => Some(*i as u64),
+                        _ => None,
+                    }
+                }
+                fn free_space(&self, p: &str) -> Option<i64> {
+                    match self.0.get(p).and_then(|d| d.get("free")) {
+                        Some(Json::Int(i)) => Some(*i),
+                        _ => None,
+                    }
+                }
+            }
+            let needs: Vec<(String, Json, String)> = a(0)
+                .as_arr()
+                .unwrap()
+                .iter()
+                .map(|n| {
+                    let n = n.as_arr().unwrap();
+                    (
+                        n[0].as_str().unwrap().to_string(),
+                        n[1].clone(),
+                        n[2].as_str().unwrap().to_string(),
+                    )
+                })
+                .collect();
+            let mut warnings = vec![];
+            let mut out = match try_(space::check(&needs, &Disks(a(1)), &mut warnings)) {
+                Json::Obj(items) => items,
+                _ => unreachable!(),
+            };
+            out.push((
+                "warnings".into(),
+                Json::Arr(warnings.into_iter().map(Json::Str).collect()),
+            ));
+            Json::Obj(out)
+        }
+        "layerbreak.read" => {
+            let ifos: layerbreak::Ifos = obj_items(&a(0))
+                .into_iter()
+                .map(|(k, v)| (k, unhex(v.as_str().unwrap())))
+                .collect();
+            let total = int(&a(1))?;
+            let ints = |v: Vec<i64>| Json::Arr(v.into_iter().map(Json::Int).collect());
+            let mut out = vec![(
+                "cells".to_string(),
+                Json::Obj(
+                    ifos.iter()
+                        .filter(|(k, _)| k != "VIDEO_TS.IFO")
+                        .map(|(k, v)| {
+                            let r = layerbreak::chapter_cells(v).map(|c| {
+                                Json::Arr(c.into_iter().map(|(a, b, s)| ints(vec![a, b, s])).collect())
+                            });
+                            (k.clone(), try_(r))
+                        })
+                        .collect(),
+                ),
+            )];
+            out.push((
+                "bases".into(),
+                try_(
+                    layerbreak::vts_bases(&ifos)
+                        .map(|b| Json::Arr(b.into_iter().map(|(v, s)| ints(vec![v, s])).collect())),
+                ),
+            ));
+            let found = layerbreak::chapters(&ifos);
+            out.push((
+                "chapters".into(),
+                try_(
+                    found
+                        .clone()
+                        .map(|c| Json::Arr(c.into_iter().map(|x| ints(x.to_vec())).collect())),
+                ),
+            ));
+            if let Ok(found) = found {
+                let list: Vec<Vec<Json>> = found
+                    .iter()
+                    .map(|c| c.iter().map(|&x| Json::Int(x)).collect())
+                    .collect();
+                let want = a(2);
+                let picked = layerbreak::pick(&list, total, want.as_arr().map(|w| &w[..]), a(3).truthy());
+                out.push((
+                    "pick".into(),
+                    try_(picked.map(|(c, s, sh)| Json::Arr(vec![c, Json::Int(s), Json::Int(sh)]))),
+                ));
+                out.push((
+                    "problems".into(),
+                    Json::Arr(
+                        found
+                            .iter()
+                            .map(|c| layerbreak::problem(c[3], total).map_or(Json::Null, Json::Str))
+                            .collect(),
+                    ),
+                ));
+            }
+            out.push(("needed".into(), Json::Bool(layerbreak::needed(total))));
+            Json::Obj(out)
+        }
+        "chapterfile.read" => {
+            let given = a(0);
+            let text = string(&given)?;
+            let fps = a(2).as_arr().cloned().unwrap_or_default();
+            let parsed = chapterfile::parse(text, a(1).as_str());
+            let mut out = vec![
+                ("detect".to_string(), Json::str(chapterfile::detect(text))),
+                (
+                    "parse".to_string(),
+                    try_(
+                        parsed
+                            .clone()
+                            .map(|(c, f)| Json::Arr(vec![chapter_json(&c), Json::Str(f)])),
+                    ),
+                ),
+            ];
+            if let Ok((chapters, _)) = parsed {
+                let writes = ["text", "ogm", "xml", "srt"]
+                    .iter()
+                    .map(|f| try_(chapterfile::write(&chapters, f).map(Json::Str)))
+                    .collect();
+                out.push(("write".into(), Json::Arr(writes)));
+                out.push(("entries".into(), try_(chapterfile::entries(&chapters, &fps))));
+            }
+            Json::Obj(out)
+        }
+        "chapterfile.decode" => Json::Str(chapterfile::decode(&unhex(string(&a(0))?))?),
+        "chapterfile.keep_frame" => Json::Float(chapterfile::keep_frame(
+            py::to_float(&a(0))?,
+            a(1).as_arr().unwrap(),
+        )?),
+        "chapterfile.clock" => {
+            let digits = if a(1) == Json::Null { 3 } else { int(&a(1))? as u32 };
+            Json::Str(chapterfile::clock(py::to_float(&a(0))?, digits)?)
+        }
+        "presets.list" => presets::list_presets(a(0).as_str()),
+        "presets.project" => presets::project(string(&a(0))?)?,
+        "presets.new" => {
+            let real = string(&a(0))?.replace("{impl}", "rs");
+            let _ = std::fs::remove_dir_all(&real);
+            let file = build::join(&real, "project.oncemore.json");
+            if let Json::Str(text) = a(6) {
+                std::fs::create_dir_all(&real).unwrap();
+                std::fs::write(&file, text).unwrap();
+            }
+            let force = a(5).truthy();
+            let mut out = match try_(presets::new(string(&a(1))?, &real, &a(2), &a(3), &a(4), force)) {
+                Json::Obj(items) => items,
+                _ => unreachable!(),
+            };
+            out.push((
+                "file".into(),
+                std::fs::read_to_string(&file)
+                    .map(Json::Str)
+                    .unwrap_or(Json::Null),
+            ));
+            out.push((
+                "media".into(),
+                Json::Bool(std::path::Path::new(&build::join(&real, "media")).is_dir()),
+            ));
+            json::parse(&json::dumps(&Json::Obj(out)).replace(&real, "{folder}"))?
+        }
+        "encodepresets.settings_of" => encodepresets::settings_of(&a(0))?,
+        "encodepresets.document" => encodepresets::document(&a(0), &a(1)),
+        "encodepresets.check" => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            let root = files.resolve(&schema)?.clone();
+            encodepresets::check(&a(0), &root)?
+        }
+        "templates.make_menu" => templates::make_menu(
+            string(&a(0))?,
+            &a(1),
+            &a(2),
+            &a(3),
+            a(4).as_str() != Some("plain"),
+        )?,
+        "pulldown.soft_pulldown" => {
+            let mut b = unhex(string(&a(0))?);
+            let n = pulldown::soft_pulldown(&mut b);
+            Json::Arr(vec![Json::Int(n), Json::Str(hex(&b))])
+        }
+        "pulldown.patch_file" | "pulldown.progressive" => {
+            let out = string(&a(1))?.replace("{impl}", "rs");
+            if let Err(e) = std::fs::copy(string(&a(0))?, &out) {
+                return raise("OSError", e.to_string());
+            }
+            let mut r = try_(
+                if f == "pulldown.patch_file" {
+                    pulldown::patch_file(&out)
+                } else {
+                    pulldown::progressive_program_stream(&out)
+                }
+                .map(Json::Int),
+            );
+            if a(2) != Json::Bool(false) {
+                let mut h = sha256::Sha256::new();
+                h.update(&std::fs::read(&out).unwrap_or_default());
+                if let Json::Obj(items) = &mut r {
+                    items.push(("sha256".into(), Json::Str(h.hex())));
+                }
+            }
+            r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
         _ => return raise("NameError", format!("no function {f}")),

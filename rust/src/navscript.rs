@@ -777,7 +777,11 @@ fn expr(node: &Node, regs: &[(String, String)]) -> Result<String> {
 }
 
 /// expand(stmts, regs, play): the script in dvdauthor's language.
-pub fn expand(stmts: &[Stmt], regs: &[(String, String)], play: &dyn Fn(&str) -> String) -> Result<String> {
+pub fn expand(
+    stmts: &[Stmt],
+    regs: &[(String, String)],
+    play: &dyn Fn(&str) -> Result<String>,
+) -> Result<String> {
     let mut out = Vec::new();
     for s in stmts {
         match s {
@@ -799,7 +803,7 @@ pub fn expand(stmts: &[Stmt], regs: &[(String, String)], play: &dyn Fn(&str) -> 
                 };
                 out.push(format!("{t} {op} {};", expr(value, regs)?));
             }
-            Stmt::Play(a) => out.push(play(a)),
+            Stmt::Play(a) => out.push(play(a)?),
             Stmt::If(c, then, orelse) => {
                 let mut text = format!("if ({}) {{ {} }}", expr(c, regs)?, expand(then, regs, play)?);
                 if !orelse.is_empty() {

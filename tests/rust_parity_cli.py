@@ -5,19 +5,23 @@ class, "message": str(e)}, exactly as the Rust driver (`oncemore-core
 parity CASES.json`, rust/src/main.rs) prints it. It calls oncemore's own
 functions; nothing here works anything out."""
 
+import contextlib
 import copy
+import hashlib
 import dataclasses
 import json
 import os
 import posixpath
+import random
 import shutil
 import sys
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from oncemore import (author, errors, fontfaces, lpcmfix, navigation, navscript, project, schemalite,  # noqa: E402
-                      slideshow, subtitles, typeset, uops)
+from oncemore import (author, chapterfile, encodepresets, errors, fontfaces, graph, layerbreak, lpcmfix,  # noqa: E402
+                      navigation, navscript, presets, project, pulldown, request, schemalite, simulate,
+                      slideshow, space, subtitles, templates, typeset, uops)
 
 _FILES = {}
 
@@ -208,8 +212,9 @@ def _derived(p):
     return out
 
 
-def _build(data, facts):
-    data = copy.deepcopy(_resolve(data))
+@contextlib.contextmanager
+def _facts(facts):
+    """build_project sees the case's files, home, font and slideshow path."""
     path = _Path(facts)
     font = _Font(facts["font"]) if facts.get("font") else None
     saved = (project.os, project._label_font, slideshow.output_path)
@@ -218,16 +223,114 @@ def _build(data, facts):
     slideshow.output_path = lambda base, show, disc: (
         f"slideshow:{base}:{len(show.slides)}:{disc.standard}:{disc.aspect}")
     try:
-        p = project.build_project(data, facts.get("path", "/p/project.oncemore.json"),
-                                  check_files=facts.get("check_files", True),
-                                  slots=facts.get("slots", False), fmt=facts.get("fmt"))
-    except errors.ProjectError as e:
-        return {"error": str(e), **errors.coded(e), "issues": e.issues}
+        yield
     finally:
         project.os, project._label_font, slideshow.output_path = saved
+
+
+def _project(data, facts):
+    """build_project with the case's facts: the project, or {"error", ...}
+    when it has problems."""
+    data = copy.deepcopy(_resolve(data))
+    try:
+        with _facts(facts):
+            return project.build_project(data, facts.get("path", "/p/project.oncemore.json"),
+                                         check_files=facts.get("check_files", True),
+                                         slots=facts.get("slots", False), fmt=facts.get("fmt"))
+    except errors.ProjectError as e:
+        return {"error": str(e), **errors.coded(e), "issues": e.issues}
+
+
+def _build(data, facts):
+    p = _project(data, facts)
+    if isinstance(p, dict):
+        return p
     model = _dump(p)
     model["scripts"] = {k: repr(v) for k, v in p.scripts.items()}
     return {"project": model, "derived": _derived(p)}
+
+
+def _on_built(f):
+    """A function of a built project: the case is (data, facts, *args); a
+    project with problems gives its error as _build does."""
+    def run(data, facts, *args):
+        p = _project(data, facts)
+        return p if isinstance(p, dict) else f(p, facts, *args)
+    return run
+
+
+def _py311(facts):
+    return facts.get("float_sum") == "plain"
+
+
+class _Files:
+    """build_xml's files: named from the menus', titles' and videos' own names."""
+
+    def __init__(self, p):
+        self.menus = {m.id: (f"/w/{m.id}-intro.mpg", f"/w/{m.id}-loop.mpg") if m.buttons_at_loop
+                      else f"/w/{m.id}.mpg" for m in p.menus}
+        self.titles = {t.id: f"/w/{t.id}.mpg" for t in p.titles}
+        self.transitions = {k[0]: f"{k[0]}.mpg" for k in p.link_transitions}
+
+
+def _author(p, facts):
+    """build_xml, and what each of the disc's actions is as a command in the
+    menus, at a title's end in each titleset and as a button over the first title."""
+    f = _Files(p)
+    out = {"xml": _try(lambda: author.build_xml(p, f.menus, f.titles, "/out/DVD", f.transitions))}
+    sets = _try(lambda: p.titleset_count)
+    out["actions"] = [[a, _try(lambda: author._menu_domain_command(p, a)),
+                       _try(lambda: author.button_command(p, a)),
+                       [_try(lambda ts=ts: author._end_command(p, a, ts))
+                        for ts in range(1, min(sets.get("ok", 1), 3) + 1)],
+                       _try(lambda: author.title_button_command(p, p.titles[0], a)),
+                       _try(lambda: author.end_command(p, a, None))]
+                      for a in dict.fromkeys(p.actions() + p.actions(scripts=False))]
+    return out
+
+
+def _graph(p, facts):
+    g = graph.build(p)
+    return {"build": g, "reachable": sorted(graph.reachable(g)), "check": graph.check(p, codes=True),
+            "plain": graph.check(p)}
+
+
+class _Sim(simulate.Simulator):
+    """The simulator, with the harness's guard against a key that never
+    ends (the "end" key on a title whose end plays it again loops forever):
+    10000 chapters a key at most, then RuntimeError."""
+    budget = 0
+
+    def play_chapter(self, s, t):
+        self.budget -= 1
+        if self.budget < 0:
+            raise RuntimeError("the simulator does not stop (more than 10000 chapters on one key)")
+        return super().play_chapter(s, t)
+
+
+def _simulate(p, facts, keys, seed=1, player=None):
+    """The disc started and the keys pressed: the state after each (or the
+    error and the state it left), and what a viewer sees then. Scripts'
+    random(n) come from random seeded with `seed`."""
+    random.seed(seed)
+    sim = _Sim(p)
+    try:
+        s = sim.start()
+    except Exception as e:
+        return {"start": {"raise": type(e).__name__, "message": str(e)}}
+    out = {"start": {"ok": json.loads(json.dumps(s))}, "steps": []}
+    if player is not None:
+        s["player"] = player
+    for k in keys:
+        sim.budget = 10000
+        try:
+            sim.press(s, k)
+            step = {"ok": json.loads(json.dumps(s))}
+        except Exception as e:
+            step = {"raise": type(e).__name__, "message": str(e), "state": json.loads(json.dumps(s))}
+        step["view"] = _try(lambda: list(sim.view(s)))
+        out["steps"].append(step)
+    return out
 
 
 def _fix_file(src, out, chunk):
@@ -239,7 +342,180 @@ def _fix_file(src, out, chunk):
     return lpcmfix.fix_file(out, chunk)
 
 
+def _loads(text, minor=None):
+    """json.loads: the value, or the JSONDecodeError's message and position."""
+    try:
+        return {"value": json.loads(text)}
+    except json.JSONDecodeError as e:
+        return {"decode": [e.msg, e.pos, e.lineno, e.colno]}
+
+
+MTIME_NS = 1_700_000_000_123_456_789
+
+
+def _write(folder, files):
+    """The case's files written in its own folder (text as UTF-8, null: not
+    there), each with the same modification time."""
+    os.makedirs(folder, exist_ok=True)
+    for name, text in files.items():
+        full = os.path.join(folder, name)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        if text is None:
+            if os.path.exists(full):
+                os.remove(full)
+            continue
+        with open(full, "wb") as f:
+            f.write(text.encode("utf-8"))
+        os.utime(full, ns=(MTIME_NS, MTIME_NS))
+
+
+def _refused(e):
+    return {"class": type(e).__name__, "error": str(e), "issues": getattr(e, "issues", [])}
+
+
+def _request(folder, files, name, facts, givens, minor=None):
+    """A request file read (as read_request reads it), the project it makes,
+    its token and its chapters, and confirmed() with each of `givens` (the
+    request's own token for "{token}"); the projects built with the case's
+    facts."""
+    _write(folder, files)
+    try:
+        req, path = request.read_request(os.path.join(folder, name))
+    except errors.OncemoreError as e:
+        return {"read": _refused(e)}
+    tok = request.token(req, path)
+    out = {"read": req, "path": path, "project": request.to_project(req), "token": tok,
+           "chapters": request.expected_chapters(req), "confirmed": []}
+    facts = dict(facts, path=path)
+    for given in givens:
+        given = tok if given == "{token}" else given
+        try:
+            with _facts(facts):
+                _, p = request.confirmed(path, given)
+            out["confirmed"].append({"titles": [t.id for t in p.titles], "menus": [m.id for m in p.menus],
+                                     "warnings": list(p.warnings)})
+        except errors.OncemoreError as e:
+            out["confirmed"].append(_refused(e))
+    return out
+
+
+def _patched_file(f):
+    """f on a copy of `src` at `out` ({impl} named "py"): its result or
+    error, and the SHA-256 of the file it leaves (unless `digest` is false:
+    the benchmark compares the files itself)."""
+    def run(src, out, digest=True):
+        out = out.replace("{impl}", "py")
+        shutil.copyfile(src, out)
+        result = _try(lambda: f(out))
+        if digest:
+            with open(out, "rb") as fh:
+                result["sha256"] = hashlib.sha256(fh.read()).hexdigest()
+        return result
+    return run
+
+
+def _soft_pulldown(data):
+    b = bytearray.fromhex(data)
+    return [pulldown.soft_pulldown(b), b.hex()]
+
+
+def _preset_new(folder, pid, label, standard, aspect, force, existing):
+    """presets.new in `folder` ({impl} named "py"; an `existing` project file
+    there first): its result or error with the folder written "{folder}",
+    and the project file it leaves."""
+    real = folder.replace("{impl}", "py")
+    shutil.rmtree(real, ignore_errors=True)
+    if existing is not None:
+        os.makedirs(real)
+        with open(os.path.join(real, "project.oncemore.json"), "w", encoding="utf-8") as f:
+            f.write(existing)
+    out = _try(lambda: presets.new(pid, real, label, standard, aspect, force))
+    try:
+        with open(os.path.join(real, "project.oncemore.json"), encoding="utf-8") as f:
+            out["file"] = f.read()
+    except FileNotFoundError:
+        out["file"] = None
+    out["media"] = os.path.isdir(os.path.join(real, "media"))
+    return json.loads(json.dumps(out).replace(real, "{folder}"))
+
+
+def _chapters(text, fmt, fps):
+    """A chapter file's text read (parse), and what is read written in each
+    form and as a title's chapter entries at `fps`."""
+    out = {"detect": chapterfile.detect(text), "parse": _try(lambda: list(chapterfile.parse(text, fmt)))}
+    if "ok" in out["parse"]:
+        chapters = out["parse"]["ok"][0]
+        out["write"] = [_try(lambda f=f: chapterfile.write(chapters, f)) for f in chapterfile.FORMATS + ("srt",)]
+        out["entries"] = _try(lambda: chapterfile.entries(chapters, tuple(fps)))
+    return out
+
+
+def _layers(ifos, total, want, shift_ok):
+    """The chapters of IFO files (given as hex) and the layer break picked
+    from them."""
+    ifos = {k: bytes.fromhex(v) for k, v in ifos.items()}
+    out = {"cells": {k: _try(lambda v=v: [list(c) for c in layerbreak.chapter_cells(v)])
+                     for k, v in ifos.items() if k != "VIDEO_TS.IFO"},
+           "bases": _try(lambda: [list(x) for x in layerbreak.vts_bases(ifos).items()]),
+           "chapters": _try(lambda: [list(c) for c in layerbreak.chapters(ifos)])}
+    if "ok" in out["chapters"]:
+        found = [tuple(c) for c in out["chapters"]["ok"]]
+        out["pick"] = _try(lambda: list(layerbreak.pick(found, total, want, shift_ok)))
+        out["problems"] = [layerbreak.problem(c[3], total) for c in found]
+    out["needed"] = layerbreak.needed(total)
+    return out
+
+
+def _space(needs, disks):
+    """space.check on made-up disks: `disks` gives the folders that are
+    there, each with its device and free bytes (null: os.stat or
+    disk_usage fails)."""
+    dirs = {d for d in disks}
+
+    def stat(p):
+        if disks.get(p, {}).get("dev") is None:
+            raise OSError(2, "No such file or directory")
+        return SimpleNamespace(st_dev=disks[p]["dev"])
+
+    def usage(p):
+        if disks.get(p, {}).get("free") is None:
+            raise OSError(2, "No such file or directory")
+        return SimpleNamespace(free=disks[p]["free"])
+
+    warned = []
+    saved = space.os, space.shutil
+    space.os = SimpleNamespace(stat=stat, path=SimpleNamespace(abspath=posixpath.abspath, dirname=posixpath.dirname,
+                                                               isdir=lambda p: p in dirs))
+    space.shutil = SimpleNamespace(disk_usage=usage)
+    try:
+        out = _try(lambda: space.check([tuple(n) for n in needs], SimpleNamespace(warn=warned.append)))
+    finally:
+        space.os, space.shutil = saved
+    out["warnings"] = warned
+    return out
+
+
 FUNCTIONS = {
+    "space.check": _space,
+    "space.gb": space.gb,
+    "layerbreak.read": _layers,
+    "chapterfile.read": _chapters,
+    "chapterfile.decode": lambda raw: chapterfile.decode(bytes.fromhex(raw)),
+    "chapterfile.keep_frame": lambda t, fps: chapterfile.keep_frame(t, tuple(fps)),
+    "chapterfile.clock": chapterfile.clock,
+    "presets.list": presets.list_presets,
+    "presets.project": presets.project,
+    "presets.new": _preset_new,
+    "encodepresets.settings_of": encodepresets.settings_of,
+    "encodepresets.check": encodepresets.check,
+    "encodepresets.document": encodepresets.document,
+    "templates.make_menu": lambda template, data, menu_id, back, float_sum=None: templates.make_menu(
+        template, data, menu_id, back),
+    "pulldown.soft_pulldown": _soft_pulldown,
+    "pulldown.patch_file": _patched_file(pulldown.patch_file),
+    "pulldown.progressive": _patched_file(pulldown.progressive_program_stream),
+    "json.loads": _loads,
+    "request.request": _request,
     "errors.issue": lambda path, message, code, params: errors.issue(path, message, code, **params),
     "errors.coded": _coded,
     "errors.exit_code": lambda name: getattr(errors, name).exit_code,
@@ -274,6 +550,9 @@ FUNCTIONS = {
     "project.heading_y": project.heading_y,
     "project.chapter_grid": lambda kw: project.chapter_grid(**kw),
     "project.build": _build,
+    "author.commands": _on_built(_author),
+    "simulate.run": _on_built(_simulate),
+    "graph.build": _on_built(_graph),
     "project.label_format": project._chapter_label,
     "project.page_format_ok": project._page_format_ok,
     "project.normalize_label": project.normalize_label,

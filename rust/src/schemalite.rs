@@ -127,6 +127,12 @@ impl<'a> Validator<'a> {
         self.check(instance, schema, &mut path)
     }
 
+    /// validate(instance, schema, root, path) with `path` of keys.
+    pub fn validate_at(&self, instance: &Json, schema: &'a Json, keys: &[&str]) -> Result<Errors> {
+        let mut path = keys.iter().map(|k| Part::Key(k.to_string())).collect();
+        self.check(instance, schema, &mut path)
+    }
+
     fn check(&self, instance: &Json, schema: &'a Json, path: &mut Vec<Part>) -> Result<Errors> {
         let Json::Obj(_) = schema else {
             return raise(

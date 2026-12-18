@@ -58,6 +58,10 @@ def decimal_rows():
     return rows
 
 
+def _text(s):
+    return "".join(ch if 0x20 <= ord(ch) < 0x7F and ch not in '"\\' else f"\\u{{{ord(ch):x}}}" for ch in s)
+
+
 def main():
     dec = decimal_rows()
     print(f"""//! Python's character classes, as its `re` module and `str` methods test
@@ -135,6 +139,33 @@ pub fn strong(c: char) -> Option<bool> {{
     }}
 }}
 
+/// str.isdigit() of one character (a decimal digit, or a digit such as "²").
+pub fn digit(c: char) -> bool {{
+    find(DIGIT, c)
+}}
+
+/// unicodedata.east_asian_width(c) in ("W", "F").
+pub fn wide(c: char) -> bool {{
+    find(WIDE, c)
+}}
+
+/// str.upper() of one character, appended to `out`.
+pub fn push_upper(c: char, out: &mut String) {{
+    match UPPER.binary_search_by(|&(k, _)| k.cmp(&(c as u32))) {{
+        Ok(i) => out.push_str(UPPER[i].1),
+        Err(_) => out.push(c),
+    }}
+}}
+
+/// str.lower() of one character, appended to `out` (a capital sigma is
+/// σ: str.lower()'s final ς is not made here).
+pub fn push_lower(c: char, out: &mut String) {{
+    match LOWER.binary_search_by(|&(k, _)| k.cmp(&(c as u32))) {{
+        Ok(i) => out.push_str(LOWER[i].1),
+        Err(_) => out.push(c),
+    }}
+}}
+
 /// One character's NFKD decomposition without its combining characters
 /// (unicodedata.combining(x) != 0), appended to `out`. The canonical order
 /// NFKD puts marks in does not matter: every mark is left out.
@@ -166,6 +197,17 @@ pub fn push_plain(c: char, out: &mut String) {{
     print(table("ZS", ranges(lambda c: unicodedata.category(c) == "Zs")) + "\n")
     print(table("RTL", ranges(lambda c: unicodedata.bidirectional(c) in ("R", "AL"))) + "\n")
     print(table("LTR", ranges(lambda c: unicodedata.bidirectional(c) == "L")) + "\n")
+    print(table("DIGIT", ranges(str.isdigit)) + "\n")
+    print(table("WIDE", ranges(lambda c: unicodedata.east_asian_width(c) in ("W", "F"))) + "\n")
+    for name, f in (("UPPER", str.upper), ("LOWER", str.lower)):
+        print(f"const {name}: &[(u32, &str)] = &[")
+        for cp in range(0x110000):
+            if 0xD800 <= cp <= 0xDFFF:
+                continue
+            c = chr(cp)
+            if f(c) != c:
+                print(f'    (0x{cp:X}, "{_text(f(c))}"),')
+        print("];\n")
     print("const PLAIN: &[(u32, &str)] = &[")
     for cp in range(0x110000):
         if 0xD800 <= cp <= 0xDFFF or 0xAC00 <= cp <= 0xD7A3:
@@ -173,9 +215,7 @@ pub fn push_plain(c: char, out: &mut String) {{
         c = chr(cp)
         plain = "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x))
         if plain != c:
-            text = "".join(ch if 0x20 <= ord(ch) < 0x7F and ch not in '"\\' else f"\\u{{{ord(ch):x}}}"
-                           for ch in plain)
-            print(f'    (0x{cp:X}, "{text}"),')
+            print(f'    (0x{cp:X}, "{_text(plain)}"),')
     print("];")
 
 

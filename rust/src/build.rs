@@ -39,6 +39,51 @@ pub trait Host {
     fn compensated_sum(&self) -> bool {
         true
     }
+    /// open(path, "rb").read(): None when the file is not there
+    fn read(&self, path: &str) -> Option<Vec<u8>> {
+        std::fs::read(path).ok()
+    }
+    /// os.path.isdir
+    fn is_dir(&self, path: &str) -> bool {
+        std::fs::metadata(path).is_ok_and(|m| m.is_dir())
+    }
+    /// os.stat(path).st_dev (None: OSError)
+    fn device(&self, path: &str) -> Option<u64> {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(path).ok().map(|m| m.dev())
+    }
+    /// shutil.disk_usage(path).free (None: OSError, or not known: the
+    /// standard library cannot ask)
+    fn free_space(&self, _path: &str) -> Option<i64> {
+        None
+    }
+    /// os.stat(path): (st_size, st_mtime_ns)
+    fn stat(&self, path: &str) -> Option<(u64, i64)> {
+        use std::os::unix::fs::MetadataExt;
+        let m = std::fs::metadata(path).ok()?;
+        Some((m.len(), m.mtime() * 1_000_000_000 + m.mtime_nsec()))
+    }
+}
+
+/// The computer itself: its files, $HOME, no font and no slideshow cache.
+pub struct Disk;
+
+impl Host for Disk {
+    fn is_file(&self, path: &str) -> bool {
+        std::fs::metadata(path).is_ok_and(|m| m.is_file())
+    }
+    fn exists(&self, path: &str) -> bool {
+        std::fs::metadata(path).is_ok()
+    }
+    fn home(&self) -> String {
+        std::env::var("HOME").unwrap_or_else(|_| "/".into())
+    }
+    fn font(&self) -> Option<&Font> {
+        None
+    }
+    fn slideshow_path(&self, base: &str, _show: &Slideshow, _disc: &Disc) -> String {
+        base.to_string()
+    }
 }
 
 /// The outcome of build_project: the project, or ProjectError's message,

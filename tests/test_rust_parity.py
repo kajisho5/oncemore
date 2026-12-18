@@ -18,7 +18,16 @@ build_project (the whole model, what the build reads off it, and every
 problem it finds, on the example projects, the projects the tests build
 and thousands of mutations of them, with the same files, font and home
 given to both); and lpcmfix, on program streams made with ffmpeg and
-broken ones, comparing the files each leaves.
+broken ones, comparing the files each leaves (§398).
+
+Step 3 (§400): author's command text and dvdauthor XML, the simulator
+(keys pressed on built projects, scripts' random numbers from Python's
+own generator), graph, json.loads's refusals (message and place, in each
+Python's words), request (files read, schema, token, confirmation),
+pulldown (elementary and program streams, the files left compared by
+hash), templates, encodepresets, presets (new projects written),
+chapterfile (text and OGM forms; XML written), layerbreak (IFO bytes,
+broken ones included) and space (made-up disks).
 
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
@@ -124,6 +133,61 @@ class RustParity(unittest.TestCase):
         self.assertGreater(sum(1 for c in cases if c["args"] and c["args"][0] == {"$file": os.path.join(
             "examples", "basic", "project.oncemore.json")}), 3)
 
+    def test_author(self):
+        self.check("author")
+
+    def test_simulate(self):
+        self.check("simulate")
+
+    def test_graph(self):
+        self.check("graph")
+
+    def test_json(self):
+        self.check("json")
+
+    def test_request(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.request_cases(random.Random("request-393"), tmp)
+            self.check("request", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x)["ok"] for x in py.stdout.splitlines() if "ok" in json.loads(x)]
+        read = [x for x in lines if "path" in x]
+        self.assertGreater(len(read), 100)
+        self.assertGreater(sum(1 for x in lines if "invalid JSON" in x["read"].get("error", "")), 20)
+        self.assertGreater(sum(1 for x in read for c in x["confirmed"] if "titles" in c), 50)
+
+    def test_pulldown(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.pulldown_cases(random.Random("pulldown-393"), tmp, shutil.which("ffmpeg"))
+            self.check("pulldown", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x)["ok"] for x in py.stdout.splitlines()]
+        files = [x for x in lines if isinstance(x, dict)]
+        self.assertGreater(sum(1 for x in files if x.get("ok")), 300)
+        self.assertGreater(sum(1 for x in files if "raise" in x), 10)
+
+    def test_templates(self):
+        self.check("templates")
+
+    def test_encodepresets(self):
+        self.check("encodepresets")
+
+    def test_presets(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check("presets", rust_parity_cases.presets_cases(random.Random("presets-393"), tmp))
+
+    def test_chapterfile(self):
+        self.check("chapterfile")
+
+    def test_layerbreak(self):
+        self.check("layerbreak")
+
+    def test_space(self):
+        self.check("space")
+
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
     def test_lpcmfix(self):
         # the same program streams through both: the counts or errors, and
@@ -144,10 +208,12 @@ class RustParity(unittest.TestCase):
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's
         # words are compared too), and the schema's cases invalid projects
-        for module in ("schemalite", "navscript", "project", "uops"):
+        for module in ("schemalite", "navscript", "project", "uops", "templates", "encodepresets", "chapterfile",
+                       "layerbreak"):
             py, _ = run_both(rust_parity_cases.cases(module))
             lines = [json.loads(x) for x in py.stdout.splitlines()]
-            refused = sum(1 for x in lines if "raise" in x or (module == "schemalite" and x["ok"]))
+            refused = sum(1 for x in lines if "raise" in x or (module == "schemalite" and x["ok"])
+                          or '"raise"' in json.dumps(x))
             self.assertGreater(refused, 10, module)
 
     def test_rust_unit_tests(self):

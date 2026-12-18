@@ -494,3 +494,58 @@ mod tests {
         assert_eq!(round_to(2.675, 2), 2.67);
     }
 }
+
+/// float(text) of a str: spaces round it, a sign, digits of any script
+/// with "_" between them, a point, an exponent; "inf", "infinity" and
+/// "nan" in any case. Python's ValueError otherwise.
+pub fn float_of(text: &str) -> Result<f64> {
+    let bad = || value_error(format!("could not convert string to float: {}", repr_str(text)));
+    let s = unicode::strip(text);
+    let mut ascii = String::with_capacity(s.len());
+    let mut prev_digit = false;
+    let chars: Vec<char> = s.chars().collect();
+    for (i, &c) in chars.iter().enumerate() {
+        if c == '_' {
+            let next_digit = chars.get(i + 1).is_some_and(|n| unicode::decimal(*n).is_some());
+            if !prev_digit || !next_digit {
+                return bad();
+            }
+            prev_digit = false;
+            continue;
+        }
+        if let Some(d) = unicode::decimal(c) {
+            ascii.push(char::from_digit(d, 10).unwrap());
+            prev_digit = true;
+        } else if c.is_ascii() {
+            ascii.push(c);
+            prev_digit = false;
+        } else {
+            return bad();
+        }
+    }
+    let body = ascii.strip_prefix(['+', '-']).unwrap_or(&ascii);
+    let word = body.to_ascii_lowercase();
+    if ["inf", "infinity", "nan"].contains(&word.as_str()) {
+        let v = if word == "nan" { f64::NAN } else { f64::INFINITY };
+        return Ok(if ascii.starts_with('-') { -v } else { v });
+    }
+    // digits, a point and an exponent only (Rust's parser takes no more)
+    if body.is_empty() || !body.chars().all(|c| c.is_ascii_digit() || "+-.eE".contains(c)) {
+        return bad();
+    }
+    match ascii.parse::<f64>() {
+        Ok(v) => Ok(v),
+        Err(_) => bad(),
+    }
+}
+
+/// f"{x:.1f}" (and any number of places) as Python writes it.
+pub fn fixed(x: f64, places: usize) -> String {
+    if x.is_nan() {
+        return "nan".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "inf".into() } else { "-inf".into() };
+    }
+    format!("{x:.places$}")
+}

@@ -121,7 +121,7 @@ pub fn fix_buffer(buf: &mut [u8], state: &mut State) -> Result<u64> {
     }
 }
 
-fn os_error<T>(e: std::io::Error, path: &str) -> Result<T> {
+pub fn os_error<T>(e: std::io::Error, path: &str) -> Result<T> {
     let (kind, text) = match e.raw_os_error() {
         Some(2) => ("FileNotFoundError", "No such file or directory"),
         Some(13) => ("PermissionError", "Permission denied"),

@@ -10047,3 +10047,134 @@ sizes. Each comes with the cases §397 adds.
 `author` (the command text), reading a font file (`fontfaces` beyond
 measuring), and `project`'s file reading. Python's `str.format` is ported
 for ints only.
+
+## 400. Rust port of the core, step 3
+
+The third step of the move to Rust (§396, §398), on the same terms:
+nothing in `oncemore/` changes, there is no version bump, the crate stays
+std-only and unpublished, and every function ported is proved equal to
+the Python code by the parity cases, Python's current behaviour copied
+with its faults (listed below, not fixed here). (§399 is another open
+change on its own branch; this entry follows it.)
+
+**Ported in this step.**
+
+| Python | Lines | Rust |
+|---|---|---|
+| `author`: the command text (`button_command` to `build_xml`, the playlist states, the dvdauthor XML) | about 690 | `author.rs` |
+| `simulate` | 541 (all) | `simulate.rs`, with Python's `random` (Mersenne Twister, `seed`, `randint`) in `pyrandom.rs` |
+| `graph` | 219 (all) | `graph.rs` |
+| `request`: `read_request`, `to_project`, `token`, `confirmed`, `expected_chapters` | about 165 (not `dvd_chapters`) | `request.rs`, `pyjson.rs` (where and why `json.loads` refuses a text), `sha256.rs` |
+| `pulldown` | 165 (all) | `pulldown.rs` |
+| `templates` | 182 (all) | `templates.rs` |
+| `encodepresets`: `settings_of`, `check`, `document` | about 60 (not the library's files) | `encodepresets.rs` |
+| `presets` (with `projecttemplates.slots`) | 193 (all) | `presets.rs` (the presets' data as JSON) |
+| `chapterfile`: `decode` (UTF-8, UTF-16), `detect`, the text and OGM forms, `parse`, `keep_frame`, `clock`, `write` (all three forms), `entries` | about 185 (not reading XML, not Shift_JIS, not `fps_of`) | `chapterfile.rs` |
+| `layerbreak`: `chapter_cells`, `vts_bases`, `chapters`, `problem`, `needed`, `pick` | about 145 (not reading an ISO image) | `layerbreak.rs` |
+| `space` | 72 (all) | `space.rs` |
+
+**The seam.** `build::Host` gains what these ask of the computer: a
+file's bytes and its size and modification time (`request`'s token), a
+folder's device and the free space on its disk (`space`). `build::Disk`
+answers from the real files (std has no `statvfs`, so its free space is
+"not known", which `space.check` skips as Python skips a disk it cannot
+ask). The request cases write real files, each case in its own folder
+and every file with the same modification time (1,700,000,000.123456789
+s), so both sides hash the same; `space` is given made-up disks, and
+`pulldown` and `presets.new` work on their own copies (`{impl}`), the
+files they leave compared by SHA-256 or text.
+
+**Python's own words.** `read_request` puts `json.loads`'s message in its
+error with the line and column, so `pyjson.rs` follows CPython's scanner
+(`_json.c`'s order of checks, positions in characters, universal
+newlines, the BOM `utf-8-sig` strips and the one it leaves), including
+where 3.13 differs from 3.11 and 3.12 (the trailing comma it names, the
+`\uXXXX` escape at the end of the text); a case carries the Python minor
+version that made it. A JSON int of more than 4300 digits raises
+`ValueError` as `int()` does. `struct.unpack_from`'s and indexing's
+messages (also at negative offsets) are those of `layerbreak` on broken
+IFO files. Python's `str.upper` and `str.lower` come from tables made by
+`rust/tools/unicode_tables.py`, as do `isdigit` and the East Asian width.
+
+**Parity.** 25,109 new cases (all: 39,230, and lpcmfix's 244), 0
+differences with Python 3.11, 3.12 and 3.13:
+
+| Module | Cases | What |
+|---|---|---|
+| `author` | 3509 | every built project of `build` and variants (first play, playlists, loops, scripts, cross-titleset ends): the XML or its error, and each action as a menu, button, end and title-button command |
+| `simulate` | 4379 | 5 to 30 keys pressed on 2796 different projects (`build`'s and the variants), the state after each and what is on screen; scripts' `random` from the seed |
+| `graph` | 3494 | nodes, edges, layout, what is reachable, the checks |
+| `json` | 2510 | `json.loads` on texts and 2500 broken copies |
+| `request` | 400 | request files read (schema problems, broken JSON, CRLF, two BOMs, none), the project, token and chapters, `confirmed` with no, a wrong and the right token |
+| `pulldown` | 1214 (+8 with ffmpeg) | `soft_pulldown` on made-up elementary streams; both file functions on program streams cut anywhere, interlaced, broken, empty, and streams made with ffmpeg |
+| `templates` | 2045 | every template on made-up projects (Japanese and other scripts, cut labels, no titles to eight) and refused ones |
+| `encodepresets` | 3014 | settings of titles, every key with good and wrong values |
+| `presets` | 314 | the list, each project, new projects written |
+| `chapterfile` | 2720 | chapter files in both forms, broken ones, every line end; `clock` and `keep_frame` at six frame rates; UTF-8 and UTF-16 bytes |
+| `layerbreak` | 700 | made-up IFO files of one to three titlesets, damaged ones, the break picked with and without moving VIDEO_TS |
+| `space` | 810 | made-up disks, refusals and warnings; `gb` |
+
+**Time** (a 4-core Linux machine, Python 3.13). `python rust/tools/bench.py`
+(best of 3, each process's start included: 0.173 s and 0.002 s):
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| `author` | 3509 | 14.88 | 3.35 | 4.4 |
+| `simulate` | 4379 | 25.06 | 4.25 | 5.9 |
+| `graph` | 3494 | 10.56 | 2.01 | 5.3 |
+| `json` | 2510 | 0.189 | 0.012 | 16.1 |
+| `request` | 400 | 2.16 | 0.92 | 2.3 |
+| `pulldown` | 1214 | 1.02 | 0.77 | 1.3 |
+| `templates` | 2045 | 0.342 | 0.083 | 4.1 |
+| `encodepresets` | 3014 | 1.29 | 0.35 | 3.7 |
+| `presets` | 314 | 0.444 | 0.190 | 2.3 |
+| `chapterfile` | 2720 | 0.399 | 0.040 | 9.8 |
+| `layerbreak` | 700 | 0.350 | 0.275 | 1.3 |
+| `space` | 810 | 0.207 | 0.012 | 16.8 |
+| all 39,230 cases, less start | | 68.07 | 15.11 | 4.5 |
+
+The author, simulate and graph cases build their project first (as
+`build` does, 4 to 5 times faster in Rust) and much of Rust's time is in
+reading the cases and writing the results; request, pulldown, presets and
+layerbreak spend theirs on files. `python rust/tools/bench.py --pulldown
+20` (20-minute streams, 720x480 at 6 Mbit/s, the file copied first in
+both, the copies compared after):
+
+| Stream | MB | Pictures | Python s | Rust s | Ratio |
+|---|---|---|---|---|---|
+| film ES, `patch_file` | 683 | 28,773 | 1.85 | 1.34 | 1.4 |
+| 29.97p PS, `progressive_program_stream` | 793 | 35,964 | 2.88 | 1.68 | 1.7 |
+
+pulldown's search for start codes is `bytes.find`, C in Python, so the
+copy and the disk set most of either time.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `simulate`: the key `seek` without `:seconds` in a title raises
+  `UnboundLocalError` (`arg` is read before it is set).
+* `simulate`: `end` on a title whose end action plays the same title
+  again never returns (the harness stops it after 10,000 chapters on one
+  key, the same in both).
+* `simulate`: `select:²` (a digit `isdigit` takes and `int` does not)
+  raises `ValueError` from `int()`; the number key `²` is refused properly.
+* `request`: a chapter time beyond a float's range (`10**400`) passes the
+  schema (`minimum: 0`) and `to_project` raises `OverflowError`, not
+  an `OncemoreError`; a request file that is not UTF-8, a folder in its
+  place, or an int of more than 4300 digits in it also escape as
+  `UnicodeDecodeError`, `IsADirectoryError` and `ValueError`.
+* `pulldown.progressive_program_stream`: a stream that turns out broken
+  halfway raises `ValueError` after the pictures before it were changed
+  (the map keeps them), leaving the file half done; `patch_file` on an
+  empty file raises `ValueError: cannot mmap an empty file`.
+* `layerbreak.chapter_cells`: a program or cell number 0 reads the byte or
+  the cell entry before its table instead of being refused, and a damaged
+  IFO escapes as `struct.error`, `IndexError` or `KeyError`, not
+  `OncemoreError`.
+
+**What is not ported.** `splitdisc`, `namelist` (Unicode NFKC, the CSV
+reader and reading a workbook), `fontcheck` and reading a font file
+(`fontfaces` beyond measuring), `png4`, `psd`, `project`'s file reading,
+reading Matroska chapter XML and Shift_JIS chapter files,
+`request.dvd_chapters` and `layerbreak`'s ISO reading, and the encode presets'
+library files. Python's `str.format` is still ported for ints only; no
+module ported so far needs more.
