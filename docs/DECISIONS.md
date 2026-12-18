@@ -9085,3 +9085,60 @@ editor kept in step with the layout.
   refusals; a picture label of one's own; the command, the MCP tool, the
   preview and the simulator on the sample; the app's button asked, converted,
   selected and undone).
+
+## 372. A check for updates at start, if the person turns it on
+
+§145 kept the network to Help > Check for Updates, and left out a check at
+start because it would connect every time. The maintainer now wants the app
+to be able to say when a newer version is out, without making that a default.
+The promise becomes: no network access but *Help › Check for Updates…* and,
+if the person turned it on, one check at start (both to GitHub); the command
+line and the MCP tools never connect.
+
+* **The question.** *Check for updates when the app starts* is a setting of
+  this computer (`settings.json`: `update_at_start`), not answered at first
+  and then off. While it is not answered, the app asks once at start, in an
+  in-page dialog that says it connects to GitHub (api.github.com) and sends
+  nothing about the person but what any download sends: *Check at start*
+  turns it on (and checks there and then), *Don't check* leaves it off; both
+  are kept and the question is not asked again. Closed without an answer it
+  stays unanswered and off, and is asked at the next start. The question
+  waits for any dialog open at start to close. It is changed later in
+  *Preferences › Updates* and in the Check for Updates dialog (one checkbox,
+  the same setting). `ONCEMORE_UPDATE_AT_START=0` or `1` answers for the
+  person, as the other `ONCEMORE_` variables do for Preferences (the
+  checkboxes are then disabled); the tests' `GuiServer` sets `0` so that the
+  question is not over every page they drive.
+* **The check.** `POST /api/update_start_check` calls the same
+  `update.check()` as the Check button (no other network code). The server
+  refuses it, before `update` is imported, unless the setting is on; it is
+  made at most once a launch (a page loaded again is the same launch) and
+  once in 24 hours (`update_last_check`, set before the request, so a failed
+  check counts too; a last check later than now, a clock set back, does not
+  hold it off). Nothing found newer, no connection, GitHub down: nothing is
+  shown, no error at start.
+* **A newer version.** A dialog *oncemore X.Y.Z is available* with what is
+  new in it (the release's text, escaped and shown as plain text, as in the
+  Check dialog: one `updateNotesHtml` for both), and **Download** (the Check
+  dialog's download, shared), **Later** (nothing kept: asked again at a later
+  start, a day on) and **Skip this version** (`update_skip`: that version is
+  not offered at start again; a newer one is; the Check button still shows
+  it). Off a Mac there is no Download: the pip line, as in the Check dialog.
+* **What's new after an update, left out.** Showing once the notes of the
+  version just installed needs those notes in the app: `docs/release-notes`
+  is not in the Mac app (`build_app.sh` copies the `oncemore` package only)
+  nor in the package data, so this part was not done.
+
+* `tests/test_update_start.py`: the setting (off until answered, the
+  variable, once a day, a version skipped), the server (no check unless on,
+  once a launch and a day, a failure quiet, a skipped version said), and the
+  app with `update.check` replaced (no network): the question answered no
+  (kept, not asked again, no check; Preferences turns it on) and yes (kept,
+  checked at once, not again in the launch; the Check dialog's checkbox on),
+  off and checked within the day (no check), a failure silent, and the newer
+  version's dialog (its notes as text, HTML in them not read; Later; Download
+  to the Downloads folder; Skip kept and not offered again).
+  `tests/test_promises.py`: `update` imported in three endpoints only, the
+  check at start refused before the import unless on, once a launch and a
+  day; the setting off until answered; the page asks for the check at start
+  in one place, once on; the README's promise in both languages.

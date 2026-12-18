@@ -47,6 +47,10 @@ API (all JSON unless noted):
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
   GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
+  GET  /api/update_prefs             the check at start: answered?, on?, the version skipped
+  POST /api/update_prefs             {at_start?: bool, skip?: version or null}
+  POST /api/update_start_check       the check at start: only when it is on, once a launch,
+                                     once a day (§372); a failure is said as failed, quietly
   POST /api/names?name=F.xlsx        raw body: the names of an Excel or CSV list
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
@@ -348,6 +352,8 @@ class App:
         self.update_asset = None
         self.update_state = {"state": "idle"}
         self.update_lock = threading.Lock()
+        # the check at start, made at most once a launch (DECISIONS §372)
+        self.update_start_done = False
         # one save at a time: its revision is checked and the file replaced
         # as one step (DECISIONS §192)
         self.save_lock = threading.Lock()
@@ -2528,6 +2534,53 @@ class Handler(BaseHTTPRequestHandler):
                 app.update_state = state
         threading.Thread(target=run, daemon=True).start()
         self.json({"started": True})
+
+    # -- the check at start (DECISIONS §372): never unless the person turned it
+    # on (the app asks once); then once a launch and once a day, and a failure
+    # is not an error the page shows
+    def _update_prefs(self):
+        return {"at_start": settings.update_at_start(),
+                "env": settings.update_at_start_env() is not None,
+                "skipped": settings.update_skipped(),
+                "last_check": settings.update_last_check()}
+
+    def api_get_update_prefs(self, q):
+        self.json(self._update_prefs())
+
+    def api_post_update_prefs(self, q):
+        body = self.body_json()
+        if "at_start" in body:
+            settings.set_update_at_start(body["at_start"])
+        if "skip" in body:
+            settings.set_update_skipped(body["skip"])
+        self.json(self._update_prefs())
+
+    def api_post_update_start_check(self, q):
+        app = self.app
+        with app.update_lock:
+            if settings.update_at_start() is not True:
+                why = "off"
+            elif app.update_start_done:
+                why = "launch"
+            elif not settings.update_check_due(time.time()):
+                why = "day"
+            else:
+                why = None
+                app.update_start_done = True
+                settings.note_update_check(time.time())
+        if why:
+            self.json({"checked": False, "why": why})
+            return
+        from .. import update
+        try:
+            info = update.check()
+        except Exception:                 # (offline, GitHub down: nothing to say at start)
+            self.json({"checked": True, "failed": True})
+            return
+        with app.update_lock:
+            app.update_asset = info["asset"] if info["newer"] else None
+        self.json(dict(info, checked=True, platform=sys.platform,
+                       skipped=info["latest"] == settings.update_skipped()))
 
     def api_get_update_status(self, q):
         with self.app.update_lock:

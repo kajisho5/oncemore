@@ -31,7 +31,8 @@ These are the reasons it exists; the tests and CI guard each of them
 * **Runs in a browser** — the app is a web page served from your own machine,
   so it also works on Linux and needs no installer beyond Python.
 * **Open and yours** — GPL-3.0, no account, no telemetry, no network access
-  but the one you ask for (*Help › Check for Updates…*, to GitHub),
+  but *Help › Check for Updates…* and, if you turn it on, one check at start
+  (both to GitHub; the command line and the AI tools never connect),
   and no copy protection, ever. Projects are plain JSON.
 
 ## Why
@@ -132,10 +133,18 @@ latest CI run's artifacts); *Apple menu › About This Mac* shows which one you 
 Unzip, and move *Oncemore.app* to Applications. From 1.0
 on the release is signed with a Developer ID and notarised by Apple, so it
 opens like any downloaded app (a CI artifact or a 0.x release is not:
-open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore never
-looks for new versions by itself. *Help › Check for Updates…* → **Check** asks
-GitHub for the latest release (the only time oncemore connects to the internet,
-and only when you press it); when there is a newer one, **Download** saves the
+open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore
+looks for new versions by itself only if you let it: the first time the app
+starts it asks once whether to *Check for updates when the app starts* (off
+until you answer; *Preferences › Updates* and the Check for Updates dialog
+change it later, and `ONCEMORE_UPDATE_AT_START=0` or `1` answers for you).
+When it is on, the app asks GitHub (api.github.com) once when it starts, at
+most once a day, and says nothing unless a newer version is out: then it shows
+what is new in it, with **Download**, **Later** and **Skip this version** (a
+version skipped is not offered again). Nothing about you is sent but what any
+download sends. *Help › Check for Updates…* → **Check** asks GitHub for the
+latest release at any time (besides the check at start, the only time oncemore
+connects to the internet, and only when you press it); when there is a newer one, **Download** saves the
 zip for your Mac to the Downloads folder, checks it against the SHA-256 the
 release lists (a file that does not match is not kept) and shows it in Finder.
 Quit oncemore, unzip it and replace Oncemore.app in Applications: nothing is
@@ -1003,7 +1012,7 @@ subtitle files (`caption.py`); oncemore takes the results, adds the menus and
 builds the disc. Leave the final encode to oncemore: it encodes to what the
 DVD and Blu-ray rules allow. The two never call each other: the assistant
 uses both, and oncemore stays standard-library only and offline (but for
-*Check for Updates*, when asked).
+*Check for Updates*: when asked, or at start if turned on).
 
 ## Project file
 

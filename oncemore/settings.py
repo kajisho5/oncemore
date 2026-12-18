@@ -184,6 +184,77 @@ def set_low_priority(on):
     save(data)
 
 
+
+# The check for updates when the app starts (DECISIONS §372): off until the
+# person answers the app's one question (None: not answered yet), then their
+# answer. ONCEMORE_UPDATE_AT_START=0 or 1 answers for them (the question is
+# then not asked). When on, the app asks GitHub at most once a launch and
+# once a day (update_last_check, the time of the last check at start); a
+# version the person chose to skip is not offered again (update_skip).
+UPDATE_EVERY = 24 * 3600
+
+
+def update_at_start_env():
+    """True or False when ONCEMORE_UPDATE_AT_START says so (1 or 0), else None."""
+    raw = (os.environ.get("ONCEMORE_UPDATE_AT_START") or "").strip()
+    return {"1": True, "0": False}.get(raw)
+
+
+def update_at_start():
+    """Whether the app checks for updates when it starts: True or False once
+    answered, None before (and then it does not)."""
+    env = update_at_start_env()
+    if env is not None:
+        return env
+    v = load().get("update_at_start")
+    return v if isinstance(v, bool) else None
+
+
+def set_update_at_start(on):
+    if not isinstance(on, bool):
+        raise ValueError("update_at_start must be true or false")
+    data = load()
+    data["update_at_start"] = on
+    save(data)
+
+
+def update_last_check():
+    v = load().get("update_last_check")
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def update_check_due(now):
+    """Whether a check at start may be made at `now` (seconds since the
+    epoch): on, and none in the last 24 hours (a last check said to be
+    later than now, a clock set back, does not hold it off for ever)."""
+    if update_at_start() is not True:
+        return False
+    last = update_last_check()
+    return last is None or not (0 <= now - last < UPDATE_EVERY)
+
+
+def note_update_check(now):
+    data = load()
+    data["update_last_check"] = float(now)
+    save(data)
+
+
+def update_skipped():
+    """The version the person chose to skip, or None."""
+    v = load().get("update_skip")
+    return v if isinstance(v, str) and re.fullmatch(r"\d+(\.\d+){0,2}", v) else None
+
+
+def set_update_skipped(version):
+    data = load()
+    if version is None:
+        data.pop("update_skip", None)
+    else:
+        if not isinstance(version, str) or not re.fullmatch(r"\d+(\.\d+){0,2}", version):
+            raise ValueError("skip takes a version such as 1.7.0")
+        data["update_skip"] = version
+    save(data)
+
 def cache_dir(base_dir):
     """The media cache of the project in `base_dir`."""
     root = cache_folder()

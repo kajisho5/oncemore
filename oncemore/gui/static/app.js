@@ -426,10 +426,13 @@ const I18N = {
     cmd_reset_workspace: "Reset workspace", cmd_reload: "Reload", cmd_full_screen: "Enter full screen", cmd_minimize: "Minimise", cmd_zoom_window: "Zoom",
     cmd_help: "oncemore help", help_search: "Search the help", help_none: "Nothing found.",
     cmd_guide: "What do you want to do?", gd_tab_tasks: "Tasks", gd_tab_chart: "Writing out the disc", gd_tasks_hint: "Choose what you want to do: the app opens its dialog or shows its setting, lit for a moment.", gd_chart_hint: "Follow the arrows from what you want to make to how. A box at the end takes you there, with the format and the output already chosen.", gd_group_start: "Getting started", gd_group_chapters: "Chapters", gd_group_menus: "Menus", gd_group_sound: "Sound and subtitles", gd_group_write: "Check and write out", gd_out: "Write out the project", gd_burn_now: "Burn a disc now", gd_copies: "Many copies of one disc", gd_web_folder: "A folder to open in a browser", gd_avchd: "AVCHD for an SD card or a USB stick", gd_avchd_card: "In the Terminal", gd_have_iso: "An .iso disc image I already have", gd_one_disc: "One disc", gd_need_button: "Make a menu with a button first.", gd_need_recording: "This needs a title made from one recording (not a slideshow or joined clips).", gd_need_chapter_menu: "No title has a chapter menu yet. Make one first (Menu › Create chapter index…).", gd_not_now: "Not possible right now.", gd_add_videos: "Add my videos to the project", gd_make_title: "Make a title from a video", gd_slideshow: "Make a slideshow of pictures", gd_dvd_or_bd: "Make a Blu-ray instead of a DVD (or back)", gd_from_template: "Start a new project from a preset or a template", gd_save_template: "Keep this project's shape as a template", gd_import_template: "Bring menus or settings in from a template", gd_chapter_here: "Add a chapter where the playhead is", gd_chapters_names: "Make chapters from a list of names (a recital, a concert)", gd_chapters_jingle: "Make chapters where a jingle or a song plays", gd_chapters_scenes: "Make chapters at scene changes", gd_chapters_interval: "Make a chapter every few minutes", gd_new_menu: "Make a menu", gd_chapter_menu: "Make a chapter menu with thumbnails", gd_chapter_menu_settings: "Change a title's chapter menu", gd_chapters_per_page: "Change how many chapters a chapter menu page shows", gd_thumb_disc: "Change where thumbnails are taken (the whole disc)", gd_thumb_title: "Change where thumbnails are taken (one title's chapter menu)", gd_open_chapter_menu: "See a chapter menu as it will look", gd_names_look: "Change the look of the menu of names", gd_link_button: "Link a button to a title, a chapter or a menu", gd_first_play: "Choose what plays when the disc goes in", gd_menu_template: "Start a menu from a template", gd_sound_track: "Add another sound track (a language, a commentary)", gd_subtitles: "Add subtitles", gd_preview: "Try the disc with an on-screen remote", gd_check: "Check the project and its size before building", gd_write_out: "Write out the disc: DVD, Blu-ray, web or MP4", gd_burn_iso: "Burn a disc image I already have",
-    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
+    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask, and once at start if you turn that on below: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
     up_check: "Check", up_checking: "Asking GitHub…", up_latest: "oncemore {v} is the latest version.", up_newer: "oncemore {v} is out (you have {c}).",
     up_download: "Download", up_downloading: "Downloading {name}… {pct}", up_done: "Downloaded and checked ({path}). Quit oncemore, unzip it and move Oncemore.app to Applications, replacing the old one.",
     up_reveal: "Show in Finder", up_no_mac: "To update, run pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "What is new",
+    up_at_start: "Check for updates when the app starts", up_at_start_hint: "When the app starts, at most once a day, oncemore asks GitHub (api.github.com) for the latest version, and says something only when a newer one is out. Nothing about you is sent but what any download sends.",
+    up_ask_title: "Check for updates when the app starts?", up_ask_text: "oncemore can ask GitHub (api.github.com) whether a newer version is out each time the app starts, at most once a day. That connects to the internet; nothing about you is sent but what any download sends. Until you answer, it does not. You can change this later in Preferences or in Help › Check for Updates.",
+    up_ask_yes: "Check at start", up_ask_no: "Don't check", up_available: "oncemore {v} is available", up_you_have: "You have {c}.", up_later: "Later", up_skip: "Skip this version", updates_heading: "Updates",
     cmd_sponsor: "Support oncemore (GitHub Sponsors)…", sponsor_text: "oncemore is free. If it helps you, you can support its development through GitHub Sponsors.",
     folder: "Folder", shadow_offset: "Shadow distance", outline_width: "Stroke width",
     no_recent: "No recent projects", folders: "Folders", fb_up: "Up one folder", fb_home: "Home", fb_empty: "No folders in here.",
@@ -1062,10 +1065,13 @@ const I18N = {
     cmd_reset_workspace: "ワークスペースをリセット", cmd_reload: "再読み込み", cmd_full_screen: "フルスクリーンにする", cmd_minimize: "しまう", cmd_zoom_window: "拡大／縮小",
     cmd_help: "oncemore ヘルプ", help_search: "ヘルプを検索", help_none: "見つかりませんでした。",
     cmd_guide: "やりたいことから探す", gd_tab_tasks: "やりたいこと", gd_tab_chart: "ディスクの書き出し", gd_tasks_hint: "やりたいことを選ぶと、そのダイアログを開くか、その設定を表示して少しの間目立たせます。", gd_chart_hint: "作りたいものから矢印をたどります。右端の枠を押すと、フォーマットや出力先を選んだ状態でその画面を開きます。", gd_group_start: "はじめる", gd_group_chapters: "チャプター", gd_group_menus: "メニュー", gd_group_sound: "音声と字幕", gd_group_write: "チェックと書き出し", gd_out: "プロジェクトを書き出す", gd_burn_now: "今すぐディスクに焼く", gd_copies: "同じディスクを何枚も焼く", gd_web_folder: "ブラウザで開くフォルダー", gd_avchd: "SD カードや USB メモリー用の AVCHD", gd_avchd_card: "ターミナルで", gd_have_iso: "手元にある .iso ディスクイメージ", gd_one_disc: "1 枚だけ", gd_need_button: "先にボタンのあるメニューを作ってください。", gd_need_recording: "1 本の録画から作ったタイトルが必要です（スライドショーやクリップをつないだタイトルは使えません）。", gd_need_chapter_menu: "チャプターメニューのあるタイトルがまだありません。先に作ってください（メニュー › チャプターインデックスを作成…）。", gd_not_now: "今はできません。", gd_add_videos: "動画をプロジェクトに読み込みたい", gd_make_title: "動画からタイトルを作りたい", gd_slideshow: "写真でスライドショーを作りたい", gd_dvd_or_bd: "DVD ではなく Blu-ray にしたい（または DVD に戻したい）", gd_from_template: "プリセットやテンプレートから新しいプロジェクトを始めたい", gd_save_template: "このプロジェクトの形をテンプレートとして残したい", gd_import_template: "テンプレートからメニューや設定を取り込みたい", gd_chapter_here: "再生位置にチャプターを打ちたい", gd_chapters_names: "名前のリストからチャプターを作りたい（発表会、コンサート）", gd_chapters_jingle: "ジングルや曲が流れたところでチャプターを打ちたい", gd_chapters_scenes: "シーンチェンジでチャプターを打ちたい", gd_chapters_interval: "数分ごとにチャプターを打ちたい", gd_new_menu: "メニューを作りたい", gd_chapter_menu: "サムネイル付きのチャプターメニューを作りたい", gd_chapter_menu_settings: "タイトルのチャプターメニューを変えたい", gd_chapters_per_page: "チャプターメニュー 1 ページのチャプター数を変えたい", gd_thumb_disc: "サムネイルの位置を変えたい（ディスク全体）", gd_thumb_title: "サムネイルの位置を変えたい（タイトルのチャプターメニューだけ）", gd_open_chapter_menu: "チャプターメニューの仕上がりを見たい", gd_names_look: "名前のメニューの見た目を変えたい", gd_link_button: "ボタンをタイトル・チャプター・メニューにリンクしたい", gd_first_play: "ディスクを入れたときに再生するものを決めたい", gd_menu_template: "テンプレートからメニューを作りたい", gd_sound_track: "音声トラックを追加したい（別の言語、解説）", gd_subtitles: "字幕を付けたい", gd_preview: "画面上のリモコンでディスクを試したい", gd_check: "ビルドの前にプロジェクトと容量をチェックしたい", gd_write_out: "ディスクを書き出したい（DVD、Blu-ray、Web、MP4）", gd_burn_iso: "手元のディスクイメージを書き込みたい",
-    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときだけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
+    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときと、下でオンにした場合の起動時の 1 回だけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
     up_check: "確認", up_checking: "GitHub に問い合わせています…", up_latest: "oncemore {v} が最新です。", up_newer: "oncemore {v} が出ています（今は {c}）。",
     up_download: "ダウンロード", up_downloading: "{name} をダウンロードしています… {pct}", up_done: "ダウンロードして確認しました：{path}。oncemore を終了し、展開した Oncemore.app を「アプリケーション」に入れて古いものと置き換えてください。",
     up_reveal: "Finder で表示", up_no_mac: "更新するには：pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "新機能",
+    up_at_start: "起動時にアップデートを確認する", up_at_start_hint: "アプリの起動時に（1 日に 1 回まで）GitHub（api.github.com）に最新の版を問い合わせ、新しい版があるときだけお知らせします。あなたについての情報は、ふつうのダウンロードで送られるもの以外は送りません。",
+    up_ask_title: "起動時にアップデートを確認しますか？", up_ask_text: "oncemore は、アプリを起動するたびに（1 日に 1 回まで）GitHub（api.github.com）に新しい版が出ていないか問い合わせることができます。インターネットに接続しますが、あなたについての情報は、ふつうのダウンロードで送られるもの以外は送りません。答えるまでは問い合わせません。あとから環境設定か「ヘルプ › アップデートを確認…」で変えられます。",
+    up_ask_yes: "起動時に確認する", up_ask_no: "確認しない", up_available: "oncemore {v} が出ています", up_you_have: "お使いの版は {c} です。", up_later: "あとで", up_skip: "この版はスキップ", updates_heading: "アップデート",
     cmd_sponsor: "oncemore を支援（GitHub Sponsors）…", sponsor_text: "oncemore は無料です。役に立ったら GitHub Sponsors から開発を支援できます。",
     folder: "フォルダー", shadow_offset: "影の距離", outline_width: "境界線の幅",
     no_recent: "最近使用したプロジェクトはありません", folders: "フォルダー", fb_up: "1 つ上のフォルダー", fb_home: "ホーム", fb_empty: "フォルダーがありません。",
@@ -7485,7 +7491,10 @@ function preferencesBox() {
     <label class="field"><span>${t("enc_threads")}</span>
       <div class="row"><input id="pref-threads" type="number" min="0" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
       <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
-    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>`);
+    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>
+    <h3>${t("updates_heading")}</h3>
+    ${updateAtStartHtml("pref-update-start")}`);
+  wireUpdateAtStart("pref-update-start");
   // the media cache: in the project folder, or one folder for every project
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
@@ -7553,6 +7562,7 @@ async function boot() {
   renderAll();
   resumeJob(S.runningJob);
   loadQueue();
+  updatesAtStart();
 }
 // the page was opened (or reloaded) while a build or transcode runs
 function resumeJob(job) {
@@ -9352,14 +9362,31 @@ function resetWorkspace() {
 }
 const SPONSOR_URL = "https://github.com/sponsors/kajisho5";
 const RELEASES_URL = "https://github.com/kajisho5/oncemore/releases";
-// Help > Check for Updates: the one connection oncemore makes, and only when
-// asked (Check); a newer Mac app is downloaded to Downloads, checked against
-// the release's SHA-256, and shown; nothing is installed (DECISIONS §145)
+// Help > Check for Updates: oncemore connects to the internet only here, when
+// asked (Check), and once at start if the person turned that on; a newer Mac
+// app is downloaded to Downloads, checked against the release's SHA-256, and
+// shown; nothing is installed (DECISIONS §145, §372)
+function updateNotesHtml(notes, open) {
+  // (the release's text as plain text: escaped, never read as HTML)
+  return notes ? `<details${open ? " open" : ""}><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(notes)}</pre></details>` : "";
+}
+// the "check at start" checkbox, in this dialog and in Preferences
+function updateAtStartHtml(id) {
+  return `<label class="field"><span></span><label><input type="checkbox" id="${id}"> ${esc(t("up_at_start"))}</label><div class="hint">${esc(t("up_at_start_hint"))}</div></label>`;
+}
+function wireUpdateAtStart(id) {
+  const box = () => $("#" + id);
+  const show = (u) => { if (box()) { box().checked = u.at_start === true; box().disabled = !!u.env; } };
+  api("/api/update_prefs").then(show).catch(() => {});
+  box().onchange = (e) => api("/api/update_prefs", { method: "POST", body: { at_start: e.target.checked } }).then(show).catch((err) => alert(errText(err)));
+}
 function checkUpdates() {
   openModal(`<h2>${esc(t("cmd_check_updates").replace(/…$/, ""))}</h2><p>${esc(t("updates_text", { v: S.version || "?" }))}</p>
+    ${updateAtStartHtml("up-at-start")}
     <div id="up-result" class="hint"></div>
     <div class="dlg-buttons"><button id="open-releases">${esc(t("open_releases"))}</button><span class="spacer"></span>
       <button id="up-download" hidden>${esc(t("up_download"))}</button><button id="up-check" class="primary">${esc(t("up_check"))}</button></div>`);
+  wireUpdateAtStart("up-at-start");
   $("#open-releases").onclick = () => { openLink(RELEASES_URL); closeModal(); };
   const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
   $("#up-check").onclick = async () => {
@@ -9367,13 +9394,18 @@ function checkUpdates() {
     try {
       const r = await api("/api/update_check", { method: "POST", body: {} });
       if (!r.newer) { out(esc(t("up_latest", { v: r.current }))); return; }
-      out(`<p>${esc(t("up_newer", { v: r.latest, c: r.current }))}</p>` +
-        (r.notes ? `<details><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(r.notes)}</pre></details>` : "") +
+      out(`<p>${esc(t("up_newer", { v: r.latest, c: r.current }))}</p>` + updateNotesHtml(r.notes, false) +
         (r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`));
       if (r.asset) { $("#up-download").hidden = false; $("#up-download").classList.add("primary"); $("#up-check").classList.remove("primary"); }
     } catch (e) { out(esc(errText(e) + (hintText(e) ? " " + hintText(e) : ""))); }
     finally { if ($("#up-check")) $("#up-check").disabled = false; }
   };
+  wireUpdateDownload();
+}
+// Download in a dialog with #up-result and #up-download (Check for Updates,
+// and the newer version found at start)
+function wireUpdateDownload() {
+  const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
   $("#up-download").onclick = async () => {
     $("#up-download").disabled = true;
     try {
@@ -9395,6 +9427,44 @@ function checkUpdates() {
       }
     } catch (e) { out(esc(errText(e))); if ($("#up-download")) $("#up-download").disabled = false; }
   };
+}
+// At start (DECISIONS §372): the one question, until it is answered; then,
+// if the person said yes, the server's check (once a launch, once a day). A
+// newer version, unless skipped, is offered; anything else (none newer, no
+// connection) says nothing. Nothing is shown over another dialog: it waits.
+function whenNoDialog(fn) {
+  if ($("#modal").hidden) fn(); else setTimeout(() => whenNoDialog(fn), 500);
+}
+async function updatesAtStart() {
+  let u;
+  try { u = await api("/api/update_prefs"); } catch (e) { return; }
+  if (u.at_start == null) { whenNoDialog(askUpdatesAtStart); return; }
+  if (u.at_start !== true) return;
+  let r;
+  try { r = await api("/api/update_start_check", { method: "POST", body: {} }); } catch (e) { return; }
+  if (!r.checked || r.failed || !r.newer || r.skipped) return;
+  whenNoDialog(() => updateAvailableBox(r));
+}
+function askUpdatesAtStart() {
+  openModal(`<h2>${esc(t("up_ask_title"))}</h2><p>${esc(t("up_ask_text"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="up-ask-no">${esc(t("up_ask_no"))}</button><button id="up-ask-yes" class="primary">${esc(t("up_ask_yes"))}</button></div>`);
+  // (closed without an answer: asked again at the next start, never checked before)
+  const answer = (on) => api("/api/update_prefs", { method: "POST", body: { at_start: on } })
+    .then(() => { closeModal(); if (on) updatesAtStart(); }).catch((e) => alert(errText(e)));
+  $("#up-ask-no").onclick = () => answer(false);
+  $("#up-ask-yes").onclick = () => answer(true);
+}
+function updateAvailableBox(r) {
+  openModal(`<h2>${esc(t("up_available", { v: r.latest }))}</h2><p>${esc(t("up_you_have", { c: r.current }))}</p>
+    ${updateNotesHtml(r.notes, true)}
+    ${r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`}
+    <div id="up-result" class="hint"></div>
+    <div class="dlg-buttons"><button id="up-skip">${esc(t("up_skip"))}</button><span class="spacer"></span>
+      <button id="up-later">${esc(t("up_later"))}</button>${r.asset ? `<button id="up-download" class="primary">${esc(t("up_download"))}</button>` : ""}</div>`);
+  $("#up-later").onclick = () => closeModal();
+  $("#up-skip").onclick = () => api("/api/update_prefs", { method: "POST", body: { skip: r.latest } })
+    .then(() => closeModal()).catch((e) => alert(errText(e)));
+  if (r.asset) wireUpdateDownload();
 }
 function openLink(url) {
   if (IN_APP) location.assign(url);              // (the app opens it in the browser)
