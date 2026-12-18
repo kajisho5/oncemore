@@ -42,7 +42,7 @@ fn u16s(data: &[u8], o: usize, n: usize) -> Result<Vec<u32>> {
     Ok(b.chunks(2).map(|c| (c[0] as u32) << 8 | c[1] as u32).collect())
 }
 
-fn table_dir(data: &[u8], offset: usize) -> Result<Vec<([u8; 4], (u32, u32))>> {
+pub fn table_dir(data: &[u8], offset: usize) -> Result<Vec<([u8; 4], (u32, u32))>> {
     let magic = &data[offset.min(data.len())..(offset + 4).min(data.len())];
     if !matches!(magic, b"\x00\x01\x00\x00" | b"OTTO" | b"true") {
         return font_error("not a TrueType/OpenType font");

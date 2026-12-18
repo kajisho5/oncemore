@@ -652,7 +652,247 @@ def _coverage(path, probes):
             "in": [p in cov for p in probes]}
 
 
+# -- step 5 (DECISIONS §406): fontfaces, psd, splitdisc -------------------------------
+
+def _digest(b):
+    return [len(b), hashlib.sha256(bytes(b)).hexdigest()]
+
+
+def _font(path, probes):
+    fontfaces.font.cache_clear()
+    f = fontfaces.Font(path)
+    texts = probes.get("texts", [])
+    return {"family": f.family, "subfamily": f.subfamily, "weight": f.weight, "italic": f.italic,
+            "bold": f.bold, "upem": f.upem,
+            "glyphs": [_try(lambda c=c: f.glyph(c)) for c in probes.get("chars", "")],
+            "advances": [_try(lambda g=g: f.advance(g)) for g in probes.get("glyphs", [])],
+            "kerns": [_try(lambda p=p: f.kern(p[0], p[1])) for p in probes.get("pairs", [])],
+            "extent": _try(lambda: list(f.extent())),
+            "line_height": _try(f.line_height),
+            "offsets": [_try(lambda t=t: list(f.offsets(t[0], t[1], t[2], t[3]))) for t in texts],
+            "cut_widths": [_try(lambda t=t: f.cut_widths(t[0], t[1], t[4], t[2], t[3])) for t in texts]}
+
+
+class _Fc:
+    """fc-list as the case gives it: not installed (None), its output, or
+    a run that fails; the families asked for are kept."""
+
+    def __init__(self, spec):
+        self.spec, self.asked = spec, []
+
+    def which(self, name):
+        return None if self.spec is None else "/usr/bin/fc-list"
+
+    def run(self, cmd, **kw):
+        self.asked.append(cmd[1:])
+        if "error" in self.spec:
+            raise OSError("fc-list failed")
+        return SimpleNamespace(stdout=self.spec["out"])
+
+
+def _faces(path, fc, bold, italic):
+    import subprocess
+    spec = _Fc(fc)
+    saved = fontfaces.shutil, fontfaces.subprocess
+    fontfaces.shutil = SimpleNamespace(which=spec.which)
+    fontfaces.subprocess = SimpleNamespace(run=spec.run, SubprocessError=subprocess.SubprocessError)
+    try:
+        fontfaces.font.cache_clear()
+        fontfaces.faces.cache_clear()
+        found = _try(lambda: [[b, i, p] for (b, i), p in fontfaces.faces(path).items()])
+        asked = list(spec.asked)
+        fontfaces.font.cache_clear()
+        fontfaces.faces.cache_clear()
+        one = _try(lambda: fontfaces.face(path, bold, italic))
+        return {"faces": found, "asked": asked, "face": one, "asked2": spec.asked[len(asked):]}
+    finally:
+        fontfaces.shutil, fontfaces.subprocess = saved
+
+
+def _psd(source, names, png):
+    from oncemore import psd
+    try:
+        doc = psd.read_psd(bytes.fromhex(source["hex"]) if "hex" in source else source["path"])
+    except psd.PsdError as e:
+        return {"class": "PsdError", "message": str(e), "hint": e.hint}
+
+    def layer(lr):
+        m = lr.mask
+        return {"index": lr.index, "name": lr.name, "kind": lr.kind, "visible": lr.visible,
+                "opacity": lr.opacity, "fill_opacity": lr.fill_opacity, "blend_mode": lr.blend_mode,
+                "clipping": lr.clipping, "flags": lr.flags, "bounds": list(lr.bounds),
+                "size": [lr.width, lr.height], "empty": lr.is_empty, "group": lr.is_group,
+                "folder": lr.folder, "folder_open": lr.folder_open, "layer_id": lr.layer_id,
+                "effective_visible": lr.effective_visible, "path": list(lr.path),
+                "children": [c.index for c in lr.children],
+                "parent": lr.parent.index if lr.parent is not None else None,
+                "walk": [c.index for c in lr.walk()],
+                "info": [[k.hex(), _digest(v)] for k, v in lr.info.items()],
+                "channels": [[cid, comp, len(data)] for cid, (comp, data) in lr._channels.items()],
+                "mask": None if m is None else {
+                    "bounds": list(m.bounds), "size": [m.width, m.height], "default": m.default_color,
+                    "flags": m.flags, "relative": m.relative, "disabled": m.disabled,
+                    "data": _try(lambda: None if m.data() is None else _digest(m.data()))},
+                "rgba": _try(lambda: _digest(lr.rgba()))}
+
+    composite = _try(doc.composite)
+    png_out = None
+    if png and composite.get("ok") is not None:
+        png_out = _try(lambda: _digest(psd.png_bytes(doc.width, doc.height, composite["ok"])))
+    if "ok" in composite and composite["ok"] is not None:
+        composite = {"ok": _digest(composite["ok"])}
+    return {"version": doc.version, "width": doc.width, "height": doc.height, "depth": doc.depth,
+            "channels": doc.channels, "color_mode": doc.color_mode, "color_mode_name": doc.color_mode_name,
+            "is_psb": doc.is_psb, "merged_alpha_flag": doc.merged_alpha_flag,
+            "resources": [[k, _digest(v)] for k, v in doc.resources.items()],
+            "global_info": [[k.hex(), _digest(v)] for k, v in doc.global_info.items()],
+            "merged": None if doc._merged is None else [doc._merged[0], len(doc._merged[1])],
+            "layers": [lr.index for lr in doc.layers], "walk": [lr.index for lr in doc.walk()],
+            "records": [layer(lr) for lr in doc.records],
+            "guides": _try(lambda: [list(g) for g in doc.guides()]),
+            "transparency": _try(doc.has_transparency),
+            "composite": composite, "png": png_out,
+            "find": [(lambda f: None if f is None else f.index)(doc.find(n)) for n in names]}
+
+
+def _split_refused(e):
+    return {"class": type(e).__name__, "message": str(e), "code": e.code, "params": e.params,
+            "hint": e.hint, "issues": getattr(e, "issues", None)}
+
+
+def _split_plan(data, seconds, generated, spec, texts, defaults, float_sum=None):
+    from oncemore import splitdisc
+    calls = []
+
+    def fits(half, side):
+        calls.append([side, [t["id"] for t in half["titles"]]])
+        total = 0.0
+        for t in half["titles"]:
+            a = project.parse_time(t.get("in", 0))
+            b = project.parse_time(t["out"]) if "out" in t else seconds.get(t["id"], 0.0)
+            total += b - a
+        if any(t["id"] in spec.get("bad", []) for t in half["titles"]):
+            splitdisc.refuse("invalid", f"disc {side} would not pass the project check (x)", side=side,
+                             detail="x")
+        return total <= spec.get("cap", 0.0)
+
+    try:
+        cut, halves, notes = splitdisc.plan(data, seconds, generated, fits, texts=texts, defaults=defaults)
+        out = {"cut": list(cut), "halves": halves, "notes": notes}
+    except errors.OncemoreError as e:
+        out = _split_refused(e)
+    return {"plan": out, "calls": calls}
+
+
+def _inspect_stub(spec):
+    """build.inspect as the case makes it up (the same in the Rust driver)."""
+    def inspect(p, reporter=None, prepare=False, capacity=None):
+        durations = spec.get("durations", {})
+        infos, total = {}, 0.0
+        for t in p.titles:
+            if t.id in spec.get("broken", []):
+                raise errors.ProjectError("a title is broken",
+                                          [errors.issue(f"titles.{t.id}", "it is broken")],
+                                          code="project_invalid")
+            whole = float(durations.get(t.id, 60.0))
+            if t.clips:
+                d = 0.0
+                for c in t.clips:
+                    d += c.hold if c.hold is not None else (c.end if c.end is not None else whole) - c.start
+            else:
+                d = whole
+            infos[t.id] = {"duration": d}
+            total += d
+        rate, cap = spec.get("rate", 0), spec.get("capacity", 0)
+        est = int(total * rate)
+        if capacity is None and est > cap:
+            raise errors.ProjectError(f"{est} bytes do not fit in {cap}", code="not_fit")
+        warn = {"t1": {"code": "low_rate"}} if est > cap * 0.8 else {}
+        return infos, {"total_seconds": total, "estimated_bytes": est, "capacity": cap,
+                       "video_bps": rate * 8, "warning_codes": warn}
+    return inspect
+
+
+def _write_tree(root, files):
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    for rel, data in files.items():
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if isinstance(data, str):
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write(data)
+        else:
+            os.makedirs(p, exist_ok=True)
+
+
+@contextlib.contextmanager
+def _real_files():
+    """The computer's own files; no menu font, the slideshow's file named
+    as the Rust driver names it."""
+    saved = (project._label_font, slideshow.output_path)
+    project._label_font = lambda disc: None
+    slideshow.output_path = lambda base, show, disc: (
+        f"slideshow:{base}:{len(show.slides)}:{disc.standard}:{disc.aspect}")
+    try:
+        yield
+    finally:
+        project._label_font, slideshow.output_path = saved
+
+
+def _split_paths(data, rel, root, files):
+    from oncemore import splitdisc
+    root = root.replace("{impl}", "py")
+    _write_tree(root, files)
+    with _real_files():
+        return sorted(splitdisc._paths(copy.deepcopy(data), os.path.join(root, rel)))
+
+
+def _split(root, files, rel, into, texts, force, spec, minor=None):
+    from oncemore import build as buildmod
+    from oncemore import splitdisc
+    root = root.replace("{impl}", "py")
+    _write_tree(root, files)
+    saved = buildmod.inspect
+    buildmod.inspect = _inspect_stub(spec)
+    try:
+        with _real_files():
+            try:
+                result = {"ok": splitdisc.split(os.path.join(root, rel),
+                                                os.path.join(root, into) if into is not None else None,
+                                                texts=texts, force=force)}
+            except errors.OncemoreError as e:
+                result = {"ok": _split_refused(e)}
+            except Exception as e:
+                result = {"raise": type(e).__name__, "message": str(e)}
+    finally:
+        buildmod.inspect = saved
+    written = {}
+    paths = []
+    for dirpath, dirs, names in os.walk(root):
+        for n in names:
+            if n == project.PROJECT_FILENAME:
+                paths.append(os.path.relpath(os.path.join(dirpath, n), root))
+    for rel_ in sorted(paths, key=lambda r: r.split("/")):
+        with open(os.path.join(root, rel_), encoding="utf-8") as f:
+            written[rel_] = f.read()
+    done = {"result": result, "written": written}
+    return json.loads(json.dumps(done).replace(json.dumps(root)[1:-1], "{folder}"))
+
+
 FUNCTIONS = {
+    "fontfaces.font": _font,
+    "fontfaces.faces": _faces,
+    "psd.read": _psd,
+    "psd.png_bytes": lambda w, h, data: _digest(__import__("oncemore.psd", fromlist=["x"]).png_bytes(
+        w, h, bytes.fromhex(data))),
+    "splitdisc.cuts": lambda data, seconds, float_sum=None: [list(c) for c in __import__(
+        "oncemore.splitdisc", fromlist=["x"]).cuts(data, seconds)],
+    "splitdisc.plan": _split_plan,
+    "splitdisc.rebase": lambda data, paths, old, new: __import__("oncemore.splitdisc", fromlist=["x"]).rebase(
+        data, set(paths), old, new),
+    "splitdisc.paths": _split_paths,
+    "splitdisc.split": _split,
     "fontcheck.missing": lambda path, text: __import__("oncemore.fontcheck", fromlist=["x"]).missing(path, text),
     "fontcheck.coverage": _coverage,
     "png4.draw": _png_draw,

@@ -2549,6 +2549,885 @@ def namelist_cases(rng, folder=None):
     return out
 
 
+# -- step 5 (DECISIONS §406): fontfaces, psd, splitdisc ---------------------------------
+
+def _sfnt(tables, base=0, magic=b"\x00\x01\x00\x00"):
+    """A table directory and its tables ({tag: bytes}, in order), each
+    table's offset counted from the file's start (`base`: where the
+    directory itself is, in a collection)."""
+    import struct
+    head = magic + struct.pack(">HHHH", len(tables), 0, 0, 0)
+    at = base + 12 + 16 * len(tables)
+    recs, body = b"", b""
+    for tag, data in tables.items():
+        recs += struct.pack(">4sIII", tag, 0, at + len(body), len(data))
+        body += data + bytes((-len(data)) % 4)
+    return head + recs + body
+
+
+def _name_table(rng, family, sub):
+    import struct
+    recs = []
+    for nid, text in ((1, family), (2, sub), (16, family), (17, sub)):
+        if nid in (16, 17) and rng.random() < 0.6:
+            continue
+        for pid, eid, lang in rng.sample([(3, 1, 0x409), (3, 1, 0x411), (0, 3, 0), (1, 0, 0), (3, 10, 0x409),
+                                          (2, 0, 0)], rng.randint(1, 4)):
+            if pid == 1:
+                raw = text.encode("mac_roman", "replace")
+            else:
+                raw = text.encode("utf-16-be")
+                if rng.random() < 0.05:
+                    raw = raw[:-1] if raw else b"\xd8"        # (an odd byte)
+                elif rng.random() < 0.05:
+                    raw += b"\xd8\x3d"                        # (a lone surrogate)
+            if lang == 0x411 and pid == 3:
+                raw = (text + " JP").encode("utf-16-be")
+            recs.append((pid, eid, lang, nid, raw))
+    rng.shuffle(recs)
+    strings = b""
+    table = b""
+    for pid, eid, lang, nid, raw in recs:
+        off = len(strings)
+        if rng.random() < 0.03:
+            off += 5000                                       # (past the end)
+        table += struct.pack(">6H", pid, eid, lang, nid, len(raw), off)
+        strings += raw
+    return struct.pack(">HHH", 0, len(recs), 6 + len(table)) + table + strings
+
+
+def _cmap_table(rng, glyphs):
+    """A cmap (format 4, sometimes 12 too) mapping printable ASCII, a few
+    other characters and some kana to glyphs; `glyphs` is how many there are."""
+    import struct
+    segs = [(0x20, 0x7E, 1), (0xE9, 0xE9, 96), (0x3042, 0x3093, 97)]
+    n = len(segs) + 1
+    ends = [e for _, e, _ in segs] + [0xFFFF]
+    starts = [s for s, _, _ in segs] + [0xFFFF]
+    deltas = [(g - s) & 0xFFFF for s, _, g in segs] + [1]
+    ros = [0] * n
+    arr = b""
+    if rng.random() < 0.4:
+        # (the kana through the glyph id array)
+        ros[2] = 2 * (n - 2)
+        arr = struct.pack(f">{0x3093 - 0x3042 + 1}H", *[(97 + i) % glyphs if i % 7 else 0
+                                                        for i in range(0x3093 - 0x3042 + 1)])
+        deltas[2] = 0
+    f4 = struct.pack(">HHHHHHH", 4, 0, 0, 2 * n, 0, 0, 0) + struct.pack(f">{n}H", *ends) + b"\x00\x00"
+    f4 += struct.pack(f">{n}H", *starts) + struct.pack(f">{n}H", *deltas) + struct.pack(f">{n}H", *ros) + arr
+    f4 = f4[:2] + struct.pack(">H", len(f4)) + f4[4:]
+    subs = [((3, 1), f4)]
+    if rng.random() < 0.3:
+        groups = [(0x20, 0x7E, 1), (0x1F382, 0x1F382, 3), (0x20000, 0x20010, 5)]
+        f12 = struct.pack(">HHIII", 12, 0, 16 + 12 * len(groups), 0, len(groups)) + b"".join(
+            struct.pack(">III", *g) for g in groups)
+        subs.insert(rng.randint(0, 1), ((3, 10), f12))
+    out = struct.pack(">HH", 0, len(subs))
+    at = 4 + 8 * len(subs)
+    body = b""
+    for (pid, eid), sub in subs:
+        out += struct.pack(">HHI", pid, eid, at + len(body))
+        body += sub
+    return out + body
+
+
+def _value(fmt, xadv, rng):
+    import struct
+    out = b""
+    for bit in range(8):
+        if fmt & (1 << bit):
+            out += struct.pack(">h", xadv if bit == 2 else rng.randint(-50, 50))
+    return out
+
+
+def _coverage(rng, glyphs):
+    import struct
+    glyphs = sorted(set(glyphs))
+    if rng.random() < 0.5:
+        return struct.pack(">HH", 1, len(glyphs)) + struct.pack(f">{len(glyphs)}H", *glyphs)
+    ranges, idx = [], 0
+    for g in glyphs:
+        if ranges and ranges[-1][1] == g - 1:
+            ranges[-1][1] = g
+        else:
+            ranges.append([g, g, idx])
+        idx += 1
+    return struct.pack(">HH", 2, len(ranges)) + b"".join(struct.pack(">3H", *r) for r in ranges)
+
+
+def _classdef(rng, classes):
+    """{glyph: class} as format 1 or 2."""
+    import struct
+    if not classes:
+        return struct.pack(">HHH", 1, 0, 0)
+    lo, hi = min(classes), max(classes)
+    if rng.random() < 0.5:
+        return struct.pack(">HHH", 1, lo, hi - lo + 1) + struct.pack(
+            f">{hi - lo + 1}H", *[classes.get(g, 0) for g in range(lo, hi + 1)])
+    items = sorted(classes.items())
+    return struct.pack(">HH", 2, len(items)) + b"".join(struct.pack(">3H", g, g, c) for g, c in items)
+
+
+def _pairpos(rng, pairs):
+    """A PairPos subtable (format 1 or 2) for {(left, right): x advance}."""
+    import struct
+    vf1 = rng.choice([4, 5, 7, 0x44, 0, 6])
+    vf2 = rng.choice([0, 0, 4, 1])
+    s1, s2 = len(_value(vf1, 0, rng)), len(_value(vf2, 0, rng))
+    firsts = sorted({a for a, _ in pairs})
+    if rng.random() < 0.55 or not pairs:
+        cov = _coverage(rng, firsts)
+        sets = []
+        for a in firsts:
+            seconds = sorted((b, v) for (x, b), v in pairs.items() if x == a)
+            body = struct.pack(">H", len(seconds)) + b"".join(
+                struct.pack(">H", b) + _value(vf1, v, rng) + _value(vf2, 0, rng) for b, v in seconds)
+            sets.append(body)
+        head = 10 + 2 * len(sets)
+        out = struct.pack(">HHHHH", 1, 0, vf1, vf2, len(sets))
+        at = head
+        offs, body = [], b""
+        for st in sets:
+            offs.append(at + len(body))
+            body += st
+        cov_at = at + len(body)
+        out = struct.pack(">HHHHH", 1, cov_at, vf1, vf2, len(sets)) + b"".join(struct.pack(">H", o) for o in offs)
+        return out + body + cov
+    c1 = {a: i + 1 for i, a in enumerate(firsts)}
+    rights = sorted({b for _, b in pairs})
+    c2 = {b: (i % 3) + 1 for i, b in enumerate(rights)}
+    n1, n2 = len(firsts) + 1, 4
+    recs = b""
+    for i in range(n1):
+        for j in range(n2):
+            v = next((v for (a, b), v in pairs.items() if c1.get(a) == i and c2.get(b) == j), 0)
+            recs += _value(vf1, v, rng) + _value(vf2, 0, rng)
+    cov = _coverage(rng, firsts)
+    cd1, cd2 = _classdef(rng, c1), _classdef(rng, c2)
+    base = 16 + len(recs)
+    out = struct.pack(">HHHHHHHH", 2, base, vf1, vf2, base + len(cov), base + len(cov) + len(cd1), n1, n2)
+    return out + recs + cov + cd1 + cd2
+
+
+def _gpos_table(rng, pairs):
+    import struct
+    lookups = []
+    for _ in range(rng.randint(1, 3)):
+        some = dict(rng.sample(sorted(pairs.items()), min(len(pairs), rng.randint(1, 8)))) if pairs else {}
+        subs = [_pairpos(rng, some)]
+        if rng.random() < 0.3:
+            subs.append(_pairpos(rng, dict(rng.sample(sorted(pairs.items()), min(len(pairs), 3)))))
+        kind = rng.choice([2, 2, 9, 1])
+        if kind == 9:
+            subs = [struct.pack(">HHI", 1, rng.choice([2, 2, 2, 4]), 8) + s for s in subs]
+        head = 6 + 2 * len(subs)
+        offs, body = [], b""
+        for s_ in subs:
+            offs.append(head + len(body))
+            body += s_
+        lookups.append(struct.pack(">HHH", kind, 0, len(subs)) + b"".join(struct.pack(">H", o) for o in offs)
+                       + body)
+    feats = [(b"kern", list(range(len(lookups))) + ([0] if rng.random() < 0.3 else []))]
+    if rng.random() < 0.3:
+        feats.insert(0, (b"liga", [0]))
+    if rng.random() < 0.1:
+        feats = [(b"mark", [0])]
+    flist_head = 2 + 6 * len(feats)
+    ftabs, fbody = [], b""
+    for tag, idx in feats:
+        ftabs.append((tag, flist_head + len(fbody)))
+        fbody += struct.pack(">HH", 0, len(idx)) + b"".join(struct.pack(">H", i) for i in idx)
+    flist = struct.pack(">H", len(feats)) + b"".join(struct.pack(">4sH", t, o) for t, o in ftabs) + fbody
+    lhead = 2 + 2 * len(lookups)
+    loffs, lbody = [], b""
+    for lk in lookups:
+        loffs.append(lhead + len(lbody))
+        lbody += lk
+    llist = struct.pack(">H", len(lookups)) + b"".join(struct.pack(">H", o) for o in loffs) + lbody
+    return struct.pack(">IHHH", 0x10000, 10, 10, 10 + len(flist)) + flist + llist
+
+
+def _kern_table(rng, pairs):
+    import struct
+    out = b""
+    subs = rng.randint(1, 2)
+    for k in range(subs):
+        items = sorted(pairs.items())[k::subs]
+        cov = rng.choice([1, 1, 1, 0, 0x101, 3])
+        body = struct.pack(">HHHHHHH", 0, 14 + 6 * len(items), cov, len(items), 0, 0, 0) + b"".join(
+            struct.pack(">HHh", a, b, v) for (a, b), v in items)
+        out += body
+    return struct.pack(">HH", rng.choice([0, 0, 0, 1]), subs) + out
+
+
+def _face_bytes(rng, family, sub, weight, italic, bold):
+    """A font file as fontfaces reads it: head, hhea, hmtx, maybe OS/2 and
+    name, a cmap, kerning in a kern table or GPOS (or both, or none)."""
+    import struct
+    glyphs = rng.choice([150, 200, 40])
+    head = bytearray(54)
+    struct.pack_into(">H", head, 18, rng.choice([1000, 2048, 1000, 0, 1]))
+    struct.pack_into(">H", head, 44, (1 if bold else 0) | (2 if italic else 0))
+    nmetrics = rng.choice([glyphs, glyphs, 30, 1, 0])
+    hhea = bytearray(36)
+    struct.pack_into(">hhh", hhea, 4, rng.choice([800, 1900, 0, -5, 1100]), rng.choice([-200, -500, 300, 0]),
+                     rng.choice([0, 90, -10, 500]))
+    struct.pack_into(">H", hhea, 34, nmetrics)
+    hmtx = b"".join(struct.pack(">Hh", rng.choice([500, 600, 250, 1000, 0, 777]), 0) for _ in range(nmetrics))
+    hmtx += b"".join(struct.pack(">h", 0) for _ in range(glyphs - nmetrics))
+    tables = {b"head": bytes(head), b"hhea": bytes(hhea), b"hmtx": hmtx}
+    if rng.random() < 0.85:
+        os2 = bytearray(78)
+        struct.pack_into(">H", os2, 4, weight)
+        struct.pack_into(">H", os2, 62, (0x20 if bold else 0) | (rng.choice([1, 0x200, 0x201]) if italic else 0)
+                         | rng.choice([0, 0x40]))
+        tables[b"OS/2"] = bytes(os2)
+    if rng.random() < 0.92:
+        tables[b"name"] = _name_table(rng, family, sub)
+    tables[b"cmap"] = _cmap_table(rng, glyphs)
+    pairs = {(rng.randint(1, 100), rng.randint(1, 100)): rng.randint(-120, 60) for _ in range(rng.randint(0, 40))}
+    for a, b in [(34, 55), (55, 34), (53, 80), (52, 80)]:          # (A V, V A, T o, To-ish)
+        if rng.random() < 0.7:
+            pairs[(a, b)] = rng.randint(-150, -20)
+    r = rng.random()
+    if r < 0.4:
+        tables[b"GPOS"] = _gpos_table(rng, pairs)
+    elif r < 0.75:
+        tables[b"kern"] = _kern_table(rng, pairs)
+    elif r < 0.9:
+        tables[b"GPOS"] = _gpos_table(rng, pairs)
+        tables[b"kern"] = _kern_table(rng, pairs)
+    order = list(tables.items())
+    rng.shuffle(order)
+    tables = dict(order)
+    if rng.random() < 0.15:
+        face = _sfnt(tables, 16)
+        return b"ttcf" + struct.pack(">HHII", 1, 0, 1, 16) + face
+    return _sfnt(tables, 0, rng.choice([b"\x00\x01\x00\x00"] * 4 + [b"OTTO", b"true"]))
+
+
+def _damage_font(rng, data):
+    r = rng.random()
+    data = bytearray(data)
+    if r < 0.35:
+        return bytes(data[:rng.randrange(len(data) + 1)])
+    for _ in range(rng.randint(1, 6)):
+        data[rng.randrange(len(data))] = rng.randrange(256)
+    return bytes(data)
+
+
+FACE_STYLES = [("Regular", 400, False, False), ("Bold", 700, False, True), ("Italic", 400, True, False),
+               ("Bold Italic", 700, True, True), ("Light", 300, False, False), ("Black", 900, False, True),
+               ("Medium", 500, False, False), ("SemiBold", 600, False, False), ("Thin Italic", 100, True, False)]
+FACE_FAMILIES = ["Parity Sans", "Parity Serif", "パリティ明朝", "Ünïcode Gothic", "", "Parity Sans Mono"]
+FONT_PROBE_CHARS = "AVATo.,\u3042\u3093\u3094é\U0001F382\U00020005\uffff\x00 ~\u00ff"
+
+
+def _font_probes(rng):
+    chars = "".join(rng.sample(FONT_PROBE_CHARS, 8)) + "".join(chr(rng.randint(0x20, 0x30000)) for _ in range(4))
+    chars = "".join(c for c in chars if not 0xD800 <= ord(c) < 0xE000)
+    glyphs = [0, 1, 34, 55, 99, 149, 150, 199, 200, 65535, 70000] + [rng.randint(0, 260) for _ in range(5)]
+    pairs = [[34, 55], [55, 34], [53, 80], [52, 80], [0, 0], [99999, 3]] + [
+        [rng.randint(0, 120), rng.randint(0, 120)] for _ in range(10)]
+    texts = []
+    for _ in range(3):
+        text = "".join(rng.choice(["AVATAR", "To", " ", "あいう", "é", "Wave", ".", "🎂", "VA", "fi"])
+                       for _ in range(rng.randint(0, 6)))
+        texts.append([text, rng.choice([36, 24.5, 48, 1, 0.5]), rng.choice([0, 0, 1.5, -2, 3]),
+                      rng.random() < 0.8, rng.choice(["", "...", "…", "AV"])])
+    return {"chars": chars, "glyphs": glyphs, "pairs": pairs, "texts": texts}
+
+
+def _installed_fonts(limit=10):
+    import glob
+    found = []
+    for pattern in ("/usr/share/fonts/**/*.[ot]t[fc]", "/System/Library/Fonts/**/*.[ot]t[fc]",
+                    "/Library/Fonts/**/*.[ot]t[fc]"):
+        found += sorted(glob.glob(pattern, recursive=True))
+    found = [p for p in found if os.path.getsize(p) < 30_000_000]
+    return found[:limit]
+
+
+def _fc_output(rng, paths):
+    lines = []
+    for p in paths:
+        style = rng.choice(["", ":style=Regular", ":style=Bold,Fett", ": "])
+        lines.append(rng.choice(["", "  "]) + p + style)
+    if rng.random() < 0.3:
+        lines.insert(rng.randint(0, len(lines)), "")
+    if rng.random() < 0.2:
+        lines.append("/nowhere/missing.ttf: Gone")
+    if rng.random() < 0.2:
+        lines.append("/etc/hostname:")
+    sep = rng.choice(["\n", "\n", "\r\n", "\x85"])
+    return sep.join(lines) + rng.choice(["\n", ""])
+
+
+def fontfaces_cases(rng, folder=None):
+    """fontfaces (step 5, §406): font files made up (names in every
+    platform's encoding, OS/2 or macStyle, hhea and hmtx, kern tables and
+    GPOS pair kerning in both formats, extension lookups, collections),
+    damaged copies of them, and the fonts installed here; each read for
+    its names and style, glyphs, advances, kerning, extent, line height,
+    offsets and cut widths. Families in folders of their faces, with
+    fc-list's output given as data, for faces and face."""
+    import subprocess
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-fontfaces")
+    import shutil
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    out = []
+    singles = []
+    for k in range(220):
+        fam = rng.choice(FACE_FAMILIES)
+        style = rng.choice(FACE_STYLES)
+        data = _face_bytes(rng, fam, style[0], style[1], style[2], style[3])
+        if rng.random() < 0.35:
+            data = _damage_font(rng, data)
+        path = os.path.join(folder, f"single{k}.ttf")
+        with open(path, "wb") as f:
+            f.write(data)
+        singles.append(path)
+    import struct
+    for k, raw in enumerate([b"", b"ttcf", b"ttcf\x00\x01\x00\x00\x00\x00", b"OTTO",
+                             b"ttcf" + bytes(8) + struct.pack(">I", 99999), b"\x00\x01\x00\x00\x00\x09"]):
+        path = os.path.join(folder, f"edge{k}.ttf")
+        with open(path, "wb") as f:
+            f.write(raw)
+        singles.append(path)
+    installed = _installed_fonts()
+    for path in singles + installed + [os.path.join(folder, "gone.ttf"), folder]:
+        out.append(C("fontfaces.font", path, _font_probes(rng)))
+    # families: a folder of faces each
+    for k in range(40):
+        fam_dir = os.path.join(folder, f"family{k}")
+        os.makedirs(fam_dir)
+        fam = rng.choice(FACE_FAMILIES)
+        paths = []
+        for j, style in enumerate(rng.sample(FACE_STYLES, rng.randint(1, 6))):
+            f_ = fam if rng.random() < 0.85 else rng.choice(FACE_FAMILIES)
+            data = _face_bytes(rng, f_, style[0], style[1], style[2], style[3])
+            if rng.random() < 0.1:
+                data = _damage_font(rng, data)
+            name = f"{fam[:6]}-{style[0].replace(' ', '')}" + rng.choice([".ttf", ".otf", ".TTF", ".ttc", ".ttf"])
+            p = os.path.join(fam_dir, name)
+            if p in paths:
+                continue
+            with open(p, "wb") as f:
+                f.write(data)
+            paths.append(p)
+        if rng.random() < 0.3:
+            with open(os.path.join(fam_dir, "readme.txt"), "w") as f:
+                f.write("x")
+        if rng.random() < 0.08:
+            # (a collection cut short: struct.error escapes faces)
+            with open(os.path.join(fam_dir, "aaa-short.ttc"), "wb") as f:
+                f.write(b"ttcf\x00\x01")
+        if rng.random() < 0.2:
+            os.makedirs(os.path.join(fam_dir, "sub.ttf"))
+        elsewhere = os.path.join(folder, f"elsewhere{k}")
+        os.makedirs(elsewhere)
+        extra = []
+        for j in range(rng.randint(0, 3)):
+            style = rng.choice(FACE_STYLES)
+            p = os.path.join(elsewhere, f"x{j}.ttf")
+            with open(p, "wb") as f:
+                f.write(_face_bytes(rng, fam, style[0], style[1], style[2], style[3]))
+            extra.append(p)
+        for _ in range(3):
+            listed = extra + rng.sample(paths, min(len(paths), 2)) + rng.sample(singles, 2)
+            rng.shuffle(listed)
+            fc = rng.choice([None, {"out": _fc_output(rng, listed)}, {"out": _fc_output(rng, listed)},
+                             {"error": True}, {"out": ""}])
+            out.append(C("fontfaces.faces", rng.choice(paths), fc, rng.random() < 0.5, rng.random() < 0.5))
+    # the installed fonts, with what fc-list here says of their family
+    fc_list = shutil.which("fc-list")
+    for path in installed:
+        try:
+            from oncemore import fontfaces
+            fam = fontfaces.Font(path).family
+        except Exception:
+            continue
+        listed = ""
+        if fc_list and fam:
+            listed = subprocess.run([fc_list, f":family={fam}", "file"], capture_output=True, text=True,
+                                    timeout=20).stdout
+        for bold, italic in [(False, False), (True, False), (False, True), (True, True)]:
+            out.append(C("fontfaces.faces", path, {"out": listed}, bold, italic))
+    out.append(C("fontfaces.faces", os.path.join(folder, "gone.ttf"), None, True, False))
+    return out
+
+
+PSD_NAMES = ["Play", "Background", "", "チャプター", "Bouton 'un'", 'say "hi"', "x" * 300, "Ünïcode", "🎂 cake",
+             "</Layer group>", "a\tb", "Buttons"]
+
+
+def _psd_extra(rng):
+    import struct
+    from tests import psd_writer
+    blocks = [(b"lyid", struct.pack(">I", rng.randint(0, 2 ** 32 - 1))), (b"iOpa", bytes([rng.randint(0, 255)])),
+              (b"TySh", psd_writer.TEXT_STUB), (b"SoLd", b"x" * 8), (b"vmsk", bytes(8)), (b"SoCo", bytes(4)),
+              (b"vscg", bytes(4)), (b"levl", bytes(2)), (b"lsct", struct.pack(">I", 0)),
+              (b"lsct", struct.pack(">I", 7)), (b"lsdk", struct.pack(">I", 2)), (b"iOpa", b""),
+              (b"luni", struct.pack(">I", 1000) + "x".encode("utf-16-be")), (b"luni", b"\x00\x00"),
+              (b"luni", struct.pack(">I", 3) + "ab\x00".encode("utf-16-be")), (b"lyid", b"\x01"),
+              (b"GdFl", bytes(6)), (b"curv", bytes(2)), (b"lsct", struct.pack(">I4s4s", 1, b"8BIM", b"diss")),
+              (b"PlLd", bytes(4)), (b"tySh", bytes(2))]
+    return rng.sample(blocks, rng.choice([0, 0, 1, 1, 2, 3]))
+
+
+def _psd_tree(rng, w, h, depth):
+    from tests import psd_writer
+    nodes = []
+    for _ in range(rng.randint(0, 4)):
+        name = rng.choice(PSD_NAMES + ["Layer %d" % rng.randint(1, 9)])
+        if depth and rng.random() < 0.3:
+            nodes.append(psd_writer.Group(name, _psd_tree(rng, w, h, depth - 1), open=rng.random() < 0.5,
+                                          visible=rng.random() < 0.8, opacity=rng.choice([255, 128, 0]),
+                                          blend=rng.choice([b"pass", b"norm", b"mul "]), extra=_psd_extra(rng)))
+            continue
+        left, top = rng.randint(-6, w), rng.randint(-6, h)
+        right, bottom = left + rng.choice([0, 1, 3, 8, 17, w]), top + rng.choice([0, 1, 4, 9, h])
+        lw, lh = max(0, right - left), max(0, bottom - top)
+        rgba = psd_writer.pattern(lw, lh, rng.randint(0, 99)) if lw and lh else b""
+        mask = None
+        if rng.random() < 0.3:
+            ml, mt = left + rng.randint(-4, 6), top + rng.randint(-4, 6)
+            mw, mh = rng.choice([0, 2, 5, 12]), rng.choice([0, 3, 7])
+            mask = {"bounds": (ml, mt, ml + mw, mt + mh),
+                    "data": bytes(rng.randrange(256) for _ in range(mw * mh)),
+                    "default": rng.choice([0, 255, 128]), "disabled": rng.random() < 0.2}
+        nodes.append(psd_writer.Pixel(name, rgba, (left, top, right, bottom), visible=rng.random() < 0.85,
+                                      opacity=rng.choice([255, 255, 77]), blend=rng.choice([b"norm", b"scrn"]),
+                                      clipping=rng.random() < 0.1, mask=mask, extra=_psd_extra(rng),
+                                      compression=rng.choice([None, 0, 1, 2, 3]), alpha=rng.random() < 0.8,
+                                      luni=rng.random() < 0.8))
+    return nodes
+
+
+def _psd_resources(rng):
+    import struct
+    out = b""
+    for _ in range(rng.randint(0, 3)):
+        kind = rng.choice([1032, 1053, 1005, 1032])
+        if kind == 1032:
+            guides = [(rng.randint(-100, 3000), rng.choice([0, 1, 2])) for _ in range(rng.randint(0, 4))]
+            data = struct.pack(">I8sI", 1, bytes(8), len(guides) + rng.choice([0, 0, 3])) + b"".join(
+                struct.pack(">iB", p, k) for p, k in guides)
+        elif kind == 1053:
+            data = b"".join(struct.pack(">I", rng.choice([0, 1, 7])) for _ in range(rng.randint(0, 3)))
+            data += rng.choice([b"", b"\x01"])
+        else:
+            data = bytes(rng.randint(0, 5))
+        name = rng.choice([b"\x00\x00", b"\x03abc", b"\x01x"])
+        out += b"8BIM" + struct.pack(">H", kind) + name + struct.pack(">I", len(data)) + data + bytes(len(data) % 2)
+    if rng.random() < 0.1:
+        out += b"MeSa" + bytes(12)
+    return out
+
+
+def _psd_merged(rng, raw, width, height, depth, gray, psb, merged_alpha, composite):
+    """The document with its merged image stored raw or as ZIP (with or
+    without prediction) in place of the writer's PackBits."""
+    import struct
+    import zlib
+    from tests import psd_writer
+    pos = 26
+    pos += 4 + struct.unpack_from(">I", raw, pos)[0]
+    pos += 4 + struct.unpack_from(">I", raw, pos)[0]
+    sec = struct.unpack_from(">Q" if psb else ">I", raw, pos)[0]
+    pos += (8 if psb else 4) + sec
+    n = width * height
+    flat = composite if composite is not None else bytes(n * 4)
+    alpha = flat[3::4]
+    planes = []
+    for i in range(1 if gray else 3):
+        c = flat[i::4]
+        if merged_alpha:
+            c = bytes((v * a + 255 * (255 - a) + 127) // 255 for v, a in zip(c, alpha))
+        planes.append(c)
+    if merged_alpha:
+        planes.append(alpha)
+    planes = [psd_writer.widen(p, depth) for p in planes]
+    comp = rng.choice([0, 2, 3, 7])
+    if comp == 0:
+        body = b"".join(planes)
+    elif comp == 2:
+        body = zlib.compress(b"".join(planes))
+    elif comp == 3:
+        body = zlib.compress(b"".join(psd_writer.predict(p, width, height, depth) for p in planes))
+    else:
+        body = bytes(8)
+    return raw[:pos] + struct.pack(">H", comp) + body
+
+
+def _psd_doc(rng):
+    import struct
+    from tests import psd_writer
+    w, h = rng.randint(1, 32), rng.randint(1, 24)
+    depth = rng.choice([8, 8, 8, 16])
+    gray = rng.random() < 0.2
+    psb = rng.random() < 0.2
+    merged_alpha = rng.random() < 0.7
+    layers = _psd_tree(rng, w, h, 2)
+    composite = psd_writer.pattern(w, h, rng.randint(0, 9)) if rng.random() < 0.7 else None
+    globals_ = []
+    if rng.random() < 0.1:
+        globals_.append((b"Mtrn", bytes(4)))
+    if rng.random() < 0.05:
+        globals_.append((b"Lr32", bytes(4)))
+    if rng.random() < 0.05:
+        globals_.append((b"Patt", bytes(3)))
+    raw = psd_writer.build_psd(w, h, layers, composite=composite, compression=rng.choice([0, 1, 2, 3]),
+                               depth=depth, gray=gray, psb=psb,
+                               lr16=rng.choice([None, None, False]) if depth == 16 else None,
+                               merged_alpha=merged_alpha, color_mode=rng.choice([None] * 12 + [4, 2, 9]),
+                               resources=_psd_resources(rng), global_blocks=globals_)
+    if rng.random() < 0.25:
+        raw = _psd_merged(rng, raw, w, h, depth, gray, psb, merged_alpha, composite)
+    if rng.random() < 0.05:
+        raw = raw[:-2] if rng.random() < 0.5 else raw[:rng.randint(26, len(raw))]
+    r = rng.random()
+    raw = bytearray(raw)
+    if r < 0.12:
+        raw = raw[:rng.randrange(len(raw) + 1)]
+    elif r < 0.22:
+        for _ in range(rng.randint(1, 4)):
+            raw[rng.randrange(len(raw))] = rng.randrange(256)
+    elif r < 0.3:
+        field = rng.choice([(4, ">H", [0, 3, 2]), (12, ">H", [0, 57, 2, 1]), (14, ">I", [0, 300001, 2 ** 31]),
+                            (18, ">I", [0, 400000]), (22, ">H", [1, 32, 7]), (24, ">H", [0, 4, 8, 1, 3])])
+        struct.pack_into(field[1], raw, field[0], rng.choice(field[2]))
+    return bytes(raw)
+
+
+def psd_cases(rng, folder=None):
+    """psd (step 5, §406): layered documents made with tests/psd_writer
+    (groups in groups, masks inside and outside the layer, every
+    compression, 8 and 16 bits, gray, PSB, additional-info blocks of each
+    kind, resources with guides and alpha ids, a merged image raw, PackBits
+    or ZIP), and damaged copies (cut short, bytes changed, header fields
+    out of range); read from a file or from bytes, every layer's pixels,
+    mask and tree, the merged image and its PNG."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-psd")
+    os.makedirs(folder, exist_ok=True)
+    out = []
+    for k in range(700):
+        raw = _psd_doc(rng)
+        names = rng.sample(PSD_NAMES, 3) + ["nope"]
+        if rng.random() < 0.3:
+            path = os.path.join(folder, f"doc{k}.psd")
+            with open(path, "wb") as f:
+                f.write(raw)
+            source = {"path": path}
+        else:
+            source = {"hex": raw.hex()}
+        out.append(C("psd.read", source, names, rng.random() < 0.3))
+    for raw in [b"", b"8BPS", b"8BPS\x00\x01", b"8BPX\x00\x01" + bytes(20), b"8BPS\x00\x01" + bytes(6) + bytes(14)]:
+        out.append(C("psd.read", {"hex": raw.hex()}, [], False))
+    out.append(C("psd.read", {"path": os.path.join(folder, "missing.psd")}, [], False))
+    out.append(C("psd.read", {"path": folder}, [], False))
+    for w, h in [(1, 1), (3, 2), (0, 0), (5, 0), (2, 2)]:
+        for extra in (0, 0, 4, -1):
+            n = max(0, w * h * 4 + extra)
+            out.append(C("psd.png_bytes", w, h, bytes(rng.randrange(256) for _ in range(n)).hex()))
+    return out
+
+
+SPLIT_LABELS = ["SHOW", "MY_HOLIDAY_DISC_WITH_A_VERY_LONG_NAME_X", "運動会 2026", "", None, "  pad  ",
+                "ÉTÉ_ÉTÉ_ÉTÉ_ÉTÉ_ÉTÉ_ÉTÉ_ÉTÉ_ÉT", 7]
+
+
+def _split_action(rng, tids, mids, pids):
+    tid = rng.choice(tids + ["gone"])
+    return rng.choice([
+        f"title:{tid}", f"chapter:{tid}:{rng.randint(1, 6)}", f"menu:{rng.choice(mids + ['gone'])}",
+        f"menu:{rng.choice(mids + ['x'])}:b1", f"menu:chapters_{tid}", f"menu:chapters_{tid}_2",
+        f"menu:chapters_{tid}~2", f"playlist:{rng.choice(pids + ['gone'])}", "playall", "stop",
+        "resume", "lastmenu", "audio:2", "subtitle:off", f"menu:continued{rng.choice(['', 'X', '_2'])}",
+        "title:" + tid, "title:" + tid])
+
+
+def _split_valid_action(rng, tids, mids, pids, first=False):
+    """An action the project check takes (to a title, chapter, menu or
+    playlist that is there, now and then one that is not)."""
+    tid = rng.choice(tids) if tids else "gone"
+    choices = [f"title:{tid}", f"menu:{rng.choice(mids)}" if mids else f"title:{tid}", "playall",
+               f"playlist:{rng.choice(pids)}" if pids else f"title:{tid}"]
+    if not first:
+        choices += [f"chapter:{tid}:{rng.randint(1, 3)}", f"title:{tid}", "stop"]
+        if mids:
+            choices.append(f"menu:{rng.choice(mids)}:b0")
+    return rng.choice(choices)
+
+
+def _split_project(rng, valid=False):
+    """A made-up DVD project for the cut (tests/test_split_disc's kind);
+    `valid`: one the project check takes, but now and then."""
+    n = rng.choice([0, 1, 1, 2, 3, 4, 5, 6])
+    tids = [rng.choice(["a", "b", "c", "d", "m", "t"]) + str(i) for i in range(n)]
+    mids = ["main", "extras", "continued", "continued_2", "chapters_x"][:rng.randint(0, 5)]
+    pids = ["p1", "p2"][:rng.randint(0, 2)]
+    act = _split_valid_action if valid else _split_action
+    titles = []
+    seconds = {}
+    generated = {}
+    for tid in tids:
+        t = {"id": tid}
+        kind = rng.random()
+        if kind < 0.75:
+            t["source"] = f"media/{tid}.mp4"
+        elif kind < 0.85:
+            t["clips"] = [{"source": "media/x.mp4"}]
+        elif kind < 0.92:
+            t["slideshow"] = {"slides": []}
+        length = rng.choice([10, 60, 100, 600, 1200, 2000, 3600.5])
+        seconds[tid] = length
+        if rng.random() < 0.8:
+            ch = sorted(rng.sample(range(0, int(length) + 200, 10), rng.randint(1, 6)))
+            t["chapters"] = [rng.choice([c, {"time": c, "name": f"C{c}"}, f"00:{c // 60:02d}:{c % 60:02d}",
+                                         float(c) + 0.5]) for c in ch]
+            if rng.random() < 0.05:
+                t["chapters"].append(rng.choice(["bad", {"name": "no time"}, None]))
+        if rng.random() < 0.3:
+            t["in"] = rng.choice([0, 5, 100, "00:00:20"])
+        if rng.random() < 0.2:
+            t["out"] = rng.choice([length, length - 30, 500, None])
+        if rng.random() < 0.15:
+            t[rng.choice(["buttons", "audio_tracks", "angles", "picture"])] = []
+        if rng.random() < 0.1:
+            t["audio"] = rng.choice([{"passthrough": True}, {"codec": "dts"}, {"codec": "ac3"}])
+        if rng.random() < 0.05:
+            t["transcode"] = False
+        if rng.random() < 0.4:
+            t["end_action"] = act(rng, tids, mids, pids)
+        if rng.random() < 0.2:
+            t["remote_menu"] = rng.choice(mids + ["gone", f"chapters_{tid}"])
+        if rng.random() < 0.35:
+            t["auto_chapter_menu"] = rng.choice([True, {"id": f"ch_{tid}"}, {"back": "menu:main"},
+                                                 {"id": None, "back": act(rng, tids, mids, pids)},
+                                                 {}, False])
+            base = (t["auto_chapter_menu"].get("id") if isinstance(t["auto_chapter_menu"], dict)
+                    else None) or f"chapters_{tid}"
+            if rng.random() < 0.7:
+                generated[tid] = [base] + [f"{base}_{k}" for k in range(2, rng.randint(2, 4))]
+        if rng.random() < 0.1 and "source" in t and "buttons" not in t:
+            t["buttons"] = [{"id": "tb", "action": act(rng, tids, mids, pids)}]
+        titles.append(t)
+    menus = []
+    for mid in mids:
+        m = {"id": mid, "buttons": []}
+        for k in range(rng.randint(0, 4)):
+            b = {"id": f"b{k}", "label": f"B{k}", "x": 100, "y": 100,
+                 "action": act(rng, tids, mids, pids)}
+            if rng.random() < 0.3:
+                b["thumbnail"] = rng.choice([{"x": 0, "y": 0}, {"time": 30}, {"time": None}])
+            if rng.random() < 0.2:
+                b["override"] = act(rng, tids, mids, pids)
+            if rng.random() < 0.1:
+                b["audio"] = 2
+            if rng.random() < 0.1:
+                b["subtitle"] = 1
+            m["buttons"].append(b)
+        if rng.random() < 0.2:
+            m["end_action"] = act(rng, tids, mids, pids)
+        if rng.random() < 0.2:
+            m["return_to"] = rng.choice(mids + ["gone", "chapters_" + (tids[0] if tids else "x")])
+        menus.append(m)
+    disc = {"label": rng.choice(SPLIT_LABELS), "standard": rng.choice(["NTSC", "PAL"]),
+            "aspect": "16:9", "target": "DVD5"}
+    if rng.random() < 0.5:
+        disc["first_play"] = act(rng, tids, mids, pids)
+    if rng.random() < 0.2:
+        disc["title_key"] = act(rng, tids, mids, pids)
+    if rng.random() < 0.15:
+        disc["layer_break"] = rng.choice(["auto", f"{(tids or ['x'])[0]}:2", "gone:1"])
+    if rng.random() < 0.15:
+        disc["theme"] = rng.choice([{"background_color": "#112233"}, {}])
+    if rng.random() < 0.04:
+        disc["format"] = rng.choice(["bluray", "dvd"])
+    data = {"version": 1, "disc": disc, "titles": titles, "menus": menus}
+    if rng.random() < 0.15:
+        del data["menus"]
+    if pids:
+        data["playlists"] = [{"id": pid, "items": rng.sample(tids, min(len(tids), rng.randint(0, 3))),
+                              **({"end_action": act(rng, tids, mids, pids)} if rng.random() < 0.4
+                                 else {})} for pid in pids]
+    if rng.random() < 0.03:
+        data["scripts"] = [{"id": "s"}]
+    if rng.random() < 0.03 and seconds:
+        seconds.pop(rng.choice(list(seconds)))
+    return data, seconds, generated
+
+
+def _split_tree(rng, k):
+    """A project folder on disk for split(): (files, rel, inspect spec)."""
+    data, seconds, _ = _split_project(rng, valid=True)
+    mids = [m["id"] for m in data.get("menus") or []]
+    tids = [t["id"] for t in data["titles"]]
+    clean = rng.random() < 0.85
+    for t in data["titles"]:
+        t.pop("clips", None), t.pop("slideshow", None), t.pop("picture", None), t.pop("angles", None)
+        t.pop("audio_tracks", None), t.pop("buttons", None)
+        t.setdefault("source", f"media/{t['id']}.mp4")
+        if isinstance(t.get("auto_chapter_menu"), dict) and t["auto_chapter_menu"].get("id") is None:
+            t["auto_chapter_menu"].pop("id", None)
+        if clean:
+            t["chapters"] = [c for c in t.get("chapters") or [0]
+                             if isinstance(c, (int, float, str)) and c != "bad" or isinstance(c, dict) and "time" in c]
+            if t.get("out", 0) is None:
+                t.pop("out")
+            if t.get("remote_menu") not in mids:
+                t.pop("remote_menu", None)
+            if rng.random() < 0.7:
+                t.pop("transcode", None), t.pop("audio", None)
+    if clean:
+        dd = data["disc"]
+        if not isinstance(dd.get("label"), str) or not dd["label"].strip():
+            dd["label"] = "SHOW"
+        for k in ("first_play", "title_key"):
+            if k in dd and dd[k].split(":")[0] not in ("menu", "title", "playall", "playlist"):
+                dd.pop(k)
+            elif k in dd and dd[k].count(":") > 1 and dd[k].startswith("menu:"):
+                dd[k] = dd[k].rsplit(":", 1)[0]
+        if dd.get("layer_break") not in (None, "auto"):
+            dd.pop("layer_break")
+        for m in data.get("menus") or []:
+            if not m["buttons"]:
+                m["buttons"].append({"id": "b0", "label": "B0", "x": 100, "y": 100,
+                                     "action": f"title:{tids[0]}" if tids else "stop"})
+            for b in m["buttons"]:
+                pointed = b["action"].split(":")[0] in ("title", "chapter")
+                if not pointed or rng.random() < 0.5:
+                    b.pop("thumbnail", None), b.pop("override", None)
+                b.pop("audio", None), b.pop("subtitle", None)
+                if "thumbnail" in b:
+                    b["thumbnail"] = dict(b["thumbnail"], x=0, y=0, w=80, h=45)
+                    if b["thumbnail"].get("time", 0) is None:
+                        b["thumbnail"].pop("time")
+            if m.get("return_to") not in mids:
+                m.pop("return_to", None)
+        for pl in data.get("playlists") or []:
+            if not pl["items"] and tids:
+                pl["items"] = [tids[-1]]
+        if not tids:
+            data["titles"].append({"id": "t9", "source": "media/t9.mp4"})
+            seconds["t9"] = 600
+    files = {}
+    for t in data["titles"]:
+        if rng.random() < 0.95:
+            files["show/" + t["source"]] = "x"
+    if rng.random() < 0.2 and data["titles"]:
+        data["titles"][0]["source"] = rng.choice(["../shared/a.mp4"] * 4 + ["~/nope.mp4", "/abs/a.mp4"])
+        files["shared/a.mp4"] = "x"
+    rel = "show/project.oncemore.json"
+    text = json.dumps(data, ensure_ascii=False, indent=rng.choice([None, 2]))
+    r = rng.random()
+    if r < 0.03:
+        text = text[:-3]
+    elif r < 0.05:
+        text = "[]"
+    if rng.random() > 0.02:
+        files[rel] = text
+    if rng.random() < 0.08:
+        files[f"show-disc{rng.choice([1, 2])}/x"] = "x"
+    if rng.random() < 0.1:
+        rel = "show"
+    durations = {t["id"]: seconds.get(t["id"], rng.choice([10, 60, 600])) for t in data["titles"]}
+    rate = rng.choice([1000, 300000, 1200000])
+    total = sum(durations.values())
+    spec = {"durations": durations, "rate": rate,
+            "capacity": int(total * rate * rng.choice([0.3, 0.55, 0.7, 0.9, 1.1, 3]))}
+    if rng.random() < 0.08 and data["titles"]:
+        spec["broken"] = [rng.choice(data["titles"])["id"]]
+    return files, rel, spec
+
+
+def splitdisc_cases(rng, folder=None):
+    """splitdisc (step 5, §406): the cut and the two halves on made-up DVD
+    projects (titles to cut at a chapter or not, chapter menus with pages,
+    playlists, links of every kind to the other disc, notice ids taken,
+    labels long and not ASCII, Blu-ray, scripts, titles without a
+    recording, a title without a length), with a made-up fits test; the
+    paths a project reads and their rebase; and split() on project folders
+    written to disk with build.inspect made up from the case (too full,
+    fits, low, broken, folders already there, bad JSON, no project)."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-split")
+    out = []
+    projects = [c["data"] for c in json.load(open(os.path.join(os.path.dirname(__file__),
+                                                                 "rust_parity_projects.json")))
+                if isinstance(c.get("data"), dict)
+                and (c["data"].get("disc") or {}).get("format", "dvd") == "dvd"]
+    for _ in range(500):
+        if projects and rng.random() < 0.2:
+            data = copy.deepcopy(rng.choice(projects))
+            try:
+                seconds = {t["id"]: rng.choice([30, 600, 2400]) for t in data["titles"]}
+            except (KeyError, TypeError):
+                continue
+            generated = {}
+        else:
+            data, seconds, generated = _split_project(rng)
+        sum_ = FLOAT_SUM
+        out.append(C("splitdisc.cuts", data, seconds, sum_))
+        total = sum(seconds.values())
+        spec = {"cap": rng.choice([0, total / 2, total * 0.6, total, total / 3 + 1])}
+        if rng.random() < 0.1 and data.get("titles"):
+            spec["bad"] = [rng.choice(data["titles"]).get("id")]
+        texts = rng.choice([None, None, {"next": "Disc 2 に続きます", "back": "戻る"}, {"prev": "x"}])
+        defaults = rng.choice([None, {}, {"back": "menu:main"}, {"back": "menu:gone"}])
+        out.append(C("splitdisc.plan", data, seconds, generated, spec, texts, defaults, sum_))
+    for _ in range(200):
+        # (titles that can be cut at a chapter, one too long for a disc)
+        data, seconds, generated = _split_project(rng, valid=True)
+        for t in data["titles"]:
+            for key in ("clips", "slideshow", "picture", "angles", "audio_tracks", "buttons", "transcode"):
+                t.pop(key, None)
+            t.setdefault("source", f"media/{t['id']}.mp4")
+            t["chapters"] = [c for c in t.get("chapters") or [0] if c not in ("bad", None)
+                             and not (isinstance(c, dict) and "time" not in c)]
+            if rng.random() < 0.7:
+                t.pop("audio", None)
+        data.pop("scripts", None)
+        data["disc"].pop("format", None)
+        seconds = {t["id"]: seconds.get(t["id"], 600) for t in data["titles"]}
+        top = max(seconds.values(), default=0)
+        spec = {"cap": top * rng.choice([0.5, 0.6, 0.8, 0.95, 1.0])}
+        out.append(C("splitdisc.cuts", data, seconds, None))
+        out.append(C("splitdisc.plan", data, seconds, generated, spec, None,
+                     rng.choice([None, {"back": "menu:main"}]), FLOAT_SUM))
+    for _ in range(60):
+        data, _, _ = _split_project(rng)
+        paths = [t["source"] for t in data["titles"] if "source" in t][:rng.randint(0, 3)]
+        out.append(C("splitdisc.rebase", data, paths, rng.choice(["/p/show", "/p/a b"]),
+                     rng.choice(["/p/show-disc1", "/q", "/p/show/sub"])))
+    for k in range(60):
+        files, rel, _ = _split_tree(rng, k)
+        try:
+            data = json.loads(files.get("show/project.oncemore.json", "{}"))
+        except ValueError:
+            continue
+        if not isinstance(data, dict) or "disc" not in data:
+            continue
+        # (split reads the paths of a project the check took: a label as text)
+        if not isinstance(data["disc"].get("label"), str):
+            data["disc"]["label"] = "SHOW"
+            files["show/project.oncemore.json"] = json.dumps(data)
+        out.append(C("splitdisc.paths", data, "show/project.oncemore.json",
+                     os.path.join(folder, f"paths{k}-{{impl}}"), files))
+    for k in range(300):
+        files, rel, spec = _split_tree(rng, k)
+        into = rng.choice([None, None, "out", "show", "show/../out2"])
+        texts = rng.choice([None, {"next": "続き"}])
+        out.append(C("splitdisc.split", os.path.join(folder, f"split{k}-{{impl}}"), files, rel, into, texts,
+                     rng.random() < 0.3, spec, sys.version_info[1]))
+    out.append(C("splitdisc.split", os.path.join(folder, "none-{impl}"), {}, "show", None, None, False, {}, sys.version_info[1]))
+    return out
+
+
 MODULES = {
     "errors": errors_cases,
     "uops": uops_cases,
@@ -2578,6 +3457,9 @@ MODULES = {
     "iso": iso_cases,
     "png4": png4_cases,
     "fontcheck": fontcheck_cases,
+    "fontfaces": fontfaces_cases,
+    "psd": psd_cases,
+    "splitdisc": splitdisc_cases,
 }
 
 

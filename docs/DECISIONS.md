@@ -10311,3 +10311,101 @@ the standard library's C API only, or the driver as a subprocess), with
 wheels or binaries for each platform CI builds; the zlib speed; and the
 vendored libraries (vtskit, udfkit, bdmvkit, dvdcc), which are their own
 repositories.
+
+## 406. Rust port of the core, step 5
+
+Step 5 of the port (method A, §396): the three modules §402 left out, in
+Rust beside the Python, which stays the code that runs and ships, each
+proved equal by `tests/test_rust_parity.py`. The patterns of the earlier
+steps stand: the standard library only, a crate that is not published,
+programs kept out of the crate (their output is the case's), and Python's
+behaviour copied, faults included.
+
+**Ported.**
+
+* `splitdisc` (`rust/src/splitdisc.rs`): the cuts in the order they are
+  tried, the two halves (`_Half`: links to the other disc turned into the
+  notice menu, the cut title's chapters renumbered, chapter menus' pages,
+  playlists, labels cut to 30 or 29 characters), `plan`, `rebase`, the
+  paths a project reads (`_paths`: `build::recorded_files`, the
+  project builder of step 2 recording every path it asks about) and
+  `split` itself (the project read and built, the inspection, the two
+  folders written as `json.dump(indent=2, ensure_ascii=False)` writes
+  them). `build.inspect` encodes nothing but needs ffprobe's answers, so
+  it is a seam (`splitdisc::Inspect`) as fc-list is: the cases make up
+  each title's length, the bytes a second and the disc's room, and both
+  drivers answer from them, too full, low, or refusing a broken title.
+* the rest of `fontfaces` (`rust/src/fontfaces.rs`): a font file read as
+  `Font` reads it (the name table in its three encodings and ranks, OS/2
+  weight and style bits, head, hhea, hmtx with its last advance repeated,
+  cmap formats 4 and 12, a GPOS kern feature's pair lookups, formats 1
+  and 2, through extension lookups, and the old kern table), `offsets`
+  and `cut_widths`, and `faces`/`face`: the folder's fonts first, then
+  fc-list's, whose output (or failure, or absence) is the case's. The
+  Python's caches (`cached_property` and the per-font dicts) are kept,
+  results only, as there; its `lru_cache` of fonts and families per
+  process is not, which is the same while the files do not change.
+* `psd` (`rust/src/psd.rs`): a PSD or PSB read as `read_psd` reads it
+  (header, resources with guides and alpha ids, layer records with masks
+  and every additional-info block it looks at, the group tree, 8 and 16
+  bits, `Lr16`, channels raw, PackBits, ZIP and ZIP with prediction, the
+  merged image), layers' and the document's pixels, masks applied, and
+  `png_bytes`. ZIP goes through `zlib.rs` (§402), whose words follow the
+  zlib of the platform; the three modules have no other platform branch.
+
+**Cases.** New modules fontfaces (399: about 220 fonts made up, a third of
+them damaged, edge files, the computer's own fonts, families in folders
+with fc-list's output given or failing), psd (727: documents made with
+`tests/psd_writer.py`, a third damaged, from a file or from bytes, and
+`png_bytes`) and splitdisc (1,819: cuts and plans on made-up projects and
+the projects the tests build, recorded for §398, rebase, paths, and 300 splits of project folders
+written to disk). With them the parity cases are about 50,000. They pass
+byte for byte under Python 3.11.18, 3.12.3 and 3.13.18, and with four
+other seeds; the split and plan cases carry the minor version and the
+kind of `sum()` (§398) of the Python that made them.
+
+**Speed.** `python rust/tools/bench.py` (one process per module, best of
+3; Python's start 0.16 s, Rust's 2 ms): 4.4 times overall less start,
+63.7 s against 14.3 s for 49,900 cases. `bench.py` now takes module names
+and `--repeat N`; the step 5 sets, ten times over, start taken off:
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| fontfaces | 3,990 | 10.39 | 5.70 | 1.8 |
+| psd | 7,270 | 2.37 | 0.96 | 2.5 |
+| splitdisc | 18,190 | 23.37 | 9.01 | 2.6 |
+| step 5 | | 35.95 | 15.67 | 2.3 |
+
+fontfaces spends most of both on reading whole font files (the
+computer's fonts are up to 30 MB, and `Font` reads all of a file): the
+system's time is most of each. psd's time is PackBits and zlib; splitdisc's
+is the project builder, run for each half tried.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `fontfaces`: a collection whose header is shorter than 16 bytes raises
+  `struct.error` from `Font()` (the read is outside its `try`), and
+  `faces`/`face` let it through (they catch `OSError` and `FontError`
+  only), so a cut-short `.ttc` beside a menu font is a traceback; a
+  `numberOfHMetrics` of 0 makes `advance` read the four bytes before the
+  hmtx table (or, at the start of the file, from its end through a
+  negative offset); `struct.error` from glyph, advance and kern lookups
+  in a damaged table escapes as itself, not `FontError`; and a font file
+  changed on disk is not read again by a running process (`lru_cache`).
+* `splitdisc._Half._links`: `startswith(f"menu:{notice_id}")` takes a
+  link to a menu of one's own whose id starts with the notice's
+  (`continuedX` when the notice is `continued`) for the notice: the
+  first play is moved to the first menu with a note that it "is on the
+  other disc" (written once for each disc), and the Title key is dropped.
+* `psd.png_bytes`: a negative width and height whose product passes the
+  length check raise `struct.error` instead of `ValueError`.
+
+**What is not ported.** Before oncemore can switch to the Rust core
+(phase 5): the parts that run programs (encode and its bit-rate plan,
+`build.inspect`'s ffprobe, the menu renderer's ffmpeg calls,
+`tools.run`, fc-list), the build's orchestration (`build.py`), the GUI
+server and the CLI; a way to call Rust from Python (a CPython extension
+built with the standard library's C API only, or the driver as a
+subprocess), with wheels or binaries for each platform CI builds; the
+zlib speed; and the vendored libraries (vtskit, udfkit, bdmvkit, dvdcc),
+which are their own repositories.

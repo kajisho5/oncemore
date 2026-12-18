@@ -2308,9 +2308,12 @@ error messages, and Unicode NFKC, all in the standard library; `png4`,
 `fontcheck`, the project file read (`load_project`), Matroska chapter XML
 and Shift_JIS chapter files, the IFO files of a DVD image or a VIDEO_TS
 folder (`layerbreak`, `request.dvd_chapters`), and the encode presets'
-library files.
+library files. Step 5 added `splitdisc` (a too-full DVD made into two
+projects), the rest of `fontfaces` (a font file's names, weight, widths
+and kerning, and a family's faces, the font list's output given to both
+as data) and `psd` (layered documents read, damaged ones included).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
-the same cases, close to fifty thousand of them with the refused inputs and
+the same cases, about fifty thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
 `cargo` and is skipped without it (CI installs it). Where the code would
@@ -2323,6 +2326,7 @@ published.
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
 python -m unittest tests.test_rust_parity       # Python and Rust on the same cases
 python rust/tools/bench.py                      # the time each takes
+python rust/tools/bench.py --repeat 10 psd      # one module's cases ten times over
 python rust/tools/bench.py --lpcm 60            # lpcmfix on 60-minute streams
 python rust/tools/bench.py --pulldown 20        # pulldown on 20-minute streams
 python rust/tools/record_projects.py --each     # record the projects the tests build

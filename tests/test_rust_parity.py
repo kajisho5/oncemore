@@ -35,6 +35,13 @@ template), the encode-preset library's files, the project file read,
 DVD images and VIDEO_TS folders, png4, fontcheck, and chapter XML and
 Shift_JIS chapter files.
 
+Step 5 (§406): splitdisc (the cut, the two halves, the paths a project
+reads, and split() on project folders written for the case, with
+build.inspect made up from it), fontfaces (font files read: names, OS/2,
+hhea, hmtx, cmap, kern and GPOS; a family's faces, with the font list's
+output given by the case) and psd (layered documents, damaged ones
+included, and the PNG of their pixels).
+
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -297,6 +304,53 @@ class RustParity(unittest.TestCase):
         self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), dict) and x["ok"]["count"]), 80)
         self.assertGreater(sum(1 for x in lines if x.get("raise") == "FontError"), 100)
         self.assertGreater(sum(1 for x in lines if x.get("raise") == "error"), 20)
+
+    def test_fontfaces(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.fontfaces_cases(random.Random("fontfaces-393"), tmp)
+            self.check("fontfaces", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        fonts = [x["ok"] for x, c in zip(lines, cases) if c["fn"] == "fontfaces.font" and "ok" in x]
+        self.assertGreater(sum(1 for x in fonts if isinstance(x, dict) and "upem" in x), 150)
+        self.assertGreater(sum(1 for x, c in zip(lines, cases)
+                               if c["fn"] == "fontfaces.font" and x.get("raise") == "FontError"), 15)
+        self.assertGreater(sum(1 for x in lines if x.get("raise") == "error"), 1)
+        faces = [x["ok"] for x, c in zip(lines, cases) if c["fn"] == "fontfaces.faces" and "ok" in x]
+        self.assertGreater(sum(1 for x in faces if len(x["faces"].get("ok") or []) > 1), 40)
+        self.assertGreater(sum(1 for x in faces if x["asked"]), 20)
+
+    def test_psd(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.psd_cases(random.Random("psd-393"), tmp)
+            self.check("psd", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        docs = [x["ok"] for x in lines if isinstance(x.get("ok"), dict) and "records" in x["ok"]]
+        self.assertGreater(len(docs), 300)
+        self.assertGreater(sum(1 for x in docs if x["records"]), 200)
+        self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), dict) and x["ok"].get("class") == "PsdError"),
+                           200)
+        self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), list)), 10)
+
+    def test_splitdisc(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.splitdisc_cases(random.Random("splitdisc-393"), tmp)
+            self.check("splitdisc", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        plans = [x["ok"]["plan"] for x, c in zip(lines, cases) if c["fn"] == "splitdisc.plan" and "ok" in x]
+        self.assertGreater(sum(1 for x in plans if x.get("cut", [None])[0] == "title"), 30)
+        self.assertGreater(sum(1 for x in plans if x.get("cut", [None])[0] == "chapter"), 10)
+        self.assertGreater(len({x.get("code") for x in plans}), 6)
+        split = [x["ok"]["result"] for x, c in zip(lines, cases) if c["fn"] == "splitdisc.split"]
+        done = [x["ok"] for x in split if "ok" in x and "discs" in x["ok"]]
+        self.assertGreater(len(done), 20)
+        self.assertGreater(sum(1 for x in done if x["cut"]["kind"] == "chapter"), 1)
+        self.assertGreater(len({x["ok"].get("code") for x in split if "ok" in x}), 8)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

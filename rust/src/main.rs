@@ -4,6 +4,7 @@
 //! as tests/parity_cli.py prints it for the Python package.
 
 mod parity4;
+mod parity5;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -996,11 +997,14 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
         _ => {
             // (the project schema read once, only for the functions that check against it)
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
-            let root = if f == "project.load" || f == "encodepresets.library" {
+            let root = if f == "project.load" || f == "encodepresets.library" || f == "splitdisc.split" {
                 files.resolve(&schema)?
             } else {
                 &Json::Null
             };
+            if ["fontfaces.", "psd.", "splitdisc."].iter().any(|p| f.starts_with(p)) {
+                return parity5::call(f, args, root);
+            }
             return parity4::call(f, args, root);
         }
     })

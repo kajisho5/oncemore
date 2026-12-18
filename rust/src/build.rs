@@ -519,6 +519,7 @@ pub fn build_project(
         disc_cm: vec![],
         disc: None,
         titles: vec![],
+        seen: None,
     };
     let project = b.build()?;
     if !b.issues.is_empty() {
@@ -546,6 +547,33 @@ struct Builder<'h> {
     disc_cm: Vec<(String, Json)>,
     disc: Option<Disc>,
     titles: Vec<Title>,
+    /// the relative paths asked for, as written (splitdisc._paths' Recorder)
+    seen: Option<Vec<String>>,
+}
+
+/// splitdisc._paths' recording builder: every path (as written, a string)
+/// the build of `data` asks whether it is there, the build's own errors
+/// left aside. Files are not checked.
+pub fn recorded_files(data: &Json, path: &str, base: &str, host: &dyn Host) -> Vec<String> {
+    let mut b = Builder {
+        data: data.clone(),
+        path: path.to_string(),
+        base: base.to_string(),
+        check_files: false,
+        slots: false,
+        fmt: None,
+        issues: vec![],
+        warnings: vec![],
+        host,
+        theme: vec![],
+        disc_audio: vec![],
+        disc_cm: vec![],
+        disc: None,
+        titles: vec![],
+        seen: Some(vec![]),
+    };
+    let _ = b.build();
+    b.seen.take().unwrap_or_default()
 }
 
 fn kv(k: &str, v: Json) -> (String, Json) {
@@ -579,6 +607,11 @@ impl Builder<'_> {
     }
 
     fn file_kind(&mut self, at: &str, rel: &Json, any: bool) -> Option<String> {
+        if let (Some(seen), Json::Str(s)) = (self.seen.as_mut(), rel) {
+            if !seen.contains(s) {
+                seen.push(s.clone());
+            }
+        }
         let r = match rel {
             Json::Null => return None,
             Json::Str(s) => s.clone(),

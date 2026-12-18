@@ -1,6 +1,6 @@
 """Time the Python package and the Rust port on the parity cases.
 
-    python rust/tools/bench.py
+    python rust/tools/bench.py [--repeat N] [MODULE ...]
     python rust/tools/bench.py --lpcm MINUTES
     python rust/tools/bench.py --pulldown MINUTES
 
@@ -9,7 +9,10 @@ projectfile, iso, png4 and fontcheck; DECISIONS §402): the cases of tests/rust_
 tests/rust_parity_cli.py (Python) and by the Rust driver (built first with
 `cargo build --release`), each as its own process, best of 3; and the same
 with no cases, which is what starting each costs (Python's start includes
-importing oncemore).
+importing oncemore). MODULE names limit the run to those modules;
+--repeat N runs each module's cases N times over in one process, for the
+sets too small and fast to time once (step 5 added fontfaces, psd and
+splitdisc; §406).
 
 --lpcm: lpcmfix.fix_file on long program streams made with ffmpeg as
 oncemore's encoder makes them (24-bit 96 kHz stereo, 24-bit 48 kHz stereo,
@@ -117,7 +120,7 @@ def pulldown(minutes):
                 os.remove(p)
 
 
-def main():
+def main(modules=(), repeat=1):
     subprocess.run(["cargo", "build", "--release", "--quiet", "--manifest-path",
                     os.path.join(ROOT, "rust", "Cargo.toml")], check=True)
     py = [sys.executable, os.path.join(ROOT, "tests", "rust_parity_cli.py")]
@@ -129,8 +132,8 @@ def main():
         print(f"{'module':<12}{'cases':>7}{'Python s':>11}{'Rust s':>9}{'ratio':>8}{'ratio less start':>18}")
         print(f"{'(start)':<12}{0:>7}{py0:>11.3f}{rs0:>9.3f}")
         total = [0, 0.0, 0.0]
-        for module in rust_parity_cases.MODULES:
-            cases = rust_parity_cases.cases(module)
+        for module in modules or rust_parity_cases.MODULES:
+            cases = rust_parity_cases.cases(module) * repeat
             path = os.path.join(tmp, module + ".json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(cases, f)
@@ -150,4 +153,8 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["--lpcm"]:
         lpcm(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
     else:
-        main()
+        args = sys.argv[1:]
+        repeat = 1
+        if args[:1] == ["--repeat"]:
+            repeat, args = int(args[1]), args[2:]
+        main(args, repeat)
