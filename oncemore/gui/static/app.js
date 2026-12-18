@@ -8480,13 +8480,15 @@ async function folderBox(mode, then) {
   const show = async (path) => {
     const mine = ++asked;            // (only the folder asked for last is shown)
     const typed = $("#fb-path").value;
+    // (cleared when a folder is asked for, not when it comes: an OK pressed in
+    // between says why it did nothing, and the answer must not wipe that out)
+    $("#fb-err").textContent = "";
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path } : {}));
       if (mine !== asked) return;
       // (a path being typed stays: the folders shown are the old ones until it is entered)
       const field = $("#fb-path");
       cur = r; if (field.value === typed && document.activeElement !== field) field.value = r.path;
-      $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       $("#fb-list").innerHTML = r.dirs.length ? r.dirs.map((d) => `<button class="fb-item ${d.project ? "is-project" : ""}" data-dir="${esc(d.name)}">${d.project ? "◉" : "▸"} ${esc(d.name)}</button>`).join("")
         : `<div class="hint">${esc(t("fb_empty"))}</div>`;

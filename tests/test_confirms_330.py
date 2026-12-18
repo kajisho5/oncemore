@@ -318,6 +318,28 @@ class TestConfirms330(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    # -- 1.6.19: OK pressed while the folder list is still coming ------------------
+    def test_save_as_error_kept_when_the_folders_come_late(self):
+        with sync_playwright() as p:
+            browser, page, errors, said = self.open(p)
+            # the folder list held until the test lets it come
+            page.evaluate("""() => { const real = window.api; window.api = (url, o) =>
+                url.startsWith('/api/dirs')
+                  ? new Promise((ok, no) => { window.__dirs = () => real(url, o).then(ok, no); })
+                  : real(url, o); }""")
+            page.evaluate("runCommand('save_as')")
+            page.locator("#fb-name").wait_for()
+            self.until(page, "!!window.__dirs")
+            page.fill("#fb-name", "")
+            page.click("#fb-ok")
+            self.assertEqual(page.inner_text("#fb-err"), "Type a name first.")
+            page.evaluate("window.__dirs()")
+            self.until(page, "document.querySelector('#fb-list [data-dir], #fb-list .hint')")
+            self.assertEqual(page.inner_text("#fb-err"), "Type a name first.")
+            self.assertEqual(said, [])
+            self.assertEqual(errors, [])
+            browser.close()
+
     # -- #225 -------------------------------------------------------------------
     def test_still_menu_greys_loop_point_and_fade_out(self):
         data = self.project()

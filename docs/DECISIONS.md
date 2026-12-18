@@ -9435,4 +9435,24 @@ text `m.return_to === oldId`. The Return-key menu is still renamed with
 its menu (`test_ids_179` checks it in the browser); the test now looks
 for `m.return_to = menuId(m.return_to)` instead. Nothing else of the
 branches' tests had to change after the merge.
+
+CI on Ubuntu then found two more:
+
+* **The folder dialog's message wiped out.** In the folder dialog (Save As,
+  Open), pressing OK before the folder list had come set "Type a name
+  first.", and the list coming a moment later cleared it, so the person saw
+  nothing happen. The message is now cleared when a folder is asked for,
+  not when it comes. Test:
+  `test_confirms_330.TestConfirms330.test_save_as_error_kept_when_the_folders_come_late`
+  (it holds the list back; it fails without the change).
+* **A test that waited on the app's promise.** `test_audit_267`'s
+  `test_chapter_rename_while_a_chapter_is_added` had Playwright await the
+  app's held rename. With the pair CI pins (Playwright 1.56, Chromium 141)
+  the DevTools protocol answers that evaluate "Promise was collected", which
+  Playwright 1.56 reports as "Execution context was destroyed, most likely
+  because of a navigation"; nothing navigated (logged), and the page held
+  the expected chapters. It failed 18 times in 20 with that pair and never
+  with newer ones. The test now releases the answer without awaiting it and
+  waits for the name as before; its assertions are unchanged (20 of 20 with
+  that pair, idle and under load).
 `docs/release-notes/v1.6.19.md` says it for the person using it.
