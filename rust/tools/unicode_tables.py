@@ -3,7 +3,11 @@
 The Rust port tests characters as Python's `re` and `str` methods do:
 re's `\\d` and int() read str.isdecimal characters (with their decimal
 value), `\\w` is str.isalnum() or "_", `\\s` and str.strip() are
-str.isspace(), and repr() escapes what str.isprintable() refuses.
+str.isspace(), and repr() escapes what str.isprintable() refuses. For
+project.normalize_label and disc_name (DECISIONS §398): each character as
+its letters without their marks (unicodedata.normalize("NFKD") with the
+combining characters left out), the spaces of category Zs, and the
+characters of a strong direction (unicodedata.bidirectional L, and R or AL).
 
     python rust/tools/unicode_tables.py > rust/src/unicode.rs
 
@@ -113,6 +117,44 @@ pub fn printable(c: char) -> bool {{
 pub fn strip(s: &str) -> &str {{
     s.trim_matches(space)
 }}
+
+/// unicodedata.category(c) == "Zs"
+pub fn zs(c: char) -> bool {{
+    find(ZS, c)
+}}
+
+/// "R" or "AL" (right to left), "L", or None: unicodedata.bidirectional's
+/// strong directions.
+pub fn strong(c: char) -> Option<bool> {{
+    if find(RTL, c) {{
+        Some(true)
+    }} else if find(LTR, c) {{
+        Some(false)
+    }} else {{
+        None
+    }}
+}}
+
+/// One character's NFKD decomposition without its combining characters
+/// (unicodedata.combining(x) != 0), appended to `out`. The canonical order
+/// NFKD puts marks in does not matter: every mark is left out.
+pub fn push_plain(c: char, out: &mut String) {{
+    let u = c as u32;
+    if (0xAC00..=0xD7A3).contains(&u) {{
+        // (a Hangul syllable: its jamo, worked out as Unicode gives them)
+        let s = u - 0xAC00;
+        out.push(char::from_u32(0x1100 + s / 588).unwrap());
+        out.push(char::from_u32(0x1161 + (s % 588) / 28).unwrap());
+        if s % 28 != 0 {{
+            out.push(char::from_u32(0x11A7 + s % 28).unwrap());
+        }}
+        return;
+    }}
+    match PLAIN.binary_search_by(|&(k, _)| k.cmp(&u)) {{
+        Ok(i) => out.push_str(PLAIN[i].1),
+        Err(_) => out.push(c),
+    }}
+}}
 """)
     print("const DECIMAL: &[(u32, u32, u32)] = &[")
     for i in range(0, len(dec), 3):
@@ -120,7 +162,21 @@ pub fn strip(s: &str) -> &str {{
     print("];\n")
     print(table("ALNUM", ranges(str.isalnum)) + "\n")
     print(table("SPACE", ranges(str.isspace)) + "\n")
-    print(table("PRINTABLE", ranges(str.isprintable)))
+    print(table("PRINTABLE", ranges(str.isprintable)) + "\n")
+    print(table("ZS", ranges(lambda c: unicodedata.category(c) == "Zs")) + "\n")
+    print(table("RTL", ranges(lambda c: unicodedata.bidirectional(c) in ("R", "AL"))) + "\n")
+    print(table("LTR", ranges(lambda c: unicodedata.bidirectional(c) == "L")) + "\n")
+    print("const PLAIN: &[(u32, &str)] = &[")
+    for cp in range(0x110000):
+        if 0xD800 <= cp <= 0xDFFF or 0xAC00 <= cp <= 0xD7A3:
+            continue
+        c = chr(cp)
+        plain = "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x))
+        if plain != c:
+            text = "".join(ch if 0x20 <= ord(ch) < 0x7F and ch not in '"\\' else f"\\u{{{ord(ch):x}}}"
+                           for ch in plain)
+            print(f'    (0x{cp:X}, "{text}"),')
+    print("];")
 
 
 if __name__ == "__main__":

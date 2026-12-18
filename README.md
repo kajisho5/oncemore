@@ -2289,17 +2289,25 @@ A Rust port of the core is in progress under `rust/`; it is not used yet.
 The Python package is the one that runs and ships. So far the port has the
 pure calculations: the project schema check (`schemalite`), navigation
 scripts (`navscript`), button navigation, the remote keys a title forbids,
-menu text wrapping, the error records, and the time, frame, action and
-chapter-menu layout functions of `project`. `tests/test_rust_parity.py`
-runs the Python package and the Rust driver on the same cases, about ten
-thousand of them with the refused inputs, and fails on any byte that
-differs; it needs `cargo` and is skipped without it (CI installs it). The
-crate uses the standard library only and is not published.
+menu text wrapping, the error records, the time, frame, action and
+chapter-menu layout functions of `project`, and `build_project` itself
+(the project model, the generated chapter menus with their labels fitted,
+and every problem the check reports), and `lpcmfix`, which repairs the
+LPCM headers of an encoded title. `tests/test_rust_parity.py` runs the
+Python package and the Rust driver on the same cases, about fifteen
+thousand of them with the refused inputs and the projects the tests build,
+and fails on any byte that differs (for `lpcmfix`, on any byte of the
+files they leave); it needs `cargo` and is skipped without it (CI installs
+it). Where a build would ask the computer (whether a file is there, the
+menu font, the slideshow cache), both are given the same recorded answers.
+The crate uses the standard library only and is not published.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
 python -m unittest tests.test_rust_parity       # Python and Rust on the same cases
 python rust/tools/bench.py                      # the time each takes
+python rust/tools/bench.py --lpcm 60            # lpcmfix on 60-minute streams
+python rust/tools/record_projects.py --each     # record the projects the tests build
 ```
 
 ## Support oncemore

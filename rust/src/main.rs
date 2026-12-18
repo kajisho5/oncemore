@@ -6,11 +6,14 @@
 use std::collections::HashMap;
 use std::io::Write;
 
+use oncemore_core::build::{self, Built, Host};
 use oncemore_core::errors::{self, raise, PyErr, Result};
 use oncemore_core::json::{self, Json};
+use oncemore_core::labels::Font;
+use oncemore_core::model::{Disc, Slideshow};
 use oncemore_core::navscript::{self, Env};
 use oncemore_core::py::Num;
-use oncemore_core::{navigation, project, schemalite, typeset, uops};
+use oncemore_core::{lpcmfix, navigation, project, schemalite, subtitles, typeset, uops};
 
 fn arg(args: &[Json], i: usize) -> Json {
     args.get(i).cloned().unwrap_or(Json::Null)
@@ -213,6 +216,91 @@ fn measure(name: &str) -> fn(&str) -> f64 {
     }
 }
 
+/// The case's facts as the computer's answers (as rust_parity_cli._build's).
+struct Facts {
+    files: std::collections::HashSet<String>,
+    dirs: std::collections::HashSet<String>,
+    every: bool,
+    home: String,
+    font: Option<Font>,
+    compensated: bool,
+}
+
+impl Host for Facts {
+    fn is_file(&self, path: &str) -> bool {
+        self.every || self.files.contains(path)
+    }
+    fn exists(&self, path: &str) -> bool {
+        self.every || self.files.contains(path) || self.dirs.contains(path)
+    }
+    fn home(&self) -> String {
+        self.home.clone()
+    }
+    fn font(&self) -> Option<&Font> {
+        self.font.as_ref()
+    }
+    fn slideshow_path(&self, base: &str, show: &Slideshow, disc: &Disc) -> String {
+        format!(
+            "slideshow:{base}:{}:{}:{}",
+            show.slides.len(),
+            disc.standard,
+            disc.aspect
+        )
+    }
+    fn compensated_sum(&self) -> bool {
+        self.compensated
+    }
+}
+
+fn build_case(data: &Json, facts: &Json, schema: &Json) -> Result<Json> {
+    let strings = |k: &str| -> std::collections::HashSet<String> {
+        match facts.get(k) {
+            Some(Json::Arr(a)) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+            _ => Default::default(),
+        }
+    };
+    let host = Facts {
+        files: strings("files"),
+        dirs: strings("dirs"),
+        every: facts.get("every_file").is_some_and(Json::truthy),
+        home: facts
+            .get("home")
+            .and_then(Json::as_str)
+            .unwrap_or("/home/u")
+            .to_string(),
+        font: match facts.get("font") {
+            Some(f) if f.truthy() => Font::from_json(f),
+            _ => None,
+        },
+        compensated: facts.get("float_sum").and_then(Json::as_str) != Some("plain"),
+    };
+    let path = facts
+        .get("path")
+        .and_then(Json::as_str)
+        .unwrap_or("/p/project.oncemore.json");
+    let check_files = facts.get("check_files").map_or(true, Json::truthy);
+    let slots = facts.get("slots").is_some_and(Json::truthy);
+    let fmt = facts.get("fmt").and_then(Json::as_str);
+    Ok(
+        match build::build_project(data, path, check_files, slots, fmt, schema, &host)? {
+            Built::Invalid {
+                message,
+                code,
+                issues,
+            } => Json::Obj(vec![
+                ("error".into(), Json::str(&message)),
+                ("code".into(), Json::str(&code)),
+                ("params".into(), Json::Obj(vec![])),
+                ("issues".into(), Json::Arr(issues)),
+            ]),
+            Built::Project(p) => Json::Obj(vec![
+                ("project".into(), p.to_json()),
+                ("derived".into(), build::derived(&p)?),
+            ]),
+        },
+    )
+}
+
 fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
     let a = |i| arg(args, i);
     Ok(match f {
@@ -340,6 +428,41 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             };
             let m = measure(string(&a(1))?);
             Json::Str(typeset::wrap(string(&a(0))?, &m, width))
+        }
+        "project.build" => {
+            // (both read once and kept: a case's data may be a file too)
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            let given = a(0);
+            files.resolve(&schema)?;
+            files.resolve(&given)?;
+            fn cached<'a>(cache: &'a HashMap<String, Json>, v: &'a Json) -> &'a Json {
+                match v.get("$file") {
+                    Some(Json::Str(p)) => &cache[p],
+                    _ => v,
+                }
+            }
+            let (schema, data) = (cached(&files.cache, &schema), cached(&files.cache, &given));
+            build_case(data, &a(1), schema)?
+        }
+        "project.label_format" => Json::Str(build::chapter_label(string(&a(0))?, int(&a(1))?)?),
+        "project.page_format_ok" => Json::Bool(build::page_format_ok(string(&a(0))?)?),
+        "project.normalize_label" => Json::Str(build::normalize_label(string(&a(0))?)),
+        "project.disc_name" => match build::disc_name(string(&a(0))?) {
+            Some(n) => Json::Str(n),
+            None => Json::Null,
+        },
+        "subtitles.timecode_seconds" => {
+            Json::Float(subtitles::timecode_seconds(string(&a(0))?, string(&a(1))?)?)
+        }
+        "lpcmfix.fix_file" => {
+            // (the file is the input's copy at the output path, {impl} named "rs")
+            let out = string(&a(1))?.replace("{impl}", "rs");
+            if let Json::Str(src) = a(0) {
+                if let Err(e) = std::fs::copy(&src, &out) {
+                    return raise("OSError", e.to_string());
+                }
+            }
+            Json::Int(lpcmfix::fix_file(&out, int(&a(2))?)? as i64)
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
         _ => return raise("NameError", format!("no function {f}")),

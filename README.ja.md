@@ -1505,12 +1505,14 @@ python tools/golden.py merge FILE     # そのファイルを manifest に加え
 
 ### Rust への移植（開発する人向け）
 
-中核部分を Rust へ移植する作業を `rust/` で進めています。まだ使われていません。動いて配布されるのは Python のパッケージです。今のところ移植したのは計算だけの部分です：プロジェクトのスキーマ検査（`schemalite`）、ナビゲーションスクリプト（`navscript`）、ボタン間の移動、タイトルが禁じるリモコン操作、メニューの文字の折り返し、エラーの記録、そして `project` の時間・フレーム・アクション・チャプターメニューの配置の関数です。`tests/test_rust_parity.py` は Python のパッケージと Rust のドライバに同じケース（受け付けない入力も含めて約1万件）を与え、1バイトでも違えば失敗します。`cargo` が必要で、無ければスキップします（CI は入れます）。クレートは標準ライブラリだけを使い、公開はしません。
+中核部分を Rust へ移植する作業を `rust/` で進めています。まだ使われていません。動いて配布されるのは Python のパッケージです。今のところ移植したのは計算だけの部分です：プロジェクトのスキーマ検査（`schemalite`）、ナビゲーションスクリプト（`navscript`）、ボタン間の移動、タイトルが禁じるリモコン操作、メニューの文字の折り返し、エラーの記録、`project` の時間・フレーム・アクション・チャプターメニューの配置の関数、`build_project` そのもの（プロジェクトのモデル、ラベルを収めた自動のチャプターメニュー、チェックが報告するすべての問題）、そしてエンコードしたタイトルの LPCM ヘッダーを直す `lpcmfix` です。`tests/test_rust_parity.py` は Python のパッケージと Rust のドライバに同じケース（受け付けない入力とテストがビルドするプロジェクトも含めて約1万5千件）を与え、1バイトでも違えば失敗します（`lpcmfix` は、残したファイルの1バイトでも）。`cargo` が必要で、無ければスキップします（CI は入れます）。ビルドがコンピュータに尋ねること（ファイルがあるか、メニューのフォント、スライドショーのキャッシュ）には、両方に同じ記録した答えを与えます。クレートは標準ライブラリだけを使い、公開はしません。
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # Rust の単体テスト
 python -m unittest tests.test_rust_parity       # 同じケースで Python と Rust を比べる
 python rust/tools/bench.py                      # それぞれにかかる時間
+python rust/tools/bench.py --lpcm 60            # 60分のストリームで lpcmfix
+python rust/tools/record_projects.py --each     # テストがビルドするプロジェクトを記録する
 ```
 
 ## oncemore を支援する

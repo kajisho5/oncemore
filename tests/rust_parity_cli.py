@@ -5,14 +5,19 @@ class, "message": str(e)}, exactly as the Rust driver (`oncemore-core
 parity CASES.json`, rust/src/main.rs) prints it. It calls oncemore's own
 functions; nothing here works anything out."""
 
+import copy
+import dataclasses
 import json
 import os
+import posixpath
+import shutil
 import sys
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from oncemore import errors, navigation, navscript, project, schemalite, typeset, uops  # noqa: E402
+from oncemore import (author, errors, fontfaces, lpcmfix, navigation, navscript, project, schemalite,  # noqa: E402
+                      slideshow, subtitles, typeset, uops)
 
 _FILES = {}
 
@@ -88,6 +93,152 @@ def _title(t):
     return SimpleNamespace(source=t.get("source"), clips=clips)
 
 
+# -- build_project: the seam for files, fonts and the slideshow cache --------------
+#
+# A case gives the facts a build would get from the computer, and both
+# implementations take them from there (DECISIONS §398):
+#   path        the project file ("/p/project.oncemore.json")
+#   files/dirs  the paths (as _Builder.file makes them) that are a file / a folder
+#   every_file  every path is a file
+#   home        what "~" is
+#   font        the menu font the labels are measured with: None (no font read:
+#               the estimate of silencechapters._width) or a recorded one,
+#               {"upem", "advances": {char: units}, "default", "kern": {pair: units},
+#               "extent": [ascender, descender], "line_height"}
+#   check_files, slots, fmt   build_project's own arguments
+#   float_sum   "neumaier" (Python 3.12 and later: sum() of floats is
+#               compensated) or "plain" (3.11): the Python that made the cases
+# The slideshow's file in the cache (a hash of its pictures' sizes and times
+# and of slideshow.py's code) is the host's: here "slideshow:" and what it is of.
+
+
+class _Path:
+    """os.path with the case's files and home."""
+
+    def __init__(self, facts):
+        self.files, self.dirs = set(facts.get("files", [])), set(facts.get("dirs", []))
+        self.home = facts.get("home", "/home/u")
+        self.every = facts.get("every_file", False)
+
+    def __getattr__(self, name):
+        return getattr(posixpath, name)
+
+    def isfile(self, p):
+        return self.every or p in self.files
+
+    def exists(self, p):
+        return self.every or p in self.files or p in self.dirs
+
+    def expanduser(self, p):
+        if p.startswith("~") and (len(p) == 1 or p[1] == "/"):
+            return (self.home.rstrip("/") + p[1:]) or "/"
+        return p
+
+
+class _Font(fontfaces.Font):
+    """A recorded font: its advances, kerning and line metrics, measured by
+    fontfaces.Font's own offsets() and cut_widths()."""
+
+    def __init__(self, spec):
+        self.spec, self.upem = spec, spec.get("upem", 1000)
+
+    def glyph(self, ch):
+        return ch
+
+    def advance(self, glyph):
+        return self.spec["advances"].get(glyph, self.spec.get("default", 600))
+
+    def kern(self, a, b):
+        return self.spec.get("kern", {}).get(a + b, 0)
+
+    def extent(self):
+        return tuple(self.spec.get("extent", (1.0, 0.3)))
+
+    def line_height(self):
+        return self.spec.get("line_height", 1.3)
+
+
+def _dump(v):
+    if dataclasses.is_dataclass(v) and not isinstance(v, type):
+        return {f.name: _dump(getattr(v, f.name)) for f in dataclasses.fields(v)}
+    if isinstance(v, (list, tuple)):
+        return [_dump(x) for x in v]
+    if isinstance(v, set):
+        return sorted(_dump(x) for x in v)
+    if isinstance(v, dict):
+        return {k: _dump(x) for k, x in v.items()}
+    return v
+
+
+def _try(f):
+    try:
+        return {"ok": f()}
+    except Exception as e:
+        return {"raise": type(e).__name__, "message": str(e)}
+
+
+def _derived(p):
+    """What the build reads off the model: its properties and the registers."""
+    d = p.disc
+    out = {
+        "disc": {"width": d.width, "height": d.height, "fps": list(d.fps), "dar": _try(lambda: d.dar),
+                 "capacity": _try(lambda: d.capacity)},
+        "titles": [{"track_bps": t.track_bps, "audio_bps": t.audio_bps,
+                    "fps": list(project.title_fps(t, d)),
+                    "points": _try(lambda t=t: [list(x) for x in project.chapter_points(
+                        t.chapters, project.title_fps(t, d))])} for t in p.titles],
+        "titleset_count": _try(lambda: p.titleset_count),
+        "titlesets": [[t.id for t in p.titleset_titles(n)] for n in range(1, 4)],
+        "uses_playlists": p.uses_playlists, "uses_remote_menu": p.uses_remote_menu,
+        "uses_playall": p.uses_playall, "uses_resume": p.uses_resume,
+        "uses_last_menu": p.uses_last_menu, "overrides": p.overrides,
+        "link_transitions": _dump(p.link_transitions),
+        "link_effects": [[m.id, b.id] for m, b in p.link_effects],
+        "actions": p.actions(), "actions_as_written": p.actions(scripts=False),
+        "entry_buttons": _dump(p.entry_buttons), "audio_langs": p.audio_langs,
+        "subtitle_langs": p.subtitle_langs, "forced_streams": _dump(p.forced_streams),
+        "root_menu": p.root_menu.id if p.root_menu else None,
+        "button_regs": [author.button_reg(m) for m in p.menus],
+        "resume_reg": author.resume_reg(p), "override_reg": author.override_reg(p),
+        "last_menu_reg": author.last_menu_reg(p), "entry_reg": author.entry_reg(p),
+        "script_registers": _try(lambda: author.script_registers(p)),
+        "end_chapters": _dump(author.end_chapters(p)),
+        "playlist_states": [[s, pl.id, i, it.title_id] for s, pl, i, it in author.playlist_states(p)],
+    }
+    return out
+
+
+def _build(data, facts):
+    data = copy.deepcopy(_resolve(data))
+    path = _Path(facts)
+    font = _Font(facts["font"]) if facts.get("font") else None
+    saved = (project.os, project._label_font, slideshow.output_path)
+    project.os = SimpleNamespace(path=path, sep="/")
+    project._label_font = lambda disc: font
+    slideshow.output_path = lambda base, show, disc: (
+        f"slideshow:{base}:{len(show.slides)}:{disc.standard}:{disc.aspect}")
+    try:
+        p = project.build_project(data, facts.get("path", "/p/project.oncemore.json"),
+                                  check_files=facts.get("check_files", True),
+                                  slots=facts.get("slots", False), fmt=facts.get("fmt"))
+    except errors.ProjectError as e:
+        return {"error": str(e), **errors.coded(e), "issues": e.issues}
+    finally:
+        project.os, project._label_font, slideshow.output_path = saved
+    model = _dump(p)
+    model["scripts"] = {k: repr(v) for k, v in p.scripts.items()}
+    return {"project": model, "derived": _derived(p)}
+
+
+def _fix_file(src, out, chunk):
+    """lpcmfix.fix_file on a copy of `src` at `out` ({impl} named "py"; the
+    Rust driver's is "rs"), which the test then compares byte for byte."""
+    out = out.replace("{impl}", "py")
+    if src is not None:
+        shutil.copyfile(src, out)
+    return lpcmfix.fix_file(out, chunk)
+
+
 FUNCTIONS = {
     "errors.issue": lambda path, message, code, params: errors.issue(path, message, code, **params),
     "errors.coded": _coded,
@@ -122,6 +273,13 @@ FUNCTIONS = {
     "project.nav_row": project.nav_row,
     "project.heading_y": project.heading_y,
     "project.chapter_grid": lambda kw: project.chapter_grid(**kw),
+    "project.build": _build,
+    "project.label_format": project._chapter_label,
+    "project.page_format_ok": project._page_format_ok,
+    "project.normalize_label": project.normalize_label,
+    "project.disc_name": project.disc_name,
+    "subtitles.timecode_seconds": subtitles.timecode_seconds,
+    "lpcmfix.fix_file": _fix_file,
     "typeset.wrap": lambda text, measure, width: typeset.wrap(text, _measure(measure), width),
     "typeset.wide": typeset.wide,
 }

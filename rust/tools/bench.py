@@ -1,12 +1,18 @@
 """Time the Python package and the Rust port on the parity cases.
 
     python rust/tools/bench.py
+    python rust/tools/bench.py --lpcm MINUTES
 
 For each ported module: the cases of tests/rust_parity_cases.py run by
 tests/rust_parity_cli.py (Python) and by the Rust driver (built first with
 `cargo build --release`), each as its own process, best of 3; and the same
 with no cases, which is what starting each costs (Python's start includes
-importing oncemore)."""
+importing oncemore).
+
+--lpcm: lpcmfix.fix_file on long program streams made with ffmpeg as
+oncemore's encoder makes them (24-bit 96 kHz stereo, 24-bit 48 kHz stereo,
+16-bit 48 kHz stereo, MINUTES long), each implementation on its own copy;
+the files they leave are compared too."""
 
 import json
 import os
@@ -30,6 +36,41 @@ def best(cmd, runs=3):
         subprocess.run(cmd, check=True, capture_output=True, cwd=ROOT)
         out.append(time.perf_counter() - t)
     return min(out)
+
+
+def lpcm(minutes):
+    import filecmp
+    import shutil
+    subprocess.run(["cargo", "build", "--release", "--quiet", "--manifest-path",
+                    os.path.join(ROOT, "rust", "Cargo.toml")], check=True)
+    ffmpeg = shutil.which("ffmpeg")
+    streams = [("24-bit 96 kHz stereo", rust_parity_cases.LPCM_STREAMS[6]),
+               ("24-bit 48 kHz stereo", rust_parity_cases.LPCM_STREAMS[5]),
+               ("16-bit 48 kHz stereo", rust_parity_cases.LPCM_STREAMS[0])]
+    print(f"{'stream':<24}{'MB':>7}{'packets':>9}{'Python s':>10}{'Rust s':>8}{'ratio':>7}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for what, (_, codec, rate, channels, framing) in streams:
+            src = os.path.join(tmp, "src.mpg")
+            rust_parity_cases.lpcm_stream(ffmpeg, src, codec, rate, channels, framing, minutes * 60)
+            times, outs = {}, {}
+            for name, cmd in (("py", [sys.executable, os.path.join(ROOT, "tests", "rust_parity_cli.py")]),
+                              ("rs", [BIN, "parity"])):
+                out = outs[name] = os.path.join(tmp, name + ".mpg")
+                shutil.copyfile(src, out)
+                cases = os.path.join(tmp, name + ".json")
+                with open(cases, "w") as f:
+                    json.dump([{"fn": "lpcmfix.fix_file", "args": [None, out, 2048 * 512]}], f)
+                t = time.perf_counter()
+                r = subprocess.run(cmd + [cases], check=True, capture_output=True, cwd=ROOT)
+                times[name] = (time.perf_counter() - t, json.loads(r.stdout)["ok"])
+            same = filecmp.cmp(outs["py"], outs["rs"], shallow=False)
+            if not same or times["py"][1] != times["rs"][1]:
+                raise SystemExit(f"{what}: the implementations differ")
+            mb = os.path.getsize(src) / 1e6
+            print(f"{what:<24}{mb:>7.0f}{times['py'][1]:>9}{times['py'][0]:>10.2f}{times['rs'][0]:>8.2f}"
+                  f"{times['py'][0] / times['rs'][0]:>7.1f}")
+            for p in [src] + list(outs.values()):
+                os.remove(p)
 
 
 def main():
@@ -59,4 +100,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--lpcm"]:
+        lpcm(int(sys.argv[2]) if len(sys.argv) > 2 else 60)
+    else:
+        main()

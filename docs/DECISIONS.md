@@ -9890,3 +9890,160 @@ model of `project` (the largest piece, and what most of the rest needs),
 `encodepresets`, and `project`'s label fitting (which measures with the
 menu font). The Rust JSON reader does not take a lone surrogate (`"\ud800"`),
 which Python's does; the cases have none.
+
+## 398. Rust port of the core, step 2
+
+The second step of the move to Rust (§396): `lpcmfix`, which the owner
+asked for first, and then `project.build_project`, the project model every
+other part reads, are ported to `rust/` and proved equal to the Python
+code. As in step 1 nothing in `oncemore/` changes, there is no version
+bump, and the crate stays std-only and unpublished. (§397 is the fix for
+huge numbers on its own branch; this entry follows it.)
+
+**Ported in this step.**
+
+| Python | Lines | Rust |
+|---|---|---|
+| `lpcmfix` | 115 (all) | `lpcmfix.rs`: `fix_buffer`, `fix_file` |
+| `project`: `build_project` and `_Builder` | 1571 | `build.rs` |
+| `project`: the model (`Disc` to `Project`, its properties) | 543 | `model.rs` |
+| `project`: label fitting, `_chapter_label`, `_page_format_ok`, `normalize_label`, `disc_name`, `is_image` | about 230 | `labels.rs`, `build.rs` |
+| `silencechapters`: `_width`, `_cut_to`, `right_to_left`, `ellipsized`, `_fit` | about 80 | `labels.rs` |
+| `fontfaces.Font`: `offsets`, `cut_widths` (the measuring, not the reading of a font file) | about 50 | `labels.rs` |
+| `author`: the registers (`button_reg` to `script_registers`), `end_chapters` | about 90 | `author.rs` |
+| `slideshow`: `Slide`, `Slideshow` (`starts`, `fade`, `music`) | about 60 | `model.rs` |
+| `subtitles`: `TIMECODE`, `timecode_seconds` | about 20 | `subtitles.rs` |
+| Python's `str.format` for an int (`label_format`, `page_format`) | | `pyfmt.rs` |
+
+With step 1's 400 lines, `project.py` is ported but for what reads files
+(`read_json`, `load_project`, `load_schema`, `resolve_project_path`).
+
+**The seam for files and tools.** A build asks the computer four things:
+whether a file (or a folder, for `rom_files`) is there, what `~` is, the
+menu font that generated chapter labels are measured with (`_label_font`,
+which reads the font file), and where a slideshow's video is in the cache
+(`slideshow.output_path`, a hash of slideshow.py's code and the pictures'
+sizes and times). In Rust these go through a trait, `build::Host`; the
+build itself does nothing else outside. A parity case gives both sides the
+same answers as data: `path` (the project file), `files` and `dirs` (the
+paths, as `_Builder.file` makes them, that are a file or a folder),
+`every_file`, `home`, `font` (none, which is
+`silencechapters`' estimate, or a recorded font: units per em, the
+advance of each character, kerned pairs, ascender and descender, line
+height), `check_files`, `slots`, `fmt`, and `float_sum`.
+`tests/rust_parity_cli.py` puts them in place of `project.os`,
+`project._label_font` and `slideshow.output_path` for the one call (a
+`fontfaces.Font` subclass whose own `offsets` and `cut_widths` measure
+with the recorded numbers); the Rust driver implements `Host` with them.
+The slideshow's path is the host's, so both write
+`slideshow:<folder>:<slides>:<standard>:<aspect>`. ffprobe is not asked:
+`build_project` reads no media (the build's inspection does, later).
+`float_sum` is there because Python 3.12 made `sum()` of floats
+compensated (Neumaier) where 3.11 adds plainly; labels are measured with
+`sum()`, and the Rust side does what the Python that made the cases does.
+
+**Parity.** The build's result is compared whole: the model with every
+field (as `dataclasses.fields` orders them; scripts as `repr`), what the
+build reads off it (the disc's size, rate, aspect and capacity, each
+title's bit rates and chapter points, titlesets, `actions`,
+`entry_buttons`, `link_transitions`, the stream languages, every register
+`author` hands out, `script_registers` with its `ValueError`,
+`end_chapters`, the playlist states), and, for a project with problems,
+`ProjectError`'s message, code and every issue in order. The cases
+(`build` in `tests/rust_parity_cases.py`: 3479 builds, of which 1977
+build, 1118 have problems, 382 fail the schema and 2 raise; and 544 calls
+of the functions below):
+
+* the example projects (basic and batch) with files missing, present,
+  with the recorded font, built as a Blu-ray, as a project template;
+* 932 projects that oncemore's own tests build, recorded by
+  `rust/tools/record_projects.py --each` (it runs each test module that
+  builds a project with `_Builder` watched, for at most 45 s each, and
+  keeps the plain-JSON projects with the file facts the build saw, paths
+  made `/p`, `/repo`, `/home/u`, `/t/<n>`) in
+  `tests/rust_parity_projects.json`;
+* three projects written for the port that use nearly every key (titles
+  from clips, stills, a slideshow, a trim with in and out, buttons over the
+  picture, captions, several audio and subtitle tracks, a menu with pages,
+  hidden buttons, key-frame animation, a drawn highlight, a thumbnail,
+  playlists, scripts; PAL with long chapter names in four scripts; a
+  Blu-ray with DTS), one of them over the player's registers;
+* 2500 of those mutated a key at a time from values of the same key
+  elsewhere, ordinary values and actions (8 % of the ones the schema
+  refuses are kept, for the schema's errors), with the facts drawn at
+  random;
+* `label_format` and `page_format` in every form `str.format` takes or
+  refuses (nested specs, conversions, attributes, indexes), and builds
+  that use the ones that raise; `normalize_label` and `disc_name` on
+  every script; subtitle timecodes.
+
+`lpcmfix` is compared on the bytes it leaves, in 244 cases on 172 program
+streams: made with ffmpeg as `encode.audio_args` and `-f dvd` make them (16-bit with the
+80- or 160-sample framing and without it, 24-bit `pcm_dvd`, 48 and
+96 kHz, mono, stereo and 5.1, one with an MPEG-2 picture; 20-bit ones are
+24-bit streams whose headers say 20, as ffmpeg writes no 20-bit LPCM),
+each also cut short three ways, with headers changed six ways, with no PTS
+on its first packet; packets holding more than 255 frames (Python's
+`bytearray` raises `ValueError: byte must be in range(0, 256)`; the Rust
+the same, after writing the chunks before it, as Python does), packets
+made by hand in every format, noise with start codes in it, an empty file,
+a missing one and a folder; read in chunks of 1 MiB and, for a third of
+them, 1, 100, 3000, 2048, 4096 or 14336 bytes, 0, or all at once. Each
+implementation fixes its own copy and the test compares the files
+(`test_lpcmfix`; ffmpeg is installed on CI before the parity step).
+
+All the parity cases, step 1's and these, are 14,261, and 244 of
+`lpcmfix`. They pass with Python 3.11, 3.12 and 3.13.
+
+**Time** (a 4-core Linux machine, ffmpeg 6.1). `python rust/tools/bench.py`,
+each less its start (0.16 s and 0.002 s): the build's 4023 cases took
+9.25 s of Python and 1.82 s of Rust (5.1 times), much of Rust's in reading
+the 6 MB of cases and writing the 46 MB of results; all 14,261 cases 9.66 s
+and 2.07 s. `python rust/tools/bench.py --lpcm 60`, `fix_file` on
+60-minute streams made as above (the file in the page cache; each
+implementation on its own copy, the copies compared after):
+
+| Stream | MB | Packets | Python s | Rust s |
+|---|---|---|---|---|
+| 24-bit 96 kHz stereo | 2113 | 1,031,642 | 3.83 | 1.89 |
+| 24-bit 48 kHz stereo | 1056 | 515,821 | 2.19 | 0.39 |
+| 16-bit 48 kHz stereo | 704 | 343,539 | 0.99 | 0.21 |
+
+lpcmfix reads and writes the whole file, so the disk sets the time at this
+size; in Python each packet costs 2 to 3.5 µs more.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `auto_chapter_menu.label_format` (or `disc.chapter_menu`'s) `"{n[0]}"`
+  stops the build with `TypeError: 'int' object is not subscriptable`
+  and `"{n.foo}"` with `AttributeError: 'int' object has no attribute
+  'foo'`: `_chapter_label` catches `KeyError`, `IndexError` and
+  `ValueError` only (`_page_format_ok` catches `TypeError` too, so a
+  `page_format` is refused properly). `"{n.bit_length}"` is taken and
+  puts `<built-in method bit_length of int object at 0x…>`, an address
+  that changes every run, into each label (Rust says NotPorted there).
+* `"{n:{n}}"` makes the label as wide as the chapter's number (a chapter
+  999 label is 999 characters), and `"{n:{n}{n}}"` 11 to 999999 wide; at
+  1234567 Python raises `MemoryError`. Harmless at real chapter counts,
+  but nothing limits it.
+
+**Where Rust must follow §397 once it is merged.** The model keeps an
+integer in 64 bits; past that a Rust build raises `NotPorted` where Python
+goes on (the cases keep their numbers within 64 bits; a project with
+2**64 in an integer field is a Python-only case for now). After §397:
+`schemalite` must refuse an integer beyond a float's range with
+`TOO_LARGE`'s message (step 1's port raises `OverflowError` as Python did);
+`navscript` must refuse a number of more than five digits with §397's
+words; the builder's `bitrate()` and the time strings that overflow must
+say "too large"; a chapter action's number of more than four digits is
+taken as 10000 and a playlist item's of more than three refused (Rust's
+`playlist_item` raises `NotPorted` past 64 bits today); and after the
+chapter menu's "do not fit" error the menu is laid out with the default
+sizes. Each comes with the cases §397 adds.
+
+**What is not ported.** `simulate`, `graph`, `request`, `pulldown`,
+`presets`, `png4`, `namelist`, `layerbreak`, `fontcheck`, `templates`,
+`splitdisc`, `space`, `psd`, `chapterfile`, `encodepresets`, the rest of
+`author` (the command text), reading a font file (`fontfaces` beyond
+measuring), and `project`'s file reading. Python's `str.format` is ported
+for ints only.

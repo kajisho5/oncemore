@@ -1,5 +1,5 @@
-"""The Rust port of oncemore's pure calculations (rust/) against the Python
-package, byte for byte (DECISIONS §396).
+"""The Rust port of oncemore's core (rust/) against the Python package,
+byte for byte (DECISIONS §396, §398).
 
 The test builds the Rust driver with cargo, then runs it and the Python
 driver (tests/rust_parity_cli.py, which calls oncemore's own functions) on
@@ -13,10 +13,15 @@ small schemas for every keyword), navscript (reading, refusing, the
 variables and actions, dvdauthor's text, and a run in the simulator),
 typeset.wrap and the pure functions of project (times and frames, key
 frames, bit rates, actions, page ids, the limits of each format, clips'
-starts, buttons' times, names on one line, a chapter menu's layout).
+starts, buttons' times, names on one line, a chapter menu's layout);
+build_project (the whole model, what the build reads off it, and every
+problem it finds, on the example projects, the projects the tests build
+and thousands of mutations of them, with the same files, font and home
+given to both); and lpcmfix, on program streams made with ffmpeg and
+broken ones, comparing the files each leaves.
 
-Without cargo the test is skipped; CI installs a Rust toolchain on Ubuntu
-and macOS and fails if it is skipped there.
+Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
+CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
 
 import json
@@ -65,8 +70,8 @@ def run_both(cases):
 
 @unittest.skipUnless(CARGO, "cargo is not installed")
 class RustParity(unittest.TestCase):
-    def check(self, module):
-        cases = rust_parity_cases.cases(module)
+    def check(self, module, cases=None):
+        cases = cases if cases is not None else rust_parity_cases.cases(module)
         self.assertGreater(len(cases), 50 if module != "errors" else 20)
         py, rs = run_both(cases)
         self.assertEqual(py.returncode, 0, py.stderr.decode())
@@ -101,6 +106,40 @@ class RustParity(unittest.TestCase):
 
     def test_typeset(self):
         self.check("typeset")
+
+    def test_build(self):
+        self.check("build")
+
+    def test_build_covers(self):
+        # the build's cases hold built projects, projects with problems
+        # (whose every issue is compared), projects the schema refuses, and
+        # the example projects
+        cases = rust_parity_cases.cases("build")
+        py, _ = run_both([c for c in cases if c["fn"] == "project.build"])
+        kinds = [("project" if "project" in x["ok"] else x["ok"]["code"]) if "ok" in x else x["raise"]
+                 for x in map(json.loads, py.stdout.splitlines())]
+        self.assertGreater(kinds.count("project"), 300)
+        self.assertGreater(kinds.count("project_invalid"), 300)
+        self.assertGreater(kinds.count("schema_invalid"), 50)
+        self.assertGreater(sum(1 for c in cases if c["args"] and c["args"][0] == {"$file": os.path.join(
+            "examples", "basic", "project.oncemore.json")}), 3)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_lpcmfix(self):
+        # the same program streams through both: the counts or errors, and
+        # every byte of the files they leave
+        import filecmp
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.lpcmfix_cases(random.Random("lpcmfix-393"), tmp, shutil.which("ffmpeg"))
+            self.check("lpcmfix", cases)
+            files = 0
+            for c in cases:
+                py, rs = (c["args"][1].replace("{impl}", k) for k in ("py", "rs"))
+                if os.path.isfile(py) or os.path.isfile(rs):
+                    files += 1
+                    self.assertTrue(filecmp.cmp(py, rs, shallow=False), json.dumps(c))
+            self.assertGreater(files, 200)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

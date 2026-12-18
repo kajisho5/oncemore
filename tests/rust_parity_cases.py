@@ -11,6 +11,7 @@ import copy
 import json
 import os
 import random
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_SCHEMA = {"$file": os.path.join("oncemore", "project.schema.json")}
@@ -585,6 +586,402 @@ def typeset_cases(rng):
     return out
 
 
+# -- build_project ----------------------------------------------------------------------
+#
+# A case is the project's JSON and the facts the build gets from the computer
+# (tests/rust_parity_cli.py says what they are). Numbers stay within 64 bits:
+# past them the Rust model raises NotPorted where Python goes on (or, for a
+# number past a float's range, raises OverflowError: DECISIONS §398).
+
+FLOAT_SUM = "neumaier" if sys.version_info >= (3, 12) else "plain"
+
+# a recorded menu font: advances in units of 1000 per em, a few kerned pairs
+FONT = {"upem": 1000, "default": 1000, "extent": [0.95, 0.25], "line_height": 1.25,
+        "advances": {**{c: 520 + (ord(c) * 37) % 180 for c in
+                        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"},
+                     " ": 250, ".": 240, "…": 800, "(": 300, ")": 300, "/": 320, "-": 330, ":": 240},
+        "kern": {"AV": -80, "VA": -80, "To": -60, "Ty": -50, "Wa": -40}}
+
+LONG_NAMES = ["Opening", "第一部 さくら組の発表会", "An unusually long chapter name that will not fit on one line",
+              "Finale — everyone on stage", "שלום עולם", "مرحبا بالعالم", "Intermission\nand more",
+              "ABCDEFGHIJKLMNOPQRSTUVWXYZ ABCDEFGHIJKLMNOPQRSTUVWXYZ", "x", "", "Part 1: The Beginning (rehearsal)",
+              "Part 1: The Beginning (performance)", "Part 1: The Beginning (curtain call)"]
+
+RICH = {
+    "version": 1,
+    "disc": {
+        "label": "Recital 2026 さくら", "standard": "NTSC", "aspect": "16:9", "target": "DVD9",
+        "theme": {"highlight_color": "#00FF00", "font_size": 30, "highlight_style": "underline"},
+        "chapter_menu": {"chapters_per_page": 8, "label_size": 22, "next_label": "More",
+                         "page_format": " {p} of {pages}", "label_format": "Scene {n:02d}"},
+        "subtitle_style": {"size": 28, "margin": 40},
+        "audio": {"codec": "ac3", "loudness": -24},
+        "thumbnail_offset": 2.5,
+    },
+    "titles": [
+        {"id": "t1", "name": "First part\nof the show", "source": "media/a.mp4",
+         "chapters": [0, {"time": "1:30", "name": "Dance"}, {"time": 200.5, "poster": 205},
+                      {"time": "00:05:00", "name": LONG_NAMES[2]}, 400, 500, 600],
+         "audio_tracks": [{"lang": "ja", "default": True}, {"source": "media/a_en.ac3", "lang": "en", "stream": 1}],
+         "subtitles": [{"file": "media/a.srt", "lang": "ja", "offset": "00:00:01:15"},
+                       {"file": "media/b.srt", "lang": "en", "forced": True, "style": {"margin": 30}}],
+         "auto_chapter_menu": {"title": "Chapters of the first part", "heading_align": "center",
+                               "label_align": "center"},
+         "end_action": "title:t2", "prohibit": ["menu", "next"]},
+        {"id": "t2", "name": "Clips", "clips": [
+            {"source": "media/c1.mp4", "in": 5, "out": "0:20", "transition": "fade"},
+            {"source": "media/still.jpg", "duration": 4, "fit": "fill"},
+            {"source": "media/c2.mov", "in": "1:00"}],
+         "audio": {"codec": "lpcm", "lpcm_bits": 24, "dither": "shibata"}, "end_action": "lastmenu"},
+        {"id": "t3", "name": "Slides", "slideshow": {
+            "slides": [{"image": "media/s1.jpg", "duration": 3}, {"image": "media/s2.png", "pan_zoom": True},
+                       {"image": "media/s3.jpg", "transition": "none"}],
+            "audio": ["media/song.mp3"], "transition": "crossfade", "transition_duration": 1.5},
+         "aspect": "4:3"},
+        {"id": "t4", "source": "media/long.mkv", "in": "0:10", "out": "4:00",
+         "chapters": [0, 5, 30, 60, 200, 300], "buttons": [
+             {"id": "skip", "start": 20, "end": 40, "x": 500, "y": 300, "width": 120, "height": 60,
+              "action": "chapter:t4:3"},
+             {"id": "back", "start": 100, "x": 20, "y": 300, "width": 120, "height": 60, "action": "menu:main"}],
+         "button_colors": {"highlight": "#FF0000"}},
+        {"id": "t5", "source": "media/talk.mp4", "audio": {"codec": "ac3", "channels": 6, "bitrate": "384k"},
+         "captions": {"file": "media/talk.scc", "offset": 1.5}, "scan": "pulldown", "remote_menu": "main",
+         "auto_chapter_menu": {"labels": False, "selection": "line", "chapters_per_page": 12},
+         "chapters": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600]},
+    ],
+    "menus": [
+        {"id": "main", "background": "media/bg.png", "pages": 2, "remember_button": False, "loop_point": 4, "fade_in": 1,
+         "texts": [{"text": "Recital", "x": 100, "y": 60, "size": 48,
+                    "animate": {"keys": [{"t": 0, "dx": -40, "opacity": 0}, {"t": 2}]}},
+                   {"text": "Page two", "x": 100, "y": 60, "page": 2, "animate": {"dy": 20, "fade": True}}],
+         "images": [{"file": "media/logo.png", "x": 500, "y": 20, "w": 100, "h": 100,
+                     "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0, "w": 0.8, "h": 1}},
+                     "animate": {"scale": 0.5, "duration": 6}}],
+         "shapes": [{"x": 0, "y": 400, "w": 720, "h": 80, "color": "#00000080", "rotate": -30}],
+         "buttons": [
+             {"id": "play", "label": "Play all", "x": 100, "y": 200, "action": "playall",
+              "nav": {"down": "parts", "right": "secret"}},
+             {"id": "parts", "label": "Parts", "x": 100, "y": 260, "action": "menu:chapters_t1"},
+             {"id": "thumb", "label": "First part\nlong label", "x": 300, "y": 200, "action": "chapter:t1:2",
+              "override": "menu:main:play",
+              "thumbnail": {"x": 300, "y": 120, "w": 160, "h": 90, "mask": "rounded"}},
+             {"id": "next", "label": "Next", "x": 600, "y": 420, "action": "page:next", "page": 1},
+             {"id": "prev", "label": "Back", "x": 40, "y": 420, "action": "page:prev", "page": 2},
+             {"id": "pl", "label": "Playlist", "x": 100, "y": 320, "action": "playlist:best", "page": 2,
+              "audio": 2},
+             {"id": "secret", "label": "?", "x": 650, "y": 20, "action": "commands:roll", "hidden": True},
+             {"id": "drawn", "label": "Drawn", "x": 100, "y": 380, "action": "title:t3",
+              "highlight": "drawn", "highlight_area": {"x": 90, "y": 370, "w": 200, "h": 40},
+              "transition_effect": "wipeleft"},
+             {"id": "res", "label": "Resume", "x": 400, "y": 380, "action": "resume"}]},
+        {"id": "extras", "still": True, "remember_button": False, "loop": 2, "end_action": "menu:main", "default_button": "b1",
+         "buttons": [{"id": "b1", "label": "Talk", "x": 100, "y": 100, "action": "title:t5"},
+                     {"id": "b2", "label": "Audio 2", "x": 100, "y": 160, "action": "audio:2"},
+                     {"id": "b3", "label": "Script", "x": 100, "y": 220, "action": "commands:pick"}],
+         "button_offset": 10, "return_to": "main", "prohibit": ["title"]},
+    ],
+    "playlists": [{"id": "best", "items": ["t1:2-3", "t4", "t5:2", "t1:1-7"], "end_action": "menu:extras"}],
+    "scripts": {"roll": "$r = random(3); if ($r == 1) play title:t1; else play title:t2;",
+                "pick": "if (audio == 1) play chapter:t1:2; else play menu:extras;",
+                "unused": "play stop;"},
+}
+
+SMALL = {"version": 1, "disc": {"label": "SMALL", "standard": "PAL", "aspect": "4:3"},
+         "titles": [{"id": "only", "source": "~/Movies/only.mp4", "auto_chapter_menu": {"id": "cm"},
+                     "chapters": [{"time": t, "name": n} for t, n in zip(range(0, 1300, 100), LONG_NAMES)]}]}
+
+BLURAY = {"version": 1, "disc": {"label": "BD", "standard": "NTSC", "aspect": "16:9", "format": "bluray",
+                                 "bluray": {"target": "BD50", "quality": 18}},
+          "titles": [{"id": f"t{i}", "source": f"media/{i}.mp4", "chapters": list(range(0, 150, 10)),
+                      "audio": {"codec": "dts"} if i % 3 == 0 else {}} for i in range(1, 6)]}
+
+# RICH with what a disc cannot have: links to titles that are not there, and
+# more registers asked for than the player has
+TIGHT = copy.deepcopy(RICH)
+TIGHT["playlists"][0]["items"] += ["nope", "t9:1"]
+TIGHT["menus"][0]["remember_button"] = TIGHT["menus"][1]["remember_button"] = True
+TIGHT["menus"][0]["buttons"][5]["override"] = "menu:main:play"
+
+
+def _named_values(v, out):
+    """Every value in v under each key, to draw mutations from."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            out.setdefault(k, []).append(x)
+            _named_values(x, out)
+    elif isinstance(v, list):
+        for x in v:
+            _named_values(x, out)
+    return out
+
+
+SAFE_VALUES = [None, True, False, 0, 1, 2, 3, -1, 6, 99, 1.5, -0.5, 0.25, 720, 480, 1000, 100000, "", "x",
+               "auto", "0:30", "1:02:03.5", "00:00:05:10", "abc", "さくら", "{n}", "{n:>3}", "{p}/{pages}",
+               "{x}", "{", "#FFFFFF", "ja", "en", [], {}, "dvd", "bluray", "avchd", "frame", "shape", "drawn",
+               "underline", "center", "line", "none", "even", "fit", "manual", "ellipse", "rectangle"]
+
+
+def _build_mutate(v, rng, pool):
+    v = copy.deepcopy(v)
+    paths = [p for p in _paths(v) if p]
+    p = rng.choice(paths)
+    parent = v
+    for k in p[:-1]:
+        parent = parent[k]
+    k = p[-1]
+    roll = rng.random()
+    if roll < 0.45:
+        name = k if isinstance(k, str) else (p[-2] if len(p) > 1 and isinstance(p[-2], str) else "")
+        choices = pool.get(name, []) + ACTIONS if name in ("action", "end_action", "first_play", "override",
+                                                           "back", "title_key") else pool.get(name, [])
+        parent[k] = copy.deepcopy(rng.choice(choices or SAFE_VALUES))
+    elif roll < 0.7:
+        parent[k] = rng.choice(SAFE_VALUES + ACTIONS)
+    elif roll < 0.85 and isinstance(parent, dict):
+        del parent[k]
+    elif isinstance(parent, list):
+        parent.insert(rng.randint(0, len(parent)), copy.deepcopy(rng.choice(parent)))
+    else:
+        parent[rng.choice(list(pool))] = copy.deepcopy(rng.choice(rng.choice(list(pool.values()))))
+    return v
+
+
+def _facts(rng=None, **kw):
+    facts = {"path": "/p/project.oncemore.json", "home": "/home/u", "float_sum": FLOAT_SUM,
+             "check_files": False}
+    if rng:
+        facts["check_files"] = rng.random() < 0.3
+        facts["every_file"] = rng.random() < 0.5
+        facts["font"] = FONT if rng.random() < 0.4 else None
+        facts["slots"] = rng.random() < 0.2
+        facts["fmt"] = rng.choice([None, None, None, "dvd", "bluray", "avchd", "web"])
+        if rng.random() < 0.2:
+            facts["files"] = ["/p/media/a.mp4", "/p/media/bg.png", "/home/u/Movies/only.mp4", "/p/media/s1.jpg"]
+            facts["dirs"] = ["/p/media", "/p/extra"]
+    facts.update(kw)
+    return facts
+
+
+def _corpus():
+    path = os.path.join(ROOT, "tests", "rust_parity_projects.json")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def build_cases(rng):
+    from oncemore import schemalite
+    schema = _load("oncemore", "project.schema.json")
+    out = []
+    examples = [{"$file": os.path.join("examples", d, "project.oncemore.json")} for d in ("basic", "batch")]
+    for ex in examples:
+        for facts in (_facts(), _facts(check_files=True), _facts(check_files=True, every_file=True),
+                      _facts(font=FONT), _facts(fmt="bluray"), _facts(slots=True, check_files=True)):
+            out.append(C("project.build", ex, facts))
+    bases = [RICH, TIGHT, SMALL, BLURAY]
+    corpus = _corpus()
+    for entry in corpus:
+        out.append(C("project.build", entry["data"], dict(entry["facts"], float_sum=FLOAT_SUM)))
+    for base in bases:
+        for facts in (_facts(), _facts(font=FONT), _facts(check_files=True), _facts(fmt="dvd", font=FONT),
+                      _facts(standard_font=None, every_file=True, check_files=True)):
+            out.append(C("project.build", base, facts))
+    for fmt in ["{n[0]}", "{n.foo}", "{n!x}", "{n:{n:{n}}}", "{n.real:>{n}}", "{n:,c}", "{n.bit_length}"[:0] + "{n:=}"]:
+        m = copy.deepcopy(SMALL)
+        m["titles"][0]["auto_chapter_menu"]["label_format"] = fmt
+        out.append(C("project.build", m, _facts()))
+    for page in ["{p[0]}", "{p.foo}", "{pages:,c}", "{p:{pages}}"]:
+        m = copy.deepcopy(SMALL)
+        m["titles"][0]["auto_chapter_menu"]["page_format"] = page
+        out.append(C("project.build", m, _facts()))
+    for script in ["$x = 99999999999999999999; play stop;", "$x = 1; play stop;", "if (", "play title:only;"]:
+        m = copy.deepcopy(SMALL)
+        m["scripts"] = {"s": script}
+        m["titles"][0]["end_action"] = "commands:s"
+        out.append(C("project.build", m, _facts()))
+    pool = {}
+    for b in bases + [_load(*ex["$file"].split(os.sep)) for ex in examples] + [e["data"] for e in corpus]:
+        _named_values(b, pool)
+    sources = bases + [e["data"] for e in corpus[:200]]
+    made, invalid = 0, 0
+    while made < 2500:
+        m = rng.choice(sources)
+        for _ in range(rng.choice([1, 1, 2, 3, 5])):
+            m = _build_mutate(m, rng, pool)
+        if schemalite.validate(m, schema):
+            invalid += 1
+            if rng.random() > 0.08:
+                continue
+        made += 1
+        out.append(C("project.build", m, _facts(rng)))
+    for fmt in ["Chapter {n}", "{n}", "{n:02d}", "{n:>4}", "{n:x}", "{n:#b}", "{n:,}", "{n:_}", "{n:.2f}",
+                "{n:e}", "{n:%}", "{n:c}", "{n!r}", "{n!s:>5}", "{n!a}", "{0}", "{}", "{m}", "{n", "n}", "{{n}}",
+                "{n:{n}}", "{n:{m}}", "{n:{n}{n}}", "{n:{n:{n}}}", "{n:{{}}}", "{n:>{n}}", "{n.real}", "{n.imag}", "{n.denominator}", "{n:=+6}",
+                "{n:*^9}", "{n:z}", "{n:s}", "{n:q}", "{n:,d}", "{n:,x}", "{n:_x}", "{n: }", "{n:-}", "{n:+.3g}",
+                "{n:08.3e}", "{n:#o}", "{n:X}", "{n:#X}", "{n:G}", "{n:.0%}", "{n:.1e}", "{n:n}", "第{n}章",
+                "{n!x}", "{n!}", "{n:0=5}", "{n:<0}", "{n:,_}", "{n:.}", "{n:.5d}", "{n:#c}"]:
+        for n in (1, 7, 12, 99, 255, 1000, 1234567):
+            if fmt.count("{") < 2 or n < 1000:     # (not a field a million characters wide)
+                out.append(C("project.label_format", fmt, n))
+    for fmt in [" ({p}/{pages})", "{p}", "{pages}", "{p:02d} of {pages:>3}", "{q}", "{}", "{0}", "{p",
+                "{p!r}", "{p.real}", "{p[0]}", "{p:{pages}}", "{p:z}", "", "{{p}}", "{p:c}", "{p:s}", "{p.x}"]:
+        out.append(C("project.page_format_ok", fmt))
+    for text in ODD + LONG_NAMES + ["Recital 2026 さくら", "Ærøskøbing Łódź", "ﬁve ﬂowers", "  a  b  ",
+                                    "a" * 40, "ÅÄÖ åäö", "Straße", "İstanbul ılık", "x🎂y", "🎂", "\t\n",
+                                    "SAMPLE_DISC", "sample disc", "a\u3000b\u00a0c", "𠮷野家"]:
+        out.append(C("project.normalize_label", text))
+        out.append(C("project.disc_name", text))
+    for tc in ["00:00:01:15", "00:00:01;15", "1:00:00:00", "00:00:00:29", "00:00:00:30", "00:00:00.29",
+               "00:00:01:15\n", " 00:00:01:15", "0:0:1:5", "００:００:０１:１５", "00:61:00:00", "x"]:
+        for std in ("NTSC", "PAL"):
+            out.append(C("subtitles.timecode_seconds", tc, std))
+    return out
+
+
+# -- lpcmfix ----------------------------------------------------------------------------
+#
+# Program streams made with ffmpeg as oncemore's encoder makes them
+# (encode.audio_args, encode.LPCM_FRAME_FILTER, -f dvd with 2048-byte packs),
+# at 16 and 24 bits, 48 and 96 kHz, mono, stereo and 5.1, one with a
+# picture; 20-bit ones are 24-bit streams whose LPCM headers say 20 bits
+# (ffmpeg writes no 20-bit LPCM); then cut short, with bytes changed, with
+# packets that hold more than 255 frames, and noise. A case is
+# lpcmfix.fix_file on a copy of the input at the output path, `chunk` bytes
+# at a time; the test compares the files the two leave.
+
+LPCM_STREAMS = [  # (name, encoder options, rate, channels, filter)
+    ("s16_48k_2", ["-c:a", "pcm_s16be"], 48000, 2, "asetnsamples=n=80:p=0"),
+    ("s16_96k_2", ["-c:a", "pcm_s16be"], 96000, 2, "asetnsamples=n=160:p=0"),
+    ("s16_48k_1", ["-c:a", "pcm_s16be"], 48000, 1, "asetnsamples=n=80:p=0"),
+    ("s16_48k_6", ["-c:a", "pcm_s16be"], 48000, 6, "asetnsamples=n=80:p=0"),
+    ("s16_48k_2_unframed", ["-c:a", "pcm_s16be"], 48000, 2, None),
+    ("s24_48k_2", ["-c:a", "pcm_dvd", "-sample_fmt", "s32"], 48000, 2, None),
+    ("s24_96k_2", ["-c:a", "pcm_dvd", "-sample_fmt", "s32"], 96000, 2, None),
+    ("s24_48k_1", ["-c:a", "pcm_dvd", "-sample_fmt", "s32"], 48000, 1, None),
+    ("s24_48k_6", ["-c:a", "pcm_dvd", "-sample_fmt", "s32"], 48000, 6, None),
+]
+DVD_MUX = ["-f", "dvd", "-muxrate", "10080000", "-packetsize", "2048"]
+
+
+def lpcm_stream(ffmpeg, path, codec, rate, channels, framing, seconds, video=False):
+    """A DVD program stream of a tone (and a test picture) as oncemore's encoder makes one."""
+    import subprocess
+    cmd = [ffmpeg, "-nostdin", "-v", "error", "-y"]
+    if video:
+        cmd += ["-f", "lavfi", "-i", f"testsrc2=size=720x480:rate=30000/1001:duration={seconds}"]
+    cmd += ["-f", "lavfi", "-i", f"sine=frequency=440:sample_rate={rate}:duration={seconds}"]
+    if video:
+        cmd += ["-c:v", "mpeg2video", "-b:v", "3M", "-g", "15"]
+    cmd += codec + ["-ar", str(rate), "-ac", str(channels)]
+    if framing:
+        cmd += ["-af", framing]
+    subprocess.run(cmd + DVD_MUX + [path], check=True, capture_output=True)
+
+
+def lpcm_headers(data):
+    """The offsets of the LPCM headers (substream id byte) in a program stream."""
+    out, i = [], 0
+    while (i := data.find(b"\x00\x00\x01\xbd", i)) >= 0 and i + 9 <= len(data):
+        end = i + 6 + int.from_bytes(data[i + 4:i + 6], "big")
+        sub = i + 9 + data[i + 8]
+        if data[i + 6] & 0xC0 == 0x80 and sub + 7 <= min(end, len(data)) and 0xA0 <= data[sub] <= 0xA7:
+            out.append(sub)
+        i = end if end > i else i + 4
+    return out
+
+
+def lpcm_pes(sid, fmt, payload, pts=None):
+    """A private stream 1 PES with a DVD LPCM header (and a PTS)."""
+    ext = b""
+    if pts is not None:
+        ext = bytes([0x21 | ((pts >> 29) & 0x0E), (pts >> 22) & 0xFF, ((pts >> 14) & 0xFE) | 1,
+                     (pts >> 7) & 0xFF, ((pts << 1) & 0xFE) | 1])
+    body = bytes([sid, 7, 0, 4, 0x0C, fmt, 0x80]) + bytes(payload)
+    return (b"\x00\x00\x01\xbd" + (3 + len(ext) + len(body)).to_bytes(2, "big")
+            + bytes([0x81, 0x80 if ext else 0, len(ext)]) + ext + body)
+
+
+def lpcmfix_cases(rng, folder, ffmpeg):
+    out, inputs = [], []
+
+    def add(name, data):
+        path = os.path.join(folder, name)
+        with open(path, "wb") as f:
+            f.write(data)
+        inputs.append(path)
+        return path
+
+    def read(path):
+        with open(path, "rb") as f:
+            return f.read()
+
+    made = {}
+    for name, codec, rate, channels, framing in LPCM_STREAMS:
+        path = os.path.join(folder, name + ".mpg")
+        lpcm_stream(ffmpeg, path, codec, rate, channels, framing, 3)
+        inputs.append(path)
+        made[name] = read(path)
+    video = os.path.join(folder, "s24_48k_2_video.mpg")
+    lpcm_stream(ffmpeg, video, LPCM_STREAMS[5][1], 48000, 2, None, 2, video=True)
+    inputs.append(video)
+    made["video"] = read(video)
+    for name in ("s24_48k_2", "s24_96k_2", "s24_48k_6", "video"):
+        data = bytearray(made[name])
+        for sub in lpcm_headers(data):
+            data[sub + 5] = (data[sub + 5] & 0x3F) | 0x40          # 20 bits
+        made[name + "_20"] = bytes(data)
+        add(name + "_20.mpg", data)
+    for name, data in list(made.items()):
+        for k in range(3):
+            add(f"{name}_cut{k}.mpg", data[:rng.randint(9, len(data) - 1)])
+        heads = lpcm_headers(data)
+        for k in range(6):
+            bad = bytearray(data)
+            for _ in range(rng.randint(1, 40)):
+                sub = rng.choice(heads)
+                at = rng.choice([sub - 9 - bad[sub - 1] + d for d in (4, 5, 6, 7, 8, 9, 10, 13)]
+                                + [sub + d for d in range(7)] + [rng.randrange(len(bad))])
+                bad[at] = rng.choice([0, 0xFF, 0x80, 0xA0, 0xA8, 0x01, 0xBD, rng.randrange(256)])
+            add(f"{name}_bad{k}.mpg", bad)
+        # (no PTS on the first packet of the stream: its PTS are left alone)
+        nopts = bytearray(data)
+        if heads:
+            pes = heads[0] - 9 - nopts[heads[0] - 1]
+            nopts[pes + 7] &= 0x7F
+            add(f"{name}_nopts.mpg", nopts)
+    # more than 255 frames in a packet (16-bit mono: 160 bytes a frame), in
+    # the first chunk or after a whole one
+    for where in (0, 2048 * 512, 2048 * 3 + 100):
+        data = bytearray(made["s16_48k_6"][:where]) + lpcm_pes(0xA0, 0x00, 41000, 90000) + b"\0" * 5000
+        add(f"many_frames_{where}.mpg", data)
+    for fmt in (0x00, 0x01, 0x81, 0x41, 0x97, 0xF7, 0x37):
+        data = b"".join(lpcm_pes(0xA0 + rng.randrange(8), fmt, rng.randint(0, 6000),
+                                 rng.choice([None, rng.randrange(1 << 33)])) for _ in range(40))
+        add(f"made_{fmt:02x}.mpg", data)
+    for k in range(6):
+        noise = bytearray(rng.randrange(256) for _ in range(rng.randint(0, 30000)))
+        for _ in range(rng.randint(0, 60)):
+            at = rng.randrange(len(noise) + 1)
+            noise[at:at] = b"\x00\x00\x01\xbd" + bytes(rng.randrange(256) for _ in range(rng.randint(0, 20)))
+        add(f"noise{k}.mpg", noise)
+    add("empty.mpg", b"")
+    add("short.mpg", b"\x00\x00\x01\xbd\x00")
+    target = os.path.join(folder, "{impl}")
+    for i, path in enumerate(inputs):
+        chunks = [2048 * 512]
+        if i % 3 == 0:
+            chunks += [rng.choice([2048, 4096, 2048 * 7, 3000, 100, 1, 0, -1])]
+        for chunk in chunks:
+            out.append(C("lpcmfix.fix_file", path, f"{target}-{i}-{chunk}.out", chunk))
+    for chunk in (2048, -1, 0):
+        for name in ("s16_48k_2", "s24_96k_2", "s24_48k_6_20", "video_20"):
+            out.append(C("lpcmfix.fix_file", os.path.join(folder, name + ".mpg"),
+                         f"{target}-{name}-{chunk}.out", chunk))
+    out.append(C("lpcmfix.fix_file", None, os.path.join(folder, "missing", "x.mpg"), 2048))
+    out.append(C("lpcmfix.fix_file", None, folder, 2048))
+    return out
+
 MODULES = {
     "errors": errors_cases,
     "uops": uops_cases,
@@ -593,6 +990,7 @@ MODULES = {
     "navscript": navscript_cases,
     "project": project_cases,
     "typeset": typeset_cases,
+    "build": build_cases,
 }
 
 
