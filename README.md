@@ -1639,7 +1639,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
   muxed into the title by vtskit; overlapping cues are shortened. A cue too
   large for vtskit to put on the disc stops the build with the cue's time
-  (`subtitle_too_big`) instead of failing inside it.
+  (`subtitle_too_big`) instead of failing inside it. The cues are drawn many
+  to an ffmpeg run with the same pixels as one run a cue (DECISIONS §388).
 * Closed captions (`captions`): line-21 captions (CEA-608, CC1) for TVs and
   players with a caption decoder, written into the DVD's MPEG-2 video (user
   data after each GOP header, as DVDs carry them) and flagged in the IFO. An

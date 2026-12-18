@@ -465,6 +465,12 @@ def unfit(cues, style, H, dw, face=None, position="bottom"):
             cue_layout(c.lines, style, H, dw, face, c.position or position)[0] < style["size"]]
 
 
+# text cues drawn in one ffmpeg run (render_rgba_many): at most this many
+# bytes of pictures in its output, and its filter about this long (§388)
+BATCH_BYTES = 128 * 1024 * 1024
+BATCH_CHARS = 20000
+
+
 class SubtitleRenderer:
     """Renders cues for one disc format with one font (relative to `work`)."""
 
@@ -537,6 +543,71 @@ class SubtitleRenderer:
                                   details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
         return p.stdout[:W * H * 4]
 
+    def render_rgba_many(self, items):
+        """Several cues drawn as render_rgba draws each, in one ffmpeg run
+        (DECISIONS §388): [(cue, base, position)] -> [RGBA bytes]. Each
+        cue's chain is render_rgba's filter after its own transparent
+        source, and the pictures leave one after another (concat, frames
+        passed as they are); the pixels are the same as one run a cue."""
+        tools.check_cancelled()        # (a stopped job renders no more: §188)
+        W, H = self.disc.width, self.disc.height
+        size = W * H * 4
+        chains = [f"color=c=black@0.0:s={self.dw}x{H}:r=1:d=1,format=rgba,"
+                  f"{self._filter(cue, base, position)}[c{k}]"
+                  for k, (cue, base, position) in enumerate(items)]
+        graph = ";".join(chains + ["".join(f"[c{k}]" for k in range(len(items)))
+                                   + f"concat=n={len(items)}:v=1:a=0[out]"])
+        cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-filter_complex", graph,
+               "-map", "[out]", "-fps_mode", "passthrough", "-frames:v", str(len(items)),
+               "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"]
+        p = subprocess.run(cmd, cwd=self.work, capture_output=True, timeout=300 + 10 * len(items))
+        if p.returncode != 0 or len(p.stdout) < size * len(items):
+            raise ToolFailedError("ffmpeg could not render a subtitle",
+                                  details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
+        return [p.stdout[k * size:(k + 1) * size] for k in range(len(items))]
+
+    def text_batches(self, cues, ns, workers):
+        """The text cues `ns` (indexes into `cues`, in order) in groups for
+        render_rgba_many: enough groups to keep `workers` busy, each at
+        most BATCH_BYTES of pictures and its filter about BATCH_CHARS long
+        (a command line on Windows holds 32767 characters: §388)."""
+        if not ns:
+            return []
+        per = max(1, min(BATCH_BYTES // (self.disc.width * self.disc.height * 4),
+                         math.ceil(len(ns) / max(1, workers))))
+        groups, cur, chars = [], [], 0
+        for n in ns:
+            # (a chain's length: its source, scale and labels, and a drawtext a line)
+            k = 120 + len(cues[n].lines) * (180 + len(self.font))
+            if cur and (len(cur) >= per or chars + k > BATCH_CHARS):
+                groups.append(cur)
+                cur, chars = [], 0
+            cur.append(n)
+            chars += k
+        return groups + [cur]
+
+    def draw_all(self, cues, base, position, text, picture, workers):
+        """Every cue's result, in order: `text(n, rgba)` for a text cue
+        (drawn in groups, render_rgba_many, with its name `base_nnnnn`),
+        `picture(n, cue)` for an image script's picture; side by side in
+        `workers` threads."""
+        out = [None] * len(cues)
+
+        def group(ns):
+            for n, rgba in zip(ns, self.render_rgba_many(
+                    [(cues[n], f"{base}_{n:05d}", position) for n in ns])):
+                out[n] = text(n, rgba)
+
+        def one(n):
+            out[n] = picture(n, cues[n])
+        with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+            jobs = [pool.submit(tools.carry(one), n) for n, c in enumerate(cues) if c.image]
+            jobs += [pool.submit(tools.carry(group), ns) for ns in self.text_batches(
+                cues, [n for n, c in enumerate(cues) if not c.image], workers)]
+            for f in jobs:
+                f.result()
+        return out
+
     def image_rgba(self, cue, position="bottom"):
         """An image script's picture on a transparent frame (RGBA bytes, disc
         width x height): a picture with a place from its script (`area`)
@@ -591,13 +662,11 @@ class SubtitleRenderer:
         `forced`: every cue is a forced subpicture, shown with subtitles off
         (spumux's force="yes"; §241)."""
         base = f"sub{index}_{lang}"
-        jobs = {}
-        workers = min(8, os.cpu_count() or 2)
-        with concurrent.futures.ThreadPoolExecutor(workers) as pool:
-            for n, cue in enumerate(cues):
-                draw = self.render_picture if cue.image else self.render
-                jobs[n] = pool.submit(tools.carry(draw), cue, f"{base}_{n:05d}", position)
-            results = {n: f.result() for n, f in jobs.items()}
+        W, H = self.disc.width, self.disc.height
+        results = self.draw_all(
+            cues, base, position, lambda n, rgba: quantise(rgba, W, H),
+            lambda n, cue: self.render_picture(cue, f"{base}_{n:05d}", position),
+            min(8, os.cpu_count() or 2))
 
         def palette(fill):
             return [(0, 0, 0, 0), png4.parse_color(fill), png4.parse_color(self.style["outline"]),

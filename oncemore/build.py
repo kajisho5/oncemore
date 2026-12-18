@@ -1,6 +1,5 @@
 """The build pipeline: probe -> plan -> menus -> titles -> VIDEO_TS (vtskit) -> (ISO)."""
 
-import concurrent.futures
 import dataclasses
 import functools
 import hashlib
@@ -2096,20 +2095,20 @@ def bluray_subtitles(project, title, plan, work, reporter):
                       f"(stream {j + 1}{', ' + sub.lang if sub.lang else ''})", item=title.id)
         times = pgs.timeline(cues)
         style = renderer.style = track_style(project, sub, k)   # (its own over the disc's; §338)
-        workers = min(8, os.cpu_count() or 2)
-        def draw(nc):
-            n, cue = nc
-            if cue.image:
-                # a picture in its own colours (a PGS palette holds 255)
-                idx, w, h, x, y, colours = subtitles.reduce_colours(
-                    renderer.image_rgba(cue, sub.position), hd.width, hd.height, 255,
-                    alpha_steps=pgs.STEPS)
-                return (None if idx is None else (idx, w, h, x, y)), pgs.picture_palette(colours)
+        def picture(n, cue):
+            # a picture in its own colours (a PGS palette holds 255)
+            idx, w, h, x, y, colours = subtitles.reduce_colours(
+                renderer.image_rgba(cue, sub.position), hd.width, hd.height, 255,
+                alpha_steps=pgs.STEPS)
+            return (None if idx is None else (idx, w, h, x, y)), pgs.picture_palette(colours)
+
+        def text(n, rgba):
+            cue = cues[n]
             fill = cue.color or sub.color or cue.style_color or style["color"]
-            return (pgs.indexed(renderer.render_rgba(cue, f"pg{j}_{n:05d}", sub.position),
-                                hd.width, hd.height), pgs.palette(fill, style["outline"]))
-        with concurrent.futures.ThreadPoolExecutor(workers) as pool:
-            frames = list(pool.map(tools.carry(draw), enumerate(cues)))
+            return (pgs.indexed(rgba, hd.width, hd.height), pgs.palette(fill, style["outline"]))
+        # (text cues drawn several to an ffmpeg run: §388)
+        frames = renderer.draw_all(cues, f"pg{j}", sub.position, text, picture,
+                                   min(8, os.cpu_count() or 2))
         pictures = []
         for span, (pic, entries) in zip(times, frames):
             if span is None:

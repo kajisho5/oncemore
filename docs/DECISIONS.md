@@ -9538,3 +9538,54 @@ twice changes nothing more, and a file of another date, other threads, a
 library fixture or empty answers is refused (the builds faked:
 `TestOtherComputers`); the macOS job records and uploads the file after its
 tests.
+
+## 388. Subtitle text drawn many cues to an ffmpeg run
+
+The 65-minute DVD of `docs/measurements/phase0.md` ran ffmpeg 792 times,
+780 of them one run for each subtitle picture
+(`SubtitleRenderer.render_rgba`: a transparent `color` source, the cue's
+`drawtext` chain, `scale` to the disc's width, read back as RGBA). Each run
+starts ffmpeg, loads the font and draws one frame; the starting is most of
+it.
+
+* `render_rgba_many` draws a group of text cues in one run: one
+  `-filter_complex` with, for each cue, its own source and render_rgba's
+  very chain (`_filter`, unchanged), the chains joined by `concat` and read
+  from the pipe as frames one after another (`-fps_mode passthrough`, as
+  many frames as cues; fewer bytes is the same error as before). Nothing
+  in a cue's chain is shared with another, so each picture is the same,
+  byte for byte, as its own run's; `concat` passes the frames as they are.
+* `draw_all` is what the DVD (`stream_xml`) and Blu-ray (`bluray_subtitles`)
+  tracks use: the text cues in groups (`text_batches`), each group a task
+  of the same thread pool as before (as many as the cores, at most 8), and
+  an image script's pictures one a task as before. There are as many
+  groups as workers, each at most `BATCH_BYTES` (128 MiB) of pictures (a
+  DVD frame is 1.3 MiB, an HD one 7.9 MiB: 16 cues) and its filter about
+  `BATCH_CHARS` (20 000) characters, so that a command stays well short of
+  Windows' 32 767; the length is estimated from the cue's lines.
+* `render_rgba` (one run, one cue) stays: the tests draw with it to show
+  that a group gives the same pixels.
+* Measured (4 cores, ffmpeg 6.1.1, `ONCEMORE_THREADS=1`): a 2-minute DVD
+  with 400 SRT cues (one, two, three and four lines, Japanese, a colour,
+  at the top, a line drawn smaller), `oncemore iso --fast` with
+  `tools/measure.py`: 403 ffmpeg runs and 23.1 s before, 12 runs and
+  14.8 s after (ffmpeg CPU 34.2 s to 13.6 s). The rendering alone, the
+  same 400 cues: 8.9 s to 3.9 s for the DVD, 9.7 s to 6.3 s at the
+  Blu-ray's 1920x1080. All 1037 files of the two builds (VIDEO_TS, the
+  muxed title, the subtitle streams' XML and text, the 400 PNGs by their
+  pixels) were the same.
+* `tools/golden.py check` gave the same files and pixels for every
+  fixture; only `testdisc-dvd`'s list of ffmpeg commands changed (its 16
+  subtitle runs, two tracks of 8 cues, became 8 runs of 2 cues), and that
+  fixture was recorded again.
+
+Test: `tests/test_subs_batch_388.py`. Cues of every kind (one line, four
+lines, a line too wide, at the top, a colour, quotes and filter
+characters, accented letters, Japanese with Noto Sans CJK where it is
+installed, a space that draws nothing) in five styles (sizes, outline
+widths 0 to 6, line spacing, left and right), a PAL frame and the
+Blu-ray's HD frame: a group's pictures equal one run a cue's, byte for
+byte. A track's PNGs and spumux XML from `stream_xml` equal the old
+per-cue pictures quantised, with no more runs than workers; a failing run
+is a ToolFailedError; groups keep the cues' order, a group's command
+stays under 30 000 characters for tall cues, and an HD group holds 16.
