@@ -92,28 +92,59 @@ pub fn parse_time(value: &Json) -> Result<f64> {
             value.repr()
         ));
     }
+    if !secs.is_finite() {
+        // (digits past what a float holds read as infinity: §397)
+        return value_error(format!(
+            "invalid time {}: too large for a number of seconds (at most about 1.8e308)",
+            Json::str(&shown(s, 40)).repr()
+        ));
+    }
     Ok(secs)
 }
 
-/// format_time(seconds): "H:MM:SS.mmm".
+/// _shown(text): a value as a message shows it, a long one cut, with its length.
+pub fn shown(text: &str, most: usize) -> String {
+    let c: Vec<char> = text.chars().collect();
+    if c.len() <= most {
+        text.to_string()
+    } else {
+        format!(
+            "{}\u{2026} ({} characters)",
+            c[..most - 10].iter().collect::<String>(),
+            c.len()
+        )
+    }
+}
+
+/// format_time(seconds): "H:MM:SS.mmm". A time near the largest float is
+/// infinite in ms: its whole seconds are taken instead (§397); integers of
+/// any size are worked out exactly, as Python's are.
 pub fn format_time(seconds: &Json) -> Result<String> {
-    let ms: i128 = match seconds {
-        Json::Int(i) => *i as i128 * 1000,
-        Json::Bool(b) => *b as i128 * 1000,
+    let ms: String = match seconds {
+        Json::Int(i) => (*i as i128 * 1000).to_string(),
+        Json::Bool(b) => (*b as i128 * 1000).to_string(),
+        Json::Big(t) => {
+            // (math.isfinite() of an int converts it to a float)
+            let ms = format!("{t}000");
+            py::to_float(&Json::int_text(&ms))?;
+            ms
+        }
         Json::Float(x) => {
-            let r = (x * 1000.0).round_ties_even();
-            py::float_to_int(r)?;
-            if r.abs() >= 1e36 {
-                return raise("OverflowError", "a time this long is not taken by this port");
+            let ms = x * 1000.0;
+            if ms.is_finite() {
+                py::integral_text(ms.round_ties_even())
+            } else {
+                match py::float_to_int(*x)? {
+                    Json::Int(0) => "0".to_string(),
+                    v => format!("{}000", v.to_str()),
+                }
             }
-            r as i128
         }
         _ => return raise("TypeError", "format_time takes a number"),
     };
-    let fl = |a: i128, b: i128| (a.div_euclid(b), a.rem_euclid(b));
-    let (h, rem) = fl(ms, 3_600_000);
-    let (m, rem) = fl(rem, 60_000);
-    let (s, ms) = fl(rem, 1000);
+    let (h, rem) = py::divmod_text(&ms, 3_600_000);
+    let (m, rem) = (rem / 60_000, rem % 60_000);
+    let (s, ms) = (rem / 1000, rem % 1000);
     Ok(format!("{h}:{m:02}:{s:02}.{ms:03}"))
 }
 
@@ -302,7 +333,16 @@ pub fn parse_bitrate(value: &Json) -> Result<Json> {
         "m" | "M" => 1_000_000.0,
         _ => return bad(),
     };
-    py::round(number.parse::<f64>().unwrap() * mult)
+    let bits = number.parse::<f64>().unwrap() * mult;
+    if !bits.is_finite() {
+        // (digits past what a float holds read as infinity: §397)
+        let text: String = s.iter().collect();
+        return value_error(format!(
+            "invalid bitrate {}: too large (at most about 1.8e308)",
+            Json::str(&shown(&text, 40)).repr()
+        ));
+    }
+    py::round(bits)
 }
 
 /// str.partition(sep)
@@ -325,7 +365,14 @@ pub fn parse_action(s: &str) -> Result<Json> {
             Some((a, b)) => (a, b),
             None => ("", rest),
         };
-        return Ok(t(Json::str("chapter"), Json::str(tid), py::int_of(n)?));
+        // (no format has a chapter past 999: more digits are taken as
+        // 10000, which every check refuses, before int() (§397))
+        let n = if n.chars().count() <= 4 {
+            py::int_of(n)?
+        } else {
+            Json::Int(10_000)
+        };
+        return Ok(t(Json::str("chapter"), Json::str(tid), n));
     }
     if kind == "audio" || kind == "subtitle" {
         let n = if rest == "off" {

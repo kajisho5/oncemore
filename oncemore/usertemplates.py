@@ -24,7 +24,9 @@ from .errors import OncemoreError
 # treats as media; checked against the project folder before copying)
 _FILE_RE = re.compile(r"\.(mp4|m4v|mov|mkv|avi|mpe?g|m2ts|mts|ts|vob|webm|dv|wav|aiff?|mp3|m4a|"
                       r"aac|ac3|flac|png|jpe?g|bmp|tiff?|gif|webp|psd|psb|ttf|otf|ttc)$", re.I)
-_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+# (\Z, not $: $ also matches before a last newline, and "abc\n" was an id
+# that named the file abc\n.json; §405)
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")
 
 
 def library():

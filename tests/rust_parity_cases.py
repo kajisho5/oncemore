@@ -425,6 +425,15 @@ def navscript_cases(rng):
         if rng.random() < 0.3:
             text += " " + rng.choice(ODD) + " play stop;"
         out.append(C("navscript.script", text, _env(rng)))
+    # (numbers of many digits, refused before int() since 1.6.25, §397)
+    for num in ["65535", "065535", "65536", "99999", "100000", "0000000000065535", "0" * 30,
+                "1" * 12, "1" * 13, "9" * 4301, "٦٥٥٣٥", "٦٥٥٣٦٠", "0" * 7 + "١"]:
+        out.append(C("navscript.script", f"$x = {num}; play stop;", {"seed": 1}))
+        out.append(C("navscript.script", f"$r = random({num}); play stop;", {"seed": 1}))
+        out.append(C("navscript.script", f"$x = {num} $; play stop;", {"seed": 1}))
+    for p in ["s0", "s23", "s24", "s023", "s0023", "s" + "0" * 20 + "7", "s100", "s99999999999",
+              "s999999999999", "s" + "9" * 4400, "s٢٣", "s٢٤"]:
+        out.append(C("navscript.script", f"$x = {p}; play stop;", {"seed": 1, "params": list(range(24))}))
     return out
 
 
@@ -442,9 +451,14 @@ TIME_TEXTS = ["0", "00", "1:30", "01:02:03", "1:02:03.456", "1:60", "1:59.9999",
 
 def project_cases(rng):
     out = []
-    for v in TIMES + TIME_TEXTS + [None, [1], {"a": 1}, 10 ** 20, 10 ** 400, -(10 ** 20)]:
+    for v in TIMES + TIME_TEXTS + [None, [1], {"a": 1}, 10 ** 20, 10 ** 400, -(10 ** 20),
+                                   "9" * 308, "9" * 309, "9" * 309 + ".5", "1:" + "9" * 400,
+                                   "9" * 307 + ":00", "9" * 40, "9" * 41, " " + "9" * 400 + " ",
+                                   "1" + "0" * 4400]:
         out.append(C("project.parse_time", v))
-    for v in TIMES + [10 ** 15, 2 ** 62 // 1000, -3600, 0.0004999, 0.0005, 0.0015, 2.5, 3.5]:
+    for v in TIMES + [10 ** 15, 2 ** 62 // 1000, -3600, 0.0004999, 0.0005, 0.0015, 2.5, 3.5,
+                      1e17, 1e20, 1e40, -1e40, 1e300, 1.7976931348623157e308, -1.7976931348623157e308,
+                      1.7e305, 10 ** 30, -(10 ** 30), 10 ** 305, 10 ** 400, 2 ** 63, -(2 ** 63) - 1]:
         out.append(C("project.format_time", v))
     for _ in range(300):
         out.append(C("project.format_time", round(rng.uniform(-10, 100000), rng.randint(0, 6))))
@@ -479,7 +493,7 @@ def project_cases(rng):
     for v in [192000, 0, -5, 1.9, -1.9, 1e20, float("nan"), float("inf"), True, None, [1], "192k", "192K",
               "5.5M", "5.5m", " 8000000 ", "\u30008M", "0.0005k", "2.5k", "3.5k", "1.5", "k", "5.5G", "5.5 M",
               "-1k", "1e3", "١٢k", "", "9" * 400, "9" * 300 + "M", "123456789012345678901234567890",
-              10 ** 25]:
+              10 ** 25, "9" * 303 + "k", "9" * 309, "9" * 40 + ".5M", " " + "1" * 320 + "K "]:
         out.append(C("project.parse_bitrate", v))
     for _ in range(100):
         out.append(C("project.parse_bitrate", f"{rng.randint(0, 99999)}.{rng.randint(0, 999)}{rng.choice('kKmM ')}".strip()))
@@ -487,7 +501,9 @@ def project_cases(rng):
                         "chapter:t1:+3", "chapter:t1:-3", "chapter:t1:1_000", "chapter:t1:٣",
                         "chapter:t1:" + "9" * 30, "audio:", "audio:x", "audio:1.5", "subtitle:Off",
                         "menu:a:b:c", "menu::b", "stop:", "", ":", "playall:x", "title", "title:a:b",
-                        "audio: 2", "audio:２", "chapter:t1:" + "1" * 4301, "chapter:t1:\u00a03"]:
+                        "audio: 2", "audio:２", "chapter:t1:" + "1" * 4301, "chapter:t1:\u00a03",
+                        "chapter:t1:9999", "chapter:t1:10000", "chapter:t1:0999", "chapter:t1:00001",
+                        "chapter:t1:x" * 3, "chapter:t1:12345", "chapter:t1:abcde"]:
         out.append(C("project.parse_action", s))
     for mid in ["main", "chapters_t1_1", "", "メニュー"]:
         for n in [1, 2, 10, 1.0, 2.0, True, 0, -1]:

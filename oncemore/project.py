@@ -115,12 +115,18 @@ def parse_time(value):
         secs = secs * 60 + float(p)
     if len(parts) > 1 and any(float(p) >= 60 for p in parts[1:]):
         raise ValueError(f"invalid time {value!r}: minutes/seconds must be < 60")
+    if not math.isfinite(secs):
+        # (digits past what a float holds read as infinity: §397)
+        raise ValueError(f"invalid time {_shown(s)!r}: too large for a number of seconds "
+                         "(at most about 1.8e308)")
     return secs
 
 
 def format_time(seconds):
     """Seconds -> "H:MM:SS.mmm" (dvdauthor accepts this)."""
-    ms = int(round(seconds * 1000))
+    ms = seconds * 1000
+    # (a time near the largest number a float holds is infinite in ms: §397)
+    ms = int(round(ms)) if math.isfinite(ms) else int(seconds) * 1000
     h, rem = divmod(ms, 3_600_000)
     m, rem = divmod(rem, 60_000)
     s, ms = divmod(rem, 1000)
@@ -279,6 +285,11 @@ def chapter_points(chapters, fps):
     return keys, marks
 
 
+def _shown(text, most=40):
+    """A value as a message shows it: a long one cut, with its length."""
+    return text if len(text) <= most else f"{text[:most - 10]}… ({len(text)} characters)"
+
+
 def parse_bitrate(value):
     """bits/s from 192000, "192k", "5.5M"."""
     if isinstance(value, bool):
@@ -289,7 +300,12 @@ def parse_bitrate(value):
     if not m:
         raise ValueError(f"invalid bitrate {value!r}")
     mult = {"": 1, "k": 1000, "K": 1000, "m": 1_000_000, "M": 1_000_000}[m.group(2)]
-    return int(round(float(m.group(1)) * mult))
+    bits = float(m.group(1)) * mult
+    if not math.isfinite(bits):
+        # (digits past what a float holds read as infinity: §397)
+        raise ValueError(f"invalid bitrate {_shown(str(value).strip())!r}: too large "
+                         "(at most about 1.8e308)")
+    return int(round(bits))
 
 
 def _plain(text):
@@ -358,7 +374,10 @@ def parse_action(s):
     kind, _, rest = s.partition(":")
     if kind == "chapter":
         tid, _, n = rest.rpartition(":")
-        return ("chapter", tid, int(n))
+        # (no format has a chapter past 999: a number of more digits is
+        # taken as 10000, which every check refuses, and is not read with
+        # int(), which stops at 4300 digits with a ValueError; §397)
+        return ("chapter", tid, int(n) if len(n) <= 4 else 10_000)
     if kind in ("audio", "subtitle"):
         return (kind, None, 0 if rest == "off" else int(rest))
     if kind == "menu":
@@ -1023,13 +1042,28 @@ def resolve_project_path(path):
 def read_json(path):
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            data, long = schemalite.loads(f.read())
     except FileNotFoundError:
         raise ProjectError(f"Project file not found: {path}", code="project_not_found",
                            params={"file": path})
     except json.JSONDecodeError as e:
         raise ProjectError(f"{path}: invalid JSON at line {e.lineno} column {e.colno}: {e.msg}",
                            code="bad_json", params={"line": e.lineno, "column": e.colno})
+    except UnicodeDecodeError:
+        # (a project file is JSON, which is UTF-8: one saved in another
+        # encoding, or not text at all, is said, not a traceback; §401)
+        raise ProjectError(f"{path}: not UTF-8 text; a project file is JSON written in UTF-8",
+                           code="project_not_utf8", params={"file": path}) from None
+    except OSError as e:
+        # (a folder in its place, or a file this user may not read; §401)
+        raise ProjectError(f"{path}: cannot be read: {e.strerror or e}",
+                           code="project_unreadable", params={"file": path}) from None
+    if long:
+        # (an integer of more digits than Python reads: the field is named,
+        # as the schema's checks name one too large; §397)
+        raise ProjectError(f"{path}: does not match the project schema",
+                           [{"path": p, "message": m} for p, m in long], code="schema_invalid")
+    return data
 
 
 def load_project(path, check_files=True, slots=False, fmt=None):
@@ -1334,13 +1368,85 @@ def _fits_lines(text, width, size, disc, lines):
     return len(_wrap_label(text, width, size, disc).split("\n")) <= lines
 
 
+# (the widest a field of a label may be padded or cut to: a menu is 1920
+# pixels wide at most (a Blu-ray's), and a character takes a pixel at least,
+# so a label of more characters could never be shown whole; a nested width
+# such as {n:{n}{n}} asks for millions of characters; DECISIONS §399)
+LABEL_FIELD_MAX = 1920
+
+
+class LabelFormatError(Exception):
+    """A label format that reaches into its value ({n.real}, {n[0]}), or
+    whose format spec does not suit it or is wider than a label (§399)."""
+
+
+def _label_formatter(values):
+    import string
+
+    class Fill(string.Formatter):
+        def get_field(self, name, args, kwargs):
+            root = re.match(r"[^.\[]*", name).group()
+            if root in values and root != name:
+                raise LabelFormatError(f"{{{name}}} reaches into {{{root}}}: write {{{root}}} "
+                                       f"itself (a format spec such as {{{root}:02d}} "
+                                       "is fine)")
+            return super().get_field(name, args, kwargs)
+
+        def format_field(self, value, spec):
+            big = [d for d in re.findall(r"\d+", spec)
+                   if len(d.lstrip("0")) > 6 or int(d) > LABEL_FIELD_MAX]
+            if big:
+                raise LabelFormatError(f"the format spec {spec!r} asks for {big[0]} "
+                                       f"characters; a label can show {LABEL_FIELD_MAX} at most")
+            try:
+                return format(value, spec)
+            except (ValueError, TypeError, OverflowError) as e:
+                raise LabelFormatError(f"the format spec {spec!r} does not suit "
+                                       f"{value!r} ({e})") from None
+
+        def convert_field(self, value, conversion):
+            try:
+                return super().convert_field(value, conversion)
+            except ValueError as e:
+                raise LabelFormatError(f"!{conversion} is not a conversion ({e}); "
+                                       "use !r, !s or !a, or none") from None
+    return Fill()
+
+
+def fill_label(fmt, **values):
+    """A label format filled in with `values` (the chapter number n, and a
+    name): each field is one of them, as it is ({n}, {n!r}) or with an
+    ordinary format spec ({n:02d}, {n:>3}). A field that reaches into a
+    value ({n.real}, {n[0]}), a spec that does not suit the value ({n:q}) or
+    one that is wider or longer than any label could show raise
+    LabelFormatError; a field of another name raises KeyError, {} IndexError
+    and broken braces ValueError, as str.format does (§399)."""
+    import string
+    # (any field that reaches into a value is refused before anything is
+    # filled in, wherever it is, a nested spec too)
+    def walk(s, depth):
+        for _, name, spec, _ in string.Formatter().parse(s):
+            if name is None:
+                continue
+            root = re.match(r"[^.\[]*", name).group()
+            if root in values and root != name:
+                _label_formatter(values).get_field(name, (), values)
+            if spec and depth < 2:
+                walk(spec, depth + 1)
+    walk(fmt, 0)
+    return _label_formatter(values).vformat(fmt, (), values)
+
+
 def _chapter_label(fmt, n):
     """auto_chapter_menu.label_format with the chapter number: {n} (with a
-    format spec such as {n:02d}); other braces are kept as written."""
+    format spec such as {n:02d}); other braces are kept as written. A field
+    of n that reaches into it or a spec that does not suit it raises
+    LabelFormatError (§399)."""
     try:
-        return fmt.format(n=n)
+        return fill_label(fmt, n=n)
     except (KeyError, IndexError, ValueError):
         return fmt.replace("{n}", str(n))
+
 
 def build_project(data, path, check_files=True, slots=False, fmt=None):
     """`slots`: a title with no recording yet (a project from a project
@@ -1390,6 +1496,16 @@ class _Builder:
         if self.fmt in ("dvd", "bluray", "avchd"):
             return self.fmt
         return self.data.get("disc", {}).get("format", "dvd")
+
+    def bitrate(self, where, value, instead=None):
+        """parse_bitrate, with a string of more digits than a float holds
+        said as a problem of `where` (`instead` in its place, so the rest is
+        still checked; §397)."""
+        try:
+            return parse_bitrate(value)
+        except ValueError as e:
+            self.err(where, str(e))
+            return instead
 
     def err(self, where, msg, code=None, **params):
         # (said once: a disc setting that every chapter menu, or every page
@@ -1448,14 +1564,15 @@ class _Builder:
             rom_files=[self.file(f"disc.rom_files[{j}]", r, kind="any")
                        for j, r in enumerate(dd.get("rom_files", []))],
             font=self.file("disc.font", dd["font"]) if dd.get("font") else None,
-            video_bitrate=None if vb == "auto" else parse_bitrate(vb),
+            video_bitrate=None if vb == "auto" else self.bitrate("disc.video_bitrate", vb),
             bluray_target=dd.get("bluray", {}).get("target", "BD25"),
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
             bluray_quality=int(dd.get("bluray", {}).get("quality", 19)),
             bluray_hardware=dd.get("bluray", {}).get("hardware_encoder", False) is True,
             web_height=int(dd.get("web", {}).get("height", 720)),
             web_quality=int(dd.get("web", {}).get("quality", 21)),
-            web_audio_bitrate=parse_bitrate(dd.get("web", {}).get("audio_bitrate", "160k")),
+            web_audio_bitrate=self.bitrate("disc.web.audio_bitrate",
+                                           dd.get("web", {}).get("audio_bitrate", "160k"), 160_000),
             subtitles_off=bool(dd.get("subtitles_off")),
             format=dd.get("format", "dvd"),
             thumbnail_offset=float(dd.get("thumbnail_offset", 1.0)),
@@ -1800,7 +1917,9 @@ class _Builder:
                 self.err(f"{where}.audio.passthrough", "DTS is copied from the sources; it "
                          "cannot be encoded")
         else:
-            bitrate = parse_bitrate(audio.get("bitrate", "448k" if channels == 6 else "192k"))
+            bitrate = self.bitrate(f"{where}.audio.bitrate",
+                                   audio.get("bitrate", "448k" if channels == 6 else "192k"),
+                                   448_000 if channels == 6 else 192_000)
         if codec == "ac3" and not 64_000 <= bitrate <= 448_000:
             self.err(f"{where}.audio.bitrate", "AC-3 bitrate must be between 64k and 448k",
                      code="ac3_bitrate_range")
@@ -1937,7 +2056,8 @@ class _Builder:
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
             remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
             slideshow=show, clips=clips, clip_chapters=bool(clips) and "chapters" not in t,
-            video_bitrate=parse_bitrate(t["video_bitrate"]) if "video_bitrate" in t else None,
+            video_bitrate=self.bitrate(f"{where}.video_bitrate", t["video_bitrate"])
+            if "video_bitrate" in t else None,
             web_quality=t.get("web_quality"),
             audio_passthrough=bool(audio.get("passthrough")) or codec == "dts",
             aspect=t.get("aspect"),
@@ -2488,6 +2608,12 @@ class _Builder:
                                                  "<title>:<first>-<last>")
                 continue
             tid, a, b = m.groups()
+            if len(a or "") > 3 or len(b or "") > 3:
+                # (no format has a chapter past 999; and int() stops at 4300
+                # digits with a ValueError: §397)
+                self.err(f"{where}.items[{j}]", f"{_shown(spec)!r}: a title has at most 999 "
+                                                 "chapters")
+                continue
             if a is None:
                 items.append(PlaylistItem(tid))
             else:
@@ -2550,6 +2676,17 @@ class _Builder:
         mask = spec.get("thumbnail_mask")
         mask = None if mask == "rectangle" else mask
         n = len(title.chapters)
+        # (a field of n that reaches into it ({n.real}, {n[0]}) or a spec that
+        # does not suit it or is wider than a label is said, and the default
+        # is used meanwhile; every chapter's number is tried, as a nested
+        # width ({n:{n}}) grows with it; §399)
+        try:
+            for ci in range(n):
+                _chapter_label(fmt, ci + 1)
+        except LabelFormatError as e:
+            self.err(f"{at('label_format')}.label_format",
+                     f"{fmt!r} cannot be filled in for chapter {ci + 1}: {e}")
+            fmt = "Chapter {n}"
         names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
                  or _chapter_label(fmt, ci + 1) for ci in range(n)]
         tall = self._tall(disc)
@@ -2574,6 +2711,10 @@ class _Builder:
                      str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H, labels=labelled)
             per_page = CHAPTERS_PER_PAGE
+            # (and the sizes that grid is laid out with: the rest of the menu
+            # is made only to find more problems, and a size such as 1e308
+            # would measure as infinity; §397)
+            margin, label_size, heading_size, nav_size = safe_margin(disc.width), 22, 32, 26
         # (a name of any length (§310): past 120 characters only its first
         # and last characters can show in two lines of a label, so the rest
         # is left out before the labels are fitted, which would otherwise

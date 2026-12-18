@@ -9954,6 +9954,13 @@ port matches; fixing them is for a change of its own, with its test):
   conversion`: `navscript` reads the number with `int()`, and
   `project.build_project` catches only `ScriptError`.
 
+Both were fixed in 1.6.25 (§397, §407), and the Rust now follows the fix:
+`schemalite` names such an integer as too large, and `navscript` refuses a
+number of more than five digits (and an `s` parameter of more than two)
+before reading it, with §397's words; `parse_time`, `parse_bitrate`,
+`parse_action` and `format_time` follow §397 too, and the cases have more
+of these numbers (10,323 cases now).
+
 **What is not ported.** The rest of the list: `build_project` and the
 model of `project` (the largest piece, and what most of the rest needs),
 `png4` (its deflate must give zlib's bytes), `author`, `simulate`, `graph`,
@@ -9969,3 +9976,278 @@ saves `low_priority` and then lowers the running job, and the test read the
 job between the two (this pull request's first CI run on Ubuntu). A 0.5 s
 pause between the two steps in the server made it fail every time before
 this change and pass after it.
+
+## 397. Numbers too large: a validation error, never a crash
+
+The Rust port of the core found two inputs that stopped `oncemore validate`
+with a traceback (exit code 1) instead of the usual list of problems (exit
+code 2). `disc.thumbnail_offset` set to `1` followed by 400 zeros, a JSON
+integer, reached `math.isfinite` in `schemalite.validate`, which raised
+`OverflowError: int too large to convert to float`. A navigation script
+`$x = 1111…; play stop;` with 4301 digits reached `int()` in
+`navscript._tokens`, which raised Python's `ValueError` for integers of more
+than 4300 digits (`sys.get_int_max_str_digits`); `build_project` only takes
+`ScriptError`.
+
+The rule is §310's: refuse only what the format or the machine cannot hold,
+with the format's own range where it has one.
+
+* **The machine's range.** JSON puts no limit on an integer, but what reads
+  a project (Python's `float()` in `project.py`, and the Rust port) keeps a
+  number as a 64-bit float, about ±1.8e308. `schemalite.validate` now says
+  an integer beyond it is *too large* before anything else is checked
+  (`schemalite.TOO_LARGE`), for every number of the schema, so `minimum`,
+  `maximum` and the builder's `float()` calls never see one: a schema
+  problem stops `build_project` before the builder runs. An integer that a
+  float holds is checked as before (`2**64` in an integer field is still
+  taken). The message: `disc.thumbnail_offset: too large: a number is at most
+  about 1.8e308 and at least about -1.8e308 (what a 64-bit floating-point
+  number holds)`.
+* **More digits than Python reads.** `json.load` raises the same
+  `ValueError` for an integer of more than 4300 digits, before any check.
+  `schemalite.loads` reads with a `parse_int` that keeps such a number as
+  its digits (`_Long`), and `long_numbers` names each; `project.read_json`,
+  `request.read_request` and the app's request body (`server.body_json`)
+  refuse the file or the request with them (code `schema_invalid`, exit
+  code 2; 422 from the app), and the data is never used. The message ends
+  `; this one has 5001 digits`.
+* **A script's numbers.** A register holds 16 bits, so a number written in
+  a script is 0 to 65535, as `term` said before; one of more than five
+  digits (leading zeros aside) is now refused in `_tokens` without `int()`:
+  `scripts.s1: 1111111111… (4301 digits) is not 0 to 65535: a DVD register
+  holds 16 bits`. `s` and a number of any length is refused the same way
+  (`the player's parameters are s0 to s23`), where `int()` raised too.
+* **Strings that hold numbers.** A time string (`"1"` and 400 zeros) and a
+  bitrate string (`"999…M"`) match the schema's patterns and became
+  infinity in `float()`; a time then raised `OverflowError` in
+  `format_time`, a bitrate in `parse_bitrate`. Both now say `invalid time
+  '…': too large for a number of seconds` / `invalid bitrate '…': too large`
+  for that field (the builder's new `bitrate()` records it; the times
+  already were). `format_time` also takes a finite time near 1.8e308,
+  whose milliseconds overflow.
+* **Numbers in ids.** `chapter:<title>:<n>` and a playlist's `<title>:<a>-<b>`
+  read `n` with `int()`; no format has a chapter past 999, so an action's
+  number of more than four digits is taken as 10000 (refused as `title 't1'
+  has only 3 chapters`) and a playlist's of more than three is refused as
+  `a title has at most 999 chapters`.
+* **A chapter menu size that does not fit.** A `nav_size` of 1e308 already
+  got the "do not fit" error, but the menu was then laid out with it, and its
+  label measured infinite (`math.ceil`). After that error the menu is made
+  with the default sizes, only to find further problems.
+
+What else was looked at: every `int()` and `float()` on a project value in
+`project.py` (all after the schema, so covered by the first point; the
+string ones are above); `encodepresets.check` (its `parse_bitrate` now
+raises a `ValueError` it already reports); the app's server, whose `check()`
+promised never to raise and did, and whose request body raised "bad request:
+Exceeds the limit" (the test saves and validates such a project through it);
+the MCP server, which answers a line it cannot read with JSON-RPC's parse
+error and otherwise goes through `build_project`; and the command line's exit
+code (2, the test runs it). A finite but huge value that passes the checks
+(an `in` of 1e300 seconds) is left to the checks against the source, as
+before.
+
+Tests: `tests/test_huge_numbers_397.py`.
+
+## 399. label_format: a field of n with an ordinary format spec
+
+Porting `project._chapter_label` to Rust found three things the
+`auto_chapter_menu.label_format` of a project let through. `str.format`
+reaches into its values: `"{n[0]}"` stopped `build_project` with a
+`TypeError` and `"{n.foo}"` with an `AttributeError` (only `KeyError`,
+`IndexError` and `ValueError` were caught), and `"{n.bit_length}"` put
+`<built-in method bit_length of int object at 0x…>`, an address that changes
+every run, into every label. And a nested width has no end: `"{n:{n}}"`
+pads chapter 999 to 999 characters, and `"{n:{n}{n}}"` with n = 1234567 asks
+for 12345671234567 and raises `MemoryError`. The menu of names'
+`--menu-option label_format` (`silencechapters`) had the same holes, as it
+checked a format with `n=1` and filled it in later with `str.format`.
+
+* **One way to fill a label**: `project.fill_label(fmt, n=..., name=...)`, a
+  `string.Formatter` that takes each field as it is (`{n}`, `{n!r}`) or with
+  a format spec (`{n:02d}`, `{n:>3}`, `{name:.4}`). It raises
+  `LabelFormatError` for a field that reaches into a value (`.` or `[...]`,
+  looked for in the whole format, nested specs too, before anything is
+  filled in), a spec or conversion the value does not take (`{n:q}`,
+  `{n!x}`), and a width or precision over `LABEL_FIELD_MAX`; the spec is
+  checked after a nested field is filled in and before `format` is called,
+  so nothing is allocated for it. A field of another name, `{}` and broken
+  braces raise as `str.format` does.
+* **The bound, 1920**: the widest menu is a Blu-ray's, 1920 pixels, and a
+  character takes a pixel at least, so a field padded or cut to more
+  characters could never be shown whole; up to it the label is drawn and cut
+  short with "..." as any long label is, so `"{n:{n}}"` still works
+  for every chapter a disc can have. Any number in the spec above it is
+  refused (a fill character is one character, so it cannot be mistaken for
+  one). It is a safety bound, not a style one: 1920 characters for each of
+  999 chapters is nothing to hold.
+* **The project**: `_chapter_label` keeps its fallback for other braces
+  (`"{foo} {n}"` is `"{foo} 3"`, `"Chapter {}"` stays, `tests/test_review_fixes`),
+  so every format that made a label before makes the same one. A
+  `LabelFormatError` is a problem at `titles[i].auto_chapter_menu.label_format`
+  (or `disc.chapter_menu.label_format` when the disc gives it, §376), said
+  with the chapter whose number it failed for, as `page_format`'s are. Every
+  chapter's number is tried, whether the chapter has a name or not, as a
+  nested width grows with the number. `{n:q}` used to come out as the
+  letters `{n:q}`; it is now a problem, as it is in the menu of names.
+* **The menu of names**: the option is checked with `fill_label(n=1,
+  name="x")` as before, so `{n.x}`, `{name[0]}` and too wide a field are
+  refused when the options are read; the labels are filled in with it too,
+  and one that fails for a later number (`{n:{n}{n}}` from 20 on) stops with
+  the same `menu option label_format` message, not a traceback.
+* **The app** does not check `label_format` itself: the chapter menu's field
+  is the project's, checked when the project is, and the menu of names sends
+  the option to the same `menu_options`; the format the app reads back from
+  a list already made (`nlMenuOptions`) only ever has `{n}`, `{n:0Nd}` and
+  `{name}`. The CLI and MCP pass the option and the project file through.
+
+The schema's description says the same in both copies; the contract is
+unchanged. Test: `tests/test_label_format_399.py`.
+
+## 401. Port findings: simulate, request, pulldown and layerbreak, oncemore errors
+
+Porting oncemore to Rust ran these modules with input outside what they
+are usually given, and found places where Python's own error escaped (a
+traceback where oncemore says what is wrong), one that never returned, and
+one that left a file half changed. The owner's rule on limits applies: none
+of this limits what a person can make; each is a clear message, or what a
+player does.
+
+* **simulate.** The key `seek` with no `:seconds` reached the title's code
+  with no number (`UnboundLocalError`); it is now refused as `seek: say
+  where, as seek:<seconds into the title>`. `seek:inf` and `seek:nan` read
+  as numbers and are refused the same way (no place in a title).
+  `select:²` passed `str.isdigit` and failed in `int()` with a plain
+  `ValueError` that the command line does not take; `_pick` asks
+  `isdecimal`, so it is `no such button here`. `number:²` was already
+  refused. `end` played chapters until another title or a menu came, so a
+  title whose end plays it again (`end_action: "title:t1"` on t1, or a
+  script) never returned. A player plays such a title on and on; `end` now
+  stops the first time the title starts again in a state it was in before
+  (every register the same, the state's JSON without the log), and the log
+  says `title t1 plays again from chapter 1, as it did before: its end leads
+  back to it, so a player plays it again and again`. A title played again a
+  counted number of times by a script (a variable going up each time) is
+  still played through to where it goes next, as before: its states
+  differ. A script that draws `random(n)` can come back to a state it was
+  in and leave later; `end` stops there, and pressing it again draws again.
+* **request.** A request file that is not UTF-8 escaped as
+  `UnicodeDecodeError`, a folder in its place as `IsADirectoryError` (on
+  Windows `PermissionError`): now `<path>: not UTF-8 text; a build request
+  is JSON written in UTF-8` (exit code 2, as invalid JSON) and `<path>: is a
+  folder, not a build request file` (exit code 1, as a file not found), and
+  any other read error names the file. A chapter time of `10**400` (a JSON
+  integer no float holds) and an integer of more than 4,300 digits are
+  §397's (PR #267, `schemalite.validate` and `schemalite.loads`, which
+  `read_request` uses): they are not changed here. A finite time as large
+  as 1.5e308 already reaches the project's checks.
+* **pulldown.** `progressive_program_stream` changed the flags pack by pack
+  while it read the packs, so a stream found broken halfway (`not a program
+  stream at byte …`) was left with its first part changed and its second
+  not. It now goes through the stream twice: once without a change, and only
+  when that reaches the end (or finds the stream needs nothing) again,
+  changing it. A broken stream is left byte for byte as it was, with an
+  OncemoreError naming the file. The second pass reads the pack headers
+  again; nothing is copied, as a feature-length stream would be by a
+  temporary file. `patch_file` on an empty file raised `ValueError: cannot
+  mmap an empty file`; it returns 0 pictures, as
+  `progressive_program_stream` already did.
+* **layerbreak.** Program chain, program and cell numbers in a VTS IFO
+  count from 1. A 0 read the entry just before its table without a word,
+  and a number past the table what follows it; each is now checked against
+  its table (the number of program chains in the PGCIT, a program chain's
+  programs and cells in its bytes 2 and 3, dvdinfo's pgc.html) and refused
+  as `VTS_01_0.IFO is damaged: title 1 chapter 2 is program 0 of program
+  chain 1, which has 2 (numbered from 1)`. A table that points past the end
+  of the file (`struct.error`, `IndexError`), a titleset in VIDEO_TS.IFO's
+  title table with no VTS_NN_0.IFO, no VIDEO_TS.IFO, and an ISO 9660
+  directory record too short for its fields (`KeyError`, `IndexError`) are
+  said the same way, naming the file. A disc oncemore builds has none of
+  these; they come from an image made elsewhere, or damaged.
+
+Nothing a disc is made of changes: `tools/golden.py check` matches every
+reference output. Tests: `tests/test_port_bugs_401.py` (each case; End
+on a title that loops, run with a time limit so that the old code fails
+rather than hangs; a counted repeat still played through; the command line
+says the simulate errors without a traceback).
+
+The project file had the same two cases. `project.read_json` read a file
+that is not UTF-8 (a project saved by hand in Shift_JIS) or a folder where
+the project file should be with Python's own error: a traceback on the
+command line. It now stops with `project_not_utf8` or `project_unreadable`
+(the file named), which the app shows in English and Japanese like
+`bad_json`. `TestProjectFile` in the same test file reads both, through
+`read_json` and through `oncemore validate`.
+
+## 405. Port findings, step 4: name lists, ids, chapter files, presets, DVD images and PNGs
+
+The Rust port's step 4 (PR #273, §402) copied Python's behaviour, faults
+included, and listed the faults it found. These are fixed here, in the same
+way as §401: each is now an oncemore error that says what is wrong, or does
+what a person expects. Nothing a disc is made of changes:
+`tools/golden.py check` matches every reference output.
+
+* **namelist.** A CSV that is nothing but byte order marks stopped with
+  `IndexError`; the marks are taken off before the first line is looked
+  for, and it is `no names found`. In a workbook, a relationship without
+  `Target` (`AttributeError`), a number format without `numFmtId` and a
+  shared-string cell with an empty `<v/>` (`TypeError`), and a cell
+  reference without letters such as `1A` (`AttributeError`) are now the
+  existing `cannot read it as an Excel workbook` with its hint, as is a
+  part whose data is damaged (`zipfile.BadZipFile` for a bad CRC,
+  `zlib.error` for broken deflate data), which escaped. A negative
+  shared-string index or `activeTab` took an entry from the end without a
+  word (Python's negative index); both are refused the same way, as a
+  shared string past the table already was. An `activeTab` past the sheets,
+  or not a number, still opens the first sheet shown, as before.
+  `sheet_name` returns None for all of these.
+* **Ids.** `usertemplates._ID_RE` (used for menu templates, styles and
+  encode presets) and `projecttemplates._ID_RE` ended in `$`, which also
+  matches before a last newline: `"abc\n"` passed and named a file
+  `abc\n.json`. They end in `\Z`.
+* **chapterfile.** A file starting with a UTF-16 byte order mark whose
+  rest is not UTF-16 (a lone surrogate, an odd last byte) escaped as
+  `UnicodeDecodeError`; it is `chapter_file_text`, as a file in no known
+  encoding is.
+* **encodepresets.get.** A preset file that is not JSON (or not UTF-8)
+  escaped as `JSONDecodeError`, and one holding no object as
+  `AttributeError`; both are `ValueError("the encode preset <id> is
+  damaged (...)")`, the module's refusal, as are settings it may not hold.
+* **layerbreak.iso_chapters.** An image whose VIDEO_TS folder has no
+  VIDEO_TS.IFO raised `KeyError`; it is `<image> has no VIDEO_TS.IFO in
+  its VIDEO_TS folder` (the same line as §401's PR #271, so the two
+  merge).
+* **request.dvd_chapters.** A title number 0 in VIDEO_TS.IFO's title table
+  read the titleset's last title (index -1), and one past its titles
+  raised `IndexError`; both are `<image> is damaged: title 1 is title 0 of
+  VTS_01_0.IFO, which has 2 (numbered from 1)`. A titleset without its
+  IFO (`KeyError`) and an image too short for its directory or tables
+  (`struct.error`, `IndexError`) are said to be damaged too, the image
+  named.
+* **png4.** A bit depth other than 1, 2, 4 or 8 failed with `range() arg 3
+  must not be zero` when written and `ZeroDivisionError` when read; both
+  say the bit depth. `Canvas.get` took a negative place from the end (and
+  one past a row from the next row); a place outside the canvas is
+  `IndexError` naming it. `parse_color` read `#-1-2-3` as a colour, since
+  `int(s, 16)` takes signs, underscores, spaces and other scripts' digits;
+  it takes hex digits only.
+
+oncemore never writes any of these; they come from files made elsewhere,
+or damaged. The Rust port copies the old behaviour; a later step brings it
+in line. Tests: `tests/test_port_bugs_405.py` (each case; on main before
+this change 22 of its 25 tests fail, the other three check its builders).
+
+## 407. 1.6.25: the fixes the Rust port found
+
+1.6.25 gathers four pull requests made from what the Rust port of the core
+found (§396 to §402): numbers too large for a float or for Python's int
+(§397), `label_format` fields that reach into a value or ask for a width
+over 1920 (§399), and inputs that stopped oncemore with Python's own error
+(§401, §405). They were merged into one branch so that CI runs once for the
+four; their DECISIONS entries keep their numbers. `read_json` and
+`read_request` take both §397's check of the integers read and §401's
+answers for a file that is not UTF-8 or is a folder. Nothing a disc is made
+of changes: `tools/golden.py check` matches every reference output. The
+release notes are `docs/release-notes/v1.6.25.md`; the version is 1.6.25 in
+`oncemore/__init__.py`, `pyproject.toml` and the contract, which
+`tests/test_promises.py` and `tests/test_contract_file.py` check.

@@ -37,6 +37,8 @@ requests):
   log         what happened on the last key, for the app to show
 """
 
+import json
+import math
 import os
 
 from . import author, navigation, navscript
@@ -91,7 +93,8 @@ class Simulator:
         ids = [g["id"] for g in geoms]
         if arg in ids:
             return ids.index(arg) + 1
-        if arg.isdigit() and 1 <= int(arg) <= len(ids):
+        # (isdecimal, not isdigit: "²" is a digit int() does not read; §401)
+        if arg.isdecimal() and 1 <= int(arg) <= len(ids):
             return int(arg)
         raise SimError(f"select:{arg}: no such button here ({', '.join(ids) or 'none'})")
 
@@ -349,11 +352,18 @@ class Simulator:
         s["log"] = []
         if key.startswith("select:"):
             key, arg = "select", key[7:]
+        elif key == "seek":
+            # (a seek says where to: without it there is nothing to do; §401)
+            raise SimError("seek: say where, as seek:<seconds into the title> (seek:90)")
         elif key.startswith("seek:"):
             try:
-                key, arg = "seek", float(key[5:])
+                arg = float(key[5:])
             except ValueError:
-                raise SimError(f"seek:{key[5:]}: seconds into the title")
+                arg = None
+            if arg is None or not math.isfinite(arg):
+                # (nan and inf read as numbers, but are no place in a title; §401)
+                raise SimError(f"{key}: seconds into the title")
+            key = "seek"
         elif key.isdigit() or key.startswith("number:"):
             # number keys: the button with that number (its place plus the
             # menu's offset), selected and run (a DVD player's "select and
@@ -452,10 +462,26 @@ class Simulator:
         elif key == "play":
             self.play_chapter(s, t)
         elif key == "end":
-            here = s["title"]
-            while s["domain"] == "title" and s["title"] == here:
-                self.play_chapter(s, t)
+            self.play_to_end(s, t)
         return s
+
+    def play_to_end(self, s, t):
+        """The End key: play on until another title or a menu is reached.
+        A title whose end leads back to itself (its end action plays it
+        again, or a script does) would play on for ever on a player: the
+        first time it starts again from where it started before, with every
+        register the same, End stops there and says so (§401)."""
+        here, seen = s["title"], set()
+        while s["domain"] == "title" and s["title"] == here:
+            if self.play_chapter(s, t) and s["domain"] == "title" and s["title"] == here:
+                now = json.dumps({k: v for k, v in s.items() if k != "log"}, sort_keys=True,
+                                 default=str)
+                if now in seen:
+                    self.note(s, f"title {here} plays again from chapter {s['chapter']}, as "
+                                 "it did before: its end leads back to it, so a player plays "
+                                 "it again and again")
+                    return
+                seen.add(now)
 
     @staticmethod
     def title_buttons(t, time):
@@ -502,16 +528,19 @@ class Simulator:
             self.end_command(s, action)
 
     def play_chapter(self, s, t):
-        """Play to the end of the current chapter."""
+        """Play to the end of the current chapter. True when that ended the
+        title (its end, the playlist's next item, ... followed)."""
         k = s["chapter"]
         if k in author.item_end_chapters(self.p, t) and s["item_end"] == k:
             self.post(s)
-        elif k >= len(t.chapters):
+            return True
+        if k >= len(t.chapters):
             self.post(s)
-        else:
-            s["chapter"] = k + 1
-            s["time"] = t.chapters[k]
-            self.note(s, f"chapter {k + 1}")
+            return True
+        s["chapter"] = k + 1
+        s["time"] = t.chapters[k]
+        self.note(s, f"chapter {k + 1}")
+        return False
 
     def activate(self, s, m, geoms):
         g = geoms[s["button"] - 1]
