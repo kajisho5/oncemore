@@ -9836,3 +9836,47 @@ between two steps could pass a 3-second hold and the menu timed out early
 (1.6.23's first CI run on Ubuntu). With the clock paused, it moves only by
 `run_for`. Adding a 0.3 s pause between two steps made the test fail
 before this change and pass after it.
+
+## 395. 1.6.24: bdmvkit 0.11.3, udfkit 0.3.3 and dvdcc 0.2.2
+
+The three libraries fixed findings left open on their pull requests and
+ported the rest of their options to Rust (their `rust/` folders, not used by
+oncemore yet). What changes in their Python code, and what it means here:
+
+* **dvdcc 0.2.2** reports a picture in an image script as a problem of its
+  own (`check()` kind `image`), so `from_cues` gives a note for it: "cue N at
+  T: is a picture (NAME), not text: no caption is sent". oncemore had added
+  the same note itself since §217, because dvdcc 0.2.1 gave none, so with
+  0.2.2 every picture was named twice. `captions.load` now returns dvdcc's
+  notes as they are; `test_captions.test_picture_cue_named` asks for exactly
+  one note a picture and fails with oncemore's old note added. The note's
+  words are dvdcc's now. dvdcc 0.2.2 also takes a one-shot iterable in
+  `from_cues` (oncemore passes a list) and removes a ruby reading (`<rt>`)
+  that runs over lines from the caption's text.
+* **udfkit 0.3.3** changes its checksum sidecars (GNU escaping for a name
+  with a newline or a backslash, clear errors for a sidecar it cannot write
+  or read). oncemore does not call `udfkit.manifest`, so nothing changes
+  here.
+* **bdmvkit 0.11.3** checks the JSON types of its `disc.json` and adds a
+  forced subtitle track to it. oncemore does not read or write `disc.json`
+  (it calls bdmvkit's modules directly), so nothing changes here.
+
+`tests/test_vendor.py` asks for these versions at least and fails with the
+old copies. `tools/golden.py check` matches all fixtures.
+
+**Two settings saved at once.** This release's first CI run on Ubuntu
+failed `test_job_control.test_pause_button_and_preferences`: the encoder
+threads and lower priority, changed one right after the other in
+Preferences, did not both reach `settings.json`. Each change sends its own
+request, the server answers requests on threads, and each setter read the
+file, changed its key and wrote the file back (through one temp file), so
+the second write could carry the old value of the first key. The setters
+in `settings.py` (and `update_prefs`) now take one lock, so changes are
+made one after the other. `tests/test_settings_together_395.py` makes the
+file slow to read and changes two settings, and two preferences, on two
+threads; both tests failed before the lock and pass with it.
+
+The same test also read the running job's priority as soon as the setting
+was saved, before the server lowers the job; it now waits for both (the
+same change as in §396's pull request).
+
