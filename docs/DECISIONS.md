@@ -9736,3 +9736,20 @@ avoided it since §197 by making such a cue one line taller. That line
 stays, so every subtitle stream is written as before; the test of §197
 now checks that vtskit packs the short unit itself (`spu.packs`, which
 replaces the private `subtitles._packets` it called).
+
+## 394. 1.6.23: vtskit 0.7.3 and bdmvkit 0.11.1, clear errors
+
+Porting vtskit and bdmvkit to Rust ran every function with input outside
+what oncemore sends, and found places where the Python libraries failed
+with Python's own errors (TypeError, struct.error, OverflowError,
+IndexError) or, in a few cases, wrote a wrong value without a word: a
+jump through the video manager into another title set's chapter 256 or
+higher carried the chapter in one byte and arrived elsewhere. vtskit 0.7.3
+and bdmvkit 0.11.1 refuse such input with VtsError / their own error that
+names the value; their tests feed each case. Input that was accepted
+before is written byte for byte as before: `tools/golden.py check` matches
+all ten fixtures with both releases. oncemore takes them with
+`tools/vendor.py`; `tests/test_vendor.py` asks for 0.7.3 and 0.11.1 at
+least. oncemore's own scripts already read `||` and `&&` as `or` and `and`
+before vtskit sees them, so 0.7.3 reading them too changes nothing here.
+
