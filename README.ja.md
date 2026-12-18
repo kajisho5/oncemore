@@ -1503,6 +1503,16 @@ python tools/golden.py merge FILE     # そのファイルを manifest に加え
 
 `tools/measure.py <project> -o disc.iso [--format bluray]` はプロジェクトをビルドし、各層（vtskit、udfkit、dvdcc、bdmvkit のストリーム読み取り、lpcmfix、png4、それ以外の oncemore）にかかった時間と、ffmpeg が動いていた時間を示します。計測結果は `docs/measurements/` にあります。
 
+### Rust への移植（開発する人向け）
+
+中核部分を Rust へ移植する作業を `rust/` で進めています。まだ使われていません。動いて配布されるのは Python のパッケージです。今のところ移植したのは計算だけの部分です：プロジェクトのスキーマ検査（`schemalite`）、ナビゲーションスクリプト（`navscript`）、ボタン間の移動、タイトルが禁じるリモコン操作、メニューの文字の折り返し、エラーの記録、そして `project` の時間・フレーム・アクション・チャプターメニューの配置の関数です。`tests/test_rust_parity.py` は Python のパッケージと Rust のドライバに同じケース（受け付けない入力も含めて約1万件）を与え、1バイトでも違えば失敗します。`cargo` が必要で、無ければスキップします（CI は入れます）。クレートは標準ライブラリだけを使い、公開はしません。
+
+```sh
+cargo test --manifest-path rust/Cargo.toml     # Rust の単体テスト
+python -m unittest tests.test_rust_parity       # 同じケースで Python と Rust を比べる
+python rust/tools/bench.py                      # それぞれにかかる時間
+```
+
 ## oncemore を支援する
 
 oncemore は無料で、これからも無料です。役に立ったら [GitHub Sponsors](https://github.com/sponsors/kajisho5)（このリポジトリ上部の

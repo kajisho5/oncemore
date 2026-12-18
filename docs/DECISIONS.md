@@ -9807,3 +9807,86 @@ schema's two copies stay the same); the contract is unchanged. Tests:
 `tests/test_cm_selection_393.py` (the project, the shapes on DVD and
 Blu-ray, a DVD built with the line and its highlight picture, conversion,
 the old output unchanged, the app's setting).
+
+## 395. Rust port of the core, step 1
+
+The first step of the move to Rust (phase 4): oncemore's pure calculations
+are ported to Rust under `rust/`, beside the Python package, and proved
+equal to it byte for byte. Nothing in `oncemore/` changes; the Python
+package is still the one that runs and ships, and the app moves to the
+Rust code only when all of oncemore is ported (it becomes 2.0.0 then, not
+before). The crate (`oncemore-core`) uses the standard library only, has
+`publish = false` (it will ship only inside the Mac app) and is laid out as
+bdmvkit's and vtskit's ports are.
+
+**Which modules are pure calculation.** Outside `_vendor/` and `gui/`, a
+module counts when it runs no program (no subprocess, nothing of `tools`)
+and opens a file three times at most. Ranked by how many modules and tests
+import it: `project` (136; its functions, not yet `build_project`),
+`errors` (130), `png4` (16), `author` (14), `simulate` (13), `schemalite`
+(13), `pulldown` (7), `graph` (7), `uops` (6), `navscript` (6),
+`navigation` (4), `typeset`, `request`, `presets`, `namelist`,
+`layerbreak`, `fontcheck` (3 each), `templates`, `splitdisc`, `space`,
+`psd`, `lpcmfix`, `chapterfile` (2 each) and `encodepresets` (1).
+
+**Ported in this step.**
+
+| Module | Python lines | What |
+|---|---|---|
+| `errors` | 63 | `issue`, `coded`, the exit codes |
+| `uops` | 59 | the DVD and Blu-ray masks |
+| `navigation` | 87 | up, down, left, right between buttons |
+| `schemalite` | 145 | the whole validator, every keyword, the same messages in the same order |
+| `navscript` | 570 | reading and refusing a script, its variables and actions, `expand`, `run` |
+| `typeset` | 109 | `wrap`, `wide` |
+| `project` (part) | about 400 of 2903 | `parse_time`, `format_time`, `gop_limits`, `keyframe_plan`, `frame_at`, `thumb_time`, `chapter_points`, `parse_bitrate`, `parse_action`, `page_id`, the limits of each format, `input_limits`, `clip_starts`, `source_at`, `button_times`, `button_stretches`, `one_line`, `_picture_label`, `safe_margin`, `nav_row`, `heading_y`, `chapter_grid` |
+
+What Python itself does is ported with them (`rust/src/py.rs`,
+`json.rs`, `regex.rs`, `unicode.rs`): `json.load` (ints of any size, NaN
+and Infinity, a repeated key keeping its first place), `json.dumps`,
+`repr()` of floats and strings, `int()` of a string (digits of every
+script, `_`, the 4300-digit limit), `round()` half to even and `round(x,
+6)`, Python's `==` and `<` between ints and floats, and the few regular
+expressions used (a backtracking matcher, so the same strings match;
+`\d`, `\w` and `\s` are Unicode's, from tables `rust/tools/unicode_tables.py`
+writes from Python).
+
+**How parity is checked.** `tests/test_rust_parity.py` builds the Rust
+driver (`oncemore-core parity CASES.json`) and runs it and
+`tests/rust_parity_cli.py`, which calls oncemore's own functions, on the
+same cases, and compares their output as bytes: one line a case, the
+result as JSON or the exception's class and message, so a refusal must
+use the same words. `tests/rust_parity_cases.py` makes 10,238 cases, the
+same every time: the example projects, projects made from the schema
+itself and projects broken a key at a time (wrong types, NaN, infinities,
+huge ints, unknown keys), small schemas for each keyword; every script in
+the navscript tests, 700 made from its grammar and 500 of random tokens,
+each run in the simulator; times, frames and layouts at their edges.
+Without cargo the test is skipped; CI installs a Rust toolchain on Ubuntu
+and macOS and runs it on its own first, failing on any skip. It passes
+with Python 3.11, 3.12 and 3.13. `python rust/tools/bench.py` times both:
+on a 4-core Linux machine the cases took 0.84 s of Python and 0.35 s of
+Rust (each less its start, 0.13 s and 0.002 s), most of Rust's in reading
+and writing the cases' JSON.
+
+**Two faults of the Python code** were found and ported as they are (the
+port matches; fixing them is for a change of its own, with its test):
+
+* A project with an integer too large for a float in a number's place
+  (`"thumbnail_offset": 1` followed by 400 zeros) stops `oncemore validate`
+  with a traceback, `OverflowError: int too large to convert to float`,
+  from `schemalite.validate`'s `math.isfinite`, instead of saying what is
+  wrong.
+* A script with a number of more than 4300 digits (`$x = 111…1;`) stops it
+  with `ValueError: Exceeds the limit (4300 digits) for integer string
+  conversion`: `navscript` reads the number with `int()`, and
+  `project.build_project` catches only `ScriptError`.
+
+**What is not ported.** The rest of the list: `build_project` and the
+model of `project` (the largest piece, and what most of the rest needs),
+`png4` (its deflate must give zlib's bytes), `author`, `simulate`, `graph`,
+`pulldown`, `request`, `presets`, `namelist`, `layerbreak`, `fontcheck`,
+`templates`, `splitdisc`, `space`, `psd`, `lpcmfix`, `chapterfile`,
+`encodepresets`, and `project`'s label fitting (which measures with the
+menu font). The Rust JSON reader does not take a lone surrogate (`"\ud800"`),
+which Python's does; the cases have none.

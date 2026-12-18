@@ -2283,6 +2283,25 @@ and says how long each layer took (vtskit, udfkit, dvdcc, bdmvkit's stream
 scanning, lpcmfix, png4, the rest of oncemore) and how long ffmpeg ran.
 Measurements are in `docs/measurements/`.
 
+### The Rust port (for contributors)
+
+A Rust port of the core is in progress under `rust/`; it is not used yet.
+The Python package is the one that runs and ships. So far the port has the
+pure calculations: the project schema check (`schemalite`), navigation
+scripts (`navscript`), button navigation, the remote keys a title forbids,
+menu text wrapping, the error records, and the time, frame, action and
+chapter-menu layout functions of `project`. `tests/test_rust_parity.py`
+runs the Python package and the Rust driver on the same cases, about ten
+thousand of them with the refused inputs, and fails on any byte that
+differs; it needs `cargo` and is skipped without it (CI installs it). The
+crate uses the standard library only and is not published.
+
+```sh
+cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
+python -m unittest tests.test_rust_parity       # Python and Rust on the same cases
+python rust/tools/bench.py                      # the time each takes
+```
+
 ## Support oncemore
 
 oncemore is free and stays free. If it saves you time, you can support its

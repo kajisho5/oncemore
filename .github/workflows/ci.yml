@@ -26,6 +26,15 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §395)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Rust port against the Python package (every case runs; none may be skipped)
+        run: |
+          set -o pipefail
+          python -m unittest tests.test_rust_parity -v 2>&1 | tee rust-parity.log
+          ! grep -n "\.\.\. skipped" rust-parity.log
       - name: Unit + end-to-end + GUI tests
         run: python -m unittest -v
       - name: Completion check (init + iso, no edits)
@@ -52,6 +61,15 @@ jobs:
       - name: Install external tools (Homebrew)
         run: brew install ffmpeg-full xorriso libdvdnav libbluray
       - run: python -m oncemore doctor
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §395)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Rust port against the Python package (every case runs; none may be skipped)
+        run: |
+          set -o pipefail
+          python -m unittest tests.test_rust_parity -v 2>&1 | tee rust-parity.log
+          ! grep -n "\.\.\. skipped" rust-parity.log
       - name: Unit + end-to-end tests (ISO via hdiutil)
         run: python -m unittest -v
       # this Mac's answers for the harness's builds (§387): added to
