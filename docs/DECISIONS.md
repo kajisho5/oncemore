@@ -9714,3 +9714,18 @@ in `tools/golden.py`, as it fixes the ISO's date); the disc people burn
 still shows the real version. The Linux answers are recorded again; the
 macOS answers are dropped and merged again from this release's macOS CI
 run, as in §390.
+
+## 392. 1.6.22: vtskit 0.7.2, subtitle units of any size
+
+The Rust port of vtskit found that a DVD subtitle unit whose last pack
+would leave 1 to 5 bytes free stopped the build (units of 2014 to 2018 and
+4038 to 4042 bytes): the padding packet that fills a pack needs 6 bytes at
+least, so `spu.insert` raised "no room for the padding packet" and
+`subtitles._packets` a `struct.error`. vtskit 0.7.2 puts such a gap into the
+packet's PES header as stuffing bytes (0xFF, counted in the header data
+length, as MPEG-2 allows), which is what spumux was observed to do; a gap
+of 6 bytes or more keeps its padding packet as before, so every other unit
+is written byte for byte as in 0.7.1. oncemore takes the release with
+`tools/vendor.py vtskit --pypi 0.7.2`; `tests/test_vendor.py` asks for 0.7.2
+at least and inserts units of every size round one and two packs, which
+fails with 0.7.1.

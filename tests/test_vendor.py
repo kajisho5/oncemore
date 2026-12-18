@@ -68,7 +68,7 @@ class TestVendored(unittest.TestCase):
             self.assertRegex(version, r"^\d+\.\d+\.\d+$", lib)
 
     # the releases oncemore has taken (§203); a later one may replace them
-    CARRIED = {"vtskit": (0, 7, 1), "bdmvkit": (0, 11, 0), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 2)}
+    CARRIED = {"vtskit": (0, 7, 2), "bdmvkit": (0, 11, 0), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 2)}
 
     def test_carried_at_least(self):
         self.assertEqual(sorted(self.CARRIED), vendored())
@@ -209,3 +209,22 @@ class TestUpdates(unittest.TestCase):
         self.assertIn('gh workflow run ci.yml --ref "$branch"', text)
         with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             self.assertIn("workflow_dispatch:", f.read())
+
+
+class TestSubpictureStuffing(unittest.TestCase):
+    """vtskit 0.7.2 (DECISIONS §392): a subtitle unit whose last pack had 1
+    to 5 bytes left (units of 2014 to 2018 and 4038 to 4042 bytes) stopped
+    the build; such a gap now goes into the PES header as stuffing bytes."""
+
+    def test_every_unit_size_near_a_pack_boundary(self):
+        from oncemore._vendor.vtskit import ps, spu
+        nav = bytes([0, 0, 1, 0xBA, 0x44, 0, 4, 0, 4, 1, 0x01, 0x89, 0xC3, 0xF8]) \
+            + b"\x00\x00\x01\xbf" + (ps.SECTOR - 20).to_bytes(2, "big") + bytes(ps.SECTOR - 20)
+        for size in list(range(2008, 2026)) + list(range(4030, 4050)):
+            with self.subTest(size=size):
+                unit = bytes((size >> 8, size & 0xFF)) + bytes((i % 251 for i in range(size - 2)))
+                out = spu.insert(bytearray(nav), unit, 90000)
+                self.assertEqual(len(out) % ps.SECTOR, 0)
+                got = b"".join(bytes(out[p.start:p.end]) for pack in ps.iter_packs(out)
+                               for p in pack.pes if p.sid == 0xBD)
+                self.assertEqual(got, unit)
