@@ -9384,3 +9384,49 @@ once. The check also takes its `stop_id` before it reads the project, so a
 Cancel while the project is read stops it too. The answer to `/api/stop`
 is unchanged (`cancelled: false` when nothing was running). Test:
 `test_app_289.test_stop_before_the_request`.
+
+## 386. 1.6.19: #233, the check at start and the round-7 bug hunt
+
+1.6.19 carries §368–§385: a generated chapter menu converted to ordinary
+menus (#233, §368), the opt-in check for updates at start (§372), and the
+fixes of the round-7 bug hunt on 1.6.18 (§374–§385). The numbers between
+them (§369–§371, §373) were set aside for these branches and not used.
+Where two branches met in the same code both are kept:
+
+* **The app's Check** (`/api/validate`) reads the format the page sends
+  first and builds the project with it (§375), inside the `_stoppable`
+  block that takes its `stop_id` before the project is read (§385); a
+  format that is not one is refused before either.
+* **The README** says, for a delete, both the buttons over a title and the
+  scripts (§380) and, for *Advance by hand*, a slide's own pan & zoom
+  (§384); `disc.audio` and `disc.chapter_menu` keep §376's and §377's notes
+  with §383's *Use for every title*. The title Properties keep §383's
+  greyed *Use for every title* and §368's *Convert to ordinary menus…*
+  below it.
+* **The promise.** §372 changed the network promise; CLAUDE.md's
+  convention, SKILL.md and the contract (`not_provided`, which other tools
+  read) said only *Check for Updates, when asked*, and now name the check at
+  start, if the person turned it on, as the README does.
+  `tests/test_promises.py` checks the contract and SKILL.md too.
+
+Two meetings of §368 and §379/§380, checked on the merged branch:
+
+* **A converted menu and a title rename.** The menus §368 writes keep the
+  ids of the generated pages (`chapters_t2`, `chapters_t2_2`), but they are
+  menus of one's own: the title no longer has `auto_chapter_menu`, so
+  `renameRefs` (§380) leaves them, the links to them and their Flowchart
+  places as they are when the title is renamed, and only the chapter
+  buttons' `chapter:` links follow the title. Test:
+  `test_ids_179.TestRenameAndDelete.test_converted_menus_stay_on_rename`.
+* **A long title.** §379 lets a link name a chapter menu of up to 113
+  characters (`chapters_` + a title id of 100 + `_999`), but an ordinary
+  menu's own id stays at 100 (§310). Converting such a chapter menu failed
+  as "does not match the project schema". The ids are not shortened, since
+  that would move every link to them; the conversion is refused before the
+  project is changed, with the page and the limit (`convert_id_long`, in
+  both languages), and the person is told to shorten the title's ID first,
+  which takes the links with it (§380). README in both languages. Test:
+  `test_convert_368.TestConvert.test_a_page_too_long_for_a_menu_id_refused`.
+
+No test of the branches had to be changed after the merge.
+`docs/release-notes/v1.6.19.md` says it for the person using it.

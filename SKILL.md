@@ -175,4 +175,5 @@ Cutting, trimming, colour, loudness and subtitle making
 (ffmpeg-skill, the video production skills): oncemore makes the disc from the
 videos it is given and does its own final encode to the DVD and Blu-ray
 rules. Copy protection of any kind, and network access (but the app's own
-Check for Updates), are never provided.
+Check for Updates, and one check at start if the person turned it on; the
+command line and the MCP tools never connect), are never provided.

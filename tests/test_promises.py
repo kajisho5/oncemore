@@ -244,6 +244,13 @@ class TestOpen(unittest.TestCase):
                       "it on, one check at start", " ".join(read("README.md").split()))
         self.assertIn("ネットワーク通信は「ヘルプ › アップデートを確認…」と、オンにした場合の起動時の 1 回の確認だけ",
                       read("README.ja.md"))
+        # (as do the contract and SKILL.md, which other tools read; 1.6.19, §386)
+        from oncemore import contract
+        self.assertIn("network access (but the app's own Help > Check for Updates, when asked, "
+                      "and one check at start if the person turned it on)",
+                      contract.contract()["not_provided"])
+        self.assertIn("one check at start if the person turned it on",
+                      " ".join(read("SKILL.md").split()))
 
     def test_no_copy_protection(self):
         for path, src in package_sources():

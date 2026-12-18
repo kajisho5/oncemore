@@ -47,7 +47,8 @@ def contract():
                            "report": ["oncemore", "doctor", "--json"]},
         "not_provided": ["editing, grading or mixing the titles (the video production Skills)",
                          "copy protection of any kind",
-                         "network access (but the app's own Help > Check for Updates, when asked)"],
+                         ("network access (but the app's own Help > Check for Updates, when asked, "
+                          "and one check at start if the person turned it on)")],
         "tools": [{"tool_id": f"{SKILL_ID}/{cmd}", "command": cmd, "description": desc}
                   for cmd, desc in COMMANDS.values()],
         "build_request": {"schema": "oncemore/build-request@1",
