@@ -754,6 +754,10 @@ oncemore は標準ライブラリだけ・オフラインのままです（「�
 ラベルの枠線をいちばん高いものにそろえ、各サムネイルの下の同じ位置に描きます。`fit` は 1.6.14 より前と同じく、ラベルごとの文字に合わせます。
 `none` はラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。指定しなければ、ラベルが 2 行になるときは `even`、
 そうでなければ `fit` です（アプリでは「ラベルの枠線」の「自動」）。
+`labels: false` はラベルを付けません（アプリでは「サムネイルの下にラベルを付ける」の印を外します）。サムネイルはラベルの分だけ大きくなり、
+選んでいるチャプターはサムネイルの枠線で示します。このとき `label_size`・`label_format`・`label_align`・`label_frame` は使いません。
+`label_frame: "none"` と一緒のときも、ほかに選んでいるチャプターを示すものがないので、サムネイルの枠線を描き、警告します（§389）。
+ほかの見た目の設定と同じく `disc.chapter_menu` にも書けます。
 1 ページに収まらないときは PREV/NEXT ボタンが付きます。
 サムネイルの幅に収まらないチャプター名は「...」で切ります。同じページで切ると同じ表示になる名前は、
 途中を省いて末尾を残し、区別できるようにします（「第12回 さ...ひよこ組」）。
@@ -775,7 +779,8 @@ oncemore は標準ライブラリだけ・オフラインのままです（「�
 色・長さ・背景・音楽も引き継ぎます。各ページの id（`chapters`、`chapters_2`…）はそのままなので、そこへのリンクはすべてそのまま使えます。
 タイトルの `auto_chapter_menu` は外れます。変換後は独立したメニューなので、後でタイトルの ID を変えても、メニューの id とそこへのリンクは変わりません。
 id が 100 文字を超えるページ（長いタイトル ID から付いた名前）は独立したメニューにできないので、先にタイトルの ID を短くしてください（§386）。変換したメニューはチャプターに合わせて変わらなくなる（後でチャプターを足したり消したりしても反映されない）ため、
-アプリは先に確かめます。取り消し 1 回で元に戻ります（§368）。
+アプリは先に確かめます。取り消し 1 回で元に戻ります（§368）。`labels: false` のチャプターメニューは、`label` のないサムネイルのボタンになり、
+選ぶとサムネイルの枠線が光ります（§389）。
 
 **menus[]**（99 以内）
 
@@ -1075,6 +1080,7 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
   各字幕をメニューと同じフォント（`disc.subtitle_style.font` があればそのフォント）で（白文字＋縁取り、`disc.subtitle_style` で変更可）描き、
   DVD の 4 色サブピクチャに減色して vtskit でタイトルに多重化します。時間が重なる字幕は前を短くします。
   vtskit がディスクに入れられないほど大きい字幕は、その時刻を示してビルドを止めます（`subtitle_too_big`）。
+  字幕は 1 回の ffmpeg でまとめて何枚も描きます。1 枚に 1 回描くのと同じ画素になります（DECISIONS §388）。
 * クローズドキャプション（`captions`）：キャプションデコーダー付きのテレビやプレーヤー向けの Line 21 キャプション
   （CEA-608、CC1）を、DVD の MPEG-2 映像（各 GOP ヘッダーのあとのユーザーデータ。DVD の方式）に書き込み、IFO にも記録します。
   `.scc` のキャプションファイルはバイト列をそのまま、字幕ファイル（上記のどの形式でも）はポップオン方式のキャプション
@@ -1465,6 +1471,26 @@ oncemore の一部は、他のツールからも使えるよう単体のライ�
 変更はそれぞれのリポジトリで行ってリリースし、oncemore はリリースの写しを持ちます（`oncemore/_vendor`、`tools/vendor.py` で更新）。そのため oncemore は依存ライブラリ無しでインストールできます。4つとも写しを使っています。Blu-ray では、ナビゲーション（タイトル、プレイリスト、メニューの命令、ムービーオブジェクト）とそのファイル、メニューのボタンストリーム、PGS 字幕を bdmvkit が書きます。クリップのエンコードと、メニュー・ポップアップメニューの描画（各ボタンの画像）は、bdmvkit でリリースされるまで oncemore が行います。
 
 `.github/workflows/library-updates.yml` が毎日 PyPI を見て、oncemore が持つライブラリに新しいリリースがあれば、それを取り込むドラフトの PR を作り、CI を走らせます。マージするかどうかは人が決めます（同じ一覧は `python tools/vendor.py --outdated` で見られます）。
+
+### 参照出力と時間の計測（開発する人向け）
+
+`tools/golden.py` は決まった一組のディスクをビルドし、その中身を `tests/golden/manifest.json` と比べます（§387）。ディスクを変えないはずの変更が、本当に何も変えていないことを示せます。
+
+```sh
+python tools/golden.py check          # ビルドして比べる。すべて一致すれば終了コード 0
+python tools/golden.py record         # ディスクを変えるための変更の後、manifest を書き直す
+python tools/golden.py twice          # 2回ビルドして、その2つを比べる
+python tools/golden.py list           # フィクスチャの一覧
+python tools/golden.py record --builds-only --out FILE   # このコンピュータのビルドの答えを FILE へ
+python tools/golden.py merge FILE     # そのファイルを manifest に加える
+```
+
+* `lib-*` のフィクスチャは、udfkit・vtskit・bdmvkit・dvdcc・png4 を決まった入力で動かします。ffmpeg を使わないので、どのコンピュータでも同じ結果になります。
+* ビルドのフィクスチャ（`oncemore init` のサンプルを DVD・PAL の DVD・Blu-ray で、`oncemore testdisc` を DVD で）は、ディスクの全ファイルと ISO の SHA-256、それらの元になる作業ファイル（エンコードしたストリーム、メニューの `.sup`）、PNG はピクセルで、そして ffmpeg と ffprobe の全コマンドをビルドのフォルダを置き換えた形で記録します。ffmpeg の出力はバージョンとコンピュータで変わるので、これらは ffmpeg ごと（バージョン、OS、CPU）に持ちます。別の ffmpeg ではビルドして報告し、比べません。
+* 新しいコンピュータの答えはファイルを通して加えます。そのコンピュータで `record --builds-only --out FILE` を実行すると、manifest に触れずにビルドの答えを書き出します。それを `merge FILE` で manifest に入れます。CI の macOS ジョブはテストの後で前者を行い、ファイルを成果物 `golden-builds-macos` としてアップロードします。加えるには、それをダウンロードして `python tools/golden.py merge golden-builds-macos.json` を実行し、manifest をコミットします。別の日付やスレッド数で作られたファイルは受け付けません。
+* 毎回同じビルドになるよう、ハーネスは ISO の日付を固定し、ffmpeg を1スレッドにし（`ONCEMORE_THREADS=1`）、キャッシュと設定のフォルダを新しく作ります。ffmpeg のコマンドは `ONCEMORE_FFMPEG` と `ONCEMORE_FFPROBE` を通して読みます。oncemore 自体は変えていません。
+
+`tools/measure.py <project> -o disc.iso [--format bluray]` はプロジェクトをビルドし、各層（vtskit、udfkit、dvdcc、bdmvkit のストリーム読み取り、lpcmfix、png4、それ以外の oncemore）にかかった時間と、ffmpeg が動いていた時間を示します。計測結果は `docs/measurements/` にあります。
 
 ## oncemore を支援する
 

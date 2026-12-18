@@ -9456,3 +9456,241 @@ CI on Ubuntu then found two more:
   waits for the name as before; its assertions are unchanged (20 of 20 with
   that pair, idle and under load).
 `docs/release-notes/v1.6.19.md` says it for the person using it.
+
+## 387. Reference outputs and per-layer timings, before any layer is rewritten
+
+Before a layer of oncemore is written again in another language, there
+must be a way to show that the new one makes the same disc, and numbers
+that say which layers are worth it. Two tools, neither of which changes
+what oncemore does:
+
+**`tools/golden.py`** (`record`, `check`, `twice`, `list`) builds fixed
+fixtures and compares them with `tests/golden/manifest.json`.
+
+* What was found first, on Ubuntu 24.04's ffmpeg 6.1.1 (x86_64, 4 cores):
+  two builds of the `oncemore init` sample, made at the same time in other
+  folders, gave the same bytes in every file of VIDEO_TS and of BDMV and in
+  every encoded stream, with ffmpeg's default threads; the 2-pass DVD as
+  well. The ISOs differed: udfkit stamps an image with the time it is
+  written (`date=None`), and a Blu-ray image built a second later differed
+  in 528 bytes (its dates and the descriptor checksums over them); written
+  again from the same folder with one date, the two images were the same.
+  The number of ffmpeg's threads does change the output:
+  `ONCEMORE_THREADS=1` and `=3` gave other VOBs and M2TS than each other
+  and than the default (as many as the cores), while two builds with the
+  same number agreed. `oncemore testdisc`'s Matroska files are not the
+  same from one `testdisc` to the next (the muxer's random ids and date),
+  yet the discs built from them were.
+* So the harness fixes the ISO's date (`FIXED_DATE`, 2000-01-01, given to
+  `discimage.write_dvd` / `write_bluray` in the harness's own process
+  only), gives ffmpeg one thread (`ONCEMORE_THREADS=1`, Preferences >
+  Encoder threads, so the result does not depend on the computer's cores),
+  and builds with a new cache and settings folder, `--no-cache` and the
+  built-in ISO writer. ffmpeg's `-bitexact` flags were not needed: with
+  these, recording and checking minutes apart agreed on all ten fixtures.
+  The commands that render a menu's PNGs and grab thumbnails run without
+  `-threads` (`thread_args` covers the encodes only); they produced the
+  same pixels each time here.
+* **What is recorded.** For each build: the SHA-256 of every file of the
+  disc, of the ISO, and of the work files that go into them (the encoded
+  `.mpg`, the menus' `.sup`, the subtitle streams; `navigation.xml` and
+  `build.json` with the build's folders replaced); each PNG by its decoded
+  pixels (its rows unfiltered, with its header and palette: a PNG's bytes
+  depend on zlib, its pixels do not); and every ffmpeg and ffprobe command,
+  with the folders as `<BUILD>`, `<PROJECT>`, `<ISO>`, `<TEMP>` and
+  tempfile's random names as `<RANDOM>`, sorted (titles are encoded side
+  by side).
+* **Catching the commands** without touching oncemore: `tools.find` already
+  takes `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE`, and every ffmpeg and
+  ffprobe oncemore runs, through `tools.run`, `tools.popen` or
+  `subprocess.run`, is found by it. The harness points them at a small
+  wrapper that writes its argv to a file and `os.execv`s the real program.
+  When the harness is not used nothing of this runs, so it costs nothing.
+* **Across computers.** The fixtures `lib-*` run udfkit (a DVD and a
+  Blu-ray image of a fixed tree), vtskit (subpicture units), bdmvkit (a PG
+  and an IG stream), dvdcc (caption user data) and png4 (by pixels) on
+  fixed input with no ffmpeg; the manifest has one answer for them, for
+  every computer. What ffmpeg encodes depends on its version and the
+  computer, and everything after it (IFO sector numbers, CLPI maps, the
+  ISO) with it, so the builds' answers are kept per `ffmpeg_key()`
+  (version, system, machine). `check` compares a build only where the
+  manifest has an answer for this ffmpeg; otherwise it says it built and
+  did not compare (`--strict` makes that exit 3). The manifest holds the
+  answer for `6.1.1-3ubuntu5 Linux x86_64`, the ffmpeg of CI's Ubuntu
+  24.04 runner.
+* **Another computer's answer** (macOS first, so the comparison runs on
+  both CI platforms; no Mac is at hand where the harness was written):
+  `golden.py record --builds-only --out FILE` builds the build fixtures
+  only and writes this computer's answers to FILE, in a format of their
+  own (`oncemore-golden-builds/1`, with the fixed date and the number of
+  threads they were made with), leaving the manifest alone; `golden.py
+  merge FILE` puts them into the manifest under their ffmpeg key, replacing
+  that key's answers for those fixtures and keeping everything else. A
+  file made with another date or other threads, one naming a fixture that
+  is not a build, or one whose answers lack their files is refused (exit
+  2) and the manifest is not changed. CI's macOS job runs the record after
+  its tests and uploads the file as the artifact `golden-builds-macos`
+  (`actions/upload-artifact@v6`, as the repository's other uploads); a
+  failing record fails the job. Adding it is then: download the artifact,
+  `python tools/golden.py merge golden-builds-macos.json`, commit. When
+  Homebrew's ffmpeg changes version, the key changes, the new ffmpeg has no
+  answer and its builds are not compared until its file is merged.
+* Fixtures: `sample-dvd` (init, 2 passes), `sample-bluray` (init,
+  `--fast`), `sample-dvd-pal` (init `--standard PAL --aspect 4:3`,
+  `--fast`) and `testdisc-dvd` (`oncemore testdisc`: subtitles, 5.1, a
+  motion menu; `--fast`). The examples in `examples/` need recordings that
+  are not in the repository, so they are not fixtures.
+
+**`tools/measure.py`** builds a project in its own process and puts the
+time on layers by looking at every thread's stack every 5 ms
+(`sys._current_frames`), the innermost frame of oncemore deciding (vtskit,
+udfkit, dvdcc, bdmvkit's `m2ts.py`, the rest of bdmvkit, lpcmfix, png4, the
+rest of oncemore), with each thread's own CPU clock
+(`time.pthread_getcpuclockid`; Linux) so a thread blocked reading ffmpeg's
+output is not counted as working. ffmpeg runs through the same wrapper,
+timed (start, end, its CPU from `wait4`). The results for a 65-minute DVD
+and a 10-minute Blu-ray are in `docs/measurements/phase0.md`.
+
+Test: `tests/test_golden_387.py`. The library fixtures against the
+manifest; the sample project built twice as a DVD and twice as a Blu-ray,
+the two builds equal (on any computer), the ISO's date the fixed one, the
+commands caught with no folder of the build left in them, and, where the
+manifest has an answer for this ffmpeg (CI's Ubuntu), equal to it; PNGs
+compared by pixels (the same picture compressed again matches, one pixel
+more does not); `check` exits 1 and names the file when the manifest is
+changed; `record --builds-only --out` writes only the builds' answers and
+leaves the manifest alone, `merge` adds them and keeps the rest, merging
+twice changes nothing more, and a file of another date, other threads, a
+library fixture or empty answers is refused (the builds faked:
+`TestOtherComputers`); the macOS job records and uploads the file after its
+tests.
+
+## 388. Subtitle text drawn many cues to an ffmpeg run
+
+The 65-minute DVD of `docs/measurements/phase0.md` ran ffmpeg 792 times,
+780 of them one run for each subtitle picture
+(`SubtitleRenderer.render_rgba`: a transparent `color` source, the cue's
+`drawtext` chain, `scale` to the disc's width, read back as RGBA). Each run
+starts ffmpeg, loads the font and draws one frame; the starting is most of
+it.
+
+* `render_rgba_many` draws a group of text cues in one run: one
+  `-filter_complex` with, for each cue, its own source and render_rgba's
+  very chain (`_filter`, unchanged), the chains joined by `concat` and read
+  from the pipe as frames one after another (`-fps_mode passthrough`, as
+  many frames as cues; fewer bytes is the same error as before). Nothing
+  in a cue's chain is shared with another, so each picture is the same,
+  byte for byte, as its own run's; `concat` passes the frames as they are.
+* `draw_all` is what the DVD (`stream_xml`) and Blu-ray (`bluray_subtitles`)
+  tracks use: the text cues in groups (`text_batches`), each group a task
+  of the same thread pool as before (as many as the cores, at most 8), and
+  an image script's pictures one a task as before. There are as many
+  groups as workers, each at most `BATCH_BYTES` (128 MiB) of pictures (a
+  DVD frame is 1.3 MiB, an HD one 7.9 MiB: 16 cues) and its filter about
+  `BATCH_CHARS` (20 000) characters, so that a command stays well short of
+  Windows' 32 767; the length is estimated from the cue's lines.
+* `render_rgba` (one run, one cue) stays: the tests draw with it to show
+  that a group gives the same pixels.
+* Measured (4 cores, ffmpeg 6.1.1, `ONCEMORE_THREADS=1`): a 2-minute DVD
+  with 400 SRT cues (one, two, three and four lines, Japanese, a colour,
+  at the top, a line drawn smaller), `oncemore iso --fast` with
+  `tools/measure.py`: 403 ffmpeg runs and 23.1 s before, 12 runs and
+  14.8 s after (ffmpeg CPU 34.2 s to 13.6 s). The rendering alone, the
+  same 400 cues: 8.9 s to 3.9 s for the DVD, 9.7 s to 6.3 s at the
+  Blu-ray's 1920x1080. All 1037 files of the two builds (VIDEO_TS, the
+  muxed title, the subtitle streams' XML and text, the 400 PNGs by their
+  pixels) were the same.
+* `tools/golden.py check` gave the same files and pixels for every
+  fixture; only `testdisc-dvd`'s list of ffmpeg commands changed (its 16
+  subtitle runs, two tracks of 8 cues, became 8 runs of 2 cues), and that
+  fixture was recorded again.
+
+Test: `tests/test_subs_batch_388.py`. Cues of every kind (one line, four
+lines, a line too wide, at the top, a colour, quotes and filter
+characters, accented letters, Japanese with Noto Sans CJK where it is
+installed, a space that draws nothing) in five styles (sizes, outline
+widths 0 to 6, line spacing, left and right), a PAL frame and the
+Blu-ray's HD frame: a group's pictures equal one run a cue's, byte for
+byte. A track's PNGs and spumux XML from `stream_xml` equal the old
+per-cue pictures quantised, with no more runs than workers; a failing run
+is a ToolFailedError; groups keep the cues' order, a group's command
+stays under 30 000 characters for tall cues, and an HD group holds 16.
+
+`tools/golden.py check` counted every line of a difference as a fixture,
+so a fixture whose commands differ (several lines) made "4 of 10 fixtures
+match" out of one; it now counts each fixture once. Test:
+`test_golden_387.TestLibraryFixtures.test_check_counts_a_fixture_once_whatever_its_lines`.
+
+## 389. A chapter menu without labels
+
+A person asked whether the chapter menu's labels (the chapter names under
+the thumbnails) and the frame round the thumbnails can be switched off. The
+frame could (`label_frame: "none"`, §229) and the labels' size is free from
+2 up (§309), but there was no way to leave the labels out.
+
+`auto_chapter_menu.labels: false` (default true; like the other look keys
+it can be given in `disc.chapter_menu`, §338, and a title's own goes over
+the disc's) leaves them out:
+
+* **The pictures take the labels' room.** `chapter_grid` keeps, under each
+  row of pictures, only the 24 lines (on the 480-line grid) that keep the
+  frame of a picture and its button's area clear of the next row's and of
+  BACK, instead of the label's 56 and more. The rows and columns are where
+  they were. Where the rows' height limits the pictures they grow (4 a
+  page: 189 x 126 instead of 141 x 94; 5 and 6: 168 x 112 instead of
+  141 x 94; 9 to 12: 114 x 76 instead of 66 x 44). One to three, seven and
+  eight a page are as wide as their columns let them be already and keep
+  their size; the cap of a picture's width at a column more than there are
+  was kept, as it is the layout's choice and not the labels'.
+* **The selection shows on the picture.** A button with a thumbnail and no
+  label lights up with the frame round its picture (`menu._layout`), on the
+  DVD, the Blu-ray (its IG buttons are the same shapes) and the web
+  version. `label_frame` is about frames round labels and is not used, nor
+  are `label_size`, `label_format` and `label_align`. Labels off with
+  `label_frame: "none"` would leave nothing showing which chapter is
+  selected; it is not refused (the two can come from different places: the
+  disc's `label_frame` and a title's `labels`, and refusing would make the
+  person set a frame for labels that are not there), but the frame round
+  the picture is drawn all the same and the check warns where the
+  `label_frame` is.
+* **Converted** (§368), such a page becomes picture buttons with no
+  `label`, highlight `frame`. An ordinary menu's button with a thumbnail
+  and no label now lights up the same way; before, the schema refused it
+  (a button needed a `label`, an `image` or a `highlight_image`; a
+  `thumbnail` is now enough) and the layout stopped on its empty label
+  (`label_off_menu`). The schema's `label` says so.
+* **The app**: *Labels under the pictures* (*サムネイルの下にラベルを付ける*)
+  in the title's chapter-menu settings, above the label size; unticked, the
+  label format, size, position and frame are greyed. Ticked is no key (or
+  `labels: true` when the disc's is false).
+
+The CLI and MCP read and write the project file, which takes the key (the
+schema's two copies stay the same); the contract is unchanged. Tests:
+`tests/test_cm_labels_389.py` (the grid, the project, the highlight
+shapes on DVD and Blu-ray, a DVD built without labels, conversion, the app's
+box).
+
+## 390. 1.6.20: labels off, subtitles in groups, the reference outputs
+
+1.6.20 carries §387–§389: the reference outputs and per-layer timings that
+any rewritten layer must match (§387, phase 0 of `docs/ROADMAP.md`),
+subtitle text drawn many cues to an ffmpeg run (§388), and a chapter menu
+without labels (§389), asked for by a person authoring a stage recording.
+The branches touch different code; they were merged as they are, with the
+DECISIONS sections kept in order. The release also carries 1.6.19's last
+fixes (§386), as the branch was made before 1.6.19 was merged.
+
+The macOS answers of `tests/golden/manifest.json` (§387) come from the
+first macOS CI run of this release (the `golden-builds-macos` artifact,
+`python tools/golden.py merge`); until they are merged, the Mac's test of the
+builds against the manifest has nothing to compare with and compares
+nothing, as §387 planned (the two builds there are still compared with
+each other).
+
+The release also takes vtskit 0.7.1 (`tools/vendor.py vtskit --pypi
+0.7.1`): its program-stream reader reads the packs in blocks and finds
+start codes with one search, which made writing a 4-minute test title
+about 36% faster (2.9 s to 1.85 s on a 4-core Linux test machine). The files it
+writes are the same, byte for byte: vtskit's own suite compares 294 files
+by digest, and the reference outputs of §387 still match.
+`tests/test_vendor.py` now asks for 0.7.1 at least.

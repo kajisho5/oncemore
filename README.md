@@ -1183,6 +1183,13 @@ its own letters, as before 1.6.14; `none` draws no frame round the label
 or the picture, and the selected label's letters change colour instead.
 Left out, it is `even` when the labels take two lines and `fit` when not
 (in the app *Frame round the labels*, *Automatic*).
+`labels: false` leaves the labels out (in the app, untick *Labels under the
+pictures*): the pictures grow into the room the labels took, and the frame
+round the selected picture shows the selection. `label_size`,
+`label_format`, `label_align` and `label_frame` are then not used; with
+`label_frame: "none"` the picture's frame is drawn all the same, with a
+warning, as nothing else would show which chapter is selected (§389).
+Like the other look keys it can be given in `disc.chapter_menu`.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,
@@ -1219,7 +1226,9 @@ they are. A page whose id would have more than 100 characters (a menu
 named after a long title id) cannot be a menu of its own:
 shorten the title's ID first (§386). The app asks first, since the menus
 then no longer follow the chapters: a chapter added or removed later is
-not on them. One Undo takes it back (§368).
+not on them. One Undo takes it back (§368). A chapter menu with `labels:
+false` becomes picture buttons with no `label`: such a button lights up
+with the frame round its picture (§389).
 
 **menus[]** (≤ 99)
 
@@ -1639,7 +1648,8 @@ has the recording's one sound track: `in` / `out` cannot go with
   `disc.subtitle_style.font` (white with an outline, see `disc.subtitle_style`), reduced to a 4-colour DVD subpicture and
   muxed into the title by vtskit; overlapping cues are shortened. A cue too
   large for vtskit to put on the disc stops the build with the cue's time
-  (`subtitle_too_big`) instead of failing inside it.
+  (`subtitle_too_big`) instead of failing inside it. The cues are drawn many
+  to an ffmpeg run with the same pixels as one run a cue (DECISIONS §388).
 * Closed captions (`captions`): line-21 captions (CEA-608, CC1) for TVs and
   players with a caption decoder, written into the DVD's MPEG-2 video (user
   data after each GOP header, as DVDs carry them) and flagged in the IFO. An
@@ -2211,6 +2221,47 @@ Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
+
+### Reference outputs and timings (for contributors)
+
+`tools/golden.py` builds a fixed set of discs and compares what they are
+made of with `tests/golden/manifest.json` (§387), so a change that should
+not change any disc can be shown not to:
+
+```sh
+python tools/golden.py check          # build, compare; exit 0 when all match
+python tools/golden.py record         # write the manifest again after a change meant to change a disc
+python tools/golden.py twice          # build twice and compare the two builds
+python tools/golden.py list           # the fixtures
+python tools/golden.py record --builds-only --out FILE   # this computer's build answers, to FILE
+python tools/golden.py merge FILE     # add such a file to the manifest
+```
+
+* The `lib-*` fixtures run udfkit, vtskit, bdmvkit, dvdcc and png4 on fixed
+  input, with no ffmpeg: they are the same on every computer.
+* The builds (the `oncemore init` sample as a DVD, a PAL DVD and a
+  Blu-ray, and `oncemore testdisc` as a DVD) record the SHA-256 of every file of the disc and of the ISO, the
+  work files that go into them (the encoded streams, the menus' `.sup`), the
+  PNGs by their pixels, and every ffmpeg and ffprobe command with the
+  build's folders as placeholders. ffmpeg's output changes with its version
+  and the computer, so these are kept per ffmpeg (version, system, machine);
+  with another ffmpeg they are built and reported, not compared.
+* A new computer's answer is added through a file: `record --builds-only
+  --out FILE` there writes its build answers without touching the manifest,
+  and `merge FILE` puts them in. CI's macOS job does the first after its
+  tests and uploads the file as the artifact `golden-builds-macos`; to add
+  it, download it, run `python tools/golden.py merge golden-builds-macos.json`
+  and commit the manifest. A file made with another date or number of
+  threads is refused.
+* For a build to come out the same each time, the harness gives the ISO a
+  fixed date and ffmpeg one thread (`ONCEMORE_THREADS=1`), with a new cache
+  and settings folder. It reads ffmpeg's commands through `ONCEMORE_FFMPEG`
+  and `ONCEMORE_FFPROBE`; oncemore itself is not changed.
+
+`tools/measure.py <project> -o disc.iso [--format bluray]` builds a project
+and says how long each layer took (vtskit, udfkit, dvdcc, bdmvkit's stream
+scanning, lpcmfix, png4, the rest of oncemore) and how long ffmpeg ran.
+Measurements are in `docs/measurements/`.
 
 ## Support oncemore
 

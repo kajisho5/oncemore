@@ -361,8 +361,10 @@ Viewer**.
   names and poster frames.
   In a title's properties, the settings of the generated chapter menu (how
   many a page, the label size from 6 to 40, **Frame round the labels**: automatic, the
-  same height on a page, fitted to each label, or none) sit under its
-  checkbox and are used once it is ticked.
+  same height on a page, fitted to each label, or none; **Labels under the
+  pictures**, untick it for larger pictures without labels, the frame round
+  the selected one showing it) sit under its checkbox and are used once it
+  is ticked.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).

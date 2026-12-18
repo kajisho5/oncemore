@@ -1045,6 +1045,19 @@ class MenuBuilder:
                 geoms.append(ButtonGeom(b.id, (x0, y0, x1, y1), shapes, b.action,
                                         auto=b.auto_activate))
                 continue
+            if b.thumb and not b.label:
+                # (a picture with no label, a chapter menu's without labels:
+                # the frame round the picture shows it, whatever its
+                # highlight says, as it has no letters to light up; §389)
+                t = b.thumb
+                frame = (t.x - pic, t.y - pic, t.x + t.w + pic, t.y + t.h + pic)
+                x0, y0 = max(0, frame[0] - 4), max(0, frame[1] - 4)
+                x1, y1 = min(W - 1, frame[2] + 4), min(H - 2, frame[3] + 4)
+                y0 -= y0 % 2
+                y1 += y1 % 2
+                geoms.append(ButtonGeom(b.id, (x0, y0, x1, y1), [("frame", frame)], b.action,
+                                        auto=b.auto_activate))
+                continue
             mask = self.measure(menu.id, b)
             x0, y0, x1, y1 = mask.bbox()
             # the letters ("shape"), with a line under them ("underline"), or
@@ -1075,7 +1088,9 @@ class MenuBuilder:
         for g in geoms:
             g.stroke = hw
         for g, b in zip(geoms, menu.buttons):
-            if self.turned(b) and b.highlight != "drawn":     # (a drawn one stays as drawn)
+            # (a drawn one stays as drawn; a picture with no label keeps its
+            # frame where the picture is, which does not turn)
+            if self.turned(b) and b.highlight != "drawn" and (b.label or not b.thumb):
                 self._turn_geom(menu, g, b)
         for i, a in enumerate(geoms):
             for b in geoms[i + 1:]:
