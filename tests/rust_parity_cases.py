@@ -3428,6 +3428,629 @@ def splitdisc_cases(rng, folder=None):
     return out
 
 
+# -- step 6 (DECISIONS §409) ------------------------------------------------------------
+#
+# The modules that are mostly computation: what they work out on their own,
+# and, where they run a program or a vendored library's writer, what they
+# do with the answer the case gives (ffmpeg's output, a probe's durations,
+# an ISO tool writing its file or not). The projects are the build's own
+# cases (§398), a sample of each set, with RICH's variants.
+
+def _folder(name, folder):
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), f"oncemore-parity-{name}")
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+_BUILT = []
+
+
+def _projects(rng, n, keys=()):
+    """A sample of the build's projects (with their facts), those whose text
+    names one of `keys` first, and RICH's variants."""
+    if not _BUILT:
+        _BUILT.extend(c["args"] for c in build_cases(random.Random("build-393")) if c["fn"] == "project.build")
+    pool = [a for a in _BUILT if not keys or any(k in json.dumps(a[0]) for k in keys)]
+    out = [list(a) for a in rng.sample(pool, min(n, len(pool)))]
+    out += [[v, _facts()] for v in _variants()]
+    out += [[b, _facts()] for b in (RICH, TIGHT, SMALL, BLURAY)]
+    return out
+
+
+REPORT_TEXTS = ["Encoding title t1", "", "日本語のメッセージ", "a\nb", 'quote "x"', None, 7, 1.5, ["a"],
+                {"k": 1}, "\u2028", "tab\there", "\x00"]
+
+
+def _report_ops(rng):
+    ops, now = [], 0.0
+    steps = ["encode", "iso", "burn", "", "slideshow"]
+    items = [None, "t1", "m2", "", 0, "日本"]
+    for _ in range(rng.randint(0, 14)):
+        r = rng.random()
+        if r < 0.1:
+            ops.append(["info", rng.choice(REPORT_TEXTS)])
+        elif r < 0.17:
+            ops.append(["debug", rng.choice(REPORT_TEXTS)])
+        elif r < 0.25:
+            ops.append(["warn", rng.choice(REPORT_TEXTS)])
+        elif r < 0.33:
+            ops.append(["step", rng.choice(steps), rng.choice(REPORT_TEXTS), rng.choice(items)])
+        elif r < 0.4:
+            ops.append(["work", rng.choice(steps), rng.choice([
+                {}, {"t1": 12.5, "t2": 3}, {"a": "7.25", "b": True}, {"x": "nope"}, {"x": None},
+                {"t1": 1e300 * 10}, {"t1": 0.0005, "t2": 2.0005, "t3": -1.2345}, {"ü": "1_000"}])])
+        elif r < 0.8:
+            now += rng.choice([0.0, 0.1, 0.25, 0.3, 1.0, 0.249999, -0.5])
+            ops.append(["progress", now, rng.choice(steps[:2]), rng.choice(
+                [0.0, 0.1, 0.5, 0.5, 0.99999, 1.0, 1.5, -0.2, 0.123456789, float("nan"), 1, 0, 2, 0.5 + 1e-10]),
+                rng.choice(items[:3]), rng.choice([None, None, {"speed": "4x"}, {}, "buffers 90%"])])
+        elif r < 0.88:
+            ops.append(["result", rng.choice([{}, {"path": "/x/out.iso", "bytes": 12}, {"ok": False, "event": "x"},
+                                              None]), rng.choice([None, "Done.", "", 5])])
+        else:
+            extra = rng.choice([{}, {"issues": [{"path": "titles[0]", "message": "no source"},
+                                                {"path": "", "message": "general"}, {"message": "plain"}]},
+                                {"output": "ffmpeg said\nthis", "log": "/tmp/log.txt", "code": "x"},
+                                {"output": "", "log": None}, {"issues": [{"path": "p"}]},
+                                {"issues": [{"path": "a", "message": "b"}], "details": {"k": [1]}}])
+            ops.append(["error", rng.choice(REPORT_TEXTS), rng.choice([None, "", "Try again.", 3]), extra])
+    return ops
+
+
+def report_cases(rng):
+    out = []
+    for _ in range(500):
+        out.append(C("report.reporter", rng.random() < 0.5, rng.random() < 0.5, rng.random() < 0.5,
+                     _report_ops(rng)))
+    for _ in range(250):
+        ops, now = [], rng.choice([0.0, 100.0, 5.5])
+        for _ in range(rng.randint(0, 25)):
+            now += rng.choice([0.0, 0.5, 1.0, 3.0, 10.0, 20.0, 25.0, -1.0, 0.001])
+            if rng.random() < 0.7:
+                ops.append(["update", now, rng.choice([0.0, 0.01, 0.04, 0.05, 0.1, 0.3, 0.5, 0.75, 0.999, 1.0,
+                                                       1.2, -0.1, rng.random(), float("nan")])])
+            else:
+                ops.append(["remaining", now])
+        out.append(C("report.eta", ops))
+    return out
+
+
+def captions_cases(rng):
+    out = []
+    for t in [0, 0.0, 0.0005, 0.0015, 0.0025, 1.9995, 59.9999, 3599.9995, 3600, 86399.999, 360000.5, -0.0004,
+              -1.5, -3600.25, 1e-9, 0.1 + 0.2, 1e9, float("nan"), float("inf"), float("-inf"), 7, -7]:
+        out.append(C("captions.clock", t))
+    for _ in range(200):
+        out.append(C("captions.clock", round(rng.uniform(-100, 100000), rng.choice([0, 1, 3, 4, 7]))))
+    return out
+
+
+SCENE_VALUES = [None, 0.3, "0.3", " 0.25 ", "1e-1", "nan", "inf", "-inf", 0.05, 0.95, 0.0499999, 0.95000001,
+                1, 0, True, False, "abc", [], {}, 10 ** 400, "١", "0_5", "", 2, -0.5, 1.0, 1e-300, "10", 10, 0.999]
+
+
+def _showinfo(rng, n):
+    lines = ["ffmpeg version x", "Input #0, mov,mp4", "  Stream #0:0: Video: h264"]
+    t = 0.0
+    for _ in range(n):
+        t += rng.choice([0.04, 0.5, 1.0, 3.3, 9.99, 10.0, 12.5, 30.0, 0.0])
+        form = rng.random()
+        num = rng.choice([f"{t:.6f}", f"{t:g}", str(int(t)), f"{t:.1f}", f"{t}."])
+        if form < 0.7:
+            lines.append(f"[Parsed_showinfo_2 @ 0x55] n:{rng.randint(0, 99)} pts:{int(t * 90000)} "
+                         f"pts_time:{rng.choice(['', ' ', '  ', chr(9), chr(12)])}{num} duration:1")
+        elif form < 0.8:
+            lines.append(f"[Parsed_showinfo_2 @ 0x55] config in time_base: 1/90000")
+        elif form < 0.88:
+            lines.append(f"[other] pts_time:{num}")
+        elif form < 0.94:
+            lines.append(f"[Parsed_showinfo_2] pts_time:-{num}")
+        else:
+            lines.append(f"[Parsed_showinfo_2] pts_time:\u3000{num}")
+    sep = rng.choice(["\n", "\r\n", "\r", "\x85", "\u2028", "\n\n"])
+    return sep.join(lines) + rng.choice(["", "\n", "  \n"])
+
+
+def scenes_cases(rng):
+    out = []
+    for s in ["low", "medium", "high", "Medium", "", 5, None, [], {}, "x" * 3, 0.5]:
+        for t in [None, 0.3, "0.6"]:
+            for g in [10.0, 1, "2.5"]:
+                out.append(C("scenes.settings", s, t, g))
+    for _ in range(300):
+        out.append(C("scenes.settings", rng.choice(["low", "medium", "high", "huge"]), rng.choice(SCENE_VALUES),
+                     rng.choice(SCENE_VALUES + [10.0, 1.0, 0.9999, "inf", 3600])))
+    for _ in range(400):
+        out.append(C("scenes.detect", rng.choice(["/m/a.mp4", "ビデオ.mov", "a b.mkv", "-x.mp4"]),
+                     rng.choice([0.35, 0.2, 0.5, 0.0001, 0.12345, 1, 0, 1.5, -0.1, float("nan"), 0.9995]),
+                     rng.choice([10.0, 1.0, 0.0, 5, 30.0, float("nan"), 3.3]),
+                     rng.choice([0.0, 0, 5.0, 12.3456, 7, -2.0, 0.0004]),
+                     rng.choice([None, None, 60.0, 30, 3.0, 1000.0, -5.0]),
+                     rng.choice([0, 0, 0, 0, 1, -9, 255]), _showinfo(rng, rng.randint(0, 30))))
+    out.append(C("scenes.detect", "a.mp4", 0.3, 10.0, 0.0, None, 1, ""))
+    out.append(C("scenes.detect", "a.mp4", 0.3, 10.0, 0.0, None, 1, "\n".join(f"line {i}" for i in range(40))))
+    return out
+
+
+AVCHD_NAMES = ["index.bdmv", "MovieObject.bdmv", "00000.mpls", "00001.clpi", "00002.m2ts", "00003.M2TS",
+               "abc.Mpls", "x.clpi.m2ts", "ß.m2ts", "ǆ.clpi", "noext", ".mpls", "a.b.c.mpls", "index.BDMV",
+               "x.txt", "ﬁle.m2ts", "日本.mpls", "a.m2ts ", "İ.clpi"]
+
+
+def avchd_cases(rng, folder=None):
+    folder = _folder("avchd", folder)
+    out = []
+    for data, facts in _projects(rng, 500, ("titles",)):
+        copied = {}
+        for t in (data.get("titles") or []) if isinstance(data, dict) else []:
+            if isinstance(t, dict) and isinstance(t.get("id"), str) and rng.random() < 0.5:
+                copied[t["id"]] = rng.choice([1_000_000, 15_000_000, 21_000_000, 21_408_000, 40_000_000, 2.5e7])
+        out.append(C("avchd.built", data, facts, copied))
+    for name in AVCHD_NAMES:
+        out.append(C("avchd.name_of", name))
+    for k in range(40):
+        files = {}
+        for sub in ("", "BACKUP/"):
+            if rng.random() < 0.85:
+                for name in rng.sample(["index.bdmv", "MovieObject.bdmv"], rng.randint(0, 2)):
+                    files[f"BDMV/{sub}{name}"] = rng.choice(["x", "data" * 10, ""])
+            for fold, ext in (("PLAYLIST", "mpls"), ("CLIPINF", "clpi"), ("STREAM", "m2ts")):
+                r = rng.random()
+                if r < 0.1:
+                    continue
+                if r < 0.15:
+                    files[f"BDMV/{sub}{fold}"] = "a file, not a folder"
+                    continue
+                for n in range(rng.randint(0, 3)):
+                    name = rng.choice([f"{n:05d}.{ext}", f"{n:05d}.{ext.upper()}", f"{n:05d}.txt", "x.jpg"])
+                    files[f"BDMV/{sub}{fold}/{name}"] = "clip" * rng.randint(0, 5)
+                if ext == "m2ts" and k in (3, 17):
+                    files[f"BDMV/{sub}{fold}/00099.m2ts"] = {"size": 4 * 2 ** 30 + rng.choice([-1, 0, 5])}
+        if rng.random() < 0.3:
+            files["out/PRIVATE/AVCHD/BDMV/old.txt"] = "old"
+        out.append(C("avchd.lay_out", os.path.join(folder, f"lay{k}-{{impl}}"), files, "BDMV",
+                     rng.choice(["out", "out/sub", "."])))
+    return out
+
+
+def isomake_cases(rng, folder=None):
+    folder = _folder("isomake", folder)
+    out = []
+    for name in ["hdiutil", "genisoimage", "mkisofs", "xorriso", "builtin", "auto", "", "HDIUTIL"]:
+        for label in ["DISC", "運動会", "", "a b"]:
+            out.append(C("iso.command", name, f"/usr/bin/{name}", "/s/DVD", "/o/x.iso", label))
+    for k in range(30):
+        files = {}
+        for e in rng.sample(["VIDEO_TS/VIDEO_TS.IFO", "AUDIO_TS", "EXTRA/readme.txt", ".work/x", ".DS_Store",
+                             "VIDEO_TS/VTS_01_1.VOB", "Ω/f.txt", "zz", "AUDIO_TS/a"], rng.randint(0, 6)):
+            files["DVD/" + e] = None if "." not in e.split("/")[-1] and e != "zz" else "data"
+        if rng.random() < 0.3:
+            files["DVD.iso-staging/old"] = "x"
+        out.append(C("iso.entries", os.path.join(folder, f"entries{k}-{{impl}}"), files))
+    tools = [["builtin", None], ["hdiutil", "/usr/bin/hdiutil"], ["genisoimage", "/usr/bin/genisoimage"],
+             ["mkisofs", "/opt/mkisofs"], ["xorriso", "/usr/bin/xorriso"], ["odd", "/x/odd"]]
+    for k in range(160):
+        files = {"DVD/VIDEO_TS/VIDEO_TS.IFO": "ifo", "DVD/VIDEO_TS/VTS_01_1.VOB": "vob" * 5}
+        if rng.random() < 0.1:
+            files = {"DVD/AUDIO_TS": None}
+        for e in rng.sample(["DVD/.work/log.txt", "DVD/EXTRA/a.txt", "DVD/AUDIO_TS", "DVD/notes.pdf",
+                             "out/disc.iso", "DVD.iso-staging/stale"], rng.randint(0, 3)):
+            files[e] = None if e.endswith("AUDIO_TS") else "x"
+        tool = rng.choice(tools)
+        names = {"udf_volume": rng.choice(["DISC", "OTHER", None, ""]), "iso_volume": "DISC"}
+        out.append(C("iso.make", os.path.join(folder, f"make{k}-{{impl}}"), files, tool,
+                     rng.choice(["plain", "plain", "plain", "iso", "cdr", None, "fail"]), names,
+                     rng.choice(["DISC", "運動会", ""]), rng.choice([None, None, "運動会 2026", ""]),
+                     rng.choice([0, 0, 32]), rng.random() < 0.6))
+    return out
+
+
+def clips_cases(rng, folder=None):
+    folder = _folder("clips", folder)
+    media = os.path.join(folder, "media")
+    os.makedirs(media, exist_ok=True)
+    for name, size in (("c1.mp4", 1000), ("still.jpg", 50), ("c2.mov", 7), ("a.mp4", 3)):
+        with open(os.path.join(media, name), "wb") as f:
+            f.write(b"x" * size)
+        os.utime(os.path.join(media, name), ns=(1_700_000_000_123_456_789, 1_700_000_000_123_456_789))
+    out = []
+    projects = _projects(rng, 260, ("clips", "thumbnail"))
+    for k, (data, facts) in enumerate(projects):
+        answers = {}
+        for t in (data.get("titles") or []) if isinstance(data, dict) else []:
+            for c in (t.get("clips") or []) if isinstance(t, dict) else []:
+                if isinstance(c, dict) and isinstance(c.get("source"), str):
+                    src = "/p/" + c["source"] if not c["source"].startswith("/") else c["source"]
+                    answers[src] = rng.choice([{"duration": rng.choice([5.0, 20.0, 61.234, 3, 0.04, 0])}, {},
+                                               {"duration": None}, "error", {"duration": 1e6}])
+            if isinstance(t, dict) and isinstance(t.get("source"), str):
+                answers["/p/" + t["source"]] = rng.choice([{"duration": 300.5}, {}, "error", {"duration": 12}])
+        answers["/home/u/Movies/only.mp4"] = {"duration": 1250.0}
+        modes = {"t2": "pulldown"} if rng.random() < 0.2 else {}
+        which = ["resolve", "apply", "apply_all", "thumbnail_times"][k % 4]
+        out.append(C("clips.apply", data, facts, modes, answers, which))
+        if k % 3 == 0:
+            f = dict(facts, path=os.path.join(folder, "project.oncemore.json"))
+            out.append(C("clips.keys", data, f, modes, rng.choice(["/cache", "/c/x y", folder])))
+    for info in [{"fps": "30000/1001"}, {"fps": "25/1"}, {"fps": "1/0"}, {"fps": "a/b"}, {"fps": "30/1/2"},
+                 {"fps": " 24 / 1 "}, {"fps": "２４/1"}, {"fps": "1_000/1"}, {"fps": 29.97}, {"fps": 30},
+                 {"fps": "29.97"}, {"fps": "nan"}, {"fps": True}, {"fps": 0}, {"fps": ""}, {"fps": None}, {},
+                 {"fps": [1]}, {"fps": "inf"}, {"fps": 23.9760239}, {"fps": "-30/1"}, {"fps": "0/1"},
+                 {"fps": 1e308}, {"fps": "1e400"}]:
+        out.append(C("clips.rate", info))
+    infos = [{"has_video": True, "width": 1920, "height": 1080, "fps": "30000/1001", "has_audio": True},
+             {"has_video": True, "width": 1280, "height": 720, "fps": "30000/1001", "audio_streams": [1]},
+             {"has_video": True, "width": 1920, "height": 1080, "fps": "25/1"},
+             {"has_video": False, "has_audio": True}, {}, {"has_video": True, "fps": "nan"},
+             {"has_video": True, "width": 1920.0, "height": 1080, "fps": 29.97, "has_audio": True}, "error"]
+    for k in range(120):
+        n = rng.choice([0, 1, 2, 2, 3, 5])
+        paths = [rng.choice(["/a.mp4", "/b.mov", "/c.mkv", "/d.mp4", "/e.jpg"]) for _ in range(n)]
+        answers = {p: rng.choice(infos) for p in set(paths)}
+        out.append(C("clips.join_check", paths if k % 17 else "not a list", answers))
+    return out
+
+
+SHOW_IMAGES = ["/m/a.jpg", "/m/b.png", "/m/c.gif", "/m/D.GIF", "/m/e f.jpg", "/m/写真.jpg"]
+
+
+def _slideshow_spec(rng, n=None):
+    n = rng.choice([1, 2, 3, 4, 7]) if n is None else n
+    slides = []
+    for _ in range(n):
+        s = {"image": rng.choice(SHOW_IMAGES), "duration": rng.choice([5.0, 3, 0.5, 1.25, 7.333, 2.0, 0.04])}
+        if rng.random() < 0.2:
+            s["fit"] = rng.choice(["fit", "fill"])
+        if rng.random() < 0.3:
+            s["transition"] = rng.choice(["none", "random", "wipeleft", "dissolve", "cut", "slideup"])
+        if rng.random() < 0.3:
+            s["pan_zoom"] = rng.choice([False, True, {"amount": 0.2}, {"direction": "in"},
+                                        {"amount": 0.125, "direction": "out"}, {}])
+        slides.append(s)
+    return {"slides": slides, "transition": rng.choice(["crossfade", "random", "none", "fadeblack", "radial"]),
+            "transition_duration": rng.choice([1.0, 0.5, 2, 0.0, 1.3333]),
+            "pan_zoom": rng.choice([False, False, True, {"amount": 0.15}, {"direction": "alternate"},
+                                    {"amount": 0.05, "direction": "in"}, {"amount": 1}]),
+            "audio_fade": rng.choice([2.0, 0.0, 5, 1.5]),
+            "audio": rng.choice([None, "/m/song.mp3", ["/m/a.mp3", "/m/b.m4a"], [], "", ["/m/one.mp3"]]),
+            "background_color": rng.choice(["#000000", "#ffcc00", "#12345678", "abcdef"]),
+            "fit": rng.choice(["fit", "fill"]), "music_length": rng.choice([None, 10.0, 3.0, 0.0])}
+
+
+def slideshow_cases(rng, folder=None):
+    folder = _folder("slideshow", folder)
+    out = []
+    for k in range(500):
+        d = _slideshow_spec(rng, 0 if k % 97 == 0 else None)
+        n = len(d["slides"])
+        ks = [0, 1, n - 1, -1, n] if n else [0]
+        part = None
+        if n > 1 and rng.random() < 0.5:
+            a = rng.randrange(n)
+            part = [a, rng.randint(a + 1, n)]
+        out.append(C("slideshow.show", d, rng.choice(["NTSC", "PAL"]), rng.choice(["16:9", "4:3"]), ks,
+                     [1, 25, 150], part, rng.choice([0, 3, 7]),
+                     rng.choice([60.0, 10.0, 0.0, -1.0, 1.0, 30, 0.7]), FLOAT_SUM))
+    for k in range(3):
+        d = _slideshow_spec(rng, rng.choice([61, 125]))
+        out.append(C("slideshow.show", d, "NTSC", "16:9", [0, 60], [100], [0, 60], 0, 600.0, FLOAT_SUM))
+    for k in range(40):
+        # (one folder for both: its path is in the cache name)
+        root = os.path.join(folder, f"path{k}")
+        d = _slideshow_spec(rng)
+        files = {}
+        for s in d["slides"]:
+            s["image"] = "{root}/" + s["image"].split("/")[-1]
+            if rng.random() < 0.7:
+                files[s["image"][7:]] = "pic" * rng.randint(0, 9)
+        if isinstance(d["audio"], str) and d["audio"]:
+            d["audio"] = "{root}/song.mp3"
+            files["song.mp3"] = "mp3"
+        out.append(C("slideshow.output_path", d, rng.choice(["NTSC", "PAL"]), rng.choice(["16:9", "4:3"]),
+                     rng.choice(["{root}", "", "/p"]), root, files, rng.choice(["{root}/cache", "/c"])))
+    for k in range(60):
+        n = rng.choice([1, 2, 5, 60, 61, 130]) if k % 4 == 0 else None
+        d = _slideshow_spec(rng, n)
+        out.append(C("slideshow.render", d, rng.choice(["NTSC", "PAL"]), rng.choice(["16:9", "4:3"]),
+                     os.path.join(folder, f"render{k}-{{impl}}"), rng.choice([None, None, None, 1, 2, 3]),
+                     k % 5 == 0, FLOAT_SUM))
+    for data, facts in _projects(rng, 150, ("slideshow",)):
+        answers = {p: rng.choice([{"duration": 30.0}, {"duration": 3}, {}, "error", {"duration": 0.5}])
+                   for p in ["/p/media/song.mp3", "/p/media/a.mp3", "/p/media/b.mp3"]}
+        if isinstance(data, dict) and rng.random() < 0.6:
+            data = copy.deepcopy(data)
+            for t in data.get("titles") or []:
+                if isinstance(t, dict) and isinstance(t.get("slideshow"), dict):
+                    t["slideshow"]["fit_to_audio"] = True
+                    t["slideshow"].setdefault("audio", "media/song.mp3")
+                    if rng.random() < 0.3:
+                        t["slideshow"]["auto_chapters"] = False
+                    if rng.random() < 0.3:
+                        t.setdefault("audio_tracks", [{"lang": "ja"}, {"source": "media/x.ac3"}])
+        out.append(C("slideshow.apply", data, facts, answers))
+    return out
+
+
+def videots_cases(rng):
+    out = []
+    for c in ["#000000", "#FFFFFF", "#ff0000", "#00FF0080", "#123456", "#80808000", "#abcdefff", "abcdef", "#12345",
+              "#xyzxyz", "#-1-2-3", "", "#ffffff7", "##ffffff", "#ＦＦＦＦＦＦ"]:
+        out.append(C("videots.ycc", c))
+    for _ in range(60):
+        out.append(C("videots.ycc", "#" + "".join(rng.choice("0123456789abcdefABCDEF") for _ in range(
+            rng.choice([6, 8])))))
+    for s in [0, 1.0, 60, 3599.97, 7200.0, 0.001, -1.0, 1e9, float("nan")]:
+        for fps in [[30000, 1001], [25, 1], [24000, 1001], [60000, 1001], [24, 1], [50, 1]]:
+            out.append(C("videots.clock", s, fps))
+    for data, facts in _projects(rng, 400, ("menus",)):
+        answers = {p: rng.choice([{"duration": 30.0}, {"duration": 0.4}, {}, {"duration": 4000}])
+                   for p in ["/p/media/bg.mp4", "/p/media/song.mp3", "/p/media/loop.mov", "/p/media/a.mp4"]}
+        out.append(C("videots.built", data, facts, answers))
+    return out
+
+
+def titlebuttons_cases(rng):
+    out = []
+    for data, facts in _projects(rng, 300, ("buttons",)):
+        if isinstance(data, dict) and rng.random() < 0.5:
+            data = copy.deepcopy(data)
+            for t in data.get("titles") or []:
+                if isinstance(t, dict) and rng.random() < 0.4:
+                    t["buttons"] = [
+                        {"id": f"b{i}", "start": rng.choice([0, 1.5, 10, 20.02, 33.3667]),
+                         **({"end": rng.choice([40, 60.5, 21])} if rng.random() < 0.6 else {}),
+                         "x": rng.randint(0, 600), "y": rng.randint(0, 400), "width": rng.randint(8, 200),
+                         "height": rng.randint(8, 100), "action": rng.choice(["menu:main", "title:t1", "stop"])}
+                        for i in range(rng.randint(1, 5))]
+                    if rng.random() < 0.3:
+                        t["button_colors"] = {"highlight": rng.choice(["#FF0000", "#00ff0080"]),
+                                              "select": rng.choice(["#0000FF", "#ffffff10"])}
+        out.append(C("titlebuttons.built", data, facts, {"t4": "pulldown"} if rng.random() < 0.2 else {}))
+    for k in range(200):                        # (titles whose buttons the build takes)
+        titles = []
+        for i in range(rng.randint(1, 3)):
+            starts = sorted(rng.sample([0, 2, 5.5, 10.01, 33.3667, 47], rng.randint(1, 4)))
+            buttons = []
+            for j, st in enumerate(starts):
+                b = {"id": f"b{i}{j}", "start": st, "x": rng.randint(0, 600), "y": rng.randint(0, 400),
+                     "width": rng.randint(8, 200), "height": rng.randint(8, 100),
+                     "action": rng.choice(["menu:main", f"title:t{i + 1}", "stop", "chapter:t1:1"])}
+                if rng.random() < 0.4:
+                    b["end"] = rng.choice([e for e in (80, 120.5, 200) if e > st + 1])
+                buttons.append(b)
+            t = {"id": f"t{i + 1}", "source": rng.choice(["a.mp4", "b.mkv"]), "buttons": buttons}
+            if rng.random() < 0.3:
+                t["button_colors"] = {"highlight": rng.choice(["#FF0000", "#00ff0080", "#123456"]),
+                                      "select": rng.choice(["#0000FF", "#ffffff10"])}
+            titles.append(t)
+        data = {"version": 1, "disc": {"standard": rng.choice(["NTSC", "PAL"]),
+                                       "aspect": rng.choice(["4:3", "16:9"]), "label": "BUTTONS"},
+                "titles": titles, "menus": [{"id": "main", "buttons": [
+                    {"id": "go", "label": "Go", "x": 100, "y": 100, "action": "title:t1"}]}]}
+        out.append(C("titlebuttons.built", data, _facts(every_file=True),
+                     {"t2": "pulldown"} if k % 5 == 0 else {}))
+    return out
+
+
+def linkfx_cases(rng, folder=None):
+    folder = _folder("linkfx", folder)
+    out = []
+    for k, (data, facts) in enumerate(_projects(rng, 150, ("menus",))):
+        if isinstance(data, dict) and rng.random() < 0.5:
+            data = copy.deepcopy(data)
+            for m in data.get("menus") or []:
+                for b in (m.get("buttons") or []) if isinstance(m, dict) else []:
+                    if isinstance(b, dict) and rng.random() < 0.4:
+                        b["transition_effect"] = rng.choice(["dissolve", "wipeleft", "random", "circleopen"])
+                        if rng.random() < 0.5:
+                            b["transition_duration"] = rng.choice([0.5, 2, 1.25])
+        out.append(C("linkfx.built", data, facts, os.path.join(folder, f"fx{k}-{{impl}}"),
+                     rng.choice([None, None, None, 1, 2])))
+    return out
+
+
+def bdmenu_cases(rng):
+    out = []
+    for data, facts in _projects(rng, 350, ("menus",)):
+        sizes = {p: {"width": rng.choice([300, 1920, 77, 8])} for p in
+                 ["/p/media/btn.png", "/p/media/hl.png", "/p/media/logo.png"]}
+        if isinstance(data, dict) and rng.random() < 0.4:
+            data = copy.deepcopy(data)
+            disc = data.get("disc")
+            if isinstance(disc, dict):
+                disc["format"] = "bluray"
+                if rng.random() < 0.5:
+                    disc["bluray"] = {"video": rng.choice(["720", "1080"])}
+            for m in data.get("menus") or []:
+                for b in (m.get("buttons") or []) if isinstance(m, dict) else []:
+                    if isinstance(b, dict) and rng.random() < 0.3:
+                        b["image"] = rng.choice(["media/btn.png", "media/other.png"])
+                        b.pop("label", None)
+        out.append(C("bdmenu.built", data, facts, sizes))
+    for _ in range(150):
+        w, h = rng.randint(1, 24), rng.randint(1, 16)
+        look = bytearray()
+        for _ in range(w * h):
+            a = rng.choice([0, 0, 0, 255, 128, 1, 254])
+            look += bytes([rng.randrange(256) * (a > 0), rng.randrange(256) * (a > 0), rng.randrange(256), a])
+        rects = []
+        for _ in range(rng.randint(0, 4)):
+            x0, y0 = rng.randrange(w), rng.randrange(h)
+            rects.append([x0, y0, rng.randint(x0, w - 1), rng.randint(y0, h - 1)])
+        pixels = bytes(rng.choice([0, 1]) for _ in range(w * h))
+        out.append(C("bdmenu.pixels", look.hex(), w, h, pixels.hex(), rects,
+                     rng.choice(["#FF0000", "#00ff0080", "#ffffff00"]), rng.choice(["#0000FF", "#12345678"]),
+                     rng.choice(["play", "b1"])))
+    return out
+
+
+def convertmenu_cases(rng, folder=None):
+    folder = _folder("convertmenu", folder)
+    out = []
+    for k, (data, facts) in enumerate(_projects(rng, 300, ("auto_chapter_menu",))):
+        tids = [t.get("id") for t in (data.get("titles") or []) if isinstance(t, dict)] \
+            if isinstance(data, dict) else []
+        tid = rng.choice(tids + ["nope", "t1", "only"]) if tids else "t1"
+        if isinstance(data, dict) and rng.random() < 0.15:
+            data = copy.deepcopy(data)
+            data.pop("menus", None)
+        out.append(C("convertmenu.convert", data, facts, tid))
+        if k % 6 == 0:
+            out.append(C("convertmenu.page_ids", data, facts, ["chapters_t1", "cm", "main", "chapters_t5", "x"]))
+    for k, base in enumerate([RICH, SMALL, TIGHT]):
+        for tid in ["t1", "t5", "only", "t2"]:
+            out.append(C("convertmenu.convert_file", os.path.join(folder, f"file{k}{tid}-{{impl}}"),
+                         json.dumps(base, ensure_ascii=False, indent=1), _facts(every_file=tid != "t2"), tid))
+    out.append(C("convertmenu.convert_file", os.path.join(folder, "bad-{impl}"), "{nope", _facts(), "t1"))
+    long = copy.deepcopy(SMALL)
+    long["titles"][0]["id"] = "x" * 96
+    long["titles"][0]["auto_chapter_menu"] = True
+    out.append(C("convertmenu.convert", long, _facts(), "x" * 96))
+    return out
+
+
+def printables_cases(rng, folder=None):
+    folder = _folder("printables", folder)
+    fonts = []
+    frng = random.Random("printables-fonts")
+    for k in range(4):
+        path = os.path.join(folder, f"face{k}.ttf")
+        with open(path, "wb") as f:
+            f.write(_face_bytes(frng, "Parity Sans", "Regular", 400, False, False))
+        fonts.append(path)
+    out = []
+    for k, (data, facts) in enumerate(_projects(rng, 120, ("chapters",))):
+        f = dict(facts)
+        if rng.random() < 0.5:
+            f["files"] = ["/p/media/bg.png", "/p/media/bg.mp4", "/p/media/a.mp4"]
+        out.append(C("printables.make", data, f, os.path.join(folder, f"print{k}-{{impl}}"),
+                     rng.choice([["jacket", "label"], ["jacket"], ["label"], []]),
+                     rng.choice([None, None, "dvd", "bluray", "cd"]), rng.choice(["a4", "a4", "letter", "b5"]),
+                     rng.choice(fonts + [os.path.join(folder, "missing.ttf"), folder]),
+                     rng.choice([None] * 6 + [1, 3])))
+    # long programmes (named chapters, many titles: two columns, cut lines)
+    # and a menu whose background is a video (a frame of it is taken)
+    names = ["Opening", "第一楽章 アレグロ・ノン・トロッポ", "Intermission and a very long chapter name that runs on",
+             "", "Finale", "Ünïcode ☆ Encore", "x" * 90]
+    for k, (data, facts) in enumerate(_projects(rng, 40, ("chapters",))):
+        if isinstance(data, dict) and isinstance(data.get("titles"), list) and data["titles"] \
+                and isinstance(data["titles"][0], dict):
+            data = copy.deepcopy(data)
+            first = data["titles"][0]
+            first["chapters"] = [{"time": f"00:{j // 60:02d}:{j % 60:02d}.5", "name": rng.choice(names)}
+                                 for j in range(rng.choice([3, 12, 40, 90]))]
+            first.pop("clips", None)
+            for j in range(rng.choice([0, 3, 8])):
+                data["titles"].append({**copy.deepcopy(first), "id": f"extra{j}",
+                                       "name": rng.choice(names[:3] + ["Bonus"]) + f" {j}"})
+            if rng.random() < 0.5 and isinstance(data.get("menus"), list) and data["menus"] \
+                    and isinstance(data["menus"][0], dict):
+                data["menus"][0]["background_video"] = "media/bg.mp4"
+                data["menus"][0].pop("background", None)
+        f = dict(facts)
+        f["files"] = ["/p/media/bg.mp4"]
+        out.append(C("printables.make", data, f, os.path.join(folder, f"long{k}-{{impl}}"),
+                     rng.choice([["jacket", "label"], ["jacket"]]), rng.choice([None, "dvd", "bluray"]),
+                     rng.choice(["a4", "letter"]), rng.choice(fonts), rng.choice([None] * 8 + [1, 2])))
+    for k in range(25):
+        images = [[bytes(rng.randrange(256) for _ in range(rng.randint(0, 40))).hex(), rng.randint(1, 3000),
+                   rng.randint(1, 3000)] for _ in range(rng.randint(0, 3))]
+        out.append(C("printables.pdf", os.path.join(folder, f"pdf{k}-{{impl}}"),
+                     [rng.uniform(100, 900), rng.uniform(100, 900)], images,
+                     rng.choice(["q 1 0 0 1 0 0 cm /Im0 Do Q\n", "", "0.5 G 0.4 w 1 2 3 4 re S\n", "é"])))
+    mm = [0, 1, 10, 25.4, 120.0, 129.5, 14, 0.1, 2.5, 22]
+    out.append(C("printables.small", mm, [0, 7, 9, 11, 18, 30, 14.5, 1.0, -2, 1e3],
+                 [0, 59.5, 60.5, 61, 3599.5, 3600, 7322.4, -1, 0.5, 1.5, 86400 * 3, float("nan")]))
+    return out
+
+
+PSD_ACTION_NAMES = ["Play", "play all", "Play Movie", "PLAY EVERYTHING", "Next", "next page", ">>", "Prev",
+                    "previous page", "<", "Chapter 3", "scene 07", "ch0", "ch 12", "Audio 2", "audio9",
+                    "Subtitles off", "subtitle 33", "subtitle 1", "t2", "Clips", "main", "Extras", "chapters_t1",
+                    "cm", "Hello", "", "  Play  ", "Ｐｌａｙ", "chapter ٣", "audio ٢", "Play Movie Now",
+                    "Bouton 'un'", "x" * 50, "Ünïcode Name!!", "__a__", "--"]
+
+
+def _psd_menu_doc(rng):
+    """A document laid out as a menu: "(+)" button groups with their "(=1)"
+    highlight, "(%)" thumbnail and artwork layers, sometimes in "(page)"
+    groups, over a background layer."""
+    from tests import psd_writer
+    w, h = rng.choice([(72, 48), (64, 48), (85, 48), (40, 30)])
+
+    def pixel(name, visible=True):
+        left, top = rng.randint(-4, w - 4), rng.randint(-4, h - 4)
+        right, bottom = left + rng.choice([0, 3, 8, 12, 30]), top + rng.choice([2, 5, 9])
+        lw, lh = max(0, right - left), max(0, bottom - top)
+        return psd_writer.Pixel(name, psd_writer.pattern(lw, lh, rng.randint(0, 99)) if lw and lh else b"",
+                                (left, top, right, bottom), visible=visible, opacity=rng.choice([255, 255, 128]),
+                                blend=rng.choice([b"norm", b"norm", b"mul "]))
+
+    def button():
+        name = rng.choice(["(+) Play", "(+) Chapter 2", "(+) Next", "(+) prev", "(+) Extras", "(+)", "(+) t2",
+                           "(+) audio 2", "(+) Hello", "(+)Play"])
+        kids = []
+        if rng.random() < 0.7:
+            kids.append(pixel(rng.choice(["(=1) hl", "(=2)", "(=3) more"]), visible=rng.random() < 0.3))
+        if rng.random() < 0.4:
+            kids.append(pixel("(%) thumb", visible=rng.random() < 0.5))
+        for _ in range(rng.randint(0, 2)):
+            kids.append(pixel(rng.choice(["label", "Layer 1"]), visible=rng.random() < 0.9))
+        return psd_writer.Group(name, kids, visible=rng.random() < 0.9)
+
+    top = [button() for _ in range(rng.randint(0, 3))]
+    if rng.random() < 0.4:
+        for n in range(rng.randint(1, 2)):
+            top.append(psd_writer.Group(rng.choice(["(page) One", "(PAGE) two", "(page)"]),
+                                        [button() for _ in range(rng.randint(0, 2))] + [pixel("art")],
+                                        visible=rng.random() < 0.7))
+    if rng.random() < 0.2:
+        top.append(pixel("(=1) stray"))
+    top.append(pixel("Background"))
+    composite = psd_writer.pattern(w, h, rng.randint(0, 9)) if rng.random() < 0.6 else None
+    return psd_writer.build_psd(w, h, top, composite=composite, resources=_psd_resources(rng))
+
+
+def psdmenu_cases(rng, folder=None):
+    folder = _folder("psdmenu", folder)
+    out = []
+    projects = [RICH, SMALL, BLURAY, {"version": 1, "disc": {"standard": "PAL"}},
+                {"disc": {"standard": "NTSC", "aspect": "4:3"}, "titles": [{"id": "only", "name": 5}]},
+                {"disc": {"standard": "SECAM"}}, {"disc": {"standard": "NTSC"}, "titles": [],
+                                                  "menus": [{"id": "Main"}]}]
+    for k in range(200):
+        raw = _psd_doc(rng) if rng.random() < 0.8 else None
+        names = rng.sample(PSD_ACTION_NAMES, 5)
+        out.append(C("psdmenu.parts", raw and raw.hex(), names, rng.choice([[], ["play"], ["play", "play_2"]]),
+                     rng.choice(projects[:3] + projects[4:5]), rng.random() < 0.5))
+    for k in range(120):
+        raw = _psd_doc(rng)
+        path = os.path.join(folder, f"doc{k}.psd")
+        with open(path, "wb") as f:
+            f.write(raw)
+        data = copy.deepcopy(rng.choice(projects))
+        mid = rng.choice(["main", "psd", "extras"])
+        if rng.random() < 0.3 and isinstance(data.get("menus"), list):
+            data["menus"].append({"id": mid, "buttons": [{"id": "play", "action": "title:t2", "nav": {"up": "x"}}],
+                                  "texts": [], "default_button": rng.choice(["play", "gone"]), "shapes": []})
+        out.append(C("psdmenu.import", path, data, mid, os.path.join(folder, f"imp{k}-{{impl}}"),
+                     rng.choice([".", "menus", "a/b"])))
+    for k in range(150):
+        path = os.path.join(folder, f"menu{k}.psd")
+        with open(path, "wb") as f:
+            f.write(_psd_menu_doc(rng))
+        data = copy.deepcopy(rng.choice(projects[:5] + projects[6:]))
+        mid = rng.choice(["main", "psd"])
+        if rng.random() < 0.4 and isinstance(data.get("menus"), list):
+            data["menus"].append({"id": mid, "buttons": [{"id": "play", "action": "title:t2", "nav": {"up": "x"}}],
+                                  "texts": [], "default_button": rng.choice(["play", "gone"]), "shapes": [],
+                                  "psd": "old.psd"})
+        out.append(C("psdmenu.import", path, data, mid, os.path.join(folder, f"menu{k}-{{impl}}"),
+                     rng.choice([".", "menus"])))
+    return out
+
+
 MODULES = {
     "errors": errors_cases,
     "uops": uops_cases,
@@ -3460,6 +4083,20 @@ MODULES = {
     "fontfaces": fontfaces_cases,
     "psd": psd_cases,
     "splitdisc": splitdisc_cases,
+    "report": report_cases,
+    "captions": captions_cases,
+    "scenes": scenes_cases,
+    "avchd": avchd_cases,
+    "isomake": isomake_cases,
+    "clips": clips_cases,
+    "slideshow": slideshow_cases,
+    "videots": videots_cases,
+    "titlebuttons": titlebuttons_cases,
+    "linkfx": linkfx_cases,
+    "bdmenu": bdmenu_cases,
+    "convertmenu": convertmenu_cases,
+    "printables": printables_cases,
+    "psdmenu": psdmenu_cases,
 }
 
 

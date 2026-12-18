@@ -449,6 +449,10 @@ pub fn parse(text: &str) -> Result<Json> {
 }
 
 fn quote(s: &str, out: &mut String) {
+    quote_as(s, out, true)
+}
+
+fn quote_as(s: &str, out: &mut String, ascii: bool) {
     out.push('"');
     for c in s.chars() {
         match c {
@@ -460,6 +464,7 @@ fn quote(s: &str, out: &mut String) {
             '\u{8}' => out.push_str("\\b"),
             '\u{c}' => out.push_str("\\f"),
             ' '..='~' => out.push(c),
+            _ if !ascii && c >= ' ' => out.push(c),
             _ => {
                 let mut buf = [0u16; 2];
                 for u in c.encode_utf16(&mut buf) {
@@ -511,6 +516,45 @@ fn write(v: &Json, out: &mut String) {
             out.push('}');
         }
     }
+}
+
+/// json.dumps(v, ensure_ascii=..., sort_keys=...) with its separators.
+pub fn dumps_with(v: &Json, ascii: bool, sort_keys: bool) -> String {
+    fn w(v: &Json, out: &mut String, ascii: bool, sort: bool) {
+        match v {
+            Json::Str(s) => quote_as(s, out, ascii),
+            Json::Arr(items) => {
+                out.push('[');
+                for (i, x) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    w(x, out, ascii, sort);
+                }
+                out.push(']');
+            }
+            Json::Obj(items) => {
+                let mut items: Vec<&(String, Json)> = items.iter().collect();
+                if sort {
+                    items.sort_by(|a, b| a.0.cmp(&b.0));
+                }
+                out.push('{');
+                for (i, (k, x)) in items.into_iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    quote_as(k, out, ascii);
+                    out.push_str(": ");
+                    w(x, out, ascii, sort);
+                }
+                out.push('}');
+            }
+            other => write(other, out),
+        }
+    }
+    let mut out = String::new();
+    w(v, &mut out, ascii, sort_keys);
+    out
 }
 
 /// json.dumps(v) with its defaults.

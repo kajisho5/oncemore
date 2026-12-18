@@ -1,0 +1,351 @@
+//! oncemore.bdmenu's calculations (DECISIONS §409): which menus play as a
+//! still, the map from a DVD menu's coordinates to the HD frame, a menu laid
+//! out on it, what the Blu-ray menus leave out, and the pop-up menus'
+//! pictures (each button's states, the drawn parts outside the buttons).
+//! The interactive stream (bdmvkit's igs) and the encoding (ffmpeg) are
+//! left to the vendored library and the program.
+
+use crate::errors::{key_error, raise, Result};
+use crate::json::Json;
+use crate::model::{Animate, Disc, Menu, Project};
+use crate::{png4, py};
+
+/// plays_still(menu): nothing on the menu moves or sounds
+pub fn plays_still(m: &Menu) -> bool {
+    let animated = m.images.iter().any(|x| x.animate.is_some()) || m.texts.iter().any(|x| x.animate.is_some());
+    !(m.background_video.as_deref().is_some_and(|s| !s.is_empty())
+        || m.audio.as_deref().is_some_and(|s| !s.is_empty())
+        || m.fade_in != 0.0
+        || m.fade_out != 0.0
+        || animated)
+}
+
+/// bluray.frame_size(disc): (width, height) of the Blu-ray picture
+pub fn frame_size(d: &Disc) -> Result<(i64, i64)> {
+    match d.bluray_video.as_str() {
+        Some("1080") => Ok((1920, 1080)),
+        Some("720") => Ok((1280, 720)),
+        _ if matches!(d.bluray_video, Json::Null) => Ok((1920, 1080)),
+        _ => key_error(&d.bluray_video),
+    }
+}
+
+/// frame_map(disc): (kx, ox, ky)
+pub fn frame_map(d: &Disc) -> Result<(f64, i64, f64)> {
+    let (fw, fh) = frame_size(d)?;
+    let ky = fh as f64 / d.height() as f64;
+    if d.aspect == "4:3" {
+        let kx = fh as f64 * 4.0 / 3.0 / 720.0;
+        return Ok((kx, py::round_i((fw as f64 - 720.0 * kx) / 2.0), ky));
+    }
+    Ok((fw as f64 / 720.0, 0, ky))
+}
+
+fn num(v: &Json, k: f64) -> Result<f64> {
+    match v {
+        Json::Int(_) | Json::Float(_) | Json::Bool(_) | Json::Big(_) => Ok(v.f() * k),
+        _ => raise("TypeError", format!("unsupported operand type(s) for *: '{}' and 'float'", v.class())),
+    }
+}
+
+fn rnd(x: f64) -> Result<Json> {
+    py::round(x)
+}
+
+fn at_least(n: i64, v: Json) -> Json {
+    match v {
+        Json::Int(i) if i < n => Json::Int(n),
+        other => other,
+    }
+}
+
+struct Map {
+    kx: f64,
+    ox: i64,
+    ky: f64,
+}
+
+impl Map {
+    fn x(&self, x: &Json) -> Result<Json> {
+        let v = num(x, self.kx)?;
+        rnd(self.ox as f64 + v)
+    }
+    fn w(&self, w: &Json) -> Result<Json> {
+        Ok(at_least(1, rnd(num(w, self.kx)?)?))
+    }
+    fn y(&self, y: &Json) -> Result<Json> {
+        rnd(num(y, self.ky)?)
+    }
+    fn moved(&self, a: &Option<Animate>) -> Result<Option<Animate>> {
+        let Some(a) = a else { return Ok(None) };
+        let mut a = a.clone();
+        a.dx = rnd(num(&a.dx, self.kx)?)?;
+        a.dy = rnd(num(&a.dy, self.ky)?)?;
+        if let Some(keys) = a.keys.as_mut() {
+            for k in keys.iter_mut() {
+                k.1 = rnd(num(&k.1, self.kx)?)?;
+                k.2 = rnd(num(&k.2, self.ky)?)?;
+            }
+        }
+        Ok(Some(a))
+    }
+    fn styled(&self, size: &mut Json, st: &mut crate::model::Style) -> Result<()> {
+        *size = at_least(4, rnd(num(size, self.ky)?)?);
+        if st.outline.truthy() {
+            st.outline_width = at_least(1, rnd(num(&st.outline_width, self.ky)?)?);
+        }
+        st.shadow_offset =
+            if st.shadow_offset.truthy() { at_least(1, rnd(num(&st.shadow_offset, self.ky)?)?) } else { Json::Int(0) };
+        st.letter_spacing = rnd(num(&st.letter_spacing, self.ky)?)?;
+        Ok(())
+    }
+}
+
+/// scale_menu(menu, disc, probe): a copy of the menu laid out on the HD
+/// frame; `probe(path)` reads a picture's size ({"width"}).
+pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json>) -> Result<Menu> {
+    let (kx, ox, ky) = frame_map(d)?;
+    let map = Map { kx, ox, ky };
+    let sx_dvd = (py::round_i(d.height() as f64 * d.dar().unwrap_or(0.0) / 2.0) * 2) as f64 / d.width() as f64;
+    let mut out = m.clone();
+    for b in out.buttons.iter_mut() {
+        let mut width = b.width.clone();
+        let picture = b.image.clone().filter(|s| !s.is_empty()).or_else(|| b.highlight_image.clone().filter(|s| !s.is_empty()));
+        if matches!(width, Json::Null) {
+            if let Some(pic) = picture {
+                let info = probe(&pic)?;
+                let Some(w) = info.get("width") else { return key_error(&Json::str("width")) };
+                let w = match w {
+                    Json::Int(_) | Json::Float(_) | Json::Bool(_) => w.f() / sx_dvd,
+                    other => {
+                        return raise(
+                            "TypeError",
+                            format!("unsupported operand type(s) for /: '{}' and 'float'", other.class()),
+                        )
+                    }
+                };
+                width = at_least(8, rnd(w)?);
+            }
+        }
+        if let Some(th) = b.thumb.as_mut() {
+            th.x = map.x(&th.x)?;
+            th.y = map.y(&th.y)?;
+            th.w = map.w(&th.w)?;
+            th.h = map.y(&th.h)?;
+        }
+        if let Some(a) = b.area.as_mut() {
+            a.x = map.x(&a.x)?;
+            a.y = map.y(&a.y)?;
+            a.w = map.w(&a.w)?;
+            a.h = map.y(&a.h)?;
+        }
+        map.styled(&mut b.size, &mut b.style)?;
+        b.x = map.x(&b.x)?;
+        b.y = map.y(&b.y)?;
+        b.width = if width.truthy() { map.w(&width)? } else { Json::Null };
+    }
+    for t in out.texts.iter_mut() {
+        map.styled(&mut t.size, &mut t.style)?;
+        t.x = map.x(&t.x)?;
+        t.y = map.y(&t.y)?;
+        t.line_spacing = rnd(num(&t.line_spacing, ky)?)?;
+        if t.width.truthy() {
+            t.width = map.w(&t.width)?;
+        }
+        if t.height.truthy() {
+            t.height = map.y(&t.height)?;
+        }
+        t.animate = map.moved(&t.animate)?;
+    }
+    for s in out.shapes.iter_mut() {
+        s.x = map.x(&s.x)?;
+        s.y = map.y(&s.y)?;
+        s.w = map.w(&s.w)?;
+        s.h = map.y(&s.h)?;
+    }
+    for p in out.images.iter_mut() {
+        p.x = map.x(&p.x)?;
+        p.y = map.y(&p.y)?;
+        p.w = map.w(&p.w)?;
+        p.h = map.y(&p.h)?;
+        p.animate = map.moved(&p.animate)?;
+    }
+    Ok(out)
+}
+
+/// unsupported(project): what the Blu-ray menus leave out
+pub fn unsupported(p: &Project) -> Vec<String> {
+    p.menus
+        .iter()
+        .filter(|m| m.return_to.truthy() && m.page <= 1)
+        .map(|m| {
+            format!(
+                "menu {}: return_to is for a DVD; a Blu-ray remote's Return key cannot be given a menu, \
+                 so give the menu a back button instead",
+                py::repr_str(&m.id)
+            )
+        })
+        .collect()
+}
+
+/// straight(px): a pixel drawn over transparent black with its colour
+/// restored
+pub fn straight(px: &[u8]) -> Result<Vec<u8>> {
+    if px.len() != 4 {
+        return raise(
+            "ValueError",
+            format!("{} values to unpack (expected 4)", if px.len() < 4 { "not enough" } else { "too many" }),
+        );
+    }
+    let a = px[3];
+    if 0 < a && a < 255 {
+        let f = |c: u8| 255.min(py::round_i(c as f64 * 255.0 / a as f64)) as u8;
+        return Ok(vec![f(px[0]), f(px[1]), f(px[2]), a]);
+    }
+    Ok(px.to_vec())
+}
+
+/// _over(top, look): `top` painted over the pixel `look`
+pub fn over(top: &[i64], look: &[u8]) -> Vec<i64> {
+    let a = top[3] as f64 / 255.0;
+    let la = look[3] as f64 / 255.0;
+    let out_a = a + la * (1.0 - a);
+    if out_a <= 0.0 {
+        return vec![0, 0, 0, 0];
+    }
+    let mut out: Vec<i64> =
+        (0..3).map(|i| py::round_i((top[i] as f64 * a + look[i] as f64 * la * (1.0 - a)) / out_a)).collect();
+    out.push(py::round_i(out_a * 255.0));
+    out
+}
+
+/// popup_states(menu, geoms, canvas, look): each button's (normal,
+/// selected, activated) RGBA bytes
+pub fn popup_states(
+    highlight: &str,
+    select: &str,
+    rects: &[[i64; 4]],
+    width: i64,
+    pixels: &[u8],
+    look: &[u8],
+) -> Result<Vec<[Vec<u8>; 3]>> {
+    let hl = png4::parse_color(highlight)?;
+    let sel = png4::parse_color(select)?;
+    let slice = |b: &[u8], s: i64, e: i64| -> Vec<u8> {
+        let n = b.len() as i64;
+        let (s, e) = (s.clamp(0, n), e.clamp(0, n));
+        if s >= e {
+            vec![]
+        } else {
+            b[s as usize..e as usize].to_vec()
+        }
+    };
+    let mut out = vec![];
+    for r in rects {
+        let [x0, y0, x1, y1] = *r;
+        let w = x1 - x0 + 1;
+        let (mut normal, mut selected, mut activated) = (vec![], vec![], vec![]);
+        for yy in y0..=y1 {
+            let row = slice(look, (yy * width + x0) * 4, (yy * width + x1 + 1) * 4);
+            let shape = slice(pixels, yy * width + x0, yy * width + x0 + w);
+            for i in 0..w.max(0) as usize {
+                let px = straight(&row[(4 * i).min(row.len())..(4 * i + 4).min(row.len())])?;
+                normal.extend_from_slice(&px);
+                let Some(&s) = shape.get(i) else {
+                    return raise("IndexError", "index out of range");
+                };
+                if s != 0 {
+                    selected.extend(over(&hl, &px).iter().map(|v| *v as u8));
+                    activated.extend(over(&sel, &px).iter().map(|v| *v as u8));
+                } else {
+                    selected.extend_from_slice(&px);
+                    activated.extend_from_slice(&px);
+                }
+            }
+        }
+        out.push([normal, selected, activated]);
+    }
+    Ok(out)
+}
+
+/// decorations(look, rects, width, height): the drawn parts outside the
+/// buttons, none overlapping a button or each other
+pub fn decorations(look: &[u8], rects: &[[i64; 4]], width: i64, height: i64) -> Vec<[i64; 4]> {
+    let alpha: Vec<u8> = look.iter().skip(3).step_by(4).copied().collect();
+    let mut edges: Vec<i64> = vec![0, height];
+    for r in rects {
+        edges.push(r[1]);
+        edges.push(r[3] + 1);
+    }
+    edges.sort();
+    edges.dedup();
+    let mut out = vec![];
+    for k in 0..edges.len().saturating_sub(1) {
+        let (ya, yb) = (edges[k], edges[k + 1]);
+        if ya >= yb || ya >= height {
+            continue;
+        }
+        let mut taken: Vec<(i64, i64)> =
+            rects.iter().filter(|r| r[1] <= ya && r[3] >= yb - 1).map(|r| (r[0], r[2] + 1)).collect();
+        taken.sort();
+        let mut free = vec![];
+        let mut x = 0;
+        for (a, b) in taken {
+            if a > x {
+                free.push((x, a));
+            }
+            x = x.max(b);
+        }
+        if x < width {
+            free.push((x, width));
+        }
+        for (xa, xb) in free {
+            let mut piece: Option<[i64; 4]> = None;
+            for y in ya..yb {
+                let n = alpha.len() as i64;
+                let (s, e) = ((y * width + xa).clamp(0, n), (y * width + xb).clamp(0, n));
+                let row: &[u8] = if s < e { &alpha[s as usize..e as usize] } else { &[] };
+                let lead = row.iter().take_while(|c| **c == 0).count() as i64;
+                if lead == row.len() as i64 {
+                    if let Some(p) = piece.take() {
+                        out.push(p);
+                    }
+                    continue;
+                }
+                let trail = row.iter().rev().take_while(|c| **c == 0).count() as i64;
+                let (left, right) = (xa + lead, xb - 1 - trail);
+                piece = Some(match piece {
+                    None => [left, y, right, y],
+                    Some(p) => [p[0].min(left), p[1], p[2].max(right), y],
+                });
+            }
+            if let Some(p) = piece {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+/// decoration_buttons(look, rects, width, height, home): each drawn part as
+/// (name, x, y, w, h, its picture), every arrow key back to `home`
+pub fn decoration_buttons(
+    look: &[u8],
+    rects: &[[i64; 4]],
+    width: i64,
+    height: i64,
+) -> Result<Vec<(String, i64, i64, i64, i64, Vec<u8>)>> {
+    let mut out = vec![];
+    for (k, [x0, y0, x1, y1]) in decorations(look, rects, width, height).into_iter().enumerate() {
+        let mut pic = vec![];
+        for y in y0..=y1 {
+            for px in x0..=x1 {
+                let s = ((y * width + px) * 4) as usize;
+                let e = (s + 4).min(look.len());
+                pic.extend(straight(&look[s.min(look.len())..e])?);
+            }
+        }
+        out.push((format!("~decoration{k}"), x0, y0, x1 - x0 + 1, y1 - y0 + 1, pic));
+    }
+    Ok(out)
+}

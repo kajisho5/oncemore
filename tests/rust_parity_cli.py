@@ -9,12 +9,16 @@ import contextlib
 import copy
 import hashlib
 import dataclasses
+import io
 import json
 import os
 import posixpath
 import random
+import re
 import shutil
 import sys
+import tempfile
+import threading
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -982,6 +986,703 @@ FUNCTIONS = {
     "typeset.wrap": lambda text, measure, width: typeset.wrap(text, _measure(measure), width),
     "typeset.wide": typeset.wide,
 }
+
+
+# -- step 6 (DECISIONS §409) ------------------------------------------------------------
+#
+# The modules of step 6 that are mostly computation. Where they run a
+# program (ffmpeg, ffprobe, an ISO tool) or call a vendored library's
+# writer (udfkit, vtskit, bdmvkit), the case supplies the answer and the
+# driver records what was asked: the Rust driver does the same.
+
+def _oerr(e):
+    return {"class": type(e).__name__, "message": str(e), "hint": e.hint, "code": e.code,
+            "params": e.params, "details": e.details, "issues": getattr(e, "issues", None)}
+
+
+def _caught(f):
+    """{"ok": f()}, an OncemoreError as {"error": ...}, or {"raise", "message"}."""
+    try:
+        return {"ok": f()}
+    except errors.OncemoreError as e:
+        return {"error": _oerr(e)}
+    except Exception as e:
+        return {"raise": type(e).__name__, "message": str(e)}
+
+
+def _pid_free(v, root=None):
+    """The record with the process's own names taken out: the folder of the
+    case as {folder}, the process and thread ids as {pid}."""
+    text = json.dumps(v)
+    if root:
+        text = text.replace(json.dumps(root)[1:-1], "{folder}")
+    text = text.replace(f"{os.getpid()}-{threading.get_ident()}", "{pid}").replace(f".{os.getpid()}.", ".{pid}.")
+    return json.loads(text)
+
+
+def _write_files(root, files):
+    """A folder of the case: text (str), an empty file of a size ({"size"}:
+    sparse), or a folder (None)."""
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    for rel, data in files.items():
+        p = os.path.join(root, rel)
+        if data is None:
+            os.makedirs(p, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            if isinstance(data, dict):
+                f.truncate(data["size"])
+            else:
+                f.write(data.encode("utf-8"))
+        os.utime(p, ns=(MTIME_NS, MTIME_NS))
+
+
+def _listing(root):
+    """Every file (its size) and folder under root, sorted."""
+    out = []
+    for dirpath, dirs, names in os.walk(root):
+        for d in dirs:
+            out.append([os.path.relpath(os.path.join(dirpath, d), root), None])
+        for n in names:
+            p = os.path.join(dirpath, n)
+            out.append([os.path.relpath(p, root), os.path.getsize(p)])
+    return sorted(out)
+
+
+def _probe_of(answers, asked):
+    """encode.probe as the case answers it: its dict, {} for a path it does
+    not name, or ToolFailedError ("error")."""
+    def probe(path):
+        asked.append(path)
+        a = answers.get(path) if isinstance(path, str) else None
+        if a == "error":
+            raise errors.ToolFailedError(f"cannot read {path}")
+        return dict(a or {})
+    return probe
+
+
+# report
+
+class _Err(io.StringIO):
+    def __init__(self, tty):
+        super().__init__()
+        self.tty = tty
+
+    def isatty(self):
+        return self.tty
+
+
+def _report(json_mode, verbose, tty, ops):
+    from oncemore import report
+    out, err = io.StringIO(), _Err(tty)
+    r = report.Reporter(json_mode, verbose, out=out, err=err)
+    clock = [0.0]
+    saved = report.time
+    report.time = SimpleNamespace(monotonic=lambda: clock[0])
+    done = []
+    try:
+        for op in ops:
+            name, args = op[0], list(op[1:])
+            if name == "progress":
+                clock[0] = args.pop(0)
+            if name == "error":
+                done.append(_caught(lambda: r.error(args[0], args[1], **args[2])))
+            else:
+                done.append(_caught(lambda: getattr(r, name)(*args)))
+    finally:
+        report.time = saved
+    return {"done": done, "out": out.getvalue(), "err": err.getvalue()}
+
+
+def _eta(ops):
+    from oncemore import report
+    e = report.Eta()
+    seen = []
+    for op in ops:
+        if op[0] == "update":
+            e.update(op[1], op[2])
+            seen.append([e.start, e.value, e.at])
+        else:
+            seen.append(e.remaining(op[1]))
+    return seen
+
+
+# scenes
+
+def _scenes_detect(path, threshold, min_gap, start, end, rc, stderr):
+    from oncemore import scenes, tools
+    ran = []
+
+    class Proc:
+        returncode = rc
+
+        def communicate(self, timeout=None):
+            return "", stderr
+
+    def popen(cmd, **kw):
+        ran.append(list(cmd))
+        return Proc()
+
+    saved = scenes.tools
+    scenes.tools = SimpleNamespace(require=lambda names: None, find=lambda n: n, popen=popen,
+                                   stop=lambda p, t: None, finished=lambda p: None, tail=tools.tail)
+    try:
+        result = _caught(lambda: scenes.detect(path, threshold, min_gap, start, end))
+    finally:
+        scenes.tools = saved
+    return {"ran": ran, "result": result}
+
+
+# avchd
+
+def _avchd_lay_out(root, files, bdmv, out):
+    from oncemore import avchd
+    root = root.replace("{impl}", "py")
+    _write_files(root, files)
+    r = _caught(lambda: list(avchd.lay_out(os.path.join(root, bdmv), os.path.join(root, out))))
+    return _pid_free({"result": r, "files": _listing(root)}, root)
+
+
+# iso
+
+def _iso_make(root, files, tool, writes, names, label, udf_name, shift, reporting):
+    from oncemore import iso
+    root = root.replace("{impl}", "py")
+    _write_files(root, files)
+    log = []
+
+    def run(cmd, log=None, what=None):
+        log_.append(["run", list(cmd), what, _listing(cmd[-1]) if os.path.isdir(cmd[-1]) else None])
+        out = cmd[cmd.index("-o") + 1]
+        if writes == "fail":
+            raise errors.ToolFailedError(f"{what} failed")
+        if writes:
+            with open(out + ("" if writes == "plain" else "." + writes), "wb") as f:
+                f.write(b"ISO")
+    log_ = log
+
+    def write_dvd(src, out, label, **kw):
+        log.append(["write_dvd", src, out, label, kw.get("shift"), kw.get("udf_label"), kw.get("ecc"),
+                    kw.get("on_progress") is not None])
+        if kw.get("on_progress"):
+            kw["on_progress"](0.5)
+        if writes != "fail":
+            with open(out, "wb") as f:
+                f.write(b"UDF")
+
+    class Rep:
+        def warn(self, m):
+            log.append(["warn", m])
+
+        def progress(self, step, f):
+            log.append(["progress", step, f])
+
+    saved = (iso.tools, iso.discimage)
+    iso.tools = SimpleNamespace(require=lambda names, **kw: log.append(["require", names, kw]),
+                                iso_tool=lambda pref: tuple(tool), run=run)
+    iso.discimage = SimpleNamespace(write_dvd=write_dvd, volume_names=lambda p: dict(names))
+    try:
+        r = _caught(lambda: iso.make_iso(os.path.join(root, "DVD"), os.path.join(root, "out", "disc.iso"),
+                                         label, tool[0], reporter=Rep() if reporting else None, shift=shift,
+                                         udf_name=udf_name))
+    finally:
+        iso.tools, iso.discimage = saved
+    return _pid_free({"result": r, "log": log, "files": _listing(root)}, root)
+
+
+def _iso_entries(root, files):
+    from oncemore import iso
+    root = root.replace("{impl}", "py")
+    _write_files(root, files)
+    d = os.path.join(root, "DVD")
+    entries = _caught(lambda: iso._disc_entries(d))
+    staged = _caught(lambda: list(iso._staging(d)))
+    return _pid_free({"entries": entries, "staging": staged, "files": _listing(root)}, root)
+
+
+# clips
+
+def _clips_apply(p, facts, modes, answers, which):
+    from oncemore import clips
+    for t in p.titles:
+        if t.id in modes:
+            t.video_mode = modes[t.id]
+    asked = []
+    probe = _probe_of(answers, asked)
+    saved = clips.os
+    clips.os = SimpleNamespace(path=_Path(facts), stat=os.stat)
+    try:
+        if which == "thumbnail_times":
+            r = _caught(lambda: clips.thumbnail_times(p, probe))
+        elif which == "apply_all":
+            r = _caught(lambda: clips.apply_all(p, probe))
+        elif which == "resolve":
+            r = [_caught(lambda t=t: clips.resolve(t, p.disc_for(t), probe)) for t in p.titles if t.clips]
+        else:
+            r = [_caught(lambda t=t: clips.apply(p, t, probe)) for t in p.titles if t.clips]
+    finally:
+        clips.os = saved
+    return {"result": r, "asked": asked,
+            "titles": [[t.chapters, t.chapter_names, t.chapter_posters, [c.duration for c in t.clips]]
+                       for t in p.titles],
+            "thumbs": [[m.id, b.id, b.thumb.time] for m in p.menus for b in m.buttons if b.thumb]}
+
+
+def _clips_keys(p, facts, modes, cache):
+    from oncemore import clips
+    for t in p.titles:
+        if t.id in modes:
+            t.video_mode = modes[t.id]
+    with _env({"ONCEMORE_CACHE": cache}):
+        return [[[clips.clip_key(c, clips._sig(c.source)) for c in t.clips], clips.picture_key(t),
+                 _caught(lambda t=t: clips.preview_path(p.base_dir, t, p.disc_for(t)))]
+                for t in p.titles if t.clips]
+
+
+def _join_check(paths, answers):
+    from oncemore import clips
+    asked = []
+    return {"result": _caught(lambda: clips.join_check(paths, _probe_of(answers, asked))), "asked": asked}
+
+
+# slideshow
+
+def _show(d):
+    d = copy.deepcopy(d)
+    return slideshow.Slideshow(slides=[slideshow.Slide(**s) for s in d.pop("slides")], **d)
+
+
+def _disc(standard, aspect):
+    return project.Disc(label="X", standard=standard, aspect=aspect, target="DVD5", first_play=None)
+
+
+def _show_case(d, standard, aspect, ks, frames, part, first, seconds, float_sum=None):
+    show = _show(d)
+    disc = _disc(standard, aspect)
+    out = {"music": _caught(lambda: show.music), "duration": _caught(lambda: show.duration),
+           "pan_zoom_of": [_caught(lambda k=k: show.pan_zoom_of(k)) for k in ks],
+           "zoom": [_caught(lambda k=k, n=n: show.zoom(k, n)) for k in ks for n in frames],
+           "starts": _caught(show.starts), "changes": _caught(show.changes), "fades": _caught(show.fades),
+           "fade": _caught(lambda: show.fade), "canvas": _caught(lambda: list(slideshow.canvas(disc))),
+           "hex": _caught(lambda: slideshow._hex(show.background_color)),
+           "graph": _caught(lambda: list(slideshow.graph(show, disc))),
+           "part": _caught(lambda: list(slideshow.graph(show, disc, tuple(part)))) if part else None,
+           "music_graph": _caught(lambda: list(slideshow.music_graph(show, first))),
+           "overrun": _caught(lambda: slideshow.overrun(show))}
+    out["fit_to"] = _caught(lambda: slideshow.fit_to(show, seconds))
+    out["after"] = [s.duration for s in show.slides]
+    return out
+
+
+def _show_path(d, standard, aspect, base, root, files, cache):
+    root = root.replace("{impl}", "py")
+    _write_files(root, files)
+    show = _show(d)
+    for s in show.slides:
+        s.image = s.image.replace("{root}", root)
+    if isinstance(show.audio, str):
+        show.audio = show.audio.replace("{root}", root)
+    elif isinstance(show.audio, list):
+        show.audio = [a.replace("{root}", root) if isinstance(a, str) else a for a in show.audio]
+    with _env({"ONCEMORE_CACHE": cache.replace("{root}", root)}):
+        r = _caught(lambda: slideshow.output_path(base.replace("{root}", root), show, _disc(standard, aspect)))
+    return _pid_free(r, root)
+
+
+def _ffmpeg_recorder(calls, fail=None):
+    """encode.run_ffmpeg as the case makes it: the call recorded, and its
+    output (the last argument) written, unless it is to fail."""
+    def run_ffmpeg(args, duration, log, on_progress, what=None, **kw):
+        calls.append([list(args), duration, log, what, sorted(kw)])
+        if fail is not None and len(calls) == fail:
+            raise errors.ToolFailedError(f"{what} failed")
+        os.makedirs(os.path.dirname(args[-1]) or ".", exist_ok=True)
+        with open(args[-1], "wb") as f:
+            f.write(b"VIDEO")
+    return run_ffmpeg
+
+
+def _show_render(d, standard, aspect, root, fail, ensure, float_sum=None):
+    from oncemore import encode
+    root = root.replace("{impl}", "py")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    show = _show(d)
+    calls, steps = [], []
+    saved = encode.run_ffmpeg, slideshow.tools.require
+    encode.run_ffmpeg = _ffmpeg_recorder(calls, fail)
+    slideshow.tools.require = lambda *a, **kw: None     # (ffmpeg is the recorder)
+    out = os.path.join(root, "cache", "show.mkv")
+    try:
+        if ensure:
+            title = SimpleNamespace(source=out, slideshow=show, id="t1")
+            rep = SimpleNamespace(step=lambda *a, **kw: steps.append([list(a), kw]),
+                                  progress=lambda *a: steps.append(list(a)))
+            r = _caught(lambda: [slideshow.ensure(title, _disc(standard, aspect), os.path.join(root, "log"), rep),
+                                 slideshow.ensure(title, _disc(standard, aspect), os.path.join(root, "log"), rep)])
+        else:
+            r = _caught(lambda: slideshow.render(show, _disc(standard, aspect), out, os.path.join(root, "log")))
+    finally:
+        encode.run_ffmpeg, slideshow.tools.require = saved
+    return _pid_free({"result": r, "calls": calls, "steps": steps, "files": _listing(root)}, root)
+
+
+def _show_apply(p, facts, answers):
+    asked = []
+    probe = _probe_of(answers, asked)
+    out = []
+    for t in p.titles:
+        if not t.slideshow:
+            continue
+        r = _caught(lambda t=t: slideshow.apply(t, p.disc, probe))
+        out.append([r, t.source, [a.source for a in t.audio_tracks], t.chapters, t.chapter_names,
+                    t.chapter_posters, [s.duration for s in t.slideshow.slides], t.slideshow.music_length])
+    return {"titles": out, "asked": asked}
+
+
+# videots and titlebuttons
+
+def _videots(p, facts, answers):
+    from oncemore import videots
+    asked = []
+    saved = videots.encode
+    videots.encode = SimpleNamespace(probe=_probe_of(answers, asked))
+    try:
+        still = [_caught(lambda m=m: videots.still_time(m)) for m in p.menus]
+    finally:
+        videots.encode = saved
+
+    def disc_of():
+        d = videots.disc_of(p)
+        return {"titles": [[k[0], k[1], n] for k, n in d.titles.items()],
+                "vmgm": [d.vmgm.count, d.vmgm.entries],
+                "sets": [[k, m.count, m.entries] for k, m in d.titlesets.items()]}
+    return {"most": _caught(lambda: videots.menu_buttons_most(p)), "still": still, "asked": asked,
+            "disc_of": _caught(disc_of)}
+
+
+def _titlebuttons(p, facts, modes):
+    from oncemore import titlebuttons
+    out = []
+    saved = titlebuttons.vmenu
+    titlebuttons.vmenu = SimpleNamespace(
+        Button=lambda rect, cmd, *nav: [list(rect), cmd, list(nav)],
+        TitleButtons=lambda start, end, buttons, highlight, select: [start, end, buttons, list(highlight),
+                                                                     list(select)])
+    try:
+        for t in p.titles:
+            if t.id in modes:
+                t.video_mode = modes[t.id]
+            if not t.buttons:
+                continue
+            fps = project.title_fps(t, p.disc)
+            out.append({"stretches": _caught(lambda t=t: [[a, b, [x.id for x in s]]
+                                                          for a, b, s in titlebuttons.stretches(t, fps)]),
+                        "colours": _caught(lambda t=t: titlebuttons.colours(t)),
+                        "vts": _caught(lambda t=t: titlebuttons.vts_buttons(
+                            t, fps, [f"cmd:{b.id}" for b in t.buttons]))})
+    finally:
+        titlebuttons.vmenu = saved
+    return json.loads(json.dumps(out))
+
+
+# linkfx
+
+class _MenuBuilderStub:
+    """MenuBuilder as linkfx uses it: the menu renderer is ffmpeg's, so the
+    picture of a menu at rest is a file named after it (the seam)."""
+
+    def __init__(self, project_, work, font=None):
+        from oncemore.menu import display_width
+        os.makedirs(work, exist_ok=True)
+        self.work, self.dw = work, display_width(project_.disc)
+
+    def render_base(self, m):
+        path = os.path.join(self.work, f"base-{m.id}.png")
+        with open(path, "wb") as f:
+            f.write(m.id.encode("utf-8"))
+        return path
+
+
+def _linkfx(p, facts, root, fail):
+    from oncemore import encode, linkfx
+    root = root.replace("{impl}", "py")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    calls = []
+    saved = (linkfx.MenuBuilder, encode.run_ffmpeg)
+    linkfx.MenuBuilder, encode.run_ffmpeg = _MenuBuilderStub, _ffmpeg_recorder(calls, fail)
+    out = []
+    try:
+        for m in p.menus:
+            for b in m.buttons:
+                target = _caught(lambda b=b: (lambda x: x and x.id)(linkfx.target_menu(p, b)))
+                done = None
+                if b.transition_effect or b.id.startswith("p"):
+                    done = _caught(lambda m=m, b=b: linkfx.render(
+                        p, m, b, os.path.join(root, "fx", f"{m.id}-{b.id}.mkv"), "font.ttf",
+                        os.path.join(root, "logs") if len(calls) % 2 else None))
+                out.append([m.id, b.id, target, done])
+    finally:
+        linkfx.MenuBuilder, encode.run_ffmpeg = saved
+    return _pid_free({"buttons": out, "calls": calls, "files": _listing(root)}, root)
+
+
+# bdmenu
+
+def _bdmenu(p, facts, sizes):
+    from oncemore import bdmenu
+    asked = []
+
+    def probe(path):
+        asked.append(path)
+        return dict(sizes.get(path, {}))
+    menus = [{"still": _caught(lambda m=m: bdmenu.plays_still(m)),
+              "scaled": _caught(lambda m=m: _dump(bdmenu.scale_menu(m, p.disc, probe)))} for m in p.menus]
+    return json.loads(json.dumps({"frame_map": _caught(lambda: list(bdmenu.frame_map(p.disc))),
+                                  "unsupported": bdmenu.unsupported(p), "menus": menus, "asked": asked}))
+
+
+def _bdmenu_pixels(look, width, height, pixels, rects, hl, sel, home):
+    from oncemore import bdmenu
+    look = bytes.fromhex(look)
+    canvas = SimpleNamespace(width=width, height=height, pixels=bytes.fromhex(pixels))
+    menu = SimpleNamespace(highlight_color=hl, select_color=sel)
+    geoms = [SimpleNamespace(rect=tuple(r)) for r in rects]
+    saved = bdmenu.igs
+    bdmenu.igs = SimpleNamespace(Button=lambda name, x, y, w, h, a, b, c, cmds, nav: [
+        name, x, y, w, h, _digest(a), a is b and b is c, cmds, nav])
+    try:
+        return {"states": _caught(lambda: [[_digest(x) for x in s]
+                                           for s in bdmenu.popup_states(menu, geoms, canvas, look)]),
+                "decorations": _caught(lambda: [list(d) for d in bdmenu.decorations(
+                    look, [tuple(r) for r in rects], width, height)]),
+                "buttons": _caught(lambda: bdmenu.decoration_buttons(look, [tuple(r) for r in rects], width,
+                                                                     height, home)),
+                "straight": [_caught(lambda i=i: list(bdmenu.straight(tuple(look[i:i + 4]))))
+                             for i in range(0, min(len(look), 64), 4)],
+                "over": [_caught(lambda i=i: list(bdmenu._over(tuple(look[i:i + 4]), tuple(look[i + 4:i + 8]))))
+                         for i in range(0, min(len(look) - 4, 64), 4)]}
+    finally:
+        bdmenu.igs = saved
+
+
+# convertmenu
+
+def _convert(data, facts, title_id):
+    from oncemore import convertmenu
+    data = _resolve(data)
+    with _facts(facts):
+        try:
+            new, rep = convertmenu.convert(data, title_id, facts.get("path", "/p/project.oncemore.json"))
+            return {"data": new, "report": rep}
+        except errors.OncemoreError as e:
+            return {"error": _oerr(e)}
+
+
+def _convert_file(root, text, facts, title_id):
+    from oncemore import convertmenu
+    root = root.replace("{impl}", "py")
+    _write_files(root, {"project.oncemore.json": text})
+    with _facts(dict(facts, path=os.path.join(root, "project.oncemore.json"))):
+        r = _caught(lambda: convertmenu.convert_file(root, title_id))
+    with open(os.path.join(root, "project.oncemore.json"), encoding="utf-8") as f:
+        written = f.read()
+    return _pid_free({"result": r, "written": written}, root)
+
+
+def _page_ids(p, facts, bases):
+    from oncemore import convertmenu
+    return [convertmenu.page_ids(b, p) for b in bases]
+
+
+# printables
+
+class _PrintPath:
+    def __init__(self, facts):
+        self.facts = _Path(facts)
+
+    def isfile(self, p):
+        return self.facts.isfile(p)
+
+    def __getattr__(self, name):
+        return getattr(os.path, name)
+
+
+def _printables(p, facts, root, parts, case, paper, font, fail):
+    from oncemore import printables
+    root = root.replace("{impl}", "py")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(os.path.join(root, "exports"))
+    if isinstance(font, str):
+        font = font.replace("{root}", root)
+    ran = []
+
+    def run(cmd, cwd=None, what=None, **kw):
+        texts = [[n, open(os.path.join(cwd, n), encoding="utf-8").read()]
+                 for n in re.findall(r"textfile=(t\d+\.txt)", " ".join(cmd))] if cwd else []
+        ran.append([list(cmd), what, texts])
+        if fail is not None and len(ran) == fail:
+            raise errors.ToolFailedError(f"{what} failed")
+        with open(os.path.join(cwd or "", cmd[-1]), "wb") as f:
+            f.write(f"JPEG {os.path.basename(cmd[-1])}".encode())
+    work = []
+
+    def mkdtemp(prefix=""):
+        d = tempfile.mkdtemp(prefix=prefix)
+        work.append(d)
+        return d
+    saved = (printables.tools, printables.find_font, printables.os, printables.tempfile)
+    printables.tools = SimpleNamespace(find=lambda n: n, require=lambda *a, **kw: None, run=run)
+    printables.find_font = lambda explicit=None, text="": font
+    printables.os = SimpleNamespace(path=_PrintPath(facts), makedirs=os.makedirs, replace=os.replace)
+    printables.tempfile = SimpleNamespace(mkdtemp=mkdtemp)
+    try:
+        r = _caught(lambda: printables.make(p, os.path.join(root, "exports"), parts, case, paper))
+    finally:
+        printables.tools, printables.find_font, printables.os, printables.tempfile = saved
+    pdfs = {}
+    for n in sorted(os.listdir(os.path.join(root, "exports"))):
+        with open(os.path.join(root, "exports", n), "rb") as f:
+            pdfs[n] = _digest(f.read())
+    out = {"result": r, "ran": ran, "pdfs": pdfs, "work_left": [os.path.exists(w) for w in work],
+           "programme": printables.programme(p), "title": printables.disc_title(p),
+           "background": list(printables.background_of(p))}
+    text = json.dumps(out)
+    for w in work:
+        text = text.replace(json.dumps(w)[1:-1], "{work}")
+    return _pid_free(json.loads(text), root)
+
+
+def _pdf(root, size, images, drawing):
+    from oncemore import printables
+    root = root.replace("{impl}", "py")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    paths = []
+    for i, (data, w, h) in enumerate(images):
+        path = os.path.join(root, f"im{i}.jpg")
+        with open(path, "wb") as f:
+            f.write(bytes.fromhex(data))
+        paths.append((path, w, h))
+    r = _caught(lambda: printables.write_pdf(os.path.join(root, "out.pdf"), size, paths, drawing))
+    out = None
+    if os.path.exists(os.path.join(root, "out.pdf")):
+        with open(os.path.join(root, "out.pdf"), "rb") as f:
+            out = f.read().hex()
+    return {"result": r, "pdf": out}
+
+
+# psdmenu
+
+def _psd_import(source, data, menu_id, root, rel_base):
+    from oncemore import psdmenu
+    root = root.replace("{impl}", "py")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    path = source.replace("{root}", root)
+    ran, work = [], []
+
+    def run(cmd, log=None, what=None, timeout=None):
+        ran.append([list(cmd), what, timeout])
+        with open(cmd[-1], "wb") as f:
+            f.write(b"PNG")
+
+    def mkdtemp(prefix=""):
+        d = tempfile.mkdtemp(prefix=prefix)
+        work.append(d)
+        return d
+    saved = (psdmenu.tools, psdmenu.tempfile)
+    psdmenu.tools = SimpleNamespace(find=lambda n: n, require=lambda *a, **kw: None, run=run)
+    psdmenu.tempfile = SimpleNamespace(mkdtemp=mkdtemp)
+    try:
+        r = _caught(lambda: list(psdmenu.import_psd(path, copy.deepcopy(data), menu_id,
+                                                    os.path.join(root, "menus"), os.path.join(root, rel_base))))
+    finally:
+        psdmenu.tools, psdmenu.tempfile = saved
+    written = {}
+    for dirpath, dirs, names in os.walk(root):
+        for n in names:
+            p = os.path.join(dirpath, n)
+            with open(p, "rb") as f:
+                written[os.path.relpath(p, root)] = _digest(f.read())
+    text = json.dumps({"result": r, "ran": ran, "written": dict(sorted(written.items())),
+                       "work_left": [os.path.exists(w) for w in work]})
+    for w in work:
+        text = text.replace(json.dumps(w)[1:-1], "{work}")
+    return _pid_free(json.loads(text), root)
+
+
+def _psd_parts(source, names, used, data, pages):
+    """slug, guess_action, and a document's layers: their opacity, the
+    union and clip of their bounds, the alpha union over a box."""
+    from oncemore import psd, psdmenu
+    used = set(used)
+    out = {"slugs": [[psdmenu.slug(n, used), sorted(used)] for n in names],
+           "guess": [_caught(lambda n=n: list(psdmenu.guess_action(n, data, pages))) for n in names]}
+    if source is not None:
+        try:
+            doc = psd.read_psd(bytes.fromhex(source))
+        except psd.PsdError as e:
+            out["doc"] = str(e)
+            return out
+        layers = list(doc.walk())
+        out["opacity"] = [round(psdmenu._opacity(x), 12) for x in layers]
+        box = psdmenu._union([x.bounds for x in layers if not x.is_group and not x.is_empty])
+        out["union"] = box and list(box)
+        clip = psdmenu._clip(box, doc.width, doc.height)
+        out["clip"] = clip and list(clip)
+        if clip:
+            out["alpha"] = _caught(lambda: (lambda w, h, b: [w, h, _digest(b)])(
+                *psdmenu._alpha_union(layers, clip)))
+    return out
+
+
+FUNCTIONS.update({
+    "report.reporter": _report,
+    "report.eta": _eta,
+    "captions.clock": lambda t: __import__("oncemore.captions", fromlist=["x"])._clock(t),
+    "scenes.settings": lambda s, t, g: _caught(lambda: list(__import__(
+        "oncemore.scenes", fromlist=["x"]).settings(s, t, g))),
+    "scenes.detect": _scenes_detect,
+    "avchd.built": _on_built(lambda p, facts, copied: {
+        "cap": _caught(lambda: __import__("oncemore.avchd", fromlist=["x"]).video_cap(p)),
+        "issues": _caught(lambda: __import__("oncemore.avchd", fromlist=["x"]).issues(p, copied))}),
+    "avchd.name_of": lambda name: __import__("oncemore.avchd", fromlist=["x"]).name_of(name),
+    "avchd.lay_out": _avchd_lay_out,
+    "iso.command": lambda *a: _caught(lambda: __import__("oncemore.iso", fromlist=["x"]).command(*a)),
+    "iso.entries": _iso_entries,
+    "iso.make": _iso_make,
+    "clips.apply": _on_built(_clips_apply),
+    "clips.keys": _on_built(_clips_keys),
+    "clips.rate": lambda info: __import__("oncemore.clips", fromlist=["x"])._rate(info),
+    "clips.join_check": _join_check,
+    "slideshow.show": _show_case,
+    "slideshow.output_path": _show_path,
+    "slideshow.render": _show_render,
+    "slideshow.apply": _on_built(_show_apply),
+    "videots.ycc": lambda c: list(__import__("oncemore.videots", fromlist=["x"]).ycc(c)),
+    "videots.clock": lambda s, fps: __import__("oncemore.videots", fromlist=["x"]).clock(s, fps),
+    "videots.built": _on_built(_videots),
+    "titlebuttons.built": _on_built(_titlebuttons),
+    "linkfx.built": _on_built(_linkfx),
+    "bdmenu.built": _on_built(_bdmenu),
+    "bdmenu.pixels": _bdmenu_pixels,
+    "convertmenu.convert": _convert,
+    "convertmenu.convert_file": _convert_file,
+    "convertmenu.page_ids": _on_built(_page_ids),
+    "printables.make": _on_built(_printables),
+    "printables.pdf": _pdf,
+    "printables.small": lambda mm, pts, secs: [
+        [__import__("oncemore.printables", fromlist=["x"]).px(x) for x in mm],
+        [__import__("oncemore.printables", fromlist=["x"]).pt_px(x) for x in pts],
+        [_caught(lambda s=s: __import__("oncemore.printables", fromlist=["x"]).clock(s)) for s in secs],
+        [__import__("oncemore.printables", fromlist=["x"])._circle(*c) for c in zip(mm, pts, secs[:len(mm)])]],
+    "psdmenu.import": _psd_import,
+    "psdmenu.parts": _psd_parts,
+})
 
 
 def main(argv):

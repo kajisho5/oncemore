@@ -72,3 +72,11 @@ pub fn coded(code: &Json, params: &Json) -> Json {
         ("params".to_string(), params),
     ])
 }
+
+/// An OncemoreError (or one of its classes) with what it carries beside its
+/// message: "hint", "code", "params", "details", "issues", as JSON after
+/// two NULs in the message (the parity driver takes them apart again).
+pub fn oncemore<T>(class: &str, message: impl Into<String>, extra: Vec<(&str, Json)>) -> Result<T> {
+    let extra = Json::Obj(extra.into_iter().map(|(k, v)| (k.to_string(), v)).collect());
+    raise(class, format!("{}\0\0{}", message.into(), crate::json::dumps(&extra)))
+}

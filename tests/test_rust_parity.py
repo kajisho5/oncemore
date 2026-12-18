@@ -42,6 +42,17 @@ hhea, hmtx, cmap, kern and GPOS; a family's faces, with the font list's
 output given by the case) and psd (layered documents, damaged ones
 included, and the PNG of their pixels).
 
+Step 6 (§409): report (the reporter's lines and its time left), captions'
+clock, scenes (the settings, and detect with ffmpeg's output given by the
+case), avchd (the layout and its checks), iso (the command, the entries and
+make, with the tool's run recorded), clips (resolve, apply, the cache keys,
+the rate and the join check, with ffprobe's answers given), slideshow (its
+times, transitions, ffmpeg graph, cache name, render and fit to the music),
+videots (colours, clock and what the menus and titles become),
+titlebuttons, linkfx, bdmenu, convertmenu, printables (the jacket and the
+label, their drawtext filters and PDF files) and psdmenu (a layered
+document made a menu); ffmpeg and the font list are recorded, not run.
+
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -107,6 +118,7 @@ class RustParity(unittest.TestCase):
                           f"  Python: {x[:500].decode()}\n  Rust:   {y[:500].decode()}")
         # (the bytes, not only the lines: the same newlines, nothing after)
         self.assertEqual(py.stdout, rs.stdout)
+        return py
 
     def test_errors(self):
         self.check("errors")
@@ -351,6 +363,75 @@ class RustParity(unittest.TestCase):
         self.assertGreater(len(done), 20)
         self.assertGreater(sum(1 for x in done if x["cut"]["kind"] == "chapter"), 1)
         self.assertGreater(len({x["ok"].get("code") for x in split if "ok" in x}), 8)
+
+    # -- step 6 (§409): each function's cases, those that ran and those refused
+
+    def check6(self, module, least, folder=False):
+        """check(module); then, per function, at least `least[fn]` = (ran,
+        refused) of its cases (refused: an OncemoreError or an exception
+        anywhere in what it printed)."""
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            make = rust_parity_cases.MODULES[module]
+            rng = random.Random(f"{module}-393")
+            cases = make(rng, tmp) if folder else make(rng)
+            py = self.check(module, cases)
+        counts = {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+        for fn, (ran, refused) in least.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+
+    def test_report(self):
+        self.check6("report", {"report.reporter": (300, 80), "report.eta": (200, 0)})
+
+    def test_captions(self):
+        self.check6("captions", {"captions.clock": (200, 2)})
+
+    def test_scenes(self):
+        self.check6("scenes", {"scenes.settings": (70, 250), "scenes.detect": (100, 200)})
+
+    def test_avchd(self):
+        self.check6("avchd", {"avchd.built": (400, 0), "avchd.name_of": (10, 4), "avchd.lay_out": (30, 0)},
+                    folder=True)
+
+    def test_isomake(self):
+        self.check6("isomake", {"iso.command": (12, 12), "iso.entries": (20, 4), "iso.make": (70, 50)},
+                    folder=True)
+
+    def test_clips(self):
+        self.check6("clips", {"clips.apply": (200, 30), "clips.keys": (70, 0), "clips.rate": (20, 0),
+                              "clips.join_check": (40, 50)}, folder=True)
+
+    def test_slideshow(self):
+        self.check6("slideshow", {"slideshow.show": (0, 400), "slideshow.output_path": (30, 0),
+                                  "slideshow.render": (40, 8), "slideshow.apply": (60, 4)}, folder=True)
+
+    def test_videots(self):
+        self.check6("videots", {"videots.ycc": (60, 4), "videots.clock": (50, 0), "videots.built": (350, 0)})
+
+    def test_titlebuttons(self):
+        self.check6("titlebuttons", {"titlebuttons.built": (400, 0)})
+
+    def test_linkfx(self):
+        self.check6("linkfx", {"linkfx.built": (70, 50)}, folder=True)
+
+    def test_bdmenu(self):
+        self.check6("bdmenu", {"bdmenu.built": (280, 20), "bdmenu.pixels": (120, 0)})
+
+    def test_convertmenu(self):
+        self.check6("convertmenu", {"convertmenu.convert": (40, 200), "convertmenu.page_ids": (40, 0),
+                                    "convertmenu.convert_file": (3, 8)}, folder=True)
+
+    def test_printables(self):
+        self.check6("printables", {"printables.make": (120, 30), "printables.pdf": (12, 6),
+                                   "printables.small": (0, 1)}, folder=True)
+
+    def test_psdmenu(self):
+        self.check6("psdmenu", {"psdmenu.parts": (150, 0), "psdmenu.import": (160, 40)}, folder=True)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

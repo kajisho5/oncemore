@@ -1666,6 +1666,7 @@ impl Builder<'_> {
                     source: self.file(&format!("{cw}.source"), &src),
                     start,
                     end,
+                    duration: None,
                     hold: None,
                     fit: Json::Null,
                     transition: s("cut"),
@@ -2211,6 +2212,7 @@ impl Builder<'_> {
             fit_to_audio: truthy(spec, "fit_to_audio"),
             advance: get_or(spec, "advance", s("auto")),
             auto_chapters: true,
+            music_length: Json::Null,
         };
         if show.advance == s("manual") {
             if !show.music().is_empty() {

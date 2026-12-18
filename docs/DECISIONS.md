@@ -10409,3 +10409,93 @@ built with the standard library's C API only, or the driver as a
 subprocess), with wheels or binaries for each platform CI builds; the
 zlib speed; and the vendored libraries (vtskit, udfkit, bdmvkit, dvdcc),
 which are their own repositories.
+
+## 409. Rust port of the core, step 6
+
+Step 6 of the port (method A, §396): the modules around the build that
+mostly compute, in Rust beside the Python, which stays the code that runs
+and ships, each proved equal by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases.py`. The patterns of §406 stand: the standard
+library only, a crate that is not published, Python's behaviour copied
+with its faults, and every program kept out: where a module runs ffmpeg,
+ffprobe, an ISO tool or the menu renderer, or asks for the menu font, the
+Rust takes a trait (`IsoHost`, `LinkHost`, `PsdHost`, `SlideHost`,
+`PrintHost`, a probe function) and both drivers answer from the case and
+record what was asked, as step 5 did for `build.inspect` and fc-list.
+(§407 and §408 are other branches'.)
+
+**Ported** (`rust/src/<module>.rs`; the drivers' side in
+`rust/src/parity6.rs` and the step-6 part of `tests/rust_parity_cli.py`):
+
+* `report`: the reporter's lines (for people on stderr, JSON Lines on
+  stdout) and `Eta`; the clock and whether stderr is a terminal are given.
+* `captions.clock`; `scenes`: the settings, the ffmpeg command and the
+  cuts read from showinfo lines (ffmpeg's exit status and stderr given).
+* `avchd`: the video cap, the issues, the 8.3 names and the layout of a
+  BDMV folder written to disk.
+* `iso`: the command of each tool, the entries of a VIDEO_TS folder (with
+  the staging folder of hard links) and `make_iso`'s steps.
+* `clips`: lengths in whole frames, resolve, apply, the thumbnails' times,
+  the cache keys and folder (`settings.cache_dir`), the rate and the join
+  check, with ffprobe's answers given.
+* `slideshow`: music, duration (`sum()` as each Python adds, §398), pan
+  and zoom, starts, the seeded random transitions (`random.Random(str)`:
+  SHA-512 seeding, `rust/src/sha512.rs`), fades, the ffmpeg graph whole
+  and in pieces, the music graph, `fit_to`, `overrun`, `output_path` (its
+  key reads `oncemore/slideshow.py`'s own text, as `_code()` does),
+  `render` and `ensure` with `encode.run_ffmpeg` recorded, and `apply`.
+* `videots`: the colours, the clock, the menus' most buttons, a menu's
+  seconds, a still's hold and the vtskit `Disc` of the project.
+* `titlebuttons`: the stretches, colours and vtskit buttons of each.
+* `linkfx`: the transitions, the target menu and `render` (the menu
+  pictures and ffmpeg recorded).
+* `bdmenu`: still menus, the frame and its map, a menu scaled, what is
+  left out, the pop-up states and decorations, the pixels of a look.
+* `convertmenu`: page ids, a chapter menu written as menus, `convert` and
+  `convert_file` (the project builder of step 2 as `build`).
+* `printables`: the sizes, the programme, the background, the drawtext
+  filters of the jacket and the label (text measured with `fontfaces`, cut
+  with "…"), the PDF writer and `make` (ffmpeg, the font and the work
+  folder given).
+* `psdmenu`: names to actions, the layers' bounds and alpha, the parts and
+  `import_psd` (ffmpeg recorded).
+
+**Left out**, and why: `discimage` (all of it is udfkit's writers, a
+vendored library of its own repository); `captions.load` and
+`inject_file` (dvdcc); `videots.write` and `titlebuttons.compile_buttons`
+and the mux (vtskit); `bdmenu`'s interactive streams and encoding
+(bdmvkit, ffmpeg); `clips.render_preview` (an ffmpeg run of
+`encode.clip_graph`, part of encode); the menu renderer and `find_font`
+(fc-list), which the cases answer; a stopped job
+(`tools.check_cancelled`), the orchestration's. cli, web, mcp, encode,
+build orchestration, `tools.run`, burn, settings and update are not part
+of this step.
+
+**Cases.** report 750, captions 222, scenes 801, avchd 578, isomake 222,
+clips 516, slideshow 684, videots 548, titlebuttons 519, linkfx 169,
+bdmenu 519, convertmenu 387, printables 224 and psdmenu 470: 6,609 in
+all, about 56,500 with the earlier steps'. Each module's test also counts
+the cases that ran and those refused per function, so a generator change
+that stops reaching a path fails. They pass byte for byte under Python
+3.11.18, 3.12.3 and 3.13.18. Cases that hash their own folder's path
+(`slideshow.output_path`) use one folder for both drivers.
+
+**Speed.** BENCH6
+
+**Python faults found** (ported as they are, not fixed here; each seen in
+the Python driver's output for the cases named):
+
+* `scenes.settings`: a sensitivity that is not hashable (a list) raises
+  `TypeError` from `in SENSITIVITY`, and a threshold or gap too large for
+  a float (an int of 400 digits) raises `OverflowError`, which the
+  `except (TypeError, ValueError)` does not catch; both escape instead of
+  the OncemoreError the function promises (`scenes.settings` cases).
+* `bdmenu.scale_menu`: an image button without a width whose picture the
+  probe cannot size (an answer with no `width`, as for a file that is not
+  a picture) raises `KeyError: 'width'` (`bdmenu.built`).
+* `convertmenu.convert`: a title or menu that is not an object raises
+  `AttributeError` (`'list' object has no attribute 'get'`) before the
+  project check that would refuse it as a ProjectError.
+* `psdmenu.import_psd`: a disc standard other than NTSC or PAL in the
+  project data raises `KeyError` from `STANDARDS[...]` instead of a
+  refusal.

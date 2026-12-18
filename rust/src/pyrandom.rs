@@ -24,6 +24,33 @@ impl Random {
                 break;
             }
         }
+        Random::from_key(&key)
+    }
+
+    /// random.Random(seed) for a str seed (version 2: the text and its
+    /// SHA-512 read as one big-endian int).
+    pub fn from_str(seed: &str) -> Random {
+        let mut bytes = seed.as_bytes().to_vec();
+        bytes.extend_from_slice(&crate::sha512::digest(seed.as_bytes()));
+        // (the int's 32-bit words, least significant first, high zero words left out)
+        let mut key = vec![];
+        let mut end = bytes.len();
+        while end > 0 {
+            let start = end.saturating_sub(4);
+            let mut w = 0u32;
+            for b in &bytes[start..end] {
+                w = (w << 8) | *b as u32;
+            }
+            key.push(w);
+            end = start;
+        }
+        while key.len() > 1 && *key.last().unwrap() == 0 {
+            key.pop();
+        }
+        Random::from_key(&key)
+    }
+
+    fn from_key(key: &[u32]) -> Random {
         let mut r = Random { mt: [0; N], i: N };
         r.init_genrand(19650218);
         let (mut i, mut j) = (1usize, 0usize);

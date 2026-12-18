@@ -549,3 +549,56 @@ pub fn fixed(x: f64, places: usize) -> String {
     }
     format!("{x:.places$}")
 }
+
+/// float(v) of any value json.load makes, with Python's errors.
+pub fn float_call(v: &Json) -> Result<f64> {
+    match v {
+        Json::Str(s) => float_of(s),
+        Json::Bool(b) => Ok(*b as i64 as f64),
+        Json::Int(_) | Json::Big(_) | Json::Float(_) => to_float(v),
+        other => raise(
+            "TypeError",
+            format!("float() argument must be a string or a real number, not '{}'", other.class()),
+        ),
+    }
+}
+
+/// min(a, b) of two floats as Python picks: b only when b < a.
+pub fn min2(a: f64, b: f64) -> f64 {
+    if b < a {
+        b
+    } else {
+        a
+    }
+}
+
+/// max(a, b) of two floats as Python picks: b only when b > a.
+pub fn max2(a: f64, b: f64) -> f64 {
+    if b > a {
+        b
+    } else {
+        a
+    }
+}
+
+/// f"{x:g}" of any float.
+pub fn g_any(x: f64) -> String {
+    if x.is_nan() {
+        return "nan".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "inf".into() } else { "-inf".into() };
+    }
+    let body = crate::pyfmt::g(x.abs());
+    if x.is_sign_negative() {
+        format!("-{body}")
+    } else {
+        body
+    }
+}
+
+/// f"{x:W.Pf}": fixed with `places`, right-aligned in `width`.
+pub fn fixed_w(x: f64, places: usize, width: usize) -> String {
+    let s = fixed(x, places);
+    format!("{s:>width$}")
+}

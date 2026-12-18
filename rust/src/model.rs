@@ -151,6 +151,8 @@ pub struct Clip {
     pub source: Option<String>,
     pub start: f64,
     pub end: Option<f64>,
+    /// resolved from the file (clips.resolve); None until then
+    pub duration: Option<f64>,
     pub hold: Option<f64>,
     pub fit: Json,
     pub transition: Json,
@@ -191,6 +193,8 @@ pub struct Slideshow {
     pub fit_to_audio: bool,
     pub advance: Json,
     pub auto_chapters: bool,
+    /// fitted to its music: the music's length, once probed
+    pub music_length: Json,
 }
 
 /// slideshow.TRANSITIONS's names (each is a transition, not a cut).
@@ -285,7 +289,7 @@ impl Slideshow {
             ("fit_to_audio", Json::Bool(self.fit_to_audio)),
             ("advance", self.advance.clone()),
             ("auto_chapters", Json::Bool(self.auto_chapters)),
-            ("music_length", Json::Null),
+            ("music_length", self.music_length.clone()),
             ("extra", Json::Obj(vec![])),
         ])
     }
@@ -389,7 +393,7 @@ impl Title {
                 ("source", os(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("end", of(c.end)),
-                ("duration", Json::Null),
+                ("duration", of(c.duration)),
                 ("hold", of(c.hold)),
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),

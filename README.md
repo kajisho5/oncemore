@@ -2312,8 +2312,19 @@ library files. Step 5 added `splitdisc` (a too-full DVD made into two
 projects), the rest of `fontfaces` (a font file's names, weight, widths
 and kerning, and a family's faces, the font list's output given to both
 as data) and `psd` (layered documents read, damaged ones included).
+Step 6 added the modules around the build that mostly compute: the
+progress reporter (`report`), caption times, scene-change settings and
+their reading of ffmpeg's output (`scenes`), the AVCHD layout, the ISO
+image's command and entries (`iso`), clips (their times, keys and the
+join check), slideshows (times, transitions, the ffmpeg graph, the cache
+name, the render and the fit to the music), what a DVD's menus and titles
+become (`videots`), buttons on titles, link transitions (`linkfx`),
+Blu-ray menus (`bdmenu`), menu conversion between DVD and Blu-ray
+(`convertmenu`), the printables (the jacket and the label: their text
+filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
+ffprobe and the ISO tool are not run, their answers are the case's.
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
-the same cases, about fifty thousand of them with the refused inputs and
+the same cases, about fifty-six thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
 `cargo` and is skipped without it (CI installs it). Where the code would

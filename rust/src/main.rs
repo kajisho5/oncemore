@@ -5,6 +5,7 @@
 
 mod parity4;
 mod parity5;
+mod parity6;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -994,6 +995,12 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
+        _ if STEP6.iter().any(|p| f.starts_with(p)) => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity6::call(f, args, &|data, facts| built(data, facts, schema));
+        }
         _ => {
             // (the project schema read once, only for the functions that check against it)
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
@@ -1009,6 +1016,12 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
         }
     })
 }
+
+/// the parity6 driver's modules
+const STEP6: [&str; 16] = [
+    "report.", "captions.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
+    "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
+];
 
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
