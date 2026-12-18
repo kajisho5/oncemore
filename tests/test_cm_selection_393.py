@@ -258,12 +258,18 @@ class TestApp(unittest.TestCase):
         page.wait_for_selector("#cm-selection")
         return browser, page, errors
 
+    @staticmethod
+    def disabled(page, sel):
+        """Disabled as the browser has it (CSS :disabled): Playwright 1.56,
+        CI's, does not count an <option>'s disabled attribute in is_disabled."""
+        return page.eval_on_selector(sel, "e => e.matches(':disabled')")
+
     def test_with_labels(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p, "en-US")
             self.assertIn("How the selected chapter is shown", page.inner_text("#cm-settings"))
             self.assertEqual(page.input_value("#cm-selection"), "auto")
-            self.assertFalse(page.is_disabled("#cm-selection option[value=none]"))
+            self.assertFalse(self.disabled(page, "#cm-selection option[value=none]"))
             page.select_option("#cm-selection", "line")
             self.until(page, lambda: isinstance(self.cm(), dict)
                        and self.cm().get("selection") == "line", "selection: line not kept")
@@ -294,8 +300,8 @@ class TestApp(unittest.TestCase):
             self.assertIn("サムネイルを枠線で囲む", text)
             self.assertIn("（ラベルが必要）", text)
             for v in ("even", "fit", "none"):
-                self.assertTrue(page.is_disabled(f"#cm-selection option[value={v}]"), v)
-            self.assertFalse(page.is_disabled("#cm-selection option[value=line]"))
+                self.assertTrue(self.disabled(page, f"#cm-selection option[value={v}]"), v)
+            self.assertFalse(self.disabled(page, "#cm-selection option[value=line]"))
             self.assertIn("ラベルがないので", page.inner_text("#cm-selection-hint"))
             self.assertTrue(page.is_visible("#cm-selection-kept"))
             page.select_option("#cm-selection", "line")
