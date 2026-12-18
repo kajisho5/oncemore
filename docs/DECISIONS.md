@@ -9880,3 +9880,60 @@ The same test also read the running job's priority as soon as the setting
 was saved, before the server lowers the job; it now waits for both (the
 same change as in §396's pull request).
 
+
+## 408. The step-5 port's Python bugs
+
+The Rust port's step 5 (PR #277, §406) copied Python's behaviour, faults
+included, and listed six faults in `fontfaces`, `splitdisc` and `psd`.
+They are fixed here, as §401 and §405 fixed the earlier steps' findings.
+No new error: each damaged font is the `FontError` the module already
+gives (`damaged font: <file>`, or `not a TrueType/OpenType font`), which
+its callers already catch where they read a font; nothing a disc is made
+of changes.
+
+* **A collection cut short.** `Font()` read a `.ttc`'s first offset
+  (bytes 12 to 16) outside its `try`, so a collection shorter than 16
+  bytes raised `struct.error`, and `faces`/`face` (which skip a file on
+  `OSError` and `FontError` only) let it through: a cut-short `.ttc`
+  beside a menu font stopped the build with a traceback. The read is
+  inside the `try`; it is `not a TrueType/OpenType font`, and `faces`
+  skips it as any other file that is no font.
+* **numberOfHMetrics 0.** The OpenType specification has at least one
+  metric; with 0, `advance` read the four bytes before the hmtx table
+  (index -1), or, with hmtx at the start of the file, the file's last
+  four bytes. It is `damaged font`, as other tables that are not what
+  they say are. The check is made when an advance is first asked for,
+  not in `Font()`: a font with no advances still gives its names, so
+  `faces` still finds its family as before.
+* **Lookups in a damaged table.** `struct.error` from `glyph`, `advance`
+  and `kern` (a cmap, hmtx, kern or GPOS table that ends early or points
+  past the file) escaped as itself. Each is `damaged font` now, as
+  `Font()` already said for its own tables. A failed lookup is not
+  cached.
+* **A font changed on disk.** `font()` was an `lru_cache` on the path, so
+  a running app (the GUI, the MCP server) never read a font file again
+  after it was replaced. It is now cached on the path with the file's
+  modification time (ns) and size, and read again when either changes.
+  `faces()` keeps what it found with the times and sizes of the font, its
+  folder (a file added, taken away or renamed changes the folder's) and
+  each font file it read, and looks again when any has changed; a face
+  that fc-list would newly find in another folder is not noticed until
+  one of those changes or the process restarts. `font.cache_clear` and
+  `faces.cache_clear` still empty them.
+* **splitdisc's notice.** `_Half._links` asked
+  `startswith(f"menu:{notice_id}")`, so a link to a menu of one's own
+  whose id starts with the notice's (`continuedX` when the notice is
+  `continued`) was taken for the notice: the first play was moved to the
+  first menu with a note that it "is on the other disc" (once for each
+  disc), and the Title key was dropped. `fix` writes the notice as exactly
+  `menu:<notice_id>`, with no button; `is_notice` compares the parsed
+  action's menu id with the notice's id exactly.
+* **psd.png_bytes.** A negative width and height whose product passes the
+  length check (`-1, -1` with 4 bytes) raised `struct.error` from IHDR's
+  `>II`. A width or height outside 0 to 2**31 - 1 (IHDR's range) is now
+  `ValueError` before anything is made.
+
+The Rust port copies the old behaviour; a later step brings it in line.
+Tests: `tests/test_port_bugs_408.py` (fonts made in the test, with
+damaged tables; on main before this change 10 of its 13 tests fail, the
+other three check the made font, a good PNG and the notice itself).

@@ -788,6 +788,13 @@ with `python contract/generate.py` after a contract change or a version bump; a 
 * An output folder that may not be written in stops the build before
   anything is encoded, with exit code 1 and the folder named (not oncemore's
   hidden work folder inside it; §362).
+* A damaged font is skipped or said, not a Python error (§408): a font
+  collection (`.ttc`) cut short in its header beside the menu font, a font
+  whose `hhea` gives no horizontal metrics, and a table that ends early when
+  a character, its advance or its kerning is looked up. A font file
+  changed on disk is read again by the running app. A menu whose id starts
+  with split-disc's notice (`continuedX` beside `continued`) is no longer
+  taken for it: the first play and the Title key stay as they were.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).
