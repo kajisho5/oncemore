@@ -1,11 +1,12 @@
 //! oncemore.chapterfile: chapter lists as files (DECISIONS §249). Ported:
 //! the text's form found, the text and OGM forms read, a chapter time kept
 //! on its frame, the three forms written, a title's chapter entries, and a
-//! file's bytes as UTF-8 or UTF-16 text. Not ported (refused with
-//! NotPorted): reading Matroska chapter XML (it goes through Python's XML
-//! parser and its messages) and Shift_JIS bytes.
+//! file's bytes as UTF-8, UTF-16 or Shift_JIS text, and Matroska chapter
+//! XML (through xml.rs, expat's messages; step 4, DECISIONS §402).
 
+use crate::codecs;
 use crate::errors::{raise, Result};
+use crate::xml::{self, Element};
 use crate::json::Json;
 use crate::project::{frame_at, parse_time};
 use crate::py::repr_str;
@@ -13,29 +14,18 @@ use crate::unicode;
 
 pub const FORMATS: [&str; 3] = ["text", "ogm", "xml"];
 
-/// decode(raw).
+/// decode(raw): UTF-16 with a byte order mark (its errors as Python's
+/// UnicodeDecodeError), UTF-8 with or without one, else Shift_JIS (cp932).
 pub fn decode(raw: &[u8]) -> Result<String> {
     if raw.starts_with(b"\xff\xfe") || raw.starts_with(b"\xfe\xff") {
-        let le = raw[0] == 0xff;
-        if raw.len() % 2 != 0 {
-            return raise("NotPorted", "UTF-16 of an odd length");
-        }
-        let units: Vec<u16> = raw[2..]
-            .chunks(2)
-            .map(|c| {
-                if le {
-                    u16::from_le_bytes([c[0], c[1]])
-                } else {
-                    u16::from_be_bytes([c[0], c[1]])
-                }
-            })
-            .collect();
-        return String::from_utf16(&units).or_else(|_| raise("NotPorted", "UTF-16 with a lone surrogate"));
+        return codecs::utf16_bom(raw);
     }
-    let body = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw);
-    match std::str::from_utf8(body) {
-        Ok(s) => Ok(s.to_string()),
-        Err(_) => raise("NotPorted", "Shift_JIS chapter files"),
+    if let Some(t) = codecs::utf8_sig(raw) {
+        return Ok(t);
+    }
+    match codecs::cp932(raw) {
+        Some(t) => Ok(t),
+        None => raise("OncemoreError", "the chapter file is not UTF-8, UTF-16 or Shift_JIS text"),
     }
 }
 
@@ -221,6 +211,70 @@ fn read_ogm(text: &str) -> Result<Chapters> {
         .collect())
 }
 
+fn local(tag: &str) -> &str {
+    tag.rsplit('}').next().unwrap_or(tag)
+}
+
+fn child<'a>(el: &'a Element, name: &str) -> Option<&'a Element> {
+    el.children.iter().find(|c| local(&c.tag) == name)
+}
+
+/// the stripped text of el's child `name`, None without one
+fn flag(el: &Element, name: &str) -> Option<String> {
+    child(el, name).map(|c| unicode::strip(c.text.as_deref().unwrap_or("")).to_string())
+}
+
+/// re.search(r"<!(DOCTYPE|ENTITY)", text, re.I): ı and İ are i to it
+fn declares(text: &str) -> bool {
+    let c: Vec<char> = text.chars().collect();
+    let fold = |x: char| match x {
+        '\u{131}' | '\u{130}' => 'I',
+        _ => x.to_ascii_uppercase(),
+    };
+    (0..c.len()).any(|i| {
+        c[i] == '<'
+            && c.get(i + 1) == Some(&'!')
+            && ["DOCTYPE", "ENTITY"]
+                .iter()
+                .any(|w| w.chars().enumerate().all(|(k, ch)| c.get(i + 2 + k).is_some_and(|&x| fold(x) == ch)))
+    })
+}
+
+/// _xml(text): Matroska chapter XML
+fn read_xml(text: &str) -> Result<Chapters> {
+    if declares(text) {
+        return raise("OncemoreError", "the chapter XML has a DOCTYPE; Matroska chapter XML needs none");
+    }
+    let root = match xml::from_str(text.trim_start_matches('\u{feff}'))? {
+        Ok(r) => r,
+        Err(e) => return raise("OncemoreError", format!("the chapter XML cannot be read: {e}")),
+    };
+    let all = root.iter();
+    let editions: Vec<&Element> = all.into_iter().filter(|e| local(&e.tag) == "EditionEntry").collect();
+    if editions.is_empty() {
+        return raise("OncemoreError", "the XML has no <EditionEntry>: not Matroska chapters");
+    }
+    let edition = editions
+        .iter()
+        .find(|e| flag(e, "EditionFlagDefault").as_deref() == Some("1"))
+        .unwrap_or(&editions[0]);
+    let mut out = vec![];
+    for (k, atom) in edition.children.iter().filter(|a| local(&a.tag) == "ChapterAtom").enumerate() {
+        let k = k + 1;
+        if flag(atom, "ChapterFlagHidden").as_deref() == Some("1")
+            || flag(atom, "ChapterFlagEnabled").as_deref() == Some("0")
+        {
+            continue;
+        }
+        let Some(start) = flag(atom, "ChapterTimeStart") else {
+            return raise("OncemoreError", format!("chapter {k} has no <ChapterTimeStart>"));
+        };
+        let name = child(atom, "ChapterDisplay").and_then(|d| flag(d, "ChapterString"));
+        out.push((time(&start, &format!("chapter {k}"))?, name.filter(|n| !n.is_empty())));
+    }
+    Ok(out)
+}
+
 /// parse(text, fmt): the chapters in time order, and the form.
 pub fn parse(text: &str, fmt: Option<&str>) -> Result<(Chapters, String)> {
     let fmt = match fmt {
@@ -230,7 +284,7 @@ pub fn parse(text: &str, fmt: Option<&str>) -> Result<(Chapters, String)> {
     let found = match fmt {
         "text" => read_text(text)?,
         "ogm" => read_ogm(text)?,
-        "xml" => return raise("NotPorted", "Matroska chapter XML"),
+        "xml" => read_xml(text)?,
         _ => {
             return raise(
                 "OncemoreError",

@@ -712,3 +712,57 @@ pub fn chapter_grid(a: &GridArgs) -> Result<Json> {
         ("left".into(), Json::Int(if cols > 1 { xs[0] } else { margin })),
     ]))
 }
+
+// -- the project file read (step 4, DECISIONS §402) --------------------------------
+
+pub const PROJECT_FILENAME: &str = "project.oncemore.json";
+
+/// resolve_project_path(path): a folder's project file, made absolute
+pub fn resolve_project_path(path: &str) -> String {
+    let path = if std::path::Path::new(path).is_dir() {
+        crate::pypath::join(path, PROJECT_FILENAME)
+    } else {
+        path.to_string()
+    };
+    crate::pypath::abspath(&path)
+}
+
+/// read_json(path): the file's JSON, or the ProjectError it is refused
+/// with ({"error", "code", "params", "issues"}); other errors are raised
+/// as Python raises them (a folder, text that is not UTF-8, an int of
+/// more than 4300 digits). `v313`: json's words of Python 3.13.
+pub fn read_json(path: &str, v313: bool) -> Result<std::result::Result<Json, Json>> {
+    let refused = |msg: String, code: &str, params: Vec<(String, Json)>| {
+        Ok(Err(Json::Obj(vec![
+            ("error".into(), Json::Str(msg)),
+            ("code".into(), Json::str(code)),
+            ("params".into(), Json::Obj(params)),
+            ("issues".into(), Json::Arr(vec![])),
+        ])))
+    };
+    let p = std::path::Path::new(path);
+    if p.is_dir() {
+        return raise("IsADirectoryError", format!("[Errno 21] Is a directory: {}", py::repr_str(path)));
+    }
+    let raw = match std::fs::read(p) {
+        Ok(r) => r,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return refused(format!("Project file not found: {path}"), "project_not_found",
+                           vec![("file".into(), Json::str(path))]);
+        }
+        Err(e) => return raise("OSError", e.to_string()),
+    };
+    // (open(..., encoding="utf-8"): any line end read as "\n")
+    let text = crate::zip::utf8(&raw)?.replace("\r\n", "\n").replace('\r', "\n");
+    match crate::pyjson::loads(&text, v313)? {
+        Ok(v) => Ok(Ok(v)),
+        Err(f) => match f.located(&text) {
+            Ok((msg, line, col)) => refused(
+                format!("{path}: invalid JSON at line {line} column {col}: {msg}"),
+                "bad_json",
+                vec![("line".into(), Json::Int(line as i64)), ("column".into(), Json::Int(col as i64))],
+            ),
+            Err(m) => value_error(m),
+        },
+    }
+}

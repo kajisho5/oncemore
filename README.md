@@ -2301,8 +2301,16 @@ error messages, the project made from it, its confirmation token);
 the menu templates, the encode and project presets, chapter files
 (text and OGM forms read, all three written), the layer break of a
 dual-layer disc read from its IFO files, and the free-space check.
+Step 4 added the name lists (`namelist`: CSV in UTF-8, UTF-16 or
+Shift_JIS, workbooks read and the template written), which needed zlib's
+deflate and inflate, a zip reader and writer, an XML parser with expat's
+error messages, and Unicode NFKC, all in the standard library; `png4`,
+`fontcheck`, the project file read (`load_project`), Matroska chapter XML
+and Shift_JIS chapter files, the IFO files of a DVD image or a VIDEO_TS
+folder (`layerbreak`, `request.dvd_chapters`), and the encode presets'
+library files.
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
-the same cases, about forty thousand of them with the refused inputs and
+the same cases, close to fifty thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
 `cargo` and is skipped without it (CI installs it). Where the code would

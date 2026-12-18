@@ -29,6 +29,12 @@ hash), templates, encodepresets, presets (new projects written),
 chapterfile (text and OGM forms; XML written), layerbreak (IFO bytes,
 broken ones included) and space (made-up disks).
 
+Step 4 (§402): zlib (deflate byte for byte, inflate's errors), xml
+(expat's tree and messages), namelist (CSV and workbook files, the
+template), the encode-preset library's files, the project file read,
+DVD images and VIDEO_TS folders, png4, fontcheck, and chapter XML and
+Shift_JIS chapter files.
+
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -204,6 +210,93 @@ class RustParity(unittest.TestCase):
                     files += 1
                     self.assertTrue(filecmp.cmp(py, rs, shallow=False), json.dumps(c))
             self.assertGreater(files, 200)
+
+    # -- step 4 (DECISIONS §402) --
+
+    def test_zlib(self):
+        self.check("zlib")
+
+    def test_xml(self):
+        cases = rust_parity_cases.cases("xml")
+        self.check("xml", cases)
+        py, _ = run_both(cases)
+        lines = [json.loads(x)["ok"] for x in py.stdout.splitlines()]
+        self.assertGreater(sum(1 for x in lines if isinstance(x, dict)), 500)
+        self.assertGreater(sum(1 for x in lines if isinstance(x, list)), 200)
+
+    def test_namelist(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.namelist_cases(random.Random("namelist-393"), tmp)
+            self.check("namelist", cases)
+            py, _ = run_both(cases)
+            with open(os.path.join(tmp, "py", "テンプレート.xlsx"), "rb") as a, \
+                    open(os.path.join(tmp, "rs", "テンプレート.xlsx"), "rb") as b:
+                self.assertEqual(a.read(), b.read())
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        found = [x["ok"] for x in lines if isinstance(x.get("ok"), dict) and "ok" in x["ok"]]
+        refused = [x["ok"] for x in lines if isinstance(x.get("ok"), dict) and "class" in x["ok"]]
+        self.assertGreater(len(found), 200)
+        self.assertGreater(len(refused), 150)
+        self.assertGreater(sum(1 for x in refused if x["hint"]), 50)
+
+    def test_presetlib(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.presetlib_cases(random.Random("presetlib-393"), tmp)
+            self.check("presetlib", cases)
+            py, _ = run_both(cases)
+        ops = [o for x in py.stdout.splitlines() if isinstance(json.loads(x)["ok"], dict)
+               for o in json.loads(x)["ok"]["ops"]]
+        self.assertGreater(sum(1 for o in ops if isinstance(o.get("ok"), str)), 100)
+        self.assertGreater(sum(1 for o in ops if isinstance(o.get("ok"), dict)), 10)
+        self.assertGreater(sum(1 for o in ops if "raise" in o), 200)
+
+    def test_projectfile(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.projectfile_cases(random.Random("projectfile-393"), tmp)
+            self.check("projectfile", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        built = [x["ok"] for x in lines if isinstance(x.get("ok"), dict)]
+        self.assertGreater(sum(1 for x in built if "project" in x), 50)
+        self.assertGreater(sum(1 for x in built if x.get("code") == "bad_json"), 20)
+        self.assertGreater(sum(1 for x in built if x.get("code") == "project_not_found"), 20)
+
+    def test_iso(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.iso_cases(random.Random("iso-393"), tmp)
+            self.check("iso", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        isos = [x["ok"] for x in lines if isinstance(x.get("ok"), dict)]
+        self.assertGreater(sum(1 for x in isos if "ok" in x["chapters"]), 100)
+        self.assertGreater(sum(1 for x in isos if "raise" in x["chapters"]), 30)
+        self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), list) and x["ok"]
+                               and isinstance(x["ok"][0], int)), 80)
+
+    def test_png4(self):
+        cases = rust_parity_cases.cases("png4")
+        self.check("png4", cases)
+        py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        drawn = [x["ok"] for x in lines if isinstance(x.get("ok"), dict) and "png" in x["ok"]]
+        self.assertGreater(sum(1 for x in drawn if "ok" in x["png"]), 200)
+        self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), dict) and "size" in x["ok"]), 150)
+        self.assertGreater(sum(1 for x in lines if "raise" in x), 150)
+
+    def test_fontcheck(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.fontcheck_cases(random.Random("fontcheck-393"), tmp)
+            self.check("fontcheck", cases)
+            py, _ = run_both(cases)
+        lines = [json.loads(x) for x in py.stdout.splitlines()]
+        self.assertGreater(sum(1 for x in lines if isinstance(x.get("ok"), dict) and x["ok"]["count"]), 80)
+        self.assertGreater(sum(1 for x in lines if x.get("raise") == "FontError"), 100)
+        self.assertGreater(sum(1 for x in lines if x.get("raise") == "error"), 20)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

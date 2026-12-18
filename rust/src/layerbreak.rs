@@ -1,6 +1,7 @@
 //! oncemore.layerbreak: a dual-layer DVD's layer break, from the chapters
 //! of its IFO files (their bytes, read as Python's struct reads them,
-//! errors included). Reading an ISO image is not ported.
+//! errors included), a VIDEO_TS folder's IFO files, and an ISO 9660
+//! image's VIDEO_TS (step 4, DECISIONS §402).
 
 use crate::errors::{raise, Result};
 use crate::json::Json;
@@ -206,4 +207,236 @@ pub fn pick(
         "OncemoreError",
         "no chapter is in the middle part of the disc where the layer break can go",
     )
+}
+
+// -- a VIDEO_TS folder, an ISO 9660 image (step 4, DECISIONS §402) ---------------
+
+use crate::pypath::{open_rb, os_error, read_at};
+
+/// read_folder(video_ts): the IFO files of a VIDEO_TS folder
+pub fn read_folder(video_ts: &str) -> Result<Ifos> {
+    let mut out = vec![];
+    let entries = std::fs::read_dir(video_ts).map_err(|e| os_error(&e, video_ts))?;
+    for e in entries {
+        let n = e.map_err(|e| os_error(&e, video_ts))?.file_name().to_string_lossy().into_owned();
+        if n == "VIDEO_TS.IFO" || n.ends_with("_0.IFO") {
+            let path = crate::pypath::join(video_ts, &n);
+            let mut f = open_rb(&path)?;
+            let data = read_at(&mut f, 0, u64::MAX)?;
+            out.push((n, data));
+        }
+    }
+    Ok(out)
+}
+
+/// bytes.decode("ascii", "replace")
+fn ascii(b: &[u8]) -> String {
+    b.iter().map(|&c| if c < 0x80 { c as char } else { '\u{fffd}' }).collect()
+}
+
+/// str.upper() of an ASCII-or-U+FFFD name
+fn upper(s: &str) -> String {
+    s.chars().map(|c| c.to_ascii_uppercase()).collect()
+}
+
+/// A directory's records: (name bytes, record bytes), or IndexError where
+/// Python's generator meets a record too short for its name.
+fn records(data: &[u8]) -> Vec<Result<(Vec<u8>, Vec<u8>)>> {
+    let mut out = vec![];
+    let mut i = 0usize;
+    while i < data.len() {
+        let n = data[i] as usize;
+        if n == 0 {
+            i = (i / SECTOR as usize + 1) * SECTOR as usize;
+            continue;
+        }
+        let rec = &data[i..(i + n).min(data.len())];
+        if rec.len() < 33 {
+            out.push(raise("IndexError", "index out of range"));
+            return out;
+        }
+        let name = rec[33..(33 + rec[32] as usize).min(rec.len())].to_vec();
+        out.push(Ok((name, rec.to_vec())));
+        i += n;
+    }
+    out
+}
+
+/// _records(f, lba, size): (name, lba, size, is_dir) from the big-endian
+/// halves of the fields, one at a time as Python's generator gives them
+fn records_be(f: &mut std::fs::File, lba: i64, size: i64) -> Result<Vec<Result<(String, i64, i64, bool)>>> {
+    let data = read_at(f, (lba * SECTOR) as u64, size as u64)?;
+    Ok(records(&data)
+        .into_iter()
+        .map(|r| {
+            let (name, rec) = r?;
+            let name = upper(&ascii(name.split(|&c| c == b';').next().unwrap_or(&[])));
+            Ok((name, u32_(&rec, 6)?, u32_(&rec, 14)?, byte(&rec, 25)? & 2 != 0))
+        })
+        .collect())
+}
+
+/// iso_video_ts(path): {file name: (first sector, bytes)} of VIDEO_TS
+pub fn iso_video_ts(path: &str) -> Result<Vec<(String, (i64, i64))>> {
+    let mut f = open_rb(path)?;
+    let pvd = read_at(&mut f, 16 * SECTOR as u64, SECTOR as u64)?;
+    if pvd.get(..6) != Some(b"\x01CD001") {
+        return raise("OncemoreError", format!("{path} has no ISO 9660 volume"));
+    }
+    let root = &pvd[156.min(pvd.len())..190.min(pvd.len())];
+    for r in records_be(&mut f, u32_(root, 6)?, u32_(root, 14)?)? {
+        let (name, lba, size, is_dir) = r?;
+        if is_dir && name == "VIDEO_TS" {
+            let mut out: Vec<(String, (i64, i64))> = vec![];
+            for r in records_be(&mut f, lba, size)? {
+                let (n, l, s, d) = r?;
+                if d {
+                    continue;
+                }
+                match out.iter_mut().find(|(k, _)| *k == n) {
+                    Some(item) => item.1 = (l, s),
+                    None => out.push((n, (l, s))),
+                }
+            }
+            return Ok(out);
+        }
+    }
+    raise("OncemoreError", format!("{path} has no VIDEO_TS folder"))
+}
+
+/// iso_chapters(path): ([(titleset, title, chapter, sector)], sectors)
+pub fn iso_chapters(path: &str) -> Result<(Vec<[i64; 4]>, i64)> {
+    let files = iso_video_ts(path)?;
+    let mut ifos: Ifos = vec![];
+    let mut f = open_rb(path)?;
+    for (n, (lba, size)) in &files {
+        if n == "VIDEO_TS.IFO" || n.ends_with("_0.IFO") {
+            let data = read_at(&mut f, (*lba * SECTOR) as u64, *size as u64)?;
+            ifos.push((n.clone(), data));
+        }
+    }
+    let Some((_, (at, _))) = files.iter().find(|(n, _)| n == "VIDEO_TS.IFO") else {
+        return raise("KeyError", "'VIDEO_TS.IFO'");
+    };
+    let found = chapters(&ifos)?;
+    let total = std::fs::metadata(path).map_err(|e| os_error(&e, path))?.len() as i64 / SECTOR;
+    Ok((found.into_iter().map(|[v, t, c, s]| [v, t, c, at + s]).collect(), total))
+}
+
+/// batch._iso9660_files(f, directory): {name: (sector, size)} of a
+/// top-level directory, from the little-endian halves of the fields
+pub fn iso9660_files(f: &mut std::fs::File, directory: &str) -> Result<Vec<(String, (i64, i64))>> {
+    // (struct.unpack_from("<I", b, o): the bytes of the big-endian reader reversed)
+    let le = |b: &[u8], o: i64| -> Result<i64> {
+        let v = unpack(b, o, 4)? as u32;
+        Ok(v.swap_bytes() as i64)
+    };
+    let walk = |f: &mut std::fs::File, sector: i64, size: i64| -> Result<Vec<Result<(Vec<u8>, i64, i64, bool)>>> {
+        let data = read_at(f, (sector * SECTOR) as u64, size as u64)?;
+        Ok(records(&data)
+            .into_iter()
+            .map(|r| {
+                let (ident, rec) = r?;
+                Ok((ident, le(&rec, 2)?, le(&rec, 10)?, rec[25] & 2 != 0))
+            })
+            .collect())
+    };
+    let pvd = read_at(f, 16 * SECTOR as u64, SECTOR as u64)?;
+    if pvd.get(..6) != Some(b"\x01CD001") {
+        return raise("OncemoreError", "no ISO 9660 volume descriptor in the image");
+    }
+    let root = &pvd[156.min(pvd.len())..190.min(pvd.len())];
+    let mut found = None;
+    for r in walk(f, le(root, 2)?, le(root, 10)?)? {
+        let (ident, sector, size, is_dir) = r?;
+        if is_dir && upper(&ascii(&ident)) == directory {
+            found = Some((sector, size));
+        }
+    }
+    let Some((sector, size)) = found else {
+        return raise("OncemoreError", format!("no {directory} folder in the image"));
+    };
+    let mut files: Vec<(String, (i64, i64))> = vec![];
+    for r in walk(f, sector, size)? {
+        let (ident, sector, size, is_dir) = r?;
+        if !is_dir && ident != b"\x00" && ident != b"\x01" {
+            let name = upper(ascii(&ident).split(';').next().unwrap_or(""));
+            match files.iter_mut().find(|(k, _)| *k == name) {
+                Some(item) => item.1 = (sector, size),
+                None => files.push((name, (sector, size))),
+            }
+        }
+    }
+    Ok(files)
+}
+
+/// struct.unpack(fmt, data) of n big-endian fields of `width` bytes
+fn unpack_all(data: &[u8], n: usize, width: usize) -> Result<Vec<i64>> {
+    if data.len() != n * width {
+        return raise("error", format!("unpack requires a buffer of {} bytes", n * width));
+    }
+    Ok(data.chunks(width).map(|c| c.iter().fold(0i64, |v, &x| v << 8 | x as i64)).collect())
+}
+
+/// request.dvd_chapters(image): the chapters of every title in a DVD image,
+/// from VIDEO_TS.IFO's title table and each VTS_nn_0.IFO's part-of-title
+/// table, through the image's ISO 9660 directory (batch._iso9660_files)
+pub fn dvd_chapters(image: &str) -> Result<Vec<i64>> {
+    let mut f = open_rb(image)?;
+    let files = iso9660_files(&mut f, "VIDEO_TS")?;
+    let mut read = |name: &str, offset: i64, size: i64| -> Result<Vec<u8>> {
+        let Some((_, (sector, length))) = files.iter().find(|(k, _)| k == name) else {
+            return raise("KeyError", crate::py::repr_str(name));
+        };
+        if offset + size > *length {
+            return raise("OncemoreError", format!("{image}: VIDEO_TS/{name} is shorter than its tables say"));
+        }
+        read_at(&mut f, (sector * SECTOR + offset) as u64, size as u64)
+    };
+    if !files.iter().any(|(k, _)| k == "VIDEO_TS.IFO") {
+        return raise("OncemoreError", format!("{image}: no VIDEO_TS.IFO"));
+    }
+    let tt = unpack_all(&read("VIDEO_TS.IFO", 0xC4, 4)?, 1, 4)?[0] * SECTOR;
+    let count = unpack_all(&read("VIDEO_TS.IFO", tt, 2)?, 1, 2)?[0];
+    let mut out = vec![];
+    let mut cache: Vec<(String, Vec<i64>)> = vec![];
+    for k in 0..count {
+        let entry = read("VIDEO_TS.IFO", tt + 8 + 12 * k, 12)?;
+        let chapters = unpack_all(entry.get(2..4).unwrap_or(&entry[entry.len().min(2)..]), 1, 2)?[0];
+        let vts = byte(&entry, 6)?;
+        let vts_ttn = byte(&entry, 7)?;
+        let name = format!("VTS_{vts:02}_0.IFO");
+        if !cache.iter().any(|(n, _)| *n == name) {
+            let ptt = unpack_all(&read(&name, 0xC8, 4)?, 1, 4)?[0] * SECTOR;
+            let head = read(&name, ptt, 8)?;
+            if head.len() != 8 {
+                return raise("error", "unpack requires a buffer of 8 bytes");
+            }
+            let n = (head[0] as i64) << 8 | head[1] as i64;
+            let end = unpack_all(&head[4..8], 1, 4)?[0];
+            let offsets = unpack_all(&read(&name, ptt + 8, 4 * n)?, n as usize, 4)?;
+            let parts = (0..n as usize)
+                .map(|j| {
+                    let next = if j + 1 < n as usize { offsets[j + 1] } else { end + 1 };
+                    (next - offsets[j]).div_euclid(4)
+                })
+                .collect();
+            cache.push((name.clone(), parts));
+        }
+        let list = &cache.iter().find(|(n, _)| *n == name).unwrap().1;
+        let i = vts_ttn - 1;
+        let at = if i < 0 { i + list.len() as i64 } else { i };
+        if at < 0 || at >= list.len() as i64 {
+            return raise("IndexError", "list index out of range");
+        }
+        let parts = list[at as usize];
+        if parts != chapters {
+            return raise(
+                "OncemoreError",
+                format!("{image}: title {} has {chapters} chapters in VIDEO_TS.IFO and {parts} in {name}", k + 1),
+            );
+        }
+        out.push(parts);
+    }
+    Ok(out)
 }

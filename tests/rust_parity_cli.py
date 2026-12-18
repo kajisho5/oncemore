@@ -20,7 +20,7 @@ from types import SimpleNamespace
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from oncemore import (author, chapterfile, encodepresets, errors, fontfaces, graph, layerbreak, lpcmfix,  # noqa: E402
-                      navigation, navscript, presets, project, pulldown, request, schemalite, simulate,
+                      namelist, navigation, navscript, presets, project, pulldown, request, schemalite, simulate,
                       slideshow, space, subtitles, templates, typeset, uops)
 
 _FILES = {}
@@ -495,7 +495,187 @@ def _space(needs, disks):
     return out
 
 
+# -- step 4 (DECISIONS §402) ---------------------------------------------------
+
+def _tree(e):
+    return [e.tag, dict(e.attrib), e.text, e.tail, [_tree(c) for c in e]]
+
+
+def _fromstring(text, is_bytes):
+    import xml.etree.ElementTree as ElementTree
+    try:
+        return _tree(ElementTree.fromstring(bytes.fromhex(text) if is_bytes else text))
+    except ElementTree.ParseError as e:
+        return {"error": str(e)}
+
+
+def _decompressobj(data, max_length):
+    import zlib
+    return zlib.decompressobj().decompress(bytes.fromhex(data), max_length).hex()
+
+
+def _oncemore(f):
+    """f's result, or the OncemoreError it raises: class, message, hint
+    (any other exception is the driver's {"raise": ...} line)."""
+    def run(*args):
+        try:
+            return {"ok": f(*args)}
+        except errors.OncemoreError as e:
+            return {"class": type(e).__name__, "message": str(e), "hint": e.hint}
+    return run
+
+
+def _template(out):
+    out = out.replace("{impl}", "py")
+    namelist.write_template(out)
+    with open(out, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _env(env):
+    """os.environ for a while: each key set, or taken away (None)."""
+    @contextlib.contextmanager
+    def patched():
+        old = {k: os.environ.get(k) for k in env}
+        for k, v in env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        try:
+            yield
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+    return patched()
+
+
+def _library_path(env):
+    with _env(env):
+        return encodepresets.library()
+
+
+def _library(folder, files, ops, minor=None):
+    """The encode-preset library in `folder` ({impl} named "py"), its files
+    written first (hex; null: a folder), then each op run in turn
+    (list, save, get, import, delete): each one's result or error, and the
+    files left (hex)."""
+    folder = folder.replace("{impl}", "py")
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    for name, data in files.items():
+        path = os.path.join(folder, name)
+        if data is None:
+            os.makedirs(path)
+        else:
+            with open(path, "wb") as f:
+                f.write(bytes.fromhex(data))
+    out = []
+    with _env({"ONCEMORE_ENCODE_PRESETS": folder}):
+        for op, *args in ops:
+            f = {"list": encodepresets.list_presets, "save": encodepresets.save, "get": encodepresets.get,
+                 "import": encodepresets.import_text, "delete": encodepresets.delete}[op]
+            out.append(_try(lambda: f(*args)))
+    left = {}
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            with open(path, "rb") as f:
+                left[name] = f.read().hex()
+        else:
+            left[name] = None
+    return json.loads(json.dumps({"ops": out, "files": left}).replace(json.dumps(folder)[1:-1], "{folder}"))
+
+
+def _load(path, facts, minor=None):
+    """load_project as the command reads a project: the path resolved and
+    the file read for real ({impl} named "py"), then built with the case's
+    facts; the folder named "{folder}" in what comes out."""
+    path = path.replace("{impl}", "py")
+    resolved = project.resolve_project_path(path)
+    try:
+        data = project.read_json(resolved)
+    except errors.ProjectError as e:
+        out = {"error": str(e), **errors.coded(e), "issues": e.issues}
+    else:
+        out = _build(data, dict(facts, path=resolved))
+    folder = os.path.dirname(path)
+    return json.loads(json.dumps(out).replace(json.dumps(folder)[1:-1], "{folder}"))
+
+
+def _iso(path):
+    out = {"files": _try(lambda: {n: list(v) for n, v in layerbreak.iso_video_ts(path).items()})}
+    out["chapters"] = _try(lambda: [[list(c) for c in x] if isinstance(x, list) else x
+                                    for x in layerbreak.iso_chapters(path)])
+    return out
+
+
+def _read_folder(path):
+    return sorted([n, hashlib.sha256(b).hexdigest()] for n, b in layerbreak.read_folder(path).items())
+
+
+def _png_draw(w, h, fill, ops, palette, depth, gets, minor=None):
+    from oncemore import png4
+    c = png4.Canvas(w, h, fill)
+    steps = []
+    for op in ops:
+        if op[0] == "fill":
+            steps.append(_try(lambda: c.fill_rect(*op[1:])))
+        elif op[0] == "stroke":
+            steps.append(_try(lambda: c.stroke_rect(*op[1:])))
+        else:
+            steps.append(_try(lambda: c.blit_mask(png4.Mask.from_gray(bytes.fromhex(op[1]), *op[2:5]), op[5])))
+    return {"steps": steps, "pixels": bytes(c.pixels).hex(), "used": c.used_indices(),
+            "get": [_try(lambda: c.get(gets[i], gets[i + 1])) for i in range(0, len(gets), 2)],
+            "png": _try(lambda: png4.encode_indexed_png(c, palette, depth).hex())}
+
+
+def _png_read(data):
+    from oncemore import png4
+    c, palette = png4.read_indexed_png(bytes.fromhex(data))
+    return {"size": [c.width, c.height], "pixels": bytes(c.pixels).hex(), "palette": [list(p) for p in palette]}
+
+
+def _png_mask(data, w, h, threshold):
+    from oncemore import png4
+    m = png4.Mask.from_gray(bytes.fromhex(data), w, h, threshold)
+    return {"runs": [list(r) for r in m.runs], "bbox": list(m.bbox()) if m.bbox() else None}
+
+
+def _coverage(path, probes):
+    from oncemore import fontcheck
+    cov = fontcheck.coverage(path)
+    return {"count": len(cov.ranges), "ranges": [list(r) for r in cov.ranges[:200]],
+            "in": [p in cov for p in probes]}
+
+
 FUNCTIONS = {
+    "fontcheck.missing": lambda path, text: __import__("oncemore.fontcheck", fromlist=["x"]).missing(path, text),
+    "fontcheck.coverage": _coverage,
+    "png4.draw": _png_draw,
+    "png4.read": _png_read,
+    "png4.mask": _png_mask,
+    "png4.parse_color": lambda v: list(__import__("oncemore.png4", fromlist=["x"]).parse_color(v)),
+    "layerbreak.iso": _iso,
+    "layerbreak.read_folder": _read_folder,
+    "request.dvd_chapters": request.dvd_chapters,
+    "project.load": _load,
+    "project.resolve_path": project.resolve_project_path,
+    "encodepresets.library_path": _library_path,
+    "encodepresets.library": _library,
+    "zlib.compress": lambda data, level: __import__("zlib").compress(bytes.fromhex(data), level).hex(),
+    "zlib.decompress": lambda data: __import__("zlib").decompress(bytes.fromhex(data)).hex(),
+    "zlib.decompressobj": _decompressobj,
+    "zlib.crc32": lambda data: __import__("zlib").crc32(bytes.fromhex(data)),
+    "xml.fromstring": _fromstring,
+    "namelist.read": _oncemore(namelist.read),
+    "namelist.sheet_name": namelist.sheet_name,
+    "namelist.heading": namelist._heading,
+    "namelist.letters": namelist._letters,
+    "namelist.write_template": _template,
     "space.check": _space,
     "space.gb": space.gb,
     "layerbreak.read": _layers,

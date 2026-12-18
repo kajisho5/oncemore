@@ -10178,3 +10178,131 @@ reading Matroska chapter XML and Shift_JIS chapter files,
 `request.dvd_chapters` and `layerbreak`'s ISO reading, and the encode presets'
 library files. Python's `str.format` is still ported for ints only; no
 module ported so far needs more.
+
+## 402. Rust port of the core, step 4
+
+Step 4 of the port (method A, §396): more of the core in Rust beside the
+Python, which stays the code that runs and ships, each part proved equal
+by `tests/test_rust_parity.py`. The patterns of steps 1 to 3 stand: the
+standard library only, a crate that is not published, the computer asked
+through real files the cases write (or the `build::Host` answers), and
+Python's behaviour copied, faults included.
+
+**Ported.**
+
+* `namelist`: a name list from CSV (UTF-8 with or without a BOM, UTF-16,
+  Shift_JIS; Python's `csv` reader, field limit included) or from a
+  workbook (the active tab, hidden rows and sheets, shared and inline
+  strings, readings left out, dates found by their number format), the
+  heading found through NFKC, and the template written byte for byte.
+  Under it, new to the crate: `zlib.rs` (zlib's deflate at levels 4 to 9,
+  byte for byte, lazy matching on its hash chains, and inflate with zlib's
+  error messages and `decompressobj`'s length limit), `zip.rs` (zipfile's
+  reading with its errors and checks, overlapping entries included, and
+  its writing), `xml.rs` (ElementTree on expat: the tree, namespaces, and
+  every not-well-formed message with expat's line and column; DOCTYPE is
+  refused as not ported, nothing oncemore reads has one), `codecs.rs` and
+  `codec_tables.rs` (cp932, Mac Roman, UTF-16 with Python's error words,
+  NFKC from Python 3.13's tables, `rust/tools/codec_tables.py`).
+* `png4` (canvases, masks, palette PNGs written and read, colours' text)
+  and `fontcheck` (a font's cmap, formats 4 and 12, collections, with
+  `struct`'s errors on a short file).
+* `project.resolve_project_path` and `read_json`, so `load_project` reads
+  the file as Python does (CRLF, a BOM, not UTF-8, 5000-digit ints).
+* `chapterfile`: Matroska chapter XML and Shift_JIS files.
+* `layerbreak.read_folder`, `iso_video_ts`, `iso_chapters` and
+  `request.dvd_chapters` (with `batch._iso9660_files`): the directory
+  records' big-endian halves in one and little-endian in the other, as
+  the Python reads them.
+* `encodepresets`' library: `library`, list, save (slugged ids counted
+  up), get, import and delete, on real folders.
+
+`str.format` beyond ints was not needed: nothing ported uses it.
+
+**Cases.** New modules zlib (1,166), xml (1,505), namelist (942),
+presetlib (267), projectfile (250), iso (649), png4 (1,226) and fontcheck
+(820), and chapterfile grew by 900 (XML, Shift_JIS, broken UTF-16): about
+7,700 new cases, close to 50,000 in all, each set with broken and damaged
+inputs. They pass byte for byte under Python 3.11.18, 3.12.3 and 3.13.18
+(expat 2.6.1 and 2.9.0); `struct`'s words for a byte out of range differ
+between 3.11 and 3.12, so the cases carry the minor version as the request
+cases do. The cases write their files (CSVs, workbooks, ISO images,
+fonts) when they are made, and the drivers read the same ones.
+
+**Speed.** `python rust/tools/bench.py` (one process per module, best of
+3, Python's start 0.2 s, Rust's 2 ms) gives 4.1 times overall less start,
+65.7 s against 16.0 s. The step 4 modules run small fast cases, so they
+were timed again with each set repeated ten times, start taken off:
+
+| Module | Cases | Python s | Rust s | Ratio |
+|---|---|---|---|---|
+| zlib | 11,660 | 1.97 | 3.32 | 0.6 |
+| xml | 15,050 | 0.36 | 0.19 | 1.9 |
+| namelist | 9,260 | 2.60 | 0.95 | 2.7 |
+| presetlib | 2,670 | 12.60 | 2.74 | 4.6 |
+| projectfile | 2,500 | 7.09 | 1.84 | 3.9 |
+| iso | 6,490 | 0.52 | 0.23 | 2.3 |
+| png4 | 12,260 | 0.85 | 0.60 | 1.4 |
+| fontcheck | 8,200 | 0.22 | 0.10 | 2.2 |
+| chapterfile | 36,200 | 1.88 | 0.56 | 3.3 |
+| step 4 | | 28.09 | 10.53 | 2.7 |
+
+zlib is slower in Rust: Python's `zlib` is C with its own fast paths
+and the Rust deflate is a plain port; the step 4 drivers also pay for hex
+in and out. Where Python calls C (zlib, expat, `bytes.find`) the gain is
+small; where it runs Python (building the project, the simulator, the
+library, the project file) it is 4 to 5 times.
+
+**A whole disc.** `tools/measure.py` (§387) on `examples/basic` (made by
+`oncemore init`: two titles, 24 s and 12 s, two menus), 4 cores:
+
+| Build | Wall s | Programs only | Python only | Neither | oncemore CPU s |
+|---|---|---|---|---|---|
+| DVD | 19.2 | 16.5 s (86.0%) | 1.1 s (5.9%) | 1.6 s (8.1%) | 1.1 |
+| Blu-ray | 49.2 | 46.3 s (94.0%) | 1.6 s (3.2%) | 1.4 s (2.8%) | 1.9 |
+
+ffmpeg encoding is 86 to 94 % of a build; oncemore's own code is 3 to 6 %
+of the wall time (png4 is half of it: 0.5 s and 0.9 s of CPU), so Rust
+can take at most about that share off a build. Longer titles make the
+share smaller.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `namelist`: a CSV whose text is only byte order marks raises
+  `IndexError` (`splitlines()[0]` of nothing); in a workbook, a
+  relationship without `Target` raises `AttributeError`, a number format
+  without `numFmtId` and a shared-string cell with an empty `<v/>` raise
+  `TypeError`, a cell reference without letters (`1A`) raises
+  `AttributeError`, none of them the "cannot read it" error; a negative
+  shared-string index or `activeTab` takes an entry from the end; a damaged
+  part's `zlib.error` or `BadZipFile` (bad CRC) escapes, and `sheet_name`
+  lets them through too.
+* `usertemplates._ID_RE` ends in `$`, so an id with a last newline
+  (`"abc\n"`) passes and names the file `abc\n.json`.
+* `chapterfile.decode`: broken UTF-16 escapes as `UnicodeDecodeError`.
+* `project.read_json`: a file that is not UTF-8, a folder, or an int of
+  more than 4300 digits escapes as `UnicodeDecodeError`,
+  `IsADirectoryError` or `ValueError`, not `ProjectError`.
+* `encodepresets.get`: damaged JSON escapes as `JSONDecodeError`, and a
+  file that holds no object as `AttributeError`.
+* `layerbreak.iso_chapters`: an image without `VIDEO_TS.IFO` raises
+  `KeyError`; a short directory record raises `IndexError`.
+  `request.dvd_chapters`: a title number 0 in the title table takes the
+  titleset's last title (index -1); damaged tables escape as
+  `struct.error`, `IndexError` and `KeyError`.
+* `png4`: a bit depth over 8 (but 8) raises `ValueError: range() arg 3
+  must not be zero` on writing and `ZeroDivisionError` on reading;
+  `Canvas.get` takes negative places from the end; `parse_color` takes
+  `#-1-2-3` (signs, other scripts' digits, underscores: `int(s, 16)`).
+
+**What is not ported.** `splitdisc` (it runs `build.inspect` and a
+recording builder), `fontfaces` beyond measuring (the name, OS/2, hhea,
+hmtx, kern and GPOS tables, and finding faces through fc-list) and `psd`.
+Before oncemore can switch to the Rust core (phase 5): those three; the
+parts that run programs (encode, the menu renderer's ffmpeg calls,
+`tools.run`), the build's orchestration (`build.py`), the GUI server and
+the CLI; a way to call Rust from Python (a CPython extension built with
+the standard library's C API only, or the driver as a subprocess), with
+wheels or binaries for each platform CI builds; the zlib speed; and the
+vendored libraries (vtskit, udfkit, bdmvkit, dvdcc), which are their own
+repositories.

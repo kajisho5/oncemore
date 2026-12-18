@@ -1471,6 +1471,133 @@ def encodepresets_cases(rng):
     return out
 
 
+def _enc_settings(rng):
+    picture = ["video_bitrate", "scan", "fit", "tone_map"]
+    sound = ["codec", "bitrate", "channels", "passthrough", "lpcm_bits", "dither", "loudness"]
+    if rng.random() < 0.5:
+        return rng.choice([{}, {"video_bitrate": "6M", "scan": "progressive"}, {"fit": "fill"},
+                           {"video_bitrate": 5000000, "audio": {"codec": "ac3", "bitrate": "448k"}},
+                           {"tone_map": True, "audio": {"channels": 2}}])
+    s = {k: rng.choice([v for v in ENCODE_VALUES[k] if v != 1e309]) for k in rng.sample(picture, rng.randint(0, 3))}
+    if rng.random() < 0.6:
+        s["audio"] = {k: rng.choice(ENCODE_VALUES[k]) for k in rng.sample(sound, rng.randint(0, 3))}
+    if rng.random() < 0.1:
+        s["x"] = 1
+    if rng.random() < 0.4:
+        s = {k: v for k, v in s.items() if v is not None}
+    return s
+
+
+PRESET_NAMES = ["My preset", "  私の設定  ", "", None, "Ünïcode Straße", "a" * 100, "İstanbul", "---", 5, 0, True,
+                [1], {"x": 1}, 2.5, "x/y", "\t", "Preset 2", "ǅ"]
+PRESET_IDS = ["my_preset", "preset", "abc\n", "Bad", "", "-x", "a" * 64, "a" * 65, "x.y", "my_preset_2", "../x",
+              "menu", "q"]
+
+
+def presetlib_cases(rng, folder=None):
+    """The encode-preset library's files (step 4, §402): a folder with
+    presets in it (good ones, damaged JSON, a BOM, CRLF, not UTF-8, not an
+    object, bad settings, names that are no id, a folder named .json),
+    then list, save (names slugged, ids counted up), get, import and
+    delete in turn; each result or error and the files left. And where
+    the library is, from the environment."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-presetlib")
+    minor = sys.version_info[1]
+    out = []
+    for k in range(260):
+        files = {}
+        for _ in range(rng.randint(0, 5)):
+            pid = rng.choice(PRESET_IDS[:3] + PRESET_IDS[5:] + ["zz", "b-1", "UPPER", "with space"])
+            doc = {"oncemore_encode_preset": rng.choice([1, 1, 1, 2, "1", True, 1.0]),
+                   "name": rng.choice(PRESET_NAMES), "settings": _enc_settings(rng)}
+            if rng.random() < 0.1:
+                doc = rng.choice([[], "x", 3, None, {"settings": []}, {"settings": 0}, {"name": "n"}])
+            text = json.dumps(doc, indent=rng.choice([None, 2]), ensure_ascii=rng.random() < 0.5)
+            r = rng.random()
+            if r < 0.08:
+                text = _mutate_text(rng, text, JSON_BITS)
+            elif r < 0.12:
+                text = text.replace("\n", "\r\n").replace(",", ",\r")
+            raw = text.encode("utf-8", "surrogatepass")
+            if rng.random() < 0.05:
+                raw = rng.choice([b"\xef\xbb\xbf", b"\xff", b"{\x80}"]) + raw
+            files[pid + rng.choice([".json"] * 6 + [".txt", ""])] = raw.hex()
+        if rng.random() < 0.05:
+            files["dir.json"] = None
+        ops = []
+        for _ in range(rng.randint(1, 6)):
+            r = rng.random()
+            if r < 0.2:
+                ops.append(["list"])
+            elif r < 0.45:
+                ops.append(["save", _enc_settings(rng), rng.choice(PRESET_NAMES)])
+            elif r < 0.65:
+                ops.append(["get", rng.choice(PRESET_IDS + [p.rsplit(".", 1)[0] for p in files] * 4)])
+            elif r < 0.85:
+                doc = {"oncemore_encode_preset": rng.choice([1, 1, 2, True, 1.0, "1", None]),
+                       "name": rng.choice(PRESET_NAMES), "settings": _enc_settings(rng)}
+                text = json.dumps(doc) if rng.random() < 0.85 else rng.choice(["", "{", "[]", "1", "null", "{}"])
+                ops.append(["import", text])
+            else:
+                ops.append(["delete", rng.choice(PRESET_IDS + [p.rsplit(".", 1)[0] for p in files])])
+        ops.append(["list"])
+        out.append(C("encodepresets.library", os.path.join(folder, "{impl}", f"lib{k}"), files, ops, minor))
+    for env in [{"ONCEMORE_ENCODE_PRESETS": "/p/q"}, {"ONCEMORE_ENCODE_PRESETS": "", "ONCEMORE_TEMPLATES": "/t/x"},
+                {"ONCEMORE_ENCODE_PRESETS": None, "ONCEMORE_TEMPLATES": None, "XDG_DATA_HOME": "/d",
+                 "HOME": "/home/u"},
+                {"ONCEMORE_ENCODE_PRESETS": None, "ONCEMORE_TEMPLATES": None, "XDG_DATA_HOME": "", "HOME": "/home/u"},
+                {"ONCEMORE_ENCODE_PRESETS": None, "ONCEMORE_TEMPLATES": "/t/", "HOME": "/"},
+                {"ONCEMORE_ENCODE_PRESETS": None, "ONCEMORE_TEMPLATES": None, "XDG_DATA_HOME": None, "HOME": "/"},
+                {"ONCEMORE_ENCODE_PRESETS": None, "ONCEMORE_TEMPLATES": "rel/t", "HOME": "/h"}]:
+        out.append(C("encodepresets.library_path", env))
+    return out
+
+
+def projectfile_cases(rng, folder=None):
+    """load_project's file reading (step 4, §402): a project file (the
+    examples and the test projects) written as people and tools leave it,
+    whole, with its JSON broken, CRLF or CR line ends, a BOM, bytes that
+    are not UTF-8, an int of 5000 digits; given as the file, its folder,
+    or a path that is not there; then built with the case's facts."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-projectfile")
+    minor = sys.version_info[1]
+    datas = [_load("examples", d, "project.oncemore.json") for d in ("basic", "batch")] + [RICH, TIGHT, SMALL, BLURAY]
+    out = []
+    for k in range(240):
+        data = copy.deepcopy(rng.choice(datas))
+        text = json.dumps(data, indent=rng.choice([None, 2, 4]), ensure_ascii=rng.random() < 0.5)
+        r = rng.random()
+        if r < 0.25:
+            text = _mutate_text(rng, text, JSON_BITS)
+        elif r < 0.3:
+            text = text.replace("{", '{"big": ' + "7" * 5000 + ", ", 1)
+        if rng.random() < 0.15:
+            text = text.replace("\n", rng.choice(["\r\n", "\r"]))
+        raw = text.encode("utf-8", "surrogatepass")
+        r = rng.random()
+        if r < 0.05:
+            raw = b"\xef\xbb\xbf" + raw
+        elif r < 0.08:
+            i = rng.randrange(len(raw) + 1)
+            raw = raw[:i] + rng.choice([b"\xff", b"\xe3\x81", b"\xc0\xaf"]) + raw[i:]
+        case = os.path.join(folder, f"case{k}")
+        os.makedirs(case, exist_ok=True)
+        name = rng.choice(["project.oncemore.json"] * 3 + ["mine.json"])
+        with open(os.path.join(case, name), "wb") as f:
+            f.write(raw)
+        path = rng.choice([os.path.join(case, name)] * 4 + [case, case + "/", os.path.join(case, "gone.json")])
+        out.append(C("project.load", path, _facts(every_file=rng.random() < 0.7, check_files=rng.random() < 0.5),
+                     minor))
+    os.makedirs(os.path.join(folder, "nested", "project.oncemore.json"), exist_ok=True)
+    out.append(C("project.load", os.path.join(folder, "nested"), _facts(), minor))
+    for p in ["", ".", "examples/basic", "examples/basic/", "./examples//basic/../basic", "/", "a/b/../../c",
+              "examples/basic/project.oncemore.json", "//x//y/"]:
+        out.append(C("project.resolve_path", p))
+    return out
+
+
 def presets_cases(rng, folder=None):
     """The presets listed (in each language and none), each one's project,
     unknown ones, and new projects from them: labels, standards and
@@ -1543,7 +1670,66 @@ def chapterfile_cases(rng):
             elif enc == "utf-16-le":
                 raw = b"\xff\xfe" + raw
             out.append(C("chapterfile.decode", raw.hex()))
+    # step 4 (§402): Matroska chapter XML, Shift_JIS bytes, broken UTF-16
+    for k in range(700):
+        text = _chapter_xml(rng)
+        if k % 3 == 1:
+            for _ in range(rng.randint(1, 2)):
+                i = rng.randrange(len(text) + 1)
+                text = text[:i] + rng.choice(XML_BITS + ["<!DOCTYPE x>", "<!entity", "<!EntIty", "</ChapterAtom>",
+                                                         "<ChapterAtom/>"]) + text[i:]
+        out.append(C("chapterfile.read", text, rng.choice([None] * 6 + ["xml", "text"]), rng.choice(FPS)))
+    for _ in range(200):
+        text = _chapter_text(rng) if rng.random() < 0.5 else _chapter_xml(rng)
+        try:
+            raw = text.encode("cp932")
+        except UnicodeEncodeError:
+            raw = text.encode("utf-8")
+        r = rng.random()
+        if r < 0.3:
+            raw = rng.choice([b"\x82\xa0\x81", b"\x80", b"\xff", b"\xa0", b"\xfd", b"\x81\x7f"]) + raw
+        elif r < 0.5:
+            raw = rng.choice([b"\xff\xfe", b"\xfe\xff"]) + raw[:rng.randrange(len(raw) + 1)]
+        elif r < 0.6:
+            raw = b"\xff\xfe" + text.encode("utf-16-le") + rng.choice([b"\x00", b"\x00\xd8", b"\x00\xdc\x41\x00", b""])
+        out.append(C("chapterfile.decode", raw.hex()))
     return out
+
+
+CHAPTER_XML_NAMES = ["Opening", "第一部 発表会", "A &amp; B", "", "  spaced  ", "&lt;x&gt;"]
+
+
+def _chapter_xml(rng):
+    """Matroska chapter XML: editions (a default one or not), atoms hidden,
+    disabled or without a start, names or none, namespaces, comments."""
+    editions = []
+    for _ in range(rng.choice([0, 1, 1, 1, 2, 3])):
+        atoms = []
+        for _ in range(rng.randint(0, 6)):
+            parts = []
+            if rng.random() < 0.93:
+                t = rng.choice(CHAPTER_TIMES if rng.random() < 0.95 else BAD_TIMES)
+                parts.append(f"<ChapterTimeStart>{rng.choice(['', ' '])}{t}</ChapterTimeStart>")
+            if rng.random() < 0.15:
+                parts.append(f"<ChapterFlagHidden>{rng.choice(['1', '0', ' 1 '])}</ChapterFlagHidden>")
+            if rng.random() < 0.15:
+                parts.append(f"<ChapterFlagEnabled>{rng.choice(['1', '0'])}</ChapterFlagEnabled>")
+            if rng.random() < 0.8:
+                name = rng.choice(CHAPTER_XML_NAMES)
+                parts.append(rng.choice([f"<ChapterDisplay><ChapterString>{name}</ChapterString>"
+                                         "<ChapterLanguage>jpn</ChapterLanguage></ChapterDisplay>",
+                                         "<ChapterDisplay/>", f"<ChapterString>{name}</ChapterString>"]))
+            rng.shuffle(parts)
+            atoms.append("<ChapterAtom>" + rng.choice(["", "\n  "]).join(parts) + "</ChapterAtom>")
+        flag = rng.choice(["", "<EditionFlagDefault>1</EditionFlagDefault>", "<EditionFlagDefault>0</EditionFlagDefault>",
+                           "<EditionFlagDefault> 1</EditionFlagDefault>"])
+        editions.append(f"<EditionEntry>{flag}{''.join(atoms)}</EditionEntry>")
+    ns = rng.choice(["", ' xmlns="urn:matroska"', ' xmlns:m="urn:m"'])
+    head = rng.choice(['<?xml version="1.0" encoding="UTF-8"?>\n', "", "\ufeff", "  \n", "<!-- chapters -->"])
+    body = f"<Chapters{ns}>" + "\n".join(editions) + "</Chapters>"
+    if rng.random() < 0.1:
+        body = f"<Tags><x>{body}</x></Tags>"
+    return head + body + rng.choice(["", "\n", "\r\n"])
 
 
 def _vts_ifo(rng, titles):
@@ -1643,6 +1829,332 @@ def layerbreak_cases(rng):
     return out
 
 
+def _dir_record(name, lba, size, is_dir, le=None):
+    """An ISO 9660 directory record: both-endian sector and size (the
+    little-endian halves may be given apart: a damaged image)."""
+    import struct
+    le_lba, le_size = le or (lba, size)
+    n = 33 + len(name)
+    n += n % 2
+    r = bytearray(n)
+    r[0] = n
+    struct.pack_into("<I", r, 2, le_lba)
+    struct.pack_into(">I", r, 6, lba)
+    struct.pack_into("<I", r, 10, le_size)
+    struct.pack_into(">I", r, 14, size)
+    r[25] = 2 if is_dir else 0
+    r[32] = len(name)
+    r[33:33 + len(name)] = name
+    return bytes(r)
+
+
+def _iso_image(rng, ifos, damage=False):
+    """A small ISO 9660 image holding VIDEO_TS with the IFO files (and a
+    VOB, and AUDIO_TS): the volume descriptor at sector 16, the root at
+    18, VIDEO_TS at 19, the files after. Damaged: names in lower case or
+    without ";1", the halves of a field apart, a record too short, bytes
+    flipped, the image cut short."""
+    import struct
+    names = sorted(ifos) + ["VTS_01_1.VOB"]
+    data = dict(ifos, **{"VTS_01_1.VOB": bytes(rng.randint(0, 5000))})
+    at, place = 20, {}
+    for n in names:
+        place[n] = (at, len(data[n]))
+        at += (len(data[n]) + 2047) // 2048
+    def ident(n):
+        r = rng.random() if damage else 1
+        return (n.lower() if r < 0.1 else n if r < 0.2 else n + ";1").encode()
+    vts = _dir_record(b"\x00", 19, 2048, True) + _dir_record(b"\x01", 18, 2048, True)
+    for n in names:
+        lba, size = place[n]
+        le = (lba + rng.choice([0, 1]), size) if damage and rng.random() < 0.1 else None
+        vts += _dir_record(ident(n), lba, size, False, le)
+    root = _dir_record(b"\x00", 18, 2048, True) + _dir_record(b"\x01", 18, 2048, True)
+    if rng.random() < 0.3:
+        root += _dir_record(b"AUDIO_TS", 30, 2048, True)
+    root += _dir_record(rng.choice([b"VIDEO_TS", b"VIDEO_TS", b"video_ts"]) if damage else b"VIDEO_TS", 19,
+                        rng.choice([2048, len(vts)]), True)
+    img = bytearray(2048 * at)
+    pvd = bytearray(2048)
+    pvd[:7] = b"\x01CD001\x01"
+    pvd[156:190] = _dir_record(b"\x00", 18, 2048, True)
+    img[16 * 2048:17 * 2048] = pvd
+    img[18 * 2048:18 * 2048 + len(root)] = root
+    img[19 * 2048:19 * 2048 + len(vts)] = vts
+    for n in names:
+        lba, size = place[n]
+        img[lba * 2048:lba * 2048 + size] = data[n]
+    if damage:
+        how = rng.randint(0, 4)
+        if how == 0:
+            for _ in range(rng.randint(1, 4)):
+                k = rng.choice([16 * 2048 + rng.randint(0, 6), 16 * 2048 + 156 + rng.randint(0, 33),
+                                18 * 2048 + rng.randint(0, 120), 19 * 2048 + rng.randint(0, 300)])
+                img[k] = rng.randint(0, 255)
+        elif how == 1:
+            del img[rng.randint(0, len(img)):]
+        elif how == 2:
+            k = 19 * 2048 + rng.choice([68, 136, 200])
+            img[k] = rng.randint(1, 32)
+        elif how == 3:
+            k = 19 * 2048 + rng.randint(0, 300)
+            img[k:k + 40] = bytes(40)
+    return bytes(img)
+
+
+def _with_counts(rng, ifos):
+    """The VMG's title table given each title's chapter count (as
+    request.dvd_chapters checks it against the titleset's table)."""
+    import struct
+    vmg = bytearray(ifos["VIDEO_TS.IFO"])
+    count = struct.unpack_from(">H", vmg, 2048)[0]
+    for k in range(count):
+        o = 2048 + 8 + 12 * k
+        name = f"VTS_{vmg[o + 6]:02d}_0.IFO"
+        vts = ifos.get(name)
+        n = 0
+        if vts:
+            ptt = struct.unpack_from(">I", vts, 0xC8)[0] * 2048
+            m, _, end = struct.unpack_from(">HHI", vts, ptt)
+            offs = struct.unpack_from(f">{m}I", vts, ptt + 8)
+            j = vmg[o + 7] - 1
+            if 0 <= j < m:
+                n = ((offs[j + 1] if j + 1 < m else end + 1) - offs[j]) // 4
+        if rng.random() < 0.05:
+            n += 1
+        struct.pack_into(">H", vmg, o + 2, n)
+    return dict(ifos, **{"VIDEO_TS.IFO": bytes(vmg)})
+
+
+def iso_cases(rng, folder=None):
+    """DVD images (step 4, §402): layerbreak.iso_video_ts and iso_chapters
+    (the big-endian halves of the directory records), request.dvd_chapters
+    (batch's reader: the little-endian halves), on whole and damaged
+    images and IFO files; and layerbreak.read_folder on VIDEO_TS folders."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-iso")
+    os.makedirs(folder, exist_ok=True)
+    out = []
+    for k in range(300):
+        ifos = _with_counts(rng, _ifos(rng))
+        if k % 4 == 1:
+            name = rng.choice(sorted(ifos))
+            ifos[name] = _damage(rng, ifos[name])
+        if k % 19 == 5:
+            ifos.pop(rng.choice(sorted(ifos)))
+        path = os.path.join(folder, f"disc{k}.iso")
+        with open(path, "wb") as f:
+            f.write(_iso_image(rng, ifos, damage=k % 3 == 2))
+        out.append(C("layerbreak.iso", path))
+        out.append(C("request.dvd_chapters", path))
+    for k in range(40):
+        ifos = _ifos(rng)
+        d = os.path.join(folder, f"folder{k}", "VIDEO_TS")
+        os.makedirs(d, exist_ok=True)
+        for n, b in ifos.items():
+            with open(os.path.join(d, n), "wb") as f:
+                f.write(b)
+        with open(os.path.join(d, "VTS_01_1.VOB"), "wb") as f:
+            f.write(b"x")
+        if k % 5 == 1:
+            os.makedirs(os.path.join(d, "VTS_09_0.IFO"), exist_ok=True)
+        out.append(C("layerbreak.read_folder", d))
+    for p in ["missing.iso", "folder0", "disc0.iso/x"]:
+        out.append(C("layerbreak.iso", os.path.join(folder, p)))
+        out.append(C("request.dvd_chapters", os.path.join(folder, p)))
+        out.append(C("layerbreak.read_folder", os.path.join(folder, p)))
+    return out
+
+
+def _png_bytes(rng, minor):
+    """A PNG to read: one png4 writes, or one put together here (filters
+    of every kind, chunks split, tRNS short, other chunks), whole or
+    damaged (bytes flipped, cut, the CRC put right after a change)."""
+    import struct
+    import zlib
+    w, h = rng.randint(1, 40), rng.randint(1, 12)
+    depth = rng.choice([1, 2, 4, 8, 8, 3, 16, 0])
+    stride = (w * depth + 7) // 8
+    raw = bytearray()
+    for _ in range(h):
+        raw.append(rng.choice([0, 0, 1, 2, 3, 4, 4]) if rng.random() < 0.99 else rng.choice([5, 9]))
+        raw += bytes(rng.randrange(256) for _ in range(stride))
+    if rng.random() < 0.1:
+        raw = raw[:rng.randrange(len(raw) + 1)]
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    n = rng.randint(1, 16)
+    out = b"\x89PNG\r\n\x1a\n"
+    ihdr = struct.pack(">IIBBBBB", w, h, depth, rng.choice([3, 3, 3, 3, 2]), 0, 0, rng.choice([0] * 12 + [1]))
+    if rng.random() < 0.03:
+        ihdr = ihdr[:rng.randint(0, 12)]
+    if rng.random() < 0.97:
+        out += chunk(b"IHDR", ihdr)
+    out += chunk(b"PLTE", bytes(rng.randrange(256) for _ in range(3 * n + rng.choice([0, 0, 1, 2]))))
+    if rng.random() < 0.5:
+        out += chunk(b"tRNS", bytes(rng.randrange(256) for _ in range(rng.randint(0, n))))
+    if rng.random() < 0.2:
+        out += chunk(b"tEXt", b"Comment\x00x")
+    z = zlib.compress(bytes(raw), rng.choice([1, 6, 9]))
+    k = rng.randint(0, len(z))
+    for part in ([z[:k], z[k:]] if rng.random() < 0.3 else [z]):
+        out += chunk(b"IDAT", part)
+    out += chunk(b"IEND", b"") + rng.choice([b"", b"junk"])
+    r = rng.random()
+    b = bytearray(out)
+    if r < 0.1:
+        b[rng.randrange(len(b))] ^= 1 << rng.randrange(8)
+    elif r < 0.15:
+        b = b[:rng.randrange(len(b))]
+    elif r < 0.18:
+        b[:8] = b"\x89PNG\r\n\x1a\x0b"
+    return bytes(b)
+
+
+def png4_cases(rng):
+    """png4 (step 4, §402): canvases drawn on (rectangles filled and
+    stroked, partly or wholly off the canvas, masks from gray frames),
+    pixels read back (negative places too), encoded with palettes of 1 to
+    256 colours at each depth (alpha or not; too many colours, an index
+    outside, bad entries); PNGs read (png4's and others, damaged); masks;
+    colours' text (good, short, not hex, other scripts' digits)."""
+    minor = sys.version_info[1]
+    out = []
+    for _ in range(500):
+        w, h = rng.randint(1, 60), rng.randint(1, 30)
+        n = rng.choice([1, 2, 3, 4, 4, 5, 16, 17, 256, 257])
+        ops = []
+        for _ in range(rng.randint(0, 6)):
+            x0, y0 = rng.randint(-10, w + 5), rng.randint(-10, h + 5)
+            x1, y1 = x0 + rng.randint(-3, 30), y0 + rng.randint(-3, 20)
+            idx = rng.randrange(n) if rng.random() < 0.95 else rng.choice([256, -1, 300])
+            r = rng.random()
+            if r < 0.5:
+                ops.append(["fill", x0, y0, x1, y1, idx])
+            elif r < 0.8:
+                ops.append(["stroke", x0, y0, x1, y1, idx, rng.choice([1, 2, 3, 0, -1])])
+            else:
+                mw, mh = rng.randint(1, 20), rng.randint(1, 10)
+                gray = bytes(rng.choice([0, 100, 128, 200, 255]) for _ in range(mw * mh - rng.choice([0] * 9 + [3])))
+                ops.append(["mask", gray.hex(), mw, mh, rng.choice([128, 1, 255, 0]), idx])
+        palette = [[rng.randrange(256) for _ in range(rng.choice([3, 3, 4, 4, 4]))] for _ in range(n)]
+        if rng.random() < 0.05:
+            palette[rng.randrange(n)] = rng.choice([[1, 2], [256, 0, 0], [0, 0, 0, 300], [-1, 0, 0]])
+        if rng.random() < 0.03:
+            palette = []
+        depth = rng.choice([None] * 6 + [0, 1, 2, 4, 8, 3, 5, 16, -1])
+        gets = [rng.randint(-5, w + 2), rng.randint(-3, h + 2)] * rng.randint(0, 3)
+        out.append(C("png4.draw", w, h, rng.choice([0] * 20 + [1, 255, 256]), ops, palette, depth, gets, minor))
+    for w, h in [(0, 1), (1, 0), (-1, 5)]:
+        out.append(C("png4.draw", w, h, 0, [], [[0, 0, 0]], None, [], minor))
+    for _ in range(600):
+        out.append(C("png4.read", _png_bytes(rng, minor).hex()))
+    for data in [b"", b"\x89PNG\r\n\x1a\n", b"\x89PNG\r\n\x1a\n\x00\x00"]:
+        out.append(C("png4.read", data.hex()))
+    for _ in range(100):
+        mw, mh = rng.randint(0, 20), rng.randint(0, 8)
+        gray = bytes(rng.randrange(256) for _ in range(max(0, mw * mh - rng.choice([0] * 8 + [1, 5]))))
+        out.append(C("png4.mask", gray.hex(), mw, mh, rng.choice([128, 0, 1, 255, 256])))
+    for v in ["#ff8000", "#FF8000CC", "ff8000", "##ff8000", "#ff800", "#ff8000c", "#zz8000", "#+f-f0f",
+              "# f 0 0", "#١٢3456", "#f_f000", "#0x0000", "#ＦＦ0000", "", "#", "#12345678", "#-1-2-3",
+              "#__0000", "#ffffff\n", "#\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"]:
+        out.append(C("png4.parse_color", v))
+    return out
+
+
+def _font_bytes(rng):
+    """A font file's bytes as fontcheck reads them: a table directory and
+    a cmap with format 4 and/or 12 subtables (deltas, glyph id arrays,
+    groups at glyph 0), in a collection or not; damaged (cut short, the
+    magic wrong, no cmap, no Unicode subtable, offsets past the end)."""
+    import struct
+    segs = []
+    cp = rng.randint(0, 200)
+    for _ in range(rng.randint(0, 6)):
+        s = cp + rng.randint(0, 300)
+        e = s + rng.randint(-1, 80)
+        segs.append((s, e))
+        cp = max(s, e) + 1
+    n = len(segs) + 1
+    ends = [e for _, e in segs] + [0xFFFF]
+    starts = [s for s, _ in segs] + [0xFFFF]
+    deltas = [rng.choice([0, 1, -s & 0xFFFF, rng.randint(-200, 200)]) for s, _ in segs] + [1]
+    ros, glyphs = [], []
+    for i, (s, e) in enumerate(segs):
+        if rng.random() < 0.3 and e >= s:
+            ros.append(2 * (n - i) + 2 * len(glyphs))
+            glyphs += [rng.choice([0, 1, 5, 9]) for _ in range(e - s + 1)]
+        else:
+            ros.append(0)
+    ros.append(0)
+    f4 = struct.pack(">HHHHHHH", 4, 0, 0, 2 * n, 0, 0, 0) + struct.pack(f">{n}H", *ends) + b"\x00\x00"
+    f4 += struct.pack(f">{n}H", *starts) + struct.pack(f">{n}h", *[d - 65536 if d > 32767 else d for d in deltas])
+    f4 += struct.pack(f">{n}H", *ros) + struct.pack(f">{len(glyphs)}H", *glyphs)
+    groups = [(rng.randint(0, 0x2FFFF), rng.randint(0, 300), rng.choice([0, 1, 7])) for _ in range(rng.randint(0, 6))]
+    f12 = struct.pack(">HHIII", 12, 0, 0, 0, len(groups)) + b"".join(struct.pack(">III", s, s + d, g)
+                                                                    for s, d, g in groups)
+    subs = []
+    kinds = rng.choice([["4"], ["12"], ["4", "12"], ["12", "4"], ["6"], []])
+    keys = {"4": rng.choice([(3, 1), (0, 3), (0, 4)]), "12": rng.choice([(3, 10), (0, 4), (0, 6)]), "6": (1, 0)}
+    body = b""
+    for k in kinds:
+        sub = {"4": f4, "12": f12, "6": struct.pack(">HHH", 6, 0, 0)}[k]
+        subs.append((keys[k], len(body)))
+        body += sub
+    if rng.random() < 0.1:
+        subs.append(((3, 1), 60000))
+    cmap = struct.pack(">HH", 0, len(subs))
+    head = 4 + 8 * len(subs)
+    cmap += b"".join(struct.pack(">HHI", p, e, head + o) for (p, e), o in subs) + body
+    tags = [b"head", b"cmap"] if rng.random() < 0.93 else [b"head"]
+    font = bytearray(rng.choice([b"\x00\x01\x00\x00", b"OTTO", b"true", b"wOFF"]) + struct.pack(">HHHH", len(tags), 0, 0, 0))
+    at = 12 + 16 * len(tags)
+    for t in tags:
+        data = cmap if t == b"cmap" else bytes(54)
+        font += struct.pack(">4sIII", t, 0, at, len(data))
+        at += len(data)
+    for t in tags:
+        font += cmap if t == b"cmap" else bytes(54)
+    if rng.random() < 0.2:
+        font = b"ttcf" + struct.pack(">HHII", 1, 0, 1, 16) + font
+        if rng.random() < 0.3:
+            font = font[:12] + struct.pack(">I", 999) + font[16:]
+    r = rng.random()
+    if r < 0.1:
+        font = font[:rng.randrange(len(font) + 1)]
+    elif r < 0.15:
+        font = bytearray(font)
+        font[rng.randrange(len(font))] = rng.randrange(256)
+    return bytes(font)
+
+
+FONT_TEXT = ["Hello", "ABC xyz", "発表会 2026", "é\u0301", "\u3000\t\n", "", "🎂", "Ａ", "\x00", "ÿĀ", "\U0002f800"]
+
+
+def fontcheck_cases(rng, folder=None):
+    """fontcheck (step 4, §402): made-up font files (formats 4 and 12,
+    collections, damaged), and the fonts installed here if any: coverage
+    (its ranges, code points in it) and the characters of texts missing."""
+    import glob
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-fontcheck")
+    os.makedirs(folder, exist_ok=True)
+    out = []
+    paths = []
+    for k in range(400):
+        path = os.path.join(folder, f"font{k}.ttf")
+        with open(path, "wb") as f:
+            f.write(_font_bytes(rng))
+        paths.append(path)
+    installed = sorted(glob.glob("/usr/share/fonts/**/*.[ot]t[fc]", recursive=True))[:8]
+    for path in paths + installed + [os.path.join(folder, "gone.ttf"), folder]:
+        probes = [rng.randint(0, 0x30000) for _ in range(20)] + [32, 65, 0x3042, 0xFFFF, 0x10000]
+        out.append(C("fontcheck.coverage", path, probes))
+        out.append(C("fontcheck.missing", path, "".join(rng.sample(FONT_TEXT, 3))))
+    return out
+
+
 def space_cases(rng):
     """space.check on made-up disks: folders that are there or not yet
     (measured at the nearest one above), several on one disk added up, a
@@ -1662,6 +2174,378 @@ def space_cases(rng):
         out.append(C("space.check", needs, disks))
     for n in [0, 1, 49_999_999, 50_000_000, 150_000_000, 250_000_000, 4.7e9, 1e20, -1e8, 123456789012]:
         out.append(C("space.gb", n))
+    return out
+
+
+# -- step 4 (DECISIONS §402): zlib, XML, namelist ----------------------------------
+
+def _bytes_like(rng, k):
+    """Bytes to compress: random over a small or large alphabet, pieces of a
+    base repeated (long matches), runs of zeros."""
+    alpha = rng.randint(1, 256)
+    mode = rng.random()
+    if mode < 0.3:
+        return bytes(rng.randrange(alpha) for _ in range(k))
+    if mode < 0.6:
+        base = bytes(rng.randrange(alpha) for _ in range(rng.randint(1, 3000)))
+        d = bytearray()
+        while len(d) < k:
+            d += base[rng.randrange(len(base)):][:rng.randint(1, 300)]
+            if rng.random() < 0.3:
+                d.append(rng.randrange(256))
+        return bytes(d)
+    return (bytes(rng.randint(0, 5000)) + bytes(rng.randrange(256) for _ in range(rng.randint(0, k)))
+            + bytes([1, 2] * rng.randint(0, k)))
+
+
+def zlib_cases(rng):
+    """zlib.compress at the levels oncemore uses (6: zipfile; 9: PNG) and
+    the others of lazy matching; decompress and decompressobj with a limit
+    on whole, damaged, cut and padded streams, and on random bytes."""
+    import zlib
+    datas = [b"", b"a", b"ab", b"abc", b"aaaa" * 1000, bytes(range(256)) * 300]
+    for _ in range(80):
+        datas.append(_bytes_like(rng, rng.choice([10, 100, 1000, 40000, 70000])))
+    out = []
+    for d in datas:
+        for level in sorted({6, 9, rng.randint(4, 9)}):
+            out.append(C("zlib.compress", d.hex(), level))
+        out.append(C("zlib.crc32", d.hex()))
+    for d in datas[:50]:
+        z = zlib.compress(d, 9)
+        out.append(C("zlib.decompress", z.hex()))
+        for _ in range(4):
+            b = bytearray(z)
+            r = rng.random()
+            if r < 0.4 and len(b) > 2:
+                for _ in range(rng.randint(1, 3)):
+                    i = rng.randrange(len(b))
+                    b[i] ^= 1 << rng.randrange(8)
+            elif r < 0.7:
+                b = b[:rng.randrange(len(b) + 1)]
+            else:
+                b = b + bytes(rng.randrange(256) for _ in range(rng.randint(1, 20)))
+            out.append(C("zlib.decompress", bytes(b).hex()))
+            m = rng.choice([1, len(d), max(1, len(d) - 1), len(d) + 5, 100])
+            out.append(C("zlib.decompressobj", bytes(b).hex(), m))
+    for _ in range(200):
+        b = bytes(rng.randrange(256) for _ in range(rng.randint(0, 60)))
+        if rng.random() < 0.7:
+            b = b"\x78\x9c" + b
+        out.append(C("zlib.decompress", b.hex()))
+        out.append(C("zlib.decompressobj", b.hex(), 50))
+    return out
+
+
+XML_BASE = [
+    '<?xml version="1.0" encoding="UTF-8"?>\n<Chapters>\n  <EditionEntry>\n    <EditionFlagDefault>1'
+    '</EditionFlagDefault>\n    <ChapterAtom>\n      <ChapterTimeStart>00:00:00.000000000</ChapterTimeStart>\n'
+    '      <ChapterDisplay>\n        <ChapterString>Opening &amp; intro</ChapterString>\n'
+    '      </ChapterDisplay>\n    </ChapterAtom>\n  </EditionEntry>\n</Chapters>\n',
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews>'
+    '<workbookView activeTab="1"/></bookViews><sheets><sheet name="A&amp;B" sheetId="1" r:id="rId1"/>'
+    '<sheet name=\'x\' state="hidden" r:id="rId2"/></sheets></workbook>',
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="3"><si><t>桜組</t></si>'
+    '<si><r><t>A</t></r><r><t xml:space="preserve"> B </t></r><rPh sb="0" eb="1"><t>サクラ</t></rPh></si>'
+    '<si><t>x_x000D_y</t></si></sst>',
+    '<!-- c --><?pi data?>\r\n<a b="1&#10;2&#x41;" c=\'&lt;&gt;&quot;&apos;\'>t<![CDATA[<raw> & ]]]]><b/>'
+    'tail\r\n<c>&#233;</c><!--x--><?p?></a>\n<!-- after -->\n',
+    '<root><x:y xmlns:x="urn:a" x:k="v" k="w"><z xmlns="urn:b"><w xmlns=""/></z></x:y></root>',
+]
+XML_BITS = list('<>&/"\'= x]!-?;#:\t\r\n\x01é') + [
+    "]]>", "&foo;", "&#0;", "&#x41;", "<!--", "-->", "<?xml version='1.0'?>", "<![CDATA[", "</a>", "<b>",
+    "xmlns:p=''", " p:q='1'", "<p:r/>", "&amp", "&#", "xmlns:xml='urn:x'", "xmlns:xmlns='urn:y'",
+    " encoding='latin-1'", " standalone='no'", "\ufeff"]
+
+
+def xml_cases(rng):
+    """ElementTree.fromstring (expat) on the XML oncemore reads (chapter
+    files, workbook parts) and thousands of damaged copies: the tree, or
+    the ParseError's words and place. As text and as bytes (UTF-8 and
+    UTF-16 with a byte order mark, broken UTF-8). No DOCTYPE (not ported:
+    nothing oncemore reads has one) and no NUL (expat's place for it
+    differs by version)."""
+    out = [C("xml.fromstring", b, False) for b in XML_BASE]
+    for k in range(1500):
+        d = rng.choice(XML_BASE)
+        for _ in range(rng.choice([1, 1, 1, 2, 3])):
+            r = rng.random()
+            i = rng.randrange(len(d) + 1)
+            if r < 0.35:
+                d = d[:i] + rng.choice(XML_BITS) + d[i:]
+            elif r < 0.6:
+                d = d[:i] + d[i + rng.randint(1, 3):]
+            elif r < 0.75:
+                d = d[:i]
+            else:
+                j = rng.randrange(len(d) + 1)
+                d = d[:i] + d[min(i, j):max(i, j)] + d[i:]
+        if k % 4 == 0:
+            raw = d.encode("utf-8", "surrogatepass")
+            if k % 16 == 0:
+                raw = rng.choice([b"\xef\xbb\xbf" + raw, raw[:rng.randrange(len(raw) + 1)] + b"\xff" + raw])
+            out.append(C("xml.fromstring", raw.hex(), True))
+        else:
+            out.append(C("xml.fromstring", d, False))
+    return out
+
+
+LIST_NAMES = ["桜組", "Team A", "ひまわり", "ｶﾀｶﾅ組", "Ｆｕｌｌ", "A, B", 'say "hi"', "line\nbreak", "  spaced  ",
+         "é", "3-1", "10:30", "", " ", "No.", "1", "2.0", "-4.0", "x_x000D_y", "名前", "チーム名"]
+LIST_HEADS = ["チーム名", "チーム名（出演順）", "Team:", "ＮＡＭＥ", "name (A-Z)", "No.", "ﾁｰﾑ名", "曲名", "演目",
+         "notes", "Title", "チーム", "", "出演者名 :"]
+
+
+def _nl_table(rng):
+    rows = []
+    if rng.random() < 0.8:
+        rows.append([rng.choice(LIST_HEADS) for _ in range(rng.randint(1, 4))])
+    if rng.random() < 0.2:
+        rows.insert(0, [rng.choice(LIST_NAMES + LIST_HEADS)])
+    for _ in range(rng.randint(0, 12)):
+        rows.append([rng.choice(LIST_NAMES) for _ in range(rng.randint(0, 4))])
+    return rows
+
+
+def _csv_bytes(rng, rows):
+    import csv
+    import io
+    buf = io.StringIO(newline="")
+    delim = rng.choice([",", ",", "\t", ";"])
+    csv.writer(buf, delimiter=delim, lineterminator=rng.choice(["\r\n", "\n", "\r"]),
+               quoting=rng.choice([csv.QUOTE_MINIMAL, csv.QUOTE_ALL])).writerows(rows)
+    text = buf.getvalue()
+    r = rng.random()
+    if r < 0.1:
+        text = text.replace('"', "", 1)                   # (a quote left open or stray)
+    elif r < 0.15:
+        text = text + '"' + "x" * rng.choice([10, 131073])
+    elif r < 0.2:
+        text = 'a"b,c\n' + text
+    enc = rng.choice(["utf-8", "utf-8", "utf-8-sig", "cp932", "utf-16", "utf-16-be-bom", "latin-1"])
+    if enc == "utf-16-be-bom":
+        raw = b"\xfe\xff" + text.encode("utf-16-be")
+    else:
+        try:
+            raw = text.encode(enc)
+        except UnicodeEncodeError:
+            raw = text.encode("utf-8")
+    r = rng.random()
+    if r < 0.05:
+        raw = raw[:rng.randrange(len(raw) + 1)]
+    elif r < 0.1:
+        raw = rng.choice([b"\xff\xfe", b"\xef\xbb\xbf\xef\xbb\xbf", b"\x81", b"\xff\xfe\x00"]) + raw
+    elif r < 0.13:
+        raw = b"\xef\xbb\xbf"
+    return raw
+
+
+def _nl_cell(rng, ref, value, shared, dated):
+    """A <c> of a sheet: a shared string, an inline one, a number, a date."""
+    r = f' r="{ref}"' if ref else ""
+    if value is None:
+        return f"<c{r}/>"
+    kind = rng.random()
+    v = _nl_esc(value)
+    if kind < 0.5:
+        shared.append(value)
+        return f'<c{r} t="s"><v>{len(shared) - 1}</v></c>'
+    if kind < 0.7:
+        return f'<c{r} t="inlineStr"><is><t>{v}</t></is></c>'
+    if kind < 0.8:
+        return f'<c{r} t="str"><v>{v}</v></c>'
+    num = rng.choice(["45000", "45000.0", "-3.0", "0.4375", "12", "1e3"])
+    s = f' s="{rng.choice(dated + [0, 0])}"' if dated else ""
+    return f'<c{r}{s}><v>{num}</v></c>'
+
+
+def _nl_esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _nl_letters(col):
+    out = ""
+    col += 1
+    while col:
+        col, r = divmod(col - 1, 26)
+        out = chr(65 + r) + out
+    return out
+
+
+def _xlsx_parts(rng, rows):
+    """A workbook's parts: one to three sheets (hidden ones, an active tab),
+    shared strings with readings, styles with date formats."""
+    M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    REL = "http://schemas.openxmlformats.org/package/2006/relationships"
+    n = rng.randint(1, 3)
+    shared = []
+    dated = rng.sample([1, 2, 3], rng.randint(0, 2))
+    sheets, parts = [], {}
+    for k in range(n):
+        lines = []
+        table = rows if k == n - 1 or rng.random() < 0.3 else _nl_table(rng)
+        for i, row in enumerate(table, 1):
+            hidden = ' hidden="1"' if rng.random() < 0.08 else ""
+            rr = f' r="{i}"' if rng.random() < 0.9 else ""
+            cells = []
+            for j, value in enumerate(row):
+                if rng.random() < 0.1:
+                    value = None
+                ref = _nl_letters(j + rng.choice([0, 0, 0, 1])) + str(i) if rng.random() < 0.85 else ""
+                cells.append(_nl_cell(rng, ref, value, shared, dated))
+            lines.append(f"<row{rr}{hidden}>{''.join(cells)}</row>")
+        parts[f"xl/worksheets/sheet{k + 1}.xml"] = (f'<worksheet xmlns="{M}"><sheetData>{"".join(lines)}'
+                                                    "</sheetData></worksheet>")
+        state = rng.choice(["", "", "", ' state="hidden"', ' state="veryHidden"'])
+        sheets.append(f'<sheet name="{_nl_esc(rng.choice(LIST_HEADS + ["Sheet1"]))}" sheetId="{k + 1}"{state} '
+                      f'r:id="rId{k + 1}"/>')
+    view = ""
+    if rng.random() < 0.6:
+        view = f'<bookViews><workbookView activeTab="{rng.choice(["0", "1", "2", "5", "-1", "x", ""])}"/></bookViews>'
+    parts["xl/workbook.xml"] = f'<workbook xmlns="{M}" xmlns:r="{R}">{view}<sheets>{"".join(sheets)}</sheets></workbook>'
+    rels = "".join(f'<Relationship Id="rId{k + 1}" Type="{R}/worksheet" '
+                   f'Target="{rng.choice(["", "/xl/"])}worksheets/sheet{k + 1}.xml"/>' for k in range(n))
+    parts["xl/_rels/workbook.xml.rels"] = f'<Relationships xmlns="{REL}">{rels}</Relationships>'
+    si = "".join(rng.choice([f"<si><t>{_nl_esc(s)}</t></si>",
+                             f"<si><r><t>{_nl_esc(s[:1])}</t></r><r><t>{_nl_esc(s[1:])}</t></r>"
+                             f"<rPh sb=\"0\" eb=\"1\"><t>ヨミ</t></rPh></si>"]) for s in shared)
+    parts["xl/sharedStrings.xml"] = f'<sst xmlns="{M}">{si}</sst>'
+    fmts = rng.choice(["", '<numFmts><numFmt numFmtId="164" formatCode="yyyy/m/d"/>'
+                           '<numFmt numFmtId="165" formatCode="&quot;d&quot;0"/>'
+                           '<numFmt numFmtId="166" formatCode="[Red]0;\\d"/></numFmts>'])
+    xfs = "".join(f'<xf numFmtId="{rng.choice(["0", "14", "22", "49", "164", "165", "166", "57", ""])}"/>'
+                  for _ in range(4))
+    parts["xl/styles.xml"] = f'<styleSheet xmlns="{M}">{fmts}<cellXfs>{xfs}</cellXfs></styleSheet>'
+    if rng.random() < 0.3:
+        del parts["xl/styles.xml"]
+    if rng.random() < 0.2 and not shared:
+        del parts["xl/sharedStrings.xml"]
+    return parts
+
+
+def _break_parts(rng, parts):
+    r = rng.random()
+    names = sorted(parts)
+    name = rng.choice(names)
+    if r < 0.3:
+        del parts[name]
+    elif r < 0.7:
+        text = parts[name]
+        i = rng.randrange(len(text) + 1)
+        parts[name] = text[:i] + rng.choice(XML_BITS + ['<c r="1A"><v>1</v></c>', '<v/>', "<v>-1</v>",
+                                                        '<numFmt formatCode="d"/>', "<Relationship Id='rId1'/>",
+                                                        '<c t="s"><v>99</v></c>', "<v>x</v>"]) + text[i:]
+    else:
+        parts[name] = parts[name].replace("rId1", rng.choice(["rId9", "", "rId2"]), 1)
+    return parts
+
+
+def _zip_bytes(rng, parts):
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    method = rng.choice([zipfile.ZIP_DEFLATED, zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED])
+    with zipfile.ZipFile(buf, "w", method) as z:
+        for name, text in parts.items():
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = method
+            z.writestr(info, text.encode("utf-8") if isinstance(text, str) else text)
+    return buf.getvalue()
+
+
+def _break_zip(rng, raw):
+    b = bytearray(raw)
+    r = rng.random()
+    if r < 0.3:
+        return bytes(b[:rng.randrange(len(b) + 1)])
+    if r < 0.6:
+        for _ in range(rng.randint(1, 4)):
+            i = rng.randrange(len(b))
+            b[i] ^= 1 << rng.randrange(8)
+        return bytes(b)
+    if r < 0.8:
+        return bytes(rng.randrange(256) for _ in range(rng.randint(0, 40))) + bytes(b)
+    return b"PK\x03\x04" + bytes(b[rng.randrange(len(b)):])
+
+
+def namelist_cases(rng, folder=None):
+    """namelist.read on files written here: CSV (UTF-8 with and without a
+    BOM, UTF-16, Shift_JIS, Latin-1 that is neither, tabs, quotes left
+    open, a field over the limit, cut and padded) and workbooks (shared,
+    inline and number cells, dates by style, hidden rows and sheets, the
+    active tab, readings, cells without a reference), whole and broken
+    (parts missing or damaged, the zip cut or flipped); the names or the
+    error with its hint, as named or under another name; sheet_name; the
+    heading of a cell; the template written."""
+    import tempfile
+    folder = folder or os.path.join(tempfile.gettempdir(), "oncemore-parity-namelist")
+    os.makedirs(folder, exist_ok=True)
+    out = []
+
+    def put(name, raw):
+        path = os.path.join(folder, name)
+        if raw is None:
+            os.makedirs(path, exist_ok=True)
+        else:
+            with open(path, "wb") as f:
+                f.write(raw)
+        return path
+
+    for k in range(260):
+        raw = _csv_bytes(rng, _nl_table(rng))
+        path = put(f"case{k}{rng.choice(['.csv', '.csv', '.txt', '.CSV'])}", raw)
+        out.append(C("namelist.read", path, rng.choice([None, None, "", "お名前.csv"])))
+    for k in range(300):
+        parts = _xlsx_parts(rng, _nl_table(rng))
+        if k % 3 == 1:
+            parts = _break_parts(rng, parts)
+        raw = _zip_bytes(rng, parts)
+        if k % 7 == 3:
+            raw = _break_zip(rng, raw)
+        path = put(f"book{k}{rng.choice(['.xlsx', '.xlsx', '.xlsm', '.XLSX'])}", raw)
+        out.append(C("namelist.read", path, rng.choice([None, "名簿.xlsx"])))
+        out.append(C("namelist.sheet_name", path))
+    # (the faults DECISIONS §402 lists: a text of BOMs only, a relationship
+    # without a target, a number format without an id, an empty shared-string
+    # index, a negative one, a reference without letters, a negative active tab)
+    M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    REL = "http://schemas.openxmlformats.org/package/2006/relationships"
+    def book(sheet, rels=None, styles=None, wb=None):
+        parts = {"xl/workbook.xml": wb or f'<workbook xmlns="{M}" xmlns:r="{R}"><sheets><sheet name="a" r:id="rId1"/>'
+                                          "</sheets></workbook>",
+                 "xl/_rels/workbook.xml.rels": rels or f'<Relationships xmlns="{REL}"><Relationship Id="rId1" '
+                                                       'Target="worksheets/sheet1.xml"/></Relationships>',
+                 "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{M}"><sheetData>{sheet}</sheetData></worksheet>',
+                 "xl/sharedStrings.xml": f'<sst xmlns="{M}"><si><t>A</t></si><si><t>B</t></si></sst>'}
+        if styles:
+            parts["xl/styles.xml"] = styles
+        return _zip_bytes(rng, parts)
+    faults = [("boms.csv", b"\xef\xbb\xbf\xef\xbb\xbf"), ("boms2.csv", b"\xef\xbb\xbf\xef\xbb\xbf\r\n"),
+              ("notarget.xlsx", book('<row><c><v>1</v></c></row>',
+                                     rels=f'<Relationships xmlns="{REL}"><Relationship Id="rId1"/></Relationships>')),
+              ("noid.xlsx", book('<row><c s="0"><v>1</v></c></row>',
+                                 styles=f'<styleSheet xmlns="{M}"><numFmts><numFmt formatCode="d"/></numFmts>'
+                                        '<cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>')),
+              ("emptyv.xlsx", book('<row><c t="s"><v/></c></row>')),
+              ("negshared.xlsx", book('<row><c t="s"><v>-1</v></c></row>')),
+              ("ref1a.xlsx", book('<row><c r="1A"><v>x</v></c></row>')),
+              ("negtab.xlsx", book('<row><c><v>x</v></c></row>',
+                                   wb=f'<workbook xmlns="{M}" xmlns:r="{R}"><bookViews><workbookView activeTab="-1"/>'
+                                      '</bookViews><sheets><sheet name="first" r:id="rId1"/><sheet name="last" '
+                                      'r:id="rId1"/></sheets></workbook>'))]
+    for name, raw in faults + [("none.csv", b""), ("odd.ods", b"x"), ("dir.xlsx", None), ("text.xlsx", b"hello"),
+                      ("zip.xlsx", _zip_bytes(rng, {"a.txt": "x"})), ("no-ext", b"a\n")]:
+        out.append(C("namelist.read", put(name, raw), None))
+        out.append(C("namelist.sheet_name", os.path.join(folder, name)))
+    out.append(C("namelist.read", os.path.join(folder, "missing.csv"), "shown.csv"))
+    for cell in LIST_HEADS + LIST_NAMES + ["Ｎａｍｅ（ふりがな）", "team :", "(x)", "name ()", "名前 : ", "a\u3000:", "x)("]:
+        out.append(C("namelist.heading", cell))
+    for col in [0, 1, 25, 26, 27, 51, 52, 701, 702, 16383]:
+        out.append(C("namelist.letters", col))
+    out.append(C("namelist.write_template", os.path.join(folder, "{impl}", "テンプレート.xlsx")))
     return out
 
 
@@ -1686,6 +2570,14 @@ MODULES = {
     "chapterfile": chapterfile_cases,
     "layerbreak": layerbreak_cases,
     "space": space_cases,
+    "zlib": zlib_cases,
+    "xml": xml_cases,
+    "namelist": namelist_cases,
+    "presetlib": presetlib_cases,
+    "projectfile": projectfile_cases,
+    "iso": iso_cases,
+    "png4": png4_cases,
+    "fontcheck": fontcheck_cases,
 }
 
 

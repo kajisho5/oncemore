@@ -3,6 +3,8 @@
 //! line a case, {"ok": result} or {"raise": class, "message": str(e)},
 //! as tests/parity_cli.py prints it for the Python package.
 
+mod parity4;
+
 use std::collections::HashMap;
 use std::io::Write;
 
@@ -991,7 +993,16 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
-        _ => return raise("NameError", format!("no function {f}")),
+        _ => {
+            // (the project schema read once, only for the functions that check against it)
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            let root = if f == "project.load" || f == "encodepresets.library" {
+                files.resolve(&schema)?
+            } else {
+                &Json::Null
+            };
+            return parity4::call(f, args, root);
+        }
     })
 }
 

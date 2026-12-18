@@ -4,7 +4,8 @@
     python rust/tools/bench.py --lpcm MINUTES
     python rust/tools/bench.py --pulldown MINUTES
 
-For each ported module: the cases of tests/rust_parity_cases.py run by
+For each ported module (step 4 added zlib, xml, namelist, presetlib,
+projectfile, iso, png4 and fontcheck; DECISIONS §402): the cases of tests/rust_parity_cases.py run by
 tests/rust_parity_cli.py (Python) and by the Rust driver (built first with
 `cargo build --release`), each as its own process, best of 3; and the same
 with no cases, which is what starting each costs (Python's start includes
@@ -125,7 +126,7 @@ def main():
         with open(empty, "w") as f:
             json.dump([], f)
         py0, rs0 = best(py + [empty]), best([BIN, "parity", empty])
-        print(f"{'module':<12}{'cases':>7}{'Python s':>11}{'Rust s':>9}{'ratio':>8}")
+        print(f"{'module':<12}{'cases':>7}{'Python s':>11}{'Rust s':>9}{'ratio':>8}{'ratio less start':>18}")
         print(f"{'(start)':<12}{0:>7}{py0:>11.3f}{rs0:>9.3f}")
         total = [0, 0.0, 0.0]
         for module in rust_parity_cases.MODULES:
@@ -137,7 +138,8 @@ def main():
             total[0] += len(cases)
             total[1] += p - py0
             total[2] += r - rs0
-            print(f"{module:<12}{len(cases):>7}{p:>11.3f}{r:>9.3f}{p / r:>8.1f}")
+            net = (p - py0) / max(r - rs0, 1e-3)
+            print(f"{module:<12}{len(cases):>7}{p:>11.3f}{r:>9.3f}{p / r:>8.1f}{net:>18.1f}")
         print(f"{'all (less start)':<16}{total[0]:>3}{total[1]:>11.3f}{total[2]:>9.3f}"
               f"{total[1] / max(total[2], 1e-9):>8.1f}")
 

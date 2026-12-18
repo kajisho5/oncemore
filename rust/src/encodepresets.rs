@@ -109,3 +109,254 @@ pub fn document(name: &Json, settings: &Json) -> Json {
     json::set(&mut d, "settings", settings.clone());
     Json::Obj(d)
 }
+
+// -- the library's files (step 4, DECISIONS §402) ---------------------------------
+
+/// usertemplates._ID_RE.match(pid): ^[a-z0-9][a-z0-9_-]{0,63}$, where $
+/// also matches before a last "\n"
+pub fn id_ok(pid: &str) -> bool {
+    let body = pid.strip_suffix('\n').unwrap_or(pid);
+    let b = body.as_bytes();
+    !b.is_empty()
+        && b.len() <= 64
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b[1..].iter().all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-')
+}
+
+/// usertemplates._slug(name)
+pub fn slug(name: &str) -> String {
+    let mut lower = String::new();
+    for c in name.chars() {
+        crate::unicode::push_lower(c, &mut lower);
+    }
+    let mut s = String::new();
+    let mut run = false;
+    for c in lower.chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            s.push(c);
+            run = false;
+        } else if !run {
+            s.push('_');
+            run = true;
+        }
+    }
+    let s: String = s.trim_matches('_').chars().take(40).collect();
+    if s.is_empty() {
+        "menu".into()
+    } else {
+        s
+    }
+}
+
+/// library(): ONCEMORE_ENCODE_PRESETS, else encode-presets beside the
+/// templates' library (on a Unix but macOS), from the environment given
+pub fn library(env: &dyn Fn(&str) -> Option<String>, home: &str) -> String {
+    if let Some(v) = env("ONCEMORE_ENCODE_PRESETS").filter(|v| !v.is_empty()) {
+        return v;
+    }
+    let templates = match env("ONCEMORE_TEMPLATES").filter(|v| !v.is_empty()) {
+        Some(t) => t,
+        None => {
+            let base = env("XDG_DATA_HOME")
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| crate::pypath::expanduser("~/.local/share", home));
+            crate::pypath::join(&crate::pypath::join(&base, "oncemore"), "templates")
+        }
+    };
+    crate::pypath::join(&crate::pypath::dirname(&templates), "encode-presets")
+}
+
+/// The library at `root`, the project schema to check settings against,
+/// and which Python's json.loads words a refusal (3.13 or not).
+pub struct Library<'a> {
+    pub root: String,
+    pub schema: &'a Json,
+    pub v313: bool,
+}
+
+fn os_error<T>(e: std::io::Error) -> Result<T> {
+    crate::errors::raise("OSError", e.to_string())
+}
+
+/// open(path, encoding="utf-8").read(): newlines made "\n"
+fn read_text(path: &str) -> Result<std::result::Result<String, crate::errors::PyErr>> {
+    let raw = match std::fs::read(path) {
+        Ok(r) => r,
+        Err(e) => return Ok(Err(crate::errors::PyErr { kind: "OSError".into(), message: e.to_string() })),
+    };
+    let text = crate::zip::utf8(&raw)?;
+    Ok(Ok(text.replace("\r\n", "\n").replace('\r', "\n")))
+}
+
+/// json.loads(text), its JSONDecodeError in Python's words
+fn loads(text: &str, v313: bool) -> Result<Json> {
+    match crate::pyjson::loads(text, v313)? {
+        Ok(v) => Ok(v),
+        Err(f) => match f.located(text) {
+            Ok((msg, line, col)) => {
+                let pos = match f {
+                    crate::pyjson::Fail::Decode(_, p) => p,
+                    _ => 0,
+                };
+                crate::errors::raise("JSONDecodeError", format!("{msg}: line {line} column {col} (char {pos})"))
+            }
+            Err(m) => value_error(m),
+        },
+    }
+}
+
+/// data.get(key) on what a file holds: AttributeError if it is no object
+fn get<'j>(data: &'j Json, key: &str) -> Result<Option<&'j Json>> {
+    match data {
+        Json::Obj(_) => Ok(data.get(key)),
+        other => crate::errors::raise("AttributeError", format!("'{}' object has no attribute 'get'", other.class())),
+    }
+}
+
+/// x or {}
+fn or_empty(v: Option<&Json>) -> Json {
+    match v {
+        Some(x) if x.truthy() => x.clone(),
+        _ => Json::Obj(vec![]),
+    }
+}
+
+fn named(data: &Json, pid: &str) -> Result<Json> {
+    Ok(match get(data, "name")? {
+        Some(x) if x.truthy() => x.clone(),
+        _ => Json::str(pid),
+    })
+}
+
+/// str(x)
+fn py_str(x: &Json) -> String {
+    match x {
+        Json::Str(s) => s.clone(),
+        other => other.to_str(),
+    }
+}
+
+impl Library<'_> {
+    fn path(&self, pid: &str) -> Result<String> {
+        if !id_ok(pid) {
+            return value_error(format!("bad preset id {}", crate::py::repr_str(pid)));
+        }
+        Ok(crate::pypath::join(&self.root, &format!("{pid}.json")))
+    }
+
+    /// list_presets()
+    pub fn list(&self) -> Result<Json> {
+        let mut out = vec![];
+        if !std::path::Path::new(&self.root).is_dir() {
+            return Ok(Json::Arr(out));
+        }
+        let mut names: Vec<String> = std::fs::read_dir(&self.root)
+            .or_else(os_error)?
+            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+            .collect();
+        names.sort();
+        for fname in names {
+            let (pid, ext) = crate::pypath::splitext(&fname);
+            if ext != ".json" || !id_ok(&pid) {
+                continue;
+            }
+            let found = (|| -> Result<(Json, Json)> {
+                let text = match read_text(&crate::pypath::join(&self.root, &fname))? {
+                    Ok(t) => t,
+                    Err(e) => return Err(e),
+                };
+                let data = loads(&text, self.v313)?;
+                let settings = check(&or_empty(get(&data, "settings")?), self.schema)?;
+                Ok((data, settings))
+            })();
+            let (data, settings) = match found {
+                Ok(x) => x,
+                // (OSError, ValueError, AttributeError: a damaged file is not offered)
+                Err(e) if matches!(e.kind.as_str(), "OSError" | "ValueError" | "AttributeError"
+                    | "JSONDecodeError" | "UnicodeDecodeError") => continue,
+                Err(e) => return Err(e),
+            };
+            out.push(Json::Obj(vec![
+                ("id".into(), Json::str(&pid)),
+                ("name".into(), named(&data, &pid)?),
+                ("settings".into(), settings),
+            ]));
+        }
+        Ok(Json::Arr(out))
+    }
+
+    /// save(settings, name): the new preset's id
+    pub fn save(&self, settings: &Json, name: &Json) -> Result<String> {
+        let settings = check(settings, self.schema)?;
+        let given = if name.truthy() { py_str(name) } else { String::new() };
+        let mut name: String = crate::unicode::strip(&given).chars().take(80).collect();
+        if name.is_empty() {
+            name = "preset".into();
+        }
+        std::fs::create_dir_all(&self.root).or_else(os_error)?;
+        let base = slug(&name);
+        let (mut pid, mut n) = (base.clone(), 1);
+        while std::path::Path::new(&crate::pypath::join(&self.root, &format!("{pid}.json"))).exists() {
+            n += 1;
+            pid = format!("{base}_{n}");
+        }
+        let mut text = String::new();
+        crate::presets::indented(&document(&Json::Str(name), &settings), 0, &mut text);
+        std::fs::write(crate::pypath::join(&self.root, &format!("{pid}.json")), text).or_else(os_error)?;
+        Ok(pid)
+    }
+
+    /// get(pid)
+    pub fn get(&self, pid: &str) -> Result<Json> {
+        let path = self.path(pid)?;
+        let text = match read_text(&path)? {
+            Ok(t) => t,
+            Err(_) => return crate::errors::raise("FileNotFoundError", path),
+        };
+        let data = loads(&text, self.v313)?;
+        let settings = check(&or_empty(get(&data, "settings")?), self.schema)?;
+        Ok(Json::Obj(vec![
+            ("id".into(), Json::str(pid)),
+            ("name".into(), named(&data, pid)?),
+            ("settings".into(), settings),
+        ]))
+    }
+
+    /// import_text(text): the id it is saved under
+    pub fn import_text(&self, text: &str) -> Result<String> {
+        let data = match loads(text, self.v313) {
+            Ok(d) => d,
+            Err(e) if matches!(e.kind.as_str(), "JSONDecodeError" | "ValueError") => {
+                return value_error("not an encode preset file (it is not JSON)")
+            }
+            Err(e) => return Err(e),
+        };
+        let ok = match &data {
+            Json::Obj(_) => data.get("oncemore_encode_preset").is_some_and(|v| json_cmp_eq(v, FORMAT)),
+            _ => false,
+        };
+        if !ok {
+            return value_error("not an encode preset file");
+        }
+        self.save(&or_empty(data.get("settings")), data.get("name").unwrap_or(&Json::Null))
+    }
+
+    /// delete(pid)
+    pub fn delete(&self, pid: &str) -> Result<()> {
+        let path = self.path(pid)?;
+        if !std::path::Path::new(&path).is_file() {
+            return crate::errors::raise("FileNotFoundError", path);
+        }
+        std::fs::remove_file(&path).or_else(os_error)
+    }
+}
+
+/// v == 1 as Python compares (True and 1.0 are 1)
+fn json_cmp_eq(v: &Json, n: i64) -> bool {
+    match v {
+        Json::Int(i) => *i == n,
+        Json::Bool(b) => *b as i64 == n,
+        Json::Float(f) => *f == n as f64,
+        _ => false,
+    }
+}
