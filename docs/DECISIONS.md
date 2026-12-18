@@ -10398,3 +10398,41 @@ reference output. The release notes are `docs/release-notes/v1.6.26.md`;
 the version is 1.6.26 in `oncemore/__init__.py`, `pyproject.toml` and the
 contract, which `tests/test_promises.py` and `tests/test_contract_file.py`
 check.
+
+#281 (§411, the faults the step-6 port found in `scenes`, `bdmenu`,
+`convertmenu` and `psdmenu`) was merged onto this branch too, before its CI
+ran, so that 1.6.26 carries it as well.
+
+## 411. The step-6 port's Python bugs
+
+The Rust port's step 6 (PR #280, §409) found five inputs that stopped
+oncemore with Python's own error where the function promises its own. Each
+is now an oncemore error that says what is wrong:
+
+* **scenes.settings.** A sensitivity that is not a string (a list, a dict)
+  raised `TypeError: unhashable type`; it is `sensitivity [...] is not low,
+  medium or high`, as any other unknown name is. A threshold or gap too
+  large for a float (`10**400`) raised `OverflowError`, which the `except`
+  did not catch; it is `the threshold and the gap are numbers`.
+* **bdmenu.scale_menu.** An image button without a width whose picture's
+  probe answer had no `width` raised `KeyError: 'width'`. There is no
+  sensible size to fall back on (the width comes from the picture), and the
+  DVD menu builder (`MenuBuilder.image_box`) already refuses a picture
+  without a width and a height with `menu 'm': button 'b': cannot read
+  p.png as a picture`; the Blu-ray scaling now says the same
+  (`ProjectError`), and so for an empty answer or none.
+* **convertmenu.convert.** A title given as a list (or titles that are not
+  a list) raised `AttributeError: 'list' object has no attribute 'get'`
+  before the project check ran; the project check now runs first for such a
+  project and refuses it with its usual message (`does not match the
+  project schema`, code `schema_invalid`). The list of titles in the
+  `no_title` hint takes ids that are not strings.
+* **psdmenu.import_psd.** A disc standard other than NTSC or PAL
+  (`"SECAM"`) raised `KeyError` from `STANDARDS`; it is `the disc standard
+  'SECAM' is not NTSC or PAL`, said before ffmpeg is looked for or the
+  file is read.
+
+No new error code: the messages are the existing ones or name the value.
+Nothing a disc is made of changes. Tests: `tests/test_port_bugs_411.py`
+(on main before this change 7 of its 9 tests fail; the other two check
+that good values work as before).

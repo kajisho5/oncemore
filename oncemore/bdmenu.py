@@ -32,7 +32,7 @@ from . import bluray, encode, png4, tools
 from ._vendor.bdmvkit import igs
 from ._vendor.bdmvkit.errors import BdmvError
 from ._vendor.bdmvkit.igs import patch_ig_stream_type
-from .errors import OncemoreError
+from .errors import OncemoreError, ProjectError
 from .menu import MenuBuilder, animated, fade_out_filters
 from .project import Disc
 
@@ -122,7 +122,12 @@ def scale_menu(menu, disc, probe):
         width = b.width
         picture = b.image or b.highlight_image
         if width is None and picture:
-            info = probe(picture)
+            info = probe(picture) or {}
+            # (a picture whose size cannot be read is said as the DVD menu
+            # builder says it, MenuBuilder.image_box; §411)
+            if not (info.get("width") and info.get("height")):
+                raise ProjectError(f"menu {menu.id!r}: button {b.id!r}: cannot read "
+                                   f"{os.path.basename(picture)} as a picture")
             width = max(8, round(info["width"] / sx_dvd))
         thumb = b.thumb and dataclasses.replace(b.thumb, x=X(b.thumb.x), y=Y(b.thumb.y),
                                                 w=W(b.thumb.w), h=Y(b.thumb.h))

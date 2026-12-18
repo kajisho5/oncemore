@@ -830,6 +830,12 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   changed on disk is read again by the running app. A menu whose id starts
   with split-disc's notice (`continuedX` beside `continued`) is no longer
   taken for it: the first play and the Title key stay as they were.
+* More odd input is said, not a Python error (§411): a scene-detection
+  sensitivity that is not a name or a threshold too large for a number, an
+  image button whose picture's size cannot be read when a menu is scaled
+  for Blu-ray, a title that is not an object when a chapter menu is
+  converted, and a disc standard other than NTSC or PAL when a Photoshop
+  file is imported.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).
@@ -2315,8 +2321,9 @@ a short break, §404), and the app shows and uses them (the timeline, an
 `angle:<n>` button, the Angle key in Preview and the web version, the
 flowchart; §403). A Blu-ray's buttons cannot change angle, as bdmvkit has
 no command for it, so there an angle button does nothing, with a warning.
-It also fixes what the step-5 port found in fonts, split discs and PSD
-pictures (§408). A disc without angles is written byte for byte as before
+It also fixes what the step-5 and step-6 ports found in fonts, split discs,
+PSD pictures, scene detection, Blu-ray menu scaling and menu conversion
+(§408, §411). A disc without angles is written byte for byte as before
 (DECISIONS §410).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
