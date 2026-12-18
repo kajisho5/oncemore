@@ -10081,3 +10081,61 @@ command line. It now stops with `project_not_utf8` or `project_unreadable`
 (the file named), which the app shows in English and Japanese like
 `bad_json`. `TestProjectFile` in the same test file reads both, through
 `read_json` and through `oncemore validate`.
+
+## 405. Port findings, step 4: name lists, ids, chapter files, presets, DVD images and PNGs
+
+The Rust port's step 4 (PR #273, §402) copied Python's behaviour, faults
+included, and listed the faults it found. These are fixed here, in the same
+way as §401: each is now an oncemore error that says what is wrong, or does
+what a person expects. Nothing a disc is made of changes:
+`tools/golden.py check` matches every reference output.
+
+* **namelist.** A CSV that is nothing but byte order marks stopped with
+  `IndexError`; the marks are taken off before the first line is looked
+  for, and it is `no names found`. In a workbook, a relationship without
+  `Target` (`AttributeError`), a number format without `numFmtId` and a
+  shared-string cell with an empty `<v/>` (`TypeError`), and a cell
+  reference without letters such as `1A` (`AttributeError`) are now the
+  existing `cannot read it as an Excel workbook` with its hint, as is a
+  part whose data is damaged (`zipfile.BadZipFile` for a bad CRC,
+  `zlib.error` for broken deflate data), which escaped. A negative
+  shared-string index or `activeTab` took an entry from the end without a
+  word (Python's negative index); both are refused the same way, as a
+  shared string past the table already was. An `activeTab` past the sheets,
+  or not a number, still opens the first sheet shown, as before.
+  `sheet_name` returns None for all of these.
+* **Ids.** `usertemplates._ID_RE` (used for menu templates, styles and
+  encode presets) and `projecttemplates._ID_RE` ended in `$`, which also
+  matches before a last newline: `"abc\n"` passed and named a file
+  `abc\n.json`. They end in `\Z`.
+* **chapterfile.** A file starting with a UTF-16 byte order mark whose
+  rest is not UTF-16 (a lone surrogate, an odd last byte) escaped as
+  `UnicodeDecodeError`; it is `chapter_file_text`, as a file in no known
+  encoding is.
+* **encodepresets.get.** A preset file that is not JSON (or not UTF-8)
+  escaped as `JSONDecodeError`, and one holding no object as
+  `AttributeError`; both are `ValueError("the encode preset <id> is
+  damaged (...)")`, the module's refusal, as are settings it may not hold.
+* **layerbreak.iso_chapters.** An image whose VIDEO_TS folder has no
+  VIDEO_TS.IFO raised `KeyError`; it is `<image> has no VIDEO_TS.IFO in
+  its VIDEO_TS folder` (the same line as §401's PR #271, so the two
+  merge).
+* **request.dvd_chapters.** A title number 0 in VIDEO_TS.IFO's title table
+  read the titleset's last title (index -1), and one past its titles
+  raised `IndexError`; both are `<image> is damaged: title 1 is title 0 of
+  VTS_01_0.IFO, which has 2 (numbered from 1)`. A titleset without its
+  IFO (`KeyError`) and an image too short for its directory or tables
+  (`struct.error`, `IndexError`) are said to be damaged too, the image
+  named.
+* **png4.** A bit depth other than 1, 2, 4 or 8 failed with `range() arg 3
+  must not be zero` when written and `ZeroDivisionError` when read; both
+  say the bit depth. `Canvas.get` took a negative place from the end (and
+  one past a row from the next row); a place outside the canvas is
+  `IndexError` naming it. `parse_color` read `#-1-2-3` as a colour, since
+  `int(s, 16)` takes signs, underscores, spaces and other scripts' digits;
+  it takes hex digits only.
+
+oncemore never writes any of these; they come from files made elsewhere,
+or damaged. The Rust port copies the old behaviour; a later step brings it
+in line. Tests: `tests/test_port_bugs_405.py` (each case; on main before
+this change 22 of its 25 tests fail, the other three check its builders).

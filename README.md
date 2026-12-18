@@ -806,6 +806,11 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `simulate`'s `end` on a title whose end plays it again (its end action, or
   a script) stops when the title starts again as it did before, as a player
   would play it on and on, and says so.
+* A damaged or odd input file is said, not a Python error (§405): a name
+  list that is a CSV of byte order marks only or a broken workbook, broken
+  UTF-16 in a chapter file, a damaged encode preset, a DVD image whose title
+  table names title 0, a titleset with no IFO or no VIDEO_TS.IFO, and a
+  colour such as `#-1-2-3`; a template or preset id may not end in a newline.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).

@@ -178,7 +178,20 @@ def expected_chapters(request):
 def dvd_chapters(image):
     """The number of chapters of every title in a DVD image, in title order,
     read from VIDEO_TS.IFO (the title table) and each VTS_nn_0.IFO (its part
-    of title table), through the image's ISO 9660 directory."""
+    of title table), through the image's ISO 9660 directory.
+
+    A title number in the title table counts from 1 and must be one of its
+    titleset's titles (0 read the titleset's last title; §405); a titleset
+    without its IFO, and tables the image is too short for, are said to be
+    damaged, the file named."""
+    try:
+        return _dvd_chapters(image)
+    except (struct.error, IndexError):
+        raise OncemoreError(f"{image} is damaged: its directory or IFO tables go past the "
+                            "end of the image") from None
+
+
+def _dvd_chapters(image):
     from .batch import _iso9660_files
 
     with open(image, "rb") as f:
@@ -202,12 +215,19 @@ def dvd_chapters(image):
             entry = read("VIDEO_TS.IFO", tt + 8 + 12 * k, 12)
             chapters, vts, vts_ttn = struct.unpack(">H", entry[2:4])[0], entry[6], entry[7]
             name = f"VTS_{vts:02d}_0.IFO"
+            if name not in files:
+                raise OncemoreError(f"{image} is damaged: title {k + 1} is in titleset {vts}, "
+                                    f"and there is no VIDEO_TS/{name}")
             if name not in ptt_cache:
                 ptt = struct.unpack(">I", read(name, 0xC8, 4))[0] * SECTOR
                 n, _, end = struct.unpack(">HHI", read(name, ptt, 8))
                 offsets = list(struct.unpack(f">{n}I", read(name, ptt + 8, 4 * n)))
                 ptt_cache[name] = [((offsets[j + 1] if j + 1 < n else end + 1) - offsets[j]) // 4
                                    for j in range(n)]
+            titles = len(ptt_cache[name])
+            if not 1 <= vts_ttn <= titles:
+                raise OncemoreError(f"{image} is damaged: title {k + 1} is title {vts_ttn} of "
+                                    f"{name}, which has {titles} (numbered from 1)")
             parts = ptt_cache[name][vts_ttn - 1]
             if parts != chapters:
                 raise OncemoreError(f"{image}: title {k + 1} has {chapters} chapters in VIDEO_TS.IFO "
