@@ -226,14 +226,15 @@ class TestDocs(unittest.TestCase):
         self.assertIn("label_frame", ja)
 
     def test_manual(self):
-        # (the in-app manual names each new control by its label)
+        # (the in-app manual names each new control by its label; the
+        # labels' frame is in "how the selected chapter is shown" since §393)
         en = _read("oncemore/gui/static/manual-en.md")
         ja = _read("oncemore/gui/static/manual-ja.md")
         for word in ("**No attack**", "The first name is at the first play of the jingle",
-                     "**Choose a file…**", "**Frame round the labels**", "from 6 to 40"):
+                     "**Choose a file…**", "**How the selected chapter is shown**", "from 6 to 40"):
             self.assertIn(word, en)
         for word in ("**アタックなし**", "最初の名前を、最初にジングルが流れたところに置く",
-                     "**ファイルを選ぶ…**", "**ラベルの枠線**", "6〜40"):
+                     "**ファイルを選ぶ…**", "**選んでいるチャプターの示し方**", "6〜40"):
             self.assertIn(word, ja)
 
 
@@ -332,11 +333,12 @@ class TestApp(unittest.TestCase):
             cm = lambda: self.project()["titles"][0].get("auto_chapter_menu")
             self.until(page, lambda: isinstance(cm(), dict) and cm().get("label_size") == 6,
                        "label size 6 not kept")
-            # N5: no frame
-            page.select_option("[data-cms=label_frame]", "none")
+            # N5: no frame (label_frame, in "how the selected chapter is
+            # shown" since §393)
+            page.select_option("#cm-selection", "none")
             self.until(page, lambda: self.project()["titles"][0]["auto_chapter_menu"]
                        .get("label_frame") == "none", "label_frame not kept")
-            page.select_option("[data-cms=label_frame]", "auto")
+            page.select_option("#cm-selection", "auto")
             self.until(page, lambda: "label_frame" not in self.project()["titles"][0]
                        ["auto_chapter_menu"], "automatic is the default, no key")
             self.assertEqual(errors, [])

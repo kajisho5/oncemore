@@ -311,8 +311,11 @@ class TestApp(unittest.TestCase):
         page.wait_for_selector("#cm-labels")
         return browser, page, errors
 
+    # (label_frame is in "how the selected chapter is shown" since §393:
+    # its frames' choices, which need labels)
     LABEL_FIELDS = ("[data-cm=label_format]", "[data-cmn=label_size]",
-                    "[data-cms=label_align]", "[data-cms=label_frame]")
+                    "[data-cms=label_align]", "#cm-selection option[value=even]",
+                    "#cm-selection option[value=fit]", "#cm-selection option[value=none]")
 
     def test_the_box(self):
         cm = lambda: self.project()["titles"][0].get("auto_chapter_menu")

@@ -75,8 +75,10 @@ const I18N = {
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
-    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_labels: "Labels under the pictures", cm_labels_hint: "Untick it for pictures alone: they grow into the room the labels took, and the frame round the selected picture shows the selection. The label settings are then not used.", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page",
-    cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
+    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_labels: "Labels under the pictures", cm_labels_hint: "Untick it for pictures alone: they grow into the room the labels took. The label settings are then not used; how the selected chapter is shown is chosen below.",
+    cm_selection: "How the selected chapter is shown", cm_sel_auto: "Frames (automatic)", cm_sel_picture: "A frame round the picture", cm_sel_even: "Frames round the picture and the label, every label's as high", cm_sel_fit: "Frames round the picture and the label, each fitted to its label", cm_sel_letters: "The label changes colour, no frame", cm_sel_line: "A line under the picture, no frame", cm_sel_needs_labels: "{o} (needs labels)",
+    cm_sel_hint: "Shown in the highlight colour when a chapter is chosen with the remote. Automatic: frames round the picture and the label, every label's as high when the labels take two lines. A line under the picture leaves out every frame.", cm_sel_off_hint: "There are no labels, so the choices that frame a label or change its colour do not apply: a frame round the picture or a line under it shows the selected chapter.", cm_sel_line_hint: "A line as wide as the picture, just under it, in the highlight colour; no frame round the picture or the label. The same on DVD, Blu-ray and the web version.", cm_sel_kept: "The label's frame chosen before is kept for when the labels are back.",
+    cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
@@ -723,8 +725,10 @@ const I18N = {
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
-    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_labels: "サムネイルの下にラベルを付ける", cm_labels_hint: "印を外すとサムネイルだけになり、ラベルの分だけ大きくなります。選んでいるチャプターはサムネイルの枠線で示します。ラベルの設定は使いません。", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
-    cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
+    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_labels: "サムネイルの下にラベルを付ける", cm_labels_hint: "印を外すとサムネイルだけになり、ラベルの分だけ大きくなります。ラベルの設定は使いません。選んでいるチャプターの示し方は下で選びます。",
+    cm_selection: "選んでいるチャプターの示し方", cm_sel_auto: "枠線（自動）", cm_sel_picture: "サムネイルを枠線で囲む", cm_sel_even: "サムネイルとラベルを枠線で囲む（ラベルの枠はページ内で同じ高さ）", cm_sel_fit: "サムネイルとラベルを枠線で囲む（ラベルの枠は文字に合わせる）", cm_sel_letters: "ラベルの文字の色を変える（枠線なし）", cm_sel_line: "サムネイルの下に線を引く（枠線なし）", cm_sel_needs_labels: "{o}（ラベルが必要）",
+    cm_sel_hint: "リモコンでチャプターを選ぶと、ハイライトの色で示します。自動ではサムネイルとラベルを枠線で囲み、ラベルが 2 行になるときはラベルの枠をページ内で同じ高さにします。サムネイルの下に線を引くと、枠線はどこにも描きません。", cm_sel_off_hint: "ラベルがないので、ラベルを囲む選択肢と、ラベルの色を変える選択肢は使えません。サムネイルを枠線で囲むか、サムネイルの下に線を引くかで示します。", cm_sel_line_hint: "サムネイルのすぐ下に、サムネイルと同じ幅の線をハイライトの色で引きます。サムネイルにもラベルにも枠線を描きません。DVD、Blu-ray、Web 版のどれでも同じです。", cm_sel_kept: "前に選んだラベルの枠線はラベルを付け直したときのために残してあります。",
+    cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
@@ -4585,6 +4589,27 @@ function effAudio(ti) {
 }
 const CM_OWN_KEYS = ["id", "title", "back", "return_to", "thumbnail_offset"];   // (a title's alone: project.py)
 const CM_LABEL_KEYS = ["label_format", "label_size", "label_align", "label_frame"];   // (not used with labels off; §389)
+// How the selected chapter is shown, one setting for two keys (§393):
+// "line" is selection: "line"; the others are label_frame's (the frames),
+// which need labels. Shown with labels off too, where the frame round the
+// picture and the line are the choices and the others say why they are not.
+const CM_SEL_LABELLED = ["even", "fit", "none"];
+function cmSelectionValue(cmo, dcm, labels) {
+  if ((cmo.selection ?? dcm.selection) === "line") return "line";
+  return labels ? (cmo.label_frame || dcm.label_frame || "auto") : "auto";
+}
+function cmSelectionHtml(cmo, dcm, labels) {
+  const v = cmSelectionValue(cmo, dcm, labels);
+  const opts = [["auto", t(labels ? "cm_sel_auto" : "cm_sel_picture")], ["even", t("cm_sel_even")], ["fit", t("cm_sel_fit")],
+    ["none", t("cm_sel_letters")], ["line", t("cm_sel_line")]];
+  const html = `<select id="cm-selection">${opts.map(([k, l]) => {
+    const off = !labels && CM_SEL_LABELLED.includes(k);
+    return `<option value="${k}" ${k === v ? "selected" : ""} ${off ? "disabled" : ""}>${esc(off ? t("cm_sel_needs_labels", { o: l }) : l)}</option>`;
+  }).join("")}</select>`;
+  // (a label's frame kept for when the labels are back: said, not lost)
+  const kept = !labels && v !== "line" && CM_SEL_LABELLED.includes(cmo.label_frame || dcm.label_frame);
+  return `<label class="field"><span>${t("cm_selection")}</span>${html}<div class="hint" id="cm-selection-hint">${esc(t(v === "line" ? "cm_sel_line_hint" : labels ? "cm_sel_hint" : "cm_sel_off_hint"))}</div>${kept ? `<div class="hint" id="cm-selection-kept">${esc(t("cm_sel_kept"))}</div>` : ""}</label>`;
+}
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -4694,9 +4719,9 @@ function renderTitleInspector(el) {
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}">${k === "thumbnail_offset" ? ` <button class="small" id="cm-thumb-disc" title="${esc(t("thumb_disc_goto_hint"))}">${esc(t("thumb_disc_goto"))}</button>` : ""}<div class="hint">${esc(t(h))}</div></label>`).join("")}
       ${[["heading_align", "cm_heading_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
-        ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
-        ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
-        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
+        ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"]].map(([k, l, opts, d0]) =>
+        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}</label>`).join("")}
+      ${cmSelectionHtml(cmo, dcm, cmLabels)}
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
@@ -4854,6 +4879,18 @@ function renderTitleInspector(el) {
     cmSet(inp.dataset.cmf, v === undefined ? undefined : clampSay(v, ...lim(inp), false, fieldName(inp)));
   }));
   el.querySelectorAll("[data-cms]").forEach((sel) => (sel.onchange = () => cmSet(sel.dataset.cms, sel.value === sel.dataset.default ? undefined : sel.value)));
+  // (how the selected chapter is shown: the line is selection's, the frames
+  // label_frame's; what is the disc's leaves no key; §393)
+  if ($("#cm-selection")) $("#cm-selection").onchange = (e) => commit((p) => {
+    const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu, d = p.disc.chapter_menu || {};
+    const v = e.target.value, line = v === "line";
+    if (line === (d.selection === "line")) delete spec.selection; else spec.selection = line ? "line" : "frame";
+    if (!line && cmLabels) {
+      // (Automatic is no key: label_frame has no value for it)
+      if (v === "auto" || v === (d.label_frame || "auto")) delete spec.label_frame; else spec.label_frame = v;
+    }
+    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+  });
   // (the page number: spaces kept; {p} and {pages} and no other {...})
   el.querySelectorAll("[data-cmp]").forEach((inp) => (inp.onchange = () => {
     const v = inp.value;

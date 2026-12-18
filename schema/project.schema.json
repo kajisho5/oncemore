@@ -482,6 +482,10 @@
           "enum": ["even", "fit", "none"],
           "description": "The frame drawn round each label when its button is selected (and in normal_color): \"even\" makes every label frame on a page as high as the tallest, \"fit\" fits each to its own letters, \"none\" draws no frame round the label or the thumbnail (the selected label's letters change colour instead). Default: \"even\" when the labels take two lines, else \"fit\" (DECISIONS §229)."
         },
+        "selection": {
+          "enum": ["frame", "line"],
+          "description": "How the selected chapter is shown. \"frame\": a frame round the thumbnail and round its label (label_frame says which frame round the label, or none); without labels, round the thumbnail. \"line\": a line under the thumbnail, as wide as it, in the highlight colour, and no frame round the thumbnail or the label (label_frame is then not used); with labels or without, on the DVD, the Blu-ray and the web version. Default \"frame\" (DECISIONS §393)."
+        },
         "nav_size": {
           "type": "integer",
           "minimum": 2,

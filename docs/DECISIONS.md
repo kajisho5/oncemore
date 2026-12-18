@@ -9694,3 +9694,59 @@ about 36% faster (2.9 s to 1.85 s on a 4-core Linux test machine). The files it
 writes are the same, byte for byte: vtskit's own suite compares 294 files
 by digest, and the reference outputs of §387 still match.
 `tests/test_vendor.py` now asks for 0.7.1 at least.
+
+## 393. How the selected chapter is shown, one setting, with a line
+
+The person who asked for labels off (§389) also asked whether the frame
+round the thumbnails can go. With labels it could (`label_frame: "none"`,
+the label's letters lit), but without labels the frame round the picture
+was the only thing left to show the selection, so it stayed whatever was
+asked. In the app the frames were *Frame round the labels*, greyed with the
+labels off, which said nothing about why.
+
+What a DVD and a Blu-ray highlight can show: the DVD's is a subpicture with
+four colours, one of them the highlight's; the Blu-ray's IG buttons are
+pictures of each state made from the same shapes (`menu._layout`'s rects,
+frames and masks). Anything drawn in the highlight colour over the
+button's area shows on both; a tint over the whole picture would need a
+see-through highlight colour, which the menus share with BACK, PREV and NEXT
+and which is opaque by default, so it is not offered. A line is.
+
+* **`auto_chapter_menu.selection`**: `"frame"` (default) is what it was;
+  `"line"` draws a line under each picture, as wide as it, 2 under it and
+  4 high on the 480-line grid (`project.LINE_H`; 9 on a Blu-ray's 1080,
+  as its menus are scaled), in the highlight colour (and in
+  `normal_color` for the others, as a frame would be), and no frame round
+  the picture or the label; `label_frame` is not used. With labels it sits
+  in the 8 between the picture and its label, so it needs no room of its
+  own and the grid is the same. The line is the button's drawn highlight
+  (`highlight: "drawn"` with a `HighlightArea`), which the DVD, the Blu-ray
+  (`bdmenu.scale_menu` scales the area) and the web version already draw,
+  so no new kind of highlight was made; the button's area is the line's,
+  and the remote's moves between lines are the same grid. A converted menu
+  (§368) writes the line as the button's `highlight_area`, and its menu is
+  the same as the chapter menu's.
+* **Nothing at all** is still not a choice without labels: nothing could
+  show the selection. `label_frame: "none"` with labels off keeps §389's
+  frame and warning, which now names `"selection": "line"` for no frame.
+* **Existing projects** have no `selection`, and their menus are the same
+  as before: the buttons, their highlights and the layout are not changed
+  by the key's absence (the test compares a menu with and without
+  `selection: "frame"`).
+* **The app**: one setting, *How the selected chapter is shown*
+  (*選んでいるチャプターの示し方*), takes the place of *Frame round the
+  labels*. With labels: *Frames (automatic)*, *Frames round the picture and
+  the label, every label's as high*, *... each fitted to its label*, *The
+  label changes colour, no frame* (label_frame's values) and *A line under
+  the picture, no frame* (`selection`). Without labels it is not greyed:
+  *A frame round the picture* or the line, and the choices for labels stay
+  in the list, disabled, saying "(needs labels)"; the hint under it says
+  why, and a label frame chosen before is said to be kept for when the
+  labels are back. The hint changes with the choice. The preview is the
+  menu built from the project, so it follows at once.
+
+The CLI and MCP read and write the project file, which takes the key (the
+schema's two copies stay the same); the contract is unchanged. Tests:
+`tests/test_cm_selection_393.py` (the project, the shapes on DVD and
+Blu-ray, a DVD built with the line and its highlight picture, conversion,
+the old output unchanged, the app's setting).
