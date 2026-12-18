@@ -86,6 +86,9 @@ DEFAULT_FONT_SIZE = 32
 DEFAULT_MENU_SECONDS = 5.0
 MAX_BUTTONS = 36
 CHAPTERS_PER_PAGE = 6
+# (the line under a chapter menu's selected picture, `selection: "line"`, in
+# lines of the 480-line grid: two TV lines a field; DECISIONS §393)
+LINE_H = 4
 # a chapter menu's pictures a page -> (columns, rows) (DECISIONS §157)
 CHAPTER_GRIDS = {1: (1, 1), 2: (2, 1), 3: (3, 1), 4: (2, 2), 5: (3, 2), 6: (3, 2), 7: (4, 2),
                  8: (4, 2), 9: (3, 3), 10: (4, 3), 11: (4, 3), 12: (4, 3)}
@@ -2554,10 +2557,15 @@ class _Builder:
         # the frame round the selected picture shows the selection whatever
         # label_frame says, as there is no label to light up; §389)
         labelled = spec.get("labels", True) is not False
-        if not labelled and spec.get("label_frame") == "none":
+        # (how the selected chapter is shown: frames (label_frame says which
+        # round a label), or a line under the picture and no frame at all;
+        # DECISIONS §393)
+        line = spec.get("selection", "frame") == "line"
+        if not labelled and not line and spec.get("label_frame") == "none":
             self.warn(f"{at('label_frame')}.label_frame: \"none\" leaves nothing to "
                       "show the selected chapter without labels; the frame round the "
-                      "picture shows it")
+                      "picture shows it (for no frame, \"selection\": \"line\" draws a "
+                      "line under the picture instead)")
         try:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
                                 nav_size, tall=tall, labels=labelled)
@@ -2605,7 +2613,7 @@ class _Builder:
         # default when the labels take two lines; or none at all, the
         # selected label's letters showing it; DECISIONS §229)
         label_frame = (spec.get("label_frame") or ("even" if lines > 1 else "fit")) \
-            if labelled else "fit"
+            if labelled and not line else "fit"
         cols, thumb_w, thumb_h = grid["cols"], grid["thumb_w"], grid["thumb_h"]
         safe = safe_margin(disc.width)
         if min(grid["left"], grid["xs"][0]) < safe or \
@@ -2644,11 +2652,15 @@ class _Builder:
                 if label_align == "center" and label:
                     w = max(_label_width(x, label_size, disc) for x in label.split("\n"))
                     lx = max(0, min(disc.width - math.ceil(w), round(x + (thumb_w - w) / 2)))
+                # (the line: as wide as the picture, LINE_H high, 2 under it,
+                # in the 8 between the picture and its label; §393)
                 buttons.append(Button(
                     id=f"ch{ci + 1}",
                     label=label, x=lx,
                     y=y + thumb_h + 8, action=f"chapter:{title.id}:{ci + 1}", size=label_size,
-                    color=color, highlight="shape" if label_frame == "none" else "frame",
+                    color=color, highlight="drawn" if line
+                    else "shape" if label_frame == "none" else "frame",
+                    area=HighlightArea(x, y + thumb_h + 2, thumb_w, LINE_H) if line else None,
                     thumb=Thumb(title.id,
                                 poster if poster is not None
                                 else thumb_time(title.chapters, ci, offset),
