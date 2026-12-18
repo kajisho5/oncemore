@@ -666,19 +666,22 @@ def cmd_check(args, names, root):
     key = ffmpeg_key()
     manifest = load_manifest(args.manifest)
     res = run_fixtures(names, root, args.jobs)
-    problems, unchecked = [], []
+    problems, unchecked, differ = [], [], set()
     for n in names:
         want = reference(manifest, n, key)
         if want is None:
             unchecked.append(n)
             continue
-        problems += compare(n, want, res[n])
+        found = compare(n, want, res[n])
+        if found:
+            differ.add(n)
+        problems += found
     for line in problems:
         print(line)
     for n in unchecked:
         print(f"{n}: no reference for ffmpeg {key!r}: built, not compared "
               f"(`record` keeps one)")
-    ok = len(names) - len(unchecked) - len({p.split(":")[0] for p in problems})
+    ok = len(names) - len(unchecked) - len(differ)
     print(f"{ok} of {len(names)} fixtures match (ffmpeg: {key})")
     if problems:
         return 1

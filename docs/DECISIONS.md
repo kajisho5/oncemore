@@ -9589,3 +9589,8 @@ byte. A track's PNGs and spumux XML from `stream_xml` equal the old
 per-cue pictures quantised, with no more runs than workers; a failing run
 is a ToolFailedError; groups keep the cues' order, a group's command
 stays under 30 000 characters for tall cues, and an HD group holds 16.
+
+`tools/golden.py check` counted every line of a difference as a fixture,
+so a fixture whose commands differ (several lines) made "4 of 10 fixtures
+match" out of one; it now counts each fixture once. Test:
+`test_golden_387.TestLibraryFixtures.test_check_counts_a_fixture_once_whatever_its_lines`.

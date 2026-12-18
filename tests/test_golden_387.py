@@ -123,6 +123,23 @@ class TestLibraryFixtures(unittest.TestCase):
             self.assertIn("lib-vtskit-spu: files buttons.spu", p.stdout)
 
 
+    def test_check_counts_a_fixture_once_whatever_its_lines(self):
+        # (the commands of one fixture differ: several lines, one fixture)
+        names = ["a", "b", "c"]
+        args = mock.Mock(manifest="m", jobs=1, strict=False)
+        lines = {"a": [], "b": ["b: the ffmpeg / ffprobe commands differ:", "    - x", "    + y"],
+                 "c": []}
+        out = []
+        with mock.patch.object(golden, "ffmpeg_key", return_value="k"), \
+             mock.patch.object(golden, "load_manifest", return_value={}), \
+             mock.patch.object(golden, "run_fixtures", return_value={n: {} for n in names}), \
+             mock.patch.object(golden, "reference", return_value={}), \
+             mock.patch.object(golden, "compare", side_effect=lambda n, w, g: lines[n]), \
+             mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
+            self.assertEqual(golden.cmd_check(args, names, "root"), 1)
+        self.assertIn("2 of 3 fixtures match (ffmpeg: k)", out)
+
+
 class TestBuilds(unittest.TestCase):
     """The sample project as a DVD and as a Blu-ray, each built twice."""
 
