@@ -9864,3 +9864,19 @@ oncemore yet). What changes in their Python code, and what it means here:
 `tests/test_vendor.py` asks for these versions at least and fails with the
 old copies. `tools/golden.py check` matches all fixtures.
 
+**Two settings saved at once.** This release's first CI run on Ubuntu
+failed `test_job_control.test_pause_button_and_preferences`: the encoder
+threads and lower priority, changed one right after the other in
+Preferences, did not both reach `settings.json`. Each change sends its own
+request, the server answers requests on threads, and each setter read the
+file, changed its key and wrote the file back (through one temp file), so
+the second write could carry the old value of the first key. The setters
+in `settings.py` (and `update_prefs`) now take one lock, so changes are
+made one after the other. `tests/test_settings_together_395.py` makes the
+file slow to read and changes two settings, and two preferences, on two
+threads; both tests failed before the lock and pass with it.
+
+The same test also read the running job's priority as soon as the setting
+was saved, before the server lowers the job; it now waits for both (the
+same change as in §396's pull request).
+

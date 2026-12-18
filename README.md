@@ -2242,7 +2242,8 @@ DVD jump into another title set to a chapter over 255 arrived at another
 chapter); input that was accepted before is written byte for byte as
 before (DECISIONS §394). 1.6.24 takes bdmvkit 0.11.3, udfkit 0.3.3 and
 dvdcc 0.2.2: a picture in an image script that is sent as captions is
-named once, in dvdcc's own note (DECISIONS §395).
+named once, in dvdcc's own note, and two settings changed in Preferences
+at the same moment are both kept (DECISIONS §395).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that

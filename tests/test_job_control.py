@@ -308,7 +308,10 @@ class TestJobControlBrowser(unittest.TestCase):
                     page.locator("#pref-threads").dispatch_event("change")
                 with page.expect_response("**/api/settings"):
                     page.locator("#pref-low").click()
-                self.poll(lambda: settings.encoder_threads() == 2 and settings.low_priority())
+                # (the server saves the setting, then lowers the running job:
+                # wait for both, not only the saved file)
+                self.poll(lambda: settings.encoder_threads() == 2 and settings.low_priority()
+                          and job.token.low)
                 self.assertTrue(job.token.low)
                 self.assertEqual(errors, [])
                 browser.close()
