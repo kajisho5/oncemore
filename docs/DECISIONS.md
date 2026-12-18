@@ -11257,5 +11257,14 @@ and fonts with no horizontal metrics. `test_fontfaces` now checks that no
 modules, start taken off: 72.5 s for Python against 14.4 s for Rust, 5.0
 times.
 
+macOS CI found one more difference in zlib's words. The zlib of macOS
+words a bad literal/length or distance code "invalid literal/length/distance
+code" only inside its fast decoding loop; outside it, it uses zlib's own
+words. A distance code found with 10 bytes of input left came out in
+zlib's words, one with 52 left in the joined words. The Rust now picks the
+joined words on macOS only when at least 16 bytes of input are left and
+there are 258 bytes of output room, where it had used them for every bad
+literal/length code. The macOS run of `test_zlib` is the test.
+
 The app does not use the Rust yet: the Python package is still the code
 that runs and ships (§396).

@@ -1211,6 +1211,22 @@ fn run_inflate(data: &[u8], raw: bool, max: Option<usize>, out: &mut Vec<u8>) ->
     }
 }
 
+/// zlib's message for a bad literal/length or distance code. The zlib of
+/// macOS, which Python links there, has a fast decoding loop that words
+/// both as "invalid literal/length/distance code"; outside that loop it
+/// uses zlib's own words. Observed on macOS CI (§412): a distance code
+/// found with 10 bytes of input left came out as zlib's words, one with 52
+/// left as the joined words, and the loop needs 258 bytes of output room as
+/// zlib's own does. The input cut-off is taken as 16 bytes, between the two.
+fn bad_code(r: &In, out: &[u8], max: Option<usize>, words: &'static str) -> &'static str {
+    let room = max.map_or(usize::MAX, |m| m.saturating_sub(out.len()));
+    if cfg!(target_os = "macos") && r.data.len() - r.pos >= 16 && room >= 258 {
+        "invalid literal/length/distance code"
+    } else {
+        words
+    }
+}
+
 /// One block's codes: None at its end, else how inflate stopped.
 fn codes(r: &mut In, l: &Huff, d: &Huff, out: &mut Vec<u8>, max: Option<usize>)
          -> Result<Option<Inflated>, ZErr> {
@@ -1226,7 +1242,7 @@ fn codes(r: &mut In, l: &Huff, d: &Huff, out: &mut Vec<u8>, max: Option<usize>)
     loop {
         let sym = match get!(l.decode(r)) {
             Code::Sym(s) => s as usize,
-            Code::Invalid => return Err((-3, Some("invalid literal/length code"))),
+            Code::Invalid => return Err((-3, Some(bad_code(r, out, max, "invalid literal/length code")))),
         };
         if sym < 256 {
             if full(out) {
@@ -1239,13 +1255,13 @@ fn codes(r: &mut In, l: &Huff, d: &Huff, out: &mut Vec<u8>, max: Option<usize>)
             return Ok(None);
         }
         if sym > 285 {
-            return Err((-3, Some("invalid literal/length code")));
+            return Err((-3, Some(bad_code(r, out, max, "invalid literal/length code"))));
         }
         let k = sym - 257;
         let len = LBASE[k] as usize + get!(r.take(LEXT[k] as u32)) as usize;
         let ds = match get!(d.decode(r)) {
             Code::Sym(s) if s < 30 => s as usize,
-            _ => return Err((-3, Some("invalid distance code"))),
+            _ => return Err((-3, Some(bad_code(r, out, max, "invalid distance code")))),
         };
         let dist = DBASE[ds] as usize + get!(r.take(DEXT[ds] as u32)) as usize;
         if full(out) {
@@ -1267,11 +1283,6 @@ fn codes(r: &mut In, l: &Huff, d: &Huff, out: &mut Vec<u8>, max: Option<usize>)
 /// incorrect header check").
 pub fn message(e: ZErr) -> String {
     match e.1 {
-        // (the zlib of macOS, which Python links there, words an invalid
-        // literal/length code its own way)
-        Some("invalid literal/length code") if cfg!(target_os = "macos") => {
-            format!("Error {} while decompressing data: invalid literal/length/distance code", e.0)
-        }
         Some(m) => format!("Error {} while decompressing data: {m}", e.0),
         None => match e.0 {
             -5 => format!("Error {} while decompressing data: incomplete or truncated stream", e.0),
