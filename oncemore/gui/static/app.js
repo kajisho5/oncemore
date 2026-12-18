@@ -2297,6 +2297,9 @@ document.addEventListener("focusin", (ev) => {
 // drawn off the picture or outside the title-safe area (warnings), buttons
 // that overlap (issues). The server draws each text for it, so it is asked a
 // moment after a save, and what it said last stays shown until it answers.
+// A newer check stops the one the server is running, which answers "stale"
+// at once: one runs at a time, and the page's other requests never wait
+// behind a queue of checks (§374).
 function menuCheckLater() {
   clearTimeout(S.menuCheckTimer);
   if (!P() || !((P().menus || []).length || generatedMenus().length)) { S.menuCheck = null; return; }
@@ -2304,7 +2307,7 @@ function menuCheckLater() {
   S.menuCheckTimer = setTimeout(async () => {
     try {
       const r = await api("/api/menu_check", { method: "POST", body: {} });
-      if (dir !== S.dir || r.rev !== S.rev) return;      // (an earlier save's answer)
+      if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
       S.menuCheck = r;
       renderStatus();
     } catch (e) { console.error(e); }

@@ -37,8 +37,8 @@
           "source": {"type": "string", "minLength": 1, "description": "The finished video, relative to the request file."},
           "chapters": {
             "type": "array",
-            "maxItems": 99,
-            "description": "Chapter starts with their names (a session per chapter); the first is at 0 when it is not given.",
+            "maxItems": 999,
+            "description": "Chapter starts with their names (a session per chapter); the first is at 0 when it is not given. A Blu-ray title has at most 999, a DVD title 99, counted with the one at 0 (the project check holds the format's limit, DECISIONS §358).",
             "items": {
               "type": "object",
               "required": ["time"],

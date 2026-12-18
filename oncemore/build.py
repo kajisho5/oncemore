@@ -527,9 +527,14 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             if refused:
                 raise ProjectError("media check failed", refused, code="media_check")
         folder = web or avchd
+        # (a still menu is a clip of one second on a Blu-ray, its picture
+        # held: counted as that, not as its time-out, which made each count
+        # about 25 MiB at the peak rate; §377)
+        bd_menus = transitions + sum(bdmenu.STILL_SECONDS if bdmenu.plays_still(m)
+                                     else menu_seconds(m, probe, longest) for m in project.menus)
         plan = _bd_plan(project, infos, copied,
                         float("inf") if folder else bluray.CAPACITY[target],
-                        0 if folder else menu_total, 0 if folder else rom,
+                        0 if folder else bd_menus, 0 if folder else rom,
                         None if target == "BD50" else "BD50", warnings, codes, probe,
                         max_bps=avchd_out.video_cap(project) if avchd else None)
         plan.update(video_bps=plan["max_bps"],
@@ -681,9 +686,11 @@ def _sound_notes(t, where, probe, codes, length=None):
     a title with no sound do nothing, a delay of the title's `length` or
     more moves all of its sound out of it (§316), and a gain after the
     loudness that takes the peaks past full scale is held by the limiter.
-    `codes` gets each one's code and values."""
+    The loudness of disc.audio, which every title with sound takes, is not
+    said of a title without (§377). `codes` gets each one's code and values."""
     out = []
-    keys = [k for k, on in (("delay_ms", t.audio_delay), ("loudness", t.loudness is not None),
+    keys = [k for k, on in (("delay_ms", t.audio_delay),
+                            ("loudness", t.loudness is not None and not t.loudness_from_disc),
                             ("gain_db", t.audio_gain)) if on]
     if not keys or t.audio_passthrough:
         return out
@@ -693,7 +700,8 @@ def _sound_notes(t, where, probe, codes, length=None):
         sound = any(tr.stream < probe(tr.source).get("audio_streams", 0) for tr in t.audio_tracks)
     name = t.name or t.id
     if not sound:
-        w = f"{where}.audio: the title has no sound, so {', '.join(keys)} do nothing"
+        w = (f"{where}.audio: the title has no sound, so {', '.join(keys)} "
+             f"{'does' if len(keys) == 1 else 'do'} nothing")
         codes[w] = {"code": "sound_none", "params": {"title": name, "keys": ", ".join(keys)}}
         out.append(w)
     elif length and abs(t.audio_delay) / 1000 >= length:

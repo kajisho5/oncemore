@@ -777,6 +777,7 @@ class MenuBuilder:
 
     def _render_gray(self, vf):
         """One display-sized frame of white-on-black drawing, in gray bytes."""
+        tools.check_cancelled()
         H = self.disc.height
         cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
                f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-vf", vf + ",format=gray",
@@ -812,6 +813,7 @@ class MenuBuilder:
                getattr(el, "strikethrough", False))
         if key in self._glyphs:
             return self._glyphs[key]
+        tools.check_cancelled()     # (the app's menu check, stopped by a newer one; §374)
         tf = self._textfile(f"{name}.txt", text)
         W, H = self.disc.width, self.disc.height
         vf = (self._drawtext(tf, el.x, el.y, el.size, "#FFFFFF", el,
