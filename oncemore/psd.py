@@ -801,6 +801,10 @@ def _png_chunk(kind, data):
 
 def png_bytes(width, height, rgba):
     """An 8-bit RGBA PNG (colour type 6) from straight RGBA bytes."""
+    if not (0 <= width <= 0x7FFFFFFF and 0 <= height <= 0x7FFFFFFF):
+        # (a negative width and height pass the length check below; the
+        # PNG's IHDR holds 0 to 2**31 - 1: DECISIONS §408)
+        raise ValueError(f"a PNG is 0 to 2147483647 pixels each way, not {width}x{height}")
     if len(rgba) != width * height * 4:
         raise ValueError(f"expected {width * height * 4} RGBA bytes, got {len(rgba)}")
     stride = width * 4

@@ -423,10 +423,22 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (the letters, or a picture's opaque pixels), a frame, a line under it, or a
   rectangle or ellipse drawn on the menu (drag it, and its corner to resize;
   filled or just its outline). The highlight picture can still replace it.
-* **Multi-angle titles** (a title's Properties > Angles, DVD): other videos
-  of the same scene, switched with the remote's Angle key without a break
-  (the new angle from the next interleaved unit, about a second); add,
-  pick, order and remove them there (the title's own video is angle 1).
+* **Multi-angle titles** (a title's Properties > Angles, DVD and Blu-ray):
+  other videos of the same scene, switched with the remote's Angle key; on
+  a DVD without a break (the new angle from the next interleaved unit,
+  about a second), on a Blu-ray with a short break (the player goes on in
+  the other angle's clip from its key frame at that time); add, pick,
+  order and remove them there (the title's own video is angle 1).
+  The timeline shows each angle's video under the title's picture, the
+  flowchart says how many angles a title has, a button's link can be
+  *Angle n* (`angle:<n>`: the angle titles play in, as a camera choice on
+  a menu; it stays on the menu, or over a title switches and plays on), and
+  Preview has the Angle key (A, or ANGLE on the remote: the next angle, its
+  picture shown; `angle` for `oncemore simulate`). The web version plays
+  each angle as an MP4 of its own, its Angle key (A) going to the next one
+  at the same moment. On a Blu-ray an angle button does nothing, with a
+  warning: bdmvkit 0.12.0 has no navigation command that changes angle, so
+  there the remote's Angle key changes it (§403, §404, §410).
 * **Buttons over a title** (a title's Properties > Buttons over the title,
   DVD): areas of the picture the viewer selects and presses while the title
   plays, each from a start to an end (a "skip intro" over the opening, links
@@ -435,7 +447,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   and drag their boxes on the picture to place and size them. The arrow
   keys go between the buttons shown at the time; a link plays a title or
   chapter, opens a menu (Resume comes back, as from the Menu key) or
-  switches the sound or subtitles. Preview plays them (*Time in the title*;
+  switches the sound, subtitles or angle. Preview plays them (*Time in the title*;
   `seek:<seconds>` for `oncemore simulate`); the web version leaves them out
   (a Blu-ray build stops on them). A time that is not one, or an end not
   after the start, is refused as the trim's are (§266).
@@ -453,8 +465,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **The format's limits at input time**: the Add buttons stop where the
   project check would (8 audio tracks, 32 subtitle tracks and 8 angles a
   title, 99 chapters, 99 buttons over a title, 36 buttons a menu, 99
-  titles, menus and playlists; on a Blu-ray 32 audio tracks, 999 chapters
-  and 999 titles, §358). There the button is greyed out and says the
+  titles, menus and playlists; on a Blu-ray 32 audio tracks, 254 angles,
+  999 chapters and 999 titles, §358, §404). There the button is greyed out and says the
   limit, and a menu command or key that would add one says it instead. The
   numbers come from the project schema, so the app and the check agree (§254).
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
@@ -811,6 +823,19 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   UTF-16 in a chapter file, a damaged encode preset, a DVD image whose title
   table names title 0, a titleset with no IFO or no VIDEO_TS.IFO, and a
   colour such as `#-1-2-3`; a template or preset id may not end in a newline.
+* A damaged font is skipped or said, not a Python error (§408): a font
+  collection (`.ttc`) cut short in its header beside the menu font, a font
+  whose `hhea` gives no horizontal metrics, and a table that ends early when
+  a character, its advance or its kerning is looked up. A font file
+  changed on disk is read again by the running app. A menu whose id starts
+  with split-disc's notice (`continuedX` beside `continued`) is no longer
+  taken for it: the first play and the Title key stay as they were.
+* More odd input is said, not a Python error (§411): a scene-detection
+  sensitivity that is not a name or a threshold too large for a number, an
+  image button whose picture's size cannot be read when a menu is scaled
+  for Blu-ray, a title that is not an object when a chapter menu is
+  converted, and a disc standard other than NTSC or PAL when a Photoshop
+  file is imported.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).
@@ -1145,7 +1170,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `slideshow` | a title made from pictures (below) | none |
 | `clips` | a title made of parts of several videos (below) | none |
 | `in` / `out` | the part of `source` the title keeps (seconds or `HH:MM:SS(.mmm)`), below | the whole file |
-| `angles` | more views of the same scene (DVD only): video files the viewer switches between with the remote's Angle key, the `source` being angle 1; up to 8 (9 angles with the source, the DVD format's limit), each at least as long as the source, encoded with the title's settings and sound | `[]` |
+| `angles` | more views of the same scene: video files the viewer switches between with the remote's Angle key, the `source` being angle 1; each at least as long as the source, encoded with the title's settings, chapters and sound (its subtitles too). A DVD title takes up to 8 (9 angles with the source, the DVD format's limit) and changes angle without a break; a Blu-ray title takes up to 254 (255 with the source) and changes angle with a short break, and cannot also have a pop-up menu (`remote_menu`). An AVCHD card leaves them out; the web version plays each as an MP4 of its own | `[]` |
 | `buttons` | buttons over the title's picture (DVD only; not with `subtitles`): `[{id, start, end, x, y, width, height, action}]`, each an area of the picture (the disc's pixels) the viewer selects with the arrow keys and presses with Enter from `start` to `end` (seconds; no `end`: to the title's end). The video shows what they look like; the disc lights the area when selected and pressed. `action` as a menu button's, but `resume` and `page:` (a link leaves the title as its end action would; `audio:` / `subtitle:` switch and the title plays on). The times they change are at least 1 s apart, and from chapters | `[]` |
 | `button_colors` | `{highlight, select}` of the buttons over the title | `#FFD400`, `#FF5A00` |
 | `chapters` | list of times, or `{time, name, poster}` objects (`name` labels the chapter-menu button, `poster` is the time of its thumbnail); `0` is added if missing. Up to 99 on a DVD (and an AVCHD card), 999 on a Blu-ray (§358). An object with a wrong key is told which key it misses (`time`) | `[0]` |
@@ -1349,11 +1374,15 @@ last page goes to the first). Page *n* is a menu of its own, `<id>~<n>`, and
 
 **buttons[]**: `id`, `label`, `x`, `y` (top-left of the label), `action`
 (`menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playall` \| `audio:<n>` \|
-`subtitle:<n>` \| `subtitle:off` \| `page:next` \| `page:prev` \| `page:<n>` \| `resume` \| `stop`),
+`subtitle:<n>` \| `subtitle:off` \| `angle:<n>` \| `page:next` \| `page:prev` \| `page:<n>` \| `resume` \| `stop`),
 `auto_activate` (run as soon as the button is selected), optional `size`, `color`, and `nav`
 (`{"up": id, "down": id, "left": id, "right": id}`) to override the automatic
 navigation. `audio:<n>` / `subtitle:<n>` (1-based) select a stream and stay on
 the menu, so a "setup" menu is just a few of these buttons plus a BACK button.
+`angle:<n>` (1–9; DVD and the web version: on a Blu-ray it does nothing, with a
+warning, as bdmvkit 0.12.0 has no command that changes angle) picks the angle
+the titles play in and stays on the menu: a title with that many angles plays it, one with fewer its first; a
+number no title has is said by the check, not refused (§403).
 `playall` plays every title in project order and then follows the last title's
 `end_action`; a title started on its own (by a title or chapter button) still
 ends with its own `end_action`. `resume` continues the title the remote's Menu
@@ -1794,6 +1823,16 @@ metadata file and its mirror):
   menus hold their picture; menus with motion or music repeat
   (from the loop point); with a loop count a menu plays that many times
   (a still one for its length each time) and then follows its end action;
+* angles: a title's `angles` as a Blu-ray multi-angle title, each angle a
+  clip of its own encoded as the title is (the same frame rate, chapter key
+  frames, sound tracks and subtitles, cut to the title's pictures). The
+  remote's Angle key changes angle with a short break: the player goes on
+  in the other clip from its key frame at that time (a DVD's angles change
+  without one). A title with angles cannot have a pop-up menu, as its
+  buttons would be in the first angle's clip alone; the check says so. An
+  `angle:<n>` button does nothing on a Blu-ray (the build says so): bdmvkit
+  0.12.0 has no navigation command that changes angle, so the remote's
+  Angle key does it;
 * `disc.bluray.target` (`BD25` or `BD50`) caps the video rate so the
   titles always fit; within it the titles are encoded at the quality of
   `disc.bluray.quality` (x264 CRF 19 unless set; the disc's settings,
@@ -2222,10 +2261,15 @@ own folder in it, named after the project folder.
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in
   [docs/ROADMAP.md](docs/ROADMAP.md) under *Not planned* (§238).
-* Angles are for DVD; a Blu-ray build leaves them out. The public
-  descriptions of the Blu-ray format give a playlist's angle fields, but
-  not how a multi-angle clip must be interleaved on the disc for a player
-  to switch angles, so oncemore does not write one (§251).
+* On a Blu-ray, changing angle has a short break; on a DVD it has none.
+  A seamless Blu-ray angle change needs the angles cut into interleaved
+  units laid on the disc in turn, and the public descriptions of the
+  format do not give their sizes or how they must line up, so oncemore
+  writes each angle as a clip of its own (§251, §404). A Blu-ray title
+  with angles cannot have a pop-up menu, and a Blu-ray's buttons cannot
+  change angle (bdmvkit 0.12.0 has no navigation command for it): an
+  `angle:<n>` button does nothing there, with a warning. An AVCHD card
+  leaves angles out; the web version plays each angle as an MP4 of its own.
 * Navigation scripts (`commands:<id>`) are for DVD; a Blu-ray or web build
   with one stops with a message.
 * Buttons over a title are for DVD, and not yet beside subtitles in the same
@@ -2271,7 +2315,16 @@ named once, in dvdcc's own note, and two settings changed in Preferences
 at the same moment are both kept (DECISIONS §395). 1.6.25 gathers the fixes the
 Rust port of the core found (§397, §399, §401, §405): input that stopped
 oncemore with a Python error now stops with its own message, and discs are
-written byte for byte as before (DECISIONS §407).
+written byte for byte as before (DECISIONS §407). 1.6.26 takes bdmvkit 0.12.0
+and brings angles everywhere: a Blu-ray title can have angles (changed with
+a short break, §404), and the app shows and uses them (the timeline, an
+`angle:<n>` button, the Angle key in Preview and the web version, the
+flowchart; §403). A Blu-ray's buttons cannot change angle, as bdmvkit has
+no command for it, so there an angle button does nothing, with a warning.
+It also fixes what the step-5 and step-6 ports found in fonts, split discs,
+PSD pictures, scene detection, Blu-ray menu scaling and menu conversion
+(§408, §411). A disc without angles is written byte for byte as before
+(DECISIONS §410).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that

@@ -220,22 +220,32 @@ def cmd_simulate(args, rep):
         clips.apply_all(project, encode.probe)     # a chapter at every clip
     sim = Simulator(project, layouts)
     state = sim.start()
-    steps = [{"key": None, "view": list(sim.view(state)), "log": state["log"]}]
+
+    def step(key):
+        out = {"key": key, "view": list(sim.view(state)), "log": state["log"]}
+        t = project.title(state["title"]) if state["domain"] == "title" else None
+        if t is not None and t.angles:
+            # (the angle it plays, of how many; DECISIONS §403)
+            out["angle"] = [sim.angle(state, t), 1 + len(t.angles)]
+        return out
+    steps = [step(None)]
     for key in [k for k in (args.keys or "").split(",") if k.strip()]:
         try:
             sim.press(state, key.strip())
         except SimError as e:
             raise OncemoreError(str(e))
-        steps.append({"key": key.strip(), "view": list(sim.view(state)), "log": state["log"]})
+        steps.append(step(key.strip()))
 
-    def show(v):
+    def show(s):
+        v = s["view"]
         if v[0] == "menu":
             m = project.menu(v[1])
             return f"menu {v[1]}, button {m.buttons[v[2] - 1].id if m.buttons else '-'}"
         if v[0] == "title":
-            return f"title {v[1]}, chapter {v[2]}"
+            angle = f", angle {s['angle'][0]} of {s['angle'][1]}" if "angle" in s else ""
+            return f"title {v[1]}, chapter {v[2]}{angle}"
         return "stopped"
-    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s['view'])}" for s in steps]
+    lines = [f"{'start' if s['key'] is None else s['key']:>8}  {show(s)}" for s in steps]
     rep.result({"steps": steps, "state": state}, "\n".join(lines))
     return 0
 
@@ -1025,7 +1035,8 @@ def make_parser():
     s.add_argument("project", help=proj_help)
     s.add_argument("--keys", default="",
                    help="comma-separated keys: up, down, left, right, enter, menu, title, "
-                        "next, prev, play, end, timeout, return, select:<button>, a number, "
+                        "next, prev, play, end, timeout, return, angle, select:<button>, "
+                        "a number, "
                         "seek:<seconds> (into the title: its buttons answer then)")
     s.add_argument("--simple-layout", action="store_true",
                    help="lay buttons out in a column instead of measuring the labels "

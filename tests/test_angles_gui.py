@@ -92,5 +92,122 @@ class TestAnglesEditor(unittest.TestCase):
             browser.close()
 
 
+@unittest.skipUnless(PLAYWRIGHT, "needs playwright")
+class TestAnglesInTheApp(unittest.TestCase):
+    """Title B with a second angle (DECISIONS §403): its angle on the
+    timeline, the angles on the flowchart, the angle:<n> link of a button,
+    and the Project Preview's Angle key and angle button."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="oncemore-angles-app-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.s = GuiServer(self.dir)
+        self.addCleanup(self.s.close)
+        self.s.call("/api/new", "POST", {"sample": True})
+        shutil.copy(os.path.join(self.dir, "media", "sample_a.mp4"),
+                    os.path.join(self.dir, "media", "sample_c.mp4"))
+        data = self.project()
+        data["titles"][1]["angles"] = ["media/sample_c.mp4"]
+        data["menus"][0]["buttons"].insert(2, {"id": "cam2", "label": "CAMERA 2", "x": 470,
+                                               "y": 220, "action": "angle:2"})
+        self.s.call("/api/project", "PUT", {"project": data})
+
+    def project(self):
+        with open(os.path.join(self.dir, "project.oncemore.json")) as f:
+            return json.load(f)
+
+    def open(self, p):
+        from .test_gui import TestGuiBrowser
+        browser = TestGuiBrowser.launch(self, p)
+        page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US")
+        self.errors = []
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.goto(f"{self.s.base}/#token={self.s.app.token}")
+        return browser, page
+
+    def test_timeline_and_flowchart(self):
+        with sync_playwright() as p:
+            browser, page = self.open(p)
+            page.click(".nav-item[data-view=title][data-id=t2]", timeout=120000)
+            lane = page.locator("#tl .tl-row", has=page.locator(".tl-lane.angle"))
+            lane.wait_for(timeout=60000)
+            self.assertIn("Angle 2", lane.locator(".tl-label").inner_text())
+            self.assertIn("sample_c.mp4", lane.locator(".vname").inner_text())
+            self.assertIn("sample_c.mp4", lane.locator("img").first.get_attribute("src"))
+            # title A has none
+            page.click(".nav-item[data-view=title][data-id=t1]")
+            page.locator("#tl .tl-lane.video").first.wait_for()
+            page.wait_for_timeout(300)
+            self.assertEqual(page.locator("#tl .tl-lane.angle").count(), 0)
+            # the flowchart: title B's box says it has 2 angles
+            page.click(".nav-item[data-view=flow]")
+            node = page.locator("#flow g.node[data-node='title:t2'] text.ns")
+            node.wait_for(timeout=60000)
+            self.assertIn("2 angles", node.text_content())
+            self.assertNotIn("angles", page.locator(
+                "#flow g.node[data-node='title:t1'] text.ns").text_content())
+            browser.close()
+        self.assertEqual(self.errors, [])
+
+    def test_button_link(self):
+        with sync_playwright() as p:
+            browser, page = self.open(p)
+            page.click(".nav-item[data-view=menu][data-id=main]", timeout=120000)
+            page.locator(".stage .el.button").nth(0).click()
+            sel = "#inspector select[data-k=action]"
+            page.locator(sel).wait_for()
+            opts = page.eval_on_selector_all(sel + " option", "os => os.map(o => [o.value, o.textContent])")
+            self.assertIn(["angle:1", "Angle 1"], opts)
+            self.assertIn(["angle:2", "Angle 2"], opts)
+            self.assertNotIn("angle:3", [v for v, _ in opts])
+            page.select_option(sel, "angle:2")
+            for _ in range(100):
+                if self.project()["menus"][0]["buttons"][0]["action"] == "angle:2":
+                    break
+                page.wait_for_timeout(50)
+            self.assertEqual(self.project()["menus"][0]["buttons"][0]["action"], "angle:2")
+            browser.close()
+        self.assertEqual(self.errors, [])
+
+    def test_preview(self):
+        with sync_playwright() as p:
+            browser, page = self.open(p)
+            page.click(".nav-item[data-view=menu][data-id=main]", timeout=120000)
+            page.locator("#stage").focus()
+            page.keyboard.press("Shift+Space")
+            status = page.locator("#sim-status")
+            status.filter(has_text="main").wait_for(timeout=120000)
+            scr = page.locator("#sim-screen")
+            # title B from the main menu: angle 1 of 2, its source's picture
+            scr.press("4")
+            status.filter(has_text="Angle 1 of 2").wait_for(timeout=120000)
+            self.assertIn("sample_b.mp4", page.locator("#sim-screen img.base").get_attribute("src"))
+            # the Angle key (A, or the remote's ANGLE): the next angle, its picture
+            scr.press("a")
+            status.filter(has_text="Angle 2 of 2").wait_for(timeout=120000)
+            self.assertIn("Angle 2 of 2", page.locator("#sim-screen .sim-osd").inner_text())
+            self.assertIn("sample_c.mp4", page.locator("#sim-screen img.base").get_attribute("src"))
+            page.click("#sim-angle")
+            status.filter(has_text="Angle 1 of 2").wait_for(timeout=120000)
+            # the menu's CAMERA 2 button picks angle 2 and stays; title B plays it
+            scr.press("Insert")
+            status.filter(has_text="main").wait_for(timeout=120000)
+            scr.press("3")
+            page.locator("#sim-log", has_text="Angle 2").wait_for(timeout=120000)
+            self.assertIn("main", status.inner_text())
+            scr.press("4")
+            status.filter(has_text="Angle 2 of 2").wait_for(timeout=120000)
+            # a title without angles: the key says there are none
+            scr.press("Insert")
+            status.filter(has_text="main").wait_for(timeout=120000)
+            scr.press("1")
+            status.filter(has_text="Sample Title A").wait_for(timeout=120000)
+            self.assertEqual(page.locator("#sim-status .sim-angle-now").count(), 0)
+            scr.press("a")
+            page.locator("#sim-log", has_text="No angles here").wait_for(timeout=120000)
+            browser.close()
+        self.assertEqual(self.errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()

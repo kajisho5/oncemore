@@ -189,8 +189,17 @@ together, or a slideshow.
   with **File > Transcode > Transcode this title now** or *Transcode all
   titles now*; the build then reuses them. A filled dot next to a title in
   the Project panel means it is transcoded.
-* **Multi-angle titles** (Properties > Angles, DVD): other videos of the same
-  scene, switched with the remote's Angle key.
+* **Multi-angle titles** (Properties > Angles, DVD and Blu-ray): other videos
+  of the same scene, switched with the remote's Angle key. A DVD changes
+  angle without a break, a Blu-ray with a short one. A Blu-ray title with
+  angles cannot have a pop-up menu. An AVCHD card leaves angles out; the
+  web version plays each angle as a video of its own (the A key switches).
+  The timeline shows each angle's video under the title's picture and the
+  flowchart how many angles a title has. A button's link *Angle n* picks
+  the angle titles play in (a camera choice on a menu: it stays on the
+  menu); a title with fewer angles plays its first. On a Blu-ray such a
+  button does nothing (its buttons cannot change angle; the remote's Angle
+  key does).
 
 ### Chapters {#chapters}
 
@@ -571,8 +580,12 @@ In a title with buttons over it, *Time in the title* under the picture
 moves through the title: the buttons shown then answer the arrows, OK and
 the number keys.
 
+In a title with angles, ANGLE on the remote (or A) goes to the next angle:
+the picture is that angle's video, and the status says which angle of how
+many plays.
+
 Keys: the arrow keys and Enter; 1–9 press that button; Home is the Title
-key, Insert the Menu key; End plays to the end; Space plays; ⌘← / ⌘→ go to
+key, Insert the Menu key; A the Angle key; End plays to the end; Space plays; ⌘← / ⌘→ go to
 the previous or next chapter. *Insert disc again* starts over; ✕ closes the
 preview.
 
@@ -706,9 +719,10 @@ Blu-ray, and the Build panel can still make the other. Titles are encoded in
 HD (1920 × 1080, or 1280 × 720 when the Picture setting says 720p);
 subtitles become Blu-ray subtitle streams with smooth edges; menus are drawn
 at HD size with highlights in any colour and opacity; Play All and playlists
-work as on the DVD, and a title's Menu-key menu becomes its pop-up menu. The
-disc size (BD-25 or BD-50) caps the video rate so the titles fit. Buttons
-over a title, angles, closed captions and navigation scripts are DVD-only:
+work as on the DVD, and a title's Menu-key menu becomes its pop-up menu.
+Angles go on too, but changing angle has a short break (on a DVD it has
+none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
+Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
 ### AVCHD: an SD card or a USB stick {#avchd}
@@ -725,6 +739,8 @@ the menus with their buttons and highlights (arrow keys, Enter, the mouse
 and the number keys), every title with its chapters and subtitles, and the
 disc's links. Open `index.html` from the folder, or put the folder on any web
 server. A browser plays the first sound track and shows text subtitles only.
+A title's angles are an MP4 each: the A key (or Angle under the picture)
+goes to the next one at the same moment.
 A menu with **Hold the picture** plays once and holds there too, as on a DVD,
 with a loop count for the menu's length each time (§221).
 

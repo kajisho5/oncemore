@@ -10635,6 +10635,135 @@ wheels or binaries for each platform CI builds; the zlib speed; and the
 vendored libraries (vtskit, udfkit, bdmvkit, dvdcc), which are their own
 repositories.
 
+## 403. Angles in the app: the timeline, angle buttons, the Angle key, the flowchart
+
+Issue #75 left open the app's side of multi-angle titles (§93): Properties
+> Angles could add, pick, order and remove the videos, but nothing else
+showed them or let a viewer reach them. Now, modelled on how the app treats
+sound and subtitle streams:
+
+* **The timeline** draws each angle (2, 3, ...) as a lane under the title's
+  picture, with the angle's file name and pictures, as long as the title.
+  A title made of clips has no angles, so none are drawn there.
+* **An `angle:<n>` action** (1–9) for menu buttons and buttons over a
+  title, beside `audio:<n>` and `subtitle:<n>`. The navigation already
+  has the command: dvdauthor's language, which vtskit.lang compiles, takes
+  `angle = n;` and writes it as SetSTN's angle field (dvdinfo: SetSTN sets
+  the audio, sub-picture and angle stream numbers; SPRM 3 is the angle).
+  Nothing is invented: `author.py` writes `angle = n;` where it writes
+  `audio = n - 1;`. Like a stream button it stays on the menu (a
+  remembered menu does not take it as its last button; the flowchart draws
+  no arrow, and a menu of only angle buttons is "stuck" as one of stream
+  buttons is). Over a title it switches and the title plays on.
+  libdvdnav, through `tests/dvdnav_sim.py`, shows what a player does with
+  it: after the button, a title with two angles starts in angle 2
+  (`dvdnav_get_angle_info` gives 2 of 2), and a title of one angle plays
+  as before (the register stays 2, 2 of 1: the title has no angle block,
+  so there is nothing else to play). The simulator says the same: its
+  state keeps `angle` (the register) and `Simulator.angle(state, title)`
+  is the angle a title plays, the register when the title has that many,
+  else 1.
+* **The limit** is the format's: 1 to 9 in the schema. A number no title
+  of the project has is not refused; the check says "no title has 3
+  angles (the most is 2)" as a hint. The app offers Angle 1 to the
+  project's most angles, and none on a Blu-ray project.
+* **The Angle key.** `simulate.py` takes the key `angle`: in a title with
+  angles the next one (after the last, the first), elsewhere a note that
+  there are none. The Project Preview has ANGLE on its remote and the A
+  key; its status and the picture's caption say "Angle 2 of 3", and the
+  picture is that angle's own video at the same time. `oncemore simulate`
+  and the MCP `simulate` tool take `angle`, and print "angle 2 of 3" after
+  a title's chapter when it has angles.
+* **The flowchart**'s title boxes say "· 2 angles" under the chapters; the
+  graph's title nodes carry `angles` (1 for a title without).
+* **The web version** had left angles out. It now encodes each angle as an
+  MP4 of its own, as the disc encodes it (the title with the angle's
+  picture, cut to the title's length), lists them in `disc.js` as the
+  title's `angles`, and the player switches between them with the A key or
+  an Angle button shown under a title that has angles, going on from the
+  same moment. An `angle:<n>` button sets the angle the next title plays
+  in, as on the disc.
+* **A Blu-ray** has no angles here (§251). bdmvkit refuses an action it
+  does not know, and the format's angle change has no title of ours to
+  act on, so an angle button is written as a link to its own menu with
+  itself selected (it stays where it is), and the build warns that it does
+  nothing there; in a pop-up menu it closes the pop-up. That is a hint, not
+  a refusal: the same project still builds a DVD with its angles.
+
+Not done: an `angle` key among a title's `prohibit` keys (the DVD's user
+operation 22, angle change) and a button's own `angle` beside its `audio`
+and `subtitle` (a "play from camera 2" button in one press: today two
+buttons, or a script `angle = 2; play title:t2;`). Scripts already set and
+read `angle`.
+
+Tests: `tests/test_angles_app.py` (the action, its commands compiled by
+vtskit, the simulator's key and button, the graph, the Blu-ray, `oncemore
+simulate`, and a web build with its player in Chromium),
+`tests/test_angles_gui.py` `TestAnglesInTheApp` (the timeline lane, the
+flowchart, the link's options, the Project Preview's ANGLE and A key and
+an angle button), and `tests/test_e2e.py` `TestAngles.test_angle_button`
+(the built disc through libdvdnav).
+
+## 404. Multi-angle titles on a Blu-ray (bdmvkit 0.12.0)
+
+§93 and §251 left a title's angles off a Blu-ray with a warning: the public
+descriptions do not say how seamless angles must be interleaved. bdmvkit
+0.12.0 writes angles that change with a break instead (`Disc.add_title(...,
+angles=[...])`, `program.Title.angles`): the title's play item carries the
+angle block (`is_seamless_angle_change` 0), and each angle is a clip of its
+own, numbered after all the others, so a disc without angles keeps its
+bytes. A player changes angle by going on in the other clip from its key
+frame at the time reached (libbluray: `bd_select_angle`, then
+`bd_seek_time`). oncemore takes it:
+
+* **Encoding.** As on the DVD (§93), each angle is the title encoded again
+  from the angle's video (`dataclasses.replace(t, source=angle)`), so it
+  has the title's frame rate, picture mode, quality, chapter key frames and
+  sound tracks (taken from the title's own sources), its subtitles' PGS
+  streams muxed in, cut to the title's length and to exactly the title's
+  number of pictures (`bluray.picture_count`, `-frames:v`; a video a little
+  short has its last picture held with `tpad`, so bdmvkit finds the
+  pictures of every angle starting and ending with angle 1's). Each is
+  cached as a title of its own (`<id>-angle2`, ...; its key holds the
+  picture count). `build._bd_angles`; Transcode now makes them too.
+* **Checked before encoding**, with what bdmvkit would refuse said as a
+  project problem: more angles than a play item holds
+  (`too_many_angles`: 254 besides the source on a Blu-ray, from the
+  vendored bdmvkit's `MAX_ANGLES`, 8 on a DVD; `project.angle_limit`, the
+  schema's `maxItems` raised to 254 and the app's + Angle stopping at the
+  format's number, as audio tracks do, §252); an angle shorter than the
+  title (the check that was there, now for a Blu-ray too); a pop-up menu
+  (`remote_menu`) on a Blu-ray title with angles (`bd_angles_popup`, whose
+  message says to clear the Menu-key menu or the angles; on a DVD the
+  Menu-key menu is a menu of its own and stays allowed). An angle without
+  the title's sound or subtitle tracks, or with another frame rate, cannot
+  come out of oncemore's encoding, so it needs no check.
+* **Left out** with a warning, as before: on an AVCHD card (the card's
+  limits are not in the public descriptions, §243) and in the web version;
+  and on a Blu-ray if the vendored bdmvkit is older than 0.12.0
+  (`project.BD_ANGLES` None).
+* **The app.** + Angle works in a project made for a Blu-ray; the Angles
+  section says that a Blu-ray changes angle with a short break and a DVD
+  without one, and, with a Menu-key menu set, that the title cannot keep
+  it. The Blu-ray note no longer lists angles as DVD-only.
+* **Known limitations**: a Blu-ray's angle change has a short break; a DVD's
+  has none.
+* **The library.** oncemore takes bdmvkit 0.12.0 from PyPI
+  (`tools/vendor.py bdmvkit --pypi 0.12.0`; `tests/test_vendor.py` asks for
+  it). It carries 0.11.3 as well, whose changes are to `disc.json` (its
+  values' types checked, a title's `forced_subtitle`), which oncemore does
+  not write: oncemore builds bdmvkit's Program itself, and a disc without
+  angles is written byte for byte as before (`tools/golden.py check`).
+
+Tests: `tests/test_bd_angles.py` (the limits, the checks through
+`validate`, a Blu-ray of a title with two angles, chapters and subtitles
+built and read back with libbluray: three angles, each angle's clip played,
+an angle changed half way going on from a key frame of the other clip;
+every clip with the sound and subtitle streams and the same span of
+pictures; the angles cached; the app). `tests/bluray_sim.py`, the
+libbluray wrapper gained `angles` and `read_angle` (bluray.h's
+`bd_select_angle`, `bd_seek_time`), as bdmvkit's tests have them.
+
 ## 405. Port findings, step 4: name lists, ids, chapter files, presets, DVD images and PNGs
 
 The Rust port's step 4 (PR #273, §402) copied Python's behaviour, faults
@@ -10810,6 +10939,63 @@ release notes are `docs/release-notes/v1.6.25.md`; the version is 1.6.25 in
 `oncemore/__init__.py`, `pyproject.toml` and the contract, which
 `tests/test_promises.py` and `tests/test_contract_file.py` check.
 
+## 408. The step-5 port's Python bugs
+
+The Rust port's step 5 (PR #277, §406) copied Python's behaviour, faults
+included, and listed six faults in `fontfaces`, `splitdisc` and `psd`.
+They are fixed here, as §401 and §405 fixed the earlier steps' findings.
+No new error: each damaged font is the `FontError` the module already
+gives (`damaged font: <file>`, or `not a TrueType/OpenType font`), which
+its callers already catch where they read a font; nothing a disc is made
+of changes.
+
+* **A collection cut short.** `Font()` read a `.ttc`'s first offset
+  (bytes 12 to 16) outside its `try`, so a collection shorter than 16
+  bytes raised `struct.error`, and `faces`/`face` (which skip a file on
+  `OSError` and `FontError` only) let it through: a cut-short `.ttc`
+  beside a menu font stopped the build with a traceback. The read is
+  inside the `try`; it is `not a TrueType/OpenType font`, and `faces`
+  skips it as any other file that is no font.
+* **numberOfHMetrics 0.** The OpenType specification has at least one
+  metric; with 0, `advance` read the four bytes before the hmtx table
+  (index -1), or, with hmtx at the start of the file, the file's last
+  four bytes. It is `damaged font`, as other tables that are not what
+  they say are. The check is made when an advance is first asked for,
+  not in `Font()`: a font with no advances still gives its names, so
+  `faces` still finds its family as before.
+* **Lookups in a damaged table.** `struct.error` from `glyph`, `advance`
+  and `kern` (a cmap, hmtx, kern or GPOS table that ends early or points
+  past the file) escaped as itself. Each is `damaged font` now, as
+  `Font()` already said for its own tables. A failed lookup is not
+  cached.
+* **A font changed on disk.** `font()` was an `lru_cache` on the path, so
+  a running app (the GUI, the MCP server) never read a font file again
+  after it was replaced. It is now cached on the path with the file's
+  modification time (ns) and size, and read again when either changes.
+  `faces()` keeps what it found with the times and sizes of the font, its
+  folder (a file added, taken away or renamed changes the folder's) and
+  each font file it read, and looks again when any has changed; a face
+  that fc-list would newly find in another folder is not noticed until
+  one of those changes or the process restarts. `font.cache_clear` and
+  `faces.cache_clear` still empty them.
+* **splitdisc's notice.** `_Half._links` asked
+  `startswith(f"menu:{notice_id}")`, so a link to a menu of one's own
+  whose id starts with the notice's (`continuedX` when the notice is
+  `continued`) was taken for the notice: the first play was moved to the
+  first menu with a note that it "is on the other disc" (once for each
+  disc), and the Title key was dropped. `fix` writes the notice as exactly
+  `menu:<notice_id>`, with no button; `is_notice` compares the parsed
+  action's menu id with the notice's id exactly.
+* **psd.png_bytes.** A negative width and height whose product passes the
+  length check (`-1, -1` with 4 bytes) raised `struct.error` from IHDR's
+  `>II`. A width or height outside 0 to 2**31 - 1 (IHDR's range) is now
+  `ValueError` before anything is made.
+
+The Rust port copies the old behaviour; a later step brings it in line.
+Tests: `tests/test_port_bugs_408.py` (fonts made in the test, with
+damaged tables; on main before this change 10 of its 13 tests fail, the
+other three check the made font, a good PNG and the notice itself).
+
 ## 409. Rust port of the core, step 6
 
 Step 6 of the port (method A, §396): the modules around the build that
@@ -10928,3 +11114,99 @@ the Python driver's output for the cases named):
 * `psdmenu.import_psd`: a disc standard other than NTSC or PAL in the
   project data raises `KeyError` from `STANDARDS[...]` instead of a
   refusal.
+
+## 410. 1.6.26: angles everywhere, and the step-5 port's fixes
+
+1.6.26 gathers three pull requests on one branch so that CI runs once for
+them: #278 (§408, the faults the Rust port's step 5 found in `fontfaces`,
+`splitdisc` and `psd`), #272 (§404, multi-angle titles on a Blu-ray, with
+bdmvkit 0.12.0) and #275 (§403, angles in the app). Their DECISIONS entries
+keep their numbers. #275 was written before #272, when a Blu-ray had no
+angles, so the two are reconciled here:
+
+* **The Blu-ray's angle button stays a link back to its menu.** bdmvkit
+  0.12.0 writes a title's angles but has no way to change one from a
+  button: its actions (`program.parse_action`, its README's list) are
+  `title`, `chapter`, `playlist`, `playall`, `menu`, `lastmenu`, `resume`,
+  `audio`, `subtitle` and `stop`, and `Program.check` refuses `angle:2` as
+  "leads nowhere"; `hdmv.set_streams` sets the audio and subtitle streams
+  only, and `hdmv` has no other command that names an angle. oncemore does
+  not write navigation commands of its own for bdmvkit (§105), so §403's
+  fallback stays: on a Blu-ray an `angle:<n>` button opens its own menu
+  with itself selected (`bluray.no_angles`) and closes a pop-up
+  (`_bd_popups`), and the build warns. Only the words change: the warning
+  no longer says a Blu-ray "has none" of angles but that its button cannot
+  change angle (bdmvkit has no command for it; the remote's Angle key
+  does), and the README, the app's manual and the schema say the same.
+  The app still offers no *Angle n* link in a Blu-ray project. When a
+  bdmvkit release takes an angle action, `tests/test_angles_both_410.py`
+  `TestBdmvkitHasNoAngleCommand` fails, and the button can be made to work.
+* **The web version keeps its angles.** #272 left a title's angles out of
+  the web version with a warning ("the web version leaves angles out"),
+  and #275 made the web version encode each angle as an MP4 of its own. The
+  web version now does what #275 says: `build.inspect` with `web` drops
+  angles only for an AVCHD card or a bdmvkit without angles, and the
+  Blu-ray's checks (the 254-angle limit, a pop-up menu on a title with
+  angles) are not applied to it. #272's test of the web warning is now two:
+  an AVCHD card leaves angles out, and the web version keeps them with no
+  warning. The app's notes say so (the Angles hint names only the AVCHD
+  card; the web note names an MP4 for each angle; the Blu-ray note lists
+  angles, with a short break).
+* **Merged as written:** `project.parse_action` takes both §397's guard
+  on a chapter number of many digits and §403's `angle:<n>`; the README's
+  and the manuals' angle items say both what #272 added (DVD and Blu-ray,
+  the break, the pop-up menu) and what #275 added (timeline, flowchart,
+  the button, the Angle key, the web version). The bdmvkit copy is
+  bdmvkit 0.12.0 from PyPI, written again with `tools/vendor.py bdmvkit
+  --pypi 0.12.0` (the same bytes as #272's), and `tests/test_vendor.py`
+  carries bdmvkit 0.12.0 with main's dvdcc 0.2.2 and udfkit 0.3.3.
+
+A project with a title of two angles and a menu with an `angle:2` button
+now builds both formats: the DVD with no warning, its button setting the
+angle the title plays in (libdvdnav: angle 2 of 2), and the Blu-ray with
+the angle as a clip of its own (libbluray: 2 angles) and one warning for
+the button (`tests/test_angles_both_410.py` `TestBothFormats`). A disc
+without angles is written as before: `tools/golden.py check` matches every
+reference output. The release notes are `docs/release-notes/v1.6.26.md`;
+the version is 1.6.26 in `oncemore/__init__.py`, `pyproject.toml` and the
+contract, which `tests/test_promises.py` and `tests/test_contract_file.py`
+check.
+
+#281 (§411, the faults the step-6 port found in `scenes`, `bdmenu`,
+`convertmenu` and `psdmenu`) was merged onto this branch too, before its CI
+ran, so that 1.6.26 carries it as well.
+
+## 411. The step-6 port's Python bugs
+
+The Rust port's step 6 (PR #280, §409) found five inputs that stopped
+oncemore with Python's own error where the function promises its own. Each
+is now an oncemore error that says what is wrong:
+
+* **scenes.settings.** A sensitivity that is not a string (a list, a dict)
+  raised `TypeError: unhashable type`; it is `sensitivity [...] is not low,
+  medium or high`, as any other unknown name is. A threshold or gap too
+  large for a float (`10**400`) raised `OverflowError`, which the `except`
+  did not catch; it is `the threshold and the gap are numbers`.
+* **bdmenu.scale_menu.** An image button without a width whose picture's
+  probe answer had no `width` raised `KeyError: 'width'`. There is no
+  sensible size to fall back on (the width comes from the picture), and the
+  DVD menu builder (`MenuBuilder.image_box`) already refuses a picture
+  without a width and a height with `menu 'm': button 'b': cannot read
+  p.png as a picture`; the Blu-ray scaling now says the same
+  (`ProjectError`), and so for an empty answer or none.
+* **convertmenu.convert.** A title given as a list (or titles that are not
+  a list) raised `AttributeError: 'list' object has no attribute 'get'`
+  before the project check ran; the project check now runs first for such a
+  project and refuses it with its usual message (`does not match the
+  project schema`, code `schema_invalid`). The list of titles in the
+  `no_title` hint takes ids that are not strings.
+* **psdmenu.import_psd.** A disc standard other than NTSC or PAL
+  (`"SECAM"`) raised `KeyError` from `STANDARDS`; it is `the disc standard
+  'SECAM' is not NTSC or PAL`, said before ffmpeg is looked for or the
+  file is read.
+
+No new error code: the messages are the existing ones or name the value.
+Nothing a disc is made of changes. Tests: `tests/test_port_bugs_411.py`
+(on main before this change 7 of its 9 tests fail; the other two check
+that good values work as before).
+

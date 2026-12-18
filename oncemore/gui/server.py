@@ -2110,10 +2110,14 @@ class Handler(BaseHTTPRequestHandler):
             # (where seek: put it; else half a second into the chapter)
             now = state.get("time", start)
             path, at = source_at(t, now + 0.5 if abs(now - start) < 1e-6 else now)
+            # (the angle playing: its own video, at the same time; §403)
+            angle = sim.angle(state, t)
+            if angle > 1:
+                path = t.angles[angle - 2]
             out["title"] = {"id": t.id, "name": t.name, "source": self.app.rel(t.source),
                             "chapters": t.chapters, "chapter": k, "names": t.chapter_names,
                             "frame": {"path": self.app.rel(path), "t": round(at, 3)},
-                            "time": now}
+                            "time": now, "angle": angle, "angles": 1 + len(t.angles)}
             if t.buttons:
                 # the buttons over the title shown then, on the disc's pixels
                 duration = None

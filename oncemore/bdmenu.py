@@ -32,7 +32,7 @@ from . import bluray, encode, png4, tools
 from ._vendor.bdmvkit import igs
 from ._vendor.bdmvkit.errors import BdmvError
 from ._vendor.bdmvkit.igs import patch_ig_stream_type
-from .errors import OncemoreError
+from .errors import OncemoreError, ProjectError
 from .menu import MenuBuilder, animated, fade_out_filters
 from .project import Disc
 
@@ -122,7 +122,12 @@ def scale_menu(menu, disc, probe):
         width = b.width
         picture = b.image or b.highlight_image
         if width is None and picture:
-            info = probe(picture)
+            info = probe(picture) or {}
+            # (a picture whose size cannot be read is said as the DVD menu
+            # builder says it, MenuBuilder.image_box; §411)
+            if not (info.get("width") and info.get("height")):
+                raise ProjectError(f"menu {menu.id!r}: button {b.id!r}: cannot read "
+                                   f"{os.path.basename(picture)} as a picture")
             width = max(8, round(info["width"] / sx_dvd))
         thumb = b.thumb and dataclasses.replace(b.thumb, x=X(b.thumb.x), y=Y(b.thumb.y),
                                                 w=W(b.thumb.w), h=Y(b.thumb.h))
@@ -425,6 +430,15 @@ def unsupported(project):
     """What the Blu-ray menus leave out (reported as build warnings)."""
     # (a Blu-ray has no Return key a disc can bind: its menus' buttons are
     # an interactive stream with no Return target; §213, §219)
-    return [f"menu {m.id!r}: return_to is for a DVD; a Blu-ray remote's Return key "
-            "cannot be given a menu, so give the menu a back button instead"
-            for m in project.menus if m.return_to and m.page <= 1]
+    out = [f"menu {m.id!r}: return_to is for a DVD; a Blu-ray remote's Return key "
+           "cannot be given a menu, so give the menu a back button instead"
+           for m in project.menus if m.return_to and m.page <= 1]
+    # (a Blu-ray's angles change with the remote's Angle key only: bdmvkit
+    # 0.12.0 has no navigation command that sets the angle, so an angle
+    # button stays where it is; §403, §410)
+    out += [f"menu {m.id!r}, button {b.id!r}: {b.action} picks an angle, which a Blu-ray "
+            "button cannot do (bdmvkit has no command that changes angle; the remote's Angle "
+            "key does); the button does nothing there"
+            for m in project.menus for b in m.buttons
+            if b.action and b.action.startswith("angle:")]
+    return out

@@ -30,6 +30,18 @@ try:
 except ImportError:
     BD_AUDIO_TRACKS = DVD_AUDIO_TRACKS
 
+# A title's angles besides its source (angle 1): a DVD's angle block has 2 to
+# 9 cells (§251), so 8 more; a Blu-ray play item counts its angles in an 8-bit
+# field (bdmvkit 0.12.0's MAX_ANGLES, 255 with the source), so 254 more.
+# BD_ANGLES is None with an older bdmvkit, which writes no angles (a Blu-ray
+# build then leaves them out, as before §404)
+DVD_ANGLES = 8
+try:
+    from ._vendor.bdmvkit.formats import MAX_ANGLES as _BD_MAX_ANGLES
+    BD_ANGLES = _BD_MAX_ANGLES - 1
+except ImportError:
+    BD_ANGLES = None
+
 
 # how a message names a title of each format: "a DVD title has at most ..."
 FORMAT_NAMES = {"dvd": "a DVD", "bluray": "a Blu-ray", "avchd": "an AVCHD"}
@@ -63,6 +75,13 @@ def audio_track_limit(fmt):
     give; the web version, which takes one track per title, is checked as
     a DVD)."""
     return BD_AUDIO_TRACKS if fmt == "bluray" else DVD_AUDIO_TRACKS
+
+
+def angle_limit(fmt):
+    """The most angles a title can have besides its source when built as
+    `fmt`: 254 on a Blu-ray (BD_ANGLES), 8 on a DVD; an AVCHD card, whose
+    build leaves angles out, and the web version are checked as a DVD."""
+    return BD_ANGLES if fmt == "bluray" and BD_ANGLES else DVD_ANGLES
 
 PROJECT_FILENAME = "project.oncemore.json"
 
@@ -367,6 +386,7 @@ def parse_action(s):
     """'menu:x' -> ('menu', 'x', None); 'menu:x:b' -> ('menu', 'x', 'b') (button b
     highlighted); 'chapter:t:2' -> ('chapter', 't', 2); 'stop';
     'audio:2' -> ('audio', None, 2); 'subtitle:off' -> ('subtitle', None, 0);
+    'angle:2' -> ('angle', None, 2);
     'playall' -> ('playall', None, None); 'playlist:p' -> ('playlist', 'p', None);
     'resume' -> ('resume', None, None); 'lastmenu' -> ('lastmenu', None, None)."""
     if s in ("stop", "playall", "resume", "lastmenu"):
@@ -378,6 +398,8 @@ def parse_action(s):
         # taken as 10000, which every check refuses, and is not read with
         # int(), which stops at 4300 digits with a ValueError; §397)
         return ("chapter", tid, int(n) if len(n) <= 4 else 10_000)
+    if kind == "angle":
+        return ("angle", None, int(rest))
     if kind in ("audio", "subtitle"):
         return (kind, None, 0 if rest == "off" else int(rest))
     if kind == "menu":
@@ -595,7 +617,7 @@ class Title:
     captions: str = None     # DVD line-21 closed captions: a .scc file, or subtitles sent as captions
     captions_offset: float = 0.0   # taken off the captions' times (a file timed from 01;00;00;00)
     prohibit: list = field(default_factory=list)   # remote keys the title does not allow (uops.NAMES)
-    angles: list = field(default_factory=list)     # DVD: more views of the scene (files), the source is angle 1
+    angles: list = field(default_factory=list)     # more views of the scene (files), the source is angle 1
     buttons: list = field(default_factory=list)    # DVD: TitleButton over the picture
     button_highlight: str = DEFAULT_HIGHLIGHT       # their area when selected
     button_select: str = DEFAULT_SELECT             # ... and when pressed
@@ -1025,6 +1047,10 @@ def input_limits(schema=None):
         # the schema allows a Blu-ray's 32; a DVD keeps 8 (audio_track_limit, §252)
         dvd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("dvd"))
         bd["audio_tracks"] = min(out["audio_tracks"], audio_track_limit("bluray"))
+    if "angles" in out:
+        # the schema allows a Blu-ray's 254; a DVD keeps 8 (angle_limit, §404)
+        dvd["angles"] = min(out["angles"], angle_limit("dvd"))
+        bd["angles"] = min(out["angles"], angle_limit("bluray"))
     # (the schema allows a Blu-ray's 999 titles and chapters; a DVD keeps 99: §358)
     for name, limit in (("titles", title_limit), ("chapters", chapter_limit)):
         if name in out:
@@ -2089,6 +2115,12 @@ class _Builder:
             if not t.get("transcode", True):
                 self.err(f"{where}.angles", "angles are encoded to line up; the picture cannot "
                                              "be used as it is (transcode: false)")
+            most = angle_limit(self.built_as())
+            if len(title.angles) > most:
+                self.err(f"{where}.angles", f"{len(title.angles)} angles besides the source; "
+                         f"{FORMAT_NAMES[self.built_as()]} title has at most {most} "
+                         f"({most + 1} with the source)",
+                         code="too_many_angles", n=len(title.angles), max=most)
         if "buttons" in t:
             self.title_buttons(where, t, title)
         if "captions" in t:
@@ -2908,6 +2940,13 @@ class _Builder:
                 self.err(where, f"no subtitle stream {num} (titles have "
                                 f"{len(project.subtitle_langs)})", code="no_subtitle_stream",
                          n=num, have=len(project.subtitle_langs))
+            elif kind == "angle" and num > 1 + max((len(t.angles) for t in project.titles),
+                                                   default=0):
+                # (a hint: the format has 9 angles; a title with fewer plays
+                # its angle 1, as players do with an angle it does not have)
+                most = 1 + max((len(t.angles) for t in project.titles), default=0)
+                self.warn(f"{where}: no title has {num} angles (the most is {most}); a title "
+                          "with fewer plays its first angle")
             elif kind == "playlist" and project.playlist(target) is None:
                 self.err(where, f"no playlist with id {target!r}", code="no_playlist", id=target)
             elif kind in ("title", "chapter"):
