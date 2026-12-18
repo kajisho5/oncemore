@@ -582,6 +582,7 @@ class Title:
     audio_delay: int = 0     # ms the sound is moved later (negative: earlier; DECISIONS §200)
     audio_gain: float = 0.0  # dB the sound is raised (negative: lowered)
     loudness: float = None   # LUFS the sound is brought to (None: as it is)
+    loudness_from_disc: bool = False   # ... taken from disc.audio, not the title's own (§377)
     tone_map: bool = True    # an HDR picture is tone-mapped to SDR
     # LPCM (DECISIONS §216): the bits asked for ("auto", 16 or 24) and the
     # dither (None: triangular when the sound is reduced); the bits and
@@ -1072,6 +1073,17 @@ def one_line(text):
     return _BREAKS.sub(" ", text).strip()
 
 
+def _picture_label(text):
+    """The label of a button with a thumbnail: one line, or two where a
+    chapter menu made an ordinary one wrapped it under its picture (§368).
+    Each line is one_line's, empty lines are left out, and a third line
+    and more join the second, as two lines are all a chapter menu wraps to."""
+    if not isinstance(text, str):
+        return text
+    lines = [x for x in (one_line(x) for x in re.split(r"\r\n|[\n\r\u2028\u2029]", text)) if x]
+    return "\n".join(lines[:1] + [" ".join(lines[1:])] if len(lines) > 1 else lines)
+
+
 def _label_width(text, size, disc):
     """The width (the menu's own grid) of `text` at `size` in the menu font,
     as _fit_label measures it."""
@@ -1369,7 +1381,14 @@ class _Builder:
         return self.data.get("disc", {}).get("format", "dvd")
 
     def err(self, where, msg, code=None, **params):
-        self.issues.append(issue(where, msg, code, **params))
+        # (said once: a disc setting that every chapter menu, or every page
+        # of one, takes is one problem; §376)
+        if not any(x["path"] == where and x["message"] == msg for x in self.issues):
+            self.issues.append(issue(where, msg, code, **params))
+
+    def warn(self, text):
+        if text not in self.warnings:
+            self.warnings.append(text)
 
     def file(self, where, rel, kind="file"):
         if rel is None:
@@ -1511,8 +1530,9 @@ class _Builder:
         for i, t in enumerate(d["titles"]):
             spec = t.get("auto_chapter_menu")
             if spec:
-                spec = {**self._disc_cm, **({} if spec is True else spec)}
-                menus.extend(self.chapter_menus(i, titles[i], spec, disc, default_menu))
+                own = {} if spec is True else spec
+                menus.extend(self.chapter_menus(i, titles[i], {**self._disc_cm, **own}, disc,
+                                                default_menu, own=set(own)))
         self.unique([m.id for m in menus], "menus")
         for m in menus:
             ends = [x.animate.end for x in list(m.images) + list(m.texts) if x.animate]
@@ -1900,7 +1920,7 @@ class _Builder:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",
                      code="one_default_subtitle")
         title = Title(
-            id=t["id"], name=one_line(t.get("name", t["id"])), source=source,
+            id=t["id"], name=one_line(t.get("name")) or t["id"], source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
             audio_channels_given="channels" in audio,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
@@ -1919,6 +1939,7 @@ class _Builder:
             audio_delay=int(audio.get("delay_ms", 0)),
             audio_gain=float(audio.get("gain_db", 0)),
             loudness=float(audio["loudness"]) if audio.get("loudness") is not None else None,
+            loudness_from_disc="loudness" not in t.get("audio", {}),
             tone_map=t.get("tone_map", True),
             lpcm_bits=lpcm_bits, dither=dither,
         )
@@ -2065,7 +2086,9 @@ class _Builder:
             if not m["buttons"]:
                 self.err(f"{where}.buttons", "every button is hidden: a menu needs at least one",
                          code="all_buttons_hidden")
-        buttons = [Button(id=b["id"], label=one_line(b.get("label", "")), x=b["x"], y=b["y"],
+        buttons = [Button(id=b["id"], label=(_picture_label(b.get("label", "")) if "thumbnail" in b
+                                             else one_line(b.get("label", ""))),
+                          x=b["x"], y=b["y"],
                           action=b["action"], size=b.get("size", size),
                           color=b.get("color", tcolor), nav=dict(b.get("nav", {})),
                           image=self.file(f"{where}.buttons[{j}].image", b.get("image")),
@@ -2198,6 +2221,8 @@ class _Builder:
             themed_width="highlight_width" not in m,
             texts=texts, buttons=buttons, still=still, return_to=m.get("return_to"),
             popup_shows=m.get("popup_shows", "buttons"),
+            # (a chapter menu made an ordinary one keeps its even label frames; §368)
+            even_frames=bool(m.get("even_frames")),
         )
 
     def still_menu(self, where, m, loop):
@@ -2275,8 +2300,10 @@ class _Builder:
                 self.err(f"{where}.time", str(e))
                 time = title.chapters[chapter]
         else:
-            time, follows = thumb_time(title.chapters, chapter,
-                                       self._disc.thumbnail_offset), chapter
+            # (its own offset, else the disc's: a chapter menu made an
+            # ordinary one keeps the offset it had; §368)
+            offset = float(spec.get("offset", self._disc.thumbnail_offset))
+            time, follows = thumb_time(title.chapters, chapter, offset), chapter
         mask_image = self.file(f"{where}.mask_image", spec.get("mask_image"))
         if mask_image and spec.get("animated"):
             self.err(f"{where}.mask_image", "a picture mask is for a still thumbnail (an "
@@ -2285,7 +2312,7 @@ class _Builder:
         return Thumb(title.id, time, spec["x"], spec["y"], spec["w"], spec["h"],
                      animated=bool(spec.get("animated")), chapter=follows,
                      mask=None if mask == "rectangle" else mask, mask_image=mask_image,
-                     offset=self._disc.thumbnail_offset)
+                     offset=float(spec.get("offset", self._disc.thumbnail_offset)))
 
     def title_audio(self, t):
         """A title's audio settings, with disc.audio's codec and loudness
@@ -2454,7 +2481,7 @@ class _Builder:
                 items.append(PlaylistItem(tid))
             else:
                 items.append(PlaylistItem(tid, int(a), int(b) if b else int(a)))
-        return Playlist(pl["id"], one_line(pl.get("name", pl["id"])), items, pl.get("end_action", "stop"),
+        return Playlist(pl["id"], one_line(pl.get("name")) or pl["id"], items, pl.get("end_action", "stop"),
                         pl.get("order", "sequential"))
 
     @staticmethod
@@ -2471,9 +2498,20 @@ class _Builder:
         font = _label_font(disc)
         return sum(font.extent()) if font is not None else 1.45
 
-    def chapter_menus(self, i, title, spec, disc, default_menu):
-        """Expand auto_chapter_menu into one or more pages of thumbnails."""
-        where = f"titles[{i}].auto_chapter_menu"
+    def chapter_menus(self, i, title, spec, disc, default_menu, own=None):
+        """Expand auto_chapter_menu into one or more pages of thumbnails.
+        `own`: the keys the title gives itself; a problem with a key taken
+        from disc.chapter_menu is said there, once (§376)."""
+        mine = f"titles[{i}].auto_chapter_menu"
+        own = set(spec) if own is None else own
+
+        def at(*keys):
+            """Where a problem with these keys is said: the title's
+            auto_chapter_menu when it gives one of them (or none comes from
+            the disc), else disc.chapter_menu."""
+            if any(k in own for k in keys) or not any(k in self._disc_cm for k in keys):
+                return mine
+            return "disc.chapter_menu"
         base_id = spec.get("id", f"chapters_{title.id}")
         back = spec.get("back", default_menu)
         fmt = spec.get("label_format", "Chapter {n}")
@@ -2495,8 +2533,8 @@ class _Builder:
         label_align = spec.get("label_align", "left")
         page_format = spec.get("page_format", PAGE_FORMAT)
         if not _page_format_ok(page_format):
-            self.err(f"{where}.page_format", "takes {p} (the page) and {pages} (how many), "
-                                             "and no other {...}")
+            self.err(f"{at('page_format')}.page_format",
+                     "takes {p} (the page) and {pages} (how many), and no other {...}")
             page_format = PAGE_FORMAT
         mask = spec.get("thumbnail_mask")
         mask = None if mask == "rectangle" else mask
@@ -2508,7 +2546,8 @@ class _Builder:
             grid = chapter_grid(per_page, disc.width, H, margin, label_size, heading_size,
                                 nav_size, tall=tall)
         except ValueError as e:
-            self.err(where, str(e))
+            self.err(at("chapters_per_page", "margin", "label_size", "heading_size", "nav_size"),
+                     str(e))
             grid = chapter_grid(CHAPTERS_PER_PAGE, disc.width, H)
             per_page = CHAPTERS_PER_PAGE
         # (a name of any length (§310): past 120 characters only its first
@@ -2555,18 +2594,19 @@ class _Builder:
         if min(grid["left"], grid["xs"][0]) < safe or \
                 max(grid["xs"][-1] + thumb_w, grid["label_xs"][-1] + grid["label_w"]) \
                 > disc.width - safe:
-            self.warnings.append(f"{where}.margin: {margin} puts the pictures, labels or BACK "
-                                 f"outside the title-safe area (left out, the margin is "
-                                 f"{safe} and keeps them in it)")
+            self.warn(f"{at('margin')}.margin: {margin} puts the pictures, labels or BACK "
+                      f"outside the title-safe area (left out, the margin is "
+                      f"{safe} and keeps them in it)")
         row_y = grid["row_y"]
         nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
         heading = one_line(spec.get("title", title.name))
         if spec.get("animated_thumbnails") and not spec.get("background_video"):
-            self.warnings.append(f"{where}.animated_thumbnails needs background_video; "
-                                 "the thumbnails stay still")
-        still = self.still_menu(where, spec, None)
+            self.warn(f"{at('animated_thumbnails', 'background_video')}.animated_thumbnails "
+                      "needs background_video; the thumbnails stay still")
+        still = self.still_menu(at("still", "fade_out", "loop_point", "buttons_at_loop"),
+                                spec, None)
         out = []
         for p, chaps in enumerate(pages):
             buttons = []
@@ -2637,12 +2677,12 @@ class _Builder:
                 hx = max(left, round(left + (disc.width - 2 * left - w) / 2))
             out.append(Menu(
                 id=ids[p],
-                background_video=self.file(f"{where}.background_video",
+                background_video=self.file(f"{at('background_video')}.background_video",
                                            spec.get("background_video")),
-                background=self.file(f"{where}.background", spec.get("background")),
+                background=self.file(f"{at('background')}.background", spec.get("background")),
                 background_color=spec.get("background_color",
                                           self.themed("background_color", DEFAULT_BG)),
-                audio=self.file(f"{where}.audio", spec.get("audio")),
+                audio=self.file(f"{at('audio')}.audio", spec.get("audio")),
                 duration=self.themed_duration(spec),
                 highlight_color=spec.get("highlight_color", self.themed("highlight_color")),
                 select_color=spec.get("select_color", self.themed("select_color")),

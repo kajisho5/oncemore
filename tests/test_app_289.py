@@ -115,6 +115,35 @@ class TestServerStops(unittest.TestCase):
         self.assertEqual(code, 422, r)
         self.assertEqual(len(read), 1)             # (the second recording not read)
 
+    def test_stop_before_the_request(self):
+        """Cancel pressed at once: the stop reaches the server before the
+        request it stops (each is answered on its own thread). It is kept a
+        while, and the request starts stopped: no program run (§385).
+        Before, it found nothing and the request ran to its end."""
+        ran = []
+        with mock.patch.object(tools, "popen", lambda cmd, **kw: ran.append(cmd)):
+            self.assertEqual(self.s.call("/api/stop", "POST", {"stop_id": "early"}),
+                             (200, {"cancelled": False}))
+            code, r = self.s.call("/api/scenes", "POST", {"path": "media/sample_a.mp4", "stop_id": "early"})
+            self.assertEqual(code, 422, r)
+            self.assertEqual(ran, [])
+            self.assertEqual(self.s.app.plans, {})
+            self.assertEqual(self.s.app.early_stops, {})
+            # (kept once: the same stop_id asked again is not stopped by it)
+            with mock.patch.object(scenes, "detect", lambda *a, **k: [1.0]):
+                self.assertEqual(self.s.call("/api/scenes", "POST", {"path": "media/sample_a.mp4", "stop_id": "early"}),
+                                 (200, {"times": [1.0]}))
+        # (the check too: stopped before the project is read)
+        self.s.call("/api/stop", "POST", {"stop_id": "early2"})
+        with mock.patch("oncemore.gui.server.build_project", side_effect=AssertionError("read")):
+            code, r = self.s.call("/api/validate", "POST", {"stop_id": "early2"})
+        self.assertEqual(code, 422, r)
+        # (an old one is let go)
+        self.s.call("/api/stop", "POST", {"stop_id": "old"})
+        self.s.app.early_stops["old"] -= 120
+        self.s.call("/api/stop", "POST", {"stop_id": "new"})
+        self.assertEqual(set(self.s.app.early_stops), {"new"})
+
     def test_nothing_to_stop(self):
         self.assertEqual(self.s.call("/api/stop", "POST", {"stop_id": "none"}),
                          (200, {"cancelled": False}))

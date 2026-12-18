@@ -58,6 +58,7 @@ class TestProtocol(McpCase):
         self.assertEqual(names, ["project_format", "create_project", "read_project",
                                  "write_project", "edit_project", "import_media", "validate",
                                  "preview_menu", "simulate", "chapters_from_names", "import_psd",
+                                 "convert_chapter_menu",
                                  "project_templates", "import_from_template", "build",
                                  "build_status", "doctor"])
         for t in tools_:

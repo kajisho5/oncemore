@@ -9015,3 +9015,444 @@ minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.
+
+## 368. A chapter menu converted to ordinary menus (#233)
+
+Finding of the app audit (issue #233): a generated chapter menu could only be
+changed through its settings, which apply to every page and every chapter at
+once (`cm_heading`, `cm_per_page`, `cm_label_format` …). Moving one button,
+changing one label or giving one page its own background had no way, while a
+menu of one's own has the whole editor. The issue offered two ways: a
+command that turns the generated menu into ordinary menus, or overrides per
+element on the generated one. The command is taken: the editor already does
+everything an override would, and overrides would be a second, partial
+editor kept in step with the layout.
+
+* **What it writes.** `convertmenu.convert` reads the project as the build
+  does (`project._Builder.chapter_menus` lays the pages out) and writes each
+  page it made as an entry of `menus[]`, after the project's own: the
+  heading and page number as a text, each chapter as a button with its label,
+  its `chapter:` link and its `thumbnail`, BACK, PREV and NEXT with their
+  links and their left/right order, the menu's background, video, music,
+  length, `still` and `return_to`, and the colours the chapter menu (or the
+  disc's `chapter_menu`) gives. Colours it does not give stay out, so the
+  disc's theme keeps applying as it did; the chapter menu's own background
+  colour (#101820, not an ordinary menu's black) is written where the theme
+  gives none. Nothing is laid out twice: the menus the build reads from the
+  converted project are the generated ones, field for field, but for
+  `generated` (a test compares them).
+* **The thumbnails stay thumbnails.** An ordinary button already draws a
+  frame of the chapter it plays (`thumbnail`), taken when the disc is built,
+  as the generated menu's are; no picture is made now, and a chapter that
+  moves (a title of clips, measured at the build) still takes its picture
+  along. A chapter's own poster frame is written as the thumbnail's `time`.
+  Two things the generated menu has that an ordinary one could not say are
+  now keys of the project: `thumbnail.offset` (seconds after the chapter's
+  start, where the chapter menu's own `thumbnail_offset` differs from the
+  disc's) and the menu's `even_frames` (the label frames as high as the
+  page's tallest, §229). A label the chapter menu wrapped to two lines keeps
+  them: a button with a thumbnail may have a two-line label (a third line
+  and more join the second); every other button's label is one line, as
+  §355 has it. The app's label field shows the two lines with a space
+  between them, and a label typed there is one line.
+* **Links.** The pages keep their ids (`chapters_<title>` or the menu's own
+  `id`, then `_2`, `_3` …), so every link to them still goes to the same
+  page: buttons, a title's end action and Menu key (`remote_menu`), a menu's
+  `return_to`, scripts and `menu:<id>:<button>` (the chapter buttons keep
+  `ch<n>`). Nothing has to be repointed. The title's `auto_chapter_menu` is
+  taken away; the disc's `chapter_menu` stays for the other titles. Where a
+  project had no menu of its own, a menu in `menus[]` would change two
+  defaults (the disc would start with it, and a title without an end action
+  would go to it), so the old values are written down (`kept` in the
+  result).
+* **Where.** `oncemore convert-chapter-menu <project> --title ID [--json]`
+  (written once the project checks with its files, as `import-psd` writes),
+  the MCP tool `convert_chapter_menu`, and in the app *Convert to ordinary
+  menus…* at the end of the title's Chapter menu settings. The app asks
+  first, saying that the menus then no longer follow the chapters (a chapter
+  added or removed later is not on them, and the settings there no longer
+  apply); the server converts the project the page has
+  (`/api/convert_chapter_menu`), the page commits it as one edit, so one
+  Undo takes it back, and the first new menu is selected.
+* **Checked.** The sample project (`oncemore init`), its chapter menu two to
+  a page, built before and after the conversion with `--fast`: the DVD's six
+  files and the Blu-ray's 31 are the same byte for byte. `preview-menu` of
+  both pages gives the same PNG (0 pixels differ). The simulator, every
+  button of both pages pressed with Enter and each arrow key, goes to the
+  same places (chapters 1–3 of the title, NEXT, PREV, BACK).
+* Test: `tests/test_convert_368.py` (the menus as the build reads them, with
+  a look of their own, two-line labels, a theme and no menus before; links;
+  refusals; a picture label of one's own; the command, the MCP tool, the
+  preview and the simulator on the sample; the app's button asked, converted,
+  selected and undone).
+
+## 372. A check for updates at start, if the person turns it on
+
+§145 kept the network to Help > Check for Updates, and left out a check at
+start because it would connect every time. The maintainer now wants the app
+to be able to say when a newer version is out, without making that a default.
+The promise becomes: no network access but *Help › Check for Updates…* and,
+if the person turned it on, one check at start (both to GitHub); the command
+line and the MCP tools never connect.
+
+* **The question.** *Check for updates when the app starts* is a setting of
+  this computer (`settings.json`: `update_at_start`), not answered at first
+  and then off. While it is not answered, the app asks once at start, in an
+  in-page dialog that says it connects to GitHub (api.github.com) and sends
+  nothing about the person but what any download sends: *Check at start*
+  turns it on (and checks there and then), *Don't check* leaves it off; both
+  are kept and the question is not asked again. Closed without an answer it
+  stays unanswered and off, and is asked at the next start. The question
+  waits for any dialog open at start to close. It is changed later in
+  *Preferences › Updates* and in the Check for Updates dialog (one checkbox,
+  the same setting). `ONCEMORE_UPDATE_AT_START=0` or `1` answers for the
+  person, as the other `ONCEMORE_` variables do for Preferences (the
+  checkboxes are then disabled); the tests' `GuiServer` sets `0` so that the
+  question is not over every page they drive.
+* **The check.** `POST /api/update_start_check` calls the same
+  `update.check()` as the Check button (no other network code). The server
+  refuses it, before `update` is imported, unless the setting is on; it is
+  made at most once a launch (a page loaded again is the same launch) and
+  once in 24 hours (`update_last_check`, set before the request, so a failed
+  check counts too; a last check later than now, a clock set back, does not
+  hold it off). Nothing found newer, no connection, GitHub down: nothing is
+  shown, no error at start.
+* **A newer version.** A dialog *oncemore X.Y.Z is available* with what is
+  new in it (the release's text, escaped and shown as plain text, as in the
+  Check dialog: one `updateNotesHtml` for both), and **Download** (the Check
+  dialog's download, shared), **Later** (nothing kept: asked again at a later
+  start, a day on) and **Skip this version** (`update_skip`: that version is
+  not offered at start again; a newer one is; the Check button still shows
+  it). Off a Mac there is no Download: the pip line, as in the Check dialog.
+* **What's new after an update, left out.** Showing once the notes of the
+  version just installed needs those notes in the app: `docs/release-notes`
+  is not in the Mac app (`build_app.sh` copies the `oncemore` package only)
+  nor in the package data, so this part was not done.
+
+* `tests/test_update_start.py`: the setting (off until answered, the
+  variable, once a day, a version skipped), the server (no check unless on,
+  once a launch and a day, a failure quiet, a skipped version said), and the
+  app with `update.check` replaced (no network): the question answered no
+  (kept, not asked again, no check; Preferences turns it on) and yes (kept,
+  checked at once, not again in the launch; the Check dialog's checkbox on),
+  off and checked within the day (no check), a failure silent, and the newer
+  version's dialog (its notes as text, HTML in them not read; Later; Download
+  to the Downloads folder; Skip kept and not offered again).
+  `tests/test_promises.py`: `update` imported in three endpoints only, the
+  check at start refused before the import unless on, once a launch and a
+  day; the setting off until answered; the page asks for the check at start
+  in one place, once on; the README's promise in both languages.
+
+## 374. The status bar's menu check: one at a time, the newest only
+
+The round-7 bug hunt on 1.6.18 (H1) found that the menu check of §364 could
+stall the app for minutes. Each save asked for `/api/menu_check` half a
+second later; every one ran in full (its key held the whole `disc`, so a
+new label was a new check), one after another under the check's lock. A
+DVD of 99 chapters with a chapter menu takes about 25 s a check; seven
+quick edits of a 999-chapter Blu-ray kept a plain request of the page
+waiting 213 s, since the browser's six connections to the server were all
+held by checks waiting their turn. Reproduced on the server: three label
+edits a second apart, each followed by a check, answered at 28, 55 and
+80 s.
+
+* A newer check stops the one running (its `CancelToken`; `menu.glyphs`
+  and the text measuring look at it before each ffmpeg run), and that one
+  answers `{"stale": true}` at once. One waiting for the lock whose project
+  was saved again since it was read (its `rev`) is not started either. A
+  stopped check is not kept. The same three edits now answer at 1, 2 and
+  27 s, the first two stale.
+* The answer is kept for what the menus are laid out from: the menus, the
+  disc's standard, aspect and font, the font chosen and the pictures'
+  times. An edit of the label, the bitrate or a title's sound does not
+  check the menus again.
+* The page drops a stale answer, as it drops one for an older revision.
+* Test: `tests/test_hunt_179a.py` (`TestOneMenuCheckAtATime`).
+
+## 375. The app's Check takes the Build panel's format for the limits
+
+§358 made `validate --format` check the format's limits, and the app's
+Build through `start_job`, but the app's Check (`/api/validate`) read the
+project with its own `disc.format`, although the page sends the Build
+panel's format (hunt item M4). A DVD project of 110 chapters
+checked as a Blu-ray was refused ("a DVD title has at most 99"), and a
+Blu-ray project checked as a DVD was passed, which the DVD build then
+refused. `/api/validate` now reads the format first and builds the project
+with `fmt`, as the command does.
+
+* Test: `tests/test_hunt_179a.py` (`TestCheckTakesTheBuildFormat`).
+
+## 376. A problem with disc.chapter_menu is said there, once
+
+disc.chapter_menu (§338) is merged into each title's `auto_chapter_menu`
+before the pages are made, so a missing `background` given there was said
+under every title with a chapter menu
+(`titles[0].auto_chapter_menu.background`, `titles[1]...`), a key none of
+them has, and the app pointed at the title's empty field (hunt item M8).
+`chapter_menus` now knows the title's own keys: a problem with a key that
+comes from the disc (a file not found, a page format, a layout that does
+not fit, the margin, a still menu that moves) is said as
+`disc.chapter_menu.<key>` (a layout as `disc.chapter_menu`); one with the
+title's own key as before. The project check says an issue with the same
+place and words once, so the disc's is said once, and a title's own missing
+picture once and not once a page.
+
+* Test: `tests/test_hunt_179a.py` (`TestDiscChapterMenuSaidThere`).
+
+## 377. Smaller items of the round-7 hunt
+
+* **disc.audio's loudness on a title without sound** (L1). Every slideshow
+  without music was warned "the title has no sound, so loudness do
+  nothing", naming the title, although the title set nothing: the disc's
+  value applies to every title with sound. A title now knows whether its
+  loudness is its own (`Title.loudness_from_disc`), and only its own is
+  said; one key "does nothing". Test: `TestDiscLoudnessOnSilentTitles`.
+* **A build request held a Blu-ray to 99 chapters** (L4). The request's
+  schema (both copies) allows 999 chapters a title, as §358 allows a
+  Blu-ray, and says that a DVD title has at most 99, counted with the one at
+  0; the project check holds a DVD to 99, as for a project. Test:
+  `TestRequestChaptersFollowTheFormat`.
+* **The Blu-ray size estimate counted a still menu by its time-out**
+  (suspected item 4). The plan counted each menu's seconds (5 by default)
+  at the peak rate, about 25 MiB a menu, but a still Blu-ray menu is
+  encoded as a clip of `bdmenu.STILL_SECONDS` (1 s) whose picture is held.
+  Measured: a `--fast` Blu-ray of one title with a 99-chapter menu (18
+  menus) writes its menus as 0.1 to 0.22 MiB each (3.6 MiB in all); the
+  estimate said about 450 MiB for them. A still menu (`bdmenu.plays_still`,
+  the test `encode_menu` itself uses) is now counted as its one second at
+  the peak, still an upper bound (89 MiB for those 18); a menu with motion
+  or music is counted whole as before. Test:
+  `TestBluRayStillMenusEstimated`.
+* Tests: `tests/test_hunt_179a.py`.
+
+## 378. The Flowchart's places take every id
+
+Bug hunt of 1.6.18 (M1): `flowchart.positions` (§350) took the names
+`menu:`, `title:` and `playlist:` with ids of up to 60 characters, while an
+id may have 100 since §310. Moving the box of a title of 61 characters, or
+renaming an item whose box was moved to such an id, made the project
+invalid (*Show 1 issue(s)*; Build and Check refused). A title's chapter
+menu is `chapters_<title id>`, so a title of 52 characters was already too
+long for it.
+
+* The key's names take `title:` and `playlist:` with ids of up to 100
+  characters, and `menu:` with up to 113 (the menus the titles make, §379).
+  Both schemas.
+* Test: `tests/test_ids_179.py` (`test_positions_take_every_id`).
+
+## 379. A chapter menu named after a long title can be linked to
+
+Bug hunt of 1.6.18 (M2): a title's chapter menu without an id of its own is
+`chapters_<title id>`, and its later pages add `_2`, `_3` ... up to `_999`
+(a Blu-ray's 999 chapters, one a page). With a title id of 92 to 100
+characters the menu had more than 100, and every link that named it was
+refused by the schema (`menu:<id>` took 100), though the app offers it in
+its lists and the disc builds with it.
+
+* The way chosen: links take what the project makes, rather than the ids
+  being made shorter or a title id with a chapter menu held to 91. An id's
+  own limit stays 100 (§310); the names of the menus made are not changed,
+  so no project's links or Flowchart places move.
+* `menu:<id>` in every link of the schema (`#/$defs/action`, the disc's
+  first play and Title key, the end actions, the buttons over a title,
+  `flowchart.positions`) takes up to 113 characters: 9 for `chapters_`, 100
+  for the title id and 4 for `_999`. A new `#/$defs/menu_ref` does the same
+  for a menu named without `menu:` (a title's `remote_menu`, a menu's and a
+  chapter menu's `return_to`), which the app also offers from every menu.
+  A script's `play menu:<id>` takes the same (`navscript`).
+* A link to a menu that is not there is still refused by the project check,
+  so a longer `menu:` refers to nothing new.
+* A working file names at most two ids and a suffix: 113 + 100 stays under
+  255 bytes (§310).
+* Test: `tests/test_ids_179.py` (`test_long_chapter_menu_can_be_linked_to`,
+  `test_script_plays_a_long_chapter_menu`).
+
+## 380. A renamed title takes the links to its chapter menus with it
+
+Bug hunt of 1.6.18 (M3): renaming a title in the app moved the Flowchart
+places of its chapter menus (§350) but not the links to them, so main's
+`menu:chapters_t2` stayed after `t2` became `t2renamed` (*⚠ Show 1
+issue(s)*). The rename also never touched the buttons over a title
+(`titles[].buttons[].action`), and the delete (`dropRefs`) left those and a
+script's `play` pointing at what was gone.
+
+* `renameRefs` (app.js) works out the menus a rename renames: the menu
+  itself, or, for a title whose chapter menu has no id of its own, each of
+  its pages (`chapters_<old>`, `_2` ...) to `chapters_<new>` with the same
+  page. Every link takes them, with a button after them
+  (`menu:chapters_t2_2:c1`): menu buttons, the buttons over a title, end
+  actions, the disc's first play and Title key, a chapter menu's BACK,
+  playlists and the scripts' text; so do the names of a menu without
+  `menu:` (a title's Menu key, a Return), and the Flowchart's places as
+  before. The pages are those `generatedMenus` lists, so a title `t1` does
+  not take the chapter menu of a title `t1_2`.
+* `dropRefs` (a delete): a button over a title whose link goes stops, as a
+  menu's button does; a link to a button of a menu deleted
+  (`menu:<id>:<button>`) goes with the menu; a title's Menu key naming a
+  menu deleted is cleared (the first menu again); and a script's link to
+  what is deleted plays `stop` (`play stop;`), which a script takes.
+* `linkEffects` (the question before a delete, §330) names those too:
+  *button “go” over title “…”* and *script “s”* (English and Japanese).
+* Test: `tests/test_ids_179.py` (`TestRenameAndDelete`, in the browser: the
+  functions, and the ID changed in Properties leaves a valid project).
+
+## 381. Import from template carries the settings §338 added
+
+Bug hunt of 1.6.18 (M7 and two items suspected from the code):
+
+* **What it carries.** Import from template's disc settings left out
+  `disc.audio` and `disc.chapter_menu`, and its title settings a title's
+  `web_quality`, without saying so. `DISC_KEYS` and `TITLE_KEYS`
+  (`projecttemplates.py`) have them now. `disc.chapter_menu` can name files
+  (a background, its music): they are copied into `media/` as the theme's
+  are. The report lists `audio` and `chapter_menu` among the disc settings;
+  the dialog's two choices, the command line's `--disc` and `--titles` and
+  the MCP tool say they include the sound, the look of the chapter menus and
+  the web quality.
+* **Every page of a chapter menu.** `taken_menu_ids` held back a chapter
+  menu's pages `_2` to `_99`; a Blu-ray chapter menu can have up to 999
+  (999 chapters, one a page), so a template menu `chapters_t1_120` was
+  brought in under a page's id. It holds back `_2` to `_999` now (bdmvkit's
+  MAX_CHAPTERS); so does Paste (`clipboard.py`), which did the same.
+* **A renamed id keeps its length.** An id the project has already is
+  renamed `<id>-2`; `_free_id` cut it to 40 characters first (and Paste cut
+  every id to 40), from before §310. Both keep 100 now.
+* README's sentence on the ID field said *up to 40*; it is 100 (§310, as
+  `idProblem` checks).
+* Tests: `tests/test_ids_179.py` (`TestTemplateImport`).
+
+## 382. Chapters planned past the format's limit
+
+Bug hunt of 1.6.18, M5: Quick disc on a recording of 100.5 minutes with a
+chapter every minute planned 101 chapters on a DVD, and the chain ended in
+"Build failed: titles[0].chapters 101 chapters; a DVD title has at most
+99". Scene changes past about 16 minutes did the same. Timeline > Add
+chapter points at intervals / at scene changes had no cap either, though
+the ◆ button stops at the limit (§254).
+
+`chaptersWith` (app.js), which all three use, now takes the format's limit
+(`limitOf("chapters")`: 99 on a DVD, 999 on a Blu-ray, §358). The chapters
+kept (the first, or all of them when adding) stay; of the points added,
+those nearest an even spread over the title fill the room left, and it
+says how many it left out. Widening the step was not chosen: for scene
+changes there is no step, and one rule for both is easier to say. The two
+dialogs add the count left out to their preview line; Quick disc says it,
+title by title, in one message before it builds. Test:
+`test_quick_disc.test_chapters_held_to_the_format` (99 kept, said once,
+the project valid).
+
+## 383. Use for every title keeps the disc's other chapter-menu settings
+
+Bug hunt of 1.6.18, M6: *Use for every title* (§338) made the title's
+look the disc's `chapter_menu` whole, so the disc's settings the title did
+not set were dropped (`background_color`, `label_size` gone), and with no
+look of its own the disc's settings were deleted. What the title shows is
+the disc's settings with its own over them, and that is what the question
+offers to every title. The title's look now goes over the disc's
+(`{...disc, ...look}`); with no look of its own the button is greyed, its
+tip says why, and pressed anyway it changes nothing. Test:
+`test_app_338.test_chapter_menu_look_goes_over_the_discs`.
+
+## 384. A name of spaces only, and a slide's own pan & zoom asked
+
+Bug hunt of 1.6.18, L2 and L3.
+
+* A title named with spaces only (`"   \n  "`) got the name `""`: §356
+  made a blank chapter name none, but a title's name went through
+  `one_line(t.get("name", t["id"]))`, so the id was used only when there
+  was no key. The joined MP4's chapters were titled `""`, `" 2"`, `" 3"`,
+  and the chapter menu's heading was empty. A blank name is now no name for
+  a title and a playlist alike (`one_line(name) or id`, project.py). Test:
+  `test_names_354.TestOneLine.test_blank_title_name`.
+* Ticking *Advance by hand* deletes each slide's own `pan_zoom` (§338) as
+  well as the slideshow's, but the question (§330) named pan and zoom only
+  for the slideshow's. It names it for either now. Test:
+  `test_confirms_330.test_manual_advance_names_a_slides_own_pan_zoom`.
+
+## 385. A stop that comes before what it stops
+
+Bug hunt of 1.6.18, suspected item 3: the page answers each request on its
+own thread, so a Cancel or Stop pressed at once could send `/api/stop`
+before the server had registered the request's `stop_id` (§289). The stop
+found nothing, and the scene detection, exact preview or check ran to its
+end while the page only dropped its answer.
+
+The server now keeps a stop for an id it does not know, for 60 seconds (at
+most 1000 kept, the oldest let go first); the request that comes with that
+id within that time starts stopped and runs no program. A stop is used
+once. The check also takes its `stop_id` before it reads the project, so a
+Cancel while the project is read stops it too. The answer to `/api/stop`
+is unchanged (`cancelled: false` when nothing was running). Test:
+`test_app_289.test_stop_before_the_request`.
+
+## 386. 1.6.19: #233, the check at start and the round-7 bug hunt
+
+1.6.19 carries §368–§385: a generated chapter menu converted to ordinary
+menus (#233, §368), the opt-in check for updates at start (§372), and the
+fixes of the round-7 bug hunt on 1.6.18 (§374–§385). The numbers between
+them (§369–§371, §373) were set aside for these branches and not used.
+Where two branches met in the same code both are kept:
+
+* **The app's Check** (`/api/validate`) reads the format the page sends
+  first and builds the project with it (§375), inside the `_stoppable`
+  block that takes its `stop_id` before the project is read (§385); a
+  format that is not one is refused before either.
+* **The README** says, for a delete, both the buttons over a title and the
+  scripts (§380) and, for *Advance by hand*, a slide's own pan & zoom
+  (§384); `disc.audio` and `disc.chapter_menu` keep §376's and §377's notes
+  with §383's *Use for every title*. The title Properties keep §383's
+  greyed *Use for every title* and §368's *Convert to ordinary menus…*
+  below it.
+* **The promise.** §372 changed the network promise; CLAUDE.md's
+  convention, SKILL.md and the contract (`not_provided`, which other tools
+  read) said only *Check for Updates, when asked*, and now name the check at
+  start, if the person turned it on, as the README does.
+  `tests/test_promises.py` checks the contract and SKILL.md too.
+
+Two meetings of §368 and §379/§380, checked on the merged branch:
+
+* **A converted menu and a title rename.** The menus §368 writes keep the
+  ids of the generated pages (`chapters_t2`, `chapters_t2_2`), but they are
+  menus of one's own: the title no longer has `auto_chapter_menu`, so
+  `renameRefs` (§380) leaves them, the links to them and their Flowchart
+  places as they are when the title is renamed, and only the chapter
+  buttons' `chapter:` links follow the title. Test:
+  `test_ids_179.TestRenameAndDelete.test_converted_menus_stay_on_rename`.
+* **A long title.** §379 lets a link name a chapter menu of up to 113
+  characters (`chapters_` + a title id of 100 + `_999`), but an ordinary
+  menu's own id stays at 100 (§310). Converting such a chapter menu failed
+  as "does not match the project schema". The ids are not shortened, since
+  that would move every link to them; the conversion is refused before the
+  project is changed, with the page and the limit (`convert_id_long`, in
+  both languages), and the person is told to shorten the title's ID first,
+  which takes the links with it (§380). README in both languages. Test:
+  `test_convert_368.TestConvert.test_a_page_too_long_for_a_menu_id_refused`.
+
+One older test had to follow a branch: §379 rewrote the app's renaming of
+menu links to go through one `menuId()` map, so
+`test_menu_still_return.TestSaidEverywhere` (1.6.11) no longer found the
+text `m.return_to === oldId`. The Return-key menu is still renamed with
+its menu (`test_ids_179` checks it in the browser); the test now looks
+for `m.return_to = menuId(m.return_to)` instead. Nothing else of the
+branches' tests had to change after the merge.
+
+CI on Ubuntu then found two more:
+
+* **The folder dialog's message wiped out.** In the folder dialog (Save As,
+  Open), pressing OK before the folder list had come set "Type a name
+  first.", and the list coming a moment later cleared it, so the person saw
+  nothing happen. The message is now cleared when a folder is asked for,
+  not when it comes. Test:
+  `test_confirms_330.TestConfirms330.test_save_as_error_kept_when_the_folders_come_late`
+  (it holds the list back; it fails without the change).
+* **A test that waited on the app's promise.** `test_audit_267`'s
+  `test_chapter_rename_while_a_chapter_is_added` had Playwright await the
+  app's held rename. With the pair CI pins (Playwright 1.56, Chromium 141)
+  the DevTools protocol answers that evaluate "Promise was collected", which
+  Playwright 1.56 reports as "Execution context was destroyed, most likely
+  because of a navigation"; nothing navigated (logged), and the page held
+  the expected chapters. It failed 18 times in 20 with that pair and never
+  with newer ones. The test now releases the answer without awaiting it and
+  waits for the name as before; its assertions are unchanged (20 of 20 with
+  that pair, idle and under load).
+`docs/release-notes/v1.6.19.md` says it for the person using it.

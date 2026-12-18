@@ -173,8 +173,9 @@ class TestOpen(unittest.TestCase):
 
     def test_no_outbound_network(self):
         # the network only in oncemore/update.py (Help > Check for Updates,
-        # HTTPS to GitHub only), and that only when asked: nothing imports it
-        # but the server's two update endpoints, inside them (DECISIONS §145)
+        # HTTPS to GitHub only), and that only when asked, or at start when
+        # the person turned that on: nothing imports it but the server's three
+        # update endpoints, inside them (DECISIONS §145, §372)
         banned = {"urllib.request", "http.client", "requests", "httpx", "ftplib", "smtplib"}
         update = read("oncemore", "update.py")
         self.assertIn('SCHEMES = ("https",)', update)
@@ -199,10 +200,57 @@ class TestOpen(unittest.TestCase):
                         self.assertNotIn(n, banned, f"{rel} imports {n}")
         server = read("oncemore", "gui", "server.py")
         uses = [m.start() for m in re.finditer(r"from \.\. import update", server)]
-        self.assertEqual(len(uses), 2)
+        self.assertEqual(len(uses), 3)
+        names = []
         for at in uses:
             fn = server.rfind("    def ", 0, at)
-            self.assertRegex(server[fn:fn + 40], r"def api_post_update_(check|download)")
+            m = re.match(r"    def (api_post_update_(check|download|start_check))\(", server[fn:])
+            self.assertTrue(m, server[fn:fn + 60])
+            names.append(m.group(1))
+            if m.group(1) == "api_post_update_start_check":
+                # the check at start: refused before update is imported unless
+                # it is on, made once a launch and once a day
+                body = server[fn:at]
+                for need in ("if settings.update_at_start() is not True:",
+                             "elif app.update_start_done:",
+                             "elif not settings.update_check_due(time.time()):"):
+                    self.assertIn(need, body)
+                self.assertLess(body.index("is not True"), body.index("if why:"))
+        self.assertEqual(sorted(names), ["api_post_update_check", "api_post_update_download",
+                                         "api_post_update_start_check"])
+
+    def test_check_at_start_off_until_answered(self):
+        # off until the person answers the app's question; when on, at most
+        # once a day (DECISIONS §372)
+        import tempfile
+        from unittest import mock
+        from oncemore import settings
+        with tempfile.TemporaryDirectory() as cfg, \
+                mock.patch.dict(os.environ, {"ONCEMORE_CONFIG": cfg}):
+            os.environ.pop("ONCEMORE_UPDATE_AT_START", None)
+            self.assertIsNone(settings.update_at_start())
+            self.assertFalse(settings.update_check_due(1e9))
+            settings.set_update_at_start(True)
+            self.assertTrue(settings.update_check_due(1e9))
+            settings.note_update_check(1e9)
+            self.assertFalse(settings.update_check_due(1e9 + 23 * 3600))
+        self.assertEqual(settings.UPDATE_EVERY, 24 * 3600)
+        # the page asks for the check at start only from its start, once on
+        js = read("oncemore", "gui", "static", "app.js")
+        self.assertEqual(js.count('"/api/update_start_check"'), 1)
+        self.assertIn("if (u.at_start !== true) return;", js)
+        # and the README says so, in both languages
+        self.assertIn("no network access but *Help › Check for Updates…* and, if you turn "
+                      "it on, one check at start", " ".join(read("README.md").split()))
+        self.assertIn("ネットワーク通信は「ヘルプ › アップデートを確認…」と、オンにした場合の起動時の 1 回の確認だけ",
+                      read("README.ja.md"))
+        # (as do the contract and SKILL.md, which other tools read; 1.6.19, §386)
+        from oncemore import contract
+        self.assertIn("network access (but the app's own Help > Check for Updates, when asked, "
+                      "and one check at start if the person turned it on)",
+                      contract.contract()["not_provided"])
+        self.assertIn("one check at start if the person turned it on",
+                      " ".join(read("SKILL.md").split()))
 
     def test_no_copy_protection(self):
         for path, src in package_sources():

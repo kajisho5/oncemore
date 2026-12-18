@@ -43,10 +43,15 @@ API (all JSON unless noted):
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
   POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
-                                     check asked with that `stop_id` (its programs too; §289)
+                                     check asked with that `stop_id` (its programs too; §289);
+                                     one not asked yet starts stopped if asked within 60 s (§385)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
   GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
+  GET  /api/update_prefs             the check at start: answered?, on?, the version skipped
+  POST /api/update_prefs             {at_start?: bool, skip?: version or null}
+  POST /api/update_start_check       the check at start: only when it is on, once a launch,
+                                     once a day (§372); a failure is said as failed, quietly
   POST /api/names?name=F.xlsx        raw body: the names of an Excel or CSV list
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
@@ -342,12 +347,18 @@ class App:
         # each: closed, the dialog stops its reading; DECISIONS §204), and the
         # scene detections, exact previews and checks by their `stop_id` (§289)
         self.plans = {}
+        # (a stop that came before what it stops: its stop_id and when, kept
+        # for a short time, so the request that comes after it starts
+        # stopped; §385)
+        self.early_stops = {}
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
         self.update_asset = None
         self.update_state = {"state": "idle"}
         self.update_lock = threading.Lock()
+        # the check at start, made at most once a launch (DECISIONS §372)
+        self.update_start_done = False
         # one save at a time: its revision is checked and the file replaced
         # as one step (DECISIONS §192)
         self.save_lock = threading.Lock()
@@ -386,6 +397,8 @@ class App:
         self.sim_lock = threading.Lock()
         self.menu_checked = {}     # menus' signature -> what menu_check found (§364)
         self.menu_check_lock = threading.Lock()
+        self.menu_check_latest = None   # the newest check's CancelToken (§374)
+        self.menu_check_newest = threading.Lock()
         self.clip_lock = threading.Lock()
 
     def busy(self):
@@ -625,15 +638,23 @@ class App:
                     "issues": e.issues or [dict({"path": "", "message": e.message}, **coded(e))],
                     "warnings": []}
 
-    def menu_check(self, data):
+    def menu_check(self, data, rev=None):
         """What `validate` and `build` say of the menus as they lay them out
         (build.menu_checks): texts and buttons drawn off the picture or
         outside the title-safe area (warnings), buttons that overlap (issues).
         It draws each text with ffmpeg, so it is not part of check(): the page
         asks for it after a save, and the answer is kept for the same menus,
-        disc and pictures (DECISIONS §364). Never raises: what stops it is
-        said by check() or by Check / Build."""
+        disc picture, font and pictures (DECISIONS §364). One runs at a time,
+        and only the newest is wanted: a newer check stops the one running,
+        and a check whose project was saved again since it was read (`rev`)
+        is not started; both answer {"stale": true} at once (§374). Never
+        raises: what stops it is said by check() or by Check / Build."""
         none = {"issues": [], "warnings": []}
+        token = tools.CancelToken()
+        with self.menu_check_newest:
+            if self.menu_check_latest is not None:
+                self.menu_check_latest.cancel()
+            self.menu_check_latest = token
         if data is None or not tools.find("ffmpeg"):
             return none
         from ..menu import find_font, menu_text
@@ -644,16 +665,29 @@ class App:
             font = find_font(p.disc.font, menu_text(p))
             pictures = sorted({x for m in p.menus for b in m.buttons
                                for x in (b.image, b.highlight_image) if x})
-            key = json.dumps([[dataclasses.asdict(m) for m in p.menus], dataclasses.asdict(p.disc),
+            # (only what the menus are laid out from: an edit of the label,
+            # the bitrate or a title's sound does not draw them again)
+            key = json.dumps([[dataclasses.asdict(m) for m in p.menus],
+                              [p.disc.standard, p.disc.aspect, p.disc.font],
                               font, [(x, os.path.getmtime(x) if os.path.exists(x) else None)
                                      for x in (os.path.join(self.dir, y) for y in pictures)]],
                              sort_keys=True, default=str)
+            kept = self.menu_checked.get(key)
+            if kept is not None:
+                return kept
             with self.menu_check_lock:      # (one at a time: each runs ffmpeg per text)
-                if key not in self.menu_checked:
-                    issues, warnings = build.menu_checks(p, font)
-                    if len(self.menu_checked) > 16:
-                        self.menu_checked.clear()
-                    self.menu_checked[key] = {"issues": issues, "warnings": warnings}
+                if key in self.menu_checked:
+                    return self.menu_checked[key]
+                if token.cancelled or (rev is not None and self.rev() != rev):
+                    return dict(none, stale=True)
+                try:
+                    with tools.cancellable(token):
+                        issues, warnings = build.menu_checks(p, font)
+                except Cancelled:
+                    return dict(none, stale=True)
+                if len(self.menu_checked) > 16:
+                    self.menu_checked.clear()
+                self.menu_checked[key] = {"issues": issues, "warnings": warnings}
                 return self.menu_checked[key]
         except (OncemoreError, OSError, ValueError, TypeError):
             return none
@@ -1453,18 +1487,28 @@ class Handler(BaseHTTPRequestHandler):
             self.app.save({"version": 1, "disc": disc, "titles": [], "menus": []})
         self.api_get_state(q)
 
+    # (how long a stop that came first is kept for its request; §385)
+    EARLY_STOP_KEEP = 60.0
+    EARLY_STOPS_MAX = 1000
+
     @contextlib.contextmanager
     def _stoppable(self, body):
         """Run the block with a CancelToken kept under the page's `stop_id`
         (if it sent one), so /api/stop stops it, its programs too: the scene
         dialog, the exact preview and the check (DECISIONS §289; the names
-        dialog's reading is stopped the same way, §204)."""
+        dialog's reading is stopped the same way, §204). A stop that came
+        before it (Cancel pressed at once; the requests are answered each on
+        its own thread) stops it before it starts (§385)."""
         stop_id = str(body.get("stop_id") or "") or None
         token = tools.CancelToken()
         if stop_id:
             with self.app.jobs_lock:
                 self.app.plans[stop_id] = token
+                at = self.app.early_stops.pop(stop_id, None)
+            if at is not None and time.monotonic() - at < self.EARLY_STOP_KEEP:
+                token.cancel()
         try:
+            token.check()
             with tools.cancellable(token):
                 yield token
         finally:
@@ -1480,6 +1524,15 @@ class Handler(BaseHTTPRequestHandler):
         stop_id = str(self.body_json().get("stop_id") or "")
         with self.app.jobs_lock:
             token = self.app.plans.get(stop_id) if stop_id else None
+            if token is None and stop_id:
+                # (not asked yet, or over: kept a while for a request still
+                # on its way, the oldest let go past the most kept; §385)
+                now, early = time.monotonic(), self.app.early_stops
+                for k in [k for k, at in early.items() if now - at >= self.EARLY_STOP_KEEP]:
+                    del early[k]
+                early[stop_id] = now
+                while len(early) > self.EARLY_STOPS_MAX:
+                    del early[next(iter(early))]
         if token is not None:
             token.cancel()
         self.json({"cancelled": token is not None})
@@ -1488,17 +1541,22 @@ class Handler(BaseHTTPRequestHandler):
         """build.menu_checks of the project saved, which validate and build
         also run; the page shows them in the status bar (DECISIONS §364)."""
         data, rev = self.app.load_rev()
-        self.json(dict(self.app.menu_check(data), rev=rev))
+        self.json(dict(self.app.menu_check(data, rev), rev=rev))
 
     def api_post_validate(self, q):
-        project = build_project(self.app.load(), self.app.path, check_files=True)
         body = self.body_json()
-        fmt = body.get("format") or project.disc.format
+        fmt = body.get("format") or None
         if fmt == "mp4":
             fmt = "web"                     # (made as the web version's titles are; §200)
-        if fmt not in ("dvd", "bluray", "web"):
+        if fmt not in (None, "dvd", "bluray", "web"):
             raise ValueError("format must be dvd, bluray or web")
+        # (its stop_id kept from the start: a Cancel pressed while the project
+        # is read stops it too; §385)
         with self._stoppable(body):
+            # (the limits of the format it is built as, the Build panel's, as
+            # `validate --format` checks them: §358, §375)
+            project = build_project(self.app.load(), self.app.path, check_files=True, fmt=fmt)
+            fmt = fmt or project.disc.format
             infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
         self.json({"valid": True, "summary": build.summary(project, infos, plan)})
 
@@ -1919,6 +1977,16 @@ class Handler(BaseHTTPRequestHandler):
                                       menu_id=body.get("menu"), page=body.get("page"),
                                       write=body.get("write", True) is not False)
         self.json({"project": out, "report": report, "media": self.app.media()})
+
+    def api_post_convert_chapter_menu(self, q):
+        """A title's generated chapter menu as ordinary menus (DECISIONS
+        §368): {project, title} -> {project, menus}; the page commits it,
+        so one Undo takes it back."""
+        from .. import convertmenu
+        body = self.body_json()
+        data = body.get("project") or self.app.load()
+        out, report = convertmenu.convert(data, str(body.get("title", "")), self.app.path)
+        self.json({"project": out, "menus": report["menus"], "kept": report["kept"]})
 
     def api_post_join(self, q):
         """Join files into one title (DECISIONS §205): {paths} in the order
@@ -2518,6 +2586,53 @@ class Handler(BaseHTTPRequestHandler):
                 app.update_state = state
         threading.Thread(target=run, daemon=True).start()
         self.json({"started": True})
+
+    # -- the check at start (DECISIONS §372): never unless the person turned it
+    # on (the app asks once); then once a launch and once a day, and a failure
+    # is not an error the page shows
+    def _update_prefs(self):
+        return {"at_start": settings.update_at_start(),
+                "env": settings.update_at_start_env() is not None,
+                "skipped": settings.update_skipped(),
+                "last_check": settings.update_last_check()}
+
+    def api_get_update_prefs(self, q):
+        self.json(self._update_prefs())
+
+    def api_post_update_prefs(self, q):
+        body = self.body_json()
+        if "at_start" in body:
+            settings.set_update_at_start(body["at_start"])
+        if "skip" in body:
+            settings.set_update_skipped(body["skip"])
+        self.json(self._update_prefs())
+
+    def api_post_update_start_check(self, q):
+        app = self.app
+        with app.update_lock:
+            if settings.update_at_start() is not True:
+                why = "off"
+            elif app.update_start_done:
+                why = "launch"
+            elif not settings.update_check_due(time.time()):
+                why = "day"
+            else:
+                why = None
+                app.update_start_done = True
+                settings.note_update_check(time.time())
+        if why:
+            self.json({"checked": False, "why": why})
+            return
+        from .. import update
+        try:
+            info = update.check()
+        except Exception:                 # (offline, GitHub down: nothing to say at start)
+            self.json({"checked": True, "failed": True})
+            return
+        with app.update_lock:
+            app.update_asset = info["asset"] if info["newer"] else None
+        self.json(dict(info, checked=True, platform=sys.platform,
+                       skipped=info["latest"] == settings.update_skipped()))
 
     def api_get_update_status(self, q):
         with self.app.update_lock:

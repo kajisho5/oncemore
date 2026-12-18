@@ -31,7 +31,8 @@ These are the reasons it exists; the tests and CI guard each of them
 * **Runs in a browser** — the app is a web page served from your own machine,
   so it also works on Linux and needs no installer beyond Python.
 * **Open and yours** — GPL-3.0, no account, no telemetry, no network access
-  but the one you ask for (*Help › Check for Updates…*, to GitHub),
+  but *Help › Check for Updates…* and, if you turn it on, one check at start
+  (both to GitHub; the command line and the AI tools never connect),
   and no copy protection, ever. Projects are plain JSON.
 
 ## Why
@@ -132,10 +133,18 @@ latest CI run's artifacts); *Apple menu › About This Mac* shows which one you 
 Unzip, and move *Oncemore.app* to Applications. From 1.0
 on the release is signed with a Developer ID and notarised by Apple, so it
 opens like any downloaded app (a CI artifact or a 0.x release is not:
-open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore never
-looks for new versions by itself. *Help › Check for Updates…* → **Check** asks
-GitHub for the latest release (the only time oncemore connects to the internet,
-and only when you press it); when there is a newer one, **Download** saves the
+open *System Settings › Privacy & Security* and click **Open Anyway**). oncemore
+looks for new versions by itself only if you let it: the first time the app
+starts it asks once whether to *Check for updates when the app starts* (off
+until you answer; *Preferences › Updates* and the Check for Updates dialog
+change it later, and `ONCEMORE_UPDATE_AT_START=0` or `1` answers for you).
+When it is on, the app asks GitHub (api.github.com) once when it starts, at
+most once a day, and says nothing unless a newer version is out: then it shows
+what is new in it, with **Download**, **Later** and **Skip this version** (a
+version skipped is not offered again). Nothing about you is sent but what any
+download sends. *Help › Check for Updates…* → **Check** asks GitHub for the
+latest release at any time (besides the check at start, the only time oncemore
+connects to the internet, and only when you press it); when there is a newer one, **Download** saves the
 zip for your Mac to the Downloads folder, checks it against the SHA-256 the
 release lists (a file that does not match is not kept) and shows it in Finder.
 Quit oncemore, unzip it and replace Oncemore.app in Applications: nothing is
@@ -292,15 +301,18 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a layer (Undo brings it back, as the status bar says), but never a menu's
   last button (§331).
 * **What a change takes with it is said first** (§330, §331): deleting a
-  title, menu or playlist names the buttons and end actions that will stop
-  and the playlists left empty; *Clear chapter points* names the links that
+  title, menu or playlist names the buttons (a menu's, or over a title), end
+  actions and scripts whose links to it will stop, and the playlists left
+  empty (renaming one makes every link follow, a title's chapter menus
+  named after it too, §380); *Clear chapter points* names the links that
   will play the title from its start; ticking *Advance by hand* names the
-  music, transitions and seconds it drops. A key or button that does
+  music, transitions, seconds and pan & zoom (the slideshow's, or a slide's
+  own) it drops (§384). A key or button that does
   nothing says why in the status bar (a menu's last button, a chapter within
   half a second of another, the Delete key on a title, menu or playlist),
   and an ID, the page-number format or the disc's label that a field
   refuses is said under it: empty, a character an ID cannot have (letters,
-  digits, `-` and `_`, up to 40), or already used (§332). *Delete page* says
+  digits, `-` and `_`, up to 100), or already used (§332). *Delete page* says
   what went and that Undo brings it back. The new-project dialog's button
   reads *Create empty project*; *Create from template* uses the template.
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
@@ -345,7 +357,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the dialog's OK makes it), the files brought in, a title of each (a
   preset's titles filled in order; *Basic*: one per file, its *Chapter
   menu* box ticked), the chapters (as Timeline > Add chapter points at
-  intervals / at scene changes, replacing), a top menu from the *Classic*
+  intervals / at scene changes, replacing; no more than a title of the
+  format holds, 99 on a DVD and 999 on a Blu-ray: past it, those kept are
+  spread over the title, and the app says how many it left out before it
+  builds, §382), a top menu from the *Classic*
   template (*Basic*; a preset has its own), and Build of a disc image, or
   of a disc burned. A built-in preset is offered when it has as many titles
   as there are files, of the format chosen. With a project open, a new
@@ -357,7 +372,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   brings parts of one into the project that is open: its menus (the
   default; an id the project has becomes `<id>-2`, and the links inside
   follow), its disc settings, or its titles' settings on the titles of the
-  same id. What it adds and renames is shown before OK, and Undo takes it
+  same id. The disc settings include the sound (`disc.audio`) and the look of
+  the chapter menus (`disc.chapter_menu`), and the titles' settings their web
+  quality. What it adds and renames is shown before OK, and Undo takes it
   back; the project's media, chapters, menus of names and subtitles are
   never changed. A link to a later page of a chapter menu (`menu:scenes_2`)
   is kept when the project's chapter menu has that page. On the command
@@ -451,7 +468,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title is renamed, and goes (back to automatic) when the title is deleted
   or the disc is made a DVD-5 or a Blu-ray (§266).
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
-  seconds, replacing the chapters there are or adding to them.
+  seconds, replacing the chapters there are or adding to them. Here and at
+  scene changes a title gets no more chapters than its format holds (99 on
+  a DVD, 999 on a Blu-ray): past it, the points added that are kept are
+  spread over the title, and the dialog says how many are left out (§382).
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
@@ -553,7 +573,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   picture, and, on a menu of your own, one outside the title-safe area
   (10 % in from each edge), which a TV may cut off. The status bar says
   these too, a moment after each change: *⚠ n warning(s)* next to the
-  issues lists them, with the project's other warnings. Object > Rotate and Flip
+  issues lists them, with the project's other warnings. Only the newest of
+  these checks runs: a later change stops the one still drawing, and a
+  change the menus do not draw from (the label, a title's sound) does not
+  start one (§374). Object > Rotate and Flip
   turn and mirror texts, buttons, rectangles and pictures (on the disc too,
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
@@ -636,7 +659,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the check's dialog has **Cancel** (✕ and Esc too); the Simulator's
   ⟲ Restart drops the keys still waiting instead of waiting behind them, and
   a key that takes a moment shows *Pressing the key…*. What the server was
-  doing for them stops too. In Japanese, errors, the check's issues and the build's failures are said
+  doing for them stops too, even when the stop reaches it before what it
+  stops (pressed at once; §385). In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
 * **One word for one thing** (§322–§327): what follows a title, playlist or
@@ -706,6 +730,7 @@ oncemore iso <project> -o out.iso [--iso-tool auto|builtin|hdiutil|genisoimage|m
 oncemore preview-menu <project> --menu main -o main.png [--button id] [--state highlight|select|normal] [--outline]
 oncemore simulate <project> --keys down,enter,menu   # press remote keys, no encoding
 oncemore import-psd <project> design.psd --menu main [--first-play]   # a menu from Photoshop
+oncemore convert-chapter-menu <project> --title ID   # a title's chapter menu as ordinary menus to edit
 oncemore gui [<dir>] [--port N] [--no-browser] # the authoring app
 oncemore transcode <project> [--title ID] [--fast] [--status]  # encode the titles ahead of the build (DVD or Blu-ray, the project's format)
 oncemore batch <template> sessions.csv -o out/ [--fast] [--no-cache]   # one verified DVD image per CSV row, with a manifest
@@ -752,7 +777,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   project built with `--format bluray` may have a Blu-ray's 32 sound tracks
   a title, 999 titles and 999 chapters a title; a Blu-ray project built as
   a DVD is held to 8, 99 and 99, and the message says which format's limit
-  it is (§358).
+  it is (§358). The app's *Check project* checks against the format chosen
+  in the Build panel, as `--format` does (§375).
 * `validate` and `build` warn, and go on, where a source makes a title the
   person may not mean: one shorter than a second (a source of a frame or
   two), sound with no picture and no `picture` (the title is black), and
@@ -793,7 +819,8 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   program (an editing agent, from its plan) asks the disc to hold, in the
   shape of [schema/build-request.schema.json](schema/build-request.schema.json)
   (`oncemore/build-request@1`): up to five titles in play order, each with
-  its source, named chapters (a session per chapter) and subtitle tracks, a
+  its source, named chapters (a session per chapter; up to 999 on a
+  Blu-ray, 99 on a DVD, §377) and subtitle tracks, a
   menu heading and up to three lines, the label (taken as a project takes
   it: normalised, and a longer one cut to 32 with a warning, §316) and the
   format. oncemore
@@ -965,7 +992,8 @@ Claude Desktop (`claude_desktop_config.json`), or any MCP client:
 Tools: `project_format` (the JSON Schema), `create_project` (`preset` too), `read_project`,
 `write_project`, `edit_project` (a JSON Merge Patch), `import_media`,
 `validate`, `preview_menu` (a PNG), `simulate`, `chapters_from_names` (as
-`oncemore chapters`), `import_psd`, `project_templates` and
+`oncemore chapters`), `import_psd`, `convert_chapter_menu` (as `oncemore
+convert-chapter-menu`), `project_templates` and
 `import_from_template` (as `oncemore template list` / `import`), `build` with
 `build_status` (in the background: a DVD or Blu-ray image or folder in
 `<project>/output`), `doctor`. A project that would be invalid is never
@@ -1001,7 +1029,7 @@ subtitle files (`caption.py`); oncemore takes the results, adds the menus and
 builds the disc. Leave the final encode to oncemore: it encodes to what the
 DVD and Blu-ray rules allow. The two never call each other: the assistant
 uses both, and oncemore stays standard-library only and offline (but for
-*Check for Updates*, when asked).
+*Check for Updates*: when asked, or at start if turned on).
 
 ## Project file
 
@@ -1068,8 +1096,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `output_folder` | where the app's Build writes the disc image, the disc folder, the web version and MP4 files: a folder in the project or a full path (the command line writes where `-o` says). A folder in the project is not listed as its media and *Save as* does not copy it | `output` |
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
-| `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -70 to -5 LUFS (as a title's). Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
-| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. In the app: *Use for every title* in a title's chapter-menu settings moves its look here, and the empty fields show the disc's values | none |
+| `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -70 to -5 LUFS (as a title's). Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. A title without sound is not warned about the loudness it takes from here (§377). In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
+| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. A problem with a value given here (a picture not found, a layout that does not fit) is said once, as `disc.chapter_menu.<key>`, not under every title (§376). In the app: *Use for every title* in a title's chapter-menu settings moves its look here, over the disc's own (the disc's other settings stay), and the empty fields show the disc's values; with no look of its own the button is greyed (§383) | none |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |
@@ -1125,7 +1153,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `auto_chapter_menu` | `true` or object (below) | off |
 
 `auto_chapter_menu` object: `id` (default `chapters_<title id>`; extra pages get
-`_2`, `_3`…), `title` (heading), `back` (action of the BACK button, default:
+`_2`, `_3`…; such an id can be longer than an id's 100 characters, up to 113,
+and a link names it as it is), `title` (heading), `back` (action of the BACK button, default:
 the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
@@ -1173,6 +1202,25 @@ heading between the margins, each label under the middle of its picture),
 Properties > Chapter menu has every one of these, the thumbnail offset and
 the menu's length too.
 
+**Converting a chapter menu to ordinary menus.** The settings above apply
+to every page and every chapter at once. To move one button, change one
+label or give one page its own background, *Convert to ordinary menus…* at
+the end of the title's Chapter menu settings (or `oncemore
+convert-chapter-menu <project> --title ID`) writes the generated menu into
+`menus[]`, one menu a page, laid out by the same code, so it looks as it
+did: the heading and page number as a text, each chapter a button with its
+`thumbnail` (still taken from the chapter when the disc is built) and its
+label, BACK, PREV and NEXT with their links, the colours, length,
+background and music. The pages keep their ids (`chapters`, `chapters_2`
+…), so every link to them still goes there; the title's
+`auto_chapter_menu` is taken away. They are menus of their own from then
+on: renaming the title later leaves their ids and the links to them as
+they are. A page whose id would have more than 100 characters (a menu
+named after a long title id) cannot be a menu of its own:
+shorten the title's ID first (§386). The app asks first, since the menus
+then no longer follow the chapters: a chapter added or removed later is
+not on them. One Undo takes it back (§368).
+
 **menus[]** (≤ 99)
 
 | Key | Type / values | Default |
@@ -1183,7 +1231,7 @@ the menu's length too.
 | `background_video` | video file for a **motion menu** (overrides `background`) | `null` |
 | `background_adjust` | `{crop: {x, y, w, h}, brightness, contrast, saturation}` made to the background picture or video before it is fitted to the menu: `crop` a part of it (fractions of its width and height from its top-left corner), `brightness` -1 to 1 (0: as it is), `contrast` -1000 to 1000 (ffmpeg's `eq`; 1: as it is; under 0 a negative picture, over about 3 harsh: §317) and `saturation` 0 to 3 (1: as it is; 0 is grey). In the app: the menu's Properties > Adjust | none |
 | `audio` | music file or `null` | the background video's sound, else silence |
-| `duration` | loop length, seconds (1 or more, fractions too; on a DVD at most 1800, refused by the check above it; a Blu-ray's menus have no longest, nor the length taken from their music or video: §317). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded) | video / music length (≤ 1800 on a DVD), else 5 |
+| `duration` | loop length, seconds (1 or more, fractions too; on a DVD at most 1800, refused by the check above it; a Blu-ray's menus have no longest, nor the length taken from their music or video: §317). On a DVD every menu and link transition goes in one file under 1 GiB: a still menu of 30 minutes is about 200 MB, but motion menus fill it in about 22 minutes all together, which `validate` and *Check project* say before the build (the build checks it again once the menus are encoded). On a Blu-ray a still menu is a clip of one second whose picture is held, and the size estimate counts it so (§377) | video / music length (≤ 1800 on a DVD), else 5 |
 | `loop` | `"forever"` or how many times it plays before `end_action` | `forever` |
 | `loop_point` | repeats start here (time); the part before plays once as an intro (the app keeps it at 0 or more) | `0` |
 | `fade_in` | seconds the menu fades in from black (picture and sound), ending at least 0.5 s before the end of the menu (the check says when not: §317); played once, repeats start after it | `0` |
@@ -1196,6 +1244,7 @@ the menu's length too.
 | `still` | The menu plays once and then holds its last picture, its buttons working, until the viewer acts, instead of looping; with a `loop` count it holds for the menu's length each play (on a DVD at most 254 s), then `end_action`. A menu with `background_video`, `audio`, `fade_in` or `animate` plays through first and stops on its last frame (§219); one with nothing that moves or sounds gets a one-second clip, held at once (§213). Not with `loop_point`, `buttons_at_loop` or `fade_out` (it would hold a black picture; the app greys those fields while it is ticked, §333). DVD, Blu-ray and the web version (§221); a Blu-ray holds a menu with nothing that moves whether it says so or not | `false` |
 | `return_to` | DVD: the menu (id) the remote's Return key goes to from this menu, such as the top menu from a chapter menu; on a menu with pages, from every page; `oncemore simulate` presses it with the key `return`. A Blu-ray build leaves it out with a warning saying to give the menu a back button instead: a Blu-ray's Return key cannot be given a menu | none: Return does nothing |
 | `prohibit` | remote keys that do nothing while the menu shows (as for titles) | none |
+| `even_frames` | the label frames of the buttons with a `thumbnail` as high as the page's tallest label, at the same place under each picture, as a chapter menu draws them (a converted chapter menu keeps them; such a button's label may then have two lines; §368) | `false` |
 | `popup_shows` | Blu-ray: what the menu shows as a title's pop-up menu (`remote_menu`) over the picture: `buttons`, or `all`, its texts, pictures and shapes outside the buttons too (never its background); they come as parts of the pop-up the arrow keys pass over (§248). In the app: the menu's Properties > As a pop-up menu | `buttons` |
 | `font_size`, `text_color` | defaults for texts/buttons | `32`, `#FFFFFF` |
 | `highlight_color`, `select_color` | button colours when selected / activated; `#RRGGBBAA` for translucent (a DVD has 16 levels of opacity) | `#FFD400`, `#FF5A00` |
@@ -1291,9 +1340,10 @@ file: §317). It is made before the build, from the menus as they are at
 rest (a motion menu's first picture), kept in the project's cache, and
 then played like a video (§246). In the app: the button's Properties >
 Made transition.
-`thumbnail` `{x, y, w, h, time, animated, mask, mask_image}` on a `title:` /
+`thumbnail` `{x, y, w, h, time, offset, animated, mask, mask_image}` on a `title:` /
 `chapter:` button draws a frame of what it plays into that rectangle (`time`
-seconds into it, default 1; `animated` plays it in a motion menu). `mask`
+seconds into it; without it, `offset` seconds after the chapter's start,
+default the disc's `thumbnail_offset`, following the chapter; `animated` plays it in a motion menu). `mask`
 cuts it to a shape: `rounded` (corners of 15 % of the shorter side) or
 `ellipse`; `mask_image` is a picture whose opaque pixels show it (a frame
 shape, a heart), stretched to the rectangle, for a still thumbnail. The rest

@@ -35,6 +35,7 @@ the install hint from the output.
 | Look at a menu | `oncemore preview-menu <project> --menu main -o main.png [--button ID] [--state highlight\|select\|normal] [--outline] --json` |
 | Press the remote (no encoding) | `oncemore simulate <project> --keys down,enter,menu [--simple-layout] --json` |
 | Menu from a layered Photoshop file | `oncemore import-psd <project> design.psd --menu main [--first-play] --json` |
+| A title's generated chapter menu as ordinary menus, one a page, to edit element by element (same ids, look and links; they no longer follow the chapters) | `oncemore convert-chapter-menu <project> --title ID --json` |
 | Chapter suggestions | `oncemore scenes video.mp4 [--sensitivity low\|medium\|high] [--min-gap SECONDS] --json` |
 | Chapters at the pauses of a one-take stage recording, named from a list, with a menu of the names | `oncemore chapters <project> --names teams.xlsx [--silence 5] [--noise -40] --json` (shows them), then the same with `--write`; `--template teams.xlsx` writes the list to fill in; `--marker attack.wav [--match 0.6] [--marker-at start\|end]` cuts at each play of a recurring jingle instead of at silences, or `--marker-from 12:30 [--marker-length 8]` takes the jingle from the recording itself |
 | Encode titles ahead of the build | `oncemore transcode <project> [--title ID] [--fast] [--status] --json` |
@@ -81,6 +82,7 @@ Every tool takes `folder`, an absolute path inside the server's roots
 | `simulate` | `keys` pressed in order; where the disc is after each |
 | `chapters_from_names` | a stage recording's chapters at its pauses (or a jingle's plays), named from `names` or a `names_file`, with a menu of the names; shows them, writes with `write: true` |
 | `import_psd` | a menu from a layered `.psd` in the project |
+| `convert_chapter_menu` | a title's generated chapter menu as ordinary menus (`oncemore convert-chapter-menu`) |
 | `project_templates` | the project templates (a project's menus, settings and title slots, saved without recordings), and the built-in `presets` |
 | `import_from_template` | a template's menus (default), disc settings or title settings into the project; an id it has becomes `<id>-2` |
 | `build` | starts a background build (`format: dvd\|bluray\|web`, `output: iso\|folder`, `fast`) into `<folder>/output`; returns a `job` |
@@ -146,8 +148,9 @@ changed request or media file needs a new token (exit 2 otherwise).
 * Encoding takes minutes per title. Use `transcode`, or `--fast` for drafts
   (1 pass on a DVD), and give `transcode` the same `--fast` as the build.
 * oncemore never uses the network (but for the app's Help > Check for Updates,
-  when the person presses it) and adds no copy protection; projects are
-  plain JSON.
+  when the person presses it, and the app's one check at start if the person
+  turned it on; the CLI and MCP never connect) and adds no copy protection;
+  projects are plain JSON.
 
 ## Errors: report them as they are
 
@@ -172,4 +175,5 @@ Cutting, trimming, colour, loudness and subtitle making
 (ffmpeg-skill, the video production skills): oncemore makes the disc from the
 videos it is given and does its own final encode to the DVD and Blu-ray
 rules. Copy protection of any kind, and network access (but the app's own
-Check for Updates), are never provided.
+Check for Updates, and one check at start if the person turned it on; the
+command line and the MCP tools never connect), are never provided.

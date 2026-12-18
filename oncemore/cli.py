@@ -280,6 +280,17 @@ def cmd_import_psd(args, rep):
     return 0
 
 
+def cmd_convert_chapter_menu(args, rep):
+    """A title's generated chapter menu as ordinary menus (DECISIONS §368)."""
+    from . import convertmenu
+    res = convertmenu.convert_file(args.project, args.title)
+    pages = res["menus"]
+    rep.result(res, f"The chapter menu of title '{args.title}' is now {len(pages)} ordinary "
+                    f"menu{'s' if len(pages) > 1 else ''}: {', '.join(pages)}. It no longer "
+                    "follows the title's chapters.")
+    return 0
+
+
 def cmd_clean(args, rep):
     """Delete what oncemore keeps to rebuild fast (encoded titles and menus,
     rendered slideshows and clips, playback previews)."""
@@ -1002,6 +1013,13 @@ def make_parser():
                    help="also make it the menu the disc starts with")
     s.set_defaults(func=cmd_import_psd)
 
+    s = sub.add_parser("convert-chapter-menu", parents=[common],
+                       help="make a title's generated chapter menu ordinary menus, one a page, "
+                            "to edit element by element (they no longer follow the chapters)")
+    s.add_argument("project", help=proj_help)
+    s.add_argument("--title", required=True, help="id of the title whose chapter menu it is")
+    s.set_defaults(func=cmd_convert_chapter_menu)
+
     s = sub.add_parser("simulate", parents=[common],
                        help="press remote-control keys on the project (no encoding)")
     s.add_argument("project", help=proj_help)
@@ -1322,10 +1340,10 @@ def make_parser():
                    help="its menus, with their files (an id the project has is renamed <id>-2)")
     t.add_argument("--disc", action="store_true",
                    help="its disc settings: first play, theme, font, thumbnail offset, "
-                        "subtitle style")
+                        "subtitle style, sound, the look of the chapter menus")
     t.add_argument("--titles", action="store_true",
-                   help="its titles' end action, Menu key and chapter menu, on the project's "
-                        "titles of the same id")
+                   help="its titles' end action, Menu key, chapter menu and web quality, on "
+                        "the project's titles of the same id")
     s.set_defaults(func=cmd_template)
 
     s = sub.add_parser("mcp", parents=[common],

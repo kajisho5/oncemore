@@ -191,6 +191,28 @@ class TestConfirms330(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_manual_advance_names_a_slides_own_pan_zoom(self):
+        """A slide's own pan & zoom goes too when Advance by hand is ticked,
+        so the question names it, even with none on the slideshow (§384)."""
+        data = self.project()
+        data["titles"].append({"id": "ss", "slideshow": {
+            "slides": [{"image": "media/menu_bg.png", "pan_zoom": True},
+                       {"image": "media/menu_bg.png"}]}})
+        self.put(data)
+        with sync_playwright() as p:
+            browser, page, errors, said = self.open(p, ".nav-item[data-view=title][data-id=ss]")
+            page.locator("#ss-manual").wait_for()
+            self.decline = True
+            page.click("#ss-manual")
+            page.wait_for_timeout(300)
+            self.assertTrue(said, "nothing asked")
+            self.assertEqual(said[-1][0], "confirm")
+            self.assertIn("pan and zoom", said[-1][1])
+            self.assertFalse(page.is_checked("#ss-manual"))
+            self.assertTrue(page.evaluate("S.project.titles[2].slideshow.slides[0].pan_zoom"))
+            self.assertEqual(errors, [])
+            browser.close()
+
     # -- #211 -------------------------------------------------------------------
     def test_new_project_button_names_what_it_makes(self):
         d = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-330-new-"))
@@ -291,6 +313,28 @@ class TestConfirms330(unittest.TestCase):
             page.locator("#fb-name").wait_for()
             page.fill("#fb-name", "")
             page.click("#fb-ok")
+            self.assertEqual(page.inner_text("#fb-err"), "Type a name first.")
+            self.assertEqual(said, [])
+            self.assertEqual(errors, [])
+            browser.close()
+
+    # -- 1.6.19: OK pressed while the folder list is still coming ------------------
+    def test_save_as_error_kept_when_the_folders_come_late(self):
+        with sync_playwright() as p:
+            browser, page, errors, said = self.open(p)
+            # the folder list held until the test lets it come
+            page.evaluate("""() => { const real = window.api; window.api = (url, o) =>
+                url.startsWith('/api/dirs')
+                  ? new Promise((ok, no) => { window.__dirs = () => real(url, o).then(ok, no); })
+                  : real(url, o); }""")
+            page.evaluate("runCommand('save_as')")
+            page.locator("#fb-name").wait_for()
+            self.until(page, "!!window.__dirs")
+            page.fill("#fb-name", "")
+            page.click("#fb-ok")
+            self.assertEqual(page.inner_text("#fb-err"), "Type a name first.")
+            page.evaluate("window.__dirs()")
+            self.until(page, "document.querySelector('#fb-list [data-dir], #fb-list .hint')")
             self.assertEqual(page.inner_text("#fb-err"), "Type a name first.")
             self.assertEqual(said, [])
             self.assertEqual(errors, [])

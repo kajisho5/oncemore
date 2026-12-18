@@ -108,7 +108,7 @@ def _linker(src, project_dir, write, linked):
 
 
 def _free(want, taken, stem="item"):
-    want = _ID_RE.sub("_", str(want or stem))[:40] or stem
+    want = _ID_RE.sub("_", str(want or stem))[:projecttemplates.MAX_ID] or stem
     return projecttemplates._free_id(want, taken)
 
 
@@ -193,7 +193,7 @@ def paste(payload, data, project_dir, menu_id=None, page=None, write=True):
                     first = cmd["id"] = _free(first, taken, "chapters")
                     t["auto_chapter_menu"] = cmd
                 taken.add(first)
-                taken.update(f"{first}_{n}" for n in range(2, 100))
+                taken.update(projecttemplates.chapter_pages(first))
             added.append(t)
         out["titles"] = list(out.get("titles") or []) + added
         ok = _checker(out, project_dir)

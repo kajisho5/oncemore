@@ -79,7 +79,11 @@ const I18N = {
     cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
-    cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
+    cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
+    err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
+    err_convert_id_long: "The chapter menu of title \"{id}\" cannot be converted: its page {menu} would be a menu with an ID of more than {max} characters. Give the title a shorter ID first; the links to its chapter menu follow it.",
     cm_page_format_hint: "Put after the heading when the title has more than one page; {p} is the page and {pages} how many. Empty: (1/2) after two spaces.", highlight_width: "Highlight width (px)", highlight_width_hint: "How thick the highlight's frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: 3.",
     highlight_width_menu_hint: "How thick this menu's highlight frames and underlines are (1 to 576; a width that makes buttons overlap is said by the check). Empty: the theme's, else 3.", fade_out: "Fade out at the end (s)", thumb_disc_goto: "Disc setting…", thumb_disc_goto_hint: "Go to the disc's Thumbnail offset, used by every title that leaves its own empty.",
     nl_thumb_hint: "The thumbnails of the title's chapter menu are taken {s} s after each chapter starts: set it in Disc, Thumbnail offset (s).", cm_fit_hint: "Sizes 2 or more, a margin 0 or more. Sizes or a margin that leave the pictures too small are said by the check.",
@@ -341,7 +345,7 @@ const I18N = {
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
     ci_every: "A chapter every", ci_minutes: "minutes", ci_seconds: "seconds", ci_replace: "Remove the chapters there are now (the first stays)",
-    ci_preview: "{n} chapters on {d}.", cmd_chapters_from_source: "Import chapter markers from the source",
+    ci_preview: "{n} chapters on {d}.", ch_capped: "A title on this disc can have at most {max} chapters: {n} of the points are left out, and those kept are spread over the title.", cmd_chapters_from_source: "Import chapter markers from the source",
     cmd_import_chapters: "Import chapters from a file…", cmd_export_chapters: "Export chapters to a file…", ch_import: "Import…", ch_export: "Export…",
     chf_text: "Text (HH:MM:SS.mmm and the name)", chf_ogm: "OGM chapter text (CHAPTER01=)", chf_xml: "Matroska chapter XML",
     chf_imported: "{n} chapters read from the file ({f}).", chf_left_out: "{n} chapter(s) after the end of the title left out.",
@@ -367,7 +371,7 @@ const I18N = {
     slot_empty: "No recording yet", slot_hint: "This title is an empty slot from a template: add its video. Choose a file, or drop one here.",
     slot_choose: "Choose a file…", slot_none: "— No recording yet —", status_slot: "No recording",
     imp_template: "Template", imp_bring: "Bring in", imp_menus: "Menus (with their pictures, fonts and music)",
-    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style)", imp_titles: "Title settings (When it ends, Menu key, chapter menu) on titles of the same id",
+    imp_disc: "Disc settings (first play, theme, font, thumbnail offset, subtitle style, sound, the look of the chapter menus)", imp_titles: "Title settings (When it ends, Menu key, chapter menu, web quality) on titles of the same id",
     imp_hint: "This project's media, chapters, menus of names and subtitles are not changed. Undo takes it all back.",
     imp_added: "Menus added", imp_renamed: "“{a}” is added as “{b}” (this project has a “{a}”)", imp_disc_set: "Disc settings", imp_titles_set: "Title settings on",
     imp_skipped: "Not taken (this project has no such link)", imp_nothing: "Nothing to bring in.", imp_none: "No project templates yet: File > Save project as template makes one.",
@@ -423,10 +427,13 @@ const I18N = {
     cmd_reset_workspace: "Reset workspace", cmd_reload: "Reload", cmd_full_screen: "Enter full screen", cmd_minimize: "Minimise", cmd_zoom_window: "Zoom",
     cmd_help: "oncemore help", help_search: "Search the help", help_none: "Nothing found.",
     cmd_guide: "What do you want to do?", gd_tab_tasks: "Tasks", gd_tab_chart: "Writing out the disc", gd_tasks_hint: "Choose what you want to do: the app opens its dialog or shows its setting, lit for a moment.", gd_chart_hint: "Follow the arrows from what you want to make to how. A box at the end takes you there, with the format and the output already chosen.", gd_group_start: "Getting started", gd_group_chapters: "Chapters", gd_group_menus: "Menus", gd_group_sound: "Sound and subtitles", gd_group_write: "Check and write out", gd_out: "Write out the project", gd_burn_now: "Burn a disc now", gd_copies: "Many copies of one disc", gd_web_folder: "A folder to open in a browser", gd_avchd: "AVCHD for an SD card or a USB stick", gd_avchd_card: "In the Terminal", gd_have_iso: "An .iso disc image I already have", gd_one_disc: "One disc", gd_need_button: "Make a menu with a button first.", gd_need_recording: "This needs a title made from one recording (not a slideshow or joined clips).", gd_need_chapter_menu: "No title has a chapter menu yet. Make one first (Menu › Create chapter index…).", gd_not_now: "Not possible right now.", gd_add_videos: "Add my videos to the project", gd_make_title: "Make a title from a video", gd_slideshow: "Make a slideshow of pictures", gd_dvd_or_bd: "Make a Blu-ray instead of a DVD (or back)", gd_from_template: "Start a new project from a preset or a template", gd_save_template: "Keep this project's shape as a template", gd_import_template: "Bring menus or settings in from a template", gd_chapter_here: "Add a chapter where the playhead is", gd_chapters_names: "Make chapters from a list of names (a recital, a concert)", gd_chapters_jingle: "Make chapters where a jingle or a song plays", gd_chapters_scenes: "Make chapters at scene changes", gd_chapters_interval: "Make a chapter every few minutes", gd_new_menu: "Make a menu", gd_chapter_menu: "Make a chapter menu with thumbnails", gd_chapter_menu_settings: "Change a title's chapter menu", gd_chapters_per_page: "Change how many chapters a chapter menu page shows", gd_thumb_disc: "Change where thumbnails are taken (the whole disc)", gd_thumb_title: "Change where thumbnails are taken (one title's chapter menu)", gd_open_chapter_menu: "See a chapter menu as it will look", gd_names_look: "Change the look of the menu of names", gd_link_button: "Link a button to a title, a chapter or a menu", gd_first_play: "Choose what plays when the disc goes in", gd_menu_template: "Start a menu from a template", gd_sound_track: "Add another sound track (a language, a commentary)", gd_subtitles: "Add subtitles", gd_preview: "Try the disc with an on-screen remote", gd_check: "Check the project and its size before building", gd_write_out: "Write out the disc: DVD, Blu-ray, web or MP4", gd_burn_iso: "Burn a disc image I already have",
-    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
+    cmd_check_updates: "Check for Updates…", updates_text: "This is oncemore {v}. oncemore connects to the internet only here, when you ask, and once at start if you turn that on below: Check asks GitHub for the latest version.", open_releases: "Open the releases page",
     up_check: "Check", up_checking: "Asking GitHub…", up_latest: "oncemore {v} is the latest version.", up_newer: "oncemore {v} is out (you have {c}).",
     up_download: "Download", up_downloading: "Downloading {name}… {pct}", up_done: "Downloaded and checked ({path}). Quit oncemore, unzip it and move Oncemore.app to Applications, replacing the old one.",
     up_reveal: "Show in Finder", up_no_mac: "To update, run pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "What is new",
+    up_at_start: "Check for updates when the app starts", up_at_start_hint: "When the app starts, at most once a day, oncemore asks GitHub (api.github.com) for the latest version, and says something only when a newer one is out. Nothing about you is sent but what any download sends.",
+    up_ask_title: "Check for updates when the app starts?", up_ask_text: "oncemore can ask GitHub (api.github.com) whether a newer version is out each time the app starts, at most once a day. That connects to the internet; nothing about you is sent but what any download sends. Until you answer, it does not. You can change this later in Preferences or in Help › Check for Updates.",
+    up_ask_yes: "Check at start", up_ask_no: "Don't check", up_available: "oncemore {v} is available", up_you_have: "You have {c}.", up_later: "Later", up_skip: "Skip this version", updates_heading: "Updates",
     cmd_sponsor: "Support oncemore (GitHub Sponsors)…", sponsor_text: "oncemore is free. If it helps you, you can support its development through GitHub Sponsors.",
     folder: "Folder", shadow_offset: "Shadow distance", outline_width: "Stroke width",
     no_recent: "No recent projects", folders: "Folders", fb_up: "Up one folder", fb_home: "Home", fb_empty: "No folders in here.",
@@ -630,7 +637,7 @@ const I18N = {
     id_empty: "An ID cannot be empty.", id_chars: "An ID can have only the letters A–Z, the digits, - and _, up to 100 of them (for example {x}).", id_used: "The ID {x} is already used.",
     cm_page_format_bad: "Only {p} and {pages} can stand in braces. Kept as it was.", label_empty: "The disc's label cannot be empty. Kept as it was.",
     confirm_del_cue: "Delete subtitle {n} ({x})?\n\nThe file is written at once; Undo does not bring it back.",
-    fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}",
+    fx_stop: "These will stop instead: {where}.", fx_playlists_gone: "These playlists are left empty and are removed: {where}.", fx_end_of: "the end of {x}", fx_title_button: "button “{button}” over title “{title}”", fx_script: "script “{id}”",
     fx_from_start: "These play one of its chapters and will play the title from its start: {where}.",
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
@@ -718,7 +725,11 @@ const I18N = {
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
     cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
-    cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。",
+    cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
+    cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
+    cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
+    err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
+    err_convert_id_long: "タイトル「{id}」のチャプターメニューは変換できません。ページ {menu} が、ID が {max} 文字を超えるメニューになるためです。先にタイトルの ID を短くしてください。チャプターメニューへのリンクも新しい ID に変わります。",
     cm_disc_note: "空欄の項目はディスクのチャプターメニュー設定になります。", cm_page_format_hint: "ページが 2 つ以上あるとき、見出しの後ろに付けます。{p} がページ、{pages} がページ数です。空欄は空白 2 つの後に (1/2) の形。", highlight_width: "ハイライトの太さ（px）", highlight_width_hint: "ハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄は 3。", highlight_width_menu_hint: "このメニューのハイライトの枠と下線の太さ（1〜576。ボタンどうしが重なる太さはチェックで知らせます）。空欄はテーマの値、なければ 3。", fade_out: "終わりに黒へフェードアウト（秒）",
     thumb_disc_goto: "ディスクの設定へ…", thumb_disc_goto_hint: "ディスクの「サムネイルの位置」へ移ります。タイトルのこの欄が空欄なら、その値を使います。", nl_thumb_hint: "タイトルのチャプターメニューのサムネイルは、各チャプターの始まりから {s} 秒後の絵です。ディスクの「サムネイルの位置（秒）」で変えられます。", cm_fit_hint: "文字サイズは 2 以上、余白は 0 以上。サムネイルが小さくなりすぎるサイズや余白は、チェックで知らせます。", menu_fade_hint: "0 以上。フェードインはメニューの終わりの 0.5 秒前までに終わり、フェードアウトはループ開始点以降に始まります。そうならないときはビルドが伝えます。",
     adj_contrast_hint: "1 でそのまま（-1000〜1000）。0 より小さいとネガのような絵になり、3 くらいを超えると極端になります。", slide_secs_hint: "0.5 秒以上。切り替え効果はどの写真よりも短くしてください。", pz_amount_hint: "0.1〜900 %（ffmpeg のズームは 10 倍まで）。30 % くらいを超えると速いズームになります。", ss_td_hint: "0.1 秒以上。どの写真もこれより長くしてください。", loudness_lufs: "LUFS", copies_hint: "1 以上。", sc_gap_hint: "1 秒以上。", nl_length_hint: "1 秒以上。", nl_heading_size_hint: "2〜48（最初の行より上に収まります）。",
@@ -982,7 +993,7 @@ const I18N = {
     err_chapter_file_line: "{where}: CHAPTERnn= か CHAPTERnnNAME= の行ではないか、時刻がありません。", err_chapter_file_xml: "チャプター XML を Matroska のチャプターとして読めません（{why}）。",
     err_chapter_file_empty: "チャプターファイルにチャプターがありません。", no_source_chapters: "ソースにチャプターマーカーがありません。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
-    ci_preview: "{d} の中にチャプターが {n} 個になります。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+    ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "通常時の色", 
@@ -1000,7 +1011,7 @@ const I18N = {
     slot_empty: "まだ録画がありません", slot_hint: "このタイトルはテンプレートの空き枠です。ファイルを選ぶか、ここに動画をドロップしてください。",
     slot_choose: "ファイルを選ぶ…", slot_none: "— まだ録画がありません —", status_slot: "録画なし",
     imp_template: "テンプレート", imp_bring: "読み込むもの", imp_menus: "メニュー（画像・フォント・BGM も）",
-    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー。同じ ID のタイトルに入れます）",
+    imp_disc: "ディスクの設定（ディスク挿入時・テーマ・フォント・サムネイルの位置・字幕のスタイル・音声・チャプターメニューの見た目）", imp_titles: "タイトルの設定（再生終了後・メニューキー・チャプターメニュー・Web の画質。同じ ID のタイトルに入れます）",
     imp_hint: "このプロジェクトの素材・チャプター・名前のメニュー・字幕は変わりません。「取り消す」を 1 回押すと、すべて元に戻せます。",
     imp_added: "追加するメニュー", imp_renamed: "「{a}」は「{b}」として追加します（このプロジェクトに「{a}」があるため）", imp_disc_set: "ディスクの設定", imp_titles_set: "設定するタイトル",
     imp_skipped: "読み込まないもの（このプロジェクトにないリンク先）", imp_nothing: "読み込むものがありません。", imp_none: "プロジェクトテンプレートはまだありません。ファイル > プロジェクトをテンプレートとして保存 で作れます。",
@@ -1056,10 +1067,13 @@ const I18N = {
     cmd_reset_workspace: "ワークスペースをリセット", cmd_reload: "再読み込み", cmd_full_screen: "フルスクリーンにする", cmd_minimize: "しまう", cmd_zoom_window: "拡大／縮小",
     cmd_help: "oncemore ヘルプ", help_search: "ヘルプを検索", help_none: "見つかりませんでした。",
     cmd_guide: "やりたいことから探す", gd_tab_tasks: "やりたいこと", gd_tab_chart: "ディスクの書き出し", gd_tasks_hint: "やりたいことを選ぶと、そのダイアログを開くか、その設定を表示して少しの間目立たせます。", gd_chart_hint: "作りたいものから矢印をたどります。右端の枠を押すと、フォーマットや出力先を選んだ状態でその画面を開きます。", gd_group_start: "はじめる", gd_group_chapters: "チャプター", gd_group_menus: "メニュー", gd_group_sound: "音声と字幕", gd_group_write: "チェックと書き出し", gd_out: "プロジェクトを書き出す", gd_burn_now: "今すぐディスクに焼く", gd_copies: "同じディスクを何枚も焼く", gd_web_folder: "ブラウザで開くフォルダー", gd_avchd: "SD カードや USB メモリー用の AVCHD", gd_avchd_card: "ターミナルで", gd_have_iso: "手元にある .iso ディスクイメージ", gd_one_disc: "1 枚だけ", gd_need_button: "先にボタンのあるメニューを作ってください。", gd_need_recording: "1 本の録画から作ったタイトルが必要です（スライドショーやクリップをつないだタイトルは使えません）。", gd_need_chapter_menu: "チャプターメニューのあるタイトルがまだありません。先に作ってください（メニュー › チャプターインデックスを作成…）。", gd_not_now: "今はできません。", gd_add_videos: "動画をプロジェクトに読み込みたい", gd_make_title: "動画からタイトルを作りたい", gd_slideshow: "写真でスライドショーを作りたい", gd_dvd_or_bd: "DVD ではなく Blu-ray にしたい（または DVD に戻したい）", gd_from_template: "プリセットやテンプレートから新しいプロジェクトを始めたい", gd_save_template: "このプロジェクトの形をテンプレートとして残したい", gd_import_template: "テンプレートからメニューや設定を取り込みたい", gd_chapter_here: "再生位置にチャプターを打ちたい", gd_chapters_names: "名前のリストからチャプターを作りたい（発表会、コンサート）", gd_chapters_jingle: "ジングルや曲が流れたところでチャプターを打ちたい", gd_chapters_scenes: "シーンチェンジでチャプターを打ちたい", gd_chapters_interval: "数分ごとにチャプターを打ちたい", gd_new_menu: "メニューを作りたい", gd_chapter_menu: "サムネイル付きのチャプターメニューを作りたい", gd_chapter_menu_settings: "タイトルのチャプターメニューを変えたい", gd_chapters_per_page: "チャプターメニュー 1 ページのチャプター数を変えたい", gd_thumb_disc: "サムネイルの位置を変えたい（ディスク全体）", gd_thumb_title: "サムネイルの位置を変えたい（タイトルのチャプターメニューだけ）", gd_open_chapter_menu: "チャプターメニューの仕上がりを見たい", gd_names_look: "名前のメニューの見た目を変えたい", gd_link_button: "ボタンをタイトル・チャプター・メニューにリンクしたい", gd_first_play: "ディスクを入れたときに再生するものを決めたい", gd_menu_template: "テンプレートからメニューを作りたい", gd_sound_track: "音声トラックを追加したい（別の言語、解説）", gd_subtitles: "字幕を付けたい", gd_preview: "画面上のリモコンでディスクを試したい", gd_check: "ビルドの前にプロジェクトと容量をチェックしたい", gd_write_out: "ディスクを書き出したい（DVD、Blu-ray、Web、MP4）", gd_burn_iso: "手元のディスクイメージを書き込みたい",
-    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときだけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
+    cmd_check_updates: "アップデートを確認…", updates_text: "このアプリは oncemore {v} です。oncemore がインターネットに接続するのは、ここで確認を頼んだときと、下でオンにした場合の起動時の 1 回だけです。「確認」で GitHub に最新の版を問い合わせます。", open_releases: "リリースのページを開く",
     up_check: "確認", up_checking: "GitHub に問い合わせています…", up_latest: "oncemore {v} が最新です。", up_newer: "oncemore {v} が出ています（今は {c}）。",
     up_download: "ダウンロード", up_downloading: "{name} をダウンロードしています… {pct}", up_done: "ダウンロードして確認しました：{path}。oncemore を終了し、展開した Oncemore.app を「アプリケーション」に入れて古いものと置き換えてください。",
     up_reveal: "Finder で表示", up_no_mac: "更新するには：pip install --upgrade git+https://github.com/kajisho5/oncemore@v{v}", up_whats_new: "新機能",
+    up_at_start: "起動時にアップデートを確認する", up_at_start_hint: "アプリの起動時に（1 日に 1 回まで）GitHub（api.github.com）に最新の版を問い合わせ、新しい版があるときだけお知らせします。あなたについての情報は、ふつうのダウンロードで送られるもの以外は送りません。",
+    up_ask_title: "起動時にアップデートを確認しますか？", up_ask_text: "oncemore は、アプリを起動するたびに（1 日に 1 回まで）GitHub（api.github.com）に新しい版が出ていないか問い合わせることができます。インターネットに接続しますが、あなたについての情報は、ふつうのダウンロードで送られるもの以外は送りません。答えるまでは問い合わせません。あとから環境設定か「ヘルプ › アップデートを確認…」で変えられます。",
+    up_ask_yes: "起動時に確認する", up_ask_no: "確認しない", up_available: "oncemore {v} が出ています", up_you_have: "お使いの版は {c} です。", up_later: "あとで", up_skip: "この版はスキップ", updates_heading: "アップデート",
     cmd_sponsor: "oncemore を支援（GitHub Sponsors）…", sponsor_text: "oncemore は無料です。役に立ったら GitHub Sponsors から開発を支援できます。",
     folder: "フォルダー", shadow_offset: "影の距離", outline_width: "境界線の幅",
     no_recent: "最近使用したプロジェクトはありません", folders: "フォルダー", fb_up: "1 つ上のフォルダー", fb_home: "ホーム", fb_empty: "フォルダーがありません。",
@@ -1263,7 +1277,7 @@ const I18N = {
     id_empty: "ID は空にできません。", id_chars: "ID に使えるのは英字 A–Z、数字、- と _ だけで、100 文字までです（たとえば {x}）。", id_used: "ID {x} はすでに使われています。",
     cm_page_format_bad: "{…} に入れられるのは {p} と {pages} だけです。元のままにしました。", label_empty: "ディスクのラベルは空にできません。元のままにしました。",
     confirm_del_cue: "字幕 {n}（{x}）を削除しますか？\n\nファイルはすぐに書き換わり、「取り消す」では戻せません。",
-    fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時",
+    fx_stop: "次のものは「停止」に変わります：{where}。", fx_playlists_gone: "次のプレイリストは空になるため削除されます：{where}。", fx_end_of: "{x} の終了時", fx_title_button: "タイトル「{title}」の上のボタン「{button}」", fx_script: "スクリプト「{id}」",
     fx_from_start: "次のものはこのタイトルのチャプターを再生していて、タイトルの先頭から再生するように変わります：{where}。",
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
@@ -1861,10 +1875,19 @@ function selectHtml(name, opts, value, attrs = "") {
     `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
 }
 function renameRefs(p, kind, oldId, newId) {
+  // the menus renamed: the menu itself, or the chapter menus a title makes
+  // named after it (chapters_<id> and its pages), which follow the title in
+  // every link, a script's too, and in the Flowchart (§350, §380)
+  const menus = new Map(kind === "menu" ? [[oldId, newId]] : []);
+  const spec = kind === "title" && (p.titles || []).find((x) => x.id === oldId)?.auto_chapter_menu;
+  if (spec && (spec === true || !spec.id) && oldId !== newId) {
+    const auto = `chapters_${oldId}`;
+    for (const g of generatedMenus(p)) if (g.title === oldId && g.id.startsWith(auto)) menus.set(g.id, `chapters_${newId}${g.id.slice(auto.length)}`);
+  }
   const fix = (a) => {
     if (!a) return a;
-    if (kind === "menu" && a === `menu:${oldId}`) return `menu:${newId}`;
-    if (kind === "menu" && a.startsWith(`menu:${oldId}:`)) return `menu:${newId}:` + a.split(":")[2];
+    const m = /^menu:([^:]+)(:.*)?$/.exec(a);
+    if (m && menus.has(m[1])) return `menu:${menus.get(m[1])}${m[2] || ""}`;
     if (kind === "title") {
       if (a === `title:${oldId}`) return `title:${newId}`;
       if (a.startsWith(`chapter:${oldId}:`)) return `chapter:${newId}:` + a.split(":")[2];
@@ -1873,22 +1896,25 @@ function renameRefs(p, kind, oldId, newId) {
     if (kind === "script" && a === `commands:${oldId}`) return `commands:${newId}`;
     return a;
   };
+  const menuId = (x) => (menus.has(x) ? menus.get(x) : x);
   // (the links inside the scripts: play menu:<id>; ...)
   for (const id of Object.keys(p.scripts || {}))
     p.scripts[id] = p.scripts[id].replace(/\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g, fix);
   p.disc.first_play = fix(p.disc.first_play);
   for (const ti of p.titles || []) {
     ti.end_action = fix(ti.end_action);
-    if (kind === "menu" && ti.remote_menu === oldId) ti.remote_menu = newId;
+    if (ti.remote_menu) ti.remote_menu = menuId(ti.remote_menu);
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object") ti.auto_chapter_menu.back = fix(ti.auto_chapter_menu.back);
+    // (the buttons over a title link as a menu's do; §380)
+    for (const b of ti.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
     if (m.end_action) m.end_action = fix(m.end_action);
-    if (kind === "menu" && m.return_to === oldId) m.return_to = newId;
+    if (m.return_to) m.return_to = menuId(m.return_to);
   }
   for (const ti of p.titles || [])
-    if (kind === "menu" && ti.auto_chapter_menu?.return_to === oldId) ti.auto_chapter_menu.return_to = newId;
+    if (ti.auto_chapter_menu?.return_to) ti.auto_chapter_menu.return_to = menuId(ti.auto_chapter_menu.return_to);
   p.disc.title_key = fix(p.disc.title_key);
   // (the layer break is <title>:<n>: it follows its title's new id; §266)
   if (kind === "title" && p.disc.layer_break?.startsWith(oldId + ":")) p.disc.layer_break = newId + p.disc.layer_break.slice(oldId.length);
@@ -1901,11 +1927,7 @@ function renameRefs(p, kind, oldId, newId) {
   const ps = p.flowchart?.positions;
   if (ps && ["menu", "title", "playlist"].includes(kind) && oldId !== newId) {
     const mv = (a, b) => { if (a in ps) { ps[b] = ps[a]; delete ps[a]; } };
-    const spec = kind === "title" && (p.titles || []).find((x) => x.id === oldId)?.auto_chapter_menu;
-    if (spec && (spec === true || !spec.id)) {
-      const auto = `chapters_${oldId}`;
-      for (const g of generatedMenus(p)) if (g.title === oldId && g.id.startsWith(auto)) mv(`menu:${g.id}`, `menu:chapters_${newId}${g.id.slice(auto.length)}`);
-    }
+    if (kind === "title") for (const [a, b] of menus) mv(`menu:${a}`, `menu:${b}`);
     mv(`${kind}:${oldId}`, `${kind}:${newId}`);
   }
 }
@@ -2285,6 +2307,9 @@ document.addEventListener("focusin", (ev) => {
 // drawn off the picture or outside the title-safe area (warnings), buttons
 // that overlap (issues). The server draws each text for it, so it is asked a
 // moment after a save, and what it said last stays shown until it answers.
+// A newer check stops the one the server is running, which answers "stale"
+// at once: one runs at a time, and the page's other requests never wait
+// behind a queue of checks (§374).
 function menuCheckLater() {
   clearTimeout(S.menuCheckTimer);
   if (!P() || !((P().menus || []).length || generatedMenus().length)) { S.menuCheck = null; return; }
@@ -2292,7 +2317,7 @@ function menuCheckLater() {
   S.menuCheckTimer = setTimeout(async () => {
     try {
       const r = await api("/api/menu_check", { method: "POST", body: {} });
-      if (dir !== S.dir || r.rev !== S.rev) return;      // (an earlier save's answer)
+      if (r.stale || dir !== S.dir || r.rev !== S.rev) return;   // (an earlier save's answer)
       S.menuCheck = r;
       renderStatus();
     } catch (e) { console.error(e); }
@@ -3014,15 +3039,19 @@ async function quickDiscRun(o) {
     }));
     // 4. chapters, as Timeline > Add chapter points at intervals / at scene
     // changes do with their first settings (replacing, medium, 10 s apart)
+    // (no more than the format holds, spread over the title, and said
+    // before the build; §382)
     step("qd_step_chapters");
+    const capped = [];
     for (const id of ids) {
       const ti = P().titles.find((x) => x.id === id), info = await probe(ti.source), dur = info?.duration || 0;
       if (!(dur > 0)) continue;
       const times = o.ch === "scenes"
         ? (await api("/api/scenes", { method: "POST", body: { path: ti.source, sensitivity: "medium", min_gap: 10 } })).times
         : everyTimes(o.n * 60, dur);
-      const list = chaptersWith(chapterEntries(ti).slice(0, 1), times, dur);
+      const { list, dropped } = chaptersWith(chapterEntries(ti).slice(0, 1), times, dur, limitOf("chapters"));
       commit((p) => replaceChapters(p, id, list));
+      if (dropped) capped.push(`${ti.name || ti.id}: ${chaptersDroppedText(dropped)}`);
     }
     // 5. a top menu from the Classic template, as Menu > New menu does (a
     // preset brings its own)
@@ -3034,6 +3063,7 @@ async function quickDiscRun(o) {
     }
     // 6. Build (an image, or a disc burned), in the Build panel
     closeModal();
+    if (capped.length) alert(capped.join("\n"));
     S.buildKind = o.burn ? "disc" : "iso";
     select("build");
     await startBuild();
@@ -3877,10 +3907,11 @@ function renderSlideshow(m, ti) {
   m.querySelectorAll("[data-rmmusic]").forEach((b) => (b.onclick = () => edit((x) => setMusic(x, music.filter((_, i) => i !== Number(b.dataset.rmmusic))))));
   // by hand: a still per picture, so no timing, transitions or music
   $("#ss-manual").onchange = (e) => {
-    // (what ticking it takes away is named first; Undo brings it back; §330)
+    // (what ticking it takes away is named first, a slide's own pan & zoom
+    // too; Undo brings it back; §330, §384)
     if (e.target.checked) {
       const gone = [sh.audio ? t("music") : "", sh.transition || slides.some((s) => s.transition) ? t("fx_transitions") : "",
-        slides.some((s) => s.duration != null) ? t("fx_seconds") : "", sh.pan_zoom ? t("fx_pan_zoom") : ""].filter(Boolean);
+        slides.some((s) => s.duration != null) ? t("fx_seconds") : "", sh.pan_zoom || slides.some((s) => s.pan_zoom != null) ? t("fx_pan_zoom") : ""].filter(Boolean);
       if (gone.length && !confirm(t("confirm_manual", { what: gone.join(t("nl_fx_sep")) }))) { e.target.checked = false; return; }
     }
     manualOn(e);
@@ -4561,6 +4592,8 @@ function renderTitleInspector(el) {
   // (the chapter menu's settings, shown with the box unticked too, greyed
   // until it is ticked; §227)
   const cmo = cm && cm !== true ? cm : {};
+  // (the title's chapter menu has a look of its own, for Use for every title; §383)
+  const cmLook = Object.keys(cmo).some((k) => !CM_OWN_KEYS.includes(k));
   // (the disc's chapter-menu look: what a title's leaves empty; §338)
   const dcm = P().disc.chapter_menu || {};
   const ends = actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true });
@@ -4659,7 +4692,8 @@ function renderTitleInspector(el) {
         ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
-      <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t("cm_to_disc_hint"))}">${t("cm_to_disc")}</button></div>
+      <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
+      <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
       ${Object.keys(dcm).length ? `<div class="hint">${esc(t("cm_disc_note"))}</div>` : ""}</fieldset>
     ${uopsHtml(ti, "title")}
     <h3></h3>${orderHtml(t("order_title"))}
@@ -4774,16 +4808,22 @@ function renderTitleInspector(el) {
     x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
   // these settings as every title's chapter menu's: kept on the disc, left
-  // out of this title (what names this title's menu stays here; #235, §338)
+  // out of this title (what names this title's menu stays here; #235, §338).
+  // What the title shows is the disc's settings with its own over them, so
+  // its own go over the disc's, and the disc's others stay (§383).
   if ($("#cm-to-disc")) $("#cm-to-disc").onclick = () => {
     if (!confirm(t("cm_to_disc_ask"))) return;
     commit((p) => {
       const x = find(p), spec = x.auto_chapter_menu === true ? {} : { ...x.auto_chapter_menu }, look = {}, own = {};
       for (const [k, v] of Object.entries(spec)) (CM_OWN_KEYS.includes(k) ? own : look)[k] = v;
-      if (Object.keys(look).length) p.disc.chapter_menu = look; else delete p.disc.chapter_menu;
+      if (!Object.keys(look).length) return;
+      p.disc.chapter_menu = { ...(p.disc.chapter_menu || {}), ...look };
       x.auto_chapter_menu = Object.keys(own).length ? own : true;
     });
   };
+  // the generated menu as ordinary menus to edit one by one (#233, §368):
+  // asked first, as they no longer follow the chapters; one Undo takes it back
+  if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
@@ -5969,7 +6009,7 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><input data-k="label" value="${esc(it.label)}"></label>
+      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><input data-k="label" value="${esc(String(it.label ?? "").replace(/\n/g, " "))}"></label>
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__")}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
@@ -7475,7 +7515,10 @@ function preferencesBox() {
     <label class="field"><span>${t("enc_threads")}</span>
       <div class="row"><input id="pref-threads" type="number" min="0" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
       <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
-    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>`);
+    <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>
+    <h3>${t("updates_heading")}</h3>
+    ${updateAtStartHtml("pref-update-start")}`);
+  wireUpdateAtStart("pref-update-start");
   // the media cache: in the project folder, or one folder for every project
   const showCache = (r) => {
     if (!$("#pref-cache")) return;
@@ -7543,6 +7586,7 @@ async function boot() {
   renderAll();
   resumeJob(S.runningJob);
   loadQueue();
+  updatesAtStart();
 }
 // the page was opened (or reloaded) while a build or transcode runs
 function resumeJob(job) {
@@ -7974,19 +8018,35 @@ function linkEffects(change, own = []) {
     const was = (before[k] || []).find((z) => z.id === y.id);
     if (was && (was.end_action || null) !== (y.end_action || null)) links.push(t("fx_end_of", { x: q(y.name || y.id) }));
   }
+  // (the buttons over a title and the scripts, said as a menu's buttons are; §380)
+  for (const y of after.titles || []) {
+    const was = (before.titles || []).find((z) => z.id === y.id);
+    for (const b of (was && y.buttons) || []) {
+      const o = (was.buttons || []).find((z) => z.id === b.id);
+      if (o && o.action !== b.action) links.push(t("fx_title_button", { title: y.name || y.id, button: b.id }));
+    }
+  }
+  for (const [k, v] of Object.entries(after.scripts || {}))
+    if ((before.scripts || {})[k] !== undefined && before.scripts[k] !== v) links.push(t("fx_script", { id: k }));
   const kept = new Set((after.playlists || []).map((y) => y.id));
   const playlists = (before.playlists || []).filter((y) => !kept.has(y.id) && !own.includes(y.id)).map((y) => t("nl_fx_playlist", { id: y.name || y.id }));
   return { links, playlists };
 }
 function dropRefs(p, gone, titleId) {
-  const dead = (a) => !!a && (gone.has(a) || (titleId && a.startsWith(`chapter:${titleId}:`)));
+  // (a link to a button of a menu that goes, menu:<id>:<button>, goes with it; §380)
+  const dead = (a) => !!a && (gone.has(a) || gone.has(a.replace(/^(menu:[^:]+):.*$/, "$1")) || (titleId && a.startsWith(`chapter:${titleId}:`)));
+  // (a script's play of what goes plays stop instead, as a button's link does; §380)
+  for (const k of Object.keys(p.scripts || {}))
+    p.scripts[k] = p.scripts[k].replace(/\b(?:menu|title|chapter|playlist):[A-Za-z0-9_:-]+/g, (a) => (dead(a) ? "stop" : a));
   if (dead(p.disc.first_play)) delete p.disc.first_play;
   if (dead(p.disc.title_key)) delete p.disc.title_key;
   // (a layer break in the title deleted: the disc chooses one again; §266)
   if (titleId && p.disc.layer_break?.startsWith(titleId + ":")) delete p.disc.layer_break;
   for (const ti of p.titles || []) {
     if (dead(ti.end_action)) ti.end_action = "stop";
+    if (ti.remote_menu && dead(`menu:${ti.remote_menu}`)) delete ti.remote_menu;
     if (ti.auto_chapter_menu && typeof ti.auto_chapter_menu === "object" && dead(ti.auto_chapter_menu.back)) delete ti.auto_chapter_menu.back;
+    for (const b of ti.buttons || []) if (dead(b.action)) b.action = "stop";
   }
   for (const m of p.menus || []) {
     for (const b of m.buttons || []) {
@@ -8420,13 +8480,15 @@ async function folderBox(mode, then) {
   const show = async (path) => {
     const mine = ++asked;            // (only the folder asked for last is shown)
     const typed = $("#fb-path").value;
+    // (cleared when a folder is asked for, not when it comes: an OK pressed in
+    // between says why it did nothing, and the answer must not wipe that out)
+    $("#fb-err").textContent = "";
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path } : {}));
       if (mine !== asked) return;
       // (a path being typed stays: the folders shown are the old ones until it is entered)
       const field = $("#fb-path");
       cur = r; if (field.value === typed && document.activeElement !== field) field.value = r.path;
-      $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       $("#fb-list").innerHTML = r.dirs.length ? r.dirs.map((d) => `<button class="fb-item ${d.project ? "is-project" : ""}" data-dir="${esc(d.name)}">${d.project ? "◉" : "▸"} ${esc(d.name)}</button>`).join("")
         : `<div class="hint">${esc(t("fb_empty"))}</div>`;
@@ -8918,6 +8980,18 @@ async function pasteForeign(pl) {
   const note = S.pasteNote;
   setTimeout(() => { if (S.pasteNote === note) { S.pasteNote = null; renderStatus(); } }, 10000);
 }
+// a title's generated chapter menu written into menus[] by the server, laid
+// out by the build's own code (DECISIONS §368); the first page is selected
+async function convertChapterMenu(tid) {
+  const pages = generatedMenus().filter((g) => g.title === tid);
+  if (!pages.length || !confirm(t("cm_convert_ask", { t: shortName(titleName(tid)), n: pages.length }))) return;
+  let r;
+  try {
+    r = await api("/api/convert_chapter_menu", { method: "POST", body: { project: S.project, title: tid } });
+  } catch (e) { alert(errText(e)); return; }
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
+  select("menu", r.menus[0]);
+}
 function deleteSelection() {
   if (hasElements()) deleteElements();
   else if (curItem()) deleteItem(S.sel.view, S.sel.id);
@@ -9330,14 +9404,31 @@ function resetWorkspace() {
 }
 const SPONSOR_URL = "https://github.com/sponsors/kajisho5";
 const RELEASES_URL = "https://github.com/kajisho5/oncemore/releases";
-// Help > Check for Updates: the one connection oncemore makes, and only when
-// asked (Check); a newer Mac app is downloaded to Downloads, checked against
-// the release's SHA-256, and shown; nothing is installed (DECISIONS §145)
+// Help > Check for Updates: oncemore connects to the internet only here, when
+// asked (Check), and once at start if the person turned that on; a newer Mac
+// app is downloaded to Downloads, checked against the release's SHA-256, and
+// shown; nothing is installed (DECISIONS §145, §372)
+function updateNotesHtml(notes, open) {
+  // (the release's text as plain text: escaped, never read as HTML)
+  return notes ? `<details${open ? " open" : ""}><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(notes)}</pre></details>` : "";
+}
+// the "check at start" checkbox, in this dialog and in Preferences
+function updateAtStartHtml(id) {
+  return `<label class="field"><span></span><label><input type="checkbox" id="${id}"> ${esc(t("up_at_start"))}</label><div class="hint">${esc(t("up_at_start_hint"))}</div></label>`;
+}
+function wireUpdateAtStart(id) {
+  const box = () => $("#" + id);
+  const show = (u) => { if (box()) { box().checked = u.at_start === true; box().disabled = !!u.env; } };
+  api("/api/update_prefs").then(show).catch(() => {});
+  box().onchange = (e) => api("/api/update_prefs", { method: "POST", body: { at_start: e.target.checked } }).then(show).catch((err) => alert(errText(err)));
+}
 function checkUpdates() {
   openModal(`<h2>${esc(t("cmd_check_updates").replace(/…$/, ""))}</h2><p>${esc(t("updates_text", { v: S.version || "?" }))}</p>
+    ${updateAtStartHtml("up-at-start")}
     <div id="up-result" class="hint"></div>
     <div class="dlg-buttons"><button id="open-releases">${esc(t("open_releases"))}</button><span class="spacer"></span>
       <button id="up-download" hidden>${esc(t("up_download"))}</button><button id="up-check" class="primary">${esc(t("up_check"))}</button></div>`);
+  wireUpdateAtStart("up-at-start");
   $("#open-releases").onclick = () => { openLink(RELEASES_URL); closeModal(); };
   const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
   $("#up-check").onclick = async () => {
@@ -9345,13 +9436,18 @@ function checkUpdates() {
     try {
       const r = await api("/api/update_check", { method: "POST", body: {} });
       if (!r.newer) { out(esc(t("up_latest", { v: r.current }))); return; }
-      out(`<p>${esc(t("up_newer", { v: r.latest, c: r.current }))}</p>` +
-        (r.notes ? `<details><summary>${esc(t("up_whats_new"))}</summary><pre class="log">${esc(r.notes)}</pre></details>` : "") +
+      out(`<p>${esc(t("up_newer", { v: r.latest, c: r.current }))}</p>` + updateNotesHtml(r.notes, false) +
         (r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`));
       if (r.asset) { $("#up-download").hidden = false; $("#up-download").classList.add("primary"); $("#up-check").classList.remove("primary"); }
     } catch (e) { out(esc(errText(e) + (hintText(e) ? " " + hintText(e) : ""))); }
     finally { if ($("#up-check")) $("#up-check").disabled = false; }
   };
+  wireUpdateDownload();
+}
+// Download in a dialog with #up-result and #up-download (Check for Updates,
+// and the newer version found at start)
+function wireUpdateDownload() {
+  const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
   $("#up-download").onclick = async () => {
     $("#up-download").disabled = true;
     try {
@@ -9373,6 +9469,44 @@ function checkUpdates() {
       }
     } catch (e) { out(esc(errText(e))); if ($("#up-download")) $("#up-download").disabled = false; }
   };
+}
+// At start (DECISIONS §372): the one question, until it is answered; then,
+// if the person said yes, the server's check (once a launch, once a day). A
+// newer version, unless skipped, is offered; anything else (none newer, no
+// connection) says nothing. Nothing is shown over another dialog: it waits.
+function whenNoDialog(fn) {
+  if ($("#modal").hidden) fn(); else setTimeout(() => whenNoDialog(fn), 500);
+}
+async function updatesAtStart() {
+  let u;
+  try { u = await api("/api/update_prefs"); } catch (e) { return; }
+  if (u.at_start == null) { whenNoDialog(askUpdatesAtStart); return; }
+  if (u.at_start !== true) return;
+  let r;
+  try { r = await api("/api/update_start_check", { method: "POST", body: {} }); } catch (e) { return; }
+  if (!r.checked || r.failed || !r.newer || r.skipped) return;
+  whenNoDialog(() => updateAvailableBox(r));
+}
+function askUpdatesAtStart() {
+  openModal(`<h2>${esc(t("up_ask_title"))}</h2><p>${esc(t("up_ask_text"))}</p>
+    <div class="dlg-buttons"><span class="spacer"></span><button id="up-ask-no">${esc(t("up_ask_no"))}</button><button id="up-ask-yes" class="primary">${esc(t("up_ask_yes"))}</button></div>`);
+  // (closed without an answer: asked again at the next start, never checked before)
+  const answer = (on) => api("/api/update_prefs", { method: "POST", body: { at_start: on } })
+    .then(() => { closeModal(); if (on) updatesAtStart(); }).catch((e) => alert(errText(e)));
+  $("#up-ask-no").onclick = () => answer(false);
+  $("#up-ask-yes").onclick = () => answer(true);
+}
+function updateAvailableBox(r) {
+  openModal(`<h2>${esc(t("up_available", { v: r.latest }))}</h2><p>${esc(t("up_you_have", { c: r.current }))}</p>
+    ${updateNotesHtml(r.notes, true)}
+    ${r.asset ? "" : `<p class="mono">${esc(t("up_no_mac", { v: r.latest }))}</p>`}
+    <div id="up-result" class="hint"></div>
+    <div class="dlg-buttons"><button id="up-skip">${esc(t("up_skip"))}</button><span class="spacer"></span>
+      <button id="up-later">${esc(t("up_later"))}</button>${r.asset ? `<button id="up-download" class="primary">${esc(t("up_download"))}</button>` : ""}</div>`);
+  $("#up-later").onclick = () => closeModal();
+  $("#up-skip").onclick = () => api("/api/update_prefs", { method: "POST", body: { skip: r.latest } })
+    .then(() => closeModal()).catch((e) => alert(errText(e)));
+  if (r.asset) wireUpdateDownload();
 }
 function openLink(url) {
   if (IN_APP) location.assign(url);              // (the app opens it in the browser)
@@ -9970,12 +10104,36 @@ function exportChaptersBox() {
 }
 // chapters `keep` and one at each of `times` (none in the last half second,
 // none within half a second of one there), in order: what the intervals and
-// scene-change dialogs, and Quick disc (§301), put in
-function chaptersWith(keep, times, dur) {
-  const out = [...keep];
-  for (const x of times) if (x < dur - 0.5 && !out.some((c) => Math.abs(c.time - x) < 0.5)) out.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
+// scene-change dialogs, and Quick disc (§301), put in. No more than `max` in
+// all, the format's limit (§382): past it, of the points added, those nearest
+// an even spread over the title are kept, and `dropped` says how many were not.
+function chaptersWith(keep, times, dur, max = Infinity) {
+  const out = [...keep], added = [];
+  const near = (x) => (c) => Math.abs(c.time - x) < 0.5;
+  for (const x of times) if (x < dur - 0.5 && !out.some(near(x)) && !added.some(near(x))) added.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
+  added.sort((a, b) => a.time - b.time);
+  const room = Math.max(0, max - out.length), picked = added.length > room ? spreadPick(added, room, dur) : added;
+  out.push(...picked);
   if (!out.length) out.push({ time: 0, name: "", poster: null });
-  return out.sort((a, b) => a.time - b.time);
+  return { list: out.sort((a, b) => a.time - b.time), dropped: added.length - picked.length };
+}
+// `n` of the chapters `list` (in time order), each the nearest to an even step
+// over `dur` that leaves room for the ones after it
+function spreadPick(list, n, dur) {
+  const out = [];
+  let from = 0;
+  for (let k = 0; k < n; k++) {
+    const want = dur * (k + 1) / (n + 1), to = list.length - (n - k);
+    let best = from;
+    for (let i = from; i <= to; i++) if (Math.abs(list[i].time - want) < Math.abs(list[best].time - want)) best = i;
+    out.push(list[best]);
+    from = best + 1;
+  }
+  return out;
+}
+// what chaptersWith left out at the limit, said (empty: none)
+function chaptersDroppedText(dropped) {
+  return dropped ? t("ch_capped", { n: dropped, max: limitOf("chapters") }) : "";
 }
 // every `s` seconds of `dur`
 function everyTimes(s, dur) {
@@ -9994,14 +10152,17 @@ function chaptersAtIntervals() {
     <div class="hint" id="ci-preview"></div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ci-ok" class="primary">OK</button></div>`);
   const step = () => Number($("#ci-n").value) * Number($("#ci-unit").value);
-  const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur);
-  const upd = () => { $("#ci-preview").textContent = t("ci_preview", { n: planned().length, d: fmtTime(dur, false) }); };
+  const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur, limitOf("chapters"));
+  const upd = () => {
+    const pl = planned();
+    $("#ci-preview").textContent = [t("ci_preview", { n: pl.list.length, d: fmtTime(dur, false) }), chaptersDroppedText(pl.dropped)].filter(Boolean).join(" ");
+  };
   ["#ci-n", "#ci-unit", "#ci-replace"].forEach((s) => ($(s).oninput = $(s).onchange = upd));
   upd();
   $("#ci-ok").onclick = () => {
     if (!(step() > 0)) return;
     S.ciLast = { n: Number($("#ci-n").value), unit: Number($("#ci-unit").value) };
-    const list = planned();
+    const list = planned().list;
     closeModal();
     commit((p) => replaceChapters(p, ti.id, list));
   };
@@ -10029,7 +10190,8 @@ function chaptersAtScenes() {
       return { path: c.source, start, end: start + join.clips[i].duration, at: join.clips[i].start };
     }).filter(Boolean);
   };
-  const planned = () => chaptersWith($("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), found || [], dur);
+  const planned = () => chaptersWith($("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), found || [], dur, limitOf("chapters"));
+  const foundText = () => { const pl = planned(); return [t("sc_found", { n: found.length, c: pl.list.length }), chaptersDroppedText(pl.dropped)].filter(Boolean).join(" "); };
   // (a setting changed: what was found, or is being looked for, is for the
   // old settings, so it is dropped, and said; §279)
   let asked = 0, looking = null;
@@ -10048,7 +10210,7 @@ function chaptersAtScenes() {
     $("#sc-preview").textContent = t(had ? "sc_changed" : "sc_hint");
   };
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
-  $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length }); };
+  $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = foundText(); };
   $("#sc-find").onclick = async () => {
     // (Find is Stop while it looks)
     if (looking) { asked++; stopLooking(); $("#sc-preview").textContent = t("sc_stopped"); return; }
@@ -10066,7 +10228,7 @@ function chaptersAtScenes() {
       if (mine !== asked || !$("#sc-ok")) return;
       found = lists.flat().sort((a, b) => a - b);
       S.scLast = { level, gap, threshold: th };
-      $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length });
+      $("#sc-preview").textContent = foundText();
       $("#sc-ok").disabled = !found.length;
     } catch (e) {
       if (mine !== asked) return;
@@ -10075,7 +10237,7 @@ function chaptersAtScenes() {
     } finally { if (mine === asked && looking === ids) { looking = null; if ($("#sc-find")) $("#sc-find").textContent = t("sc_find"); } }
   };
   $("#sc-ok").onclick = () => {
-    const list = planned();
+    const list = planned().list;
     closeModal();
     commit((p) => replaceChapters(p, ti.id, list));
   };

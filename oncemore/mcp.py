@@ -460,6 +460,19 @@ class Server:
             return self.run_cli(cmd_import_psd, project=d, psd=psd, menu=args["menu"],
                                 first_play=bool(args.get("first_play")))
 
+        @tool("convert_chapter_menu", "Chapter menu to ordinary menus",
+              "Make a title's generated chapter menu (auto_chapter_menu) ordinary menus, one a "
+              "page, with the same ids, look and links, so each button, label and text can be "
+              "edited like any other menu's. They no longer follow the chapters: a chapter "
+              "added later is not on them.",
+              _obj({"folder": FOLDER, "title": {"type": "string",
+                                                "description": "The title's id."}},
+                   ["folder", "title"]))
+        def convert_chapter_menu(args):
+            from .cli import cmd_convert_chapter_menu
+            d = self.project_dir(args)
+            return self.run_cli(cmd_convert_chapter_menu, project=d, title=str(args.get("title")))
+
         @tool("project_templates", "Project templates",
               "The project templates (File > Save project as template, or `oncemore template "
               "save`): a project's menus, disc settings and title slots without its "
@@ -476,8 +489,8 @@ class Server:
               "Bring parts of a project template into the project: its menus (default; with "
               "their files, an id the project has renamed <id>-2 and the links inside them "
               "following), its disc settings (first play, theme, font, thumbnail offset, "
-              "subtitle style), its titles' end action, Menu key and chapter menu (on the "
-              "project's titles of the same id). The project's media, chapters, menus of "
+              "subtitle style, sound, the look of the chapter menus), its titles' end action, "
+              "Menu key, chapter menu and web quality (on the project's titles of the same id). The project's media, chapters, menus of "
               "names and subtitles are never changed.",
               _obj({"folder": FOLDER, "template": {"type": "string"},
                     "menus": {"type": "boolean", "default": True},
