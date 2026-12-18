@@ -79,6 +79,9 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(ROOT, "tests", "golden", "manifest.json")
 FIXED_DATE = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
+# the version the test disc's menu shows: a release must not change the
+# reference outputs by its number alone (§391)
+FIXED_VERSION = "0.0.0"
 THREADS = "1"
 
 # name -> what it is. "build" fixtures: the command that makes the project,
@@ -427,9 +430,10 @@ def run_library(name, work):
 
 def _child(argv):
     """`golden.py _oncemore ARGS`: oncemore's command line, with the ISO's
-    date fixed (the harness's builds run in this process)."""
+    date and the test disc's version fixed (the harness's builds run in
+    this process)."""
     sys.path.insert(0, ROOT)
-    from oncemore import cli, discimage
+    from oncemore import cli, discimage, testdisc
 
     def dated(fn):
         def call(*a, **kw):
@@ -438,6 +442,7 @@ def _child(argv):
         return call
     discimage.write_dvd = dated(discimage.write_dvd)
     discimage.write_bluray = dated(discimage.write_bluray)
+    testdisc.__version__ = FIXED_VERSION
     return cli.main(argv)
 
 

@@ -93,6 +93,23 @@ class TestPieces(unittest.TestCase):
         self.assertIn('+["ffmpeg", "-i", "y"]', text)
 
 
+class TestFixedVersion(unittest.TestCase):
+    """The test disc's menu shows oncemore's version; the harness fixes it,
+    so that a release does not change the reference outputs (§391)."""
+
+    def test_child_fixes_the_test_discs_version(self):
+        from oncemore import cli, discimage, testdisc
+        seen = []
+        saved = (testdisc.__version__, discimage.write_dvd, discimage.write_bluray)
+        try:
+            with mock.patch.object(cli, "main", lambda argv: seen.append(testdisc.__version__) or 0):
+                self.assertEqual(golden._child(["testdisc"]), 0)
+        finally:
+            testdisc.__version__, discimage.write_dvd, discimage.write_bluray = saved
+        self.assertEqual(seen, [golden.FIXED_VERSION])
+        self.assertNotEqual(golden.FIXED_VERSION, saved[0])
+
+
 class TestLibraryFixtures(unittest.TestCase):
     """No ffmpeg: the same bytes on every computer."""
 
