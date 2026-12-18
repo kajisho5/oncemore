@@ -2427,6 +2427,30 @@ function modalGone() {
 // The Project frame: Project (every element and asset in one list with its
 // type, length and state), Menus (menus and their buttons) and Timelines
 // (titles with their chapters and encode state).
+// `el`'s contents made `html`, keeping each element that is still there (the
+// same tag and the same data-view, data-id and data-media) and changing only
+// its attributes and text; the others are replaced. Handlers are set again by
+// whoever draws (as `on...` properties), as after innerHTML.
+function morphInto(el, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  morphKids(el, tpl.content);
+}
+const MORPH_KEYS = ["data-view", "data-id", "data-media", "id"];
+function morphKids(a, b) {
+  const ac = [...a.childNodes], bc = [...b.childNodes];
+  if (ac.length !== bc.length) { a.replaceChildren(...bc); return; }
+  ac.forEach((x, i) => {
+    const y = bc[i];
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName
+        || (x.nodeType === 1 && MORPH_KEYS.some((k) => x.getAttribute(k) !== y.getAttribute(k)))) a.replaceChild(y, x);
+    else if (x.nodeType === 1) {
+      for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name);
+      for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+      morphKids(x, y);
+    } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+  });
+}
 function renderSidebar() {
   const sb = $("#sidebar");
   if (!P()) { sb.innerHTML = ""; return; }
@@ -2464,7 +2488,10 @@ function renderSidebar() {
   const durOf = sel && !sel.slideshow ? len(sel.source) : prev ? len(prev.kind === "video" || prev.kind === "audio" ? prev.path : null) : "";
   const pi = prev ? S.probes[prev.path] : sel ? S.probes[sel.source] : null;
   const dims = pi && pi.width ? `${pi.width}×${pi.height}` : "";
-  sb.innerHTML = `
+  // (drawn again in place: a row that stays keeps its element, so the one
+  // under the pointer, with focus, or just found is not swapped for a copy
+  // when the durations come in; §393)
+  morphInto(sb, `
     <div class="proj-preview nav-item ${v.view === "disc" && !prev ? "active" : ""}" data-view="disc" data-id="" title="${esc(t("prop_disc"))}">
       <span class="disclose" aria-hidden="true">▾</span>
       <div class="thumb">${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}<span class="tplay" aria-hidden="true">${ICONS.play}</span></div>
@@ -2483,7 +2510,7 @@ function renderSidebar() {
       <button class="ficon" id="add-playlist" title="${esc(t("add_playlist_short"))}">${ICONS.playlist}</button>
       <span class="spacer"></span>
       <button class="ficon" id="trash" title="${esc(t(prev ? "remove_media" : "delete_item"))}" ${prev || (LISTS[v.view] && v.id && editing()) ? "" : "disabled"}>${ICONS.trash}</button>
-    </div>`;
+    </div>`);
   sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select(el.dataset.view, el.dataset.id)));
   rovingRows(sb, rowFocused);
   bindLinkSources(sb);

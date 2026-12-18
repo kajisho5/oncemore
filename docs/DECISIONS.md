@@ -9765,6 +9765,21 @@ and which is opaque by default, so it is not offered. A line is.
   labels are back. The hint changes with the choice. The preview is the
   menu built from the project, so it follows at once.
 
+**The Project panel drawn in place.** The app tests on CI (Ubuntu) once
+found a title's name in the Project panel with no box:
+`test_hunt_170`'s narrow panel got the name, and the next moment it was
+gone. About a second after a project opens, the durations of its videos
+come in and `renderSidebar` drew the whole panel again with `innerHTML`,
+so every row became a new element; one found just before (by a test, or
+the row under a person's pointer) was then no longer in the page. This is
+on main as well, and timing decides whether a test sees it. `renderSidebar`
+now puts its HTML in place with `morphInto`: an element still there (the
+same tag, `data-view`, `data-id`, `data-media` and `id`) is kept and only
+its attributes and text change, the rest is replaced; the handlers are
+set again after it, as before (all are `on...` properties, so none is set
+twice). Test: `tests/test_sidebar_393.py` (a row's element is the same
+after the panel is drawn again with a duration, and shows it).
+
 The CLI and MCP read and write the project file, which takes the key (the
 schema's two copies stay the same); the contract is unchanged. Tests:
 `tests/test_cm_selection_393.py` (the project, the shapes on DVD and

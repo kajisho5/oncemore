@@ -544,7 +544,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the menu beside it, Esc closes it; the Project panel's list is one Tab
   stop, its chosen row taking focus: ↑ / ↓ / Home / End choose (also from
   the panel's tabs), Enter opens, Delete or Backspace deletes (asking
-  first); a dialog's Esc gives focus back to where it was. Shift+F10 or the
+  first); when the durations come in, the rows are updated where they are,
+  so the row with focus or under the pointer stays the same (§393); a dialog's Esc gives focus back to where it was. Shift+F10 or the
   ContextMenu key opens the right-click menu of the row with focus, the
   Project panel's chosen row or the menu's chosen object, under it, with
   ↑ / ↓, Home / End, Enter and Esc. Right-click a title, menu or
