@@ -68,7 +68,7 @@ class TestVendored(unittest.TestCase):
             self.assertRegex(version, r"^\d+\.\d+\.\d+$", lib)
 
     # the releases oncemore has taken (§203); a later one may replace them
-    CARRIED = {"vtskit": (0, 7, 3), "bdmvkit": (0, 11, 1), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 2)}
+    CARRIED = {"vtskit": (0, 7, 3), "bdmvkit": (0, 11, 2), "dvdcc": (0, 2, 1), "udfkit": (0, 3, 2)}
 
     def test_carried_at_least(self):
         self.assertEqual(sorted(self.CARRIED), vendored())
