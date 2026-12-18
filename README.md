@@ -1183,6 +1183,13 @@ its own letters, as before 1.6.14; `none` draws no frame round the label
 or the picture, and the selected label's letters change colour instead.
 Left out, it is `even` when the labels take two lines and `fit` when not
 (in the app *Frame round the labels*, *Automatic*).
+`labels: false` leaves the labels out (in the app, untick *Labels under the
+pictures*): the pictures grow into the room the labels took, and the frame
+round the selected picture shows the selection. `label_size`,
+`label_format`, `label_align` and `label_frame` are then not used; with
+`label_frame: "none"` the picture's frame is drawn all the same, with a
+warning, as nothing else would show which chapter is selected (§389).
+Like the other look keys it can be given in `disc.chapter_menu`.
 PREV/NEXT buttons appear when there are more chapters than a page holds.
 A chapter's name too wide for its picture is cut short with "..."; names on
 one page that would be cut to the same label are cut in the middle instead,
@@ -1219,7 +1226,9 @@ they are. A page whose id would have more than 100 characters (a menu
 named after a long title id) cannot be a menu of its own:
 shorten the title's ID first (§386). The app asks first, since the menus
 then no longer follow the chapters: a chapter added or removed later is
-not on them. One Undo takes it back (§368).
+not on them. One Undo takes it back (§368). A chapter menu with `labels:
+false` becomes picture buttons with no `label`: such a button lights up
+with the frame round its picture (§389).
 
 **menus[]** (≤ 99)
 

@@ -75,7 +75,7 @@ const I18N = {
     sub_font: "Subtitle font", sub_font_hint: "Auto: the disc font. A font of their own must have every character of the subtitles.",
     sub_pitch: "Line pitch", sub_pitch_hint: "From one line to the next, in font sizes (0.01 or more; empty: 1.25). Under 1 the lines overlap.", sub_size_hint: "2 to 576 pixels. Under about 20 is hard to read on a TV; a cue too tall or too wide for the picture is drawn smaller.", sub_margin_hint: "0 to the frame's height less 1 (479 NTSC, 575 PAL); past it the lines would be off the picture.", sub_outline_hint: "0 to 576 pixels. Wider than about a third of the size fills the letters in.", sub_align_hint: "Left and right: as far from the edge as the bottom margin.",
     cm_heading: "Heading", cm_label_format: "Labels ({n} = number)", cm_back_label: "BACK button",
-    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page",
+    cm_per_page: "Chapters a page", cm_label_size: "Label size", cm_label_size_hint: "2 or more. Under 12 is hard to read on a TV (a 720 \u00d7 480 menu): check it in the preview.", cm_off_hint: "Tick the box above to make the chapter menu; these settings are used once it is ticked.", cm_label_frame: "Frame round the labels", cm_labels: "Labels under the pictures", cm_labels_hint: "Untick it for pictures alone: they grow into the room the labels took, and the frame round the selected picture shows the selection. The label settings are then not used.", cm_frame_auto: "Automatic", cm_frame_even: "The same height on a page",
     cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
@@ -723,7 +723,7 @@ const I18N = {
     sub_font: "字幕のフォント", sub_font_hint: "自動ならディスクのフォントを使います。別のフォントにするときは、字幕の全文字を描けるものを選んでください。",
     sub_pitch: "行送り", sub_pitch_hint: "行から次の行までの間隔を文字サイズの何倍かで指定します（0.01 以上、空欄は 1.25）。1 より小さいと行が重なります。", sub_size_hint: "2〜576 ピクセル。20 くらいより小さいとテレビでは読みにくくなります。画面に収まらない字幕は小さくして描きます。", sub_margin_hint: "0 から画面の高さより 1 小さい値まで（NTSC は 479、PAL は 575）。それを超えると行が画面の外に出ます。", sub_outline_hint: "0〜576 ピクセル。文字サイズの 3 分の 1 くらいより太いと、文字が縁取りで埋まります。", sub_align_hint: "左揃え・右揃えでは、画面の端から「下の余白」と同じ距離をあけます。",
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
-    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
+    cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_labels: "サムネイルの下にラベルを付ける", cm_labels_hint: "印を外すとサムネイルだけになり、ラベルの分だけ大きくなります。選んでいるチャプターはサムネイルの枠線で示します。ラベルの設定は使いません。", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
     cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
@@ -4584,6 +4584,7 @@ function effAudio(ti) {
   return out;
 }
 const CM_OWN_KEYS = ["id", "title", "back", "return_to", "thumbnail_offset"];   // (a title's alone: project.py)
+const CM_LABEL_KEYS = ["label_format", "label_size", "label_align", "label_frame"];   // (not used with labels off; §389)
 function renderTitleInspector(el) {
   const ti = curTitle();
   if (!ti) { el.innerHTML = ""; return; }
@@ -4596,6 +4597,10 @@ function renderTitleInspector(el) {
   const cmLook = Object.keys(cmo).some((k) => !CM_OWN_KEYS.includes(k));
   // (the disc's chapter-menu look: what a title's leaves empty; §338)
   const dcm = P().disc.chapter_menu || {};
+  // (labels under the pictures, the title's own over the disc's; off, the
+  // label settings are greyed: not used; §389)
+  const cmLabels = (cmo.labels ?? dcm.labels) !== false;
+  const noLabel = (k) => (!cmLabels && CM_LABEL_KEYS.includes(k) ? "disabled" : "");
   const ends = actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true });
   const langs = [["", "—"], ["ja", "日本語 (ja)"], ["en", "English (en)"], ["fr", "Français (fr)"], ["de", "Deutsch (de)"], ["es", "Español (es)"], ["zh", "中文 (zh)"], ["ko", "한국어 (ko)"]];
   const subs = ti.subtitles || [], tracks = ti.audio_tracks || [];
@@ -4679,10 +4684,11 @@ function renderTitleInspector(el) {
       <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
-        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}"></label>`).join("")}
+        `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}" ${noLabel(k)}></label>`).join("")}
+      <label class="field"><span></span><span><label><input type="checkbox" id="cm-labels" ${cmLabels ? "checked" : ""}> ${t("cm_labels")}</label><div class="hint">${esc(t("cm_labels_hint"))}</div></span></label>
       ${[["label_size", "cm_label_size", (cmo.chapters_per_page ?? dcm.chapters_per_page) > 6 ? 20 : 22, 2], ["nav_size", "cm_nav_size", 26, 2],
         ["heading_size", "cm_heading_size", 32, 2], ["margin", "cm_margin", 84, 0]].map(([k, l, ph, lo, hi]) =>
-        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${dcm[k] ?? ph}">${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : k === "margin" ? `<div class="hint">${esc(t("cm_fit_hint"))}</div>` : ""}</label>`).join("")}
+        `<label class="field"><span>${t(l)}</span><input type="number" data-cmn="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="1" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${dcm[k] ?? ph}" ${noLabel(k)}>${k === "label_size" ? `<div class="hint">${esc(t("cm_label_size_hint"))}</div>` : k === "margin" ? `<div class="hint">${esc(t("cm_fit_hint"))}</div>` : ""}</label>`).join("")}
       ${[["thumbnail_offset", "thumb_offset", "cm_thumb_offset_hint", P().disc?.thumbnail_offset ?? 1, 0, null, 0.5],
         ["duration", "cm_duration", "cm_duration_hint", !(cmo.background_video || cmo.audio) && P().disc?.theme?.menu_duration ? P().disc.theme.menu_duration : t("auto"), 1, isBD() ? "" : 1800, 0.1]].map(([k, l, h, ph, lo, hi, st]) =>
         `<label class="field"><span>${t(l)}</span><input type="number" data-cmf="${k}" min="${lo}" ${hi ? `max="${hi}"` : ""} step="${st}" style="width:90px" value="${cmo[k] == null ? "" : cmo[k]}" placeholder="${esc(ph)}">${k === "thumbnail_offset" ? ` <button class="small" id="cm-thumb-disc" title="${esc(t("thumb_disc_goto_hint"))}">${esc(t("thumb_disc_goto"))}</button>` : ""}<div class="hint">${esc(t(h))}</div></label>`).join("")}
@@ -4690,7 +4696,7 @@ function renderTitleInspector(el) {
         ["label_align", "cm_label_align", [["left", t("para_left")], ["center", t("para_center")]], "left"],
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"],
         ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
-        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
+        `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
@@ -4825,6 +4831,12 @@ function renderTitleInspector(el) {
   // asked first, as they no longer follow the chapters; one Undo takes it back
   if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
+  // (labels on or off: no key for the disc's, else the title's own; §389)
+  if ($("#cm-labels")) $("#cm-labels").onchange = (e) => commit((p) => {
+    const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu;
+    if (e.target.checked === ((p.disc.chapter_menu || {}).labels !== false)) delete spec.labels; else spec.labels = e.target.checked;
+    x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
+  });
   if ($("#cm-anim")) $("#cm-anim").onchange = (e) => cmSet("animated_thumbnails", e.target.checked || undefined);
   el.querySelectorAll("[data-cm]").forEach((inp) => (inp.onchange = () => cmSet(inp.dataset.cm, inp.value.trim() || undefined)));
   // (a number in its range, or left empty for the default; DECISIONS
