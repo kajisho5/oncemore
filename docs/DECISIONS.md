@@ -9808,7 +9808,7 @@ schema's two copies stay the same); the contract is unchanged. Tests:
 Blu-ray, a DVD built with the line and its highlight picture, conversion,
 the old output unchanged, the app's setting).
 
-## 395. Rust port of the core, step 1
+## 396. Rust port of the core, step 1
 
 The first step of the move to Rust (phase 4): oncemore's pure calculations
 are ported to Rust under `rust/`, beside the Python package, and proved

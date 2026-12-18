@@ -1,5 +1,5 @@
 """The Rust port of oncemore's pure calculations (rust/) against the Python
-package, byte for byte (DECISIONS §395).
+package, byte for byte (DECISIONS §396).
 
 The test builds the Rust driver with cargo, then runs it and the Python
 driver (tests/rust_parity_cli.py, which calls oncemore's own functions) on

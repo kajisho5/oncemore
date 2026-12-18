@@ -1,7 +1,7 @@
 [package]
 name = "oncemore-core"
 # (not oncemore's version: the Python package is the one released, and
-# the app moves to this code only when all of it is ported; DECISIONS §395)
+# the app moves to this code only when all of it is ported; DECISIONS §396)
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"

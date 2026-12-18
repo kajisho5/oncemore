@@ -26,7 +26,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
       - run: python -m oncemore doctor
-      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §395)
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
@@ -61,7 +61,7 @@ jobs:
       - name: Install external tools (Homebrew)
         run: brew install ffmpeg-full xorriso libdvdnav libbluray
       - run: python -m oncemore doctor
-      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §395)
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
