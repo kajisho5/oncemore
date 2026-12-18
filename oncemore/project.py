@@ -1334,13 +1334,85 @@ def _fits_lines(text, width, size, disc, lines):
     return len(_wrap_label(text, width, size, disc).split("\n")) <= lines
 
 
+# (the widest a field of a label may be padded or cut to: a menu is 1920
+# pixels wide at most (a Blu-ray's), and a character takes a pixel at least,
+# so a label of more characters could never be shown whole; a nested width
+# such as {n:{n}{n}} asks for millions of characters; DECISIONS §399)
+LABEL_FIELD_MAX = 1920
+
+
+class LabelFormatError(Exception):
+    """A label format that reaches into its value ({n.real}, {n[0]}), or
+    whose format spec does not suit it or is wider than a label (§399)."""
+
+
+def _label_formatter(values):
+    import string
+
+    class Fill(string.Formatter):
+        def get_field(self, name, args, kwargs):
+            root = re.match(r"[^.\[]*", name).group()
+            if root in values and root != name:
+                raise LabelFormatError(f"{{{name}}} reaches into {{{root}}}: write {{{root}}} "
+                                       f"itself (a format spec such as {{{root}:02d}} "
+                                       "is fine)")
+            return super().get_field(name, args, kwargs)
+
+        def format_field(self, value, spec):
+            big = [d for d in re.findall(r"\d+", spec)
+                   if len(d.lstrip("0")) > 6 or int(d) > LABEL_FIELD_MAX]
+            if big:
+                raise LabelFormatError(f"the format spec {spec!r} asks for {big[0]} "
+                                       f"characters; a label can show {LABEL_FIELD_MAX} at most")
+            try:
+                return format(value, spec)
+            except (ValueError, TypeError, OverflowError) as e:
+                raise LabelFormatError(f"the format spec {spec!r} does not suit "
+                                       f"{value!r} ({e})") from None
+
+        def convert_field(self, value, conversion):
+            try:
+                return super().convert_field(value, conversion)
+            except ValueError as e:
+                raise LabelFormatError(f"!{conversion} is not a conversion ({e}); "
+                                       "use !r, !s or !a, or none") from None
+    return Fill()
+
+
+def fill_label(fmt, **values):
+    """A label format filled in with `values` (the chapter number n, and a
+    name): each field is one of them, as it is ({n}, {n!r}) or with an
+    ordinary format spec ({n:02d}, {n:>3}). A field that reaches into a
+    value ({n.real}, {n[0]}), a spec that does not suit the value ({n:q}) or
+    one that is wider or longer than any label could show raise
+    LabelFormatError; a field of another name raises KeyError, {} IndexError
+    and broken braces ValueError, as str.format does (§399)."""
+    import string
+    # (any field that reaches into a value is refused before anything is
+    # filled in, wherever it is, a nested spec too)
+    def walk(s, depth):
+        for _, name, spec, _ in string.Formatter().parse(s):
+            if name is None:
+                continue
+            root = re.match(r"[^.\[]*", name).group()
+            if root in values and root != name:
+                _label_formatter(values).get_field(name, (), values)
+            if spec and depth < 2:
+                walk(spec, depth + 1)
+    walk(fmt, 0)
+    return _label_formatter(values).vformat(fmt, (), values)
+
+
 def _chapter_label(fmt, n):
     """auto_chapter_menu.label_format with the chapter number: {n} (with a
-    format spec such as {n:02d}); other braces are kept as written."""
+    format spec such as {n:02d}); other braces are kept as written. A field
+    of n that reaches into it or a spec that does not suit it raises
+    LabelFormatError (§399)."""
     try:
-        return fmt.format(n=n)
+        return fill_label(fmt, n=n)
     except (KeyError, IndexError, ValueError):
         return fmt.replace("{n}", str(n))
+
 
 def build_project(data, path, check_files=True, slots=False, fmt=None):
     """`slots`: a title with no recording yet (a project from a project
@@ -2550,6 +2622,17 @@ class _Builder:
         mask = spec.get("thumbnail_mask")
         mask = None if mask == "rectangle" else mask
         n = len(title.chapters)
+        # (a field of n that reaches into it ({n.real}, {n[0]}) or a spec that
+        # does not suit it or is wider than a label is said, and the default
+        # is used meanwhile; every chapter's number is tried, as a nested
+        # width ({n:{n}}) grows with it; §399)
+        try:
+            for ci in range(n):
+                _chapter_label(fmt, ci + 1)
+        except LabelFormatError as e:
+            self.err(f"{at('label_format')}.label_format",
+                     f"{fmt!r} cannot be filled in for chapter {ci + 1}: {e}")
+            fmt = "Chapter {n}"
         names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
                  or _chapter_label(fmt, ci + 1) for ci in range(n)]
         tall = self._tall(disc)

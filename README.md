@@ -937,7 +937,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   `playall_label`, `prev_label`, `next_label` (default PLAY ALL, PREV, NEXT;
   cut short with "..." when too wide), `label_format` (each name's label:
   `{n}` the number, `{n:02d}` two digits, `{name}` the name; default
-  `"{n:02d}  {name}"`), `background_color`, `highlight_color`,
+  `"{n:02d}  {name}"`; no `{n.x}` or `{name[0]}`, and no width over 1920), `background_color`, `highlight_color`,
   `select_color` and `text_color` (`#RRGGBB`), `per_page` (names a page,
   2 to 24, default 12; nine in three columns is three rows) and `columns`
   (1 to 3, default 2; the list is kept in the title-safe area; the rows and the label size follow, smaller from 10
@@ -1156,7 +1156,9 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 `auto_chapter_menu` object: `id` (default `chapters_<title id>`; extra pages get
 `_2`, `_3`…; such an id can be longer than an id's 100 characters, up to 113,
 and a link names it as it is), `title` (heading), `back` (action of the BACK button, default:
-the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
+the first-play menu), `label_format` (default `"Chapter {n}"`; `{n}` the
+number, as it is or with a format spec such as `{n:02d}`; `{n.x}`, `{n[0]}`, a spec
+that does not suit a number and a width over 1920 are problems, §399), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a
 motion chapter menu), `animated_thumbnails` (with a motion background, the
