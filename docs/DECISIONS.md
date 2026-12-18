@@ -9829,6 +9829,14 @@ picture ffmpeg cannot decode (it decodes one frame first). oncemore draws
 and encodes its Blu-ray menus itself (`bdmenu.encode_menu`) and does not
 call that function, so this changes nothing here.
 
+The web player's still-menu tests (`tests/test_web_still.py`) now pause
+Playwright's clock once the player has opened. `clock.install()` leaves
+the fake clock running with real time, so on a slow machine the time
+between two steps could pass a 3-second hold and the menu timed out early
+(1.6.23's first CI run on Ubuntu). With the clock paused, it moves only by
+`run_for`. Adding a 0.3 s pause between two steps made the test fail
+before this change and pass after it.
+
 ## 395. 1.6.24: bdmvkit 0.11.3, udfkit 0.3.3 and dvdcc 0.2.2
 
 The three libraries fixed findings left open on their pull requests and
