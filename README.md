@@ -2245,7 +2245,9 @@ python tools/golden.py merge FILE     # add such a file to the manifest
   PNGs by their pixels, and every ffmpeg and ffprobe command with the
   build's folders as placeholders. ffmpeg's output changes with its version
   and the computer, so these are kept per ffmpeg (version, system, machine);
-  with another ffmpeg they are built and reported, not compared.
+  with another ffmpeg they are built and reported, not compared. The ISO's
+  date and the version the test disc's menu shows are fixed, so a release
+  does not change them by its number alone (§391).
 * A new computer's answer is added through a file: `record --builds-only
   --out FILE` there writes its build answers without touching the manifest,
   and `merge FILE` puts them in. CI's macOS job does the first after its
