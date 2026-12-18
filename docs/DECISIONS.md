@@ -10341,3 +10341,60 @@ The Rust port copies the old behaviour; a later step brings it in line.
 Tests: `tests/test_port_bugs_408.py` (fonts made in the test, with
 damaged tables; on main before this change 10 of its 13 tests fail, the
 other three check the made font, a good PNG and the notice itself).
+
+## 410. 1.6.26: angles everywhere, and the step-5 port's fixes
+
+1.6.26 gathers three pull requests on one branch so that CI runs once for
+them: #278 (§408, the faults the Rust port's step 5 found in `fontfaces`,
+`splitdisc` and `psd`), #272 (§404, multi-angle titles on a Blu-ray, with
+bdmvkit 0.12.0) and #275 (§403, angles in the app). Their DECISIONS entries
+keep their numbers. #275 was written before #272, when a Blu-ray had no
+angles, so the two are reconciled here:
+
+* **The Blu-ray's angle button stays a link back to its menu.** bdmvkit
+  0.12.0 writes a title's angles but has no way to change one from a
+  button: its actions (`program.parse_action`, its README's list) are
+  `title`, `chapter`, `playlist`, `playall`, `menu`, `lastmenu`, `resume`,
+  `audio`, `subtitle` and `stop`, and `Program.check` refuses `angle:2` as
+  "leads nowhere"; `hdmv.set_streams` sets the audio and subtitle streams
+  only, and `hdmv` has no other command that names an angle. oncemore does
+  not write navigation commands of its own for bdmvkit (§105), so §403's
+  fallback stays: on a Blu-ray an `angle:<n>` button opens its own menu
+  with itself selected (`bluray.no_angles`) and closes a pop-up
+  (`_bd_popups`), and the build warns. Only the words change: the warning
+  no longer says a Blu-ray "has none" of angles but that its button cannot
+  change angle (bdmvkit has no command for it; the remote's Angle key
+  does), and the README, the app's manual and the schema say the same.
+  The app still offers no *Angle n* link in a Blu-ray project. When a
+  bdmvkit release takes an angle action, `tests/test_angles_both_410.py`
+  `TestBdmvkitHasNoAngleCommand` fails, and the button can be made to work.
+* **The web version keeps its angles.** #272 left a title's angles out of
+  the web version with a warning ("the web version leaves angles out"),
+  and #275 made the web version encode each angle as an MP4 of its own. The
+  web version now does what #275 says: `build.inspect` with `web` drops
+  angles only for an AVCHD card or a bdmvkit without angles, and the
+  Blu-ray's checks (the 254-angle limit, a pop-up menu on a title with
+  angles) are not applied to it. #272's test of the web warning is now two:
+  an AVCHD card leaves angles out, and the web version keeps them with no
+  warning. The app's notes say so (the Angles hint names only the AVCHD
+  card; the web note names an MP4 for each angle; the Blu-ray note lists
+  angles, with a short break).
+* **Merged as written:** `project.parse_action` takes both §397's guard
+  on a chapter number of many digits and §403's `angle:<n>`; the README's
+  and the manuals' angle items say both what #272 added (DVD and Blu-ray,
+  the break, the pop-up menu) and what #275 added (timeline, flowchart,
+  the button, the Angle key, the web version). The bdmvkit copy is
+  bdmvkit 0.12.0 from PyPI, written again with `tools/vendor.py bdmvkit
+  --pypi 0.12.0` (the same bytes as #272's), and `tests/test_vendor.py`
+  carries bdmvkit 0.12.0 with main's dvdcc 0.2.2 and udfkit 0.3.3.
+
+A project with a title of two angles and a menu with an `angle:2` button
+now builds both formats: the DVD with no warning, its button setting the
+angle the title plays in (libdvdnav: angle 2 of 2), and the Blu-ray with
+the angle as a clip of its own (libbluray: 2 angles) and one warning for
+the button (`tests/test_angles_both_410.py` `TestBothFormats`). A disc
+without angles is written as before: `tools/golden.py check` matches every
+reference output. The release notes are `docs/release-notes/v1.6.26.md`;
+the version is 1.6.26 in `oncemore/__init__.py`, `pyproject.toml` and the
+contract, which `tests/test_promises.py` and `tests/test_contract_file.py`
+check.

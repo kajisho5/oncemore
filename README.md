@@ -2309,7 +2309,15 @@ named once, in dvdcc's own note, and two settings changed in Preferences
 at the same moment are both kept (DECISIONS §395). 1.6.25 gathers the fixes the
 Rust port of the core found (§397, §399, §401, §405): input that stopped
 oncemore with a Python error now stops with its own message, and discs are
-written byte for byte as before (DECISIONS §407).
+written byte for byte as before (DECISIONS §407). 1.6.26 takes bdmvkit 0.12.0
+and brings angles everywhere: a Blu-ray title can have angles (changed with
+a short break, §404), and the app shows and uses them (the timeline, an
+`angle:<n>` button, the Angle key in Preview and the web version, the
+flowchart; §403). A Blu-ray's buttons cannot change angle, as bdmvkit has
+no command for it, so there an angle button does nothing, with a warning.
+It also fixes what the step-5 port found in fonts, split discs and PSD
+pictures (§408). A disc without angles is written byte for byte as before
+(DECISIONS §410).
 
 Every day `.github/workflows/library-updates.yml` looks on PyPI for a newer
 release of each library oncemore carries and opens a draft pull request that
