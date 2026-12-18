@@ -1900,7 +1900,7 @@ class _Builder:
             self.err(f"{where}.subtitles", "only one subtitle track can be the default",
                      code="one_default_subtitle")
         title = Title(
-            id=t["id"], name=one_line(t.get("name", t["id"])), source=source,
+            id=t["id"], name=one_line(t.get("name")) or t["id"], source=source,
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
             audio_channels_given="channels" in audio,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
@@ -2454,7 +2454,7 @@ class _Builder:
                 items.append(PlaylistItem(tid))
             else:
                 items.append(PlaylistItem(tid, int(a), int(b) if b else int(a)))
-        return Playlist(pl["id"], one_line(pl.get("name", pl["id"])), items, pl.get("end_action", "stop"),
+        return Playlist(pl["id"], one_line(pl.get("name")) or pl["id"], items, pl.get("end_action", "stop"),
                         pl.get("order", "sequential"))
 
     @staticmethod

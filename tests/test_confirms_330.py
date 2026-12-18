@@ -191,6 +191,28 @@ class TestConfirms330(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_manual_advance_names_a_slides_own_pan_zoom(self):
+        """A slide's own pan & zoom goes too when Advance by hand is ticked,
+        so the question names it, even with none on the slideshow (§384)."""
+        data = self.project()
+        data["titles"].append({"id": "ss", "slideshow": {
+            "slides": [{"image": "media/menu_bg.png", "pan_zoom": True},
+                       {"image": "media/menu_bg.png"}]}})
+        self.put(data)
+        with sync_playwright() as p:
+            browser, page, errors, said = self.open(p, ".nav-item[data-view=title][data-id=ss]")
+            page.locator("#ss-manual").wait_for()
+            self.decline = True
+            page.click("#ss-manual")
+            page.wait_for_timeout(300)
+            self.assertTrue(said, "nothing asked")
+            self.assertEqual(said[-1][0], "confirm")
+            self.assertIn("pan and zoom", said[-1][1])
+            self.assertFalse(page.is_checked("#ss-manual"))
+            self.assertTrue(page.evaluate("S.project.titles[2].slideshow.slides[0].pan_zoom"))
+            self.assertEqual(errors, [])
+            browser.close()
+
     # -- #211 -------------------------------------------------------------------
     def test_new_project_button_names_what_it_makes(self):
         d = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-330-new-"))

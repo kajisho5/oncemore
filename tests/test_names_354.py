@@ -203,6 +203,19 @@ class TestOneLine(unittest.TestCase):
         names = [n for _, _, n in web.title_chapters(t, 10)]
         self.assertEqual(names[:3], ["Chapter 1", "Chapter 2", "Real"])
 
+    def test_blank_title_name(self):
+        """A title or playlist named with spaces only has its id for a name,
+        as one with no name (§384); before, the joined MP4's chapters were
+        titled "", " 2", " 3"."""
+        d = project("   \n  ", [None, None, None])
+        d["playlists"] = [{"id": "pl", "name": " \t ", "items": ["t1"]}]
+        p = build(d)
+        t = p.titles[0]
+        self.assertEqual(t.name, "t1")
+        self.assertEqual(p.playlists[0].name, "pl")
+        names = [n for _, _, n in web.title_chapters(t, 10, joined=True)]
+        self.assertEqual(names, ["t1", "t1 2", "t1 3"])
+
     @unittest.skipUnless(FFMPEG, "needs ffmpeg")
     def test_blank_chapter_builds_its_menu(self):
         """Before §356 the menu stopped with "label of button 'ch1' is

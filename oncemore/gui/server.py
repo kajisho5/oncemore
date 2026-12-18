@@ -43,7 +43,8 @@ API (all JSON unless noted):
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
   POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
-                                     check asked with that `stop_id` (its programs too; §289)
+                                     check asked with that `stop_id` (its programs too; §289);
+                                     one not asked yet starts stopped if asked within 60 s (§385)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
   GET  /api/update_status            that download's progress; POST /api/update_reveal shows it
@@ -342,6 +343,10 @@ class App:
         # each: closed, the dialog stops its reading; DECISIONS §204), and the
         # scene detections, exact previews and checks by their `stop_id` (§289)
         self.plans = {}
+        # (a stop that came before what it stops: its stop_id and when, kept
+        # for a short time, so the request that comes after it starts
+        # stopped; §385)
+        self.early_stops = {}
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
@@ -1453,18 +1458,28 @@ class Handler(BaseHTTPRequestHandler):
             self.app.save({"version": 1, "disc": disc, "titles": [], "menus": []})
         self.api_get_state(q)
 
+    # (how long a stop that came first is kept for its request; §385)
+    EARLY_STOP_KEEP = 60.0
+    EARLY_STOPS_MAX = 1000
+
     @contextlib.contextmanager
     def _stoppable(self, body):
         """Run the block with a CancelToken kept under the page's `stop_id`
         (if it sent one), so /api/stop stops it, its programs too: the scene
         dialog, the exact preview and the check (DECISIONS §289; the names
-        dialog's reading is stopped the same way, §204)."""
+        dialog's reading is stopped the same way, §204). A stop that came
+        before it (Cancel pressed at once; the requests are answered each on
+        its own thread) stops it before it starts (§385)."""
         stop_id = str(body.get("stop_id") or "") or None
         token = tools.CancelToken()
         if stop_id:
             with self.app.jobs_lock:
                 self.app.plans[stop_id] = token
+                at = self.app.early_stops.pop(stop_id, None)
+            if at is not None and time.monotonic() - at < self.EARLY_STOP_KEEP:
+                token.cancel()
         try:
+            token.check()
             with tools.cancellable(token):
                 yield token
         finally:
@@ -1480,6 +1495,15 @@ class Handler(BaseHTTPRequestHandler):
         stop_id = str(self.body_json().get("stop_id") or "")
         with self.app.jobs_lock:
             token = self.app.plans.get(stop_id) if stop_id else None
+            if token is None and stop_id:
+                # (not asked yet, or over: kept a while for a request still
+                # on its way, the oldest let go past the most kept; §385)
+                now, early = time.monotonic(), self.app.early_stops
+                for k in [k for k, at in early.items() if now - at >= self.EARLY_STOP_KEEP]:
+                    del early[k]
+                early[stop_id] = now
+                while len(early) > self.EARLY_STOPS_MAX:
+                    del early[next(iter(early))]
         if token is not None:
             token.cancel()
         self.json({"cancelled": token is not None})
@@ -1491,14 +1515,16 @@ class Handler(BaseHTTPRequestHandler):
         self.json(dict(self.app.menu_check(data), rev=rev))
 
     def api_post_validate(self, q):
-        project = build_project(self.app.load(), self.app.path, check_files=True)
         body = self.body_json()
-        fmt = body.get("format") or project.disc.format
-        if fmt == "mp4":
-            fmt = "web"                     # (made as the web version's titles are; §200)
-        if fmt not in ("dvd", "bluray", "web"):
-            raise ValueError("format must be dvd, bluray or web")
+        # (its stop_id kept from the start: a Cancel pressed while the project
+        # is read stops it too; §385)
         with self._stoppable(body):
+            project = build_project(self.app.load(), self.app.path, check_files=True)
+            fmt = body.get("format") or project.disc.format
+            if fmt == "mp4":
+                fmt = "web"                     # (made as the web version's titles are; §200)
+            if fmt not in ("dvd", "bluray", "web"):
+                raise ValueError("format must be dvd, bluray or web")
             infos, plan = build.inspect(project, bd=fmt != "dvd", web=fmt == "web")
         self.json({"valid": True, "summary": build.summary(project, infos, plan)})
 

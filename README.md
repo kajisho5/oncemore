@@ -295,7 +295,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title, menu or playlist names the buttons and end actions that will stop
   and the playlists left empty; *Clear chapter points* names the links that
   will play the title from its start; ticking *Advance by hand* names the
-  music, transitions and seconds it drops. A key or button that does
+  music, transitions, seconds and pan & zoom (the slideshow's, or a slide's
+  own) it drops (§384). A key or button that does
   nothing says why in the status bar (a menu's last button, a chapter within
   half a second of another, the Delete key on a title, menu or playlist),
   and an ID, the page-number format or the disc's label that a field
@@ -345,7 +346,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the dialog's OK makes it), the files brought in, a title of each (a
   preset's titles filled in order; *Basic*: one per file, its *Chapter
   menu* box ticked), the chapters (as Timeline > Add chapter points at
-  intervals / at scene changes, replacing), a top menu from the *Classic*
+  intervals / at scene changes, replacing; no more than a title of the
+  format holds, 99 on a DVD and 999 on a Blu-ray: past it, those kept are
+  spread over the title, and the app says how many it left out before it
+  builds, §382), a top menu from the *Classic*
   template (*Basic*; a preset has its own), and Build of a disc image, or
   of a disc burned. A built-in preset is offered when it has as many titles
   as there are files, of the format chosen. With a project open, a new
@@ -451,7 +455,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title is renamed, and goes (back to automatic) when the title is deleted
   or the disc is made a DVD-5 or a Blu-ray (§266).
 * **Chapters at intervals** (Timeline menu): a chapter every *n* minutes or
-  seconds, replacing the chapters there are or adding to them.
+  seconds, replacing the chapters there are or adding to them. Here and at
+  scene changes a title gets no more chapters than its format holds (99 on
+  a DVD, 999 on a Blu-ray): past it, the points added that are kept are
+  spread over the title, and the dialog says how many are left out (§382).
 * **Chapters at scene changes** (Timeline menu): finds the cuts in the
   picture (sensitivity low, medium or high, or a threshold of 0.05 to 0.95:
   lower finds smaller changes) and puts a chapter at each, at least so many
@@ -636,7 +643,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the check's dialog has **Cancel** (✕ and Esc too); the Simulator's
   ⟲ Restart drops the keys still waiting instead of waiting behind them, and
   a key that takes a moment shows *Pressing the key…*. What the server was
-  doing for them stops too. In Japanese, errors, the check's issues and the build's failures are said
+  doing for them stops too, even when the stop reaches it before what it
+  stops (pressed at once; §385). In Japanese, errors, the check's issues and the build's failures are said
   in Japanese too, with the place named (the video of title "show"); the
   command line keeps its English messages.
 * **One word for one thing** (§322–§327): what follows a title, playlist or
@@ -1069,7 +1077,7 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `burn_speed` | how fast the app burns a disc: `"max"` or a whole number from 1 (times the disc's base speed; `hdiutil burn -speed`, `growisofs -speed=N`; a writer goes no faster than it can, so there is no highest: §315). A lower speed is often more reliable on cheap blanks | the writer chooses |
 | `thumbnail_offset` | seconds after a chapter's start that its thumbnail is grabbed, 0 or more (never later than half way through the chapter): chapter menus and thumbnails that follow a chapter; `auto_chapter_menu.thumbnail_offset` sets it for one title | `1` |
 | `audio` | `{codec, loudness}`: the titles' sound where a title's own `audio` leaves it out: `codec` `ac3` or `lpcm`, `loudness` -70 to -5 LUFS (as a title's). Sound copied as it is (passthrough, DTS) takes neither; a 5.1 title, or one with an AC-3 bitrate of its own, stays AC-3; a title's `audio.loudness: null` keeps its sound as recorded. In the app: Disc settings, *Titles' sound* and *Titles' loudness*; a title's codec and loudness then offer *The disc's* | none (AC-3, as recorded) |
-| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. In the app: *Use for every title* in a title's chapter-menu settings moves its look here, and the empty fields show the disc's values | none |
+| `chapter_menu` | the look of every chapter menu the titles make (`auto_chapter_menu`'s keys) where a title's own says nothing; `id`, `title`, `back`, `return_to` and `thumbnail_offset` are a title's own and refused here. In the app: *Use for every title* in a title's chapter-menu settings moves its look here, over the disc's own (the disc's other settings stay), and the empty fields show the disc's values; with no look of its own the button is greyed (§383) | none |
 | `subtitles_off` | `true`: the disc starts with subtitles off instead of leaving it to the player's language setting (a subtitle track marked `default` still wins); set once at first play | `false` |
 | `font` | path or `null` | auto: Hiragino (macOS) → Noto Sans CJK → DejaVu Sans |
 | `video_bitrate` | `"auto"` or bitrate (`"6M"`, `5500000`), 1–8 Mbit/s; the app's menu offers 1 to 8 Mbit/s (a long show, such as 3 hours on a DVD-5, needs about 3M or less) | `auto` |

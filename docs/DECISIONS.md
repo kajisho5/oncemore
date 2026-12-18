@@ -9015,3 +9015,67 @@ minutes (2898 s) on the run before, with over 1900 tests. Both CI jobs
 Checked with each merged branch's own tests and the suites they touch
 (project, chapter grid, names, menus, text style, theme, silence chapters).
 `docs/release-notes/v1.6.18.md` says it for the person using it.
+
+## 382. Chapters planned past the format's limit
+
+Bug hunt of 1.6.18, M5: Quick disc on a recording of 100.5 minutes with a
+chapter every minute planned 101 chapters on a DVD, and the chain ended in
+"Build failed: titles[0].chapters 101 chapters; a DVD title has at most
+99". Scene changes past about 16 minutes did the same. Timeline > Add
+chapter points at intervals / at scene changes had no cap either, though
+the ◆ button stops at the limit (§254).
+
+`chaptersWith` (app.js), which all three use, now takes the format's limit
+(`limitOf("chapters")`: 99 on a DVD, 999 on a Blu-ray, §358). The chapters
+kept (the first, or all of them when adding) stay; of the points added,
+those nearest an even spread over the title fill the room left, and it
+says how many it left out. Widening the step was not chosen: for scene
+changes there is no step, and one rule for both is easier to say. The two
+dialogs add the count left out to their preview line; Quick disc says it,
+title by title, in one message before it builds. Test:
+`test_quick_disc.test_chapters_held_to_the_format` (99 kept, said once,
+the project valid).
+
+## 383. Use for every title keeps the disc's other chapter-menu settings
+
+Bug hunt of 1.6.18, M6: *Use for every title* (§338) made the title's
+look the disc's `chapter_menu` whole, so the disc's settings the title did
+not set were dropped (`background_color`, `label_size` gone), and with no
+look of its own the disc's settings were deleted. What the title shows is
+the disc's settings with its own over them, and that is what the question
+offers to every title. The title's look now goes over the disc's
+(`{...disc, ...look}`); with no look of its own the button is greyed, its
+tip says why, and pressed anyway it changes nothing. Test:
+`test_app_338.test_chapter_menu_look_goes_over_the_discs`.
+
+## 384. A name of spaces only, and a slide's own pan & zoom asked
+
+Bug hunt of 1.6.18, L2 and L3.
+
+* A title named with spaces only (`"   \n  "`) got the name `""`: §356
+  made a blank chapter name none, but a title's name went through
+  `one_line(t.get("name", t["id"]))`, so the id was used only when there
+  was no key. The joined MP4's chapters were titled `""`, `" 2"`, `" 3"`,
+  and the chapter menu's heading was empty. A blank name is now no name for
+  a title and a playlist alike (`one_line(name) or id`, project.py). Test:
+  `test_names_354.TestOneLine.test_blank_title_name`.
+* Ticking *Advance by hand* deletes each slide's own `pan_zoom` (§338) as
+  well as the slideshow's, but the question (§330) named pan and zoom only
+  for the slideshow's. It names it for either now. Test:
+  `test_confirms_330.test_manual_advance_names_a_slides_own_pan_zoom`.
+
+## 385. A stop that comes before what it stops
+
+Bug hunt of 1.6.18, suspected item 3: the page answers each request on its
+own thread, so a Cancel or Stop pressed at once could send `/api/stop`
+before the server had registered the request's `stop_id` (§289). The stop
+found nothing, and the scene detection, exact preview or check ran to its
+end while the page only dropped its answer.
+
+The server now keeps a stop for an id it does not know, for 60 seconds (at
+most 1000 kept, the oldest let go first); the request that comes with that
+id within that time starts stopped and runs no program. A stop is used
+once. The check also takes its `stop_id` before it reads the project, so a
+Cancel while the project is read stops it too. The answer to `/api/stop`
+is unchanged (`cancelled: false` when nothing was running). Test:
+`test_app_289.test_stop_before_the_request`.
