@@ -9669,3 +9669,20 @@ schema's two copies stay the same); the contract is unchanged. Tests:
 `tests/test_cm_labels_389.py` (the grid, the project, the highlight
 shapes on DVD and Blu-ray, a DVD built without labels, conversion, the app's
 box).
+
+## 390. 1.6.20: labels off, subtitles in groups, the reference outputs
+
+1.6.20 carries §387–§389: the reference outputs and per-layer timings that
+any rewritten layer must match (§387, phase 0 of `docs/ROADMAP.md`),
+subtitle text drawn many cues to an ffmpeg run (§388), and a chapter menu
+without labels (§389), asked for by a person authoring a stage recording.
+The branches touch different code; they were merged as they are, with the
+DECISIONS sections kept in order. The release also carries 1.6.19's last
+fixes (§386), as the branch was made before 1.6.19 was merged.
+
+The macOS answers of `tests/golden/manifest.json` (§387) come from the
+first macOS CI run of this release (the `golden-builds-macos` artifact,
+`python tools/golden.py merge`); until they are merged, the Mac's test of the
+builds against the manifest has nothing to compare with and compares
+nothing, as §387 planned (the two builds there are still compared with
+each other).
