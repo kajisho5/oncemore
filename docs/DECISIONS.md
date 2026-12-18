@@ -9428,5 +9428,11 @@ Two meetings of §368 and §379/§380, checked on the merged branch:
   which takes the links with it (§380). README in both languages. Test:
   `test_convert_368.TestConvert.test_a_page_too_long_for_a_menu_id_refused`.
 
-No test of the branches had to be changed after the merge.
+One older test had to follow a branch: §379 rewrote the app's renaming of
+menu links to go through one `menuId()` map, so
+`test_menu_still_return.TestSaidEverywhere` (1.6.11) no longer found the
+text `m.return_to === oldId`. The Return-key menu is still renamed with
+its menu (`test_ids_179` checks it in the browser); the test now looks
+for `m.return_to = menuId(m.return_to)` instead. Nothing else of the
+branches' tests had to change after the merge.
 `docs/release-notes/v1.6.19.md` says it for the person using it.
