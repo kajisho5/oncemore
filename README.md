@@ -788,6 +788,17 @@ with `python contract/generate.py` after a contract change or a version bump; a 
 * An output folder that may not be written in stops the build before
   anything is encoded, with exit code 1 and the folder named (not oncemore's
   hidden work folder inside it; §362).
+* Input that is not what it should be stops with oncemore's own message,
+  never a Python error (§401): `simulate`'s `seek` with no seconds (it is
+  `seek:<seconds>`) and `select:` with a character that is a digit but not a
+  number (`select:²`); a build request that is not UTF-8, or a folder given
+  for it; a video stream found broken halfway through its flags, which is
+  left as it was (all or nothing); and a DVD's IFO files whose program
+  chain, program or cell numbers are 0 or past their tables, or whose
+  tables go past the end of the file, when the layer break is read.
+  `simulate`'s `end` on a title whose end plays it again (its end action, or
+  a script) stops when the title starts again as it did before, as a player
+  would play it on and on, and says so.
 * A DVD is encoded in **2 passes** by default (`--fast`: 1 pass); a Blu-ray
   and the web version at a constant quality (`--fast`: a quicker, slightly
   worse encode).
