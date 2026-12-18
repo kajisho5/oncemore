@@ -292,15 +292,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   a layer (Undo brings it back, as the status bar says), but never a menu's
   last button (§331).
 * **What a change takes with it is said first** (§330, §331): deleting a
-  title, menu or playlist names the buttons and end actions that will stop
-  and the playlists left empty; *Clear chapter points* names the links that
+  title, menu or playlist names the buttons (a menu's, or over a title), end
+  actions and scripts whose links to it will stop, and the playlists left
+  empty (renaming one makes every link follow, a title's chapter menus
+  named after it too, §380); *Clear chapter points* names the links that
   will play the title from its start; ticking *Advance by hand* names the
   music, transitions and seconds it drops. A key or button that does
   nothing says why in the status bar (a menu's last button, a chapter within
   half a second of another, the Delete key on a title, menu or playlist),
   and an ID, the page-number format or the disc's label that a field
   refuses is said under it: empty, a character an ID cannot have (letters,
-  digits, `-` and `_`, up to 40), or already used (§332). *Delete page* says
+  digits, `-` and `_`, up to 100), or already used (§332). *Delete page* says
   what went and that Undo brings it back. The new-project dialog's button
   reads *Create empty project*; *Create from template* uses the template.
 * **Save menu as template** (Menu menu): the menu and copies of its pictures,
@@ -357,7 +359,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   brings parts of one into the project that is open: its menus (the
   default; an id the project has becomes `<id>-2`, and the links inside
   follow), its disc settings, or its titles' settings on the titles of the
-  same id. What it adds and renames is shown before OK, and Undo takes it
+  same id. The disc settings include the sound (`disc.audio`) and the look of
+  the chapter menus (`disc.chapter_menu`), and the titles' settings their web
+  quality. What it adds and renames is shown before OK, and Undo takes it
   back; the project's media, chapters, menus of names and subtitles are
   never changed. A link to a later page of a chapter menu (`menu:scenes_2`)
   is kept when the project's chapter menu has that page. On the command
@@ -1125,7 +1129,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `auto_chapter_menu` | `true` or object (below) | off |
 
 `auto_chapter_menu` object: `id` (default `chapters_<title id>`; extra pages get
-`_2`, `_3`…), `title` (heading), `back` (action of the BACK button, default:
+`_2`, `_3`…; such an id can be longer than an id's 100 characters, up to 113,
+and a link names it as it is), `title` (heading), `back` (action of the BACK button, default:
 the first-play menu), `label_format` (default `"Chapter {n}"`), `back_label`,
 `prev_label`, `next_label`, `background`, `background_color`, `text_color`,
 `highlight_color`, `select_color`, `normal_color`, `audio`, `duration`, `thumbnail_offset`, `background_video` (a

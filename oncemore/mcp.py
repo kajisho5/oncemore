@@ -476,8 +476,8 @@ class Server:
               "Bring parts of a project template into the project: its menus (default; with "
               "their files, an id the project has renamed <id>-2 and the links inside them "
               "following), its disc settings (first play, theme, font, thumbnail offset, "
-              "subtitle style), its titles' end action, Menu key and chapter menu (on the "
-              "project's titles of the same id). The project's media, chapters, menus of "
+              "subtitle style, sound, the look of the chapter menus), its titles' end action, "
+              "Menu key, chapter menu and web quality (on the project's titles of the same id). The project's media, chapters, menus of "
               "names and subtitles are never changed.",
               _obj({"folder": FOLDER, "template": {"type": "string"},
                     "menus": {"type": "boolean", "default": True},

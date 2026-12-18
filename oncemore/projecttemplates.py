@@ -24,7 +24,7 @@ import shutil
 
 from . import __version__, silencechapters, usertemplates
 from .errors import OncemoreError
-from .project import PROJECT_FILENAME, is_image
+from .project import BD_CHAPTERS, PROJECT_FILENAME, is_image
 
 FOLDER = "projects"
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -33,9 +33,11 @@ _TITLE_DROP = ("source", "clips", "slideshow", "chapters", "subtitles", "caption
 # what the disc loses: the files and the chapter that belong to one year's recording
 _DISC_DROP = ("rom_files", "layer_break")
 # Import from template: the disc settings and the title settings it brings
+# (with the sound and the chapter menus' look of every title, and a title's
+# web quality, as the project keeps them since §338; §381)
 DISC_KEYS = ("first_play", "title_key", "theme", "font", "thumbnail_offset", "subtitle_style",
-             "subtitles_off")
-TITLE_KEYS = ("end_action", "remote_menu", "auto_chapter_menu", "prohibit")
+             "subtitles_off", "audio", "chapter_menu")
+TITLE_KEYS = ("end_action", "remote_menu", "auto_chapter_menu", "prohibit", "web_quality")
 
 
 def library():
@@ -306,11 +308,13 @@ def new(tid, folder, force=False):
 
 # -- Import from template: parts of it into an open project ------------------------
 def _free_id(want, taken):
+    """`want`, or <want>-2, -3 ... where the project has it: cut to keep
+    within an id's 100 characters (DECISIONS §310, §381)."""
     if want not in taken:
         return want
     n = 2
     while True:
-        cand = f"{want[:40 - len(str(n)) - 1]}-{n}"
+        cand = f"{want[:MAX_ID - len(str(n)) - 1]}-{n}"
         if cand not in taken:
             return cand
         n += 1
@@ -338,6 +342,15 @@ def _made_menus(data, project_dir):
         return set()
 
 
+MAX_ID = 100              # characters of an id (the schema's; DECISIONS §310)
+MAX_PAGES = BD_CHAPTERS   # pages of a chapter menu: a Blu-ray's 999 chapters, one a page
+
+
+def chapter_pages(first):
+    """The ids of the later pages a chapter menu `first` could ever have."""
+    return {f"{first}_{n}" for n in range(2, MAX_PAGES + 1)}
+
+
 def taken_menu_ids(data):
     """The menu ids the project JSON `data` has or makes: its menus and every
     page a chapter menu of its titles could have."""
@@ -347,8 +360,9 @@ def taken_menu_ids(data):
         if cm:
             first = (cm.get("id") if isinstance(cm, dict) else None) or f"chapters_{t['id']}"
             taken.add(first)
-            # (its later pages are <id>_2, <id>_3 ...: as many as it could ever have, §191)
-            taken.update(f"{first}_{n}" for n in range(2, 100))
+            # (its later pages are <id>_2, <id>_3 ...: as many as it could ever have,
+            # a Blu-ray's 999 chapters one a page; §191, §381)
+            taken.update(chapter_pages(first))
     return taken
 
 

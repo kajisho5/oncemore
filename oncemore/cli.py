@@ -1322,10 +1322,10 @@ def make_parser():
                    help="its menus, with their files (an id the project has is renamed <id>-2)")
     t.add_argument("--disc", action="store_true",
                    help="its disc settings: first play, theme, font, thumbnail offset, "
-                        "subtitle style")
+                        "subtitle style, sound, the look of the chapter menus")
     t.add_argument("--titles", action="store_true",
-                   help="its titles' end action, Menu key and chapter menu, on the project's "
-                        "titles of the same id")
+                   help="its titles' end action, Menu key, chapter menu and web quality, on "
+                        "the project's titles of the same id")
     s.set_defaults(func=cmd_template)
 
     s = sub.add_parser("mcp", parents=[common],
