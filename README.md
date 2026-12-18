@@ -2223,6 +2223,8 @@ python tools/golden.py check          # build, compare; exit 0 when all match
 python tools/golden.py record         # write the manifest again after a change meant to change a disc
 python tools/golden.py twice          # build twice and compare the two builds
 python tools/golden.py list           # the fixtures
+python tools/golden.py record --builds-only --out FILE   # this computer's build answers, to FILE
+python tools/golden.py merge FILE     # add such a file to the manifest
 ```
 
 * The `lib-*` fixtures run udfkit, vtskit, bdmvkit, dvdcc and png4 on fixed
@@ -2234,6 +2236,13 @@ python tools/golden.py list           # the fixtures
   build's folders as placeholders. ffmpeg's output changes with its version
   and the computer, so these are kept per ffmpeg (version, system, machine);
   with another ffmpeg they are built and reported, not compared.
+* A new computer's answer is added through a file: `record --builds-only
+  --out FILE` there writes its build answers without touching the manifest,
+  and `merge FILE` puts them in. CI's macOS job does the first after its
+  tests and uploads the file as the artifact `golden-builds-macos`; to add
+  it, download it, run `python tools/golden.py merge golden-builds-macos.json`
+  and commit the manifest. A file made with another date or number of
+  threads is refused.
 * For a build to come out the same each time, the harness gives the ISO a
   fixed date and ffmpeg one thread (`ONCEMORE_THREADS=1`), with a new cache
   and settings folder. It reads ffmpeg's commands through `ONCEMORE_FFMPEG`

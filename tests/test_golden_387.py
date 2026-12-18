@@ -3,8 +3,9 @@
 The library fixtures run without ffmpeg and are compared with the manifest
 on every computer. The builds' bytes depend on ffmpeg, so the sample
 project is built twice as a DVD and twice as a Blu-ray and the two builds
-must agree everywhere; with the ffmpeg the manifest was recorded with
-(Ubuntu 24.04's, as on CI) they must also match it.
+must agree everywhere; with an ffmpeg the manifest has an answer for
+(Ubuntu 24.04's, as on CI, and the Mac's once CI's file is merged) they
+must also match it. TestOtherComputers covers how such an answer is added.
 """
 
 import concurrent.futures
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import unittest
 import zlib
+from unittest import mock
 
 from tests.helpers import ROOT
 
@@ -182,6 +184,106 @@ class TestBuilds(unittest.TestCase):
             return
         for n in ("sample-dvd", "sample-bluray"):
             self.assertEqual(golden.compare(n, ref["fixtures"][n], self.res[(n, "first")]), [], n)
+
+
+class TestOtherComputers(unittest.TestCase):
+    """record --builds-only --out on another computer (CI's Mac), merge here.
+    The builds are faked: what is tested is the file and the merge."""
+
+    KEY = "9.1 Darwin arm64"
+
+    @staticmethod
+    def fake_build(name, work):
+        return {"files": {"disc/VIDEO_TS/VIDEO_TS.IFO": name[:1] * 64, "image.iso": "9" * 64},
+                "pixels": {"work/menus/main.base.png": "8" * 64},
+                "argv": [json.dumps(["ffmpeg", "-i", f"<PROJECT>/{name}"])]}
+
+    def record(self, out, *only):
+        built = []
+
+        def build(name, work):
+            built.append(name)
+            return self.fake_build(name, work)
+        with mock.patch.object(golden, "run_build", build), \
+                mock.patch.object(golden, "ffmpeg_key", lambda *a: self.KEY), \
+                mock.patch("sys.stdout"):
+            rc = golden.main(["record", "--builds-only", "--out", out]
+                             + (["--only", *only] if only else []))
+        self.assertEqual(rc, 0)
+        return built
+
+    def merge(self, path, manifest):
+        with mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            return golden.main(["merge", path, "--manifest", manifest])
+
+    def test_record_builds_only_writes_this_computers_answers(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "mac.json")
+            before = golden.load_manifest()
+            built = self.record(out)
+            self.assertEqual(sorted(built), sorted(n for n, fx in golden.FIXTURES.items()
+                                                   if fx["kind"] == "build"))
+            with open(out) as f:
+                data = json.load(f)
+            self.assertEqual(data["format"], golden.BUILDS_FORMAT)
+            self.assertEqual(list(data["builds"]), [self.KEY])
+            self.assertEqual(set(data["builds"][self.KEY]["fixtures"]), set(built))
+            self.assertNotIn("library", data)
+            self.assertEqual(golden.load_manifest(), before)     # the manifest is left alone
+
+    def test_merge_adds_the_answers_and_keeps_the_rest(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, manifest = os.path.join(d, "mac.json"), os.path.join(d, "manifest.json")
+            golden.save_manifest(golden.load_manifest(), manifest)
+            before = golden.load_manifest(manifest)
+            self.record(out, "sample-dvd", "sample-bluray")
+            self.assertEqual(self.merge(out, manifest), 0)
+            after = golden.load_manifest(manifest)
+            self.assertEqual(after["library"], before["library"])
+            for key in before["builds"]:
+                self.assertEqual(after["builds"][key], before["builds"][key])
+            mac = after["builds"][self.KEY]
+            self.assertEqual(mac["ffmpeg"], self.KEY)
+            self.assertEqual(mac["fixtures"]["sample-dvd"], self.fake_build("sample-dvd", None))
+            # check then compares a build on that computer with it
+            self.assertEqual(golden.compare("sample-dvd", golden.reference(after, "sample-dvd", self.KEY),
+                                            self.fake_build("sample-dvd", None)), [])
+            # merged again: replaced, not doubled
+            self.assertEqual(self.merge(out, manifest), 0)
+            self.assertEqual(golden.load_manifest(manifest), after)
+
+    def test_merge_refuses_what_is_not_an_answer(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, manifest = os.path.join(d, "mac.json"), os.path.join(d, "manifest.json")
+            golden.save_manifest(golden.load_manifest(), manifest)
+            before = golden.load_manifest(manifest)
+            self.record(out, "sample-dvd")
+            with open(out) as f:
+                good = json.load(f)
+            other_date = copy.deepcopy(good)
+            other_date["fixed_date"] = "2024-01-01T00:00:00+00:00"
+            other_threads = copy.deepcopy(good)
+            other_threads["threads"] = 4
+            library = copy.deepcopy(good)
+            library["builds"][self.KEY]["fixtures"]["lib-png4"] = {"pixels": {}}
+            empty_files = copy.deepcopy(good)
+            empty_files["builds"][self.KEY]["fixtures"]["sample-dvd"]["files"] = {}
+            bad = [other_date, other_threads, library, empty_files, golden.load_manifest(manifest)]
+            for k, data in enumerate(bad):
+                path = os.path.join(d, f"bad{k}.json")
+                with open(path, "w") as f:
+                    json.dump(data, f)
+                self.assertEqual(self.merge(path, manifest), 2, k)
+                self.assertEqual(golden.load_manifest(manifest), before, k)
+
+    def test_ci_records_the_macs_answer(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml")) as f:
+            ci = f.read()
+        mac = ci[ci.index("\n  macos:"):ci.index("\n  macos-app:")]
+        self.assertIn("python tools/golden.py record --builds-only --out golden-builds-macos.json", mac)
+        self.assertIn("actions/upload-artifact@v6", mac)
+        self.assertIn("path: golden-builds-macos.json", mac)
+        self.assertLess(mac.index("python -m unittest"), mac.index("tools/golden.py record"))
 
 
 if __name__ == "__main__":

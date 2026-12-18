@@ -9492,6 +9492,23 @@ fixtures and compares them with `tests/golden/manifest.json`.
   did not compare (`--strict` makes that exit 3). The manifest holds the
   answer for `6.1.1-3ubuntu5 Linux x86_64`, the ffmpeg of CI's Ubuntu
   24.04 runner.
+* **Another computer's answer** (macOS first, so the comparison runs on
+  both CI platforms; no Mac is at hand where the harness was written):
+  `golden.py record --builds-only --out FILE` builds the build fixtures
+  only and writes this computer's answers to FILE, in a format of their
+  own (`oncemore-golden-builds/1`, with the fixed date and the number of
+  threads they were made with), leaving the manifest alone; `golden.py
+  merge FILE` puts them into the manifest under their ffmpeg key, replacing
+  that key's answers for those fixtures and keeping everything else. A
+  file made with another date or other threads, one naming a fixture that
+  is not a build, or one whose answers lack their files is refused (exit
+  2) and the manifest is not changed. CI's macOS job runs the record after
+  its tests and uploads the file as the artifact `golden-builds-macos`
+  (`actions/upload-artifact@v6`, as the repository's other uploads); a
+  failing record fails the job. Adding it is then: download the artifact,
+  `python tools/golden.py merge golden-builds-macos.json`, commit. When
+  Homebrew's ffmpeg changes version, the key changes, the new ffmpeg has no
+  answer and its builds are not compared until its file is merged.
 * Fixtures: `sample-dvd` (init, 2 passes), `sample-bluray` (init,
   `--fast`), `sample-dvd-pal` (init `--standard PAL --aspect 4:3`,
   `--fast`) and `testdisc-dvd` (`oncemore testdisc`: subtitles, 5.1, a
@@ -9515,4 +9532,9 @@ commands caught with no folder of the build left in them, and, where the
 manifest has an answer for this ffmpeg (CI's Ubuntu), equal to it; PNGs
 compared by pixels (the same picture compressed again matches, one pixel
 more does not); `check` exits 1 and names the file when the manifest is
-changed.
+changed; `record --builds-only --out` writes only the builds' answers and
+leaves the manifest alone, `merge` adds them and keeps the rest, merging
+twice changes nothing more, and a file of another date, other threads, a
+library fixture or empty answers is refused (the builds faked:
+`TestOtherComputers`); the macOS job records and uploads the file after its
+tests.

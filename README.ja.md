@@ -1475,10 +1475,13 @@ python tools/golden.py check          # ビルドして比べる。すべて一�
 python tools/golden.py record         # ディスクを変えるための変更の後、manifest を書き直す
 python tools/golden.py twice          # 2回ビルドして、その2つを比べる
 python tools/golden.py list           # フィクスチャの一覧
+python tools/golden.py record --builds-only --out FILE   # このコンピュータのビルドの答えを FILE へ
+python tools/golden.py merge FILE     # そのファイルを manifest に加える
 ```
 
 * `lib-*` のフィクスチャは、udfkit・vtskit・bdmvkit・dvdcc・png4 を決まった入力で動かします。ffmpeg を使わないので、どのコンピュータでも同じ結果になります。
 * ビルドのフィクスチャ（`oncemore init` のサンプルを DVD・PAL の DVD・Blu-ray で、`oncemore testdisc` を DVD で）は、ディスクの全ファイルと ISO の SHA-256、それらの元になる作業ファイル（エンコードしたストリーム、メニューの `.sup`）、PNG はピクセルで、そして ffmpeg と ffprobe の全コマンドをビルドのフォルダを置き換えた形で記録します。ffmpeg の出力はバージョンとコンピュータで変わるので、これらは ffmpeg ごと（バージョン、OS、CPU）に持ちます。別の ffmpeg ではビルドして報告し、比べません。
+* 新しいコンピュータの答えはファイルを通して加えます。そのコンピュータで `record --builds-only --out FILE` を実行すると、manifest に触れずにビルドの答えを書き出します。それを `merge FILE` で manifest に入れます。CI の macOS ジョブはテストの後で前者を行い、ファイルを成果物 `golden-builds-macos` としてアップロードします。加えるには、それをダウンロードして `python tools/golden.py merge golden-builds-macos.json` を実行し、manifest をコミットします。別の日付やスレッド数で作られたファイルは受け付けません。
 * 毎回同じビルドになるよう、ハーネスは ISO の日付を固定し、ffmpeg を1スレッドにし（`ONCEMORE_THREADS=1`）、キャッシュと設定のフォルダを新しく作ります。ffmpeg のコマンドは `ONCEMORE_FFMPEG` と `ONCEMORE_FFPROBE` を通して読みます。oncemore 自体は変えていません。
 
 `tools/measure.py <project> -o disc.iso [--format bluray]` はプロジェクトをビルドし、各層（vtskit、udfkit、dvdcc、bdmvkit のストリーム読み取り、lpcmfix、png4、それ以外の oncemore）にかかった時間と、ffmpeg が動いていた時間を示します。計測結果は `docs/measurements/` にあります。

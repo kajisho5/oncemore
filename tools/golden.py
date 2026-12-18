@@ -6,6 +6,9 @@ tests/golden/manifest.json (DECISIONS §387).
     python tools/golden.py record                (build, write the manifest)
     python tools/golden.py twice                 (build twice, compare the two builds)
     python tools/golden.py list                  (the fixtures)
+    python tools/golden.py record --builds-only --out FILE
+                                                 (this computer's build answers, to FILE)
+    python tools/golden.py merge FILE            (add such a file to the manifest)
     ... --only sample-dvd lib-udfkit-dvd         (some of them)
     ... --keep DIR                               (keep the builds in DIR)
 
@@ -21,6 +24,9 @@ Two kinds of fixture:
   version, the system and the machine: `ffmpeg_key()`). A build with an
   ffmpeg the manifest has no answer for is built and reported, not
   compared; `twice` checks that two builds agree on any computer.
+  Another computer's answer is added by running `record --builds-only
+  --out FILE` there (CI's macOS job does, and uploads the file) and
+  `merge FILE` here.
 
 What is compared, for a build:
 
@@ -575,9 +581,58 @@ def reference(manifest, name, key):
     return manifest.get("builds", {}).get(key, {}).get("fixtures", {}).get(name)
 
 
+BUILDS_FORMAT = "oncemore-golden-builds/1"
+
+
+def builds_answer(results, key):
+    """One computer's answers for the build fixtures, as `record
+    --builds-only --out` writes them and `merge` reads them."""
+    return {"format": BUILDS_FORMAT, "fixed_date": FIXED_DATE.isoformat(),
+            "threads": int(THREADS),
+            "builds": {key: {"ffmpeg": key, "fixtures": {
+                n: r for n, r in results.items() if FIXTURES[n]["kind"] == "build"}}}}
+
+
+def merge_answers(manifest, answer):
+    """Put a builds_answer into the manifest; returns lines saying what was
+    added or replaced. Raises ValueError for a file that is not such an
+    answer, or that was made with another date or other threads than this
+    harness uses (its hashes would not be comparable)."""
+    if not isinstance(answer, dict) or answer.get("format") != BUILDS_FORMAT:
+        raise ValueError(f"not a file of `record --builds-only --out` ({BUILDS_FORMAT})")
+    if answer.get("fixed_date") != FIXED_DATE.isoformat() or answer.get("threads") != int(THREADS):
+        raise ValueError(f"made with date {answer.get('fixed_date')} and {answer.get('threads')} "
+                         f"thread(s); this harness uses {FIXED_DATE.isoformat()} and {THREADS}")
+    lines = []
+    for key, entry in sorted(answer.get("builds", {}).items()):
+        fixtures = entry.get("fixtures") or {}
+        if not fixtures:
+            raise ValueError(f"{key}: no fixtures")
+        for n, r in fixtures.items():
+            if FIXTURES.get(n, {}).get("kind") != "build":
+                raise ValueError(f"{key}: {n} is not a build fixture")
+            if not (isinstance(r, dict) and set(r) == {"files", "pixels", "argv"} and r["files"]):
+                raise ValueError(f"{key}: {n} is not a build's answer (files, pixels, argv)")
+        have = manifest.setdefault("builds", {}).setdefault(key, {"fixtures": {}})
+        have["ffmpeg"] = key
+        for n, r in sorted(fixtures.items()):
+            lines.append(f"{key}: {n} {'replaced' if n in have['fixtures'] else 'added'}")
+            have["fixtures"][n] = r
+    return lines
+
+
 def cmd_record(args, names, root):
     key = ffmpeg_key()
+    if args.builds_only:
+        names = [n for n in names if FIXTURES[n]["kind"] == "build"]
     res = run_fixtures(names, root, args.jobs)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(builds_answer(res, key), f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.write("\n")
+        print(f"recorded {len(res)} build fixtures (ffmpeg: {key}) in {args.out}; "
+              f"add them with: python tools/golden.py merge {args.out}")
+        return 0
     manifest = load_manifest(args.manifest)
     for n, r in res.items():
         if FIXTURES[n]["kind"] == "library":
@@ -588,6 +643,22 @@ def cmd_record(args, names, root):
             entry["ffmpeg"] = key
     save_manifest(manifest, args.manifest)
     print(f"recorded {len(res)} fixtures (ffmpeg: {key}) in {args.manifest}")
+    return 0
+
+
+def cmd_merge(args):
+    with open(args.file, encoding="utf-8") as f:
+        answer = json.load(f)
+    manifest = load_manifest(args.manifest)
+    try:
+        lines = merge_answers(manifest, answer)
+    except ValueError as e:
+        print(f"{args.file}: {e}", file=sys.stderr)
+        return 2
+    save_manifest(manifest, args.manifest)
+    for line in lines:
+        print(line)
+    print(f"merged into {args.manifest}")
     return 0
 
 
@@ -631,7 +702,12 @@ def main(argv=None):
     if argv[:1] == ["_oncemore"]:
         return _child(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("command", choices=("record", "check", "twice", "list"))
+    ap.add_argument("command", choices=("record", "check", "twice", "list", "merge"))
+    ap.add_argument("file", nargs="?", help="merge: a file `record --builds-only --out` wrote")
+    ap.add_argument("--builds-only", action="store_true",
+                    help="record: the build fixtures only (this computer's ffmpeg), not lib-*")
+    ap.add_argument("--out", metavar="FILE",
+                    help="record --builds-only: write the answers to FILE, not into the manifest")
     ap.add_argument("--only", nargs="+", metavar="FIXTURE", help="these fixtures (default: all)")
     ap.add_argument("--manifest", default=MANIFEST)
     ap.add_argument("--keep", metavar="DIR", help="build in DIR and keep it")
@@ -639,6 +715,14 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true",
                     help="check: exit 3 when a fixture has no reference for this ffmpeg")
     args = ap.parse_args(argv)
+    if args.command == "merge":
+        if not args.file:
+            ap.error("merge needs the file to merge")
+        return cmd_merge(args)
+    if args.file:
+        ap.error(f"{args.command} takes no file")
+    if args.out and not (args.command == "record" and args.builds_only):
+        ap.error("--out goes with record --builds-only")
     if args.command == "list":
         for n, fx in FIXTURES.items():
             print(f"{n:22} {fx['kind']:8} {fx['about']}")
