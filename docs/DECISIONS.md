@@ -9694,3 +9694,23 @@ about 36% faster (2.9 s to 1.85 s on a 4-core Linux test machine). The files it
 writes are the same, byte for byte: vtskit's own suite compares 294 files
 by digest, and the reference outputs of §387 still match.
 `tests/test_vendor.py` now asks for 0.7.1 at least.
+
+## 391. 1.6.21: udfkit 0.3.2, and the reference outputs fixed on the version
+
+udfkit 0.3.2 fixes the Blu-ray image's Logical Volume Integrity Descriptor:
+its table of partition sizes (ECMA-167 3/10.10) said the physical partition
+was 0 blocks long, as the free-space entries were written two words at a
+time and the second overwrote the first size. The Rust port of udfkit found
+it while matching the Python bytes. Only that descriptor changes (the size,
+its checksum and CRC); the files on the disc are the same. oncemore takes
+the release with `tools/vendor.py udfkit --pypi 0.3.2`, and
+`tests/test_vendor.py` asks for 0.3.2 at least.
+
+Recording the reference outputs again (§387) showed that the test disc's
+menu prints oncemore's version, so every release would change the
+`testdisc-dvd` answers by its number alone, and the Linux answers already
+did not match 1.6.20. The harness now fixes that version (`FIXED_VERSION`
+in `tools/golden.py`, as it fixes the ISO's date); the disc people burn
+still shows the real version. The Linux answers are recorded again; the
+macOS answers are dropped and merged again from this release's macOS CI
+run, as in §390.
