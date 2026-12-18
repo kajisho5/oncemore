@@ -5,6 +5,7 @@ most 4 colours (one of them transparent). We write palette PNGs (colour type 3)
 with a tRNS chunk carrying per-entry alpha.
 """
 
+import re
 import struct
 import zlib
 
@@ -49,6 +50,10 @@ class Canvas:
                 self.pixels[y * self.width + x] = index
 
     def get(self, x, y):
+        # (a place outside the canvas is no pixel of it: a negative one took
+        # a pixel from the end, one past a row the next row's; §405)
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise IndexError(f"({x}, {y}) is outside the {self.width}x{self.height} canvas")
         return self.pixels[y * self.width + x]
 
     def used_indices(self):
@@ -97,6 +102,10 @@ def _chunk(kind, data):
     return c + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
 
 
+# (a palette PNG's bit depths; 16 is for other colour types: §405)
+_DEPTHS = (1, 2, 4, 8)
+
+
 def _bit_depth_for(n):
     for d in (1, 2, 4, 8):
         if n <= (1 << d):
@@ -111,6 +120,8 @@ def encode_indexed_png(canvas, palette, bit_depth=None):
     if max(canvas.pixels, default=0) >= len(palette):
         raise ValueError("canvas uses an index outside the palette")
     depth = bit_depth or _bit_depth_for(len(palette))
+    if depth not in _DEPTHS:
+        raise ValueError(f"bit depth must be 1, 2, 4 or 8, not {depth}")
     if len(palette) > (1 << depth):
         raise ValueError(f"{len(palette)} colours do not fit in {depth} bits")
     w, h = canvas.width, canvas.height
@@ -184,6 +195,8 @@ def read_indexed_png(data):
     w, h, depth, ctype, _, _, interlace = ihdr
     if ctype != 3 or interlace != 0:
         raise ValueError("only non-interlaced palette PNGs are supported")
+    if depth not in _DEPTHS:
+        raise ValueError(f"bit depth {depth} is not one of a palette PNG (1, 2, 4 or 8)")
     raw = zlib.decompress(idat)
     stride = (w * depth + 7) // 8
     canvas = Canvas(w, h)
@@ -237,7 +250,9 @@ def _unfilter(ftype, line, prev, bpp):
 def parse_color(value):
     """'#RRGGBB' or '#RRGGBBAA' -> (r, g, b, a)."""
     s = value.lstrip("#")
-    if len(s) not in (6, 8):
+    # (hex digits only: int(s, 16) also takes signs, underscores, spaces and
+    # other scripts' digits, and "#-1-2-3" was a colour; §405)
+    if not re.fullmatch(r"[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", s):
         raise ValueError(f"invalid colour {value!r}")
     r, g, b = int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
     a = int(s[6:8], 16) if len(s) == 8 else 255

@@ -196,6 +196,22 @@ fn tokens(text: &str) -> Result<Vec<Tok>> {
                 }
                 j += 1;
             }
+            // (a register holds 16 bits: a number of more digits than
+            // 65535's is refused here, before int() (§397))
+            let raw: Vec<char> = rest[..j].to_vec();
+            let first = raw.iter().position(|&c| c != '0').unwrap_or(raw.len());
+            if raw.len() - first > 5 {
+                let shown: String = if raw.len() <= 12 {
+                    raw.iter().collect()
+                } else {
+                    format!(
+                        "{}\u{2026} ({} digits)",
+                        raw[..10].iter().collect::<String>(),
+                        raw.len()
+                    )
+                };
+                return script_error(format!("{shown} is not 0 to 65535: a DVD register holds 16 bits"));
+            }
             tok = Tok::Num(py::int_of(&digits)?);
             tok_len = j;
         } else if rest.len() >= 4
@@ -571,11 +587,32 @@ impl Parser {
                     return Ok(Node::Param(p));
                 }
                 if letter_digits(w, 's') {
-                    let digits: String = w.chars().skip(1).collect();
-                    return match py::int_of(&digits)? {
-                        Json::Int(n) if (0..=23).contains(&n) => Ok(Node::Param(n)),
-                        _ => script_error(format!("{w}: the player's parameters are s0 to s23")),
+                    // (s and a number of more than two digits is refused
+                    // before int(), which stops at 4300 (§397))
+                    let wc: Vec<char> = w.chars().collect();
+                    let n: String = wc[1..]
+                        .iter()
+                        .collect::<String>()
+                        .trim_start_matches('0')
+                        .to_string();
+                    let n = if n.is_empty() { "0".to_string() } else { n };
+                    if n.chars().count() <= 2 {
+                        if let Json::Int(n) = py::int_of(&n)? {
+                            if (0..=23).contains(&n) {
+                                return Ok(Node::Param(n));
+                            }
+                        }
+                    }
+                    let shown = if wc.len() <= 12 {
+                        w.clone()
+                    } else {
+                        format!(
+                            "{}\u{2026} ({} digits)",
+                            wc[..10].iter().collect::<String>(),
+                            wc.len() - 1
+                        )
                     };
+                    return script_error(format!("{shown}: the player's parameters are s0 to s23"));
                 }
                 if letter_digits(w, 'g') {
                     return script_error(format!(

@@ -82,6 +82,20 @@ pub struct Simulator<'a> {
 
 type S = Vec<(String, Json)>;
 
+/// A copy of v with every object's keys sorted (json.dumps' sort_keys).
+fn sorted_keys(v: &Json) -> Json {
+    match v {
+        Json::Obj(items) => {
+            let mut items: Vec<(String, Json)> =
+                items.iter().map(|(k, x)| (k.clone(), sorted_keys(x))).collect();
+            items.sort_by(|a, b| a.0.cmp(&b.0));
+            Json::Obj(items)
+        }
+        Json::Arr(xs) => Json::Arr(xs.iter().map(sorted_keys).collect()),
+        other => other.clone(),
+    }
+}
+
 fn get<'b>(s: &'b S, k: &str) -> &'b Json {
     static NULL: Json = Json::Null;
     s.iter().find(|(x, _)| x == k).map(|(_, v)| v).unwrap_or(&NULL)
@@ -153,7 +167,8 @@ impl<'a> Simulator<'a> {
         if let Some(k) = ids.iter().position(|x| *x == Json::str(arg)) {
             return Ok(k as i64 + 1);
         }
-        if !arg.is_empty() && arg.chars().all(crate::unicode::digit) {
+        // (isdecimal, not isdigit: "²" is a digit int() does not read; §401)
+        if !arg.is_empty() && arg.chars().all(|c| crate::unicode::decimal(c).is_some()) {
             let n = py::int_of(arg)?;
             if let Json::Int(n) = n {
                 if 1 <= n && n <= ids.len() as i64 {
@@ -607,13 +622,19 @@ impl<'a> Simulator<'a> {
         if let Some(rest) = key.strip_prefix("select:") {
             sarg = rest.to_string();
             key = "select".into();
+        } else if key == "seek" {
+            // (a seek says where to: without it there is nothing to do; §401)
+            return sim_error("seek: say where, as seek:<seconds into the title> (seek:90)");
         } else if let Some(rest) = key.strip_prefix("seek:") {
-            match py::float_of(rest) {
-                Ok(v) => farg = Some(v),
-                Err(e) if e.kind == "ValueError" => {
-                    return sim_error(format!("seek:{rest}: seconds into the title"))
-                }
+            let v = match py::float_of(rest) {
+                Ok(v) => Some(v),
+                Err(e) if e.kind == "ValueError" => None,
                 Err(e) => return Err(e),
+            };
+            // (nan and inf read as numbers, but are no place in a title; §401)
+            match v {
+                Some(v) if v.is_finite() => farg = Some(v),
+                _ => return sim_error(format!("{key}: seconds into the title")),
             }
             key = "seek".into();
         } else if (!key.is_empty() && key.chars().all(crate::unicode::digit)) || key.starts_with("number:") {
@@ -802,9 +823,37 @@ impl<'a> Simulator<'a> {
         } else if k == "play" {
             self.play_chapter(s, t)?;
         } else if k == "end" {
-            let here = get(s, "title").clone();
-            while *get(s, "domain") == Json::str("title") && json::py_eq(get(s, "title"), &here) {
-                self.play_chapter(s, t)?;
+            self.play_to_end(s, t)?;
+        }
+        Ok(())
+    }
+
+    /// The End key: play on until another title or a menu is reached. A
+    /// title whose end leads back to itself would play on for ever on a
+    /// player: the first time it starts again from where it started before,
+    /// with every register the same, End stops there and says so (§401).
+    fn play_to_end(&self, s: &mut S, t: &Title) -> Result<()> {
+        let here = get(s, "title").clone();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let at_here = |s: &S| *get(s, "domain") == Json::str("title") && json::py_eq(get(s, "title"), &here);
+        while at_here(s) {
+            if self.play_chapter(s, t)? && at_here(s) {
+                // (json.dumps of the state less its log, keys sorted)
+                let now = json::dumps(&sorted_keys(&Json::Obj(
+                    s.iter().filter(|(k, _)| k != "log").cloned().collect(),
+                )));
+                if !seen.insert(now) {
+                    let chapter = get(s, "chapter").to_str();
+                    note(
+                        s,
+                        format!(
+                            "title {} plays again from chapter {chapter}, as it did before: its end \
+                             leads back to it, so a player plays it again and again",
+                            here.to_str()
+                        ),
+                    );
+                    return Ok(());
+                }
             }
         }
         Ok(())
@@ -889,7 +938,9 @@ impl<'a> Simulator<'a> {
         }
     }
 
-    fn play_chapter(&self, s: &mut S, t: &Title) -> Result<()> {
+    /// Play to the end of the current chapter: true when that ended the
+    /// title (its end, the playlist's next item, ... followed).
+    fn play_chapter(&self, s: &mut S, t: &Title) -> Result<bool> {
         {
             let mut budget = self.chapter_budget.borrow_mut();
             *budget -= 1;
@@ -904,14 +955,16 @@ impl<'a> Simulator<'a> {
         if author::item_end_chapters(self.p, &t.id).contains(&k)
             && json::py_eq(get(s, "item_end"), &Json::Int(k))
         {
-            self.post(s)
+            self.post(s)?;
+            Ok(true)
         } else if k >= t.chapters.len() as i64 {
-            self.post(s)
+            self.post(s)?;
+            Ok(true)
         } else {
             set(s, "chapter", Json::Int(k + 1));
             set(s, "time", Json::Float(t.chapters[place(t.chapters.len(), k)?]));
             note(s, format!("chapter {}", k + 1));
-            Ok(())
+            Ok(false)
         }
     }
 

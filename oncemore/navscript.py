@@ -162,7 +162,14 @@ def _tokens(text):
         pos = m.end()
         num, lang, var, action, word, sym = m.groups()
         if num is not None:
-            out.append(("num", int(num)))
+            # (a register holds 16 bits: a number of more digits than 65535's
+            # is not read with int(), which refuses one of more than 4300
+            # digits with a ValueError of its own; §397)
+            digits = num.lstrip("0") or "0"
+            if len(digits) > 5:
+                shown = num if len(num) <= 12 else f"{num[:10]}… ({len(num)} digits)"
+                raise ScriptError(f"{shown} is not 0 to 65535: a DVD register holds 16 bits")
+            out.append(("num", int(digits)))
         elif lang is not None:
             out.append(("num", ord(lang[0]) << 8 | ord(lang[1])))
         elif var is not None:
@@ -335,9 +342,12 @@ class _Parser:
         if k == "word" and v in PARAMS:
             return Param(PARAMS[v])
         if k == "word" and re.fullmatch(r"s\d+", v):
-            if not 0 <= int(v[1:]) <= 23:
-                raise ScriptError(f"{v}: the player's parameters are s0 to s23")
-            return Param(int(v[1:]))
+            # (s and a number of more than 4300 digits: not read with int(); §397)
+            n = v[1:].lstrip("0") or "0"
+            if len(n) > 2 or not 0 <= int(n) <= 23:
+                shown = v if len(v) <= 12 else f"{v[:10]}… ({len(v) - 1} digits)"
+                raise ScriptError(f"{shown}: the player's parameters are s0 to s23")
+            return Param(int(n))
         if k == "word" and re.fullmatch(r"g\d+", v):
             raise ScriptError(f"{v!r}: the disc's own registers are oncemore's; use a $name")
         if (k, v) == ("word", "random"):
