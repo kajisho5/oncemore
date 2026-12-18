@@ -198,6 +198,28 @@ class TestApp338(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_chapter_menu_look_goes_over_the_discs(self):
+        """Use for every title puts the title's look over the disc's: the
+        disc's other settings stay; with no look of its own the button is
+        greyed and the disc's settings are left alone (§383)."""
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p, ".nav-item[data-view=title][data-id=t1]")
+            self.commit(page, "p.disc.chapter_menu = {background_color: '#203040', label_size: 20};"
+                              "p.titles[0].auto_chapter_menu = {id: 'chapters', back: 'menu:main'};")
+            self.assertTrue(page.locator("#cm-to-disc").is_disabled())
+            page.evaluate("document.querySelector('#cm-to-disc').disabled = false")
+            page.click("#cm-to-disc")
+            page.wait_for_timeout(300)
+            self.assertEqual(page.evaluate("S.project.disc.chapter_menu"),
+                             {"background_color": "#203040", "label_size": 20})
+            self.commit(page, "p.titles[0].auto_chapter_menu = {id: 'chapters', back: 'menu:main', label_size: 18};")
+            self.assertFalse(page.locator("#cm-to-disc").is_disabled())
+            page.click("#cm-to-disc")
+            self.until(page, lambda pr: pr["disc"].get("chapter_menu") == {"background_color": "#203040", "label_size": 18}
+                       and pr["titles"][0]["auto_chapter_menu"] == {"id": "chapters", "back": "menu:main"}, "merged")
+            self.assertEqual(errors, [])
+            browser.close()
+
     # #244 the theme's and a menu's highlight style
     def test_highlight_default(self):
         with sync_playwright() as p:

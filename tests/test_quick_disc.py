@@ -185,6 +185,41 @@ class TestQuickDiscApp(unittest.TestCase):
         # the project that was open is left as it was
         self.assertEqual(self.project()["disc"]["label"], label)
 
+    def test_chapters_held_to_the_format(self):
+        """A recording of 100.5 minutes with a chapter every minute plans 101
+        chapters; a DVD title holds 99, so Quick disc keeps 99, spread over
+        the title, and says so before it builds (§382). Before, the plan went
+        in whole and the build failed on it."""
+        path = os.path.join(self.root, "long.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "testsrc2=s=32x32:r=1:d=6030", "-c:v", "mpeg4", path], check=True)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            # (the dialogs' planning: 99 at most, the first chapter kept)
+            pl = page.evaluate("() => chaptersWith([{time: 0, name: '', poster: null}], everyTimes(60, 6030), 6030, 99)")
+            self.assertEqual((len(pl["list"]), pl["dropped"]), (99, 2))
+            self.assertEqual(pl["list"][0]["time"], 0)
+            self.assertEqual(len({c["time"] for c in pl["list"]}), 99)
+            page.evaluate("() => { window.startBuild = async () => { window.qdBuilt = true; }; }")
+            page.click("#np-quick")
+            with page.expect_file_chooser() as fc:
+                page.click("#qd-choose")
+            fc.value.set_files([path])
+            page.locator("#qd-files", has_text="long.mp4").wait_for()
+            page.fill("#qd-n", "1")
+            page.click("#qd-go")
+            page.wait_for_function("() => window.qdBuilt === true", timeout=300000)
+            page.evaluate("() => save()")
+            browser.close()
+        said = [e for e in errors if e.startswith("dialog: ")]
+        self.assertEqual(len(said), 1, errors)
+        self.assertIn("at most 99 chapters: 2 of the points are left out", said[0])
+        self.assertEqual(errors, said)
+        chapters = self.project()["titles"][0]["chapters"]
+        self.assertEqual(len(chapters), 99)
+        self.assertEqual(chapters[0], "00:00:00")
+        self.assertTrue(self.s.app.check(self.project())["valid"])
+
     def open_project(self, p):
         try:
             browser = p.chromium.launch()

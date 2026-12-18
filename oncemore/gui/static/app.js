@@ -79,7 +79,7 @@ const I18N = {
     cm_frame_fit: "Fitted to each label", cm_frame_none: "None", cm_label_frame_hint: "The frame shows the selected chapter. Automatic: the same height on a page when the labels take two lines. None: no frame round the label or the picture; the selected label changes colour instead.", cm_nav_size: "BACK / PREV / NEXT size", cm_heading_size: "Heading size", cm_margin: "Margin",
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
-    cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
     err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
@@ -344,7 +344,7 @@ const I18N = {
     cmd_edit_psd: "Edit menu in Photoshop", cmd_win_project: "Project", cmd_win_menus: "Menus", cmd_win_timelines: "Timelines", cmd_win_build: "Build",
     cmd_win_monitor: "Monitor", cmd_win_flowchart: "Flowchart", cmd_win_properties: "Properties", cmd_win_layers: "Layers", cmd_win_library: "Library",
     ci_every: "A chapter every", ci_minutes: "minutes", ci_seconds: "seconds", ci_replace: "Remove the chapters there are now (the first stays)",
-    ci_preview: "{n} chapters on {d}.", cmd_chapters_from_source: "Import chapter markers from the source",
+    ci_preview: "{n} chapters on {d}.", ch_capped: "A title on this disc can have at most {max} chapters: {n} of the points are left out, and those kept are spread over the title.", cmd_chapters_from_source: "Import chapter markers from the source",
     cmd_import_chapters: "Import chapters from a file…", cmd_export_chapters: "Export chapters to a file…", ch_import: "Import…", ch_export: "Export…",
     chf_text: "Text (HH:MM:SS.mmm and the name)", chf_ogm: "OGM chapter text (CHAPTER01=)", chf_xml: "Matroska chapter XML",
     chf_imported: "{n} chapters read from the file ({f}).", chf_left_out: "{n} chapter(s) after the end of the title left out.",
@@ -724,7 +724,7 @@ const I18N = {
     cm_heading: "見出し", cm_label_format: "ラベル（{n} = 番号）", cm_back_label: "BACK ボタン",
     cm_per_page: "1 ページの個数", cm_label_size: "ラベルの文字サイズ", cm_label_size_hint: "2 以上。12 より小さいと、テレビ（720 × 480 のメニュー）では読みにくくなります。プレビューで確かめてください。", cm_off_hint: "上のチェックボックスに印を付けるとチャプターメニューを作ります。ここの設定は、印を付けると使われます。", cm_label_frame: "ラベルの枠線", cm_frame_auto: "自動", cm_frame_even: "ページ内で同じ高さ", cm_frame_fit: "ラベルごとに合わせる", cm_frame_none: "なし",
     cm_label_frame_hint: "枠線は選んでいるチャプターを示します。自動：ラベルが 2 行になるときはページ内で同じ高さにします。なし：ラベルにもサムネイルにも枠線を描かず、選んでいるラベルの文字の色が変わります。", cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
-    cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。",
+    cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
     err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
@@ -991,7 +991,7 @@ const I18N = {
     err_chapter_file_line: "{where}: CHAPTERnn= か CHAPTERnnNAME= の行ではないか、時刻がありません。", err_chapter_file_xml: "チャプター XML を Matroska のチャプターとして読めません（{why}）。",
     err_chapter_file_empty: "チャプターファイルにチャプターがありません。", no_source_chapters: "ソースにチャプターマーカーがありません。",
     ci_every: "チャプターの間隔", ci_minutes: "分", ci_seconds: "秒", ci_replace: "今あるチャプターを消す（最初のチャプターは残します）",
-    ci_preview: "{d} の中にチャプターが {n} 個になります。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
+    ci_preview: "{d} の中にチャプターが {n} 個になります。", ch_capped: "このディスクでは 1 つのタイトルにチャプターを {max} 個までしか入れられません。{n} 個を省き、残りをタイトル全体に均等に配置します。", ra_what: "置き換えるファイル", ra_with: "新しいファイル", ra_uses: "プロジェクト内で {n} か所で使われています。", ra_missing: "見つかりません",
     ra_hint: "プロジェクト内のすべての使用箇所（タイトル、クリップ、音声・字幕トラック、メニューの背景、ボタン、スライドショー、BGM）が新しいファイルを指すようになります。",
     ra_none: "プロジェクトはまだファイルを使っていません。", psd_changed: "このメニューの Photoshop ファイルが変更されました。", open_failed: "このシステムにはファイルを開くプログラムがありません。",
     colour_set: "カラーセット", cs_normal: "通常時の色", 
@@ -3037,15 +3037,19 @@ async function quickDiscRun(o) {
     }));
     // 4. chapters, as Timeline > Add chapter points at intervals / at scene
     // changes do with their first settings (replacing, medium, 10 s apart)
+    // (no more than the format holds, spread over the title, and said
+    // before the build; §382)
     step("qd_step_chapters");
+    const capped = [];
     for (const id of ids) {
       const ti = P().titles.find((x) => x.id === id), info = await probe(ti.source), dur = info?.duration || 0;
       if (!(dur > 0)) continue;
       const times = o.ch === "scenes"
         ? (await api("/api/scenes", { method: "POST", body: { path: ti.source, sensitivity: "medium", min_gap: 10 } })).times
         : everyTimes(o.n * 60, dur);
-      const list = chaptersWith(chapterEntries(ti).slice(0, 1), times, dur);
+      const { list, dropped } = chaptersWith(chapterEntries(ti).slice(0, 1), times, dur, limitOf("chapters"));
       commit((p) => replaceChapters(p, id, list));
+      if (dropped) capped.push(`${ti.name || ti.id}: ${chaptersDroppedText(dropped)}`);
     }
     // 5. a top menu from the Classic template, as Menu > New menu does (a
     // preset brings its own)
@@ -3057,6 +3061,7 @@ async function quickDiscRun(o) {
     }
     // 6. Build (an image, or a disc burned), in the Build panel
     closeModal();
+    if (capped.length) alert(capped.join("\n"));
     S.buildKind = o.burn ? "disc" : "iso";
     select("build");
     await startBuild();
@@ -3900,10 +3905,11 @@ function renderSlideshow(m, ti) {
   m.querySelectorAll("[data-rmmusic]").forEach((b) => (b.onclick = () => edit((x) => setMusic(x, music.filter((_, i) => i !== Number(b.dataset.rmmusic))))));
   // by hand: a still per picture, so no timing, transitions or music
   $("#ss-manual").onchange = (e) => {
-    // (what ticking it takes away is named first; Undo brings it back; §330)
+    // (what ticking it takes away is named first, a slide's own pan & zoom
+    // too; Undo brings it back; §330, §384)
     if (e.target.checked) {
       const gone = [sh.audio ? t("music") : "", sh.transition || slides.some((s) => s.transition) ? t("fx_transitions") : "",
-        slides.some((s) => s.duration != null) ? t("fx_seconds") : "", sh.pan_zoom ? t("fx_pan_zoom") : ""].filter(Boolean);
+        slides.some((s) => s.duration != null) ? t("fx_seconds") : "", sh.pan_zoom || slides.some((s) => s.pan_zoom != null) ? t("fx_pan_zoom") : ""].filter(Boolean);
       if (gone.length && !confirm(t("confirm_manual", { what: gone.join(t("nl_fx_sep")) }))) { e.target.checked = false; return; }
     }
     manualOn(e);
@@ -4584,6 +4590,8 @@ function renderTitleInspector(el) {
   // (the chapter menu's settings, shown with the box unticked too, greyed
   // until it is ticked; §227)
   const cmo = cm && cm !== true ? cm : {};
+  // (the title's chapter menu has a look of its own, for Use for every title; §383)
+  const cmLook = Object.keys(cmo).some((k) => !CM_OWN_KEYS.includes(k));
   // (the disc's chapter-menu look: what a title's leaves empty; §338)
   const dcm = P().disc.chapter_menu || {};
   const ends = actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true });
@@ -4682,7 +4690,7 @@ function renderTitleInspector(el) {
         ["label_frame", "cm_label_frame", [["auto", t("cm_frame_auto")], ["even", t("cm_frame_even")], ["fit", t("cm_frame_fit")], ["none", t("cm_frame_none")]], "auto"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}"`)}${k === "label_frame" ? `<div class="hint">${esc(t("cm_label_frame_hint"))}</div>` : ""}</label>`).join("")}
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
-      <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t("cm_to_disc_hint"))}">${t("cm_to_disc")}</button></div>
+      <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
       ${Object.keys(dcm).length ? `<div class="hint">${esc(t("cm_disc_note"))}</div>` : ""}</fieldset>
     ${uopsHtml(ti, "title")}
@@ -4798,13 +4806,16 @@ function renderTitleInspector(el) {
     x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
   // these settings as every title's chapter menu's: kept on the disc, left
-  // out of this title (what names this title's menu stays here; #235, §338)
+  // out of this title (what names this title's menu stays here; #235, §338).
+  // What the title shows is the disc's settings with its own over them, so
+  // its own go over the disc's, and the disc's others stay (§383).
   if ($("#cm-to-disc")) $("#cm-to-disc").onclick = () => {
     if (!confirm(t("cm_to_disc_ask"))) return;
     commit((p) => {
       const x = find(p), spec = x.auto_chapter_menu === true ? {} : { ...x.auto_chapter_menu }, look = {}, own = {};
       for (const [k, v] of Object.entries(spec)) (CM_OWN_KEYS.includes(k) ? own : look)[k] = v;
-      if (Object.keys(look).length) p.disc.chapter_menu = look; else delete p.disc.chapter_menu;
+      if (!Object.keys(look).length) return;
+      p.disc.chapter_menu = { ...(p.disc.chapter_menu || {}), ...look };
       x.auto_chapter_menu = Object.keys(own).length ? own : true;
     });
   };
@@ -10089,12 +10100,36 @@ function exportChaptersBox() {
 }
 // chapters `keep` and one at each of `times` (none in the last half second,
 // none within half a second of one there), in order: what the intervals and
-// scene-change dialogs, and Quick disc (§301), put in
-function chaptersWith(keep, times, dur) {
-  const out = [...keep];
-  for (const x of times) if (x < dur - 0.5 && !out.some((c) => Math.abs(c.time - x) < 0.5)) out.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
+// scene-change dialogs, and Quick disc (§301), put in. No more than `max` in
+// all, the format's limit (§382): past it, of the points added, those nearest
+// an even spread over the title are kept, and `dropped` says how many were not.
+function chaptersWith(keep, times, dur, max = Infinity) {
+  const out = [...keep], added = [];
+  const near = (x) => (c) => Math.abs(c.time - x) < 0.5;
+  for (const x of times) if (x < dur - 0.5 && !out.some(near(x)) && !added.some(near(x))) added.push({ time: Math.round(x * 1000) / 1000, name: "", poster: null });
+  added.sort((a, b) => a.time - b.time);
+  const room = Math.max(0, max - out.length), picked = added.length > room ? spreadPick(added, room, dur) : added;
+  out.push(...picked);
   if (!out.length) out.push({ time: 0, name: "", poster: null });
-  return out.sort((a, b) => a.time - b.time);
+  return { list: out.sort((a, b) => a.time - b.time), dropped: added.length - picked.length };
+}
+// `n` of the chapters `list` (in time order), each the nearest to an even step
+// over `dur` that leaves room for the ones after it
+function spreadPick(list, n, dur) {
+  const out = [];
+  let from = 0;
+  for (let k = 0; k < n; k++) {
+    const want = dur * (k + 1) / (n + 1), to = list.length - (n - k);
+    let best = from;
+    for (let i = from; i <= to; i++) if (Math.abs(list[i].time - want) < Math.abs(list[best].time - want)) best = i;
+    out.push(list[best]);
+    from = best + 1;
+  }
+  return out;
+}
+// what chaptersWith left out at the limit, said (empty: none)
+function chaptersDroppedText(dropped) {
+  return dropped ? t("ch_capped", { n: dropped, max: limitOf("chapters") }) : "";
 }
 // every `s` seconds of `dur`
 function everyTimes(s, dur) {
@@ -10113,14 +10148,17 @@ function chaptersAtIntervals() {
     <div class="hint" id="ci-preview"></div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ci-ok" class="primary">OK</button></div>`);
   const step = () => Number($("#ci-n").value) * Number($("#ci-unit").value);
-  const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur);
-  const upd = () => { $("#ci-preview").textContent = t("ci_preview", { n: planned().length, d: fmtTime(dur, false) }); };
+  const planned = () => chaptersWith($("#ci-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), everyTimes(step(), dur), dur, limitOf("chapters"));
+  const upd = () => {
+    const pl = planned();
+    $("#ci-preview").textContent = [t("ci_preview", { n: pl.list.length, d: fmtTime(dur, false) }), chaptersDroppedText(pl.dropped)].filter(Boolean).join(" ");
+  };
   ["#ci-n", "#ci-unit", "#ci-replace"].forEach((s) => ($(s).oninput = $(s).onchange = upd));
   upd();
   $("#ci-ok").onclick = () => {
     if (!(step() > 0)) return;
     S.ciLast = { n: Number($("#ci-n").value), unit: Number($("#ci-unit").value) };
-    const list = planned();
+    const list = planned().list;
     closeModal();
     commit((p) => replaceChapters(p, ti.id, list));
   };
@@ -10148,7 +10186,8 @@ function chaptersAtScenes() {
       return { path: c.source, start, end: start + join.clips[i].duration, at: join.clips[i].start };
     }).filter(Boolean);
   };
-  const planned = () => chaptersWith($("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), found || [], dur);
+  const planned = () => chaptersWith($("#sc-replace").checked ? chapterEntries(ti).slice(0, 1) : chapterEntries(ti), found || [], dur, limitOf("chapters"));
+  const foundText = () => { const pl = planned(); return [t("sc_found", { n: found.length, c: pl.list.length }), chaptersDroppedText(pl.dropped)].filter(Boolean).join(" "); };
   // (a setting changed: what was found, or is being looked for, is for the
   // old settings, so it is dropped, and said; §279)
   let asked = 0, looking = null;
@@ -10167,7 +10206,7 @@ function chaptersAtScenes() {
     $("#sc-preview").textContent = t(had ? "sc_changed" : "sc_hint");
   };
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
-  $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length }); };
+  $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = foundText(); };
   $("#sc-find").onclick = async () => {
     // (Find is Stop while it looks)
     if (looking) { asked++; stopLooking(); $("#sc-preview").textContent = t("sc_stopped"); return; }
@@ -10185,7 +10224,7 @@ function chaptersAtScenes() {
       if (mine !== asked || !$("#sc-ok")) return;
       found = lists.flat().sort((a, b) => a - b);
       S.scLast = { level, gap, threshold: th };
-      $("#sc-preview").textContent = t("sc_found", { n: found.length, c: planned().length });
+      $("#sc-preview").textContent = foundText();
       $("#sc-ok").disabled = !found.length;
     } catch (e) {
       if (mine !== asked) return;
@@ -10194,7 +10233,7 @@ function chaptersAtScenes() {
     } finally { if (mine === asked && looking === ids) { looking = null; if ($("#sc-find")) $("#sc-find").textContent = t("sc_find"); } }
   };
   $("#sc-ok").onclick = () => {
-    const list = planned();
+    const list = planned().list;
     closeModal();
     commit((p) => replaceChapters(p, ti.id, list));
   };
