@@ -124,7 +124,16 @@ def get(pid):
             data = json.load(f)
     except OSError:
         raise FileNotFoundError(_path(pid))
-    return {"id": pid, "name": data.get("name") or pid, "settings": check(data.get("settings") or {})}
+    except ValueError:
+        # (not JSON, or not UTF-8: said, not json's own message; §405)
+        raise ValueError(f"the encode preset {pid} is damaged (it is not JSON)") from None
+    if not isinstance(data, dict):
+        raise ValueError(f"the encode preset {pid} is damaged (it holds no preset)")
+    try:
+        settings = check(data.get("settings") or {})
+    except ValueError as e:
+        raise ValueError(f"the encode preset {pid} is damaged ({e})") from None
+    return {"id": pid, "name": data.get("name") or pid, "settings": settings}
 
 
 def import_text(text):

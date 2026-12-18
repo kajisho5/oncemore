@@ -15,6 +15,12 @@ use crate::json::{py_eq, Json};
 use crate::py;
 use crate::regex::Regex;
 
+/// A number a program can hold: JSON puts no limit on an integer's digits,
+/// but what reads a project keeps a number as a 64-bit float, so one beyond
+/// its range is refused by name (§397).
+pub const TOO_LARGE: &str = "too large: a number is at most about 1.8e308 and at least about -1.8e308 \
+     (what a 64-bit floating-point number holds)";
+
 #[derive(Clone, Debug)]
 enum Part {
     Index(usize),
@@ -212,6 +218,13 @@ impl<'a> Validator<'a> {
         }
 
         if instance.is_number() {
+            if let Json::Big(_) = instance {
+                if py::to_float(instance).is_err() {
+                    // (an integer JSON has no limit on; the machine's numbers do: §397)
+                    errors.push((here, TOO_LARGE.into()));
+                    return Ok(errors);
+                }
+            }
             if !py::isfinite(instance)? {
                 errors.push((here, "must be a number (not NaN or infinity)".into()));
                 return Ok(errors);

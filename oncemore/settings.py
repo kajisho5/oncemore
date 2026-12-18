@@ -15,10 +15,25 @@ import hashlib
 import json
 import math
 import os
+import functools
 import re
 import sys
+import threading
 
 CACHE_NAME = ".oncemore-cache"
+
+# A change reads the file, changes its key and writes the file back; the app
+# answers requests on threads, so two changes at once are made one after the
+# other, or one of them would be lost (DECISIONS §395).
+_LOCK = threading.RLock()
+
+
+def _one_at_a_time(fn):
+    @functools.wraps(fn)
+    def change(*a, **k):
+        with _LOCK:
+            return fn(*a, **k)
+    return change
 
 
 def config_dir():
@@ -47,6 +62,7 @@ def load():
         return {}
 
 
+@_one_at_a_time
 def save(data):
     os.makedirs(config_dir(), exist_ok=True)
     tmp = _path() + ".tmp"
@@ -60,6 +76,7 @@ def cache_folder():
     return os.environ.get("ONCEMORE_CACHE") or load().get("cache_dir") or None
 
 
+@_one_at_a_time
 def set_cache_folder(path):
     """Choose the media cache folder (None: back in each project). It must
     be an absolute path; it is made if it is not there."""
@@ -124,6 +141,7 @@ def cache_limit_bytes():
     return int(gb * 1e9) if gb else None
 
 
+@_one_at_a_time
 def set_cache_limit(gb):
     """Set the encode cache's limit per project in GB (0: no limit; None:
     back to the default)."""
@@ -157,6 +175,7 @@ def encoder_threads():
     return 0
 
 
+@_one_at_a_time
 def set_encoder_threads(n):
     data = load()
     if n in (None, 0):
@@ -173,6 +192,7 @@ def low_priority():
     return load().get("low_priority") is True
 
 
+@_one_at_a_time
 def set_low_priority(on):
     if not isinstance(on, bool):
         raise ValueError("low_priority must be true or false")
@@ -210,6 +230,7 @@ def update_at_start():
     return v if isinstance(v, bool) else None
 
 
+@_one_at_a_time
 def set_update_at_start(on):
     if not isinstance(on, bool):
         raise ValueError("update_at_start must be true or false")
@@ -233,6 +254,7 @@ def update_check_due(now):
     return last is None or not (0 <= now - last < UPDATE_EVERY)
 
 
+@_one_at_a_time
 def note_update_check(now):
     data = load()
     data["update_last_check"] = float(now)
@@ -245,6 +267,7 @@ def update_skipped():
     return v if isinstance(v, str) and re.fullmatch(r"\d+(\.\d+){0,2}", v) else None
 
 
+@_one_at_a_time
 def set_update_skipped(version):
     data = load()
     if version is None:
@@ -299,6 +322,7 @@ def _pref_value_ok(v):
     return isinstance(v, str) and len(v) <= PREF_TEXT_MAX
 
 
+@_one_at_a_time
 def update_prefs(changes):
     """Merge `changes` ({name: value}; a null value removes the name) into the
     preferences and return them all. Names are short lower-case words, values
