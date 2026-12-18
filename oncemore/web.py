@@ -6,7 +6,8 @@ drawn there; the titles are MP4 (H.264 and AAC, 720 lines unless disc.web
 says otherwise) with their
 chapters and subtitles (WebVTT). A small player (webplayer/) follows the
 disc's links: buttons and their arrows, end actions, play all, playlists,
-the Menu and Title keys, menu time-outs and link transitions. It opens
+the Menu and Title keys, menu time-outs, link transitions and a title's
+angles (an MP4 each, the Angle key going from one to the next). It opens
 from the folder itself (index.html, no server) or from any web server.
 
 What a browser cannot do the way a disc does: one sound track per title
@@ -361,7 +362,8 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
     for w in project.warnings + plan["warnings"]:
         reporter.warn(w)
     probes = plan["_probes"]
-    reporter.work("encode", {t.id: infos[t.id]["duration"] for t in project.titles})
+    reporter.work("encode", {t.id: infos[t.id]["duration"] * (1 + len(t.angles))
+                             for t in project.titles})
     titles, chapters = {}, {}
     for t in project.titles:
         info = infos[t.id]
@@ -372,6 +374,18 @@ def _build_web(project, out_dir, reporter, fast, keep_work):
                      on_progress=lambda f, tid=t.id: reporter.progress("encode", f, tid))
         entry = {"src": f"titles/{t.id}.mp4", "duration": round(info["duration"], 3),
                  "subtitles": []}
+        # its angles 2, 3, ...: an MP4 each, as the disc encodes them (the
+        # title with the angle's picture, as long as the title); the
+        # player's Angle key goes from one to the next at the same time (§403)
+        if t.angles:
+            entry["angles"] = [entry["src"]]
+        for k, path in enumerate(t.angles, 2):
+            name = f"titles/{t.id}.angle{k}.mp4"
+            reporter.step("encode", f"Encoding angle {k} of title '{t.id}' for the web", item=t.id)
+            encode_title(dataclasses.replace(t, source=path),
+                         dict(probes.get(path) or encode.probe(path), duration=info["duration"]),
+                         project.disc, os.path.join(out_dir, name), work, fast=fast, probes=probes)
+            entry["angles"].append(name)
         chapters[t.id] = [c for c in t.chapters if c < info["duration"]] or [0.0]
         with open(os.path.join(out_dir, "titles", f"{t.id}.chapters.vtt"), "w",
                   encoding="utf-8") as f:

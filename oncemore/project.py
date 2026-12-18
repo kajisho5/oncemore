@@ -351,6 +351,7 @@ def parse_action(s):
     """'menu:x' -> ('menu', 'x', None); 'menu:x:b' -> ('menu', 'x', 'b') (button b
     highlighted); 'chapter:t:2' -> ('chapter', 't', 2); 'stop';
     'audio:2' -> ('audio', None, 2); 'subtitle:off' -> ('subtitle', None, 0);
+    'angle:2' -> ('angle', None, 2);
     'playall' -> ('playall', None, None); 'playlist:p' -> ('playlist', 'p', None);
     'resume' -> ('resume', None, None); 'lastmenu' -> ('lastmenu', None, None)."""
     if s in ("stop", "playall", "resume", "lastmenu"):
@@ -359,6 +360,8 @@ def parse_action(s):
     if kind == "chapter":
         tid, _, n = rest.rpartition(":")
         return ("chapter", tid, int(n))
+    if kind == "angle":
+        return ("angle", None, int(rest))
     if kind in ("audio", "subtitle"):
         return (kind, None, 0 if rest == "off" else int(rest))
     if kind == "menu":
@@ -2767,6 +2770,13 @@ class _Builder:
                 self.err(where, f"no subtitle stream {num} (titles have "
                                 f"{len(project.subtitle_langs)})", code="no_subtitle_stream",
                          n=num, have=len(project.subtitle_langs))
+            elif kind == "angle" and num > 1 + max((len(t.angles) for t in project.titles),
+                                                   default=0):
+                # (a hint: the format has 9 angles; a title with fewer plays
+                # its angle 1, as players do with an angle it does not have)
+                most = 1 + max((len(t.angles) for t in project.titles), default=0)
+                self.warn(f"{where}: no title has {num} angles (the most is {most}); a title "
+                          "with fewer plays its first angle")
             elif kind == "playlist" and project.playlist(target) is None:
                 self.err(where, f"no playlist with id {target!r}", code="no_playlist", id=target)
             elif kind in ("title", "chapter"):

@@ -21,14 +21,14 @@ def node_id(kind, target=None):
 
 def _target(action, project=None):
     """Node an action leads to, and an edge label for chapter jumps.
-    Audio / subtitle buttons stay on the menu (None). A resume button goes
+    Audio / subtitle / angle buttons stay on the menu (None). A resume button goes
     back to the title that was playing; drawn to the first title, which it
     plays when there is nothing to resume."""
     kind, target, num = parse_action(action)
     if kind == "resume":
         titles = project.titles if project else []
         return (node_id("title", titles[0].id), "resume") if titles else (None, None)
-    if kind in ("audio", "subtitle"):
+    if kind in ("audio", "subtitle", "angle"):
         return None, None
     if kind == "stop":
         return STOP, None
@@ -89,7 +89,9 @@ def build(project):
     for t in project.titles:
         nid = node_id("title", t.id)
         nodes.append({"id": nid, "kind": "title", "label": t.name or t.id,
-                      "chapters": len(t.chapters), "number": t.global_number or t.number})
+                      "chapters": len(t.chapters), "number": t.global_number or t.number,
+                      # (its angles, the source being the first; DECISIONS §403)
+                      "angles": 1 + len(t.angles)})
         edge(nid, t.end_action, "end")
         for b in t.buttons:
             edge(nid, b.action, "button", b.id)
@@ -184,7 +186,8 @@ def check(project, codes=False):
                                      "to it)", "code": "nav_menu_unreached",
                           "params": {"menu": m.id}})
         leaves = [b for b in m.buttons if parse_action(b.action)[0] not in ("audio",
-                                                                             "subtitle")]
+                                                                             "subtitle",
+                                                                             "angle")]
         if not leaves and m.loop is None:
             notes.append({"level": "warning", "path": where,
                           "message": f"menu {m.id!r} has no button that leaves it and no "

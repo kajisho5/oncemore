@@ -310,6 +310,11 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
                             "normally carry an AC-3 or LPCM track too)")
         for j, path in enumerate(t.angles):
             a = probe(path)
+            if web:
+                # (the web version plays each angle as an MP4 of its own; §403)
+                if not a.get("has_video") or not a.get("duration"):
+                    issues.append(issue(f"{where}.angles[{j}]", "no video stream", code="no_video"))
+                continue
             if bd:
                 warnings.append(f"{where}.angles: angles are for DVD and are left out here")
                 break
@@ -1842,7 +1847,11 @@ def _bd_popups(project, plan, work, reporter, only=None):
         reporter.step("menu", f"Rendering pop-up menu '{m_id}'", item=m_id)
 
         def popup_commands(b):
-            stays = parse_action(b.action)[0] in ("audio", "subtitle")
+            kind = parse_action(b.action)[0]
+            if kind == "angle":
+                # (a Blu-ray here has no angles: the button closes the pop-up; §403)
+                return [bluray.popup_off()]
+            stays = kind in ("audio", "subtitle")
             return nav.button(b) + ([bluray.popup_off()] if stays else [])
         popups[m_id] = bdmenu.popup_stream(
             hd, hd.menu(m_id), work, plan["font"], popup_commands,

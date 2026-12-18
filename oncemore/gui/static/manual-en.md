@@ -190,7 +190,11 @@ together, or a slideshow.
   titles now*; the build then reuses them. A filled dot next to a title in
   the Project panel means it is transcoded.
 * **Multi-angle titles** (Properties > Angles, DVD): other videos of the same
-  scene, switched with the remote's Angle key.
+  scene, switched with the remote's Angle key. The timeline shows each
+  angle's video under the title's picture and the flowchart how many angles
+  a title has. A button's link *Angle n* picks the angle titles play in (a
+  camera choice on a menu: it stays on the menu); a title with fewer angles
+  plays its first. A Blu-ray has no angles: such a button does nothing there.
 
 ### Chapters {#chapters}
 
@@ -571,8 +575,12 @@ In a title with buttons over it, *Time in the title* under the picture
 moves through the title: the buttons shown then answer the arrows, OK and
 the number keys.
 
+In a title with angles, ANGLE on the remote (or A) goes to the next angle:
+the picture is that angle's video, and the status says which angle of how
+many plays.
+
 Keys: the arrow keys and Enter; 1–9 press that button; Home is the Title
-key, Insert the Menu key; End plays to the end; Space plays; ⌘← / ⌘→ go to
+key, Insert the Menu key; A the Angle key; End plays to the end; Space plays; ⌘← / ⌘→ go to
 the previous or next chapter. *Insert disc again* starts over; ✕ closes the
 preview.
 
@@ -725,6 +733,8 @@ the menus with their buttons and highlights (arrow keys, Enter, the mouse
 and the number keys), every title with its chapters and subtitles, and the
 disc's links. Open `index.html` from the folder, or put the folder on any web
 server. A browser plays the first sound track and shows text subtitles only.
+A title's angles are an MP4 each: the A key (or Angle under the picture)
+goes to the next one at the same moment.
 A menu with **Hold the picture** plays once and holds there too, as on a DVD,
 with a loop count for the menu's length each time (§221).
 

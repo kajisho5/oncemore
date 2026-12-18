@@ -16,6 +16,9 @@ requests):
               when a menu does not set it, as players do)
   title       title id, chapter (domain "title")
   audio       audio stream, 1-based; subtitle: 0 = off, else the stream
+  angle       the angle register (SPRM 3), 1-based: a title with angles
+              plays that one if it has it, else its first; the Angle key
+              (domain "title") steps through the title's angles
   playall     play-all flag (g2); playlist / item_end: playlist state (g0 / g12)
   menu_key    menu the Menu key opens during the current title (g3)
   remember    {menu id: last button used} for menus that remember it
@@ -43,7 +46,7 @@ from . import author, navigation, navscript
 from .project import parse_action
 
 KEYS = ("up", "down", "left", "right", "enter", "menu", "title", "next", "prev",
-        "play", "end", "timeout", "seek", "return")
+        "play", "end", "timeout", "seek", "return", "angle")
 
 
 # dvdinfo sprm.html's defaults for the player's language preferences
@@ -98,7 +101,7 @@ class Simulator:
     # -- start -----------------------------------------------------------------
     def start(self):
         s = {"domain": "stopped", "menu": None, "button": 1, "title": None, "chapter": 0,
-             "audio": 1, "subtitle": 0, "playall": 0, "playlist": 0, "item_end": 0,
+             "audio": 1, "subtitle": 0, "angle": 1, "playall": 0, "playlist": 0, "item_end": 0,
              "menu_key": None, "remember": {}, "loops": 0, "resume": None, "override": None, "last_menu": None,
              "time": 0.0, "vars": {}, "log": []}
         sub = author.default_subtitle(self.p)
@@ -263,6 +266,9 @@ class Simulator:
         elif kind == "subtitle":
             s["subtitle"] = num
             self.note(s, f"subtitle {'off' if not num else num}")
+        elif kind == "angle":
+            s["angle"] = num
+            self.note(s, f"angle {num}")
         else:
             self.stop(s)
 
@@ -277,6 +283,9 @@ class Simulator:
         elif kind == "subtitle":
             s["subtitle"] = num
             self.note(s, f"subtitle {'off' if not num else num}")
+        elif kind == "angle":
+            s["angle"] = num
+            self.note(s, f"angle {num}")
         elif kind == "menu":
             self.via_root(s, target, num)
         elif kind == "lastmenu":
@@ -410,6 +419,8 @@ class Simulator:
                     self.enter_menu(s, m.return_to)
                 else:
                     self.note(s, "return does nothing here")
+            elif key == "angle":
+                self.note(s, "no angles here")       # (a menu has one angle)
             return s
         # title domain
         t = self.p.title(s["title"])
@@ -449,6 +460,13 @@ class Simulator:
             s["chapter"] = max(1, s["chapter"] - 1)
             s["time"] = t.chapters[s["chapter"] - 1]
             self.note(s, f"chapter {s['chapter']}")
+        elif key == "angle":
+            n = 1 + len(t.angles)
+            if n == 1:
+                self.note(s, "no angles here")
+            else:
+                s["angle"] = self.angle(s, t) % n + 1
+                self.note(s, f"angle {s['angle']} of {n}")
         elif key == "play":
             self.play_chapter(s, t)
         elif key == "end":
@@ -456,6 +474,13 @@ class Simulator:
             while s["domain"] == "title" and s["title"] == here:
                 self.play_chapter(s, t)
         return s
+
+    @staticmethod
+    def angle(s, t):
+        """The angle title `t` plays: the angle register when the title has
+        that many angles, else its first."""
+        a = s.get("angle", 1)
+        return a if 1 <= a <= 1 + len(t.angles) else 1
 
     @staticmethod
     def title_buttons(t, time):
@@ -487,6 +512,9 @@ class Simulator:
         elif kind == "subtitle":
             s["subtitle"] = num
             self.note(s, f"subtitle {'off' if not num else num}")
+        elif kind == "angle":
+            s["angle"] = num
+            self.note(s, f"angle {num}")
         elif kind in ("title", "chapter"):
             self.single(s)
             self.play(s, target, num if kind == "chapter" else 1)
@@ -516,7 +544,8 @@ class Simulator:
     def activate(self, s, m, geoms):
         g = geoms[s["button"] - 1]
         self.note(s, f"button {g['id']} -> {g['action']}")
-        if author.button_reg(m) and parse_action(g["action"])[0] not in ("audio", "subtitle"):
+        if author.button_reg(m) and parse_action(g["action"])[0] not in ("audio", "subtitle",
+                                                                       "angle"):
             s["remember"][m.id] = s["button"]
         b = next((x for x in m.buttons if x.id == g["id"]), None)
         if b is not None and (b.transition or b.transition_effect):

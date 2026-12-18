@@ -427,6 +427,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   of the same scene, switched with the remote's Angle key without a break
   (the new angle from the next interleaved unit, about a second); add,
   pick, order and remove them there (the title's own video is angle 1).
+  The timeline shows each angle's video under the title's picture, the
+  flowchart says how many angles a title has, a button's link can be
+  *Angle n* (`angle:<n>`: the angle titles play in, as a camera choice on
+  a menu; it stays on the menu, or over a title switches and plays on), and
+  Preview has the Angle key (A, or ANGLE on the remote: the next angle, its
+  picture shown; `angle` for `oncemore simulate`). The web version plays
+  each angle as an MP4 of its own, its Angle key (A) going to the next one
+  at the same moment; a Blu-ray build leaves angle buttons doing nothing,
+  with a warning (§403).
 * **Buttons over a title** (a title's Properties > Buttons over the title,
   DVD): areas of the picture the viewer selects and presses while the title
   plays, each from a start to an end (a "skip intro" over the opening, links
@@ -435,7 +444,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   and drag their boxes on the picture to place and size them. The arrow
   keys go between the buttons shown at the time; a link plays a title or
   chapter, opens a menu (Resume comes back, as from the Menu key) or
-  switches the sound or subtitles. Preview plays them (*Time in the title*;
+  switches the sound, subtitles or angle. Preview plays them (*Time in the title*;
   `seek:<seconds>` for `oncemore simulate`); the web version leaves them out
   (a Blu-ray build stops on them). A time that is not one, or an end not
   after the start, is refused as the trim's are (§266).
@@ -1324,11 +1333,14 @@ last page goes to the first). Page *n* is a menu of its own, `<id>~<n>`, and
 
 **buttons[]**: `id`, `label`, `x`, `y` (top-left of the label), `action`
 (`menu:<id>` \| `title:<id>` \| `chapter:<title id>:<n>` \| `playall` \| `audio:<n>` \|
-`subtitle:<n>` \| `subtitle:off` \| `page:next` \| `page:prev` \| `page:<n>` \| `resume` \| `stop`),
+`subtitle:<n>` \| `subtitle:off` \| `angle:<n>` \| `page:next` \| `page:prev` \| `page:<n>` \| `resume` \| `stop`),
 `auto_activate` (run as soon as the button is selected), optional `size`, `color`, and `nav`
 (`{"up": id, "down": id, "left": id, "right": id}`) to override the automatic
 navigation. `audio:<n>` / `subtitle:<n>` (1-based) select a stream and stay on
 the menu, so a "setup" menu is just a few of these buttons plus a BACK button.
+`angle:<n>` (1–9, DVD) picks the angle the titles play in and stays on the
+menu: a title with that many angles plays it, one with fewer its first; a
+number no title has is said by the check, not refused (§403).
 `playall` plays every title in project order and then follows the last title's
 `end_action`; a title started on its own (by a title or chapter button) still
 ends with its own `end_action`. `resume` continues the title the remote's Menu

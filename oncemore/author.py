@@ -283,7 +283,7 @@ def button_command(project, action, menu=None, override=None):
         cmd = f"{single}{o} = {k}; jump {_title_ref(project, target, 1)}{chap};"
     else:
         cmd = _menu_domain_command(project, action)
-    leaves = parse_action(action)[0] not in ("audio", "subtitle")
+    leaves = parse_action(action)[0] not in ("audio", "subtitle", "angle")
     return f"{reg} = button; {cmd}" if reg and leaves else cmd
 
 
@@ -311,6 +311,8 @@ def _menu_domain_command(project, action):
         return f"audio = {num - 1};"
     if kind == "subtitle":
         return _subtitle_set(num)
+    if kind == "angle":
+        return f"angle = {num};"            # (SPRM3, from 1: vtskit.lang's SetSTN)
     return "exit;"
 
 
@@ -431,6 +433,8 @@ def _end_command(project, action, ts):
         return f"audio = {num - 1};"
     if kind == "subtitle":
         return _subtitle_set(num)
+    if kind == "angle":
+        return f"angle = {num};"            # (SPRM3, from 1: vtskit.lang's SetSTN)
     if kind == "menu":
         reg = f"{_entry(project, target, num)}{NAV_REG} = {_menu_number(project, target)};"
         if ts == 1:
@@ -482,6 +486,8 @@ def title_button_command(project, title, action):
         return f"audio = {num - 1};"
     if kind == "subtitle":
         return _subtitle_set(num)
+    if kind == "angle":
+        return f"angle = {num};"            # (SPRM3, from 1: vtskit.lang's SetSTN)
     end = _end_command(project, action, title.titleset)
     if kind in ("title", "chapter"):
         return _single(project) + end
