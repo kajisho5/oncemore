@@ -9951,3 +9951,58 @@ code (2, the test runs it). A finite but huge value that passes the checks
 before.
 
 Tests: `tests/test_huge_numbers_397.py`.
+
+## 399. label_format: a field of n with an ordinary format spec
+
+Porting `project._chapter_label` to Rust found three things the
+`auto_chapter_menu.label_format` of a project let through. `str.format`
+reaches into its values: `"{n[0]}"` stopped `build_project` with a
+`TypeError` and `"{n.foo}"` with an `AttributeError` (only `KeyError`,
+`IndexError` and `ValueError` were caught), and `"{n.bit_length}"` put
+`<built-in method bit_length of int object at 0x…>`, an address that changes
+every run, into every label. And a nested width has no end: `"{n:{n}}"`
+pads chapter 999 to 999 characters, and `"{n:{n}{n}}"` with n = 1234567 asks
+for 12345671234567 and raises `MemoryError`. The menu of names'
+`--menu-option label_format` (`silencechapters`) had the same holes, as it
+checked a format with `n=1` and filled it in later with `str.format`.
+
+* **One way to fill a label**: `project.fill_label(fmt, n=..., name=...)`, a
+  `string.Formatter` that takes each field as it is (`{n}`, `{n!r}`) or with
+  a format spec (`{n:02d}`, `{n:>3}`, `{name:.4}`). It raises
+  `LabelFormatError` for a field that reaches into a value (`.` or `[...]`,
+  looked for in the whole format, nested specs too, before anything is
+  filled in), a spec or conversion the value does not take (`{n:q}`,
+  `{n!x}`), and a width or precision over `LABEL_FIELD_MAX`; the spec is
+  checked after a nested field is filled in and before `format` is called,
+  so nothing is allocated for it. A field of another name, `{}` and broken
+  braces raise as `str.format` does.
+* **The bound, 1920**: the widest menu is a Blu-ray's, 1920 pixels, and a
+  character takes a pixel at least, so a field padded or cut to more
+  characters could never be shown whole; up to it the label is drawn and cut
+  short with "..." as any long label is, so `"{n:{n}}"` still works
+  for every chapter a disc can have. Any number in the spec above it is
+  refused (a fill character is one character, so it cannot be mistaken for
+  one). It is a safety bound, not a style one: 1920 characters for each of
+  999 chapters is nothing to hold.
+* **The project**: `_chapter_label` keeps its fallback for other braces
+  (`"{foo} {n}"` is `"{foo} 3"`, `"Chapter {}"` stays, `tests/test_review_fixes`),
+  so every format that made a label before makes the same one. A
+  `LabelFormatError` is a problem at `titles[i].auto_chapter_menu.label_format`
+  (or `disc.chapter_menu.label_format` when the disc gives it, §376), said
+  with the chapter whose number it failed for, as `page_format`'s are. Every
+  chapter's number is tried, whether the chapter has a name or not, as a
+  nested width grows with the number. `{n:q}` used to come out as the
+  letters `{n:q}`; it is now a problem, as it is in the menu of names.
+* **The menu of names**: the option is checked with `fill_label(n=1,
+  name="x")` as before, so `{n.x}`, `{name[0]}` and too wide a field are
+  refused when the options are read; the labels are filled in with it too,
+  and one that fails for a later number (`{n:{n}{n}}` from 20 on) stops with
+  the same `menu option label_format` message, not a traceback.
+* **The app** does not check `label_format` itself: the chapter menu's field
+  is the project's, checked when the project is, and the menu of names sends
+  the option to the same `menu_options`; the format the app reads back from
+  a list already made (`nlMenuOptions`) only ever has `{n}`, `{n:0Nd}` and
+  `{name}`. The CLI and MCP pass the option and the project file through.
+
+The schema's description says the same in both copies; the contract is
+unchanged. Test: `tests/test_label_format_399.py`.

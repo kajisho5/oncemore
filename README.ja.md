@@ -548,7 +548,7 @@ oncemore contract [--json]                     # 機械可読な契約（AI Vide
   プロジェクトのメディアにコピーし、そのファイルを選びます。
   名前のメニューの見た目は `--menu-option キー=値`（1 つごとに繰り返し）で変えられます：`playall_label`、`prev_label`、
   `next_label`（既定 PLAY ALL、PREV、NEXT。幅に収まらないと「...」で切ります）、`label_format`（名前ボタンの書き方。`{n}` が番号、
-  `{n:02d}` で 2 桁、`{name}` が名前。既定 `"{n:02d}  {name}"`）、`background_color`、`highlight_color`、`select_color`、
+  `{n:02d}` で 2 桁、`{name}` が名前。既定 `"{n:02d}  {name}"`。`{n.x}` や `{name[0]}`、1920 を超える幅は使えません）、`background_color`、`highlight_color`、`select_color`、
   `text_color`（`#RRGGBB`）、`per_page`（1 ページの名前の数。2〜24、既定 12。3 列なら 9 で 3 行）、`columns`（列の数。1〜3、既定 2。リストはタイトルセーフに収めます。
   行の間隔と文字の大きさはこれに合わせて決まります。10 行以上では、「l」と「y」を含む名前が重ならないよう文字を小さくします。1 列は 11 個まで、
   リストは `program-2`〜`program-50` の 50 ページまでなので、1 ページ 2 個でも 99 個入ります）、`heading`（ページの見出し。1〜60 文字、日本語も可。既定はディスクのラベル）、
@@ -741,7 +741,7 @@ oncemore は標準ライブラリだけ・オフラインのままです（「�
 
 `auto_chapter_menu` のオブジェクト：`id`（既定 `chapters_<タイトルid>`、2 ページ目以降は
 `_2`、`_3`…。この id は id の 100 文字を超えて 113 文字までになることがあり、リンクはそのままの id で指せます）、`title`（見出し）、`back`（BACK ボタンのアクション。既定は first_play のメニュー）、
-`label_format`（既定 `"Chapter {n}"`）、`back_label`、`prev_label`、`next_label`、
+`label_format`（既定 `"Chapter {n}"`。`{n}` が番号で、そのままか `{n:02d}` のような書式指定付き。`{n.x}`、`{n[0]}`、番号に合わない書式指定、1920 を超える幅は問題として示します。§399）、`back_label`、`prev_label`、`next_label`、
 `background`、`background_color`、`text_color`、`highlight_color`、`select_color`、`normal_color`、
 `audio`、`duration`、`thumbnail_offset`、`background_video`（動くチャプターメニュー）、`animated_thumbnails`
 （動く背景のとき、サムネイルでそのチャプターを再生）、`still` と `return_to`（メニューのものと同じ。下記。指定しなければ使いません）。`chapters_per_page`（1 ページの個数。1〜12、既定 6。
