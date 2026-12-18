@@ -171,7 +171,7 @@ class TestSaidEverywhere(unittest.TestCase):
             app = f.read()
         self.assertIn('data-k="still"', app)
         self.assertIn('selectHtml("return_to"', app)
-        self.assertIn("m.return_to === oldId", app)            # renamed with the menu
+        self.assertIn("m.return_to = menuId(m.return_to)", app)  # renamed with the menu (§379)
         self.assertIn("dead(`menu:${m.return_to}`)", app)      # dropped with it
         for name in ("cli.py", "mcp.py"):
             with open(os.path.join(ROOT, "oncemore", name), encoding="utf-8") as f:
