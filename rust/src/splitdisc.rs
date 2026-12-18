@@ -117,8 +117,15 @@ fn list(v: Option<&Json>) -> Vec<Json> {
     }
 }
 
-fn starts(v: &Json, prefix: &str) -> bool {
-    v.as_str().is_some_and(|s| s.starts_with(prefix))
+/// _Half.is_notice: whether a fixed action opens the notice menu, its id
+/// exactly (not a menu of one's own whose id starts with it; §408).
+fn is_notice(v: &Json, notice_id: &str) -> Result<bool> {
+    let Some(s) = v.as_str() else {
+        return raise("AttributeError", format!("'{}' object has no attribute 'partition'", v.class()));
+    };
+    let a = parse_action(s)?;
+    let a = a.as_arr().unwrap();
+    Ok(a[0].as_str() == Some("menu") && a[1].as_str() == Some(notice_id))
 }
 
 /// The titles' lengths by id; seconds[id] raises KeyError.
@@ -479,12 +486,12 @@ impl<'a> Half<'a> {
     }
 
     fn links(&mut self, d: &mut Json) -> Result<()> {
-        let notice_prefix = format!("menu:{}", self.notice_id);
+        let notice = self.notice_id.clone();
         let first_title = list(d.get("titles")).first().map(id_of).transpose()?;
         let dd = get_mut(d, "disc").unwrap();
         let first = dd.get("first_play").cloned().unwrap_or(Json::Null);
         let mut fixed = if first.truthy() { self.fix(&first)? } else { Json::Null };
-        if fixed.truthy() && starts(&fixed, &notice_prefix) {
+        if fixed.truthy() && is_notice(&fixed, &notice)? {
             fixed = Json::Str(match self.user_menus.first() {
                 Some(m) => format!("menu:{m}"),
                 None => format!("title:{}", first_title.clone().unwrap_or_default()),
@@ -500,7 +507,7 @@ impl<'a> Half<'a> {
         }
         if truthy(dd.get("title_key")) {
             let key = self.fix(&dd.get("title_key").unwrap().clone())?;
-            if starts(&key, &notice_prefix) {
+            if is_notice(&key, &notice)? {
                 pop(dd, "title_key");
             } else {
                 set(dd, "title_key", key);
@@ -569,14 +576,14 @@ impl<'a> Half<'a> {
         if let Some(Json::Arr(ms)) = get_mut(d, "menus") {
             let mut v = ms.clone();
             for m in v.iter_mut() {
-                self.menu_links(m, &notice_prefix)?;
+                self.menu_links(m, &notice)?;
             }
             *ms = v;
         }
         Ok(())
     }
 
-    fn menu_links(&mut self, m: &mut Json, notice_prefix: &str) -> Result<()> {
+    fn menu_links(&mut self, m: &mut Json, notice: &str) -> Result<()> {
         if truthy(m.get("end_action")) {
             let x = self.fix(&m.get("end_action").unwrap().clone())?;
             set(m, "end_action", x);
@@ -594,7 +601,7 @@ impl<'a> Half<'a> {
             let old = item(b, "action")?.clone();
             let new = self.fix(&old)?;
             set(b, "action", new.clone());
-            if new != old && starts(&new, notice_prefix) {
+            if new != old && is_notice(&new, notice)? {
                 let gone: Vec<&str> =
                     ["thumbnail", "override", "audio", "subtitle"].into_iter().filter(|k| b.has(k)).collect();
                 for k in &gone {

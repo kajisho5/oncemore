@@ -327,7 +327,11 @@ class RustParity(unittest.TestCase):
         self.assertGreater(sum(1 for x in fonts if isinstance(x, dict) and "upem" in x), 150)
         self.assertGreater(sum(1 for x, c in zip(lines, cases)
                                if c["fn"] == "fontfaces.font" and x.get("raise") == "FontError"), 15)
-        self.assertGreater(sum(1 for x in lines if x.get("raise") == "error"), 1)
+        # (a damaged table is FontError now, in the font's lookups too:
+        # §408; before, struct.error escaped)
+        self.assertEqual(sum(1 for x in lines if x.get("raise") == "error"), 0)
+        self.assertGreater(sum(1 for x in fonts if isinstance(x, dict) and "damaged font" in json.dumps(
+            [x.get("glyphs"), x.get("advances"), x.get("kerns")])), 30)
         faces = [x["ok"] for x, c in zip(lines, cases) if c["fn"] == "fontfaces.faces" and "ok" in x]
         self.assertGreater(sum(1 for x in faces if len(x["faces"].get("ok") or []) > 1), 40)
         self.assertGreater(sum(1 for x in faces if x["asked"]), 20)

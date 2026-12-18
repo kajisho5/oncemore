@@ -10913,6 +10913,7 @@ is the project builder, run for each half tried.
 None of these is among 1.6.25's fixes (§407), so the Rust still copies
 them; the modules under step 5 that 1.6.25 did fix (from steps 1 to 4)
 follow the fixed Python, as §396 to §402 say.
+All of them were fixed in 1.6.26 (§408), and the Rust now follows (§412).
 
 **What is not ported.** Before oncemore can switch to the Rust core
 (phase 5): the parts that run programs (encode and its bit-rate plan,
@@ -11115,6 +11116,8 @@ the Python driver's output for the cases named):
   project data raises `KeyError` from `STANDARDS[...]` instead of a
   refusal.
 
+All four were fixed in 1.6.26 (§411), and the Rust now follows (§412).
+
 ## 410. 1.6.26: angles everywhere, and the step-5 port's fixes
 
 1.6.26 gathers three pull requests on one branch so that CI runs once for
@@ -11210,3 +11213,49 @@ Nothing a disc is made of changes. Tests: `tests/test_port_bugs_411.py`
 (on main before this change 7 of its 9 tests fail; the other two check
 that good values work as before).
 
+
+## 412. The Rust core, steps 1–6, on main
+
+The six step pull requests of the Rust port (#265, #268, #270, #273, #277
+and #280; §396 to §409), each based on the one before, land on main
+together through one branch, `claude/rust-core-all` (step 6 with main
+merged in), so that CI runs once for them. Their DECISIONS entries keep
+their numbers.
+
+Main had moved to 1.6.26 (§410) since the stack was last brought up to
+date, and the Python it copies had changed. The Rust follows it, byte for
+byte as before:
+
+* **Angles (§403, §404).** `project`: `angle:<n>` is parsed (`angle`, no
+  target, `int(n)`), `angle_limit` (8 on a DVD, 254 on a Blu-ray) and
+  `input_limits`' angles for each format; `build_project` refuses more
+  angles than the format takes (`too_many_angles`) and warns of an
+  `angle:<n>` past every title's. `author` writes `angle = n;` from a menu
+  button, a title button and an end, and a menu button that sets the angle
+  does not remember the button. `simulate` has the angle register, the
+  Angle key and the `angle:` action; `graph` gives a title node its
+  angles and draws no edge for an angle button. `bdmenu.unsupported` warns
+  of an angle button on a Blu-ray. (`build.inspect` and the Blu-ray build
+  are not ported.)
+* **§408.** `fontfaces`: a collection cut short is no font, a
+  numberOfHMetrics of 0 and lookups in a damaged table are `damaged font`;
+  the Rust reads each font afresh, which is what the Python's new caches
+  give. `splitdisc` compares the notice's id exactly; `psd.png_bytes`
+  refuses a size outside 0 to 2**31 - 1.
+* **§411.** `scenes.settings`, `bdmenu.scale_menu`, `convertmenu.convert`
+  and `psdmenu.import_psd` say what is wrong as the Python now does.
+
+The parity cases (`tests/rust_parity_cases.py`) gained what the generator
+did not already make: angle actions, projects with angles on each format
+(too many included), the Angle key, pictures without a size, angle
+buttons on a Blu-ray, titles that are not a list, sensitivities that are
+not names and numbers too large for a float, standards that are not NTSC
+or PAL, notice ids that are a prefix of a menu's, PNG sizes out of range
+and fonts with no horizontal metrics. `test_fontfaces` now checks that no
+`struct.error` escapes and that damaged lookups are `FontError`. There are
+57,063 cases; they pass byte for byte. `python rust/tools/bench.py`, all
+modules, start taken off: 72.5 s for Python against 14.4 s for Rust, 5.0
+times.
+
+The app does not use the Rust yet: the Python package is still the code
+that runs and ships (§396).

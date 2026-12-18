@@ -3,7 +3,7 @@
 //! pictures are flattened and scaled by ffmpeg, which the caller runs
 //! (PsdHost.run), as it makes the work folder.
 
-use crate::errors::{key_error, raise, Result};
+use crate::errors::{key_error, oncemore, raise, Result};
 use crate::json::{self, Json};
 use crate::psd::{self, Document};
 use crate::pypath::{abspath, join, relpath};
@@ -380,13 +380,24 @@ pub fn import_psd(
     rel_base: &str,
     host: &mut dyn PsdHost,
 ) -> Result<(Json, Vec<Json>)> {
+    // (a standard other than NTSC or PAL is said, not KeyError; §411)
+    let disc = match project {
+        Json::Obj(_) => project.get("disc").cloned().unwrap_or(Json::Null),
+        _ => Json::Null,
+    };
+    let std_name = match &disc {
+        Json::Obj(_) => disc.get("standard").cloned().unwrap_or(Json::Null),
+        _ => Json::Null,
+    };
+    let Some((sw, sh, _)) = std_name.as_str().and_then(crate::model::standard) else {
+        return oncemore(
+            "OncemoreError",
+            format!("the disc standard {} is not NTSC or PAL", std_name.repr()),
+            vec![("hint", Json::str("set the project's disc.standard to NTSC or PAL"))],
+        );
+    };
     host.require()?;
     let d = psd::read_path(psd_path)?;
-    let Some(disc) = project.get("disc") else { return key_error(&Json::str("disc")) };
-    let std_name = disc.get("standard").cloned().unwrap_or(Json::Null);
-    let Some((sw, sh, _)) = std_name.as_str().and_then(crate::model::standard) else {
-        return key_error(&std_name);
-    };
     let (ww, hh) = (sw, sh);
     let dw = dvd_display_width(hh, &disc.get("aspect").cloned().unwrap_or(Json::str("16:9")))?;
     let (sx, sy) = (ww as f64 / d.width as f64, hh as f64 / d.height as f64);

@@ -113,8 +113,29 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
         let picture = b.image.clone().filter(|s| !s.is_empty()).or_else(|| b.highlight_image.clone().filter(|s| !s.is_empty()));
         if matches!(width, Json::Null) {
             if let Some(pic) = picture {
+                // probe(picture) or {}: a picture whose size cannot be read is
+                // said as the DVD menu builder says it (MenuBuilder.image_box; §411)
                 let info = probe(&pic)?;
-                let Some(w) = info.get("width") else { return key_error(&Json::str("width")) };
+                let info = if info.truthy() { info } else { Json::Obj(vec![]) };
+                if !matches!(info, Json::Obj(_)) {
+                    return raise(
+                        "AttributeError",
+                        format!("'{}' object has no attribute 'get'", info.class()),
+                    );
+                }
+                let known = |k: &str| info.get(k).is_some_and(Json::truthy);
+                if !(known("width") && known("height")) {
+                    return raise(
+                        "ProjectError",
+                        format!(
+                            "menu {}: button {}: cannot read {} as a picture",
+                            py::repr_str(&m.id),
+                            py::repr_str(&b.id),
+                            crate::pypath::basename(&pic)
+                        ),
+                    );
+                }
+                let w = info.get("width").unwrap();
                 let w = match w {
                     Json::Int(_) | Json::Float(_) | Json::Bool(_) => w.f() / sx_dvd,
                     other => {
@@ -175,7 +196,8 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
 
 /// unsupported(project): what the Blu-ray menus leave out
 pub fn unsupported(p: &Project) -> Vec<String> {
-    p.menus
+    let mut out: Vec<String> = p
+        .menus
         .iter()
         .filter(|m| m.return_to.truthy() && m.page <= 1)
         .map(|m| {
@@ -185,7 +207,23 @@ pub fn unsupported(p: &Project) -> Vec<String> {
                 py::repr_str(&m.id)
             )
         })
-        .collect()
+        .collect();
+    // (a Blu-ray's angles change with the remote's Angle key only: bdmvkit
+    // has no navigation command that sets the angle; §403, §410)
+    for m in &p.menus {
+        for b in &m.buttons {
+            if b.action.starts_with("angle:") {
+                out.push(format!(
+                    "menu {}, button {}: {} picks an angle, which a Blu-ray button cannot do (bdmvkit has \
+                     no command that changes angle; the remote's Angle key does); the button does nothing there",
+                    py::repr_str(&m.id),
+                    py::repr_str(&b.id),
+                    b.action
+                ));
+            }
+        }
+    }
+    out
 }
 
 /// straight(px): a pixel drawn over transparent black with its colour

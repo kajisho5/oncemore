@@ -970,7 +970,7 @@ FUNCTIONS = {
     "project.parse_action": lambda s: list(project.parse_action(s)),
     "project.page_id": project.page_id,
     "project.limits": lambda fmt: [project.title_limit(fmt), project.chapter_limit(fmt),
-                                   project.audio_track_limit(fmt)],
+                                   project.audio_track_limit(fmt), project.angle_limit(fmt)],
     "project.input_limits": lambda schema: project.input_limits(_resolve(schema)),
     "project.clip_starts": lambda durations: project.clip_starts(
         SimpleNamespace(clips=[SimpleNamespace(duration=d) for d in durations])),

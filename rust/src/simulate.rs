@@ -15,9 +15,9 @@ use crate::navscript::{self, Env, SPRM_NAMES};
 use crate::py;
 use crate::pyrandom::Random;
 
-pub const KEYS: [&str; 14] = [
+pub const KEYS: [&str; 15] = [
     "up", "down", "left", "right", "enter", "menu", "title", "next", "prev", "play", "end", "timeout",
-    "seek", "return",
+    "seek", "return", "angle",
 ];
 
 fn sim_error<T>(message: impl Into<String>) -> Result<T> {
@@ -103,6 +103,25 @@ fn get<'b>(s: &'b S, k: &str) -> &'b Json {
 
 fn set(s: &mut S, k: &str, v: Json) {
     json::set(s, k, v);
+}
+
+/// Simulator.angle(s, t): the angle register when title `t` has that
+/// many angles, else its first.
+fn angle_of(s: &S, t: &Title) -> i64 {
+    let a = match s.iter().find(|(k, _)| k == "angle") {
+        Some((_, v)) => v.clone(),
+        None => Json::Int(1),
+    };
+    let a = match a {
+        Json::Int(i) => i,
+        Json::Bool(b) => b as i64,
+        _ => return 1,
+    };
+    if 1 <= a && a <= 1 + t.angles.len() as i64 {
+        a
+    } else {
+        1
+    }
 }
 
 fn note(s: &mut S, text: String) {
@@ -208,6 +227,7 @@ impl<'a> Simulator<'a> {
             ("chapter".into(), Json::Int(0)),
             ("audio".into(), Json::Int(1)),
             ("subtitle".into(), Json::Int(0)),
+            ("angle".into(), Json::Int(1)),
             ("playall".into(), Json::Int(0)),
             ("playlist".into(), Json::Int(0)),
             ("item_end".into(), Json::Int(0)),
@@ -460,6 +480,11 @@ impl<'a> Simulator<'a> {
                 note(s, format!("subtitle {}", off(&a.num)));
                 Ok(())
             }
+            "angle" => {
+                set(s, "angle", a.num.clone());
+                note(s, format!("angle {}", a.num.to_str()));
+                Ok(())
+            }
             _ => {
                 self.stop(s);
                 Ok(())
@@ -479,6 +504,11 @@ impl<'a> Simulator<'a> {
             "subtitle" => {
                 set(s, "subtitle", a.num.clone());
                 note(s, format!("subtitle {}", off(&a.num)));
+                Ok(())
+            }
+            "angle" => {
+                set(s, "angle", a.num.clone());
+                note(s, format!("angle {}", a.num.to_str()));
                 Ok(())
             }
             "menu" => self.via_root(s, &tgt(&a), &a.num),
@@ -727,6 +757,8 @@ impl<'a> Simulator<'a> {
                 } else {
                     note(s, "return does nothing here".into());
                 }
+            } else if k == "angle" {
+                note(s, "no angles here".into()); // (a menu has one angle)
             }
             return Ok(());
         }
@@ -820,6 +852,15 @@ impl<'a> Simulator<'a> {
                 Json::Float(t.chapters[place(t.chapters.len(), c - 1)?]),
             );
             note(s, format!("chapter {c}"));
+        } else if k == "angle" {
+            let n = 1 + t.angles.len() as i64;
+            if n == 1 {
+                note(s, "no angles here".into());
+            } else {
+                let a = angle_of(s, t) % n + 1;
+                set(s, "angle", Json::Int(a));
+                note(s, format!("angle {a} of {n}"));
+            }
         } else if k == "play" {
             self.play_chapter(s, t)?;
         } else if k == "end" {
@@ -906,6 +947,11 @@ impl<'a> Simulator<'a> {
                 note(s, format!("subtitle {}", off(&a.num)));
                 Ok(())
             }
+            "angle" => {
+                set(s, "angle", a.num.clone());
+                note(s, format!("angle {}", a.num.to_str()));
+                Ok(())
+            }
             "title" | "chapter" => {
                 self.single(s)?;
                 if a.kind == "chapter" {
@@ -972,7 +1018,7 @@ impl<'a> Simulator<'a> {
         let b = int(get(s, "button"))?;
         let g = &geoms[place(geoms.len(), b - 1)?];
         note(s, format!("button {} -> {}", g.id.to_str(), g.action));
-        if button_reg(m).is_some() && !["audio", "subtitle"].contains(&action(&g.action)?.kind.as_str()) {
+        if button_reg(m).is_some() && !["audio", "subtitle", "angle"].contains(&action(&g.action)?.kind.as_str()) {
             let cur = get(s, "button").clone();
             if let Some((_, Json::Obj(rem))) = s.iter_mut().find(|(k, _)| k == "remember") {
                 json::set(rem, &m.id, cur);

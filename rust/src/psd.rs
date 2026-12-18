@@ -1045,6 +1045,11 @@ fn png_chunk(kind: &[u8], data: &[u8]) -> Vec<u8> {
 
 /// png_bytes(width, height, rgba): an 8-bit RGBA PNG.
 pub fn png_bytes(width: i64, height: i64, rgba: &[u8]) -> Result<Vec<u8>> {
+    if !((0..=0x7FFF_FFFF).contains(&width) && (0..=0x7FFF_FFFF).contains(&height)) {
+        // (a negative width and height pass the length check below; the
+        // PNG's IHDR holds 0 to 2**31 - 1: DECISIONS §408)
+        return raise("ValueError", format!("a PNG is 0 to 2147483647 pixels each way, not {width}x{height}"));
+    }
     if rgba.len() as i64 != width * height * 4 {
         return raise("ValueError", format!("expected {} RGBA bytes, got {}", width * height * 4, rgba.len()));
     }

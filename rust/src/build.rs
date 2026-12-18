@@ -16,7 +16,7 @@ use crate::labels::{Font, Measure};
 use crate::model::*;
 use crate::navscript::{self, Stmt};
 use crate::project::{
-    audio_track_limit, chapter_grid, chapter_limit, format_time, heading_y, nav_row, one_line, page_id,
+    angle_limit, audio_track_limit, chapter_grid, chapter_limit, format_time, heading_y, nav_row, one_line, page_id,
     parse_bitrate, parse_time, picture_label, safe_margin, thumb_time, title_limit, GridArgs,
     BD_AUDIO_TRACKS, BD_CHAPTERS, BD_TITLES,
 };
@@ -454,6 +454,11 @@ const MIN_BUTTON_GAP: f64 = 1.0;
 const LPCM_DITHERS: [&str; 4] = ["triangular", "triangular_hp", "shibata", "none"];
 const CM_OWN_KEYS: [&str; 5] = ["id", "title", "back", "return_to", "thumbnail_offset"];
 const TRANSITION_ACTIONS: [&str; 5] = ["menu", "title", "chapter", "playlist", "playall"];
+
+/// max(len(t.angles) for t in project.titles), 0 without titles
+fn most_angles(project: &crate::model::Project) -> i64 {
+    project.titles.iter().map(|t| t.angles.len() as i64).max().unwrap_or(0)
+}
 
 fn format_name(fmt: &str) -> Result<&'static str> {
     match fmt {
@@ -1975,6 +1980,21 @@ impl Builder<'_> {
                 self.err(
                     &format!("{at}.angles"),
                     "angles are encoded to line up; the picture cannot be used as it is (transcode: false)",
+                );
+            }
+            let built = self.built_as();
+            let most = angle_limit(&built);
+            let n = title.angles.len() as i64;
+            if n > most {
+                self.code(
+                    &format!("{at}.angles"),
+                    &format!(
+                        "{n} angles besides the source; {} title has at most {most} ({} with the source)",
+                        format_name(&built)?,
+                        most + 1
+                    ),
+                    "too_many_angles",
+                    vec![kv("n", Json::Int(n)), kv("max", Json::Int(most))],
                 );
             }
         }
@@ -4081,6 +4101,13 @@ impl Builder<'_> {
                 "no_subtitle_stream",
                 vec![kv("n", a.num.clone()), kv("have", Json::Int(have as i64))],
             );
+        } else if kind == "angle" && json_lt(&Json::Int(1 + most_angles(project)), &a.num) {
+            // (a hint: a title with fewer angles plays its angle 1)
+            let most = 1 + most_angles(project);
+            self.warn_once(format!(
+                "{at}: no title has {} angles (the most is {most}); a title with fewer plays its first angle",
+                a.num.to_str()
+            ));
         } else if kind == "playlist" && project.playlist(&target).is_none() {
             self.code(
                 at,

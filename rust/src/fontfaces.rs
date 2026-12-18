@@ -6,9 +6,10 @@
 //!
 //! fc-list is a program: the caller runs it and hands its output in
 //! (`Fc`), as the earlier steps keep programs out of the crate. The
-//! Python caches fonts and families per process (`functools.lru_cache`);
-//! here a family is looked up afresh each call, which is the same while
-//! the files do not change.
+//! Python caches fonts and families per process, and reads them again
+//! when a file or the font's folder changes (its modification time or
+//! size, §408); here a family is looked up afresh each call, which gives
+//! the same answers.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
@@ -115,9 +116,17 @@ impl Font {
     }
 
     pub fn from_bytes(path: &str, data: Vec<u8>) -> Result<Font> {
-        // (a collection's first face: a short header escapes as struct.error,
-        // outside the try that turns the table directory's into FontError)
-        let offset = if data.get(..4) == Some(b"ttcf") { u32_(&data, 12)? } else { 0 };
+        // (a collection's first face: a collection cut short in its header
+        // is no font either, DECISIONS §408)
+        let offset = if data.get(..4) == Some(b"ttcf") {
+            match u32_(&data, 12) {
+                Ok(o) => o,
+                Err(e) if is_struct(&e) => return font_error("not a TrueType/OpenType font"),
+                Err(e) => return Err(e),
+            }
+        } else {
+            0
+        };
         let tables = match fontcheck::table_dir(&data, offset as usize) {
             Ok(t) => t,
             Err(e) if is_struct(&e) => return font_error("not a TrueType/OpenType font"),
@@ -139,6 +148,15 @@ impl Font {
             Ok(()) => Ok(font),
             Err(e) if is_struct(&e) => font_error(format!("damaged font: {}", pypath::basename(path))),
             Err(e) => Err(e),
+        }
+    }
+
+    /// Font._damaged: struct.error from a table that is not what it says
+    /// (one that ends early, an offset past the file) as FontError (§408).
+    fn damaged<T>(&self, r: Result<T>) -> Result<T> {
+        match r {
+            Err(e) if is_struct(&e) => font_error(format!("damaged font: {}", pypath::basename(&self.path))),
+            r => r,
         }
     }
 
@@ -250,7 +268,7 @@ impl Font {
         if let Some(&g) = self.cache.glyphs.borrow().get(&ch) {
             return Ok(g);
         }
-        let g = self.lookup(ch as i64)?;
+        let g = self.damaged(self.lookup(ch as i64))?;
         self.cache.glyphs.borrow_mut().insert(ch, g);
         Ok(g)
     }
@@ -305,7 +323,7 @@ impl Font {
         if let Some(&a) = self.cache.advances.borrow().get(&glyph) {
             return Ok(a);
         }
-        let a = self.find_advance(glyph)?;
+        let a = self.damaged(self.find_advance(glyph))?;
         self.cache.advances.borrow_mut().insert(glyph, a);
         Ok(a)
     }
@@ -316,7 +334,11 @@ impl Font {
             return font_error("font has no horizontal metrics");
         };
         let n = u16_(d, hhea + 34)?;
-        // (no metrics at all reads the four bytes before the table)
+        if n == 0 {
+            // (numberOfHMetrics is at least 1: with 0, the last metric
+            // would be the 4 bytes before hmtx; DECISIONS §408)
+            return font_error(format!("damaged font: {}", pypath::basename(&self.path)));
+        }
         u16_(d, hmtx + 4 * glyph.min(n - 1))
     }
 
@@ -541,7 +563,7 @@ impl Font {
         if let Some(&k) = self.cache.kerns.borrow().get(&(a, b)) {
             return Ok(k);
         }
-        let k = self.find_kern(a, b)?;
+        let k = self.damaged(self.find_kern(a, b))?;
         self.cache.kerns.borrow_mut().insert((a, b), k);
         Ok(k)
     }

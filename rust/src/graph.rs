@@ -59,7 +59,7 @@ fn target(act: &str, p: &Project) -> Result<(Option<String>, Option<Json>)> {
             Some(t0) => (Some(node_id("title", Some(&t0.id))), Some(s("resume"))),
             None => (None, None),
         },
-        "audio" | "subtitle" => (None, None),
+        "audio" | "subtitle" | "angle" => (None, None),
         "stop" => (Some(STOP.into()), None),
         "playall" => (Some("playall".into()), None),
         "lastmenu" => (Some("lastmenu".into()), None),
@@ -214,6 +214,8 @@ pub fn build(p: &Project) -> Result<Json> {
             ("label", label),
             ("chapters", Json::Int(t.chapters.len() as i64)),
             ("number", Json::Int(number)),
+            // (its angles, the source being the first; DECISIONS §403)
+            ("angles", Json::Int(1 + t.angles.len() as i64)),
         ]));
         g.edge(&nid, Some(&t.end_action), "end", None, None)?;
         for b in &t.buttons {
@@ -439,7 +441,7 @@ pub fn check(p: &Project, codes: bool) -> Result<Json> {
         let mut leaves = 0;
         for b in &m.buttons {
             let k = action(&b.action)?.kind;
-            if k != "audio" && k != "subtitle" {
+            if k != "audio" && k != "subtitle" && k != "angle" {
                 leaves += 1;
             }
         }

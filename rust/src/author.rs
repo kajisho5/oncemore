@@ -403,7 +403,7 @@ pub fn button_command(
     } else {
         menu_domain_command(p, act)?
     };
-    let leaves = !["audio", "subtitle"].contains(&action(act)?.kind.as_str());
+    let leaves = !["audio", "subtitle", "angle"].contains(&action(act)?.kind.as_str());
     Ok(match reg {
         Some(reg) if leaves => format!("{reg} = button; {cmd}"),
         _ => cmd,
@@ -440,6 +440,8 @@ pub fn menu_domain_command(p: &Project, act: &str) -> Result<String> {
         "chapter" => format!("{single}jump {} chapter {};", tref(p, &a, 1)?, a.num.to_str()),
         "audio" => format!("audio = {};", add(&a.num, -1)?.to_str()),
         "subtitle" => subtitle_set(&a.num)?,
+        // (SPRM3, from 1: vtskit.lang's SetSTN)
+        "angle" => format!("angle = {};", a.num.to_str()),
         _ => "exit;".into(),
     })
 }
@@ -640,6 +642,7 @@ pub fn end_cmd(p: &Project, act: &str, ts: i64) -> Result<String> {
         "commands" => return script(p, &target(&a), &|x| end_cmd(p, x, ts)),
         "audio" => format!("audio = {};", add(&a.num, -1)?.to_str()),
         "subtitle" => subtitle_set(&a.num)?,
+        "angle" => format!("angle = {};", a.num.to_str()),
         "menu" => {
             let t = target(&a);
             let reg = format!("{}{NAV_REG} = {};", entry(p, &t, &a.num)?, menu_number(p, &t)?);
@@ -718,6 +721,7 @@ pub fn title_button_command(p: &Project, title: &Title, act: &str) -> Result<Str
         "commands" => return script(p, &target(&a), &|x| title_button_command(p, title, x)),
         "audio" => return Ok(format!("audio = {};", add(&a.num, -1)?.to_str())),
         "subtitle" => return subtitle_set(&a.num),
+        "angle" => return Ok(format!("angle = {};", a.num.to_str())),
         _ => {}
     }
     let end = end_cmd(p, act, title.titleset)?;

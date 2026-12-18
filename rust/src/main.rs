@@ -643,6 +643,7 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                 Json::Int(project::title_limit(fmt)),
                 Json::Int(project::chapter_limit(fmt)),
                 Json::Int(project::audio_track_limit(fmt)),
+                Json::Int(project::angle_limit(fmt)),
             ])
         }
         "project.input_limits" => {

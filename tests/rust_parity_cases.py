@@ -119,7 +119,7 @@ ACTIONS = ["menu:main", "menu:main:b2", "title:t1", "chapter:t1:2", "chapter:t1:
            "playlist:p1", "audio:2", "audio:33", "subtitle:off", "subtitle:4", "lastmenu", "stop",
            "commands:c1", "page:next", "page:3", "resume", "fp", "title_key", "menu:" + "m" * 113,
            "menu:" + "m" * 114, "title:" + "t" * 100, "title:" + "t" * 101, "menu:", "auto", "t1:2",
-           "t1:1-3", "x:1"]
+           "t1:1-3", "x:1", "angle:2", "angle:9", "angle:10"]
 
 
 def _deref(root, node):
@@ -504,7 +504,8 @@ def project_cases(rng):
                         "menu:a:b:c", "menu::b", "stop:", "", ":", "playall:x", "title", "title:a:b",
                         "audio: 2", "audio:２", "chapter:t1:" + "1" * 4301, "chapter:t1:\u00a03",
                         "chapter:t1:9999", "chapter:t1:10000", "chapter:t1:0999", "chapter:t1:00001",
-                        "chapter:t1:x" * 3, "chapter:t1:12345", "chapter:t1:abcde"]:
+                        "chapter:t1:x" * 3, "chapter:t1:12345", "chapter:t1:abcde",
+                        "angle:", "angle:x", "angle:0", "angle: 3", "angle:off", "angle:1:2", "angle:٣"]:
         out.append(C("project.parse_action", s))
     for mid in ["main", "chapters_t1_1", "", "メニュー"]:
         for n in [1, 2, 10, 1.0, 2.0, True, 0, -1]:
@@ -514,11 +515,13 @@ def project_cases(rng):
     schema = _load("oncemore", "project.schema.json")
     out.append(C("project.input_limits", PROJECT_SCHEMA))
     for change in [("titles", 5), ("audio_tracks", 4), ("audio_tracks", 100), ("chapters", 50),
-                   ("chapters", 5000.5), ("titles", 99), ("menu_buttons", 3)]:
+                   ("chapters", 5000.5), ("titles", 99), ("menu_buttons", 3), ("angles", 3),
+                   ("angles", 100), ("angles", 300)]:
         s = copy.deepcopy(schema)
         where = {"titles": s["properties"]["titles"], "audio_tracks": s["$defs"]["title"]["properties"]["audio_tracks"],
                  "chapters": s["$defs"]["title"]["properties"]["chapters"],
-                 "menu_buttons": s["$defs"]["menu"]["properties"]["buttons"]}[change[0]]
+                 "menu_buttons": s["$defs"]["menu"]["properties"]["buttons"],
+                 "angles": s["$defs"]["title"]["properties"]["angles"]}[change[0]]
         where["maxItems"] = change[1]
         out.append(C("project.input_limits", s))
     s = copy.deepcopy(schema)
@@ -718,6 +721,16 @@ TIGHT["playlists"][0]["items"] += ["nope", "t9:1"]
 TIGHT["menus"][0]["remember_button"] = TIGHT["menus"][1]["remember_button"] = True
 TIGHT["menus"][0]["buttons"][5]["override"] = "menu:main:play"
 
+# RICH with angles (§403, §404): titles with more views, buttons, a title
+# button and an end that pick an angle, and one asking for more angles than
+# any title has
+ANGLED = copy.deepcopy(RICH)
+ANGLED["titles"][0]["angles"] = ["media/a2.mp4", "media/a3.mp4"]
+ANGLED["titles"][4]["angles"] = ["media/talk2.mp4"]
+ANGLED["titles"][3]["buttons"][0]["action"] = "angle:2"
+ANGLED["menus"][0]["buttons"][0]["action"] = "angle:2"
+ANGLED["menus"][0]["buttons"][1]["action"] = "angle:7"
+
 
 def _named_values(v, out):
     """Every value in v under each key, to draw mutations from."""
@@ -803,6 +816,12 @@ def build_cases(rng):
         for facts in (_facts(), _facts(font=FONT), _facts(check_files=True), _facts(fmt="dvd", font=FONT),
                       _facts(standard_font=None, every_file=True, check_files=True)):
             out.append(C("project.build", base, facts))
+    # (§403, §404: angles, and too many of them for each format)
+    for n in [1, 8, 9, 254, 255]:
+        m = copy.deepcopy(ANGLED)
+        m["titles"][0]["angles"] = [f"media/v{i}.mp4" for i in range(n)]
+        for fmt in [None, "dvd", "bluray", "avchd", "web"]:
+            out.append(C("project.build", m, _facts(fmt=fmt)))
     for fmt in ["{n[0]}", "{n.foo}", "{n!x}", "{n:{n:{n}}}", "{n.real:>{n}}", "{n:,c}", "{n.bit_length}"[:0] + "{n:=}"]:
         m = copy.deepcopy(SMALL)
         m["titles"][0]["auto_chapter_menu"]["label_format"] = fmt
@@ -1096,6 +1115,11 @@ def _variants():
     v["disc"]["first_play"] = "playall"
     v["disc"]["subtitles_off"] = True
     out.append(v)
+    for tk in [None, "title:t1"]:
+        v = copy.deepcopy(ANGLED)
+        if tk:
+            v["disc"]["title_key"] = tk
+        out.append(v)
     return out
 
 
@@ -1108,7 +1132,7 @@ def author_cases(rng):
 
 
 SIM_KEYS = ["up", "down", "left", "right", "enter", "menu", "title", "next", "prev", "play", "end", "timeout",
-            "seek", "return"]
+            "seek", "return", "angle"]
 ODD_KEYS = ["select:1", "select:2", "select:9", "select:x", "select:²", "select:", "seek:5", "seek:-3",
             "seek:1e9", "seek:nan", "seek:inf", "seek:abc", "seek:1_0", "seek: 12.5 ", "seek:", "seek:٣",
             "3", "1", "12", "²", "１", "number:2", "number:11", "number:x", "number:", "number:-1",
@@ -2995,6 +3019,18 @@ def fontfaces_cases(rng, folder=None):
         with open(path, "wb") as f:
             f.write(raw)
         singles.append(path)
+    # (§408: numberOfHMetrics 0, read when an advance is first asked for)
+    for k in range(4):
+        style = rng.choice(FACE_STYLES)
+        data = bytearray(_face_bytes(rng, rng.choice(FACE_FAMILIES), style[0], style[1], style[2], style[3]))
+        for i in range(struct.unpack_from(">H", data, 4)[0]):
+            tag, _, off, _ = struct.unpack_from(">4sIII", data, 12 + 16 * i)
+            if tag == b"hhea":
+                data[off + 34:off + 36] = b"\x00\x00"
+        path = os.path.join(folder, f"nometrics{k}.ttf")
+        with open(path, "wb") as f:
+            f.write(bytes(data))
+        singles.append(path)
     installed = _installed_fonts()
     for path in singles + installed + [os.path.join(folder, "gone.ttf"), folder]:
         out.append(C("fontfaces.font", path, _font_probes(rng)))
@@ -3020,7 +3056,7 @@ def fontfaces_cases(rng, folder=None):
             with open(os.path.join(fam_dir, "readme.txt"), "w") as f:
                 f.write("x")
         if rng.random() < 0.08:
-            # (a collection cut short: struct.error escapes faces)
+            # (a collection cut short: not a font, which faces skips; §408)
             with open(os.path.join(fam_dir, "aaa-short.ttc"), "wb") as f:
                 f.write(b"ttcf\x00\x01")
         if rng.random() < 0.2:
@@ -3232,6 +3268,11 @@ def psd_cases(rng, folder=None):
         for extra in (0, 0, 4, -1):
             n = max(0, w * h * 4 + extra)
             out.append(C("psd.png_bytes", w, h, bytes(rng.randrange(256) for _ in range(n)).hex()))
+    # (§408: sizes outside IHDR's 0 to 2**31 - 1, the negative ones passing
+    # the length check)
+    for w, h, n in [(-1, -1, 4), (-1, -2, 8), (-2, -2, 16), (-1, 0, 0), (0, -1, 0), (2 ** 31, 0, 0),
+                    (0, 2 ** 31, 0), (2 ** 31 - 1, 0, 0), (-1, 1, 0)]:
+        out.append(C("psd.png_bytes", w, h, bytes(n).hex()))
     return out
 
 
@@ -3498,6 +3539,24 @@ def splitdisc_cases(rng, folder=None):
         out.append(C("splitdisc.cuts", data, seconds, None))
         out.append(C("splitdisc.plan", data, seconds, generated, spec, None,
                      rng.choice([None, {"back": "menu:main"}]), FLOAT_SUM))
+    # (§408: a menu of one's own whose id starts with the notice's)
+    for own in ["continuedX", "continued_2", "continue", "main"]:
+        for start in [f"menu:{own}", "title:b", "menu:main"]:
+            data = {"version": 1,
+                    "disc": {"label": "SHOW", "standard": "NTSC", "aspect": "16:9", "target": "DVD5",
+                             "first_play": start, "title_key": start},
+                    "titles": [{"id": "a", "source": "media/a.mp4"}, {"id": "b", "source": "media/b.mp4"}],
+                    "menus": [{"id": "main", "buttons": [
+                                  {"id": "pa", "label": "pa", "x": 100, "y": 100, "action": "title:a"},
+                                  {"id": "pb", "label": "pb", "x": 100, "y": 200, "action": "title:b"},
+                                  {"id": "po", "label": "po", "x": 100, "y": 300, "action": f"menu:{own}"}]},
+                              {"id": own, "buttons": [{"id": "go", "label": "go", "x": 100, "y": 100,
+                                                       "action": "menu:main"}]}]}
+            if own == "main":
+                data["menus"].pop()
+            for cap in [100, 150, 250]:
+                out.append(C("splitdisc.plan", data, {"a": 100, "b": 100}, {}, {"cap": cap}, None, None,
+                             FLOAT_SUM))
     for _ in range(60):
         data, _, _ = _split_project(rng)
         paths = [t["source"] for t in data["titles"] if "source" in t][:rng.randint(0, 3)]
@@ -3647,6 +3706,11 @@ def scenes_cases(rng):
         for t in [None, 0.3, "0.6"]:
             for g in [10.0, 1, "2.5"]:
                 out.append(C("scenes.settings", s, t, g))
+    # (§411: names that are not strings, numbers too large for a float)
+    for s in [["low"], {"low": 1}, [[]], 10 ** 400]:
+        out.append(C("scenes.settings", s, None, 10.0))
+    for t, g in [(10 ** 400, 10.0), (0.3, 10 ** 400), (-(10 ** 400), 1), (0.3, -(10 ** 400))]:
+        out.append(C("scenes.settings", "medium", t, g))
     for _ in range(300):
         out.append(C("scenes.settings", rng.choice(["low", "medium", "high", "huge"]), rng.choice(SCENE_VALUES),
                      rng.choice(SCENE_VALUES + [10.0, 1.0, 0.9999, "inf", 3600])))
@@ -3942,8 +4006,11 @@ def linkfx_cases(rng, folder=None):
 def bdmenu_cases(rng):
     out = []
     for data, facts in _projects(rng, 350, ("menus",)):
-        sizes = {p: {"width": rng.choice([300, 1920, 77, 8])} for p in
-                 ["/p/media/btn.png", "/p/media/hl.png", "/p/media/logo.png"]}
+        # (a size without a height, or none at all, is a picture that cannot
+        # be read: §411)
+        sizes = {p: rng.choice([{"width": rng.choice([300, 1920, 77, 8]), "height": rng.choice([40, 1080, 9])}] * 6
+                               + [{"width": 300}, {}, {"width": 0, "height": 40}, {"height": 40}])
+                 for p in ["/p/media/btn.png", "/p/media/hl.png", "/p/media/logo.png"]}
         if isinstance(data, dict) and rng.random() < 0.4:
             data = copy.deepcopy(data)
             disc = data.get("disc")
@@ -3956,6 +4023,8 @@ def bdmenu_cases(rng):
                     if isinstance(b, dict) and rng.random() < 0.3:
                         b["image"] = rng.choice(["media/btn.png", "media/other.png"])
                         b.pop("label", None)
+                    if isinstance(b, dict) and rng.random() < 0.1:
+                        b["action"] = rng.choice(["angle:2", "angle:9"])     # (§410)
         out.append(C("bdmenu.built", data, facts, sizes))
     for _ in range(150):
         w, h = rng.randint(1, 24), rng.randint(1, 16)
@@ -3996,6 +4065,12 @@ def convertmenu_cases(rng, folder=None):
     long["titles"][0]["id"] = "x" * 96
     long["titles"][0]["auto_chapter_menu"] = True
     out.append(C("convertmenu.convert", long, _facts(), "x" * 96))
+    # (§411: titles that are not a list of objects, ids that are not strings)
+    for data in [[1], "x", None, {"titles": None}, {"titles": [[1]]}, {"titles": {"id": "t1"}},
+                 {"titles": [{"id": "t1"}, "t2"]}, dict(copy.deepcopy(SMALL), titles=[["only"]]),
+                 {"titles": [{"id": 5}, {"id": ["a", 1]}, {}, {"id": None}, {"id": 2.5}, {"id": True}]}]:
+        for tid in ["only", "nope"]:
+            out.append(C("convertmenu.convert", data, _facts(), tid))
     return out
 
 
@@ -4137,6 +4212,13 @@ def psdmenu_cases(rng, folder=None):
                                   "psd": "old.psd"})
         out.append(C("psdmenu.import", path, data, mid, os.path.join(folder, f"menu{k}-{{impl}}"),
                      rng.choice([".", "menus"])))
+    # (§411: a standard that is not NTSC or PAL, or none, said before the
+    # file is read)
+    for k, data in enumerate([{"disc": {"standard": "ntsc"}}, {"disc": {"standard": 5}}, {"disc": {}},
+                              {"disc": "NTSC"}, {"titles": []}, [1], {"disc": {"standard": None}},
+                              {"disc": {"standard": ["NTSC"]}}]):
+        out.append(C("psdmenu.import", os.path.join(folder, "menu0.psd"), data, "main",
+                     os.path.join(folder, f"std{k}-{{impl}}"), "."))
     return out
 
 

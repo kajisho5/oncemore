@@ -134,6 +134,21 @@ pub fn menu_entry(m: &Menu, spec: &[(String, Json)], theme: &Json, disc_offset: 
 
 /// convert(data, title_id, path): (the new data, its report)
 pub fn convert(data: &Json, title_id: &str, path: &str, build: Build) -> Result<(Json, Json)> {
+    // (a project whose titles are not a list of objects, such as a title
+    // given as a list, is refused by the project check, not AttributeError;
+    // §411)
+    let listed = match data {
+        Json::Obj(_) => match data.get("titles") {
+            None => true,
+            Some(Json::Arr(ts)) => ts.iter().all(|t| matches!(t, Json::Obj(_))),
+            Some(_) => false,
+        },
+        _ => false,
+    };
+    if !listed {
+        build(data, path, false)?;
+        return oncemore("OncemoreError", format!("{path}: its titles are not a list of titles"), vec![]);
+    }
     let mut data = data.clone();
     let titles = match get(&data, "titles")? {
         Json::Null if !data.has("titles") => Json::Arr(vec![]),
@@ -150,15 +165,10 @@ pub fn convert(data: &Json, title_id: &str, path: &str, build: Build) -> Result<
     let Some(ti_at) = ti_at else {
         let mut names = vec![];
         for t in items(&titles)? {
+            // (str(): ids that are not strings are listed too; §411)
             match t.get("id") {
                 None => names.push("?".to_string()),
-                Some(Json::Str(s)) => names.push(s.clone()),
-                Some(other) => {
-                    return raise(
-                        "TypeError",
-                        format!("sequence item {}: expected str instance, {} found", names.len(), other.class()),
-                    )
-                }
+                Some(other) => names.push(other.to_str()),
             }
         }
         return oncemore(

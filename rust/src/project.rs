@@ -20,6 +20,22 @@ pub const BD_CHAPTERS: i64 = 999;
 
 pub const BUTTON_PAD: i64 = 12;
 
+/// A title's angles besides its source: a DVD's angle block has 2 to 9
+/// cells, so 8 more; a Blu-ray's play item, bdmvkit.formats.MAX_ANGLES
+/// (255 with the source) less one (§404).
+pub const DVD_ANGLES: i64 = 8;
+pub const BD_ANGLES: i64 = 254;
+
+/// angle_limit(fmt): 254 on a Blu-ray, 8 otherwise (an AVCHD card and the
+/// web version are checked as a DVD).
+pub fn angle_limit(fmt: &str) -> i64 {
+    if fmt == "bluray" {
+        BD_ANGLES
+    } else {
+        DVD_ANGLES
+    }
+}
+
 pub fn title_limit(fmt: &str) -> i64 {
     if fmt == "bluray" {
         BD_TITLES
@@ -374,6 +390,9 @@ pub fn parse_action(s: &str) -> Result<Json> {
         };
         return Ok(t(Json::str("chapter"), Json::str(tid), n));
     }
+    if kind == "angle" {
+        return Ok(t(Json::str("angle"), Json::Null, py::int_of(rest)?));
+    }
     if kind == "audio" || kind == "subtitle" {
         let n = if rest == "off" {
             Json::Int(0)
@@ -446,6 +465,7 @@ pub fn input_limits(schema: &Json) -> Result<Json> {
     };
     for (name, limit) in [
         ("audio_tracks", audio_track_limit as fn(&str) -> i64),
+        ("angles", angle_limit),
         ("titles", title_limit),
         ("chapters", chapter_limit),
     ] {

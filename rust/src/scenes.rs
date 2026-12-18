@@ -4,7 +4,7 @@
 //! given the command and answers with its exit status and stderr.
 
 use crate::chapterfile::splitlines;
-use crate::errors::{oncemore, raise, value_error, PyErr, Result};
+use crate::errors::{oncemore, value_error, PyErr, Result};
 use crate::json::Json;
 use crate::{py, unicode};
 
@@ -24,7 +24,7 @@ fn sensitivity(name: &str) -> Option<f64> {
 pub fn settings(sens: &Json, threshold: &Json, min_gap: &Json) -> Result<(f64, f64)> {
     let threshold = match threshold {
         Json::Null => match sens {
-            Json::Arr(_) | Json::Obj(_) => return raise("TypeError", format!("unhashable type: '{}'", sens.class())),
+            // (a list or a dict is not a name: said, not TypeError; §411)
             Json::Str(s) if sensitivity(s).is_some() => Json::Float(sensitivity(s).unwrap()),
             other => {
                 return oncemore(
@@ -38,7 +38,8 @@ pub fn settings(sens: &Json, threshold: &Json, min_gap: &Json) -> Result<(f64, f
     };
     let number = |v: &Json| -> Result<f64> {
         match py::float_call(v) {
-            Err(e) if e.kind == "TypeError" || e.kind == "ValueError" => {
+            // (OverflowError: an int too large for a float, such as 10**400; §411)
+            Err(e) if e.kind == "TypeError" || e.kind == "ValueError" || e.kind == "OverflowError" => {
                 oncemore("OncemoreError", "the threshold and the gap are numbers", vec![])
             }
             r => r,
