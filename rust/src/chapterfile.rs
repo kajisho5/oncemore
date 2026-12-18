@@ -17,8 +17,15 @@ pub const FORMATS: [&str; 3] = ["text", "ogm", "xml"];
 pub fn decode(raw: &[u8]) -> Result<String> {
     if raw.starts_with(b"\xff\xfe") || raw.starts_with(b"\xfe\xff") {
         let le = raw[0] == 0xff;
+        // (a lone surrogate, an odd byte at the end: broken UTF-16; §405)
+        let broken = || {
+            raise(
+                "OncemoreError",
+                "the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+            )
+        };
         if raw.len() % 2 != 0 {
-            return raise("NotPorted", "UTF-16 of an odd length");
+            return broken();
         }
         let units: Vec<u16> = raw[2..]
             .chunks(2)
@@ -30,7 +37,7 @@ pub fn decode(raw: &[u8]) -> Result<String> {
                 }
             })
             .collect();
-        return String::from_utf16(&units).or_else(|_| raise("NotPorted", "UTF-16 with a lone surrogate"));
+        return String::from_utf16(&units).or_else(|_| broken());
     }
     let body = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw);
     match std::str::from_utf8(body) {

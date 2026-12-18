@@ -41,6 +41,8 @@ impl Fail {
 struct Scan {
     s: Vec<char>,
     v313: bool,
+    /// an int of more than 4300 digits read (schemalite.loads' parse_int)
+    long_ok: bool,
 }
 
 type R = std::result::Result<usize, Fail>;
@@ -136,7 +138,7 @@ impl Scan {
         }
         if !float {
             let digits = idx - start - usize::from(self.s[start] == '-');
-            if digits > 4300 {
+            if digits > 4300 && !self.long_ok {
                 return Err(Fail::Digits(digits));
             }
         }
@@ -274,9 +276,14 @@ impl Scan {
 /// Why json.loads(text) refuses the text (None: it reads it). `v313`:
 /// Python 3.13 or later.
 pub fn check(text: &str, v313: bool) -> Option<Fail> {
+    check_with(text, v313, false)
+}
+
+fn check_with(text: &str, v313: bool, long_ok: bool) -> Option<Fail> {
     let scan = Scan {
         s: text.chars().collect(),
         v313,
+        long_ok,
     };
     if scan.at(0) == Some('\u{feff}') {
         return Some(Fail::Decode("Unexpected UTF-8 BOM (decode using utf-8-sig)", 0));
@@ -287,6 +294,78 @@ pub fn check(text: &str, v313: bool) -> Option<Fail> {
             let end = scan.ws(end);
             (end != scan.s.len()).then_some(Fail::Decode("Extra data", end))
         }
+    }
+}
+
+/// schemalite.loads(text): json.loads with a parse_int that keeps an int
+/// of more than 4300 digits (as its digits, Json::Big), and the (path,
+/// message) of each such int; with any, the data is not to be used (§397).
+#[allow(clippy::type_complexity)]
+pub fn loads_long(
+    text: &str,
+    v313: bool,
+) -> crate::errors::Result<std::result::Result<(Json, Vec<(String, String)>), Fail>> {
+    if let Some(f) = check_with(text, v313, true) {
+        return Ok(Err(f));
+    }
+    let data = json::parse(text)?;
+    let mut long = vec![];
+    long_numbers(&data, &mut vec![], &mut long);
+    Ok(Ok((data, long)))
+}
+
+enum Step {
+    Key(String),
+    Index(usize),
+}
+
+/// schemalite._path
+fn path_text(parts: &[Step]) -> String {
+    let mut out = String::new();
+    for p in parts {
+        match p {
+            Step::Index(i) => out.push_str(&format!("[{i}]")),
+            Step::Key(k) => {
+                if !out.is_empty() {
+                    out.push('.');
+                }
+                out.push_str(k);
+            }
+        }
+    }
+    if out.is_empty() {
+        "(root)".into()
+    } else {
+        out
+    }
+}
+
+fn long_numbers(v: &Json, path: &mut Vec<Step>, out: &mut Vec<(String, String)>) {
+    match v {
+        Json::Big(t) => {
+            let digits = t.trim_start_matches('-').chars().count();
+            if digits > 4300 {
+                out.push((
+                    path_text(path),
+                    format!("{}; this one has {digits} digits", crate::schemalite::TOO_LARGE),
+                ));
+            }
+        }
+        Json::Obj(items) => {
+            for (k, x) in items {
+                path.push(Step::Key(k.clone()));
+                long_numbers(x, path, out);
+                path.pop();
+            }
+        }
+        Json::Arr(xs) => {
+            for (i, x) in xs.iter().enumerate() {
+                path.push(Step::Index(i));
+                long_numbers(x, path, out);
+                path.pop();
+            }
+        }
+        _ => {}
     }
 }
 

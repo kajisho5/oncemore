@@ -6,7 +6,7 @@
 //! what changed; the bytes left are the same, also when the program
 //! stream turns out broken halfway).
 
-use crate::errors::{value_error, Result};
+use crate::errors::{raise, value_error, Result};
 use crate::lpcmfix::os_error;
 
 const PATTERN: [(u8, u8); 4] = [(1, 1), (0, 0), (0, 1), (1, 0)];
@@ -90,7 +90,8 @@ fn write(path: &str, data: &[u8], mut touched: Vec<usize>) -> Result<()> {
             end += 1;
         }
         let (a, b) = (touched[k], touched[end - 1] + 1);
-        f.write_all_at(&data[a..b], a as u64).or_else(|e| os_error(e, path))?;
+        f.write_all_at(&data[a..b], a as u64)
+            .or_else(|e| os_error(e, path))?;
         k = end;
     }
     Ok(())
@@ -100,7 +101,8 @@ fn write(path: &str, data: &[u8], mut touched: Vec<usize>) -> Result<()> {
 pub fn patch_file(path: &str) -> Result<i64> {
     let mut data = read(path)?;
     if data.is_empty() {
-        return value_error("cannot mmap an empty file");
+        // (an empty file has no pictures: 0, and it is left as it is; §401)
+        return Ok(0);
     }
     let mut touched = vec![];
     let n = soft_pulldown_at(&mut data, &mut touched);
@@ -149,6 +151,8 @@ struct Flags {
     seq: bool,
     pictures: i64,
     touched: Vec<usize>,
+    /// change the flags (else only count them)
+    write: bool,
 }
 
 /// _flag: true when the stream is no progressive sequence.
@@ -171,15 +175,19 @@ fn flag(m: &mut [u8], data: &[u8], at: &dyn Fn(usize) -> usize, st: &mut Flags, 
                 }
             } else {
                 st.seq = true;
-                let p = at(i + 5);
-                m[p] &= 0xF7;
-                touched.push(p);
+                if st.write {
+                    let p = at(i + 5);
+                    m[p] &= 0xF7;
+                    touched.push(p);
+                }
             }
         } else if ext == 8 && st.seq {
             let p = at(i + 7);
             if m[p] & 0x02 == 0 {
-                m[p] |= 0x80;
-                touched.push(p);
+                if st.write {
+                    m[p] |= 0x80;
+                    touched.push(p);
+                }
                 st.pictures += 1;
             }
         }
@@ -187,33 +195,41 @@ fn flag(m: &mut [u8], data: &[u8], at: &dyn Fn(usize) -> usize, st: &mut Flags, 
     }
 }
 
-/// progressive_program_stream(path).
+/// progressive_program_stream(path): all or nothing, as Python's since
+/// §401: the stream is gone through once without a change, and only when
+/// that reaches its end is it gone through again and changed, so a stream
+/// found broken halfway is left as it was (OncemoreError).
 pub fn progressive_program_stream(path: &str) -> Result<i64> {
     let mut m = read(path)?;
     if m.is_empty() {
         return Ok(0);
     }
+    if let Err(e) = pass(&mut m, false) {
+        return raise(
+            "OncemoreError",
+            format!("{path}: {e}; the file is left as it was"),
+        );
+    }
+    let st = match pass(&mut m, true) {
+        Ok(st) => st,
+        Err(e) => return value_error(e),
+    };
+    write(path, &m, st.touched)?;
+    Ok(st.pictures)
+}
+
+/// _pass: go through the video of the program stream `m`, changing its
+/// flags when `write`. Err: not a program stream.
+fn pass(m: &mut [u8], write: bool) -> std::result::Result<Flags, String> {
     let mut payloads = Payloads { o: 0 };
     let mut st = Flags {
         seq: false,
         pictures: 0,
         touched: vec![],
+        write,
     };
     let (mut tail, mut where_): (Vec<u8>, Vec<usize>) = (vec![], vec![]);
-    let mut failed = None;
-    loop {
-        let (start, end) = match payloads.next(&m) {
-            Ok(Some(x)) => x,
-            Ok(None) => {
-                let w = where_.clone();
-                flag(&mut m, &tail, &|k| w[k], &mut st, tail.len() as isize);
-                break;
-            }
-            Err(e) => {
-                failed = Some(e);
-                break;
-            }
-        };
+    while let Some((start, end)) = payloads.next(m)? {
         let kept = tail.len();
         let mut data = tail.clone();
         // (the payload as the file is now: an earlier patch may sit in it)
@@ -222,16 +238,14 @@ pub fn progressive_program_stream(path: &str) -> Result<i64> {
         }
         let w = where_.clone();
         let at = move |k: usize| if k < kept { w[k] } else { start + k - kept };
-        if flag(&mut m, &data, &at, &mut st, data.len() as isize - WINDOW as isize) {
-            break;
+        if flag(m, &data, &at, &mut st, data.len() as isize - WINDOW as isize) {
+            return Ok(st);
         }
         let keep = WINDOW.min(data.len());
         tail = data[data.len() - keep..].to_vec();
         where_ = (data.len() - keep..data.len()).map(at).collect();
     }
-    write(path, &m, std::mem::take(&mut st.touched))?;
-    match failed {
-        Some(e) => value_error(e),
-        None => Ok(st.pictures),
-    }
+    let w = where_.clone();
+    flag(m, &tail, &|k| w[k], &mut st, tail.len() as isize);
+    Ok(st)
 }

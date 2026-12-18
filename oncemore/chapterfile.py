@@ -37,7 +37,12 @@ def decode(raw):
     """The text of a chapter file's bytes: UTF-8 (with or without a BOM),
     UTF-16 with a BOM, else Shift_JIS (cp932) as Japanese Windows tools write."""
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return raw.decode("utf-16")
+        try:
+            return raw.decode("utf-16")
+        except UnicodeDecodeError:
+            # (a lone surrogate, an odd byte at the end: broken UTF-16; §405)
+            raise OncemoreError("the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+                                code="chapter_file_text") from None
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:

@@ -101,7 +101,8 @@ class TestBytes(unittest.TestCase):
 
     def test_picture_cue_named(self):
         # (DECISIONS §217) a picture in an image script carries no caption: a
-        # note names it, where it was left out without a word
+        # note names it, where it was left out without a word; since dvdcc
+        # 0.2.2 the note is dvdcc's, and it is given once (§395)
         d = tempfile.mkdtemp(prefix="oncemore-cc-")
         self.addCleanup(shutil.rmtree, d, True)
         for name in ("a.png", "b.png"):
@@ -114,8 +115,8 @@ class TestBytes(unittest.TestCase):
                     "3 00:01:05.000 00:01:06.000 b.png\n")
         s, notes = oncemore_captions.load(path)
         self.assertEqual(notes, [
-            "cue 1 at 00:00:01.000: is a picture (a.png); captions are text: left out",
-            "cue 3 at 00:01:05.000: is a picture (b.png); captions are text: left out"])
+            "cue 1 at 00:00:01.000: is a picture (a.png), not text: no caption is sent",
+            "cue 3 at 00:01:05.000: is a picture (b.png), not text: no caption is sent"])
         # the text cue is sent as before, and the offset counts in the times
         self.assertEqual(s.frames, captions.load(path)[0].frames)
         _, notes = oncemore_captions.load(path, offset=0.5)
