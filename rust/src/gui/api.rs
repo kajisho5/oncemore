@@ -643,17 +643,12 @@ pub fn recent_projects() -> Vec<Json> {
 // -- the endpoints ----------------------------------------------------------------------
 
 /// The endpoints whose work needs modules not yet ported (§416)
-pub const NOT_PORTED: [&str; 69] = [
+pub const NOT_PORTED: [&str; 42] = [
     "get_font_faces",
-    "get_settings",
-    "put_settings",
-    "get_prefs",
-    "post_prefs",
     "post_menu_check",
     "post_validate",
     "post_split_disc",
     "post_scenes",
-    "post_chapter_file",
     "post_chapter_rename",
     "post_chapters_plan",
     "post_names_menu_preview",
@@ -664,29 +659,11 @@ pub const NOT_PORTED: [&str; 69] = [
     "put_subtitles",
     "post_slideshow",
     "post_clips",
-    "post_paste",
     "post_join",
     "post_sim",
     "post_routing",
     "post_sim_menu",
     "post_import_psd",
-    "get_user_templates",
-    "post_save_template",
-    "post_apply_template",
-    "post_delete_template",
-    "get_project_templates",
-    "post_save_project_template",
-    "post_rename_project_template",
-    "post_delete_project_template",
-    "post_import_template",
-    "get_user_styles",
-    "post_save_style",
-    "post_apply_style",
-    "post_delete_style",
-    "get_encode_presets",
-    "post_save_encode_preset",
-    "post_import_encode_preset",
-    "post_delete_encode_preset",
     "post_proxy",
     "get_proxy",
     "post_preview",
@@ -699,11 +676,7 @@ pub const NOT_PORTED: [&str; 69] = [
     "post_reveal",
     "post_update_check",
     "post_update_download",
-    "get_update_prefs",
-    "post_update_prefs",
     "post_update_start_check",
-    "get_update_status",
-    "post_update_reveal",
     "post_open",
     "get_drives",
     "get_disc_titles",
@@ -716,7 +689,7 @@ pub const NOT_PORTED: [&str; 69] = [
 ];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 27] = [
+pub const PORTED: [&str; 54] = [
     "get_state",
     "put_project",
     "post_new",
@@ -744,6 +717,33 @@ pub const PORTED: [&str; 27] = [
     "get_stat",
     "get_recent",
     "get_dirs",
+    "get_settings",
+    "put_settings",
+    "get_prefs",
+    "post_prefs",
+    "get_user_templates",
+    "post_save_template",
+    "post_apply_template",
+    "post_delete_template",
+    "get_project_templates",
+    "post_save_project_template",
+    "post_rename_project_template",
+    "post_delete_project_template",
+    "post_import_template",
+    "get_user_styles",
+    "post_save_style",
+    "post_apply_style",
+    "post_delete_style",
+    "get_encode_presets",
+    "post_save_encode_preset",
+    "post_import_encode_preset",
+    "post_delete_encode_preset",
+    "get_update_prefs",
+    "post_update_prefs",
+    "get_update_status",
+    "post_paste",
+    "post_update_reveal",
+    "post_chapter_file",
 ];
 
 /// The handler of `name` for `method`: None when there is none (answered 404)
@@ -795,6 +795,38 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
             Ok(())
         }
         "get_dirs" => get_dirs(ctx),
+        "get_settings" => get_settings(ctx),
+        "put_settings" => put_settings(ctx),
+        "get_prefs" => get_prefs(ctx),
+        "post_prefs" => post_prefs(ctx),
+        "get_user_templates" => get_user_templates(ctx),
+        "post_save_template" => post_save_template(ctx),
+        "post_apply_template" => post_apply_template(ctx),
+        "post_delete_template" => post_delete_template(ctx),
+        "get_project_templates" => get_project_templates(ctx),
+        "post_save_project_template" => post_save_project_template(ctx),
+        "post_rename_project_template" => post_rename_project_template(ctx),
+        "post_delete_project_template" => post_delete_project_template(ctx),
+        "post_import_template" => post_import_template(ctx),
+        "get_user_styles" => get_user_styles(ctx),
+        "post_save_style" => post_save_style(ctx),
+        "post_apply_style" => post_apply_style(ctx),
+        "post_delete_style" => post_delete_style(ctx),
+        "get_encode_presets" => get_encode_presets(ctx),
+        "post_save_encode_preset" => post_save_encode_preset(ctx),
+        "post_import_encode_preset" => post_import_encode_preset(ctx),
+        "post_delete_encode_preset" => post_delete_encode_preset(ctx),
+        "post_update_prefs" => post_update_prefs(ctx),
+        "post_paste" => post_paste(ctx),
+        "post_chapter_file" => post_chapter_file(ctx),
+        "get_update_prefs" => update_prefs_of().map(|p| ctx.json(&p)),
+        // (the download is not ported: the state is the Python's first one)
+        // (nor is there a downloaded update to show)
+        "post_update_reveal" => Err(Fail::NotFound("no downloaded update".into())),
+        "get_update_status" => {
+            ctx.json(&obj(vec![("state", Json::str("idle"))]));
+            Ok(())
+        }
         k if NOT_PORTED.contains(&k) => Err(Fail::NotPorted(format!("{method} /api/{name}"))),
         _ => {
             ctx.fail(
@@ -1846,4 +1878,406 @@ mod tests {
             );
         }
     }
+}
+
+// -- the libraries of the user's own things (step 9c, DECISIONS §430) ---------------------
+
+fn env_get(k: &str) -> Option<String> {
+    std::env::var(k).ok()
+}
+
+fn templates_lib() -> String {
+    crate::usertemplates::library(&env_get, &sys::home())
+}
+
+fn styles_lib() -> String {
+    crate::userstyles::library(&env_get, &sys::home())
+}
+
+fn presets_lib(app: &App) -> crate::encodepresets::Library<'_> {
+    crate::encodepresets::Library {
+        root: crate::encodepresets::library(&env_get, &sys::home()),
+        schema: &app.schema,
+        v313: app.py.v313(),
+    }
+}
+
+/// `project or self.app.load()`, then `or {}`
+fn project_or_empty(app: &App, body: &[(String, Json)]) -> Res<Json> {
+    let p = project_or_saved(app, body)?;
+    Ok(if p.truthy() { p } else { Json::Obj(vec![]) })
+}
+
+fn get_user_templates(ctx: &mut Ctx) -> Res<()> {
+    let root = templates_lib();
+    let list = crate::usertemplates::list_templates(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("templates", list), ("folder", Json::Str(root))]));
+    Ok(())
+}
+
+fn post_save_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let root = templates_lib();
+    let tid = crate::usertemplates::save(&root, &get(&body, "menu"), &get(&body, "name"), &ctx.app.dir())?;
+    let list = crate::usertemplates::list_templates(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("id", Json::Str(tid)), ("templates", list)]));
+    Ok(())
+}
+
+fn post_apply_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let project = project_or_empty(app, &body)?;
+    let id = item(&body, "id")?;
+    let menu = crate::usertemplates::apply(
+        &templates_lib(),
+        &get(&body, "template"),
+        &project,
+        &app.dir(),
+        &id,
+        app.py.v313(),
+    )?;
+    let m = media(app)?;
+    ctx.json(&obj(vec![("menu", menu), ("media", m)]));
+    Ok(())
+}
+
+fn post_delete_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let root = templates_lib();
+    crate::usertemplates::delete(&root, &get(&body, "template"))?;
+    let list = crate::usertemplates::list_templates(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("templates", list)]));
+    Ok(())
+}
+
+fn project_templates_lib() -> String {
+    crate::projecttemplates::library(&templates_lib())
+}
+
+fn project_templates_list(app: &App) -> Res<Json> {
+    Ok(crate::projecttemplates::list_templates(&project_templates_lib(), app.py.v313())?)
+}
+
+fn get_project_templates(ctx: &mut Ctx) -> Res<()> {
+    let list = project_templates_list(ctx.app)?;
+    ctx.json(&obj(vec![
+        ("templates", list),
+        ("folder", Json::Str(project_templates_lib())),
+        ("presets", crate::presets::list_presets(None)),
+    ]));
+    Ok(())
+}
+
+fn post_save_project_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let data = project_or_saved(app, &body)?;
+    let tid = crate::projecttemplates::save(
+        &project_templates_lib(),
+        &data,
+        &get(&body, "name"),
+        &app.dir(),
+        &sys::home(),
+        &app.version,
+        &sys::now_iso(),
+    )?;
+    let list = project_templates_list(app)?;
+    ctx.json(&obj(vec![("id", Json::Str(tid)), ("templates", list)]));
+    Ok(())
+}
+
+fn post_rename_project_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    crate::projecttemplates::rename(
+        &project_templates_lib(),
+        &get(&body, "template"),
+        &get(&body, "name"),
+        app.py.v313(),
+    )?;
+    let list = project_templates_list(app)?;
+    ctx.json(&obj(vec![("templates", list)]));
+    Ok(())
+}
+
+fn post_delete_project_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    crate::projecttemplates::delete(&project_templates_lib(), &get(&body, "template"))?;
+    let list = project_templates_list(ctx.app)?;
+    ctx.json(&obj(vec![("templates", list)]));
+    Ok(())
+}
+
+fn post_import_template(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let data = project_or_saved(app, &body)?;
+    let parts = crate::projecttemplates::Parts {
+        menus: if has(&body, "menus") { get(&body, "menus").truthy() } else { true },
+        disc: get(&body, "disc").truthy(),
+        titles: get(&body, "titles").truthy(),
+        write: get(&body, "write").truthy(),
+    };
+    let (out, report) = crate::projecttemplates::import_parts(
+        &project_templates_lib(),
+        &get(&body, "template"),
+        &data,
+        &app.dir(),
+        &parts,
+        &app.host(),
+        app.py.v313(),
+    )?;
+    let m = media(app)?;
+    ctx.json(&obj(vec![("project", out), ("report", report), ("media", m)]));
+    Ok(())
+}
+
+fn get_user_styles(ctx: &mut Ctx) -> Res<()> {
+    let root = styles_lib();
+    let list = crate::userstyles::list_styles(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("styles", list), ("folder", Json::Str(root))]));
+    Ok(())
+}
+
+fn post_save_style(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let root = styles_lib();
+    let sid = crate::userstyles::save(&root, &get(&body, "props"), &get(&body, "name"), &ctx.app.dir(), &sys::SysFc)?;
+    let list = crate::userstyles::list_styles(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("id", Json::Str(sid)), ("styles", list)]));
+    Ok(())
+}
+
+fn post_apply_style(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let props = crate::userstyles::apply(&styles_lib(), &get(&body, "style"), &app.dir(), app.py.v313())?;
+    let m = media(app)?;
+    ctx.json(&obj(vec![("props", props), ("media", m)]));
+    Ok(())
+}
+
+fn post_delete_style(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let root = styles_lib();
+    crate::userstyles::delete(&root, &get(&body, "style"))?;
+    let list = crate::userstyles::list_styles(&root, ctx.app.py.v313())?;
+    ctx.json(&obj(vec![("styles", list)]));
+    Ok(())
+}
+
+/// a preset id as `_ID_RE.match(pid or "")` takes it
+fn preset_id(v: &Json) -> Res<String> {
+    match v {
+        Json::Str(s) => Ok(s.clone()),
+        v if !v.truthy() => Err(Fail::Bad(format!("bad preset id {}", v.repr()))),
+        v => Err(Fail::Bad(format!("expected string or bytes-like object, got '{}'", v.class()))),
+    }
+}
+
+fn get_encode_presets(ctx: &mut Ctx) -> Res<()> {
+    let lib = presets_lib(ctx.app);
+    let list = lib.list()?;
+    let folder = Json::Str(lib.root.clone());
+    ctx.json(&obj(vec![("presets", list), ("folder", folder)]));
+    Ok(())
+}
+
+fn post_save_encode_preset(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let lib = presets_lib(ctx.app);
+    let settings = if has(&body, "settings") {
+        get(&body, "settings")
+    } else {
+        crate::encodepresets::settings_of(&get(&body, "title"))?
+    };
+    let pid = lib.save(&settings, &get(&body, "name"))?;
+    let list = lib.list()?;
+    ctx.json(&obj(vec![("id", Json::Str(pid)), ("presets", list)]));
+    Ok(())
+}
+
+fn post_import_encode_preset(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let lib = presets_lib(ctx.app);
+    let text = match get(&body, "text") {
+        Json::Str(s) => s,
+        v if !v.truthy() => String::new(),
+        v => {
+            return Err(Fail::Bad(format!(
+                "the JSON object must be str, bytes or bytearray, not {}",
+                v.class()
+            )))
+        }
+    };
+    let pid = lib.import_text(&text)?;
+    let list = lib.list()?;
+    ctx.json(&obj(vec![("id", Json::Str(pid)), ("presets", list)]));
+    Ok(())
+}
+
+fn post_delete_encode_preset(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let lib = presets_lib(ctx.app);
+    lib.delete(&preset_id(&get(&body, "preset"))?)?;
+    let list = lib.list()?;
+    ctx.json(&obj(vec![("presets", list)]));
+    Ok(())
+}
+
+// -- settings and preferences ------------------------------------------------------------
+
+fn get_settings(ctx: &mut Ctx) -> Res<()> {
+    use crate::settings as s;
+    let env = s::ProcessEnv;
+    let app = ctx.app;
+    let project_cache = s::cache_dir(&env, &app.dir())?;
+    let store = join(&project_cache, "encode");
+    let bytes: i64 = crate::buildflow::cache_entries(&store).iter().map(|e| e.1).sum();
+    let nonempty = |k: &str| std::env::var(k).is_ok_and(|v| !v.is_empty());
+    let out = obj(vec![
+        ("cache_dir", s::load(&env).get("cache_dir").cloned().unwrap_or(Json::Null)),
+        ("env", Json::Bool(nonempty("ONCEMORE_CACHE"))),
+        ("project_cache", Json::Str(project_cache)),
+        ("cache_limit_gb", s::cache_limit_gb(&env)?),
+        ("cache_limit_default_gb", Json::Int(s::CACHE_LIMIT_DEFAULT_GB)),
+        ("cache_limit_env", Json::Bool(s::cache_limit_env(&env)?.0 != Json::Null)),
+        ("encode_cache_bytes", Json::Int(bytes)),
+        ("encoder_threads", s::encoder_threads(&env)?),
+        ("threads_env", Json::Bool(nonempty("ONCEMORE_THREADS"))),
+        ("cpus", Json::Int(sys::cpu_count())),
+        ("low_priority", Json::Bool(s::low_priority(&env))),
+    ]);
+    ctx.json(&out);
+    Ok(())
+}
+
+fn put_settings(ctx: &mut Ctx) -> Res<()> {
+    use crate::settings as s;
+    let env = s::ProcessEnv;
+    let body = ctx.body_json()?;
+    if has(&body, "cache_limit_gb") {
+        s::set_cache_limit(&env, &get(&body, "cache_limit_gb"))?;
+    }
+    if has(&body, "encoder_threads") {
+        s::set_encoder_threads(&env, &get(&body, "encoder_threads"))?;
+    }
+    if has(&body, "low_priority") {
+        // (the Python lowers the job running too: the Rust server's jobs
+        // start no encoder, so there is none to lower)
+        s::set_low_priority(&env, &get(&body, "low_priority"))?;
+    }
+    if has(&body, "cache_dir") {
+        let path = get(&body, "cache_dir");
+        if !matches!(path, Json::Null | Json::Str(_)) {
+            return Err(Fail::Bad("cache_dir must be a string or null".into()));
+        }
+        s::set_cache_folder(&env, &sys::writable, &path)?;
+    }
+    get_settings(ctx)
+}
+
+fn get_prefs(ctx: &mut Ctx) -> Res<()> {
+    let p = crate::settings::load_prefs(&crate::settings::ProcessEnv);
+    ctx.json(&p);
+    Ok(())
+}
+
+fn post_prefs(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let p = crate::settings::update_prefs(&crate::settings::ProcessEnv, &Json::Obj(body))?;
+    ctx.json(&p);
+    Ok(())
+}
+
+fn update_prefs_of() -> Res<Json> {
+    use crate::settings as s;
+    let env = s::ProcessEnv;
+    let opt = |v: Option<bool>| v.map(Json::Bool).unwrap_or(Json::Null);
+    Ok(obj(vec![
+        ("at_start", opt(s::update_at_start(&env))),
+        ("env", Json::Bool(s::update_at_start_env(&env).is_some())),
+        ("skipped", s::update_skipped(&env).map(Json::Str).unwrap_or(Json::Null)),
+        ("last_check", s::update_last_check(&env)?.map(Json::Float).unwrap_or(Json::Null)),
+    ]))
+}
+
+fn post_update_prefs(ctx: &mut Ctx) -> Res<()> {
+    let env = crate::settings::ProcessEnv;
+    let body = ctx.body_json()?;
+    if has(&body, "at_start") {
+        crate::settings::set_update_at_start(&env, &get(&body, "at_start"))?;
+    }
+    if has(&body, "skip") {
+        crate::settings::set_update_skipped(&env, &get(&body, "skip"))?;
+    }
+    let p = update_prefs_of()?;
+    ctx.json(&p);
+    Ok(())
+}
+
+// -- Edit > Paste (DECISIONS §205) --------------------------------------------------------
+
+fn post_paste(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let data = project_or_saved(app, &body)?;
+    let write = !has(&body, "write") || get(&body, "write") != Json::Bool(false);
+    let (out, report) = crate::clipboard::paste(
+        &get(&body, "payload"),
+        &data,
+        &app.dir(),
+        &get(&body, "menu"),
+        &get(&body, "page"),
+        write,
+        &sys::home(),
+        &app.host(),
+    )?;
+    let m = media(app)?;
+    ctx.json(&obj(vec![("project", out), ("report", report), ("media", m)]));
+    Ok(())
+}
+
+// -- a chapter file (DECISIONS §249) -------------------------------------------------------
+
+/// _chapter_fps(None, tid): the rate the title's chapters fall on frames at
+fn chapter_fps(app: &App, tid: &str) -> Res<Vec<Json>> {
+    let data = match load(app)? {
+        Some(d) if d.truthy() => d,
+        _ => Json::Obj(vec![]),
+    };
+    let p = app.build(&data, false, false, None)?;
+    let Some(t) = p.titles.iter().find(|t| t.id == tid) else {
+        return Err(Fail::Bad(format!("no title {}", repr_str(tid))));
+    };
+    let mut fps = crate::clips::title_fps(t.video_mode.as_deref(), &p);
+    if p.disc.format.as_str() == Some("bluray")
+        && p.disc.bluray_video.as_str().unwrap_or("1080") == "720"
+        && (fps == (25, 1) || fps == (30000, 1001))
+    {
+        fps = (2 * fps.0, fps.1);
+    }
+    Ok(vec![Json::Int(fps.0), Json::Int(fps.1)])
+}
+
+fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
+    let n = ctx.content_length()?;
+    if n > NAMES_MAX {
+        return Err(Fail::Bad("the file is larger than 10 MB".into()));
+    }
+    let raw = ctx.read(n)?;
+    let text = crate::chapterfile::decode(&raw)?;
+    let (found, fmt) = crate::chapterfile::parse(&text, None)?;
+    let tid = ctx.q("title").unwrap_or("").to_string();
+    let fps = chapter_fps(ctx.app, &tid)?;
+    let mut out = vec![];
+    for (t, name) in &found {
+        out.push(obj(vec![
+            ("time", Json::Float(crate::chapterfile::keep_frame(*t, &fps)?)),
+            ("name", Json::Str(name.clone().unwrap_or_default())),
+        ]));
+    }
+    ctx.json(&obj(vec![("format", Json::Str(fmt)), ("chapters", Json::Arr(out))]));
+    Ok(())
 }

@@ -52,15 +52,13 @@ A project needs at least one title to be valid: add the first title (and its
 menu) in one write. Invalid projects are never written; the issues come back.";
 
 /// What the tools need that is not ported yet.
-pub const NOT_PORTED_TOOLS: [(&str, &str); 11] = [
+pub const NOT_PORTED_TOOLS: [(&str, &str); 9] = [
     ("create_project", "the sample disc and the player test disc (scaffold, testdisc, ffmpeg)"),
     ("validate", "the media checks (build.inspect, ffprobe); media: false runs"),
     ("preview_menu", "the menus' pictures (menu, ffmpeg)"),
-    ("simulate", "the menus' layout when ffmpeg draws text (menu.MenuBuilder), and clips' lengths (encode.probe)"),
+    ("simulate", "the clips' lengths (encode.probe) for a title made of clips"),
     ("chapters_from_names", "the silences and the jingle found in the recording (silencechapters, ffmpeg)"),
     ("import_psd", "the menu's pictures written (psdmenu's files)"),
-    ("project_templates", "the project templates (projecttemplates, settings)"),
-    ("import_from_template", "the project templates (projecttemplates, settings)"),
     ("build", "the build (encode, menu, the disc writers)"),
     ("doctor", "the programs' checks (tools)"),
     ("build_status", "the build (encode, menu, the disc writers)"),
@@ -664,7 +662,23 @@ impl<'a> Server<'a> {
                 }
                 self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(true))])
             }
-            "preview_menu" | "import_from_template" | "build" => {
+            // (step 9c: as `oncemore template import`; DECISIONS §430)
+            "import_from_template" => {
+                let d = self.project_dir(args)?;
+                let menus = args.get("menus").is_none_or(Json::truthy);
+                self.run_cli(
+                    "cmd_template",
+                    vec![
+                        ("template_command", s("import")),
+                        ("project", s(&d)),
+                        ("name", get("template")),
+                        ("menus", Json::Bool(menus)),
+                        ("disc", Json::Bool(flag("disc"))),
+                        ("titles", Json::Bool(flag("titles"))),
+                    ],
+                )
+            }
+            "preview_menu" | "build" => {
                 self.project_dir(args)?;
                 not_ported(name)
             }
@@ -677,12 +691,10 @@ impl<'a> Server<'a> {
                 if keys.iter().any(|k| k.contains(',')) {
                     return tool("keys: one key per item");
                 }
-                if gui::sys::find("ffmpeg").is_some_and(|f| gui::sys::has_drawtext(&f)) {
-                    return not_ported("simulate");
-                }
+                let drawtext = gui::sys::find("ffmpeg").is_some_and(|f| gui::sys::has_drawtext(&f));
                 let res = self.run_cli(
                     "cmd_simulate",
-                    vec![("project", s(&d)), ("keys", Json::Str(keys.join(","))), ("simple_layout", Json::Bool(true))],
+                    vec![("project", s(&d)), ("keys", Json::Str(keys.join(","))), ("simple_layout", Json::Bool(!drawtext))],
                 );
                 let mut res = match res {
                     // (a title made of clips is probed: without ffprobe, tools.require's refusal)
@@ -706,7 +718,14 @@ impl<'a> Server<'a> {
                 let d = self.project_dir(args)?;
                 self.run_cli("cmd_convert_chapter_menu", vec![("project", s(&d)), ("title", Json::Str(get("title").to_str()))])
             }
-            "project_templates" | "doctor" => not_ported(name),
+            "project_templates" => {
+                let home = self.env.home.clone();
+                let env = |k: &str| if k == "HOME" { Some(home.clone()) } else { std::env::var(k).ok() };
+                let root = crate::projecttemplates::library(&crate::usertemplates::library(&env, &self.env.home));
+                let list = crate::projecttemplates::list_templates(&root, self.env.flavor.v313)?;
+                Ok(obj(vec![("templates", list), ("folder", Json::Str(root)), ("presets", crate::presets::list_presets(None))]))
+            }
+            "doctor" => not_ported(name),
             "build_status" => {
                 self.path(&get("folder"), "folder")?;
                 // (no build is ported, so no job is ever known here)

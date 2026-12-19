@@ -5,7 +5,7 @@
 //! XML (through xml.rs, expat's messages; step 4, DECISIONS §402).
 
 use crate::codecs;
-use crate::errors::{raise, Result};
+use crate::errors::{oncemore, raise, Result};
 use crate::json::Json;
 use crate::project::{frame_at, parse_time};
 use crate::py::repr_str;
@@ -20,9 +20,10 @@ pub fn decode(raw: &[u8]) -> Result<String> {
     if raw.starts_with(b"\xff\xfe") || raw.starts_with(b"\xfe\xff") {
         // (a lone surrogate, an odd byte at the end: broken UTF-16; §405)
         return match codecs::utf16_bom(raw) {
-            Err(e) if e.kind == "UnicodeDecodeError" => raise(
+            Err(e) if e.kind == "UnicodeDecodeError" => oncemore(
                 "OncemoreError",
                 "the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+                vec![("code", Json::str("chapter_file_text"))],
             ),
             other => other,
         };
@@ -32,9 +33,10 @@ pub fn decode(raw: &[u8]) -> Result<String> {
     }
     match codecs::cp932(raw) {
         Some(t) => Ok(t),
-        None => raise(
+        None => oncemore(
             "OncemoreError",
             "the chapter file is not UTF-8, UTF-16 or Shift_JIS text",
+            vec![("code", Json::str("chapter_file_text"))],
         ),
     }
 }
@@ -113,9 +115,13 @@ fn time(s: &str, place: &str) -> Result<f64> {
     let s = unicode::strip(s).replace(',', ".");
     match parse_time(&Json::str(&s)) {
         Ok(t) => Ok(t),
-        Err(e) if e.kind == "ValueError" => raise(
+        Err(e) if e.kind == "ValueError" => oncemore(
             "OncemoreError",
             format!("{place}: {} is not a time (HH:MM:SS.mmm)", repr_str(&s)),
+            vec![
+                ("code", Json::str("chapter_file_time")),
+                ("params", Json::Obj(vec![("where".into(), Json::str(place)), ("value".into(), Json::str(&s))])),
+            ],
         ),
         Err(e) => Err(e),
     }
@@ -156,9 +162,13 @@ fn read_ogm(text: &str) -> Result<Chapters> {
         }
         let c: Vec<char> = line.chars().collect();
         let bad = || {
-            raise(
+            oncemore(
                 "OncemoreError",
                 format!("line {}: not CHAPTERnn= or CHAPTERnnNAME=", n + 1),
+                vec![
+                    ("code", Json::str("chapter_file_line")),
+                    ("params", Json::Obj(vec![("where".into(), Json::Str(format!("line {}", n + 1)))])),
+                ],
             )
         };
         if !ci(&c, 0, "CHAPTER") {
@@ -204,9 +214,13 @@ fn read_ogm(text: &str) -> Result<Chapters> {
         .collect();
     missing.sort();
     if let Some(m) = missing.first() {
-        return raise(
+        return oncemore(
             "OncemoreError",
             format!("CHAPTER{m:02}NAME has no CHAPTER{m:02} time"),
+            vec![
+                ("code", Json::str("chapter_file_line")),
+                ("params", Json::Obj(vec![("where".into(), Json::Str(format!("CHAPTER{m:02}NAME")))])),
+            ],
         );
     }
     times.sort_by_key(|(k, _)| *k);
@@ -253,16 +267,31 @@ fn declares(text: &str) -> bool {
 }
 
 /// _xml(text): Matroska chapter XML
+/// code "chapter_file_xml" and params {why}
+fn xml_why(why: String) -> Vec<(&'static str, Json)> {
+    vec![
+        ("code", Json::str("chapter_file_xml")),
+        ("params", Json::Obj(vec![("why".into(), Json::Str(why))])),
+    ]
+}
+
 fn read_xml(text: &str) -> Result<Chapters> {
     if declares(text) {
-        return raise(
+        return oncemore(
             "OncemoreError",
             "the chapter XML has a DOCTYPE; Matroska chapter XML needs none",
+            xml_why("DOCTYPE".into()),
         );
     }
     let root = match xml::from_str(text.trim_start_matches('\u{feff}'))? {
         Ok(r) => r,
-        Err(e) => return raise("OncemoreError", format!("the chapter XML cannot be read: {e}")),
+        Err(e) => {
+            return oncemore(
+                "OncemoreError",
+                format!("the chapter XML cannot be read: {e}"),
+                xml_why(e.to_string()),
+            )
+        }
     };
     let all = root.iter();
     let editions: Vec<&Element> = all
@@ -270,9 +299,10 @@ fn read_xml(text: &str) -> Result<Chapters> {
         .filter(|e| local(&e.tag) == "EditionEntry")
         .collect();
     if editions.is_empty() {
-        return raise(
+        return oncemore(
             "OncemoreError",
             "the XML has no <EditionEntry>: not Matroska chapters",
+            xml_why("no EditionEntry".into()),
         );
     }
     let edition = editions
@@ -293,7 +323,11 @@ fn read_xml(text: &str) -> Result<Chapters> {
             continue;
         }
         let Some(start) = flag(atom, "ChapterTimeStart") else {
-            return raise("OncemoreError", format!("chapter {k} has no <ChapterTimeStart>"));
+            return oncemore(
+                "OncemoreError",
+                format!("chapter {k} has no <ChapterTimeStart>"),
+                xml_why(format!("chapter {k}: no ChapterTimeStart")),
+            );
         };
         let name = child(atom, "ChapterDisplay").and_then(|d| flag(d, "ChapterString"));
         out.push((
@@ -333,7 +367,11 @@ pub fn parse(text: &str, fmt: Option<&str>) -> Result<(Chapters, String)> {
         out.push((t, n));
     }
     if out.is_empty() {
-        return raise("OncemoreError", "the chapter file has no chapters");
+        return oncemore(
+            "OncemoreError",
+            "the chapter file has no chapters",
+            vec![("code", Json::str("chapter_file_empty"))],
+        );
     }
     if out[0].0 > 0.0 {
         out.insert(0, (0.0, None));
