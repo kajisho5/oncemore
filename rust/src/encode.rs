@@ -1242,7 +1242,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
             pyos::remove(&part)?;
             return Ok(());
         }
-        let mut cmd = vec![program(self.t, "ffmpeg")?];
+        // (no ffmpeg: the log is begun with "None" for it, then Popen
+        // refuses the None; step 8a, DECISIONS §419)
+        let found = self.t.find("ffmpeg");
+        let mut cmd = vec![found.clone().unwrap_or_else(|| "None".into())];
         cmd.extend(strs(&["-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats"]));
         let threads = {
             let env: &dyn settings::Env = &*self.t.host;
@@ -1251,6 +1254,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
         cmd.extend(thread_args(args, &threads)?);
         pyos::makedirs(&pypath::dirname(log), true)?;
         pyos::write(log, tools::command_line(&cmd).as_bytes())?;
+        if found.is_none() {
+            return raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType");
+        }
         let mut s = Spawn::new(cmd.clone());
         s.cwd = cwd.map(str::to_string);
         s.stdin = Io::DevNull;

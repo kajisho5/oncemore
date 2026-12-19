@@ -2436,6 +2436,10 @@ width, usage, errors and values, copied from the argparse of Python 3.11,
 `chapters --template` and `contract` with the same output, exit status
 and files; the other commands stop with status 69 and say they are not
 ported yet (DECISIONS §417).
+Step 8a added the menu renderer (`menu`: the menu font, layouts, text,
+the highlight and select masks, the ffmpeg commands and the menus'
+pictures and streams; ffmpeg's and ffprobe's answers are the case's, the
+fonts real files; DECISIONS §419).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

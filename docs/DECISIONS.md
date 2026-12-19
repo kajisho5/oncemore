@@ -11873,3 +11873,85 @@ again; and `rust_parity_cli` finds the 7a driver when the 7c test
 imports it as `tests.rust_parity_cli`. The macOS job installs Playwright as the Ubuntu job does, since 7d's
 test of the page the Rust GUI server serves needs a browser and the
 parity step fails on any skip.
+
+## 419. Rust port, step 8a: menu
+
+Step 8a of the port (method A, §396): `oncemore/menu.py`, the DVD menu
+renderer, in `rust/src/menu.rs`, beside the Python, which stays the code
+that runs and ships. The standard library only, as before.
+
+**What is ported.** The menu font (`find_font`, `disc_font` and where the
+characters a font lacks are, `_places`; emoji refused as emoji), the faces
+of a family (`face_of`), the elements' own fonts (`check_element_fonts`),
+`menu_text`, `menu_seconds` through `videots`, the fade-out, `animated`,
+`held_picture`, the expressions of motion (`_progress`, `_keyed`,
+`key_opacity`, `_growing`), `mask_filter`, `adjust_filter`, `_hex`, and the
+whole `MenuBuilder`: the fonts linked into the work folder, the drawtext
+filters (plain, spaced a character at a time, vertical columns with the
+vertical forms and small kana, wrapped to a width or a height, aligned,
+underlined and struck through), the line metrics measured in gray frames,
+the labels' and pictures' masks, turned and mirrored objects and their
+highlights, `layout` (frames, underlines, shapes, drawn areas, highlight
+pictures, thumbnails, the themed width, even frames, overlaps, the arrow
+keys), the highlight, select and normal subpictures, the thumbnails (still,
+masked, moving, from a sound file's picture), `compose`, `key_fade`,
+`render_base`, `prepare`, `buttons_json`, `encode` (still, held, motion,
+the intro apart, the loop point), `encode_transition` and `preview`.
+Unicode's So and Sk categories (Python 3.13's tables, Unicode 15.1) are
+`rust/src/symbols.rs`, made by `rust/tools/symbol_table.py`; the vertical
+forms are a block of their own in `typeset.rs`. menu.rs runs no program
+itself: every run goes through `tools::Host`, so
+`test_only_update_runs_a_program` counts no new place.
+
+**Not ported, and why.** `_font_candidates`, the system's font search
+(font folders, file names in NFC and NFD, globs, `fc-match`), is the
+caller's: `find_font` and `MenuBuilder` take the candidates as a list, as
+`fontfaces` takes fc-list's output (§406). `drawtext_probe` belongs to
+`doctor` (a real render in a temporary folder) and comes with it. Geometry
+is read as whole numbers, as the schema gives it.
+
+**The test.** `tests/rust_parity_cases8a.py` makes 583 cases: 263 of the
+small functions (quoted characters, emoji, short labels, colours, ink rows,
+key frames, masks) and 320 projects built and drawn: NTSC and PAL, 16:9 and
+4:3, a Blu-ray now and then, one or two menus with backgrounds (picture,
+video, colour, adjusted), music, fades, loop points, still menus, texts in
+every style, shapes, pictures that move and grow, buttons with labels,
+pictures, highlight pictures, drawn areas and thumbnails, with labels in
+kana, accents, CJK and emoji. The fonts are real font files made by the
+generator (families with and without their bold and italic faces, some
+without every kana, a damaged one), and the cases call the font functions and
+the builder's steps one after another on one builder, each answer or
+refusal compared. The programs are step 7a's world (§413) with its
+answers by rule: the first rule whose words are all in a command line
+answers it, so a case says what ffmpeg draws for a label without counting
+the runs before it. A gray frame is given as rectangles of light, sized as
+the command line says (its black canvas, or the squeeze after it); ffprobe
+answers with JSON; ffmpeg writes the pictures and program streams the
+case gives (`pulldown` then reads them); some rules refuse (exit 1, a short
+frame, a missing program). Both sides print the results, every program
+run (command, folder, pipes, time limit), the warnings, the progress
+reported and every file left in the case's folder with its SHA-256 (a
+link with where it points). `test_menu` in `tests/test_rust_parity.py`
+compares them and checks that each step of the builder both finished and
+was refused in some cases.
+
+**Rust faults found and fixed.** `encode::run_ffmpeg` with no ffmpeg
+refused before writing its log; Python writes the log with "None" for the
+program, then Popen refuses the None: so does the port now.
+`pulldown::progressive_program_stream`'s refusal has no hint where the
+Python's has one; menu.rs adds it where it calls it (pulldown.rs is left
+as step 3 made it).
+
+**Python faults found (copied, not fixed here).** `encode_transition` of a
+transition that is a picture stops with a TypeError (its duration, None,
+formatted), of a sound file with KeyError 'width', not with a refusal
+naming the file. `face_path` and `font_for` link an element's own font that
+is not there (a dangling `fontN.ttf` in the work folder, which ffmpeg then
+fails on); the build refuses such a font first (`check_element_fonts`), so
+only a direct caller meets it. With no ffmpeg found, the builder's own
+renders give subprocess a None and stop with a TypeError, not
+MissingToolsError; the build asks for ffmpeg first.
+
+`python rust/tools/bench.py menu`: 13.8 s for Python against 1.06 s for
+Rust on the 583 cases, 13 times faster; most of Python's time is
+`png4.Mask.from_gray` reading each gray frame a pixel at a time.
