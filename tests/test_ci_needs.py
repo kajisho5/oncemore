@@ -47,6 +47,15 @@ class CiNeeds(unittest.TestCase):
         found = ci_needs.problems(ci_text(), reasons_of=lambda mods: ["needs frobnicate"])
         self.assertTrue(any("names no tool" in f for f in found), found)
 
+    def test_the_full_suites_have_room(self):
+        # step 7 (#289): Ubuntu took 74 of its 80 minutes, and macOS was cut at
+        # 80 with the suite unfinished after 62 (§426)
+        import re
+        jobs = ci_needs.ci_jobs(ci_text())
+        for job in ("ubuntu", "macos"):
+            m = re.search(r"timeout-minutes: (\d+)", jobs[job])
+            self.assertGreaterEqual(int(m.group(1)), 130, job)
+
     def test_reasons_include_the_imported_gui_tests(self):
         reasons = ci_needs.skip_reasons(["tests.test_rust_parity"])
         self.assertIn("playwright not installed", reasons)

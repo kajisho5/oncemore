@@ -12503,3 +12503,12 @@ process was alive. Python calls `os.kill(pid, 0)`: only "no such process"
 means the process is gone. A lock left by process 999999 (a step-8f case)
 was free in Python and "being built already" in Rust. Rust now calls
 `kill(pid, 0)` too and reads the error the same way.
+
+## 426. Room for the full suites in CI
+
+The macOS job of #289 (step 7) was cancelled at its 80-minute limit. The
+parity step had passed, and the full suite had run for 62 minutes without
+finishing. On the same commit, Ubuntu took 74 of its 80 minutes. The suite
+has grown since 1.6.18, when it took 48 minutes, and the parity tests add
+about 15 minutes on each runner. Both jobs now have 130 minutes, and
+`tests/test_ci_needs.py` keeps them there.
