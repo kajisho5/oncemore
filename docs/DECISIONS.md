@@ -12776,6 +12776,20 @@ paste between two projects: the app leaves ⌘C and ⌘V to the browser's own
 copy and paste events (§205), and a browser on Linux sends them for Ctrl+C,
 not for ⌘C, whatever the page is told. A real Mac runs them all in CI.
 
+## 434. Share buttons on the site
+
+The site's two pages (`site/index.html`, `site/ja/index.html`) have a row under
+the hero buttons: Share on X, Share on Bluesky, Copy link, and the system's own
+Share sheet where the browser offers one (`navigator.share`; hidden otherwise).
+The X and Bluesky entries are plain links to the services' own compose forms
+(`x.com/intent/post`, `bsky.app/intent/compose`) with the page's canonical
+address, so the page loads no third-party script and nothing is sent until the
+person presses one. Copy link writes the address to the clipboard, or shows it
+in a prompt where the clipboard is refused. The sharing image (`og:image`, 1280
+x 640) was already in place and is unchanged. `tests/test_site.py` checks that
+each page links to both services with its own address and loads no outside
+script.
+
 ## 435. Rust port, step 10a: the command line builds a DVD
 
 (§434 is the site's share buttons, on another branch.)

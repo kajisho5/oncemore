@@ -48,6 +48,13 @@
         <a class="button primary" href="#install">Install</a>
         <a class="button" href="https://github.com/kajisho5/oncemore">Source on GitHub</a>
       </div>
+      <div class="share" role="group" aria-label="Share">
+        <span>Share</span>
+        <a href="https://x.com/intent/post?text=oncemore%3A%20author%20DVDs%20and%20Blu-ray%20discs%20with%20real%20menus%2C%20chapters%20and%20subtitles%2C%20on%20your%20own%20Mac.%20Open%20source.&amp;url=https%3A%2F%2Fkajisho5.github.io%2Foncemore%2F" target="_blank" rel="noopener">Share on X</a>
+        <a href="https://bsky.app/intent/compose?text=oncemore%3A%20author%20DVDs%20and%20Blu-ray%20discs%20with%20real%20menus%2C%20chapters%20and%20subtitles%2C%20on%20your%20own%20Mac.%20Open%20source.%20https%3A//kajisho5.github.io/oncemore/" target="_blank" rel="noopener">Share on Bluesky</a>
+        <button type="button" data-copy="https://kajisho5.github.io/oncemore/" data-done="Link copied">Copy link</button>
+        <button type="button" data-share="https://kajisho5.github.io/oncemore/" data-text="oncemore: author DVDs and Blu-ray discs with real menus, chapters and subtitles, on your own Mac. Open source." hidden>Share…</button>
+      </div>
     </div>
     <div class="frame"><img src="images/gui-menu-en.png" alt="The menu editor: a disc menu with three buttons, PLAY ALL highlighted, and the button's properties" width="1440" height="860"></div>
   </div>
@@ -153,5 +160,19 @@ oncemore gui my-disc</code></pre></div>
     </nav>
   </div>
 </footer>
+<script>
+// share: the page's own address (no third-party script; the links open the services' own forms)
+for (const b of document.querySelectorAll(".share [data-copy]")) {
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = b.dataset.done; }
+    catch { window.prompt("", b.dataset.copy); }
+  });
+}
+for (const b of document.querySelectorAll(".share [data-share]")) {
+  if (!navigator.share) continue;
+  b.hidden = false;
+  b.addEventListener("click", () => navigator.share({ title: "oncemore", text: b.dataset.text, url: b.dataset.share }).catch(() => {}));
+}
+</script>
 </body>
 </html>

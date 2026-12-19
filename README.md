@@ -6,6 +6,8 @@
 
 **Website: [kajisho5.github.io/oncemore](https://kajisho5.github.io/oncemore/)** · [日本語版 README](README.ja.md)
 
+The site has buttons to share it on X or Bluesky, or to copy its address (DECISIONS §434).
+
 oncemore turns your video files into a **DVD-Video or Blu-ray disc image with
 real menus**: a still menu with buttons, an auto-generated chapter menu with
 thumbnails, chapter jumps, and "return to the menu when the movie ends". You
