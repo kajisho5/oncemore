@@ -12421,3 +12421,14 @@ and `encode_title` (the programs), `linkfx.render`, `load_project`'s
 reading of a project into a build and the output name, and the
 split-disc plan (a disc of no size raises NotPorted). These are answered
 from the cases where the build calls them.
+
+Steps 8a to 8f land on main together, with the Mac app's Rust build
+(step 7f, §418), as one change on the branch of step 7. Put side by
+side, the branches had added to the same lists (the crate's modules, the
+parity driver's dispatch, the case and driver modules, the test's notes)
+and each to the same paragraph of the READMEs; these were joined, each
+branch's lines kept whole and in step order. §418, written before the
+step-8 sections, stands before them. Nothing in step 8 or 7f runs a
+program in a new place, so `test_only_update_runs_a_program`'s counts are
+those of §417. Together, `cargo test` and the parity, promise, contract,
+Mac engine, command-line and GUI tests (195) pass with no skip.
