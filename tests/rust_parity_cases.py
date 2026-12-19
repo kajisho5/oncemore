@@ -5086,6 +5086,11 @@ from tests import rust_parity_cases8a as _c8a  # noqa: E402
 
 MODULES.update({"menu": _c8a.menu_cases})
 
+# step 8b (DECISIONS §420): bluray and burn
+from tests import rust_parity_cases8b as _c8b  # noqa: E402
+
+MODULES.update({"bluray": _c8b.bluray_cases, "burn": _c8b.burn_cases})
+
 
 def cases(module, seed=393):
     return MODULES[module](random.Random(f"{module}-{seed}"))

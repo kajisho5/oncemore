@@ -44,7 +44,8 @@ fn u16_(b: &[u8], o: i64) -> Result<i64> {
     Ok(unpack(b, o, 2)? as i64)
 }
 
-fn u32_(b: &[u8], o: i64) -> Result<i64> {
+/// _u32 (public for burn.image_kind, step 8b)
+pub fn u32_(b: &[u8], o: i64) -> Result<i64> {
     Ok(unpack(b, o, 4)? as i64)
 }
 
@@ -328,7 +329,7 @@ fn records(data: &[u8]) -> Vec<Result<(Vec<u8>, Vec<u8>)>> {
 
 /// _records(f, lba, size): (name, lba, size, is_dir) from the big-endian
 /// halves of the fields, one at a time as Python's generator gives them
-fn records_be(f: &mut std::fs::File, lba: i64, size: i64) -> Result<Vec<Result<(String, i64, i64, bool)>>> {
+pub fn records_be(f: &mut std::fs::File, lba: i64, size: i64) -> Result<Vec<Result<(String, i64, i64, bool)>>> {
     let data = read_at(f, (lba * SECTOR) as u64, size as u64)?;
     Ok(records(&data)
         .into_iter()

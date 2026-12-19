@@ -168,6 +168,8 @@ def _proc_class(w):
                      universal_newlines=None, startupinfo=None, creationflags=0, restore_signals=True,
                      start_new_session=False, pass_fds=(), *, encoding=None, errors=None, text=None, **kw):
             self.args = args
+            if None in args:  # as Popen refuses a program not found (step 8b, DECISIONS §420)
+                raise TypeError("expected str, bytes or os.PathLike object, not NoneType")
             cmd = [str(c) for c in args]
             text = bool(text or universal_newlines or encoding or errors)
             rec = {"cmd": cmd, "cwd": cwd,
@@ -196,6 +198,8 @@ def _proc_class(w):
             out = a.get("out", "").encode("utf-8")
             if "out_f32" in a:
                 out = struct.pack(f"<{len(a['out_f32'])}f", *a["out_f32"])
+            if "out_hex" in a:  # (bytes, step 8b: an H.264 stream; DECISIONS §420)
+                out = bytes.fromhex(a["out_hex"])
             err = a.get("err", "").encode("utf-8")
             if stderr is subprocess.STDOUT:
                 out, err = out + err, b""
