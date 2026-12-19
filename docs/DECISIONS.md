@@ -12551,3 +12551,12 @@ piece is 1 MB, and no Rust module hands a whole `fs::read` to `update` or
 reads a file whole in a `file_digest` or `sha256_file`. A Rust unit test
 hashes a 2.5 MB file in pieces and compares the result with the hash of the
 same bytes.
+
+## 432. The Rust free-space refusal carries its hint and details
+
+`space.check` in Python refuses with a hint (make room, or choose a media
+cache folder on another disk) and details (`problem` "no_space", `needed`,
+`free`, `folder`), which the app uses to say which disk is full. The Rust
+port raised the message alone. A step-8f case with 1000 bytes free showed it
+once CI ran the parity cases on #297. `rust/src/space.rs` now raises the same
+hint and details, and `test_rust_parity`'s build cases compare them.
