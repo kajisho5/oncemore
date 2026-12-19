@@ -11332,5 +11332,5 @@ printed no URL line".
 same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB
 unpacked) and 27,471,010 bytes with Rust (54 MB), 19.2 MB or 41 % less.
 The Rust binary measured is the one on main, the parity driver without
-`gui`; the server of step 7d will add to it, but not the 60 MB of Python
+`gui`; the server of step 7d will add to it, but not the 54 MB of Python
 it replaces.
