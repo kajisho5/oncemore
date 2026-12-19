@@ -1,9 +1,11 @@
 // Oncemore.app — a native macOS window around `oncemore gui`.
 //
-// The app starts the bundled Python running `-m oncemore gui <project>
-// --no-browser`, reads the URL (with its per-launch token) the server prints,
-// and shows it in a WKWebView. Everything else — editing, building ISOs — is
-// the same web UI as in the browser.
+// The app starts the bundled engine running `gui <project> --no-browser`,
+// reads the URL (with its per-launch token) the server prints, and shows it
+// in a WKWebView. Everything else — editing, building ISOs — is the same web
+// UI as in the browser. The engine is the Rust binary when the bundle
+// carries one (Contents/MacOS/oncemore-core, ONCEMORE_ENGINE=rust in
+// build_app.sh; DECISIONS §418), else the bundled Python's `-m oncemore`.
 //
 // Build: see macos/build_app.sh (swiftc, no Xcode project needed).
 
@@ -25,6 +27,15 @@ final class ServerProcess {
     private(set) var log = ""
     var onURL: ((URL) -> Void)?
     var onExit: ((Int32, String) -> Void)?
+    // "rust" or "python": the engine started (the smoke test reports it)
+    private(set) var engine = "python"
+
+    // the Rust engine, beside the app's own executable, when the bundle has it
+    static var rustEngine: URL? {
+        guard let dir = Bundle.main.executableURL?.deletingLastPathComponent() else { return nil }
+        let url = dir.appendingPathComponent("oncemore-core")
+        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+    }
 
     init(projectDir: URL) {
         let res = Bundle.main.resourceURL!
@@ -41,7 +52,24 @@ final class ServerProcess {
         if FileManager.default.fileExists(atPath: appDir.path) {
             env["PYTHONPATH"] = appDir.path
         }
-        if FileManager.default.isExecutableFile(atPath: bundledPython.path) {
+        if let rust = ServerProcess.rustEngine {
+            // The Rust engine: the package's data files (the page, the
+            // schemas) and the app's own ffmpeg and ffprobe are named to it,
+            // as the Python finds them beside its package. A program the
+            // person chose (ONCEMORE_FFMPEG…) still wins.
+            engine = "rust"
+            env.removeValue(forKey: "PYTHONPATH")
+            env["ONCEMORE_RESOURCES"] = appDir.appendingPathComponent("oncemore").path
+            for name in ["ffmpeg", "ffprobe"] {
+                let key = "ONCEMORE_" + name.uppercased()
+                let own = res.appendingPathComponent("ffmpeg/" + name)
+                if env[key] == nil, FileManager.default.isExecutableFile(atPath: own.path) {
+                    env[key] = own.path
+                }
+            }
+            process.executableURL = rust
+            process.arguments = ["gui", projectDir.path, "--no-browser"]
+        } else if FileManager.default.isExecutableFile(atPath: bundledPython.path) {
             process.executableURL = bundledPython
             process.arguments = ["-s", "-m", "oncemore", "gui", projectDir.path, "--no-browser"]
         } else {
@@ -525,6 +553,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             """
             webView.evaluateJavaScript(js) { result, error in
                 var text = (result as? String) ?? "{\"jsError\": \"\(error.map { "\($0)" } ?? "none")\"}"
+                // the engine the app started, and where its page came from (§418)
+                if text.hasSuffix("}") {
+                    let engine = self.server?.engine ?? "none"
+                    let page = webView.url.map { "\($0.scheme ?? "")://\($0.host ?? ""):\($0.port ?? 0)" } ?? ""
+                    text = String(text.dropLast()) + ", \"engine\": \"\(engine)\", \"page\": \"\(page)\"}"
+                }
                 // and the menu bar the page made
                 let menus = (NSApp.mainMenu?.items ?? []).compactMap { $0.submenu?.title }
                 if let data = try? JSONSerialization.data(withJSONObject: menus), let list = String(data: data, encoding: .utf8),
