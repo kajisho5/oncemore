@@ -1,0 +1,599 @@
+[
+ {
+  "name": "project_format",
+  "title": "Project format",
+  "description": "The JSON Schema of project.oncemore.json, with the rules that matter when writing one. Read this before write_project / edit_project.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_project",
+  "title": "Create a project",
+  "description": "Make a new disc project in a folder (created if missing): an empty one, the sample disc (two titles, a menu, a chapter menu; needs ffmpeg), or the player test disc (test_disc: every feature, with TEST-CHECKLIST.md saying what to press on a set-top player and what should happen; needs ffmpeg), or one from a built-in preset (preset: its menus and settings, its titles empty slots waiting for their recordings; project_templates lists the presets).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "label": {
+     "type": "string",
+     "description": "Disc label. Players read A-Z, 0-9 and _ of it; a computer shows it as written (Japanese too, up to 32 characters)."
+    },
+    "standard": {
+     "enum": [
+      "NTSC",
+      "PAL"
+     ],
+     "default": "NTSC"
+    },
+    "aspect": {
+     "enum": [
+      "16:9",
+      "4:3"
+     ],
+     "default": "16:9"
+    },
+    "sample": {
+     "type": "boolean",
+     "default": false
+    },
+    "preset": {
+     "enum": [
+      "recital-dvd",
+      "wedding-bluray",
+      "concert-hifi-bluray",
+      "concert-hifi-dvd",
+      "home-movies"
+     ],
+     "description": "Start from this built-in preset (the label, standard and aspect given replace its own)."
+    },
+    "test_disc": {
+     "enum": [
+      "dvd",
+      "bluray"
+     ],
+     "description": "Make the player test disc, as a DVD or a Blu-ray, instead."
+    },
+    "overwrite": {
+     "type": "boolean",
+     "default": false,
+     "description": "Replace a project already in the folder."
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "read_project",
+  "title": "Read a project",
+  "description": "The project JSON, the media files in its folder, and what is wrong with it (schema, references, missing files, navigation dead ends).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "write_project",
+  "title": "Write a project",
+  "description": "Replace project.oncemore.json with `project`. It is checked first and not written if it is invalid (the issues are returned). The previous version is kept in .oncemore-backup.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "project": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "folder",
+    "project"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "edit_project",
+  "title": "Edit a project",
+  "description": "Change part of the project with a JSON Merge Patch (RFC 7386): objects are merged, null deletes a key, arrays (titles, menus, buttons ...) are replaced whole. Checked before it is written.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "patch": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "folder",
+    "patch"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "import_media",
+  "title": "Import media",
+  "description": "Copy video, audio, picture, subtitle, font or Photoshop files into the project's media/ folder. Returns their project paths (use them in the JSON).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "description": "Absolute paths of the files to bring in."
+    }
+   },
+   "required": [
+    "folder",
+    "files"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "validate",
+  "title": "Check a project",
+  "description": "Check the project the way a build would: its media probed, the size plan (bitrate, does it fit the disc), the navigation. media: false only checks the JSON (fast, no ffprobe).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "media": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "preview_menu",
+  "title": "Preview a menu",
+  "description": "Render a menu as the TV shows it (PNG), with one button highlighted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "menu": {
+     "type": "string",
+     "description": "Menu id (default: the first)."
+    },
+    "button": {
+     "type": "string",
+     "description": "Button id to highlight."
+    },
+    "state": {
+     "enum": [
+      "highlight",
+      "select",
+      "normal"
+     ],
+     "default": "highlight"
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "simulate",
+  "title": "Press the remote",
+  "description": "Play the disc in a simulator without building it: start at first play, then press keys (up, down, left, right, enter, menu, title, next, prev, play, end, timeout, return, angle, select:<button id>, a number, seek:<seconds>). Returns where the disc is after each key.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "default": []
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "chapters_from_names",
+  "title": "Chapters from a list of names",
+  "description": "For a stage show filmed in one take (a dance recital): a chapter where each act starts, after a pause (silence seconds long, quieter than noise dB) or at each play of a jingle (marker: a sound or video file of the attack video's music), named from names in the show's order (the first name is the start of the recording), with a menu `program` of the names. Without write it only shows the chapters; with write: true it puts them and the menu in the project. `effects` says what else it changes (chapters set by hand replaced, the disc's first play, buttons that play a chapter by number); tell the person before writing. When the parts and the names are not as many it says what it found instead.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "The names in order (or names_file)."
+    },
+    "names_file": {
+     "type": "string",
+     "description": "An .xlsx or .csv list: the column headed チーム名 or Name."
+    },
+    "title": {
+     "type": "string",
+     "description": "Title id (default: the first)."
+    },
+    "silence": {
+     "type": "number",
+     "default": 5
+    },
+    "noise": {
+     "type": "number",
+     "default": -40
+    },
+    "marker": {
+     "type": "string",
+     "description": "A jingle played before each act (a project path)."
+    },
+    "marker_from": {
+     "type": "string",
+     "description": "Instead of marker: the jingle as it plays in the recording, from this time (e.g. \"12:30\")."
+    },
+    "marker_length": {
+     "type": "number",
+     "default": 8
+    },
+    "match": {
+     "type": "number",
+     "default": 0.6
+    },
+    "marker_at": {
+     "enum": [
+      "start",
+      "end"
+     ],
+     "default": "start"
+    },
+    "preroll": {
+     "type": "number",
+     "default": 1,
+     "description": "Seconds: each chapter starts this long before the act's sound (0 to 10)."
+    },
+    "edge": {
+     "type": "number",
+     "default": 1,
+     "description": "Seconds: a pause or a jingle this close to the start or the end of the recording starts no act (0 or more)."
+    },
+    "edge_start": {
+     "type": "number",
+     "description": "As edge, for the start only (the announcements before the curtain; default edge)."
+    },
+    "edge_end": {
+     "type": "number",
+     "description": "As edge, for the end only (default edge)."
+    },
+    "menu": {
+     "type": "object",
+     "description": "The menu of names: playall_label, prev_label, next_label, label_format ({n} the number, {name} the name), background_color, highlight_color, select_color, text_color (#RRGGBB), per_page (2-24, default 12), columns (1-3, default 2), heading (default the disc's label), heading_size (2-48, default 36)."
+    },
+    "first_at_play": {
+     "type": "boolean",
+     "default": false,
+     "description": "With marker or marker_from: the first name is at the first play of the jingle, not at the recording's start; the part before it is a chapter with no name and no button."
+    },
+    "no_menu": {
+     "type": "boolean",
+     "default": false,
+     "description": "The chapters and their names only: no menu of names, the disc's first play and the title's end action left (for a chapter menu made from the names, auto_chapter_menu)."
+    },
+    "write": {
+     "type": "boolean",
+     "default": false
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "import_psd",
+  "title": "Menu from Photoshop",
+  "description": "Make (or update) a menu from a layered .psd in the project: layer sets named (+)Name become buttons, (=1) layers their highlights.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "psd": {
+     "type": "string",
+     "description": "The .psd, absolute or project path."
+    },
+    "menu": {
+     "type": "string"
+    },
+    "first_play": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "folder",
+    "psd",
+    "menu"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "convert_chapter_menu",
+  "title": "Chapter menu to ordinary menus",
+  "description": "Make a title's generated chapter menu (auto_chapter_menu) ordinary menus, one a page, with the same ids, look and links, so each button, label and text can be edited like any other menu's. They no longer follow the chapters: a chapter added later is not on them.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "title": {
+     "type": "string",
+     "description": "The title's id."
+    }
+   },
+   "required": [
+    "folder",
+    "title"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "project_templates",
+  "title": "Project templates",
+  "description": "The project templates (File > Save project as template, or `oncemore template save`): a project's menus, disc settings and title slots without its recordings. Their ids are what import_from_template takes. Also the built-in presets (presets: their ids are what create_project's preset takes).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "import_from_template",
+  "title": "Import from a project template",
+  "description": "Bring parts of a project template into the project: its menus (default; with their files, an id the project has renamed <id>-2 and the links inside them following), its disc settings (first play, theme, font, thumbnail offset, subtitle style, sound, the look of the chapter menus), its titles' end action, Menu key, chapter menu and web quality (on the project's titles of the same id). The project's media, chapters, menus of names and subtitles are never changed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "template": {
+     "type": "string"
+    },
+    "menus": {
+     "type": "boolean",
+     "default": true
+    },
+    "disc": {
+     "type": "boolean",
+     "default": false
+    },
+    "titles": {
+     "type": "boolean",
+     "default": false
+    }
+   },
+   "required": [
+    "folder",
+    "template"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "build",
+  "title": "Build the disc",
+  "description": "Encode and author the disc in the background (minutes): a DVD or Blu-ray image (.iso) or folder (VIDEO_TS / BDMV) in <folder>/output, or (format web) a folder a browser plays as the disc. Returns a job id; follow it with build_status.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "format": {
+     "enum": [
+      "dvd",
+      "bluray",
+      "web"
+     ],
+     "description": "Default: the project's disc.format (dvd unless it says bluray)."
+    },
+    "output": {
+     "enum": [
+      "iso",
+      "folder"
+     ],
+     "default": "iso"
+    },
+    "fast": {
+     "type": "boolean",
+     "default": false,
+     "description": "Quicker encoding (1 pass on a DVD), a little worse."
+    }
+   },
+   "required": [
+    "folder"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "build_status",
+  "title": "Build progress",
+  "description": "Where a build started with build is: its steps, progress, and at the end the result (the image or folder written) or the error.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "folder": {
+     "type": "string",
+     "description": "The project folder (absolute path; ~ is allowed)."
+    },
+    "job": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "folder",
+    "job"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "doctor",
+  "title": "Check the tools",
+  "description": "Which external tools oncemore finds (ffmpeg with drawtext; the ISO writer is built in) and how to install what is missing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ }
+]

@@ -1266,6 +1266,12 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     let json_mode = ns.get("json").is_some_and(Json::truthy);
     let verbose = ns.get("verbose").is_some_and(Json::truthy);
     let func = ns.str("func").unwrap_or_default();
+    // -- step 8d: `oncemore mcp`, the MCP server on stdio (DECISIONS §422) --
+    if func == "cmd_mcp" {
+        let roots = ns.get("root").and_then(Json::as_arr).map(|r| r.iter().map(Json::to_str).collect());
+        return crate::mcp::serve(roots, env);
+    }
+    // -- end of step 8d --
     let mut r = Run { args: ns, env, rep: Reporter::new(json_mode, verbose, env.stderr_tty) };
     let done = match func.as_str() {
         "cmd_new" => r.new_project(),
@@ -1301,6 +1307,30 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     io.err.push_str(&r.rep.err);
     code
 }
+
+// -- step 8d: what the MCP server runs of the command line (DECISIONS §422) --
+
+/// `func` run on `args` as mcp.Server.run_cli runs it: the JSON Lines its
+/// reporter wrote, and its error as it was raised.
+pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i32>) {
+    let mut r = Run { args, env, rep: Reporter::new(true, false, false) };
+    let done = match func {
+        "cmd_validate" => r.validate(),
+        "cmd_simulate" => r.simulate(),
+        "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        other => not_ported(other, "modules not ported yet"),
+    };
+    (r.rep.out, done)
+}
+
+/// build_project(data, path, check_files) with the menu font found as the
+/// command line finds it: the project, or its ProjectError.
+pub fn build_for_mcp(env: &Env, data: &Json, path: &str, check_files: bool) -> Result<Box<Project>> {
+    let r = Run { args: Namespace::default(), env, rep: Reporter::new(true, false, false) };
+    r.build(data, path, check_files, None)
+}
+
+// -- end of step 8d --
 
 #[cfg(test)]
 mod tests {

@@ -83,3 +83,5 @@ pub mod argparse;
 pub mod cli;
 pub mod clirun;
 pub mod textwrap;
+// step 8d: the MCP server (DECISIONS §422)
+pub mod mcp;
