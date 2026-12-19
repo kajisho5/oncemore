@@ -970,6 +970,34 @@ impl Run<'_> {
         self.result(data, lines.join("\n"))
     }
 
+    /// `oncemore build` of a DVD, on the production Env (step 10a, §435);
+    /// a build request, --at, and the Blu-ray, AVCHD and web builds are
+    /// not ported yet
+    fn build_disc(&mut self) -> Result<i32> {
+        let needs = "the build (encode, menu, the disc writers)";
+        if self.str("request").is_some_and(|r| !r.is_empty()) || self.str("at").is_some_and(|a| !a.is_empty()) {
+            return not_ported("build", needs);
+        }
+        let fmt = self.str("format").filter(|f| !f.is_empty());
+        let mut p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
+        let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
+        if fmt != "dvd" {
+            return not_ported("build", needs);
+        }
+        let py311 = self.env.flavor.minor == 11;
+        let out = self.str("output").unwrap_or_default();
+        let (fast, keep, cache) = (self.flag("fast"), self.flag("keep_work"), !self.flag("no_cache"));
+        let font = self.env.font.clone();
+        let cands = font_candidates(&self.env.home);
+        let res = crate::prodenv::build_dvd(&mut p, &out, &mut self.rep, fast, keep, cache, font, cands, py311)?;
+        let human = format!(
+            "VIDEO_TS written to {} ({:.2} GiB)",
+            res.get("video_ts").map(Json::to_str).unwrap_or_default(),
+            res.get("bytes").map_or(0.0, Json::f) / (1u64 << 30) as f64
+        );
+        self.result(res, human)
+    }
+
     fn convert_chapter_menu(&mut self) -> Result<i32> {
         let title = self.str("title").unwrap_or_default();
         let build = |data: &Json, path: &str, check: bool| self.build(data, path, check, None);
@@ -1609,6 +1637,7 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_clean" => r.clean(),
         "cmd_cache" => r.cache(),
         "cmd_template" => r.template(),
+        "cmd_build" => r.build_disc(),
         other => {
             let name = other.trim_start_matches("cmd_").replace('_', "-");
             let name = if name == "preview" { "preview-menu".to_string() } else { name };

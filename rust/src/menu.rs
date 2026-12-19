@@ -499,7 +499,7 @@ impl El<'_> {
     fn kerning(&self) -> bool {
         self.style().kerning
     }
-    fn turn(&self) -> Turn {
+    pub fn turn(&self) -> Turn {
         Turn { rotate: self.style().rotate, flip: self.style().flip.clone() }
     }
 }

@@ -139,3 +139,20 @@ stream scanning about 14 s. lpcmfix does not run on a Blu-ray.
 * The source here is synthetic and easy to encode, so ffmpeg's share on a
   real recording (and with the Blu-ray's default preset) would be larger,
   not smaller.
+
+## Whole DVD builds, Python and Rust (step 10a, DECISIONS §435)
+
+`oncemore build <project> -o <dir> --no-cache` against `oncemore-core cli-as
+3.13.18 build ...` (the same command in Rust), wall clock, three runs each,
+one after another on the same machine (Linux x86_64, Intel Xeon 2.10 GHz,
+4 CPUs, ffmpeg 6.1.1, Python 3.13.18, `cargo build --release`). Both write
+the same VIDEO_TS byte for byte.
+
+| Project | Python (s) | Rust (s) |
+|---|---|---|
+| test disc (`oncemore testdisc --format dvd`, `--fast`): 4 menus, 4 titles, 2 subtitle streams, buttons over a title | 19.86, 20.28, 19.58 | 19.83, 20.86, 21.39 |
+| sample project (`oncemore init`), 2-pass | 9.16, 8.80, 8.60 | 8.22, 8.23, 8.66 |
+
+ffmpeg's encodes take nearly all of the time, and both run the same ffmpeg
+commands, so the two take about as long. The Rust side does not start
+Python (about 0.3 s) and draws the subtitles with the same ffmpeg runs.

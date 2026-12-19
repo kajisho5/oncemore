@@ -12789,3 +12789,38 @@ in a prompt where the clipboard is refused. The sharing image (`og:image`, 1280
 x 640) was already in place and is unchanged. `tests/test_site.py` checks that
 each page links to both services with its own address and loads no outside
 script.
+
+## 435. Rust port, step 10a: the command line builds a DVD
+
+(§434 is the site's share buttons, on another branch.)
+
+`oncemore-core cli build <project> --format dvd` now builds a DVD itself; it
+no longer exits 69. `rust/src/prodenv.rs` is the production `buildflow::Env`:
+each name the build calls goes to a Rust port and the real programs run, the
+same arguments as the parity cases record (`tests/rust_parity_cli8f.py`):
+
+* `tools.*` (find, probe, run): `tools`, through its `ProcessHost`.
+* `encode.*` (the titles, the cache keys): `encode`.
+* `menu.prepare`, `menu.encode`, `menu.*` and `build.menu_checks`: `menu`
+  (prepare also encodes, so the stream is there; encode returns it).
+* `subtitles.load_subtitles`, `unfit`, `renderer`, `stream_xml`, `colours`,
+  `mux_streams`: `subtitles`, ported byte for byte in this step (method A:
+  Python's behaviour, faults included), with the regex engine given groups,
+  lazy repeats, look-behind and ignore case, which the subtitle parsers need.
+* `titlebuttons.mux`: `titlebuttons`; `videots.write`: `videots` and the
+  vtskit crate; images and the UDF through the dvdcc and udfkit crates.
+* The free-space check answers "unknown" (it is skipped), as Python does when
+  the size cannot be read.
+
+Not ported yet, and the build stops with the not-ported message if a project
+needs it: `slideshow.ensure`, `linkfx.render`, every `bluray.*` (so
+`--format bluray`/`avchd`), and `--request`/`--at`. The GUI and the MCP
+server are not wired to it (GUI 42, MCP 9 not-ported items, as in §430; the
+command line goes from 23 to 22). No `Command::new` is added: the programs
+run through the existing `ProcessHost`.
+
+`tests/test_rust_parity.py` `RustCommandLine.test_build_dvd` builds the test
+disc (`--fast`) and the sample project with Python and with the Rust command
+line and compares every VIDEO_TS file byte for byte. It needs ffmpeg, which
+every CI job that runs it installs. Timings: docs/measurements/phase0.md
+(about the same; ffmpeg's encodes are nearly all of the time).

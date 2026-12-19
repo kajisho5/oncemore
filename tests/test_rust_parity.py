@@ -929,6 +929,41 @@ class RustCommandLine(unittest.TestCase):
                 shown += got[0][0] == 0
         self.assertGreater(shown, 6)
 
+    def test_build_dvd(self):
+        # step 10a (§435): `build` of a DVD runs in Rust on the real ffmpeg;
+        # the test disc (menus, a motion menu, subtitles, buttons over a
+        # title, 5.1) and the sample project, built by both, give the same
+        # VIDEO_TS byte for byte
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        import hashlib
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = os.path.join(self.tmp, "build")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        for make, extra in (("testdisc", ["--fast"]), ("init", [])):
+            src = os.path.join(folder, make)
+            r = subprocess.run([sys.executable, "-m", "oncemore", make, src] + (["--format", "dvd"] if make == "testdisc"
+                                                                                else []),
+                               capture_output=True, text=True, env=env, cwd=folder)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            got = []
+            for k, cmd in enumerate(([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver])):
+                out = os.path.join(folder, f"{make}-out{k}")
+                r = subprocess.run(cmd + ["build", src, "-o", out, "--no-cache"] + extra, capture_output=True,
+                                   text=True, env=env, cwd=folder)
+                self.assertEqual(r.returncode, 0, (cmd, r.stdout[-2000:], r.stderr[-2000:]))
+                vts = os.path.join(out, "VIDEO_TS")
+                files = {}
+                for n in sorted(os.listdir(vts)):
+                    with open(os.path.join(vts, n), "rb") as f:
+                        files[n] = hashlib.sha256(f.read()).hexdigest()
+                got.append(files)
+            self.assertGreater(len(got[0]), 4, make)
+            self.assertEqual(got[0], got[1], make)
+
     def test_not_ported_commands(self):
         # the commands whose work is not ported read their arguments in
         # full, then stop with a clear message and status 69
