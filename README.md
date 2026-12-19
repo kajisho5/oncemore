@@ -2453,6 +2453,7 @@ fonts real files; DECISIONS §419).
 Step 8b added `bluray` (the Blu-ray encode commands, the bitrate plan, the hardware encoder's checks, the project as a bdmvkit Program and the BDMV folder written through the bdmvkit crate) and `burn` (the hdiutil and growisofs commands, the writers found, the image's kind and size, the progress and failures read from the writer's output, the wait for a blank disc and the queue of writers); no program is run (DECISIONS §420).
 Step 8c added the web site and MP4 export (`web`), `scaffold`, `testdisc`, project templates (`projecttemplates`), copy and paste between projects (`clipboard`) and the build queue (`buildqueue`), with ffmpeg and the builds recorded and answered by the case (DECISIONS §421).
 Steps 8a to 8f reach main together, with the Rust build of the Mac app (step 7f, DECISIONS §418), in one change (DECISIONS §423).
+Step 9c connects the ported work to the Rust app server, command line and MCP server: settings, preferences, menu templates and styles, project templates, encode presets, pasting, chapter files, `clean`, `cache`, `template`, and `simulate` with the menus laid out as they will be drawn. What still needs a full DVD or Blu-ray build, ffmpeg's media work or the network answers that it is not ported (DECISIONS §430).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

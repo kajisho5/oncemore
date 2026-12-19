@@ -660,10 +660,11 @@ class RustParity(unittest.TestCase):
         # (the crate reaches no network itself: update runs macOS's curl, and
         # only the GUI server listens, on 127.0.0.1; the programs are run in
         # these places alone, each counted: tools (7a), update (7b), the GUI
-        # server's jobs, opener and ffmpeg (7d) and the command line's font
-        # list (7e); DECISIONS §417)
+        # server's jobs, opener and ffmpeg (7d), the command line's font
+        # list (7e) and the GUI's font family lookup, fc-list, for a saved
+        # style (9c); DECISIONS §417, §430)
         src = os.path.join(ROOT, "rust", "src")
-        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 3}
         seen = {}
         for folder, _, names in os.walk(src):
             for name in sorted(names):
