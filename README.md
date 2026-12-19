@@ -2436,6 +2436,7 @@ width, usage, errors and values, copied from the argparse of Python 3.11,
 `chapters --template` and `contract` with the same output, exit status
 and files; the other commands stop with status 69 and say they are not
 ported yet (DECISIONS §417).
+Step 8b added `bluray` (the Blu-ray encode commands, the bitrate plan, the hardware encoder's checks, the project as a bdmvkit Program and the BDMV folder written through the bdmvkit crate) and `burn` (the hdiutil and growisofs commands, the writers found, the image's kind and size, the progress and failures read from the writer's output, the wait for a blank disc and the queue of writers); no program is run (DECISIONS §420).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

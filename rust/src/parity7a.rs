@@ -70,10 +70,10 @@ fn strs<S: AsRef<str>>(v: &[S]) -> Json {
 
 // -- the world -----------------------------------------------------------------------
 
-struct World {
-    root: String,
+pub(crate) struct World {
+    pub(crate) root: String,
     env: Vec<(String, String)>,
-    platform: String,
+    pub(crate) platform: String,
     files: Vec<String>,
     exec: Vec<String>,
     writable: Vec<String>,
@@ -87,7 +87,7 @@ struct World {
 }
 
 impl World {
-    fn new(spec: &Json) -> World {
+    pub(crate) fn new(spec: &Json) -> World {
         let root = spec.get("root").map_or(String::new(), s);
         let mut env = vec![
             ("HOME".to_string(), join(&root, "home")),
@@ -253,6 +253,10 @@ impl tools::Host for World {
         if let Some(Json::Arr(v)) = ans.get("out_f32") {
             out = v.iter().flat_map(|x| (x.f() as f32).to_le_bytes()).collect();
         }
+        if let Some(Json::Str(h)) = ans.get("out_hex") {
+            // (bytes, step 8b: an H.264 stream; DECISIONS §420)
+            out = (0..h.len() / 2).filter_map(|k| u8::from_str_radix(&h[2 * k..2 * k + 2], 16).ok()).collect();
+        }
         let mut err = ans.get("err").map(|o| s(o).into_bytes()).unwrap_or_default();
         if sp.stderr == Io::Stdout {
             out.extend(std::mem::take(&mut err));
@@ -295,7 +299,7 @@ impl tools::Host for World {
 }
 
 /// Every file (its size, and its text when short UTF-8) and folder under root.
-fn listing(root: &str) -> Json {
+pub(crate) fn listing(root: &str) -> Json {
     let mut out: Vec<(String, Json, Json)> = vec![];
     fn walk(root: &str, rel: &str, out: &mut Vec<(String, Json, Json)>) {
         let dir = if rel.is_empty() { root.to_string() } else { join(root, rel) };
@@ -323,7 +327,7 @@ fn listing(root: &str) -> Json {
     Json::Arr(out.into_iter().map(|(r, sz, t)| Json::Arr(vec![Json::Str(r), sz, t])).collect())
 }
 
-fn free(v: Json, root: &str) -> Json {
+pub(crate) fn free(v: Json, root: &str) -> Json {
     let text = json::dumps(&v);
     let r = json::dumps(&Json::str(root));
     json::parse(&text.replace(&r[1..r.len() - 1], "{folder}")).unwrap_or(Json::Null)
@@ -331,7 +335,7 @@ fn free(v: Json, root: &str) -> Json {
 
 /// A function of a world: (world, files, *args); the result, the
 /// programs run, and the folder afterwards.
-fn on_world(args: &[Json], f: impl FnOnce(&mut World, &[Json]) -> Result<Json>) -> Result<Json> {
+pub(crate) fn on_world(args: &[Json], f: impl FnOnce(&mut World, &[Json]) -> Result<Json>) -> Result<Json> {
     let spec = a(args, 0);
     let mut w = World::new(&spec);
     write_files(&w.root, &a(args, 1))?;

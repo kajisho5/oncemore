@@ -11871,3 +11871,79 @@ instead of allowing update alone; `oncemore new --preset` leaves the
 hints to presets.rs, which gives them since 7d, instead of adding them
 again; and `rust_parity_cli` finds the 7a driver when the 7c test
 imports it as `tests.rust_parity_cli`.
+## 420. Rust port, step 8b: bluray and burn
+
+Step 8b of the port (method A, §396): `oncemore/bluray.py` and
+`oncemore/burn.py` in Rust (`rust/src/bluray.rs`, `rust/src/burn.rs`),
+proved equal to the Python by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases8b.py` (drivers `rust/src/parity8b.rs` and
+`tests/rust_parity_cli8b.py`). Steps 7a and 7c are built on, not repeated:
+the programs go through step 7a's `tools::Host` and its world, and the
+BDMV folder is written by the bdmvkit crate of `rust/vendor/` (§415). No
+program is run: ffmpeg, ffprobe, hdiutil and growisofs are answered by
+the case, each run is recorded and compared, and so is the folder after
+the call, file by file.
+
+**Ported.** `bluray`: the frame, rate and format of the disc, the bitrate
+plan (with Python's `sum()`, plain under 3.11 and compensated from 3.12),
+the H.264 parameter set read for fields, the IDR slices and the picture
+count read back, the copy compliance of a source, the audio and video
+arguments, x264's and the hardware encoder's, the hardware encoder's
+problems and the check of what it made, `encode_title` and
+`encode_transition` (through `drop_nulls`), the project as a bdmvkit
+Program (`program`, `no_angles`), the navigation and playlist items
+oncemore reads back, `scan_m2ts` and `write_bdmv`. `burn`: the speed, the
+command (hdiutil on a Mac, growisofs on Linux, none on Windows), the
+writers found (hdiutil's list, sysfs), the image's kind (ISO 9660 root,
+UDF revision) and size against the discs, the layer break of a dual-layer
+DVD image, the progress and its details read from the writer's output,
+the failures named from its log, the wait for a blank disc, cancelling,
+and `burn_many`, the queue of writers. Menus and PGS streams are made
+elsewhere (`bdmenu`, step 6; `pgs`); `bluray` takes their files.
+
+**The seams added.** `burn` asks the computer more than `tools.Host`
+covers: whether a device exists, the clock, the pause between tries, a
+timer for the "burning" step, threads. Its Rust has a `BurnSys` trait
+for those and a `Rep` trait for the reporter (warn, step, progress); in
+the cases the clock moves by a given step at each reading and each pause
+is recorded. Bytes are made by the case: H.264 Annex B streams with
+parameter sets and slices, BDAV streams with a PMT, key frames, null
+packets and broken lengths, ISO 9660 and UDF images, DVD-Video images
+and sparse dual-layer ones (`{size, parts}` blobs). A world's answer may
+now be bytes (`out_hex`, both drivers).
+
+**Shared files touched**, each in a block of its own: `regex.rs` reads
+`\b` (the failure patterns use it), `layerbreak.rs` makes `u32_` and
+`records_be` public, `parity7a.rs` lends its `World` to step 8b
+(`pub(crate)`) and both 7a drivers take `out_hex`; the Python world's
+`Popen` now refuses a command holding `None` (a program not found), as
+the real one does and as the Rust already did; before, it recorded
+"None" and ran. No new place runs a program: `bluray` and `burn` go
+through `tools`, so `test_only_update_runs_a_program` is unchanged.
+
+**Not compared**, ported all the same: real time and real threads. The
+timer that says "burning" after a while and the threads of `burn_many`
+run in the Rust as in the Python, but the cases give a timer that never
+fires and run the writers one after another, so when they happen is not
+compared; what they do with the answers is.
+
+**Cases.** bluray 1,903 and burn 777: 2,680 in all. Each test counts the
+cases that ran and those refused per function. They pass byte for byte
+under Python 3.11, 3.12 and 3.13.
+
+**Speed.** `python rust/tools/bench.py bluray burn` (best of 3): bluray
+2.53 s against 0.45 s, 5.2 times with the start taken off; burn 0.67 s
+against 0.23 s, 2.0 times; 4.1 times for both.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `bluray.copy_compliance`: a probe whose `level` is `None` raises
+  `TypeError` from `info.get("level", 0) > 41`; `hardware_problems` reads
+  it with `or 0`.
+* `bluray.coded_for_fields` lets `FileNotFoundError` (ffmpeg missing)
+  escape, where `idr_slices` catches `OSError`.
+* `bluray.write_bdmv`: a title or menu with no stream reaches bdmvkit as
+  `None` and ends in `TypeError` from `os.path.abspath`, after the BDMV
+  folders are made, not in an error that names it.
+* `burn.burn_many` with no writers burns nothing and says
+  `"verified": true` (`all([])`).

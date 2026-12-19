@@ -2,7 +2,8 @@
 //! matches them (str patterns, no flags): literals, `.`, classes with
 //! ranges, `\d` `\w` `\s` (Unicode, as re's), groups `( )` and `(?: )`,
 //! `|`, the greedy `? * + {m} {m,} {m,n}`, `^` (the start), `$` (the end,
-//! or before a last "\n") and `\Z` (the end). A backtracking matcher, as
+//! or before a last "\n"), `\Z` (the end) and `\b` (a word's edge, as
+//! re's Unicode one; step 8b, DECISIONS §420). A backtracking matcher, as
 //! re's is: every way is tried in the same order, so which strings match
 //! is the same. No captures: the callers that need parts read them
 //! themselves. A pattern outside this set is refused with ValueError.
@@ -27,6 +28,8 @@ enum Node {
     Start,
     Dollar,
     EndZ,
+    /// \b: between a word character and another or the ends
+    WordB,
     Seq(Vec<Node>),
     Alt(Vec<Node>),
     Repeat(Box<Node>, usize, Option<usize>),
@@ -201,6 +204,9 @@ impl P<'_> {
                 if self.peek() == Some('Z') {
                     self.i += 1;
                     Node::EndZ
+                } else if self.peek() == Some('b') {
+                    self.i += 1;
+                    Node::WordB
                 } else {
                     match self.escape()? {
                         Item::One(c) => Node::Char(c),
@@ -247,6 +253,11 @@ fn m(node: &Node, s: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> boo
         Node::Start => i == 0 && k(i),
         Node::Dollar => (i == s.len() || (i + 1 == s.len() && s[i] == '\n')) && k(i),
         Node::EndZ => i == s.len() && k(i),
+        Node::WordB => {
+            let before = i > 0 && unicode::word(s[i - 1]);
+            let after = i < s.len() && unicode::word(s[i]);
+            before != after && k(i)
+        }
         Node::Seq(items) => seq(items, s, i, k),
         Node::Alt(alts) => alts.iter().any(|a| m(a, s, i, k)),
         Node::Repeat(inner, min, max) => {

@@ -83,3 +83,6 @@ pub mod argparse;
 pub mod cli;
 pub mod clirun;
 pub mod textwrap;
+// step 8b: bluray and burn (DECISIONS §420)
+pub mod bluray;
+pub mod burn;

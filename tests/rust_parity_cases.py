@@ -5081,6 +5081,11 @@ MODULES.update({"tools": _c7a.tools_cases, "settings": _c7a.settings_cases, "cap
                 "encode": _c7a.encode_cases, "later": _c7a.later_cases, "contract": _c7a.contract_cases,
                 "silencechapters": _c7a.silencechapters_cases})
 
+# step 8b (DECISIONS §420): bluray and burn
+from tests import rust_parity_cases8b as _c8b  # noqa: E402
+
+MODULES.update({"bluray": _c8b.bluray_cases, "burn": _c8b.burn_cases})
+
 
 def cases(module, seed=393):
     return MODULES[module](random.Random(f"{module}-{seed}"))

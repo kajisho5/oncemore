@@ -502,6 +502,17 @@ class RustParity(unittest.TestCase):
             "check_sound": (20, 35), "plan": (17, 110), "menu": (51, 76), "retheme_all": (128, 0),
             "retheme": (128, 0), "relabel": (128, 0), "added": (128, 0), "route": (109, 18),
             "menu_id_for": (128, 0), "effects": (128, 0), "set_chapters": (120, 8), "apply": (39, 88)}, folder=True)
+
+    # -- step 8b (DECISIONS §420): bluray and burn, the programs answered by the case
+    # (step 7a's world), the bytes they read made by the case
+
+    def test_bluray(self):
+        self.check7a("bluray", {"calls": (700, 170), "world": (130, 180), "program": (200, 0),
+                                "no_angles": (60, 0), "nav": (200, 120), "write_bdmv": (6, 20),
+                                "scan_m2ts": (6, 30)}, folder=True)
+
+    def test_burn(self):
+        self.check7a("burn", {"calls": (380, 12), "world": (200, 170)}, folder=True)
     # -- step 7b (DECISIONS §414) --
 
     def check7b(self, module, least):
