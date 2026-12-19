@@ -98,3 +98,5 @@ pub mod testdisc;
 pub mod web;
 // step 8d: the MCP server (DECISIONS §422)
 pub mod mcp;
+// step 8f: the build (DECISIONS §423)
+pub mod buildflow;

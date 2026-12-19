@@ -579,6 +579,35 @@ class RustParity(unittest.TestCase):
             self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
             self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
 
+    # -- step 8f (§423): captions and discimage on the crates, and the build
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_build8f(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["build8f"](random.Random("build8f-423"), tmp)
+            py = self.check("build8f", cases)
+        counts, ops = {}, {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+            if case["fn"] == "dvdbuild.run" and "results" in json.loads(line).get("ok", {}):
+                x = json.loads(line)["ok"]
+                for op, r in zip(case["args"][0]["ops"], x["results"]):
+                    o = ops.setdefault(op["op"], [0, 0])
+                    o["ok" not in r] += 1
+        for fn, (ran, refused) in {"hooks.udfkit.image": (10, 10), "hooks.dvdcc.captions": (25, 10),
+                                   "dvdbuild.run": (150, 50)}.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+        # (every step of the flow ran to its end and was refused, too)
+        for op, (done, failed) in {"inspect": (40, 30), "build": (20, 5), "build_iso": (8, 3),
+                                   "transcode": (4, 2), "encode_status": (8, 2), "script_issues": (3, 0)}.items():
+            got = ops.get(op, [0, 0])
+            self.assertGreaterEqual(got[0], done, f"{op} done {got[0]}")
+            self.assertGreaterEqual(got[1], failed, f"{op} failed {got[1]}")
+    # -- end of step 8f
+
     def test_usertemplates(self):
         cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
                                                       "usertemplates.library": (20, 0)})

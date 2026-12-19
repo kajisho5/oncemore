@@ -12258,3 +12258,90 @@ for Python against 4 ms for Rust; 50 `read_project` of the RICH project,
 (875 lines), 1.79 s against 1.33 s (1.3 times); 30 `validate`, 0.52 s
 against 0.11 s. Without the font caches above the Rust took 2.41 s for
 that session, measuring the font again for each build.
+
+## 423. Rust port, step 8f: the library hooks and the build
+
+**The library hooks.** `captions` (7a) and `discimage` (7b) were ported
+over an interface to the library (`captions::Dvdcc`, `discimage::Udf`)
+whose answers the cases gave. Each now has an implementation on the
+crate in `rust/vendor/` (§415), as 7c hooked project, videots,
+titlebuttons and bdmenu: `captions::Crate` loads, shifts and injects
+through dvdcc (its cues kept as the crate's own between the calls), and
+`discimage::Crate` builds, plans and reads images through udfkit (its
+UdfError, or what it lets through, raised as the Python raises it). The
+7a and 7b cases still give their answers, so both keep their parity;
+the new cases `hooks.dvdcc.captions` and `hooks.udfkit.image` are the 7c
+recordings of the test disc built as a DVD and as a Blu-ray (and the
+cases made from them), run in Python through `oncemore.captions` and
+`oncemore.discimage` on the vendored packages and in Rust through
+`captions::Crate` and `discimage::Crate` (`rust/src/parity8f.rs`): the
+results and the digest of every file written are compared.
+
+**The build.** `rust/src/buildflow.rs` ports what `build.py` does for a
+DVD around `project.build_project` (step 2): `inspect` (every source's
+media check: picture, sound, LPCM and its 16-bit fit, clips, angles,
+captions and subtitles, chapters, scripts, menus and their fonts, link
+transitions, the hardware encoder, and the Blu-ray, AVCHD and web
+branches up to what bluray answers), the summary and the budget, the
+encode cache (keys of titles and menus, entries, the `.running` mark of
+a job, pruning to the limit and the `.ref` files), `build` (menus,
+titles with their subtitles and LPCM fixed, title buttons, the author
+XML, the VIDEO_TS writer, ROM files, `build.json`, the clean-up on a
+failure), `build_iso` (the layer break, the image through udfkit, the
+lock against a second build, the ISO tools), `transcode` and
+`encode_status`. The ported modules are called as they are (encode's
+planning, clips, slideshow, avchd, author, iso, layerbreak, space,
+lpcmfix, and the crates: captions on dvdcc, discimage on udfkit, the
+scripts' compiler and the picture count on vtskit). What the build asks
+of modules not ported yet, and of the programs behind encode and the
+ISO tools, goes through `buildflow::Env::call` by its Python name and
+arguments: the parity driver records each call and answers it from the
+case, and the Python driver patches the same functions and records them
+the same way. `model::Title` gained the fields the build reads
+(`video_mode`, `bd_copy`, `dts_hd`, `audio_peak_bps`, `lpcm_depth`,
+`lpcm_dither`). No program is run by the port: no `Command::new` was
+added, so `test_only_update_runs_a_program` is unchanged.
+
+**Cases.** `build8f` (`tests/rust_parity_cases8f.py`, driver
+`tests/rust_parity_cli8f.py` and `rust/src/parity8f_build.rs`): 297
+cases, 39 `hooks.dvdcc.captions`, 26 `hooks.udfkit.image` and 232
+`dvdbuild.run`. A `dvdbuild.run` case is a folder of real media (made by
+ffmpeg once, probed once for real) copied to the same place for each
+side, a project made at random (titles of every kind, menus, subtitles,
+captions, scripts, angles, chapters, DVD and Blu-ray, AVCHD and web) and
+the steps to run on it: about 90 media checks, 30 builds, 14 images, 10
+transcodes, and the answers that fail (a tool that fails with its log,
+cancelled, interrupted, VtsError, too little space, a locked or stale
+lock, a cache over its limit). What is compared: every step's result or
+error (class, message, hint, code, params, details, issues), every call
+made with its arguments, the reporter's lines, each title's state after,
+and every file left with its digest (an image's size, as it holds the
+time it was made). `test_build8f` counts the steps done and refused.
+
+**Rust faults found and fixed.** `bluray.plan`'s menu seconds are the
+int 0 of an empty sum, as in Python, not 0.0.
+
+**Python faults found (copied, not fixed here).** `inspect`'s issue for a
+link transition longer than a DVD menu names the button's id as its
+`menu` parameter (`menu=b.id`). In `_build`, the link transitions use
+`mb`, which is made only when there are menus; a link transition comes
+from a menu's button, so it cannot be reached.
+
+**Timings** (`python rust/tools/bench.py build8f`): 4.1 s for Python
+against 10.5 s for Rust on the 297 cases, 0.4 times. The Rust side is
+slower in the crates and in the driver, not in the build: udfkit's crate
+takes 7.1 s on the 26 image cases against 2.4 s for the Python package
+(the same in 7c's driver), and the driver hashes every file each case
+leaves with the crate's std-only SHA-256, where Python's hashlib is C.
+
+**Not ported after this.** `menu` (MenuBuilder: layout, drawing, fonts,
+menu text, the menu's encode), `bluray` (the Blu-ray, AVCHD and web
+builds: `_build_bluray`, their transcode and status, and their plan,
+raise NotPorted), `bdmenu.hd_project` (link effects on an HD frame),
+`subtitles`' renderer and muxer, `titlebuttons.mux` and
+`compile_buttons`, `videots.write` (which has vtskit write the
+VIDEO_TS folder), the slideshow's rendering, `encode.probe`
+and `encode_title` (the programs), `linkfx.render`, `load_project`'s
+reading of a project into a build and the output name, and the
+split-disc plan (a disc of no size raises NotPorted). These are answered
+from the cases where the build calls them.

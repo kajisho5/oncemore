@@ -340,6 +340,13 @@ pub struct Title {
     pub tone_map: Json,
     pub lpcm_bits: Json,
     pub dither: Json,
+    // step 8f (DECISIONS §423): what a build sets (build.inspect)
+    pub video_mode: Option<String>,
+    pub bd_copy: bool,
+    pub dts_hd: Vec<Json>,
+    pub audio_peak_bps: Json,
+    pub lpcm_depth: i64,
+    pub lpcm_dither: Option<String>,
 }
 
 impl Title {
@@ -347,7 +354,7 @@ impl Title {
     /// measures the source; else the bitrate).
     pub fn track_bps(&self) -> Json {
         if self.audio_codec == s("lpcm") {
-            Json::Int(96_000 * 16)
+            Json::Int(96_000 * self.lpcm_depth)
         } else {
             self.audio_bitrate.clone()
         }
@@ -440,10 +447,10 @@ impl Title {
             ("picture", os(&self.picture)),
             ("clips", clips),
             ("clip_chapters", Json::Bool(self.clip_chapters)),
-            ("video_mode", Json::Null),
-            ("bd_copy", Json::Bool(false)),
-            ("dts_hd", Json::Arr(vec![])),
-            ("audio_peak_bps", Json::Int(0)),
+            ("video_mode", os(&self.video_mode)),
+            ("bd_copy", Json::Bool(self.bd_copy)),
+            ("dts_hd", Json::Arr(self.dts_hd.clone())),
+            ("audio_peak_bps", self.audio_peak_bps.clone()),
             ("captions", os(&self.captions)),
             ("captions_offset", Json::Float(self.captions_offset)),
             ("prohibit", arr(&self.prohibit, |x| s(x))),
@@ -460,8 +467,8 @@ impl Title {
             ("tone_map", self.tone_map.clone()),
             ("lpcm_bits", self.lpcm_bits.clone()),
             ("dither", self.dither.clone()),
-            ("lpcm_depth", Json::Int(16)),
-            ("lpcm_dither", Json::Null),
+            ("lpcm_depth", Json::Int(self.lpcm_depth)),
+            ("lpcm_dither", os(&self.lpcm_dither)),
         ])
     }
 }

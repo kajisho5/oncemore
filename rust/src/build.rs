@@ -1985,6 +1985,13 @@ impl Builder<'_> {
             tone_map: get_or(t, "tone_map", Json::Bool(true)),
             lpcm_bits,
             dither,
+            // step 8f (DECISIONS §423): set by a build
+            video_mode: None,
+            bd_copy: false,
+            dts_hd: vec![],
+            audio_peak_bps: Json::Int(0),
+            lpcm_depth: 16,
+            lpcm_dither: None,
         };
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()

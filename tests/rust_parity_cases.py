@@ -5100,3 +5100,9 @@ MODULES.update({"bluray": _c8b.bluray_cases, "burn": _c8b.burn_cases})
 
 def cases(module, seed=393):
     return MODULES[module](random.Random(f"{module}-{seed}"))
+
+
+# step 8f (DECISIONS §423): the library hooks and the build
+from tests import rust_parity_cases8f as _c8f  # noqa: E402
+
+MODULES.update({"build8f": _c8f.cases})

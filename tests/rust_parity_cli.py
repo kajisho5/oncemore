@@ -2144,6 +2144,10 @@ except ImportError:  # imported as tests.rust_parity_cli
     from tests import rust_parity_cli8c  # noqa: E402
 FUNCTIONS.update(rust_parity_cli8c.FUNCTIONS8C)
 
+# step 8f: the library hooks and the build (DECISIONS §423)
+from tests import rust_parity_cli8f  # noqa: E402
+FUNCTIONS.update(rust_parity_cli8f.FUNCTIONS8F)
+
 
 def main(argv):
     with open(argv[1], encoding="utf-8") as f:

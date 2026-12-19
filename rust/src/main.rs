@@ -16,6 +16,9 @@ mod parity7c;
 mod parity8a;
 // step 8c (DECISIONS §421)
 mod parity8c;
+// step 8f (DECISIONS §423): the library hooks and the build
+mod parity8f;
+mod parity8f_build;
 mod paritycli;
 // step 8b: bluray and burn (DECISIONS §420)
 mod parity8b;
@@ -1071,6 +1074,13 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             files.resolve(&schema)?;
             let schema = &files.cache["oncemore/project.schema.json"];
             return parity8b::call(f, args, &|data, facts| built(data, facts, schema));
+        }
+        // step 8f (DECISIONS §423): the library hooks and the build
+        _ if f.starts_with("hooks.") || f.starts_with("dvdbuild.") => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity8f::call(f, args, &|data, facts| built(data, facts, schema));
         }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
