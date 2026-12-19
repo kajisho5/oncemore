@@ -76,3 +76,5 @@ pub mod discimage;
 pub mod discread;
 pub mod batch;
 pub mod update;
+// -- step 7d: the GUI server's frame (DECISIONS §416) --
+pub mod gui;
