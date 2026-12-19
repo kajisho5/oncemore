@@ -2439,6 +2439,7 @@ them against the Python copies on the calls oncemore makes while building
 the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
 subtitle and IG streams, byte for byte; DECISIONS §415).
 Step 8f runs `captions` and `discimage` on the dvdcc and udfkit crates, and ports the DVD build around `build_project`: the media check (`inspect`), the encode cache, the VIDEO_TS build, the image, `transcode` and `encode_status`, with the menus, subtitles, Blu-ray and programs it calls answered by the cases (DECISIONS §423). The port hashes with udfkit's SHA-256 (the processor's SHA instructions on x86_64) and reads files in 1 MB pieces, never whole (DECISIONS §427).
+Step 9b ports the Blu-ray build, the AVCHD folder, the Blu-ray image, the Blu-ray `transcode` and `encode_status`, the HD copy of the menus (`bdmenu.hd_project`) and split-disc through the real media check, with the encoder, menus and subtitles they call still answered by the cases (DECISIONS §429).
 Step 7e added the command line: `oncemore-core cli ARGS` reads every
 command's arguments as `python -m oncemore` does (the same help at any
 width, usage, errors and values, copied from the argparse of Python 3.11,

@@ -990,7 +990,7 @@ fn fmt_rate(x: f64, n: usize) -> String {
 #[allow(clippy::too_many_arguments)]
 pub fn plan_bitrate(
     items: &[PlanItem],
-    capacity: i64,
+    capacity: f64,
     menu_seconds: f64,
     fixed: Option<f64>,
     motion_seconds: f64,
@@ -1018,7 +1018,7 @@ pub fn plan_bitrate(
         + menu_seconds * MENU_AUDIO_BPS as f64)
         / 8.0
         * (1.0 + MUX_OVERHEAD);
-    let usable = capacity as f64 * (1.0 - DISC_SAFETY) - IFO_RESERVE as f64 - menu_bytes - other_bytes;
+    let usable = capacity * (1.0 - DISC_SAFETY) - IFO_RESERVE as f64 - menu_bytes - other_bytes;
     let audio_bits = sum(items.iter().map(|it| it.duration * it.audio as f64).collect());
     let owned: Vec<f64> = items
         .iter()
@@ -1095,13 +1095,13 @@ pub fn plan_bitrate(
         );
     }
     let gib = (1i64 << 30) as f64;
-    if (fixed.is_some() || !shared_t) && est > capacity as f64 {
+    if (fixed.is_some() || !shared_t) && est > capacity {
         let how = if fixed.is_some() {
             "the fixed video bitrate"
         } else {
             "every title's own video bitrate (or its picture used as it is)"
         };
-        let (g, m) = (fmt_rate(est / gib, 2), fmt_rate(capacity as f64 / gib, 2));
+        let (g, m) = (fmt_rate(est / gib, 2), fmt_rate(capacity / gib, 2));
         return oncemore(
             "ProjectError",
             format!("estimated size {g} GiB exceeds the {m} GiB disc with {how}"),
@@ -1163,7 +1163,8 @@ pub fn plan_bitrate(
         ("video_bps".into(), Json::Int(video)),
         ("per_title".into(), Json::Arr(per_title.iter().map(|v| Json::Int(*v)).collect())),
         ("estimated_bytes".into(), Json::Int(est.trunc() as i64)),
-        ("capacity".into(), Json::Int(capacity)),
+        // (a disc of no size, split-disc's inspection: float("inf"), "inf" here)
+        ("capacity".into(), if capacity.is_infinite() { Json::str("inf") } else { Json::Int(capacity as i64) }),
         ("total_seconds".into(), if items.iter().all(|it| it.whole) { Json::Int(total as i64) } else { Json::Float(total) }),
         ("warnings".into(), Json::Arr(warnings)),
         ("warning_codes".into(), Json::Obj(codes)),

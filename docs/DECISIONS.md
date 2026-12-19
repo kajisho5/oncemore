@@ -12627,6 +12627,49 @@ Not ported after this step:
 * `load_project` into a build, and the output name,
 * the end-to-end comparison of a whole DVD built by Rust and by Python.
 
+## 429. Rust port, step 9b: the Blu-ray build and split-disc
+
+The Rust build flow (`rust/src/buildflow.rs`, with the Blu-ray part in
+`rust/src/buildflow/bd.rs`) now runs `build_bluray`, the AVCHD folder
+(`build_avchd`), the Blu-ray image (`build_bluray_iso`), and the Blu-ray
+side of `transcode` and `encode_status`, copied from `oncemore/build.py`
+in the same order. The real code it uses is Rust: the media check with
+`bd=True`, the bitrate plan, the encode cache and its keys, the bdmvkit
+navigation and `write_bdmv`, `patch_ig_stream_type`, `avchd::lay_out`,
+`discimage::write_bluray`, the size checks and the summary.
+`bdmenu.hd_project` is ported too (the project with its menus scaled to
+the HD frame), and the link transitions of a Blu-ray menu are drawn from
+it, as in Python. `encode.plan_bitrate` takes the capacity as a float, so
+`inspect(capacity=inf)` works: the plan shows it as `"inf"`.
+
+Split-disc (`splitdisc.split`, ported in step 5 with the media check
+given as data) now asks the real build flow: `buildflow::FlowInspect`
+runs `inspect(prepare=False)` with an unlimited capacity, as Python does.
+
+Still answered by the cases through `Env::call`: the encoder
+(`bluray.encode_title`, `bluray.encode_transition`,
+`bluray.hardware_for`, `bluray.check_hardware_output`,
+`bluray.picture_count`), the menu streams (`bdmenu.encode_menu`,
+`bdmenu.popup_stream`), the subtitles (`build.bluray_subtitles`),
+`encode.probe` and `linkfx.render`. These run ffmpeg or belong to the
+DVD build path, which step 9a ports. `HDDisc`'s width, height and
+nav_scale are not fields of the Rust project; nothing in the ported code
+reads them.
+
+The errors of `splitdisc` (one NUL before their extras) are now read by
+`buildflow::parts` too. The free-space refusal's hint and details, which
+the Blu-ray cases check as well, came with §432. No new fault of Python was found.
+
+`tests/rust_parity_cases9b.py` makes 153 cases (seed `build9b-429`)
+on the step-8f world with a real 1-second Blu-ray clip: about 30 media
+checks, 45 Blu-ray builds (pop-up menus, button and title transitions,
+angles, subtitles, hardware encoders with too few slices, a disc too
+full, no free space, stops), 12 AVCHD folders, 12 images, 14
+transcode/encode_status and 30 splits. `test_build9b` checks them byte
+for byte and that each operation both finished and failed often enough.
+The Python driver runs them in about 1.3 seconds, the Rust driver in
+about 1.9.
+
 ## 432. The Rust free-space refusal carries its hint and details
 
 `space.check` in Python refuses with a hint (make room, or choose a media
