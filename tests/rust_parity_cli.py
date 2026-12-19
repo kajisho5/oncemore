@@ -2126,6 +2126,9 @@ FUNCTIONS["libs.vtskit.disc"] = _on_built(lambda p, facts: _libs.disc_case(p))
 # step 7e: the command line (DECISIONS §417)
 from tests import rust_parity_cmdline  # noqa: E402
 FUNCTIONS.update({"cli.parse": rust_parity_cmdline.parse_case, "cli.run": rust_parity_cmdline.run_case})
+# step 8f: the library hooks and the build (DECISIONS §423)
+from tests import rust_parity_cli8f  # noqa: E402
+FUNCTIONS.update(rust_parity_cli8f.FUNCTIONS8F)
 
 
 def main(argv):

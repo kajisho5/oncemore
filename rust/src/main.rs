@@ -12,6 +12,9 @@ mod parity7a;
 mod parity7b;
 // step 7c (DECISIONS §415): the library crates
 mod parity7c;
+// step 8f (DECISIONS §423): the library hooks and the build
+mod parity8f;
+mod parity8f_build;
 mod paritycli;
 
 use std::collections::HashMap;
@@ -1049,6 +1052,13 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             files.resolve(&schema)?;
             let schema = &files.cache["oncemore/project.schema.json"];
             return parity7c::call(f, args, &|data, facts| built(data, facts, schema));
+        }
+        // step 8f (DECISIONS §423): the library hooks and the build
+        _ if f.starts_with("hooks.") || f.starts_with("dvdbuild.") => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity8f::call(f, args, &|data, facts| built(data, facts, schema));
         }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);

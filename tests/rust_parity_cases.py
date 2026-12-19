@@ -5084,3 +5084,9 @@ MODULES.update({"tools": _c7a.tools_cases, "settings": _c7a.settings_cases, "cap
 
 def cases(module, seed=393):
     return MODULES[module](random.Random(f"{module}-{seed}"))
+
+
+# step 8f (DECISIONS §423): the library hooks and the build
+from tests import rust_parity_cases8f as _c8f  # noqa: E402
+
+MODULES.update({"build8f": _c8f.cases})
