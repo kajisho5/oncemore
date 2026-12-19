@@ -82,6 +82,12 @@ pub trait Env {
     /// whether this is Python 3.11 (sum() of floats not compensated;
     /// author's 3.11 words)
     fn py311(&self) -> bool;
+    /// The project as the build has it now, its work folder and the
+    /// probes of its plan (step 10a: the production Env, which answers
+    /// the calls itself, reads them; DECISIONS §435)
+    fn sees(&mut self, _p: &Project, _work: Option<&str>, _probes: &[(String, Json)]) {}
+    /// The subtitle font subtitle_fit measures with (its `face`)
+    fn subtitle_font(&mut self, _font: &Json) {}
 }
 
 // -- small things ------------------------------------------------------------------------
@@ -767,6 +773,7 @@ impl<'e> Build<'e> {
         avchd: bool,
         capacity: Option<f64>,
     ) -> Result<(Vec<(String, Json)>, Plan)> {
+        self.env.sees(p, None, &[]);
         self.call("tools.require", vec![("names", strs(&["ffprobe".into()]))])?;
         self.probes.clear();
         let mut issues: Vec<Json> = vec![];
@@ -1844,7 +1851,8 @@ impl<'e> Build<'e> {
     }
 
     /// subtitle_fit(project, cues, font, bd)
-    fn subtitle_fit(&mut self, p: &Project, cues: &[((String, usize), Vec<Json>)], _font: &Json, bd: bool) -> Result<Vec<String>> {
+    fn subtitle_fit(&mut self, p: &Project, cues: &[((String, usize), Vec<Json>)], font: &Json, bd: bool) -> Result<Vec<String>> {
+        self.env.subtitle_font(font);
         let (mut height, mut dw, mut k) = (p.disc.height(), crate::linkfx::display_width(&p.disc), 1.0);
         if bd {
             // (bluray.hd_frame: the disc on the Blu-ray's frame; asked)
@@ -3016,6 +3024,7 @@ impl<'e> Build<'e> {
         ));
         let todo = self.to_encode(p, &infos, &title_bps, fast, cache.as_deref(), None)?;
         self.plan_job(p, &infos, &plan, &todo, &store, Some(out_dir), image_dir)?;
+        self.env.sees(p, Some(work), &plan.probes);
 
         let mut menu_files: Vec<(String, Json)> = vec![];
         let mut layouts: Vec<(String, Json)> = vec![];
@@ -3195,6 +3204,7 @@ impl<'e> Build<'e> {
         let files = BuiltFiles { menus: &menu_files, titles: &title_files, transitions: &transition_files };
         let xml = crate::author::build_xml(p, &files, out_dir, self.env.py311())?;
         pyos::write(&join(work, "navigation.xml"), xml.as_bytes())?;
+        self.env.sees(p, Some(work), &plan.probes);
         let wrote = self.call(
             "videots.write",
             vec![

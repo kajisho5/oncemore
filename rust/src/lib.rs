@@ -100,3 +100,4 @@ pub mod web;
 pub mod mcp;
 // step 8f: the build (DECISIONS §423)
 pub mod buildflow;
+pub mod prodenv;
