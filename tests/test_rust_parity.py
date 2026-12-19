@@ -608,6 +608,33 @@ class RustParity(unittest.TestCase):
             self.assertGreaterEqual(got[1], failed, f"{op} failed {got[1]}")
     # -- end of step 8f
 
+    # -- step 9b (§429): the Blu-ray build, AVCHD, the Blu-ray image and split-disc
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_build9b(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["build9b"](random.Random("build9b-429"), tmp)
+            py = self.check("build9b", cases)
+        counts, ops = {}, {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+            x = json.loads(line).get("ok", {})
+            if isinstance(x, dict) and "results" in x:
+                for op, r in zip(case["args"][0]["ops"], x["results"]):
+                    o = ops.setdefault(op["op"], [0, 0])
+                    o["ok" not in r] += 1
+        got = counts.get("bdbuild.run", [0, 0])
+        self.assertGreaterEqual(got[0], 90, f"bdbuild.run ran {got[0]}")
+        self.assertGreaterEqual(got[1], 45, f"bdbuild.run refused {got[1]}")
+        for op, (done, failed) in {"inspect": (15, 5), "build_bluray": (18, 20), "build_avchd": (2, 4),
+                                   "build_bluray_iso": (7, 2), "transcode": (3, 6), "encode_status": (5, 5),
+                                   "split": (2, 10)}.items():
+            got = ops.get(op, [0, 0])
+            self.assertGreaterEqual(got[0], done, f"{op} done {got[0]}")
+            self.assertGreaterEqual(got[1], failed, f"{op} failed {got[1]}")
+    # -- end of step 9b
+
     def test_usertemplates(self):
         cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
                                                       "usertemplates.library": (20, 0)})
