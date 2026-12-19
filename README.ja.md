@@ -6,6 +6,8 @@
 
 **紹介サイト：[kajisho5.github.io/oncemore](https://kajisho5.github.io/oncemore/ja/)** · [English README](README.md)
 
+サイトには、X や Bluesky で共有するボタンと、アドレスをコピーするボタンがあります（DECISIONS §434）。
+
 oncemore は、動画ファイルから **メニュー付きの DVD-Video・Blu-ray のディスクイメージ** を作るツールです。
 ボタン付きの静止メニュー、サムネイル付きチャプターメニューの自動生成、チャプタージャンプ、
 「本編が終わったらメニューに戻る」を、JSON ファイル 1 つで記述して `.iso` を書き出します。
