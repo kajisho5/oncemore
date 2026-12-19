@@ -748,25 +748,9 @@ impl Run<'_> {
         let get = |k: &str| self.args.get(k).cloned().unwrap_or(Json::Null);
         let force = self.flag("force");
         let res = if let Some(pid) = self.str("preset").filter(|p| !p.is_empty()) {
-            match presets::new(&pid, &folder, &get("label"), &get("standard"), &get("aspect"), force) {
-                Ok(r) => r,
-                // (presets.py's hints, which the port leaves to its caller)
-                Err(e) if e.kind == "OncemoreError" && e.message.starts_with("no preset ") => {
-                    let ids: Vec<String> = presets::list_presets(None)
-                        .as_arr()
-                        .cloned()
-                        .unwrap_or_default()
-                        .iter()
-                        .map(|x| x.get("id").map(Json::to_str).unwrap_or_default())
-                        .collect();
-                    let hint = format!("Built-in presets: {}.", ids.join(", "));
-                    return oncemore_err("OncemoreError", e.message, Some(&hint));
-                }
-                Err(e) if e.kind == "OncemoreError" && e.message.ends_with(" already has a project") => {
-                    return oncemore_err("OncemoreError", e.message, Some("Choose an empty folder for the new project."));
-                }
-                Err(e) => return Err(e),
-            }
+            // (presets.rs gives its own hints: "Built-in presets: ..." and
+            // "Choose an empty folder ...", as presets.py does; DECISIONS §416)
+            presets::new(&pid, &folder, &get("label"), &get("standard"), &get("aspect"), force)?
         } else {
             let path = pypath::join(&folder, project::PROJECT_FILENAME);
             if pyos::exists(&path) && !force {

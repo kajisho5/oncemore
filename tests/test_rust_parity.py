@@ -515,6 +515,12 @@ class RustParity(unittest.TestCase):
         for case, line in zip(cases, lines):
             n = counts.setdefault(case["fn"], [0, 0])
             n['"error": {' in line or '"raise": ' in line] += 1
+        for fn, (ran, refused) in least.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+        return cases, [json.loads(x) for x in lines]
+
     # -- step 7c (§415): the library crates on the calls oncemore makes
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
@@ -550,7 +556,6 @@ class RustParity(unittest.TestCase):
             got = counts.get(fn, [0, 0])
             self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
             self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
-        return cases, [json.loads(x) for x in lines]
 
     def test_usertemplates(self):
         cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
@@ -601,18 +606,30 @@ class RustParity(unittest.TestCase):
             self.assertTrue(update._allowed(cmd[-1]), cmd[-1])
 
     def test_only_update_runs_a_program(self):
-        # (the crate reaches no network itself; update runs macOS's curl,
-        # and nothing else in the crate runs a program)
+        # (the crate reaches no network itself: update runs macOS's curl, and
+        # only the GUI server listens, on 127.0.0.1; the programs are run in
+        # these places alone, each counted: tools (7a), update (7b), the GUI
+        # server's jobs, opener and ffmpeg (7d) and the command line's font
+        # list (7e); DECISIONS §417)
         src = os.path.join(ROOT, "rust", "src")
-        for name in sorted(os.listdir(src)):
-            with open(os.path.join(src, name), encoding="utf-8") as f:
-                text = f.read()
-            self.assertNotIn("std::net", text, name)
-            if name != "update.rs":
-                self.assertNotIn("Command::new", text, name)
-                self.assertNotIn("process::Command", text, name)
-        with open(os.path.join(src, "update.rs"), encoding="utf-8") as f:
-            self.assertEqual(f.read().count("Command::new("), 1)
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
+        seen = {}
+        for folder, _, names in os.walk(src):
+            for name in sorted(names):
+                path = os.path.join(folder, name)
+                rel = os.path.relpath(path, src).replace(os.sep, "/")
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                if not rel.startswith("gui/"):
+                    self.assertNotIn("std::net", text, rel)
+                n = text.count("Command::new(")
+                if n:
+                    seen[rel] = n
+                elif rel not in runs:
+                    self.assertNotIn("process::Command", text, rel)
+        self.assertEqual(seen, runs)
+        with open(os.path.join(src, "gui", "mod.rs"), encoding="utf-8") as f:
+            self.assertIn("127.0.0.1", f.read())
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

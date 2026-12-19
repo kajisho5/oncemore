@@ -4990,6 +4990,9 @@ def update_cases(rng, folder=None):
                         "set_skipped": [op, rng.choice(["1.8.0", "2", None, "1.8.0.0", "x", 3, "٣.٤"])],
                         "start": [op, rng.random() < 0.2, now]}.get(op, [op]))
         out.append(C("update.settings", data, rng.choice([None, "1", "0", " 1 ", "", "yes", "\u30001"]), ops))
+    return out
+
+
 # -- step 7c (DECISIONS §415): the library crates, on the calls oncemore makes
 
 def libs_cases(rng, folder=None):
