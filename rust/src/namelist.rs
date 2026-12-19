@@ -900,7 +900,8 @@ pub fn template() -> Vec<u8> {
 pub fn write_template(path: &str) -> Result<String> {
     let abs = crate::pypath::abspath(path);
     let dir = crate::pypath::dirname(&abs);
-    std::fs::create_dir_all(&dir).or_else(|e| raise("OSError", e.to_string()))?;
-    std::fs::write(path, template()).or_else(|e| raise("OSError", e.to_string()))?;
+    // (the OSError as Python words it: its class, errno and file; §417)
+    crate::pyos::makedirs(&dir, true)?;
+    crate::pyos::write(path, &template())?;
     Ok(path.to_string())
 }

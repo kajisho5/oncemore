@@ -61,3 +61,8 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// step 7e: the command line (DECISIONS §417)
+pub mod argparse;
+pub mod cli;
+pub mod clirun;
+pub mod textwrap;

@@ -4267,6 +4267,8 @@ MODULES = {
     "convertmenu": convertmenu_cases,
     "printables": printables_cases,
     "psdmenu": psdmenu_cases,
+    # step 7e: the command line (DECISIONS §417)
+    "cli": lambda rng, folder=None: __import__("tests.rust_parity_cmdline", fromlist=["x"]).cli_cases(rng, folder),
 }
 
 

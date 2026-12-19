@@ -2416,6 +2416,14 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7e added the command line: `oncemore-core cli ARGS` reads every
+command's arguments as `python -m oncemore` does (the same help at any
+width, usage, errors and values, copied from the argparse of Python 3.11,
+3.12 and 3.13) and runs `validate --no-media`, `simulate --simple-layout`,
+`convert-chapter-menu`, `import-chapters`, `export-chapters`, `new`,
+`chapters --template` and `contract` with the same output, exit status
+and files; the other commands stop with status 69 and say they are not
+ported yet (DECISIONS §417).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

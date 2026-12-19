@@ -471,7 +471,9 @@ impl P {
                         i += 1;
                     }
                 } else {
-                    while self.at(i).is_some_and(name_char) {
+                    // (a name token takes ":" too, as expat reads one: "0:00"
+                    // is a syntax error at its start; §417)
+                    while self.at(i).is_some_and(|c| name_char(c) || c == ':') {
                         i += 1;
                     }
                 }

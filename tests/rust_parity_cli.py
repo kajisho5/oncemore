@@ -1693,6 +1693,10 @@ FUNCTIONS.update({
     "psdmenu.parts": _psd_parts,
 })
 
+# step 7e: the command line (DECISIONS §417)
+from tests import rust_parity_cmdline  # noqa: E402
+FUNCTIONS.update({"cli.parse": rust_parity_cmdline.parse_case, "cli.run": rust_parity_cmdline.run_case})
+
 
 def main(argv):
     with open(argv[1], encoding="utf-8") as f:

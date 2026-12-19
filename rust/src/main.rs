@@ -6,6 +6,7 @@
 mod parity4;
 mod parity5;
 mod parity6;
+mod paritycli;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -571,6 +572,10 @@ fn hex(b: &[u8]) -> String {
 }
 
 fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
+    // (the command line, step 7e: DECISIONS §417)
+    if f.starts_with("cli.") {
+        return paritycli::call(f, args);
+    }
     let a = |i| arg(args, i);
     Ok(match f {
         "errors.issue" => {
@@ -1055,6 +1060,10 @@ const STEP6: [&str; 15] = [
 
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
+    // (the command line, step 7e: DECISIONS §417)
+    if let Some(code) = paritycli::entry(&argv) {
+        std::process::exit(code);
+    }
     if argv.len() != 3 || argv[1] != "parity" {
         eprintln!("usage: oncemore-core parity CASES.json");
         std::process::exit(2);
