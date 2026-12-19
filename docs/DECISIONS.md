@@ -11330,13 +11330,15 @@ Python. This step makes the build able to do that, without changing what
   changing that default then.
 
 The `gui` command of `oncemore-core` is step 7d (`claude/rust-core-7d`,
-§416). Its binary, built on Linux, passes `engine_check.py`. Until it is
-on main, the Rust smoke test here stops at "the engine printed no URL
-line".
+§416). With it merged in (a scratch branch, CI run by hand), the
+`macos-app-rust` job passed: `engine_check.py` passed on the bundled
+binary, and the app started `oncemore-core gui` and even showed the
+project (its name, six items in the list, "3 issues"). Until 7d is on
+main, the Rust smoke test here stops at "the engine printed no URL
+line", so this lands after it.
 
 **Size.** The zips CI built for this change (Apple silicon, 1.6.26, the
 same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB
 unpacked) and 27,471,010 bytes with Rust (54 MB), 19.2 MB or 41 % less.
-The Rust binary measured is the one on main, the parity driver without
-`gui`; the server of step 7d will add to it, but not the 54 MB of Python
-it replaces.
+With step 7d's server in the binary, 27,678,270 bytes: 19.0 MB or 41 %
+less than with Python.
