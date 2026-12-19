@@ -139,6 +139,12 @@ pub fn utf16be_replace(raw: &[u8]) -> String {
     utf16(raw, 0, false, true).unwrap_or_default()
 }
 
+/// bytes.decode("utf-16-le") (or "utf-16-be"): a byte order mark kept as
+/// a character; None where Python raises.
+pub fn utf16_plain(raw: &[u8], le: bool) -> Option<String> {
+    utf16(raw, 0, le, false).ok()
+}
+
 /// bytes.decode("utf-8-sig"): None where Python raises.
 pub fn utf8_sig(raw: &[u8]) -> Option<String> {
     let body = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw);
