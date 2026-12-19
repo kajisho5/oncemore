@@ -41,10 +41,12 @@ PY_MINOR="${PY_MINOR:-3.12}"
 IDENTITY="${CODESIGN_IDENTITY:--}"
 ENGINE="${ONCEMORE_ENGINE:-python}"
 case "$ARCH" in
-  arm64) PBS_ARCH=aarch64; KIND=AppleSilicon; RUST_TARGET=aarch64-apple-darwin ;;
-  x86_64) PBS_ARCH=x86_64; KIND=Intel; RUST_TARGET=x86_64-apple-darwin ;;
+  arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;
+  x86_64) PBS_ARCH=x86_64; KIND=Intel ;;
   *) echo "unsupported ARCH $ARCH" >&2; exit 2 ;;
 esac
+# (the Rust engine's target: the same Mac)
+RUST_TARGET="$PBS_ARCH-apple-darwin"
 case "$ENGINE" in
   python|rust) ;;
   *) echo "unsupported ONCEMORE_ENGINE $ENGINE (python or rust)" >&2; exit 2 ;;

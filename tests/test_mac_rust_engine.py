@@ -110,8 +110,10 @@ class TestBuild(unittest.TestCase):
 
     def test_rust_built_for_the_apps_mac(self):
         script = read("macos", "build_app.sh")
-        self.assertIn("arm64) PBS_ARCH=aarch64; KIND=AppleSilicon; RUST_TARGET=aarch64-apple-darwin", script)
-        self.assertIn("x86_64) PBS_ARCH=x86_64; KIND=Intel; RUST_TARGET=x86_64-apple-darwin", script)
+        # aarch64-apple-darwin and x86_64-apple-darwin, as the release builds
+        self.assertIn("arm64) PBS_ARCH=aarch64;", script)
+        self.assertIn("x86_64) PBS_ARCH=x86_64;", script)
+        self.assertIn('RUST_TARGET="$PBS_ARCH-apple-darwin"', script)
         self.assertRegex(script, r"cargo build --release --locked --manifest-path \"\$ROOT/rust/Cargo.toml\" \\\n"
                                  r"\s+--target \"\$RUST_TARGET\" --bin oncemore-core")
         self.assertIn("MACOSX_DEPLOYMENT_TARGET=12.0", script)   # (as the app shell's -target)
