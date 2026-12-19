@@ -2307,7 +2307,8 @@ use. They are pure Python with no dependencies, like oncemore:
 Changes to them are made and released in their own repositories, and
 oncemore carries a copy of each release (`oncemore/_vendor`, updated with
 `tools/vendor.py`), so it still installs with no dependencies. All four are
-carried so. On Blu-ray, bdmvkit writes the navigation (titles, playlists,
+carried so. Each copy carries its library's licence texts; the two LGPL
+libraries carry both `COPYING` (the GPL) and `COPYING.LESSER` (DECISIONS §431). On Blu-ray, bdmvkit writes the navigation (titles, playlists,
 menus' commands, movie objects) and its files, the menus' button streams
 and the PGS subtitles; oncemore still encodes the clips and draws the menus
 and pop-up menus (each button's pictures) itself, until bdmvkit releases

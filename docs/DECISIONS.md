@@ -12512,3 +12512,26 @@ finishing. On the same commit, Ubuntu took 74 of its 80 minutes. The suite
 has grown since 1.6.18, when it took 48 minutes, and the parity tests add
 about 15 minutes on each runner. Both jobs now have 130 minutes, and
 `tests/test_ci_needs.py` keeps them there.
+
+## 431. The LGPL libraries' copies carry the GPL text too; 2.0 ships its source
+
+LGPL-3.0 is the GPL-3.0 with extra permissions, so a copy of an LGPL
+library has to carry both texts. bdmvkit's copies did: `COPYING` and
+`COPYING.LESSER`. vtskit's copies in `oncemore/_vendor/vtskit` and
+`rust/vendor/vtskit` carried only `COPYING.LESSER`, because
+`tools/vendor.py` listed that one file for vtskit. vtskit's repository,
+its wheel and its release tag all have both files, so vtskit needs no new
+release. `tools/vendor.py` now lists both files for vtskit. The 0.7.3
+copies were taken again with `--pypi 0.7.3` and `--rust 0.7.3`; only the
+licence file and `UPSTREAM`'s header changed.
+`tests/test_vendor.py` checks that every LGPL library lists both files
+and that both are in each copy.
+
+The owner's decision for 2.0: in the Rust build of the Mac app, vtskit
+and bdmvkit are linked statically into one program. The LGPL then
+requires that a person can rebuild it with a changed library. 2.0 meets
+this by shipping the complete source: each release carries the source of
+oncemore and of the four libraries' crates as built, ready to build. The
+app and the README say where to find it. Object files are not shipped,
+and the libraries are not linked dynamically. This is done with the
+switch to Rust (task "2.0"), not here.
