@@ -145,9 +145,8 @@ fn listing(root: &str) -> Json {
                 out.push((r.clone(), Json::str("dir")));
                 walk(root, &r, out);
             } else {
-                let mut h = oncemore_core::sha256::Sha256::new();
-                h.update(&std::fs::read(&p).unwrap_or_default());
-                out.push((r, Json::Str(h.hex())));
+                let hex = oncemore_core::sha256::file_hex(&p).unwrap_or_else(|_| oncemore_core::sha256::hex_of(b""));
+                out.push((r, Json::Str(hex)));
             }
         }
     }

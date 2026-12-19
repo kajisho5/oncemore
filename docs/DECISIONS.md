@@ -12536,6 +12536,45 @@ app and the README say where to find it. Object files are not shipped,
 and the libraries are not linked dynamically. This is done with the
 switch to Rust (task "2.0"), not here.
 
+## 427. The Rust port hashes with udfkit's SHA-256, in 1 MB pieces
+
+§423 measured step 8f's DVD build cases at 10.5 s in Rust against 4.1 s in
+Python. A trace of one Blu-ray image case (a 120 MB image) showed where the
+time went. Writing the image through the udfkit crate took 0.10 s. Hashing
+the finished image took 0.68 s. The parity driver read the whole file into
+memory, then hashed it with oncemore's own `rust/src/sha256.rs`, which is
+plain software. udfkit's `sha256` does the same work with the processor's
+SHA instructions where the processor has them.
+
+`rust/src/sha256.rs` now wraps `udfkit::sha256::Sha256`. Its API is
+unchanged: `new`, `update` and `hex`. It adds `file_hex` and
+`file_size_hex`, which read a file in 1 MB pieces. These now hash every file
+the port hashes whole:
+
+* batch's `sha256_file`, which hashes the image it verifies
+* slideshow's `_code`
+* the file digests of the parity drivers (7c, 8a, 8b, 8f, the 8f build,
+  the command line, step 4 and `main.rs`)
+
+The 8f build's tree listing used to read each ISO image whole only to take
+its size. It now reads the size from the folder entry.
+
+udfkit uses the SHA instructions only on x86_64. On arm64, which is the Mac
+app, it runs its own software rounds, so the gain there is only from not
+reading whole files. `rust/vendor` is a copy, so any arm64 change belongs in
+udfkit.
+
+The digests are the same bytes: the parity suite passes as before. The
+step-8f build cases (`test_build8f`) took 8.8 s in Rust before and 2.6 s
+after, against 3.5 s for Python on the same machine (Linux x86_64 with SHA
+instructions).
+
+`tests/test_rust_sha256.py` checks three things: the hash is udfkit's, the
+piece is 1 MB, and no Rust module hands a whole `fs::read` to `update` or
+reads a file whole in a `file_digest` or `sha256_file`. A Rust unit test
+hashes a 2.5 MB file in pieces and compares the result with the hash of the
+same bytes.
+
 ## 432. The Rust free-space refusal carries its hint and details
 
 `space.check` in Python refuses with a hint (make room, or choose a media

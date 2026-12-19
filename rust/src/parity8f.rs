@@ -14,7 +14,6 @@ use oncemore_core::captions::{self, Dvdcc};
 use oncemore_core::discimage;
 use oncemore_core::errors::{PyErr, Result};
 use oncemore_core::json::{self, Json};
-use oncemore_core::sha256::Sha256;
 
 pub fn obj(pairs: Vec<(&str, Json)>) -> Json {
     Json::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
@@ -49,12 +48,8 @@ fn inpath(root: &str, rel: &str) -> String {
 }
 
 pub fn file_digest(path: &str) -> Json {
-    match fs::read(path) {
-        Ok(b) => {
-            let mut h = Sha256::new();
-            h.update(&b);
-            Json::Arr(vec![Json::Int(b.len() as i64), Json::Str(h.hex())])
-        }
+    match oncemore_core::sha256::file_size_hex(path) {
+        Ok((n, hex)) => Json::Arr(vec![Json::Int(n as i64), Json::Str(hex)]),
         Err(_) => Json::Null,
     }
 }

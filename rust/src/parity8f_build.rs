@@ -21,7 +21,6 @@ use oncemore_core::errors::{oncemore, raise, PyErr, Result};
 use oncemore_core::json::Json;
 use oncemore_core::model::Project;
 use oncemore_core::pypath::{dirname, join};
-use oncemore_core::sha256::Sha256;
 
 use crate::parity6::Builder;
 
@@ -133,15 +132,16 @@ pub fn listing(root: &str) -> Json {
                 out.push((r.clone(), Json::Arr(vec![s(&r), Json::Null])));
                 walk(root, &r, out);
             } else {
-                let b = fs::read(&p).unwrap_or_default();
-                let digest = if r.ends_with(".iso") {
-                    Json::Null
+                // (an image is only measured: its size from the folder entry)
+                let (size, digest) = if r.ends_with(".iso") {
+                    (fs::metadata(&p).map(|m| m.len()).unwrap_or(0), Json::Null)
                 } else {
-                    let mut h = Sha256::new();
-                    h.update(&b);
-                    Json::Str(h.hex())
+                    match oncemore_core::sha256::file_size_hex(&p) {
+                        Ok((n, hex)) => (n, Json::Str(hex)),
+                        Err(_) => (0, Json::Str(oncemore_core::sha256::hex_of(b""))),
+                    }
                 };
-                out.push((r.clone(), Json::Arr(vec![s(&r), Json::Int(b.len() as i64), digest])));
+                out.push((r.clone(), Json::Arr(vec![s(&r), Json::Int(size as i64), digest])));
             }
         }
     }
