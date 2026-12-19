@@ -64,3 +64,23 @@ class TestSite(unittest.TestCase):
             html = self.read(page).lower()
             for name in ("encore", "adobe", "final cut", "dvd studio", "idvd", "dvdstyler"):
                 self.assertNotIn(name, html, page)
+
+    def test_share_links(self):
+        # §434: each page offers X, Bluesky and copying its own address, with no
+        # third-party script (the links open the services' own forms)
+        from urllib.parse import unquote
+        for page, lang in PAGES.items():
+            html = self.read(page)
+            own = URL if lang == "en" else URL + "ja/"
+            self.assertIn(f'<link rel="canonical" href="{own}">', html)
+            share = re.search(r'<div class="share" role="group"[^>]*>(.*?)</div>', html, re.S)
+            self.assertIsNotNone(share, page)
+            block = share[1]
+            x = re.search(r'href="(https://x\.com/intent/post\?[^"]+)"', block)
+            self.assertIsNotNone(x, page)
+            self.assertIn("url=" + own.replace(":", "%3A").replace("/", "%2F"), x[1])
+            bs = re.search(r'href="(https://bsky\.app/intent/compose\?text=[^"]+)"', block)
+            self.assertIsNotNone(bs, page)
+            self.assertTrue(unquote(bs[1]).endswith(" " + own), page)
+            self.assertIn(f'data-copy="{own}"', block)
+            self.assertNotRegex(html, r'<script[^>]+src=', page)
