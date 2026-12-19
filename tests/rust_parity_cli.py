@@ -2111,7 +2111,10 @@ FUNCTIONS.update({
 
 
 # -- step 7a (DECISIONS §413): tools, settings, captions, encode, later, contract, silencechapters
-import rust_parity_cli7a  # noqa: E402
+try:
+    import rust_parity_cli7a  # noqa: E402
+except ImportError:  # imported as tests.rust_parity_cli
+    from tests import rust_parity_cli7a  # noqa: E402
 
 rust_parity_cli7a.RECORDED.append(_Font)
 FUNCTIONS.update(rust_parity_cli7a.FUNCTIONS7A)

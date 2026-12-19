@@ -11861,3 +11861,13 @@ each run's folder afresh and looking for an installed menu font, not in
 the commands. As programs, with a menu font named: `--help` 228 ms
 against 7 ms, `validate rich --no-media` 228 ms against 10 ms, `simulate
 --simple-layout` 284 ms against 10 ms, `contract` 175 ms against 11 ms.
+
+Steps 7a to 7e land on main together. Put side by side, three things the
+branches did apart had to agree: the crate runs programs in six places
+now (tools, update, the GUI server's jobs, its opener and ffmpeg, and
+the command line's font list) and listens only in the GUI server, on
+127.0.0.1, so `test_only_update_runs_a_program` counts each place
+instead of allowing update alone; `oncemore new --preset` leaves the
+hints to presets.rs, which gives them since 7d, instead of adding them
+again; and `rust_parity_cli` finds the 7a driver when the 7c test
+imports it as `tests.rust_parity_cli`.
