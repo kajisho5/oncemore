@@ -19,6 +19,7 @@ from unittest import mock
 from oncemore import burn
 
 from .test_burn_image import make_images
+from . import pagekeys
 from .test_burn_options import Burner
 from .test_gui import GuiServer
 
@@ -145,7 +146,8 @@ class TestApp279(unittest.TestCase):
             mk.wait_for(timeout=60000)
             b = mk.bounding_box()
             page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
-            page.keyboard.down("Control")
+            mod = pagekeys.mod(page)
+            page.keyboard.down(mod)
             page.keyboard.down("Alt")
             page.mouse.down()
             page.mouse.move(b["x"] + 40, b["y"] + b["height"] / 2, steps=4)
@@ -155,7 +157,7 @@ class TestApp279(unittest.TestCase):
             self.assertEqual(page.locator(".tl-poster-drag").count(), 0)
             page.mouse.up()
             page.keyboard.up("Alt")
-            page.keyboard.up("Control")
+            page.keyboard.up(mod)
             page.wait_for_timeout(1000)
             ch = self.project()["titles"][0]["chapters"][1]
             self.assertFalse(isinstance(ch, dict) and ch.get("poster") is not None, ch)
@@ -169,15 +171,16 @@ class TestApp279(unittest.TestCase):
             rows = page.locator("#layers .layer-row[data-lk=button]")
             rows.nth(2).wait_for(timeout=60000)
             sels = lambda: sorted(x["i"] for x in page.evaluate("S.sels"))
+            mod = pagekeys.mod(page)
             rows.nth(0).click()
             rows.nth(1).click(modifiers=["Shift"])
-            rows.nth(2).click(modifiers=["Control"])
+            rows.nth(2).click(modifiers=[mod])
             self.assertEqual(sels(), [0, 1, 2])
             rows.nth(1).click(modifiers=["Shift"])
             self.assertEqual(sels(), [0, 2])
             page.locator("#layers .layer-row.selected[data-li='1']").wait_for(state="detached")
-            rows.nth(0).click(modifiers=["Control"])
-            rows.nth(2).click(modifiers=["Control"])
+            rows.nth(0).click(modifiers=[mod])
+            rows.nth(2).click(modifiers=[mod])
             self.assertEqual(sels(), [])
             self.assertIsNone(page.evaluate("S.element"))
             self.assertEqual(errors, [])
