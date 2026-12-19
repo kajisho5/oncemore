@@ -372,10 +372,7 @@ pub fn plan(
 
 /// _sha256_file(path)
 pub fn sha256_file(path: &str) -> Result<String> {
-    let data = std::fs::read(path).map_err(|e| crate::pypath::os_error(&e, path))?;
-    let mut h = Sha256::new();
-    h.update(&data);
-    Ok(h.hex())
+    crate::sha256::file_hex(path).map_err(|e| crate::pypath::os_error(&e, path))
 }
 
 /// verify(image, disc_dir, label, name): {"files", "video_ts_bytes"}

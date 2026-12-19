@@ -130,6 +130,25 @@ fn copytree(src: &str, dst: &str) -> std::io::Result<()> {
 }
 
 /// {relative path: sha256 of the file, or "dir"}, sorted
+/// re.sub(rb'"created": "[^"]*"', b'"created": "TIME"', data)
+fn created_said(data: &[u8]) -> Vec<u8> {
+    let key = b"\"created\": \"";
+    let mut out = vec![];
+    let mut i = 0;
+    while i < data.len() {
+        if data[i..].starts_with(key) {
+            if let Some(end) = data[i + key.len()..].iter().position(|&c| c == b'"') {
+                out.extend_from_slice(b"\"created\": \"TIME\"");
+                i += key.len() + end + 1;
+                continue;
+            }
+        }
+        out.push(data[i]);
+        i += 1;
+    }
+    out
+}
+
 fn listing(root: &str) -> Json {
     fn walk(root: &std::path::Path, rel: &str, out: &mut Vec<(String, Json)>) {
         let dir = root.join(rel);
@@ -145,9 +164,15 @@ fn listing(root: &str) -> Json {
                 out.push((r.clone(), Json::str("dir")));
                 walk(root, &r, out);
             } else {
-                let mut h = oncemore_core::sha256::Sha256::new();
-                h.update(&std::fs::read(&p).unwrap_or_default());
-                out.push((r, Json::Str(h.hex())));
+                if n == "manifest.json" {
+                    // (a project template's: the time it was saved, the clock's; step 9c)
+                    let mut h = oncemore_core::sha256::Sha256::new();
+                    h.update(&created_said(&std::fs::read(&p).unwrap_or_default()));
+                    out.push((r, Json::Str(h.hex())));
+                } else {
+                    let hex = oncemore_core::sha256::file_hex(&p).unwrap_or_else(|_| oncemore_core::sha256::hex_of(b""));
+                    out.push((r, Json::Str(hex)));
+                }
             }
         }
     }

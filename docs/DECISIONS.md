@@ -12513,6 +12513,163 @@ has grown since 1.6.18, when it took 48 minutes, and the parity tests add
 about 15 minutes on each runner. Both jobs now have 130 minutes, and
 `tests/test_ci_needs.py` keeps them there.
 
+## 431. The LGPL libraries' copies carry the GPL text too; 2.0 ships its source
+
+LGPL-3.0 is the GPL-3.0 with extra permissions, so a copy of an LGPL
+library has to carry both texts. bdmvkit's copies did: `COPYING` and
+`COPYING.LESSER`. vtskit's copies in `oncemore/_vendor/vtskit` and
+`rust/vendor/vtskit` carried only `COPYING.LESSER`, because
+`tools/vendor.py` listed that one file for vtskit. vtskit's repository,
+its wheel and its release tag all have both files, so vtskit needs no new
+release. `tools/vendor.py` now lists both files for vtskit. The 0.7.3
+copies were taken again with `--pypi 0.7.3` and `--rust 0.7.3`; only the
+licence file and `UPSTREAM`'s header changed.
+`tests/test_vendor.py` checks that every LGPL library lists both files
+and that both are in each copy.
+
+The owner's decision for 2.0: in the Rust build of the Mac app, vtskit
+and bdmvkit are linked statically into one program. The LGPL then
+requires that a person can rebuild it with a changed library. 2.0 meets
+this by shipping the complete source: each release carries the source of
+oncemore and of the four libraries' crates as built, ready to build. The
+app and the README say where to find it. Object files are not shipped,
+and the libraries are not linked dynamically. This is done with the
+switch to Rust (task "2.0"), not here.
+
+## 427. The Rust port hashes with udfkit's SHA-256, in 1 MB pieces
+
+§423 measured step 8f's DVD build cases at 10.5 s in Rust against 4.1 s in
+Python. A trace of one Blu-ray image case (a 120 MB image) showed where the
+time went. Writing the image through the udfkit crate took 0.10 s. Hashing
+the finished image took 0.68 s. The parity driver read the whole file into
+memory, then hashed it with oncemore's own `rust/src/sha256.rs`, which is
+plain software. udfkit's `sha256` does the same work with the processor's
+SHA instructions where the processor has them.
+
+`rust/src/sha256.rs` now wraps `udfkit::sha256::Sha256`. Its API is
+unchanged: `new`, `update` and `hex`. It adds `file_hex` and
+`file_size_hex`, which read a file in 1 MB pieces. These now hash every file
+the port hashes whole:
+
+* batch's `sha256_file`, which hashes the image it verifies
+* slideshow's `_code`
+* the file digests of the parity drivers (7c, 8a, 8b, 8f, the 8f build,
+  the command line, step 4 and `main.rs`)
+
+The 8f build's tree listing used to read each ISO image whole only to take
+its size. It now reads the size from the folder entry.
+
+udfkit uses the SHA instructions only on x86_64. On arm64, which is the Mac
+app, it runs its own software rounds, so the gain there is only from not
+reading whole files. `rust/vendor` is a copy, so any arm64 change belongs in
+udfkit.
+
+The digests are the same bytes: the parity suite passes as before. The
+step-8f build cases (`test_build8f`) took 8.8 s in Rust before and 2.6 s
+after, against 3.5 s for Python on the same machine (Linux x86_64 with SHA
+instructions).
+
+`tests/test_rust_sha256.py` checks three things: the hash is udfkit's, the
+piece is 1 MB, and no Rust module hands a whole `fs::read` to `update` or
+reads a file whole in a `file_digest` or `sha256_file`. A Rust unit test
+hashes a 2.5 MB file in pieces and compares the result with the hash of the
+same bytes.
+
+## 428. Rust port, step 9a: the VIDEO_TS writer and the buttons over a title
+
+Step 8f (§423) left the DVD build in Rust answering `videots.write` and
+`titlebuttons.mux` from the cases. Step 9a ports both onto the vtskit
+crate (rust/vendor, §415).
+
+* `videots::write` follows `videots.write` line for line: titleset 1's
+  menu program chains (an intro and its loop for a menu with its buttons
+  after the loop point, the link transitions after the menus), a root menu
+  of commands in every other titleset, every title with its chapters,
+  audio and subpicture streams, palette, cell commands, stills, remote
+  keys, angle block and buttons, the video manager's title menu and pads,
+  then the crate's `titleset::write` and `vmg::write`. The command texts
+  are compiled in the same order as Python compiles them, since the pads
+  depend on it. A still menu's hold asks `encode.probe` through the
+  caller, as `still_time` already did. `py311` is passed for
+  `vmgm_title_command` (§417).
+* `titlebuttons::compile_buttons` and `titlebuttons::mux` (one forced
+  subpicture per stretch, in subpicture stream 0, written beside the
+  stream as `<name>.buttons.mpg`).
+* The parity cases are the real calls. `tests/rust_parity_libs.py` records
+  `videots.write` and `titlebuttons.mux` while the test disc and the sample
+  project are built as DVDs. Each case holds the project file, what the
+  build set on its titles (chapters and video mode), the streams it read,
+  the menus' layouts, the palettes and `encode.probe`'s answers. Each case
+  is replayed by Python and by Rust. The Python replay must also give what
+  the build itself wrote. Changed copies of each call make up the
+  remaining cases: a missing layout, title file, menu or angle stream; no
+  palettes, or palettes of 1 to 17 colours; other chapters, a pulldown
+  title, an angle block, the other Python version, a broken project; and,
+  for the buttons, other lengths, frame rates and picture sizes, and a
+  missing stream. `test_libs` requires at least 18 writes run and 9
+  refused, and 5 muxes run and 3 refused. VIDEO_TS is compared by every
+  file's size and SHA-256.
+* Faults copied from Python: a project whose titleset has no titles
+  raises the `max()` error of the running Python version. A missing layout,
+  title file or transition stream raises `KeyError`. A menu whose
+  `return_to` names no menu raises the `AttributeError` that Python's
+  `None.number` raises.
+
+Not ported after this step:
+
+* buildflow still asks `Env::call` for `videots.write` and
+  `titlebuttons.mux`. It gets the menus' layouts as JSON from the cases,
+  and the step-8f cases stand a recorded VIDEO_TS in for the write. Wiring
+  the Rust writer in needs a real `Env` (below).
+* the subtitle loaders, renderer and muxer (`subtitles.py`),
+* a production `Env` that sends buildflow's calls to the Rust encoder,
+  slideshow, linkfx, menu and tools modules,
+* `load_project` into a build, and the output name,
+* the end-to-end comparison of a whole DVD built by Rust and by Python.
+
+## 429. Rust port, step 9b: the Blu-ray build and split-disc
+
+The Rust build flow (`rust/src/buildflow.rs`, with the Blu-ray part in
+`rust/src/buildflow/bd.rs`) now runs `build_bluray`, the AVCHD folder
+(`build_avchd`), the Blu-ray image (`build_bluray_iso`), and the Blu-ray
+side of `transcode` and `encode_status`, copied from `oncemore/build.py`
+in the same order. The real code it uses is Rust: the media check with
+`bd=True`, the bitrate plan, the encode cache and its keys, the bdmvkit
+navigation and `write_bdmv`, `patch_ig_stream_type`, `avchd::lay_out`,
+`discimage::write_bluray`, the size checks and the summary.
+`bdmenu.hd_project` is ported too (the project with its menus scaled to
+the HD frame), and the link transitions of a Blu-ray menu are drawn from
+it, as in Python. `encode.plan_bitrate` takes the capacity as a float, so
+`inspect(capacity=inf)` works: the plan shows it as `"inf"`.
+
+Split-disc (`splitdisc.split`, ported in step 5 with the media check
+given as data) now asks the real build flow: `buildflow::FlowInspect`
+runs `inspect(prepare=False)` with an unlimited capacity, as Python does.
+
+Still answered by the cases through `Env::call`: the encoder
+(`bluray.encode_title`, `bluray.encode_transition`,
+`bluray.hardware_for`, `bluray.check_hardware_output`,
+`bluray.picture_count`), the menu streams (`bdmenu.encode_menu`,
+`bdmenu.popup_stream`), the subtitles (`build.bluray_subtitles`),
+`encode.probe` and `linkfx.render`. These run ffmpeg or belong to the
+DVD build path, which step 9a ports. `HDDisc`'s width, height and
+nav_scale are not fields of the Rust project; nothing in the ported code
+reads them.
+
+The errors of `splitdisc` (one NUL before their extras) are now read by
+`buildflow::parts` too. The free-space refusal's hint and details, which
+the Blu-ray cases check as well, came with §432. No new fault of Python was found.
+
+`tests/rust_parity_cases9b.py` makes 153 cases (seed `build9b-429`)
+on the step-8f world with a real 1-second Blu-ray clip: about 30 media
+checks, 45 Blu-ray builds (pop-up menus, button and title transitions,
+angles, subtitles, hardware encoders with too few slices, a disc too
+full, no free space, stops), 12 AVCHD folders, 12 images, 14
+transcode/encode_status and 30 splits. `test_build9b` checks them byte
+for byte and that each operation both finished and failed often enough.
+The Python driver runs them in about 1.3 seconds, the Rust driver in
+about 1.9.
+
 ## 432. The Rust free-space refusal carries its hint and details
 
 `space.check` in Python refuses with a hint (make room, or choose a media
@@ -12521,6 +12678,68 @@ cache folder on another disk) and details (`problem` "no_space", `needed`,
 port raised the message alone. A step-8f case with 1000 bytes free showed it
 once CI ran the parity cases on #297. `rust/src/space.rs` now raises the same
 hint and details, and `test_rust_parity`'s build cases compare them.
+
+## 430. Rust port, step 9c: the ported work behind the server, command line and MCP
+
+Steps 1 to 8 ported modules that the Rust app server (§416), command line
+(§417) and MCP server (§422) still answered as not ported. Step 9c connects
+those whose work is all in Rust, with the same answers as Python byte for
+byte:
+
+* App server: 69 endpoints answered 501 `not_ported`; now 42. Wired:
+  settings (get and put), prefs (get and post), update prefs (get and post),
+  update status, update reveal, the user's menu templates (list, save, apply,
+  delete), project templates (list with the presets, save, rename, delete,
+  import), styles (list, save, apply, delete), encode presets (list, save,
+  import, delete), paste and chapter files. Settings do not lower a running
+  job's limits, as no job runs in the Rust server yet.
+* Command line: 26 commands stopped with status 69; now 23. Wired: `clean`,
+  `cache` and `template` (list, save, new, rename, delete, import), and
+  `simulate` without `--simple-layout`, which lays the menus out with
+  `menu.MenuBuilder` (step 8a) and the real ffmpeg, as Python does.
+* MCP: 11 tools answered `not_ported`; now 9. Wired: `project_templates`,
+  `import_from_template`; `simulate` with an ffmpeg that draws text now lays
+  the menus out as above.
+
+Saving a style looks its font's family up with `fc-list`, as
+`fontfaces` does in Python: one more place in `rust/src/gui/sys.rs` that runs
+a program, counted by `test_only_update_runs_a_program`.
+
+The chapter-file errors in Rust now carry Python's code and params, which
+the app shows. A run that writes a project template's manifest is compared
+with its "created" time masked, as the other times are.
+
+Still not ported, each needing a full DVD or Blu-ray build (steps 9a and 9b
+port it in buildflow), ffmpeg's media work, the network or the desktop:
+
+* App server (42): build, encode, preview, proxy, waveform, transcode,
+  slideshows, the build queue, burn, disc images, import disc, drives and
+  disc titles; validate with media and split disc (`build.inspect`); scenes,
+  frames, probe, adjusted, subtitles, clips, join and slideshow (ffmpeg);
+  the simulator's and routing views, menu checks and the names menu preview
+  (menu pictures); PSD import; font faces; chapter rename and chapter plans;
+  update check, download and start check (network); reveal, open, switch,
+  save as and export.
+* Command line (23): doctor, init, testdisc, split-disc, import-psd, scenes,
+  request, build, export-mp4, iso, batch, queue, burn, transcode,
+  preview-menu, print-files, import-disc, gui, validate with media, chapters
+  from silences, export-chapters and simulate for a title made of clips
+  (`encode.probe`).
+* MCP (9): create_project's sample and test disc, validate with media,
+  preview_menu, simulate for a title made of clips, chapters_from_names,
+  import_psd, build, doctor and build_status.
+
+A title made of clips stops `simulate` before the menus are laid out in
+Rust, where Python lays them out first: the answer is "not ported" either
+way, and no menu is drawn for nothing.
+
+Tests: the app server's parity requests grew from about 130 to over 200
+(`tests/rust_gui_parity.py`, with the chapter-file times compared raw); the
+command line's run vectors gained about 45 runs of `clean`, `cache` and
+`template`, and `RustCommandLine.test_simulate_laid_out` runs `simulate`
+without `--simple-layout` as processes with the real ffmpeg; the MCP parity
+gained a templates session and `test_simulate_laid_out`. Both laid-out tests
+need ffmpeg, which every no-skip CI job installs (§424).
 
 ## 433. Browser tests press the keys the page takes, on a Mac too
 

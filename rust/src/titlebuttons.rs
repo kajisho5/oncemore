@@ -2,8 +2,9 @@
 //! a title over which the same buttons show, their colours, and the
 //! buttons of each stretch (their areas, commands and arrow keys) as
 //! vtskit.menu takes them, made with the vtskit crate (DECISIONS §415).
-//! Compiling the commands (vtskit.lang) and muxing the overlays (vtskit's
-//! subtitles) are not ported; the parity tests replay them on the crate.
+//! The buttons' commands compiled (vtskit.lang) and the overlays muxed
+//! into the title's stream (vtskit's subtitles) are on the crate too (step
+//! 9a, DECISIONS §428).
 
 use crate::errors::Result;
 use crate::json::Json;
@@ -129,5 +130,37 @@ pub fn vts_buttons(t: &Title, fps: (i64, i64), commands: &[Vec<u8>]) -> Result<V
             button_offset: 0,
         });
     }
+    Ok(out)
+}
+
+/// compile_buttons(project, disc, title, post): (the command of each
+/// button, the title's post commands), in the title's domain.
+pub fn compile_buttons(p: &crate::model::Project, disc: &mut vtskit::lang::Disc, t: &Title, post: &str)
+                       -> Result<(Vec<[u8; 8]>, Vec<[u8; 8]>)> {
+    let texts = t
+        .buttons
+        .iter()
+        .map(|b| crate::author::title_button_command(p, t, &b.action))
+        .collect::<Result<Vec<_>>>()?;
+    crate::videots::vt(disc.menu(&texts, post, "vts", t.titleset))
+}
+
+/// mux(title, mpg, fps, length, width, height): the title's stream with
+/// the buttons' overlays in subpicture stream 0 (one forced subpicture a
+/// stretch), written beside it as <name>.buttons.mpg; its path.
+pub fn mux(t: &Title, mpg: &str, fps: (i64, i64), length: Option<Num>, width: i64, height: i64) -> Result<String> {
+    use crate::videots::vt;
+    let blank = vec![vec![0u8; 8]; t.buttons.len()];
+    let cues = vts_buttons(t, fps, &blank)?
+        .iter()
+        .map(|b| vt(b.cue(width, height, length)))
+        .collect::<Result<Vec<_>>>()?;
+    let out = crate::pypath::splitext(mpg).0 + ".buttons.mpg";
+    let data = vt(vtskit::mapped::read(mpg))?;
+    let f = std::fs::File::create(&out).map_err(|e| crate::videots::os_err(&e, &out))?;
+    let mut w = std::io::BufWriter::new(f);
+    vt(vtskit::subtitles::mux(&data, &[(0, cues)], Num::Float(vtskit::subtitles::LEAD),
+                              &mut vtskit::subtitles::Out::File(&mut w, &out)))?;
+    std::io::Write::flush(&mut w).map_err(|e| crate::videots::os_err(&e, &out))?;
     Ok(out)
 }

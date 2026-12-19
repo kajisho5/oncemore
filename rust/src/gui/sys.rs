@@ -404,7 +404,7 @@ pub fn which(cmd: &str) -> Option<String> {
 
 /// Where the Mac app keeps its own ffmpeg (tools._BUNDLED_DIR): the folder
 /// `ffmpeg` beside the folder of this program's folder.
-fn bundled_dir() -> String {
+pub fn bundled_dir() -> String {
     let exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
@@ -571,4 +571,92 @@ mod tests {
         assert_eq!(realpath("/"), "/");
         assert_eq!(realpath("/nonexistent-x/../y"), "/y");
     }
+}
+
+// -- fc-list (the faces of a font's family) ----------------------------------------------
+
+/// fontfaces' fc-list as the Python runs it: `which("fc-list")`, then its
+/// output as text (a failure to run it is no output).
+pub struct SysFc;
+
+impl crate::fontfaces::Fc for SysFc {
+    fn list(&self, family: &str) -> Option<std::result::Result<String, ()>> {
+        let fc = which("fc-list")?;
+        match std::process::Command::new(fc)
+            .args([format!(":family={family}"), "file".to_string()])
+            .stdin(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .output()
+        {
+            Ok(out) => Some(Ok(String::from_utf8_lossy(&out.stdout).into_owned())),
+            Err(_) => Some(Err(())),
+        }
+    }
+}
+
+extern "C" {
+    fn sysconf(name: i32) -> i64;
+}
+
+/// os.cpu_count() or 1 (sysconf of the processors online)
+pub fn cpu_count() -> i64 {
+    // (_SC_NPROCESSORS_ONLN: 84 on Linux, 58 on macOS)
+    let name = if cfg!(target_os = "macos") { 58 } else { 84 };
+    // SAFETY: sysconf reads nothing of ours and returns a number.
+    let n = unsafe { sysconf(name) };
+    if n < 1 {
+        1
+    } else {
+        n
+    }
+}
+
+/// datetime.now().astimezone().isoformat(timespec="seconds")
+pub fn now_iso() -> String {
+    let secs = now().floor() as i64;
+    let mut tm = Tm {
+        sec: 0,
+        min: 0,
+        hour: 0,
+        mday: 1,
+        mon: 0,
+        year: 70,
+        wday: 0,
+        yday: 0,
+        isdst: 0,
+        rest: [0; 8],
+    };
+    // SAFETY: as in localtime()
+    unsafe {
+        localtime_r(&secs, &mut tm);
+    }
+    // (tm_gmtoff: the first long after the nine ints)
+    let off = tm.rest[0] as i64;
+    let (sign, a) = if off < 0 { ('-', -off) } else { ('+', off) };
+    let mut zone = format!("{sign}{:02}:{:02}", a / 3600, a % 3600 / 60);
+    if a % 60 != 0 {
+        zone.push_str(&format!(":{:02}", a % 60));
+    }
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}{zone}",
+        tm.year + 1900,
+        tm.mon + 1,
+        tm.mday,
+        tm.hour,
+        tm.min,
+        tm.sec
+    )
+}
+
+extern "C" {
+    fn access(path: *const std::os::raw::c_char, mode: i32) -> i32;
+}
+
+/// os.access(p, os.W_OK)
+pub fn writable(p: &str) -> bool {
+    let Ok(c) = std::ffi::CString::new(p) else {
+        return false;
+    };
+    // SAFETY: a NUL-terminated path, read only
+    unsafe { access(c.as_ptr(), 2) == 0 }
 }

@@ -19,9 +19,10 @@ use oncemore_core::captions::{self, Dvdcc};
 use oncemore_core::discimage::{self, Udf};
 use oncemore_core::errors::{oncemore, raise, PyErr, Result};
 use oncemore_core::json::Json;
+use oncemore_core::json;
 use oncemore_core::model::Project;
+use oncemore_core::splitdisc;
 use oncemore_core::pypath::{dirname, join};
-use oncemore_core::sha256::Sha256;
 
 use crate::parity6::Builder;
 
@@ -133,15 +134,16 @@ pub fn listing(root: &str) -> Json {
                 out.push((r.clone(), Json::Arr(vec![s(&r), Json::Null])));
                 walk(root, &r, out);
             } else {
-                let b = fs::read(&p).unwrap_or_default();
-                let digest = if r.ends_with(".iso") {
-                    Json::Null
+                // (an image is only measured: its size from the folder entry)
+                let (size, digest) = if r.ends_with(".iso") {
+                    (fs::metadata(&p).map(|m| m.len()).unwrap_or(0), Json::Null)
                 } else {
-                    let mut h = Sha256::new();
-                    h.update(&b);
-                    Json::Str(h.hex())
+                    match oncemore_core::sha256::file_size_hex(&p) {
+                        Ok((n, hex)) => (n, Json::Str(hex)),
+                        Err(_) => (0, Json::Str(oncemore_core::sha256::hex_of(b""))),
+                    }
                 };
-                out.push((r.clone(), Json::Arr(vec![s(&r), Json::Int(b.len() as i64), digest])));
+                out.push((r.clone(), Json::Arr(vec![s(&r), Json::Int(size as i64), digest])));
             }
         }
     }
@@ -321,6 +323,37 @@ fn op(build: &mut Build, p: &mut Project, o: &Json) -> Result<Json> {
             build.transcode(p, ids.as_deref(), b(o, "fast", false))
         }
         "encode_status" => build.encode_status(p, b(o, "fast", false)),
+        // (step 9b, §429: the Blu-ray build, AVCHD, the Blu-ray image, split-disc)
+        "build_bluray" => build.build_bluray(
+            p,
+            &g(o, "out_dir").to_str(),
+            b(o, "fast", false),
+            b(o, "keep_work", false),
+            opt_s(g(o, "work")).as_deref(),
+            b(o, "cache", true),
+            opt_s(g(o, "image_dir")).as_deref(),
+            b(o, "avchd", false),
+        ),
+        "build_avchd" => build.build_avchd(p, &g(o, "out_dir").to_str(), b(o, "fast", false), b(o, "keep_work", false), b(o, "cache", true)),
+        "build_bluray_iso" => build.build_bluray_iso(
+            p,
+            &g(o, "out_iso").to_str(),
+            b(o, "fast", false),
+            b(o, "keep_work", false),
+            opt_s(g(o, "build_dir")).as_deref(),
+            b(o, "cache", true),
+        ),
+        "split" => {
+            let path = g(o, "path").to_str();
+            let text = json::dumps_with(g(o, "data"), true, false);
+            fs::write(&path, text).or_else(|e| oncemore_core::lpcmfix::os_error(e, &path))?;
+            let Some(schema) = SCHEMA.with(|c| c.borrow().clone()) else { return raise("SpecError", "no schema") };
+            let compensated = !build.env.py311();
+            let v313 = b(o, "v313", true);
+            let inspect = buildflow::FlowInspect { build: std::cell::RefCell::new(build) };
+            let sp = splitdisc::Split { host: &crate::parity5::RealFiles, inspect: &inspect, schema: &schema, compensated, v313 };
+            splitdisc::split(&sp, &path, opt_s(g(o, "into")).as_deref(), g(o, "texts"), b(o, "force", false))
+        }
         "script_issues" => Ok(Json::Arr(build.script_issues(p, b(o, "bd", false))?)),
         other => raise("SpecError", format!("no operation {other}")),
     }
@@ -374,9 +407,19 @@ fn run(spec: &Json, project: Builder) -> Result<Json> {
     Ok(out)
 }
 
+thread_local! {
+    /// the project schema (split-disc builds its halves against it)
+    static SCHEMA: std::cell::RefCell<Option<Json>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The schema for split-disc's projects (main.rs gives it before a case).
+pub fn set_schema(schema: &Json) {
+    SCHEMA.with(|c| *c.borrow_mut() = Some(schema.clone()));
+}
+
 pub fn call(f: &str, args: &[Json], project: Builder) -> Result<Json> {
     match f {
-        "dvdbuild.run" => run(args.first().unwrap_or(&Json::Null), project),
+        "dvdbuild.run" | "bdbuild.run" => run(args.first().unwrap_or(&Json::Null), project),
         _ => raise("SpecError", format!("no function {f}")),
     }
 }

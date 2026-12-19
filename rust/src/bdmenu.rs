@@ -194,6 +194,17 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
     Ok(out)
 }
 
+/// hd_project(project, probe): the project with the HD disc (hd_disc: the
+/// aspect 16:9) and every menu scaled to it (scale_menu, from the project's
+/// own disc). HDDisc's width and height (the HD frame) and its nav_scale
+/// are not fields here: what draws on the HD frame reads frame_size.
+pub fn hd_project(p: &Project, probe: &mut dyn FnMut(&str) -> Result<Json>) -> Result<Project> {
+    let mut out = p.clone();
+    out.disc.aspect = "16:9".into();
+    out.menus = p.menus.iter().map(|m| scale_menu(m, &p.disc, probe)).collect::<Result<Vec<_>>>()?;
+    Ok(out)
+}
+
 /// unsupported(project): what the Blu-ray menus leave out
 pub fn unsupported(p: &Project) -> Vec<String> {
     let mut out: Vec<String> = p

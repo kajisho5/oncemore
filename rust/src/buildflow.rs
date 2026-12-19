@@ -27,6 +27,9 @@ use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
+mod bd;
+pub use bd::FlowInspect;
+
 pub const DVD_DTS_MAX: i64 = 1_536_000;
 pub const DVD_CHAPTERS: usize = 99;
 pub const SHORT_TITLE: f64 = 1.0;
@@ -160,7 +163,8 @@ fn menu_check<T>(issues: Vec<Json>) -> Result<T> {
 
 /// An error's message and what it carries, apart.
 pub fn parts(e: &PyErr) -> (String, Json) {
-    match e.message.split_once("\0\0") {
+    // errors::oncemore puts "\0\0" before the extras; splitdisc's errors put one "\0"
+    match e.message.split_once("\0\0").or_else(|| e.message.split_once('\0')) {
         Some((m, rest)) => (m.to_string(), json::parse(rest).unwrap_or(Json::Obj(vec![]))),
         None => (e.message.clone(), Json::Obj(vec![])),
     }
@@ -1625,12 +1629,9 @@ impl<'e> Build<'e> {
                 _ => disc_capacity(&p.disc)? as f64,
             };
             let vb = &p.disc.video_bitrate;
-            if cap.is_infinite() {
-                return raise("NotPorted", "a plan for a disc of no size (split-disc)");
-            }
             encode::plan_bitrate(
                 &items,
-                cap as i64,
+                cap,
                 menu_total,
                 if matches!(vb, Json::Null) { None } else { Some(vb.f()) },
                 motion_total,
@@ -1787,10 +1788,15 @@ impl<'e> Build<'e> {
 
     /// _make_link_effects(project, font, bd, probe, reporter)
     fn make_link_effects(&mut self, p: &mut Project, font: &Json, bd: bool) -> Result<()> {
-        if bd {
-            // (bdmenu.hd_project draws the menus on the HD frame: not ported)
-            return raise("NotPorted", "link effects on a Blu-ray's HD frame (bdmenu.hd_project)");
-        }
+        // (bd: drawn on the HD frame, bdmenu.hd_project with inspect's probe)
+        // (on a DVD the project itself, whose buttons take their transition
+        // as the loop goes: a later button's key sees an earlier one's)
+        let hd = if bd {
+            let me = std::cell::RefCell::new(&mut *self);
+            Some(crate::bdmenu::hd_project(p, &mut |path: &str| me.borrow_mut().probe(path))?)
+        } else {
+            None
+        };
         let base = p.base_dir.clone();
         let store = join(&self.env.cache_dir(&base), "linkfx");
         for mi in 0..p.menus.len() {
@@ -1800,10 +1806,15 @@ impl<'e> Build<'e> {
                     continue;
                 }
                 let m = p.menus[mi].clone();
-                let to = crate::linkfx::target_menu(p, &b)?.cloned();
-                let from = self.menu_cache_key(p, &m, font)?;
+                let drawn = hd.clone().unwrap_or_else(|| p.clone());
+                let Some(hm) = drawn.menu(&m.id).cloned() else { return raise("KeyError", py::repr_str(&m.id)) };
+                let Some(hb) = hm.buttons.iter().find(|x| x.id == b.id).cloned() else {
+                    return raise("StopIteration", "");
+                };
+                let to = crate::linkfx::target_menu(&drawn, &hb)?.cloned();
+                let from = self.menu_cache_key(&drawn, &hm, font)?;
                 let to_key = match &to {
-                    Some(t) => Json::Str(self.menu_cache_key(p, t, font)?),
+                    Some(t) => Json::Str(self.menu_cache_key(&drawn, t, font)?),
                     None => Json::Null,
                 };
                 let key = self.cache_key(
@@ -3433,7 +3444,7 @@ impl<'e> Build<'e> {
         let store = self.encode_cache_dir(p);
         self.cache_job(&store, |b| {
             if p.disc.format == s("bluray") {
-                return raise("NotPorted", "a Blu-ray project's transcode (_transcode_bluray)");
+                return b.transcode_bluray(p, title_ids, fast);
             }
             b.transcode_inner(p, title_ids, fast)
         })
@@ -3522,7 +3533,7 @@ impl<'e> Build<'e> {
     /// encode_status(project, fast)
     pub fn encode_status(&mut self, p: &mut Project, fast: bool) -> Result<Json> {
         if p.disc.format == s("bluray") {
-            return raise("NotPorted", "a Blu-ray project's encode status (_bd_status)");
+            return self.bd_status(p, fast, None);
         }
         let (infos, plan) = self.inspect(p, false, false, false, false, None)?;
         let cache = self.encode_cache_dir(p);

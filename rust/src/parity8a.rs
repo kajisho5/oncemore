@@ -379,15 +379,14 @@ fn listing(root: &str) -> Json {
                 out.push((r.clone(), Json::Arr(vec![Json::str(&r), Json::Null, Json::Null, Json::Null])));
                 walk(root, &r, out);
             } else {
-                let data = std::fs::read(&p).unwrap_or_default();
-                let mut h = Sha256::new();
-                h.update(&data);
-                let text = if data.len() <= 4096 {
-                    String::from_utf8(data.clone()).map_or(Json::Null, Json::Str)
+                let (size, hex) = oncemore_core::sha256::file_size_hex(&p)
+                    .unwrap_or_else(|_| (0, oncemore_core::sha256::hex_of(b"")));
+                let text = if size <= 4096 {
+                    String::from_utf8(std::fs::read(&p).unwrap_or_default()).map_or(Json::Null, Json::Str)
                 } else {
                     Json::Null
                 };
-                out.push((r.clone(), Json::Arr(vec![Json::str(&r), Json::Int(data.len() as i64), Json::Str(h.hex()), text])));
+                out.push((r.clone(), Json::Arr(vec![Json::str(&r), Json::Int(size as i64), Json::Str(hex), text])));
             }
         }
     }

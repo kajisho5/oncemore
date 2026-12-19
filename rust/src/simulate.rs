@@ -76,6 +76,8 @@ pub struct Simulator<'a> {
     states: Vec<(i64, usize, usize)>,
     rng: RefCell<Random>,
     py311: bool,
+    /// {menu id: buttons} from MenuBuilder.layout (§430); later ids win, as a dict
+    pub layouts: Vec<(String, Vec<Geom>)>,
     /// (the parity harness's guard: play_chapter calls on one key, at most)
     pub chapter_budget: RefCell<i64>,
 }
@@ -141,6 +143,7 @@ impl<'a> Simulator<'a> {
             },
             rng: RefCell::new(Random::new(seed)),
             py311,
+            layouts: vec![],
             chapter_budget: RefCell::new(i64::MAX),
         }
     }
@@ -153,6 +156,9 @@ impl<'a> Simulator<'a> {
     }
 
     pub fn buttons(&self, m: &Menu) -> Vec<Geom> {
+        if let Some((_, g)) = self.layouts.iter().rev().find(|(id, _)| *id == m.id) {
+            return g.clone();
+        }
         let rects: Vec<[f64; 4]> = (0..m.buttons.len())
             .map(|k| [0.0, 40.0 * k as f64, 100.0, 40.0 * k as f64 + 30.0])
             .collect();

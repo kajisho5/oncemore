@@ -2307,7 +2307,8 @@ use. They are pure Python with no dependencies, like oncemore:
 Changes to them are made and released in their own repositories, and
 oncemore carries a copy of each release (`oncemore/_vendor`, updated with
 `tools/vendor.py`), so it still installs with no dependencies. All four are
-carried so. On Blu-ray, bdmvkit writes the navigation (titles, playlists,
+carried so. Each copy carries its library's licence texts; the two LGPL
+libraries carry both `COPYING` (the GPL) and `COPYING.LESSER` (DECISIONS §431). On Blu-ray, bdmvkit writes the navigation (titles, playlists,
 menus' commands, movie objects) and its files, the menus' button streams
 and the PGS subtitles; oncemore still encodes the clips and draws the menus
 and pop-up menus (each button's pictures) itself, until bdmvkit releases
@@ -2437,7 +2438,8 @@ Step 7c gives `rust/` the four libraries' Rust crates, copied whole into
 them against the Python copies on the calls oncemore makes while building
 the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
 subtitle and IG streams, byte for byte; DECISIONS §415).
-Step 8f runs `captions` and `discimage` on the dvdcc and udfkit crates, and ports the DVD build around `build_project`: the media check (`inspect`), the encode cache, the VIDEO_TS build, the image, `transcode` and `encode_status`, with the menus, subtitles, Blu-ray and programs it calls answered by the cases (DECISIONS §423).
+Step 8f runs `captions` and `discimage` on the dvdcc and udfkit crates, and ports the DVD build around `build_project`: the media check (`inspect`), the encode cache, the VIDEO_TS build, the image, `transcode` and `encode_status`, with the menus, subtitles, Blu-ray and programs it calls answered by the cases (DECISIONS §423). The port hashes with udfkit's SHA-256 (the processor's SHA instructions on x86_64) and reads files in 1 MB pieces, never whole (DECISIONS §427).
+Step 9b ports the Blu-ray build, the AVCHD folder, the Blu-ray image, the Blu-ray `transcode` and `encode_status`, the HD copy of the menus (`bdmenu.hd_project`) and split-disc through the real media check, with the encoder, menus and subtitles they call still answered by the cases (DECISIONS §429).
 Step 7e added the command line: `oncemore-core cli ARGS` reads every
 command's arguments as `python -m oncemore` does (the same help at any
 width, usage, errors and values, copied from the argparse of Python 3.11,
@@ -2453,6 +2455,8 @@ fonts real files; DECISIONS §419).
 Step 8b added `bluray` (the Blu-ray encode commands, the bitrate plan, the hardware encoder's checks, the project as a bdmvkit Program and the BDMV folder written through the bdmvkit crate) and `burn` (the hdiutil and growisofs commands, the writers found, the image's kind and size, the progress and failures read from the writer's output, the wait for a blank disc and the queue of writers); no program is run (DECISIONS §420).
 Step 8c added the web site and MP4 export (`web`), `scaffold`, `testdisc`, project templates (`projecttemplates`), copy and paste between projects (`clipboard`) and the build queue (`buildqueue`), with ffmpeg and the builds recorded and answered by the case (DECISIONS §421).
 Steps 8a to 8f reach main together, with the Rust build of the Mac app (step 7f, DECISIONS §418), in one change (DECISIONS §423).
+Step 9a ports oncemore's VIDEO_TS writer (`videots.write`, through the vtskit crate's titleset and vmg writers) and the buttons over a title (`titlebuttons.compile_buttons` and `mux`), checked byte for byte on the calls the test disc and the sample project make when they are built, and on changed copies of them (DECISIONS §428).
+Step 9c connects the ported work to the Rust app server, command line and MCP server: settings, preferences, menu templates and styles, project templates, encode presets, pasting, chapter files, `clean`, `cache`, `template`, and `simulate` with the menus laid out as they will be drawn. What still needs a full DVD or Blu-ray build, ffmpeg's media work or the network answers that it is not ported (DECISIONS §430).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

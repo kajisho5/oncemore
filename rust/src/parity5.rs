@@ -252,7 +252,7 @@ fn psd_case(source: &Json, names: &Json, png: bool) -> Result<Json> {
 
 /// The computer's own files, with no menu font and the slideshow's file
 /// as the driver names it (the Python driver patches the same two).
-struct RealFiles;
+pub(crate) struct RealFiles;
 
 impl Host for RealFiles {
     fn is_file(&self, path: &str) -> bool {
