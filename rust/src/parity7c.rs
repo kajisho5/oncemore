@@ -1138,9 +1138,149 @@ pub fn call(f: &str, args: &[Json], project: Builder) -> Result<Json> {
             "libs.bdmvkit.m2ts" => replay_m2ts(&root, &spec),
             "libs.bdmvkit.program" => replay_program(&root, n, &spec),
             "libs.dvdcc.captions" => replay_captions(&root, n, &spec),
+            "libs.oncemore.videots" => replay_oncemore_videots(&root, n, &spec, project),
+            "libs.oncemore.buttons" => replay_oncemore_buttons(&root, n, &spec, project),
             _ => return oncemore_core::errors::raise("KeyError", format!("'{f}'")),
         }
     };
     // (a spec the replay cannot read is the replay's own error)
     Ok(r.unwrap_or_else(|e| e))
+}
+
+// -- step 9a (DECISIONS §428): oncemore's own writers on the crate -------------------
+
+fn oc<T>(r: Result<T>) -> X<T> {
+    r.map_err(|e| raised(&e.kind, &e.message))
+}
+
+/// The project as the build had it (tests/rust_parity_libs.py _project_of):
+/// built from its file, with the titles' chapters and video mode the build
+/// set put back; Err: what the driver prints for a project with problems.
+fn project_of(spec: &Json, project: Builder) -> X<Box<oncemore_core::model::Project>> {
+    let mut p = match oc(project(g(spec, "data"), g(spec, "facts")))? {
+        Ok(p) => p,
+        Err(e) => return Err(obj(vec![("project", e)])),
+    };
+    for t in p.titles.iter_mut() {
+        if let Some(set) = g(spec, "set").get(&t.id) {
+            if let Some(Json::Arr(c)) = set.get("chapters") {
+                t.chapters = c.iter().map(Json::f).collect();
+            }
+            if let Some(v) = set.get("video_mode") {
+                t.video_mode = v.as_str().map(String::from);
+            }
+        }
+    }
+    Ok(p)
+}
+
+fn rel_obj(root: &str, v: &Json) -> Json {
+    let one = |x: &Json| Json::str(&inpath(root, &x.to_str()));
+    match v {
+        Json::Obj(o) => Json::Obj(
+            o.iter()
+                .map(|(k, x)| {
+                    let x = match x {
+                        Json::Arr(a) => Json::Arr(a.iter().map(one).collect()),
+                        x => one(x),
+                    };
+                    (k.clone(), x)
+                })
+                .collect(),
+        ),
+        _ => Json::Obj(vec![]),
+    }
+}
+
+fn layouts(root: &str, v: &Json) -> X<Vec<(String, videots::Layout)>> {
+    let mut out = vec![];
+    if let Json::Obj(o) = v {
+        for (mid, pair) in o {
+            let geoms = arr(&arr(pair)[0])
+                .iter()
+                .map(|d| {
+                    let r = ints(g(d, "rect"))?;
+                    Ok(oncemore_core::menu::ButtonGeom {
+                        id: gs(d, "id")?,
+                        rect: [r[0], r[1], r[2], r[3]],
+                        shape: vec![],
+                        action: g(d, "action").as_str().unwrap_or("").to_string(),
+                        nav: g(d, "nav").clone(),
+                        auto: gb(d, "auto"),
+                        stroke: 3,
+                    })
+                })
+                .collect::<X<Vec<_>>>()?;
+            let c = &arr(pair)[1];
+            let canvas = oncemore_core::png4::Canvas {
+                width: gi(c, "width")?,
+                height: gi(c, "height")?,
+                pixels: unblob(root, g(c, "pixels"))?,
+            };
+            out.push((mid.clone(), (geoms, canvas)));
+        }
+    }
+    Ok(out)
+}
+
+fn replay_oncemore_videots(root: &str, n: i64, spec: &Json, project: Builder) -> X<Json> {
+    let out = out_dir(root, n)?;
+    let p = match project_of(spec, project) {
+        Ok(p) => p,
+        Err(e) => return Ok(e),
+    };
+    let probes: Vec<(String, Json)> =
+        arr(g(spec, "probes")).iter().map(|kv| (arr(kv)[0].to_str(), arr(kv)[1].clone())).collect();
+    let mut probe = |path: &Json| -> Result<Json> {
+        let k = path.to_str();
+        match probes.iter().find(|(p, _)| *p == k) {
+            Some((_, v)) => Ok(v.clone()),
+            None => oncemore_core::errors::key_error(path),
+        }
+    };
+    let lay = layouts(root, g(spec, "layouts"))?;
+    let r = oc(videots::write(
+        &p,
+        &rel_obj(root, g(spec, "menu_files")),
+        &rel_obj(root, g(spec, "title_files")),
+        &out,
+        &rel_obj(root, g(spec, "transition_files")),
+        &lay,
+        g(spec, "palettes"),
+        &rel_obj(root, g(spec, "angle_files")),
+        &mut probe,
+        gb(spec, "py311"),
+    ))
+    .map(|files| Json::Arr(files.iter().map(|f| Json::str(f)).collect()));
+    let folder = format!("{out}/VIDEO_TS");
+    let files = if std::path::Path::new(&folder).is_dir() { tree_digests(&folder) } else { Json::Null };
+    Ok(obj(vec![("result", caught(r)), ("files", files)]))
+}
+
+fn replay_oncemore_buttons(root: &str, n: i64, spec: &Json, project: Builder) -> X<Json> {
+    let out = out_dir(root, n)?;
+    let p = match project_of(spec, project) {
+        Ok(p) => p,
+        Err(e) => return Ok(e),
+    };
+    let mut mpg = format!("{out}/{}", gs(spec, "name")?);
+    let src = inpath(root, &gs(spec, "mpg")?);
+    if std::path::Path::new(&src).exists() {
+        os(fs::copy(&src, &mpg), &mpg)?;
+    } else {
+        mpg = src;
+    }
+    let title = gs(spec, "title")?;
+    let Some(t) = p.titles.iter().find(|t| t.id == title) else { return spec_error("no such title") };
+    let fps = ints(g(spec, "fps"))?;
+    let length = match g(spec, "length") {
+        Json::Null => None,
+        v => Some(vnum(v)?),
+    };
+    let r = oc(oncemore_core::titlebuttons::mux(t, &mpg, (fps[0], fps[1]), length, gi(spec, "width")?,
+                                                 gi(spec, "height")?))
+    .map(|path| Json::str(path.rsplit('/').next().unwrap_or("")));
+    let made = oncemore_core::pypath::splitext(&mpg).0 + ".buttons.mpg";
+    let file = if std::path::Path::new(&made).exists() { file_digest(&made) } else { Json::Null };
+    Ok(obj(vec![("result", caught(r)), ("file", file)]))
 }

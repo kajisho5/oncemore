@@ -591,6 +591,84 @@ def disc_case(p):
     return {"actions": rows, "vmgm_pads": pads, "vts_pads": vts_pads}
 
 
+# -- step 9a (§428): oncemore's own writers on the crate ----------------------------
+
+def _project_of(spec):
+    """The project as the build had it when it called the writer: built
+    from its file (rust_parity_cli's facts) with what the build set on its
+    titles (their chapters and video mode) put back."""
+    from tests import rust_parity_cli as cli
+    p = cli._project(spec["data"], spec["facts"])
+    if isinstance(p, dict):
+        return p
+    for t in p.titles:
+        for k, v in spec["set"].get(t.id, {}).items():
+            setattr(t, k, v)
+    return p
+
+
+def _files_of(root, v):
+    if isinstance(v, list):
+        return tuple(inpath(root, x) for x in v)
+    return inpath(root, v)
+
+
+def dec_geom(d):
+    from oncemore.menu import ButtonGeom
+    return ButtonGeom(d["id"], tuple(d["rect"]), [], d.get("action", ""), dict(d["nav"]), d["auto"])
+
+
+def dec_layouts(root, d):
+    from oncemore.png4 import Canvas
+    out = {}
+    for mid, (geoms, canvas) in d.items():
+        c = Canvas(canvas["width"], canvas["height"])
+        c.pixels = bytearray(unblob(root, canvas["pixels"]))
+        out[mid] = ([dec_geom(g) for g in geoms], c)
+    return out
+
+
+def replay_oncemore_videots(root, n, spec, impl="py"):
+    from oncemore import encode, videots
+    out = _out(root, n, impl)
+    p = _project_of(spec)
+    if isinstance(p, dict):
+        return {"project": p}
+    probes = {k: v for k, v in spec["probes"]}
+    saved = encode.probe
+    encode.probe = lambda path, *a, **kw: probes[path]
+    try:
+        r = caught(lambda: videots.write(
+            p, {k: _files_of(root, v) for k, v in spec["menu_files"].items()},
+            {k: inpath(root, v) for k, v in spec["title_files"].items()}, out,
+            {k: inpath(root, v) for k, v in spec["transition_files"].items()},
+            dec_layouts(root, spec["layouts"]), {k: [tuple(c) for c in v] for k, v in spec["palettes"].items()},
+            {k: [inpath(root, x) for x in v] for k, v in spec["angle_files"].items()}))
+    finally:
+        encode.probe = saved
+    folder = os.path.join(out, "VIDEO_TS")
+    return {"result": r, "files": tree_digests(folder) if os.path.isdir(folder) else None}
+
+
+def replay_oncemore_buttons(root, n, spec, impl="py"):
+    from oncemore import titlebuttons
+    out = _out(root, n, impl)
+    p = _project_of(spec)
+    if isinstance(p, dict):
+        return {"project": p}
+    mpg = os.path.join(out, spec["name"])
+    src = inpath(root, spec["mpg"])
+    if os.path.exists(src):
+        shutil.copyfile(src, mpg)
+    else:
+        mpg = src            # (the error names the file asked for, in no implementation's folder)
+    t = next(t for t in p.titles if t.id == spec["title"])
+    r = caught(lambda: os.path.basename(titlebuttons.mux(t, mpg, tuple(spec["fps"]), spec["length"], spec["width"],
+                                                          spec["height"])))
+    made = os.path.splitext(mpg)[0] + ".buttons.mpg"
+    return {"result": r, "file": file_digest(made) if os.path.exists(made) else None}
+
+
 FUNCTIONS = {
     "libs.vtskit.videots": lambda root, n, spec: replay_videots(root, n, spec),
     "libs.vtskit.mux": lambda root, n, spec: replay_mux(root, n, spec),
@@ -605,6 +683,8 @@ FUNCTIONS = {
     "libs.bdmvkit.program": lambda root, n, spec: replay_program(root, n, spec),
     "libs.bdmvkit.navigation": navigation,
     "libs.dvdcc.captions": lambda root, n, spec: replay_captions(root, n, spec),
+    "libs.oncemore.videots": lambda root, n, spec: replay_oncemore_videots(root, n, spec),
+    "libs.oncemore.buttons": lambda root, n, spec: replay_oncemore_buttons(root, n, spec),
 }
 
 
@@ -769,6 +849,76 @@ def more_cases(root, cases, rng):
         w = copy.deepcopy(prog)
         w["program"]["titles"][0]["chapters"] = [0.0, 1e6]
         add("libs.bdmvkit.program", w)
+    # step 9a (§428): oncemore's videots.write and titlebuttons.mux changed
+    v = _first(cases, "libs.oncemore.videots")
+    if v:
+        tids, mids = list(v["title_files"]), list(v["layouts"])
+        for change in ("no layout", "no title file", "missing stream", "no palettes", "chapters", "pulldown",
+                       "angles", "py311", "broken project", "pal palettes", "no menus' buttons", "missing menu",
+                       "no probes", "missing angle", "late chapters", "big palette"):
+            w = copy.deepcopy(v)
+            if change == "no layout" and mids:
+                del w["layouts"][rng.choice(mids)]
+            elif change == "no title file":
+                del w["title_files"][rng.choice(tids)]
+            elif change == "missing stream":
+                w["title_files"][rng.choice(tids)] = "in/missing.mpg"
+            elif change == "no palettes":
+                w["palettes"] = {}
+            elif change == "chapters":
+                t = rng.choice(tids)
+                w["set"].setdefault(t, {})["chapters"] = [0.0, 1.5, 3.0, 4.25]
+            elif change == "pulldown":
+                w["set"].setdefault(rng.choice(tids), {})["video_mode"] = "pulldown"
+            elif change == "angles":
+                t = rng.choice(tids)
+                w["angle_files"][t] = [w["title_files"][t]] * rng.choice([1, 2])
+            elif change == "py311":
+                w["py311"] = not w["py311"]
+            elif change == "broken project":
+                w["data"] = dict(w["data"], titles=[])
+            elif change == "pal palettes":
+                for t in tids:
+                    w["palettes"][t] = [[rng.randrange(16, 236), rng.randrange(16, 241), rng.randrange(16, 241)]
+                                        for _ in range(rng.choice([1, 3, 4]))]
+            elif change == "no menus' buttons":
+                for mid in mids:
+                    w["layouts"][mid][0] = []
+            elif change == "missing menu" and w["menu_files"]:
+                k = rng.choice(list(w["menu_files"]))
+                w["menu_files"][k] = (["in/missing.mpg", "in/missing.mpg"] if isinstance(w["menu_files"][k], list)
+                                      else "in/missing.mpg")
+            elif change == "no probes":
+                w["probes"] = []
+            elif change == "missing angle":
+                w["angle_files"][rng.choice(tids)] = ["in/missing.mpg"]
+            elif change == "late chapters":
+                w["set"].setdefault(rng.choice(tids), {})["chapters"] = [0.0, 5000.0]
+            elif change == "big palette":
+                w["palettes"][rng.choice(tids)] = [[16, 128, 128]] * 17
+            add("libs.oncemore.videots", w)
+    b = _first(cases, "libs.oncemore.buttons")
+    if b:
+        for change in ("length", "no length", "pal", "fps", "missing", "not a stream", "small", "big"):
+            w = copy.deepcopy(b)
+            if change == "length":
+                w["length"] = rng.uniform(1.0, 60.0)
+            elif change == "no length":
+                w["length"] = None
+            elif change == "pal":
+                w["width"], w["height"] = 720, 576
+            elif change == "fps":
+                w["fps"] = rng.choice([[25, 1], [24000, 1001], [30000, 1001]])
+            elif change == "missing":
+                w["mpg"] = "in/missing.mpg"
+            elif change == "not a stream":
+                w["mpg"] = (_inputs(root, ".json") or _inputs(root, ".srt") or ["in/missing.mpg"])[0]
+            elif change == "small":
+                w["width"], w["height"] = 352, 240
+            elif change == "big":
+                w["width"], w["height"] = 1920, 1080
+            add("libs.oncemore.buttons", w)
+
     return out
 
 
@@ -873,6 +1023,7 @@ class Recorder:
     def install(self):
         from oncemore import bdmenu, bluray, build
         rec, s = self, self.store
+        self.install_9a()
 
         orig_ts = vts.write
 
@@ -1102,6 +1253,92 @@ class Recorder:
                 "left": [] if move else None})
             return r
         bnav.write_program = write_program
+
+
+def _install_9a(self):
+    """Step 9a (§428): oncemore's own videots.write and titlebuttons.mux,
+    with the project as the build had it (its file, and what the build set
+    on its titles) and the files they read."""
+    import copy
+    import sys as _sys
+    from oncemore import encode, project as oproject, titlebuttons, videots
+    rec, s = self, self.store
+    loaded = {}
+    orig_build = oproject.build_project
+
+    def build_project(data, path, *a, **kw):
+        loaded["data"], loaded["path"] = copy.deepcopy(data), path
+        return orig_build(data, path, *a, **kw)
+    oproject.build_project = build_project
+
+    def base(project):
+        return {"data": loaded["data"], "facts": {"path": loaded["path"], "home": os.path.expanduser("~"),
+                                                   "check_files": False},
+                "set": {t.id: {"chapters": list(t.chapters), "video_mode": getattr(t, "video_mode", None)}
+                        for t in project.titles}}
+
+    def files(v):
+        return [s.file(x) for x in v] if isinstance(v, (tuple, list)) else s.file(v)
+
+    orig_write = videots.write
+
+    def write(project, menu_files, title_files, dest, transition_files=None, layouts=None, palettes=None,
+              angle_files=None):
+        probes = {}
+        orig_probe = encode.probe
+
+        def probe(path, *a, **kw):
+            r = orig_probe(path, *a, **kw)
+            probes[path] = jsonable(r)
+            return r
+        encode.probe = probe
+        exc = None
+        try:
+            r = {"ok": orig_write(project, menu_files, title_files, dest, transition_files, layouts, palettes,
+                                  angle_files)}
+        except Exception as e:
+            r, exc = raised(e), e
+        finally:
+            encode.probe = orig_probe
+        spec = dict(base(project),
+                    menu_files={k: files(v) for k, v in menu_files.items()},
+                    title_files={k: s.file(v) for k, v in title_files.items()},
+                    transition_files={k: s.file(v) for k, v in (transition_files or {}).items()},
+                    layouts={k: [[{"id": g.id, "rect": list(g.rect), "nav": g.nav, "auto": g.auto,
+                                   "action": g.action} for g in geoms],
+                                 {"width": c.width, "height": c.height, "pixels": s.blob(bytes(c.pixels))}]
+                             for k, (geoms, c) in (layouts or {}).items()},
+                    palettes={k: [list(c) for c in v] for k, v in (palettes or {}).items()},
+                    angle_files={k: [s.file(x) for x in v] for k, v in (angle_files or {}).items()},
+                    probes=[[k, v] for k, v in probes.items()], py311=_sys.version_info < (3, 12))
+        folder = os.path.join(dest, "VIDEO_TS")
+        rec.add("libs.oncemore.videots", spec, {"result": jsonable(r),
+                                                "files": tree_digests(folder) if os.path.isdir(folder) else None})
+        if exc is not None:
+            raise exc
+        return r["ok"]
+    videots.write = write
+
+    rec_project = []
+    orig_mux = titlebuttons.mux
+
+    def mux(title, mpg, fps, length, width, height):
+        spec = dict(base(rec_project[0]), title=title.id, mpg=s.file(mpg),
+                    name=os.path.basename(mpg), fps=list(fps), length=length, width=width, height=height)
+        r = orig_mux(title, mpg, fps, length, width, height)
+        rec.add("libs.oncemore.buttons", spec, {"result": {"ok": os.path.basename(r)}, "file": file_digest(r)})
+        return r
+    titlebuttons.mux = mux
+
+    from oncemore import build as obuild
+    orig_build_ = obuild.build
+
+    def build_(project, *a, **kw):
+        rec_project[:] = [project]
+        return orig_build_(project, *a, **kw)
+    obuild.build = build_
+
+Recorder.install_9a = _install_9a
 
 
 def record(root, argv):

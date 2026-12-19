@@ -2,8 +2,9 @@
 //! menu's buttons as the subpicture takes them, the times vtskit counts,
 //! how many buttons a menu can have, a still menu's hold, and the
 //! vtskit.lang.Disc of the project, made with the vtskit crate (vendored in
-//! rust/vendor, DECISIONS §415). The writer itself (titleset and vmg) is
-//! not ported; the parity tests replay its calls on the crate.
+//! rust/vendor, DECISIONS §415), and the writer itself: VIDEO_TS from the
+//! project, its encoded streams and its menus' layouts, through the crate's
+//! titleset and vmg writers (step 9a, DECISIONS §428).
 
 use crate::errors::Result;
 use crate::json::Json;
@@ -134,4 +135,352 @@ pub fn disc_of(p: &Project) -> LangDisc {
         });
     }
     LangDisc { titles, vmgm, sets }
+}
+
+/// A vtskit crate error as the Python one: VtsError, OSError, or the
+/// exception Python would not catch.
+pub fn vt<T>(r: vtskit::errors::Result<T>) -> Result<T> {
+    r.or_else(|e| match e {
+        vtskit::errors::Error::Vts(m) => crate::errors::raise("VtsError", m),
+        vtskit::errors::Error::Os(m) => crate::errors::raise("OSError", m),
+        vtskit::errors::Error::Uncaught(k, m) => crate::errors::raise(k, m),
+    })
+}
+
+/// An io::Error as Python's OSError.
+pub fn os_err(e: &std::io::Error, path: &str) -> crate::errors::PyErr {
+    match vtskit::errors::os_error(e, path) {
+        vtskit::errors::Error::Os(m) | vtskit::errors::Error::Vts(m) => crate::errors::PyErr { kind: "OSError".into(), message: m },
+        vtskit::errors::Error::Uncaught(k, m) => crate::errors::PyErr { kind: k.into(), message: m },
+    }
+}
+
+/// A menu's layout as videots.write takes it: its buttons (ButtonGeom)
+/// and the canvas of their shapes.
+pub type Layout = (Vec<crate::menu::ButtonGeom>, png4::Canvas);
+
+fn ints4(c: [i64; 4]) -> Vec<vtskit::py::Val> {
+    c.iter().map(|v| vtskit::py::Val::Int(*v)).collect()
+}
+
+fn cmds(c: Vec<[u8; 8]>) -> Vec<Vec<u8>> {
+    c.into_iter().map(|x| x.to_vec()).collect()
+}
+
+fn jint(v: &Json) -> i64 {
+    match v {
+        Json::Int(i) => *i,
+        Json::Bool(b) => *b as i64,
+        Json::Float(f) => *f as i64,
+        _ => 0,
+    }
+}
+
+fn opt_str(v: &Json) -> Option<String> {
+    match v {
+        Json::Null => None,
+        v => Some(v.to_str()),
+    }
+}
+
+fn need<'a>(o: &'a Json, k: &str) -> Result<&'a Json> {
+    match o.get(k) {
+        Some(v) => Ok(v),
+        None => crate::errors::key_error(&Json::str(k)),
+    }
+}
+
+/// _menu(project, disc, m, stream, geoms, overlay, buttons_texts, pre, post, cells, entry)
+#[allow(clippy::too_many_arguments)]
+fn menu_chain(p: &Project, disc: &mut vtskit::lang::Disc, m: &Menu, stream: Option<String>,
+              geoms: &[crate::menu::ButtonGeom], overlay: Option<vtskit::spu::Overlay>, texts: &[String], pre: &str,
+              post: &str, cells: Vec<vtskit::py::Num>, entry: Option<&str>,
+              probe: &mut dyn FnMut(&Json) -> Result<Json>) -> Result<vtskit::menu::Menu> {
+    use vtskit::py::Val;
+    let (commands, post_cmds) = if geoms.is_empty() {
+        (vec![], vt(disc.compile(post, "vtsm", 1))?)
+    } else {
+        vt(disc.menu(texts, post, "vtsm", 1))?
+    };
+    let ids: Vec<&str> = geoms.iter().map(|g| g.id.as_str()).collect();
+    let mut buttons = vec![];
+    for (g, cmd) in geoms.iter().zip(commands) {
+        let mut to = [0i64; 4];
+        for (k, d) in ["up", "down", "left", "right"].iter().enumerate() {
+            if let Some(Json::Str(target)) = g.nav.get(d) {
+                if let Some(i) = ids.iter().position(|x| x == target) {
+                    to[k] = i as i64 + 1;
+                }
+            }
+        }
+        buttons.push(vtskit::menu::Button {
+            rect: (g.rect[0], g.rect[1], g.rect[2], g.rect[3]),
+            command: cmd.to_vec(),
+            up: to[0],
+            down: to[1],
+            left: to[2],
+            right: to[3],
+            auto: g.auto,
+        });
+    }
+    let hl = ycc(&m.highlight_color.to_str())?;
+    let sel = ycc(&m.select_color.to_str())?;
+    let normal = if m.normal_color.truthy() { Some(ints4(ycc(&m.normal_color.to_str())?)) } else { None };
+    let pre = if pre.is_empty() { vec![] } else { cmds(vt(disc.compile(pre, "vtsm", 1))?) };
+    let still = match still_time(m, probe)? {
+        Json::Null => Val::None,
+        Json::Str(s) => Val::Str(s),
+        Json::Int(i) => Val::Int(i),
+        other => Val::Float(other.f()),
+    };
+    let up = if m.return_to.truthy() {
+        match p.menu(&m.return_to.to_str()) {
+            Some(r) => r.number,
+            None => return crate::errors::raise("AttributeError", "'NoneType' object has no attribute 'number'"),
+        }
+    } else {
+        0
+    };
+    let letterbox = buttons.len() as i64 <= menu_buttons_most(p);
+    Ok(vtskit::menu::Menu {
+        stream,
+        buttons,
+        overlay,
+        highlight: ints4(hl),
+        select: ints4(sel),
+        normal,
+        cells,
+        pre,
+        post: cmds(post_cmds),
+        entry: entry.map(String::from),
+        first_button: 0,
+        button_offset: if geoms.is_empty() { 0 } else { jint(&m.button_offset) },
+        uops: crate::uops::dvd_mask(&m.prohibit.iter().map(|x| Json::str(x)).collect::<Vec<_>>())? as i64,
+        still,
+        up: Val::Int(up),
+        letterbox_buttons: Val::Bool(letterbox),
+    })
+}
+
+fn commands_menu(pre: Vec<[u8; 8]>, entry: Option<&str>) -> vtskit::menu::Menu {
+    vtskit::menu::Menu { stream: None, pre: cmds(pre), entry: entry.map(String::from), ..Default::default() }
+}
+
+/// write(project, menu_files, title_files, dest, transition_files, layouts,
+/// palettes, angle_files): <dest>/VIDEO_TS written; the files written,
+/// sorted. `menu_files`, `title_files`, `transition_files`, `palettes`
+/// and `angle_files` are the dicts Python takes (a menu with its buttons
+/// after the loop point: [intro, loop]); `probe` is encode.probe, `py311`
+/// as author.vmgm_title_command takes it.
+#[allow(clippy::too_many_arguments)]
+pub fn write(p: &Project, menu_files: &Json, title_files: &Json, dest: &str, transition_files: &Json,
+             layouts: &[(String, Layout)], palettes: &Json, angle_files: &Json,
+             probe: &mut dyn FnMut(&Json) -> Result<Json>, py311: bool) -> Result<Vec<String>> {
+    use crate::author;
+    use std::collections::BTreeMap;
+    use vtskit::py::Num;
+    use vtskit::titleset::{Audio, Part, Subpicture, Title as VTitle};
+    let mut disc = disc_of(p).lang();
+    let video_ts = crate::pypath::join(dest, "VIDEO_TS");
+    let (w, h) = (p.disc.width(), p.disc.height());
+    let pan_scan = p.disc.aspect != "16:9";
+    let fps = p.disc.fps();
+
+    let mut chains: BTreeMap<i64, vtskit::menu::Menu> = BTreeMap::new();
+    for m in &p.menus {
+        let Some((_, (geoms, canvas))) = layouts.iter().find(|(k, _)| *k == m.id) else {
+            return crate::errors::key_error(&Json::str(&m.id));
+        };
+        let overlay = if geoms.is_empty() {
+            None
+        } else {
+            let px = canvas.pixels.iter().map(|x| u8::from(*x != 0)).collect();
+            Some(vt(vtskit::spu::Overlay::new(w, h, px))?)
+        };
+        let texts = m.buttons.iter().map(|b| author::menu_button_command(p, m, b)).collect::<Result<Vec<_>>>()?;
+        let pre = author::menu_pre(p, m)?;
+        let post = author::menu_post(p, m)?;
+        let entry = if m.number == 1 { Some("root") } else { None };
+        let files = need(menu_files, &m.id)?;
+        if m.buttons_at_loop {
+            let pair = match files {
+                Json::Arr(a) if a.len() == 2 => (a[0].to_str(), a[1].to_str()),
+                _ => return crate::errors::value_error("not enough values to unpack (expected 2)"),
+            };
+            let intro = menu_chain(p, &mut disc, m, Some(pair.0), &[], None, &[], &pre,
+                                   &format!("jump menu {};", m.loop_pgc), vec![Num::Float(0.0)], entry, probe)?;
+            chains.insert(m.number, intro);
+            let again = author::button_pre(p, m, true)?.join(" ");
+            let lp = menu_chain(p, &mut disc, m, Some(pair.1), geoms, overlay, &texts, &again, &post,
+                                vec![Num::Float(0.0)], None, probe)?;
+            chains.insert(m.loop_pgc, lp);
+        } else {
+            let cells = if m.loop_point != 0.0 {
+                vec![Num::Float(0.0), Num::Float(clock(m.loop_point, fps))]
+            } else {
+                vec![Num::Float(0.0)]
+            };
+            let c = menu_chain(p, &mut disc, m, Some(files.to_str()), geoms, overlay, &texts, &pre, &post, cells,
+                               entry, probe)?;
+            chains.insert(m.number, c);
+        }
+    }
+    for (key, pgcn) in author::transition_pgcs(p) {
+        let first = key.as_arr().and_then(|a| a.first().cloned()).unwrap_or(Json::Null);
+        let stream = match transition_files.get(&first.to_str()) {
+            Some(v) => v.to_str(),
+            None => return crate::errors::key_error(&first),
+        };
+        let post = cmds(vt(disc.compile(&author::transition_post(p, &key)?, "vtsm", 1))?);
+        chains.insert(pgcn, vtskit::menu::Menu { stream: Some(stream), post, ..Default::default() });
+    }
+    let numbers: Vec<i64> = chains.keys().copied().collect();
+    if !chains.is_empty() && numbers != (1..=chains.len() as i64).collect::<Vec<_>>() {
+        let shown = numbers.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ");
+        return crate::errors::value_error(format!("menu program chains are not numbered in order: [{shown}]"));
+    }
+
+    let mut sets = vec![];
+    let sub_langs = p.subtitle_langs();
+    let forced_streams = p.forced_streams();
+    let audio_langs = p.audio_langs();
+    for ts in 1..=p.titleset_count().unwrap_or(0) {
+        let titles = p.titleset_titles(ts);
+        let mut menus: Vec<vtskit::menu::Menu> = if ts == 1 { chains.values().cloned().collect() } else { vec![] };
+        if ts > 1 && !p.menus.is_empty() {
+            let (nav, key) = (author::NAV_REG, author::MENUKEY_REG);
+            let target = if p.uses_remote_menu() {
+                format!("{nav} = {key}; if ({nav} == 0) {{ {nav} = 1; }}")
+            } else {
+                format!("{nav} = 1;")
+            };
+            let pre = vt(disc.compile(&format!("{target} jump vmgm menu entry title;"), "vtsm", ts))?;
+            menus.push(commands_menu(pre, Some("root")));
+        }
+        if titles.is_empty() {
+            return crate::errors::value_error(if py311 { "max() arg is an empty sequence" } else { "max() iterable argument is empty" });
+        }
+        let n_audio = titles.iter().map(|t| t.audio_tracks.len()).max().unwrap_or(0).max(1);
+        let mut langs = audio_langs.clone();
+        langs.extend(std::iter::repeat_n(Json::Null, n_audio));
+        langs.truncate(n_audio);
+        let first = titles[0];
+        let channels = if first.audio_codec == Json::str("lpcm") { 2 } else { jint(&first.audio_channels) };
+        let audio: Vec<Audio> = langs.iter().map(|l| Audio { lang: opt_str(l), channels }).collect();
+        let mut vts_titles = vec![];
+        for t in &titles {
+            let tf = crate::clips::title_fps(t.video_mode.as_deref(), p);
+            let fj = [Json::Int(tf.0), Json::Int(tf.1)];
+            let chapters: Vec<Json> = t.chapters.iter().map(|c| Json::Float(*c)).collect();
+            let points: Vec<f64> = crate::project::chapter_points(&chapters, &fj)?.1.into_iter().map(|x| clock(x, fps)).collect();
+            let held = t.slideshow.as_ref().is_some_and(|s| s.advance == Json::str("manual"));
+            let ends = author::item_end_chapters(p, &t.id);
+            let pre = author::title_pre(p, t)?;
+            let mut cell_commands = vec![];
+            for k in ends {
+                let c = vt(disc.compile(&format!("if ({} == {k}) jump pgc tail;", author::ITEM_END_REG), "vts", ts))?;
+                let c0 = match c.first() {
+                    Some(c) => c.to_vec(),
+                    None => return crate::errors::raise("IndexError", "list index out of range"),
+                };
+                match cell_commands.iter_mut().find(|(x, _): &&mut (i64, Vec<u8>)| *x == k) {
+                    Some(e) => e.1 = c0,
+                    None => cell_commands.push((k, c0)),
+                }
+            }
+            let angles = match angle_files.get(&t.id) {
+                Some(Json::Arr(a)) if !a.is_empty() => Some(a.iter().map(Json::to_str).collect::<Vec<_>>()),
+                _ => None,
+            };
+            let post_text = author::end_command(p, &t.end_action, Some(t))?;
+            let mut palette: Vec<(i64, i64, i64)> = match palettes.get(&t.id) {
+                Some(Json::Arr(a)) => a
+                    .iter()
+                    .map(|c| {
+                        let v = c.as_arr().cloned().unwrap_or_default();
+                        let n = |i: usize| v.get(i).map(jint).unwrap_or(0);
+                        (n(0), n(1), n(2))
+                    })
+                    .collect(),
+                _ => vec![],
+            };
+            let mut buttons = vec![];
+            let post = if !t.buttons.is_empty() {
+                let (commands, post) = crate::titlebuttons::compile_buttons(p, &mut disc, t, &post_text)?;
+                buttons = crate::titlebuttons::vts_buttons(t, tf, &cmds(commands))?;
+                let ((hl, sel), _) = crate::titlebuttons::colours(t)?;
+                palette = vec![(hl[0], hl[1], hl[2]), (sel[0], sel[1], sel[2])];
+                post
+            } else {
+                vt(disc.compile(&post_text, "vts", ts))?
+            };
+            let pre = match pre {
+                Some(text) if !text.is_empty() => cmds(vt(disc.compile(&text, "vts", ts))?),
+                _ => vec![],
+            };
+            let own = match title_files.get(&t.id) {
+                Some(v) => v.to_str(),
+                None => return crate::errors::key_error(&Json::str(&t.id)),
+            };
+            let n_sub = t.subtitles.len();
+            vts_titles.push(VTitle {
+                stream: if angles.is_some() { None } else { Some(own.clone()) },
+                chapters: points.iter().map(|x| Num::Float(*x)).collect(),
+                audio: audio[..t.audio_tracks.len().max(1).min(audio.len())].to_vec(),
+                subpictures: (0..n_sub)
+                    .map(|j| Subpicture {
+                        lang: sub_langs.get(j).and_then(opt_str),
+                        content: if forced_streams.contains(&(j as i64)) { Some("forced".into()) } else { None },
+                    })
+                    .collect(),
+                palette,
+                pre,
+                post: cmds(post),
+                cell_commands,
+                stills: if held { (1..=points.len() as i64).map(|k| (k, None)).collect() } else { vec![] },
+                uops: crate::uops::dvd_mask(&t.prohibit.iter().map(|x| Json::str(x)).collect::<Vec<_>>())? as i64,
+                parts: match &angles {
+                    Some(a) => {
+                        let mut streams = vec![own];
+                        streams.extend(a.iter().cloned());
+                        vec![Part::Angles { streams, seamless: true, ilvu_vobus: None }]
+                    }
+                    None => vec![],
+                },
+                buttons,
+                ..Default::default()
+            });
+        }
+        let captions = titles.iter().any(|t| t.captions.as_deref().is_some_and(|c| !c.is_empty()));
+        sets.push((ts, vts_titles, menus, captions));
+    }
+    let first_play = cmds(vt(disc.compile(&author::first_play_command(p)?, "fp", 0))?);
+    let mut vmgm_menus = vec![];
+    if !p.menus.is_empty() {
+        let pre = vt(disc.compile(&author::vmgm_title_command(p, py311)?, "vmgm", 0))?;
+        vmgm_menus.push(commands_menu(pre, Some("title")));
+    }
+    for pad in vt(disc.vmgm_pads())? {
+        vmgm_menus.push(commands_menu(pad, None));
+    }
+
+    let en = Some("en".to_string());
+    let mut written = vec![];
+    let mut files: Vec<String> = vec![];
+    for (ts, vts_titles, mut menus, captions) in sets {
+        if let Some(pad) = vt(disc.vts_pad(ts))? {
+            menus.push(commands_menu(pad, Some("ptt")));
+        }
+        let r = vt(vtskit::titleset::write(&video_ts, ts, &vts_titles, &menus, &en, pan_scan, true, (captions, false)))?;
+        files.extend(r.files.iter().cloned());
+        written.push(r);
+    }
+    vt(vtskit::vmg::write(&video_ts, &written, &vmgm_menus, Some(first_play), &en, "oncemore", None, pan_scan, true))?;
+    files.push("VIDEO_TS.IFO".into());
+    files.push("VIDEO_TS.BUP".into());
+    if std::path::Path::new(&crate::pypath::join(&video_ts, "VIDEO_TS.VOB")).exists() {
+        files.push("VIDEO_TS.VOB".into());
+    }
+    files.sort();
+    Ok(files)
 }

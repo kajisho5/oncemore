@@ -573,7 +573,9 @@ class RustParity(unittest.TestCase):
                  "libs.vtskit.scan": (6, 2), "libs.vtskit.lang": (2, 1), "libs.vtskit.disc": (100, 15),
                  "libs.udfkit.image": (15, 20), "libs.bdmvkit.ig": (6, 4), "libs.bdmvkit.patch": (5, 0),
                  "libs.bdmvkit.pgs": (30, 10), "libs.bdmvkit.m2ts": (8, 4), "libs.bdmvkit.program": (3, 2),
-                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10)}
+                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10),
+                 # step 9a (§428): oncemore's own VIDEO_TS writer and title buttons
+                 "libs.oncemore.videots": (18, 9), "libs.oncemore.buttons": (5, 3)}
         for fn, (ran, refused) in least.items():
             got = counts.get(fn, [0, 0])
             self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
