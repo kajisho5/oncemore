@@ -8,7 +8,7 @@ on:
 
 jobs:
   ubuntu:
-    timeout-minutes: 80   # the suite alone was 48 min at 1.6.18 (1913 tests, every tool installed)
+    timeout-minutes: 130  # 74 min in all at step 7 (#289); the suite alone was 48 min at 1.6.18 (§426)
     # Pinned: Ubuntu 26.04 has no libbluray2 package.
     runs-on: ubuntu-24.04
     steps:
@@ -30,6 +30,8 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
+      - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: |
           set -o pipefail
@@ -51,7 +53,7 @@ jobs:
           cd "$RUNNER_TEMP" && oncemore --version && oncemore validate --no-media "$GITHUB_WORKSPACE/examples/basic"
 
   macos:
-    timeout-minutes: 80   # the suite alone was 48 min at 1.6.18 (28 at 1.6.11)
+    timeout-minutes: 130  # cut at 80 min at step 7 (#289), the suite unfinished after 62; 48 min at 1.6.18 (§426)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -61,10 +63,16 @@ jobs:
       - name: Install external tools (Homebrew)
         run: brew install ffmpeg-full xorriso libdvdnav libbluray
       - run: python -m oncemore doctor
+      - name: Browser test dependencies (Playwright, test-only; the Rust GUI server's page, §416)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
       - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
+      - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: |
           set -o pipefail
@@ -129,5 +137,56 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: Oncemore-macOS-arm64
+          path: dist/Oncemore-*.zip
+          if-no-files-found: error
+
+  # The app on the Rust engine (ONCEMORE_ENGINE=rust; DECISIONS §418): the
+  # same build without Python, the Rust binary in its place. Its smoke test
+  # checks what the Rust server already answers: the startup line, the
+  # token, a static file, one API, and that the app starts it.
+  macos-app-rust:
+    timeout-minutes: 45   # the first build of the app's ffmpeg, before the cache
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # CFBundleVersion = commit count
+      - name: The app's ffmpeg, built before (macos/build_ffmpeg.sh)
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: dist/.cache/ffmpeg
+          key: ffmpeg-${{ runner.os }}-arm64-${{ hashFiles('macos/build_ffmpeg.sh') }}
+      # (only when the ffmpeg above is not cached; meson from PyPI in a venv:
+      # Homebrew's meson pulls a Python whose links clash with the runner's)
+      - name: Tools to build the app's ffmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          brew install ninja pkgconf
+          python3 -m venv "$RUNNER_TEMP/meson"
+          "$RUNNER_TEMP/meson/bin/pip" install --quiet meson
+          echo "$RUNNER_TEMP/meson/bin" >> "$GITHUB_PATH"
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Xcode 26 or later (actool reads the layered icon)
+        run: |
+          x="$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$x" ]; then
+            echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          else
+            xcodebuild -version
+          fi
+      - name: Build Oncemore.app on the Rust engine
+        run: macos/build_app.sh
+        env:
+          ONCEMORE_ENGINE: rust
+      - name: Smoke test (the Rust engine and the app starting it)
+        run: macos/smoke_test.sh dist/Oncemore.app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Oncemore-macOS-arm64-rust
           path: dist/Oncemore-*.zip
           if-no-files-found: error

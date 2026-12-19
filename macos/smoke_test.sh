@@ -1,10 +1,64 @@
 #!/bin/bash
 # Launch the built app on a sample project and check that the real UI loads.
 #   macos/smoke_test.sh dist/Oncemore.app
+#
+# An app built with ONCEMORE_ENGINE=rust (Contents/MacOS/oncemore-core;
+# DECISIONS §418) is checked for less, as its server does not answer
+# everything the page asks yet: no Python in it, the engine's startup line
+# and token, a static file and one API (macos/engine_check.py), and that
+# the app starts that engine and shows the page its server serves.
 set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then
+  cd "$TMP"
+  export PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+  export ONCEMORE_CONFIG="$TMP/config"   # (the engine notes the project as recent)
+  echo "==> the Rust engine, no Python"
+  file "$APP/Contents/MacOS/oncemore-core"
+  if [ -e "$APP/Contents/Resources/python" ] ||
+     [ -n "$(find "$APP/Contents/Resources/app" -name '*.py' -print -quit)" ]; then
+    echo "the app carries Python"; exit 1
+  fi
+  echo "==> its server: startup line, token, a static file, the project's state"
+  cp -R "$ROOT/examples/basic" "$TMP/Engine Project"
+  # (the bundle's copy of the page, as the app names it)
+  ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static" \
+    python3 "$ROOT/macos/engine_check.py" "$TMP/Engine Project" "$APP/Contents/MacOS/oncemore-core"
+
+  echo "==> launching the app"
+  cp -R "$ROOT/examples/basic" "$TMP/Sample Project"
+  ONCEMORE_PROJECT="$TMP/Sample Project" ONCEMORE_SMOKE_RESULT="$TMP/result.json" \
+    "$APP/Contents/MacOS/Oncemore" > "$TMP/app.log" 2>&1 &
+  PID=$!
+  ENGINE=""
+  for _ in $(seq 1 120); do
+    # (the engine the app started, seen while it runs)
+    [ -z "$ENGINE" ] && ENGINE="$(pgrep -P "$PID" -l -f oncemore-core || true)"
+    [ -s "$TMP/result.json" ] && break
+    sleep 1
+  done
+  pkill -P "$PID" 2>/dev/null || true
+  kill "$PID" 2>/dev/null || true
+  if [ ! -s "$TMP/result.json" ]; then
+    echo "no result from the app"; cat "$TMP/app.log"; exit 1
+  fi
+  cat "$TMP/result.json"; echo
+  echo "engine process: ${ENGINE:-(not seen)}"
+  [ -n "$ENGINE" ] || { echo "the app did not start oncemore-core"; cat "$TMP/app.log"; exit 1; }
+  python3 - "$TMP/result.json" <<'EOF2'
+import json, re, sys
+r = json.load(open(sys.argv[1]))
+assert not r.get("error"), r
+assert r.get("engine") == "rust", r
+assert re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", r.get("page", "")), r
+print("smoke test passed: the app started the Rust engine and showed the page its server serves")
+EOF2
+  exit 0
+fi
 # away from the checkout: `python -m oncemore` must load the app's own package
 cd "$TMP"
 PY="$APP/Contents/Resources/python/bin/python3"

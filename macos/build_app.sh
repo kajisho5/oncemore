@@ -22,6 +22,15 @@
 #   FFMPEG_CACHE          where build_ffmpeg.sh keeps sources and builds
 #   NOTARIZE=1            notarize + staple (needs APPLE_ID, APPLE_TEAM_ID,
 #                         APPLE_APP_PASSWORD and a Developer ID identity)
+#   ONCEMORE_ENGINE=python|rust
+#                         the engine the app runs (default python, what 1.x
+#                         ships). rust: `cargo build --release` of rust/ for
+#                         ARCH, put in Contents/MacOS/oncemore-core, and no
+#                         Python and no oncemore package, only the package's
+#                         data files (gui/static, the schemas, the web
+#                         player) in Contents/Resources/app/oncemore. Needs
+#                         cargo (rustup); DECISIONS §418.
+#   CARGO_TARGET_DIR      where cargo builds (default rust/target)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,16 +39,23 @@ ARCH="${ARCH:-$(uname -m)}"
 PY_TAG="${PY_TAG:-20260924}"
 PY_MINOR="${PY_MINOR:-3.12}"
 IDENTITY="${CODESIGN_IDENTITY:--}"
+ENGINE="${ONCEMORE_ENGINE:-python}"
 case "$ARCH" in
   arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;
   x86_64) PBS_ARCH=x86_64; KIND=Intel ;;
   *) echo "unsupported ARCH $ARCH" >&2; exit 2 ;;
 esac
+# (the Rust engine's target: the same Mac)
+RUST_TARGET="$PBS_ARCH-apple-darwin"
+case "$ENGINE" in
+  python|rust) ;;
+  *) echo "unsupported ONCEMORE_ENGINE $ENGINE (python or rust)" >&2; exit 2 ;;
+esac
 
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/oncemore/__init__.py")"
 BUILD="$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)"
 APP="$OUT/Oncemore.app"
-echo "==> oncemore $VERSION ($BUILD) for $ARCH"
+echo "==> oncemore $VERSION ($BUILD) for $ARCH, the $ENGINE engine"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 
@@ -91,7 +107,7 @@ else
   /usr/libexec/PlistBuddy -c "Delete :CFBundleIconName" "$APP/Contents/Info.plist"
 fi
 
-if [ -z "${NO_PYTHON:-}" ]; then
+if [ "$ENGINE" = python ] && [ -z "${NO_PYTHON:-}" ]; then
   echo "==> Python $PY_MINOR (python-build-standalone $PY_TAG)"
   CACHE="${PY_CACHE:-$OUT/.cache}"
   mkdir -p "$CACHE"
@@ -131,9 +147,40 @@ if [ -z "${NO_FFMPEG:-}" ]; then
   # (the sources stay in $FF/sources: a release attaches them)
 fi
 
-echo "==> oncemore package"
-cp -R "$ROOT/oncemore" "$APP/Contents/Resources/app/"
-find "$APP/Contents/Resources/app" -name '__pycache__' -prune -exec rm -rf {} +
+if [ "$ENGINE" = rust ]; then
+  # The Rust engine (DECISIONS §418): one binary beside the app's own,
+  # built for this Mac's kind, as old a macOS as the app shell, and without
+  # its symbols (the zip is smaller; a crash still names the functions).
+  echo "==> the Rust engine (rust/, $RUST_TARGET)"
+  if command -v rustup >/dev/null 2>&1; then
+    rustup target add "$RUST_TARGET"
+  fi
+  export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/rust/target}"
+  MACOSX_DEPLOYMENT_TARGET=12.0 CARGO_PROFILE_RELEASE_STRIP=symbols \
+    cargo build --release --locked --manifest-path "$ROOT/rust/Cargo.toml" \
+      --target "$RUST_TARGET" --bin oncemore-core
+  cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" "$APP/Contents/MacOS/oncemore-core"
+  [ "$(lipo -archs "$APP/Contents/MacOS/oncemore-core")" = "$ARCH" ] ||
+    { echo "oncemore-core is not built for $ARCH" >&2; exit 1; }
+  # the package's data files only (the page, the schemas, the web player),
+  # laid out as in the package; no Python
+  echo "==> oncemore data files"
+  (cd "$ROOT" && find oncemore -path oncemore/_vendor -prune -o -type f \
+     ! -name '*.py' ! -name '*.pyc' ! -path '*/__pycache__/*' -print) |
+  while IFS= read -r f; do
+    mkdir -p "$APP/Contents/Resources/app/$(dirname "$f")"
+    cp "$ROOT/$f" "$APP/Contents/Resources/app/$f"
+  done
+  [ -f "$APP/Contents/Resources/app/oncemore/gui/static/index.html" ]
+  if [ -e "$APP/Contents/Resources/python" ] ||
+     [ -n "$(find "$APP/Contents/Resources/app" -name '*.py' -print -quit)" ]; then
+    echo "the Rust build carries Python" >&2; exit 1
+  fi
+else
+  echo "==> oncemore package"
+  cp -R "$ROOT/oncemore" "$APP/Contents/Resources/app/"
+  find "$APP/Contents/Resources/app" -name '__pycache__' -prune -exec rm -rf {} +
+fi
 cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
 
 echo "==> signing ($IDENTITY)"
@@ -148,6 +195,16 @@ while IFS= read -r -d '' f; do
     codesign "${SIGN_OPTS[@]}" "$f"
   fi
 done < <(find "$APP/Contents/Resources" -type f \( -perm -u+x -o -name '*.so' -o -name '*.dylib' \) -print0)
+# the Rust engine beside the app's own executable: the hardened runtime
+# and a timestamp as every other, but none of the entitlements, which only
+# the Python interpreter needs (it loads code it did not sign; §418)
+if [ -f "$APP/Contents/MacOS/oncemore-core" ]; then
+  if [ "$IDENTITY" != "-" ]; then
+    codesign --force --sign "$IDENTITY" --timestamp --options runtime "$APP/Contents/MacOS/oncemore-core"
+  else
+    codesign "${SIGN_OPTS[@]}" "$APP/Contents/MacOS/oncemore-core"
+  fi
+fi
 codesign "${SIGN_OPTS[@]}" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 
@@ -174,4 +231,6 @@ if [ -n "${NOTARIZE:-}" ]; then
 fi
 
 du -sh "$APP" "$ZIP"
+# (the zip's size in bytes, which §418 compares between the two engines)
+echo "==> zip: $(stat -f %z "$ZIP") bytes, the $ENGINE engine"
 echo "==> $APP"

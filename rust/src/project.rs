@@ -10,13 +10,13 @@ use crate::regex::Regex;
 use crate::unicode;
 
 pub const DVD_AUDIO_TRACKS: i64 = 8;
-/// bdmvkit.formats.MAX_AUDIO_TRACKS (the vendored bdmvkit)
-pub const BD_AUDIO_TRACKS: i64 = 32;
+/// bdmvkit.formats.MAX_AUDIO_TRACKS (the vendored bdmvkit crate, §415)
+pub const BD_AUDIO_TRACKS: i64 = bdmvkit::formats::MAX_AUDIO_TRACKS as i64;
 pub const DVD_TITLES: i64 = 99;
 pub const DVD_CHAPTERS: i64 = 99;
-/// bdmvkit.plan.MAX_TITLES and MAX_CHAPTERS
-pub const BD_TITLES: i64 = 999;
-pub const BD_CHAPTERS: i64 = 999;
+/// bdmvkit.plan.MAX_TITLES and MAX_CHAPTERS (the crate's)
+pub const BD_TITLES: i64 = bdmvkit::plan::MAX_TITLES as i64;
+pub const BD_CHAPTERS: i64 = bdmvkit::plan::MAX_CHAPTERS as i64;
 
 pub const BUTTON_PAD: i64 = 12;
 
@@ -24,7 +24,7 @@ pub const BUTTON_PAD: i64 = 12;
 /// cells, so 8 more; a Blu-ray's play item, bdmvkit.formats.MAX_ANGLES
 /// (255 with the source) less one (§404).
 pub const DVD_ANGLES: i64 = 8;
-pub const BD_ANGLES: i64 = 254;
+pub const BD_ANGLES: i64 = bdmvkit::formats::MAX_ANGLES as i64 - 1;
 
 /// angle_limit(fmt): 254 on a Blu-ray, 8 otherwise (an AVCHD card and the
 /// web version are checked as a DVD).

@@ -581,6 +581,48 @@ pub fn recorded_files(data: &Json, path: &str, base: &str, host: &dyn Host) -> V
     b.seen.take().unwrap_or_default()
 }
 
+// -- step 8c (DECISIONS §421) --
+/// projecttemplates._made_menus' builder: the ids of every menu the
+/// project JSON `data` has once it is read (`_Builder(data, path, base,
+/// False, True).build().menus`), its problems left aside; None where the
+/// build raises (Python's `except Exception`), a panic of the builder on
+/// data the schema would refuse included.
+pub fn made_menu_ids(data: &Json, path: &str, base: &str, host: &dyn Host) -> Option<Vec<String>> {
+    // (Python's builder takes a title's or menu's id as m["id"]: one without
+    // stops it with a KeyError, which the caller takes as no menus)
+    for key in ["titles", "menus"] {
+        let items = data.get(key).and_then(|m| m.as_arr()).cloned().unwrap_or_default();
+        if items.iter().any(|m| matches!(m, Json::Obj(_)) && m.get("id").is_none()) {
+            return None;
+        }
+    }
+    let run = || {
+        let mut b = Builder {
+            data: data.clone(),
+            path: path.to_string(),
+            base: base.to_string(),
+            check_files: false,
+            slots: true,
+            fmt: None,
+            issues: vec![],
+            warnings: vec![],
+            host,
+            theme: vec![],
+            disc_audio: vec![],
+            disc_cm: vec![],
+            disc: None,
+            titles: vec![],
+            seen: None,
+        };
+        b.build().ok().map(|p| p.menus.iter().map(|m| m.id.clone()).collect::<Vec<_>>())
+    };
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
+    std::panic::set_hook(hook);
+    r.ok().flatten()
+}
+
 fn kv(k: &str, v: Json) -> (String, Json) {
     (k.to_string(), v)
 }
@@ -1943,6 +1985,13 @@ impl Builder<'_> {
             tone_map: get_or(t, "tone_map", Json::Bool(true)),
             lpcm_bits,
             dither,
+            // step 8f (DECISIONS §423): set by a build
+            video_mode: None,
+            bd_copy: false,
+            dts_hd: vec![],
+            audio_peak_bps: Json::Int(0),
+            lpcm_depth: 16,
+            lpcm_dither: None,
         };
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()

@@ -61,3 +61,42 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// step 7a (DECISIONS §413)
+pub mod captions;
+pub mod contract;
+pub mod encode;
+pub mod later;
+pub mod settings;
+pub mod silencechapters;
+pub mod tools;
+// step 7b (DECISIONS §414)
+pub mod usertemplates;
+pub mod userstyles;
+pub mod discimage;
+pub mod discread;
+pub mod batch;
+pub mod update;
+// -- step 7d: the GUI server's frame (DECISIONS §416) --
+pub mod gui;
+// step 7e: the command line (DECISIONS §417)
+pub mod argparse;
+pub mod cli;
+pub mod clirun;
+pub mod textwrap;
+// step 8a: the menu renderer (DECISIONS §419)
+pub mod menu;
+pub mod symbols;
+// step 8b: bluray and burn (DECISIONS §420)
+pub mod bluray;
+pub mod burn;
+// step 8c (DECISIONS §421)
+pub mod buildqueue;
+pub mod clipboard;
+pub mod projecttemplates;
+pub mod scaffold;
+pub mod testdisc;
+pub mod web;
+// step 8d: the MCP server (DECISIONS §422)
+pub mod mcp;
+// step 8f: the build (DECISIONS §423)
+pub mod buildflow;

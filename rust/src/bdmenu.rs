@@ -365,14 +365,16 @@ pub fn decorations(look: &[u8], rects: &[[i64; 4]], width: i64, height: i64) -> 
     out
 }
 
-/// decoration_buttons(look, rects, width, height, home): each drawn part as
-/// (name, x, y, w, h, its picture), every arrow key back to `home`
+/// decoration_buttons(look, rects, width, height, home): each drawn part
+/// as a bdmvkit igs.Button (the crate's, §415) that cannot be chosen: the
+/// same picture in every state, no commands, every arrow key back to `home`
 pub fn decoration_buttons(
     look: &[u8],
     rects: &[[i64; 4]],
     width: i64,
     height: i64,
-) -> Result<Vec<(String, i64, i64, i64, i64, Vec<u8>)>> {
+    home: &str,
+) -> Result<Vec<bdmvkit::igs::Button>> {
     let mut out = vec![];
     for (k, [x0, y0, x1, y1]) in decorations(look, rects, width, height).into_iter().enumerate() {
         let mut pic = vec![];
@@ -383,7 +385,19 @@ pub fn decoration_buttons(
                 pic.extend(straight(&look[s.min(look.len())..e])?);
             }
         }
-        out.push((format!("~decoration{k}"), x0, y0, x1 - x0 + 1, y1 - y0 + 1, pic));
+        out.push(bdmvkit::igs::Button {
+            id: format!("~decoration{k}"),
+            x: x0,
+            y: y0,
+            w: x1 - x0 + 1,
+            h: y1 - y0 + 1,
+            selected: pic.clone(),
+            activated: Some(pic.clone()),
+            normal: Some(pic),
+            commands: vec![],
+            nav: ["up", "down", "left", "right"].iter().map(|d| (d.to_string(), home.to_string())).collect(),
+            auto: false,
+        });
     }
     Ok(out)
 }

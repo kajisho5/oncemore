@@ -90,7 +90,9 @@ You can also run it from a checkout without installing: `python -m oncemore ...`
 
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
 `ONCEMORE_GENISOIMAGE`, `ONCEMORE_MKISOFS`, `ONCEMORE_XORRISO`, and the menu
-font with `ONCEMORE_FONT`. Folders: `ONCEMORE_CACHE` (the media cache),
+font with `ONCEMORE_FONT`. A variable that is set names that program or
+none: when it names no program, oncemore says the tool is missing rather than
+use another one (DECISIONS §425). Folders: `ONCEMORE_CACHE` (the media cache),
 `ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles),
 `ONCEMORE_ENCODE_PRESETS` (encode presets) and `ONCEMORE_CONFIG` (recent
 projects and settings).
@@ -167,6 +169,13 @@ drafts; the notes come from `docs/release-notes/<tag>.md`. Running the
 workflow by hand (Actions > Release > Run workflow) with `tag` set does the
 same and makes the tag on the commit it ran on; with `publish` ticked as well,
 a 1.0-or-later release is published at once as the latest instead of a draft.
+`ONCEMORE_ENGINE=rust macos/build_app.sh` builds the app on the Rust engine
+(`rust/`, for 2.0) instead: `cargo build --release` for the Mac's
+architecture puts `oncemore-core` beside the app's executable, and the app
+carries no Python; the app starts that binary when it is there, else Python.
+The default, and what 1.x releases, stays Python; CI builds both (the job
+`macos-app-rust`), and the release workflow run by hand takes `engine`
+(DECISIONS §418).
 
 ## Quick start: the app in a browser
 
@@ -2416,15 +2425,60 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7a (DECISIONS §413) added the core that runs the programs: `tools`
+(finding ffmpeg, ffprobe and the other programs, and running them),
+`settings`, `captions`, `encode`, `later`, `contract` and
+`silencechapters`; no program is run, each run is recorded and its answer
+is the case's.
+Step 7b added the menu templates and styles of the user's library, `discimage`, reading a DVD back (`discread`), `batch`, and Check for Updates (`update`: it fetches with macOS's `/usr/bin/curl`, HTTPS to GitHub only, and in the tests the replies are the case's; DECISIONS §414).
+Step 7c gives `rust/` the four libraries' Rust crates, copied whole into
+`rust/vendor/` from each release's commit by `tools/vendor.py <library>
+--rust <version>` at the versions `oncemore/_vendor/` carries, and checks
+them against the Python copies on the calls oncemore makes while building
+the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
+subtitle and IG streams, byte for byte; DECISIONS §415).
+Step 8f runs `captions` and `discimage` on the dvdcc and udfkit crates, and ports the DVD build around `build_project`: the media check (`inspect`), the encode cache, the VIDEO_TS build, the image, `transcode` and `encode_status`, with the menus, subtitles, Blu-ray and programs it calls answered by the cases (DECISIONS §423).
+Step 7e added the command line: `oncemore-core cli ARGS` reads every
+command's arguments as `python -m oncemore` does (the same help at any
+width, usage, errors and values, copied from the argparse of Python 3.11,
+3.12 and 3.13) and runs `validate --no-media`, `simulate --simple-layout`,
+`convert-chapter-menu`, `import-chapters`, `export-chapters`, `new`,
+`chapters --template` and `contract` with the same output, exit status
+and files; the other commands stop with status 69 and say they are not
+ported yet (DECISIONS §417).
+Step 8a added the menu renderer (`menu`: the menu font, layouts, text,
+the highlight and select masks, the ffmpeg commands and the menus'
+pictures and streams; ffmpeg's and ffprobe's answers are the case's, the
+fonts real files; DECISIONS §419).
+Step 8b added `bluray` (the Blu-ray encode commands, the bitrate plan, the hardware encoder's checks, the project as a bdmvkit Program and the BDMV folder written through the bdmvkit crate) and `burn` (the hdiutil and growisofs commands, the writers found, the image's kind and size, the progress and failures read from the writer's output, the wait for a blank disc and the queue of writers); no program is run (DECISIONS §420).
+Step 8c added the web site and MP4 export (`web`), `scaffold`, `testdisc`, project templates (`projecttemplates`), copy and paste between projects (`clipboard`) and the build queue (`buildqueue`), with ffmpeg and the builds recorded and answered by the case (DECISIONS §421).
+Steps 8a to 8f reach main together, with the Rust build of the Mac app (step 7f, DECISIONS §418), in one change (DECISIONS §423).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
-`cargo` and is skipped without it (CI installs it). Where the code would
+`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). The Ubuntu and macOS jobs have 130 minutes, for the full suite with the parity tests (DECISIONS §426). A full disk is refused with the same hint and details in both (DECISIONS §432). The browser tests press the keys the page under test takes, ⌘ on a Mac and Ctrl elsewhere, so they run on the macOS job too (DECISIONS §433). Where the code would
 ask the computer (whether a file is there, the menu font, the slideshow
 cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
+
+`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+frame in Rust (DECISIONS §416): the same address line, token, Host check,
+headers, static files, error answers and job registry as `oncemore gui`,
+with the handlers whose modules are ported (27 of them: the project's state
+and saving, new projects, uploads and links, name lists, scripts, menu
+templates, the flowchart, files, backups, folders, the queue); the others
+answer 501 with the code `not_ported`. `tests/rust_gui_parity.py` starts
+both servers on the same project and compares every answer byte for byte.
+
+`oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
+§422): the same JSON-RPC on stdio, the same tool list and schemas, and the
+same answers from the tools whose work is ported (making, reading, writing
+and editing a project, importing media, validate without media, simulate,
+converting a chapter menu); the others answer a tool error with the code
+`not_ported`. `tests/rust_mcp_parity.py` feeds both servers the same
+sessions and compares every line they write.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests

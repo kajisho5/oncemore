@@ -11268,3 +11268,1291 @@ literal/length code. The macOS run of `test_zlib` is the test.
 
 The app does not use the Rust yet: the Python package is still the code
 that runs and ships (§396).
+
+
+## 413. Rust port of the core, step 7a
+
+Step 7a of the port (method A, §396): the core that runs the programs, in
+Rust beside the Python, which stays the code that runs and ships, each
+module proved equal by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases7a.py`. The patterns of §406 and §409 stand: the
+standard library only, a crate that is not published, Python's behaviour
+copied with its faults. (Steps 7b and 7c are other branches'.)
+
+**The program seam.** No program is run. `tools.rs` has a `Host` trait for
+everything the Python asks the computer through `subprocess`, `shutil`,
+`os` and `time`: which programs are on PATH, the platform, the
+environment, files, a process started and waited on. Both drivers give it
+the same made-up world (`rust/src/parity7a.rs`, `tests/rust_parity_cli7a.py`):
+a folder of its own, files the case writes there, the programs `which`
+finds, and one answer per run (exit status, stdout and stderr, a timeout,
+a missing program, a file written at the command's last argument). Each
+run is recorded: the command, the folder, the environment changed from
+the world's, where stdin, stdout and stderr go, text or bytes, and the
+timeout; the folder's files after the call are compared too, with their
+text. dvdcc's captions and the menu font are answered the same way until
+the libraries are vendored (step 7c).
+
+**Ported** (`rust/src/<module>.rs`):
+
+* `tools`: finding ffmpeg, ffprobe and the other programs (`find`, the
+  bundled ones and PATH), `install_hint`, `require` and `doctor`, the
+  filter, encoder and drawtext checks and `version` (ffmpeg's answers
+  given), `iso_tool`, `still_input`, `tail`, the cancel token
+  (`current_token`, `cancellable`, `check_cancelled`, `carry`, `stop`),
+  `popen`, `finished` and `run` (its errors as `MissingToolsError` and
+  `OncemoreError` with the output's tail).
+* `settings`: the settings file read and written, every getter and
+  setter (the cache folder and its limit, the encoder's threads, low
+  priority, the update check at start, its last date and the skipped
+  version), `cache_dir` and the preferences.
+* `captions`: `load` and `inject_file` (dvdcc's calls recorded).
+* `encode`: probe and its readings (HDR, rotation, chapters, ratios), the
+  fit and the filters, the bitrate plan, LPCM, the audio and loudness
+  graphs and their measurement, clips, the video arguments, `run_ffmpeg`
+  (the progress read from `-progress`, the `.part` file renamed) and
+  `encode_title`, `extract_thumbnail`.
+* `later`: `parse_at`, `wait_until` and `pause` (the clock and the sleep
+  given; a token cancelled after so many sleeps).
+* `contract`: the contract document.
+* `silencechapters`: silences and envelopes read from ffmpeg's output, the
+  jingle's plays (correlation), the cut marker, the plan, the menu of
+  names, and writing a plan into a project (`apply`, `route`,
+  `set_chapters`, `retheme`, `relabel`).
+
+**Not compared**, ported all the same: real time (the stall watchdog of
+`run_ffmpeg`, `tools.watch`'s timeouts against the clock), a real
+process's live progress and its priority and signals on cancel, and the
+named pipe of `_through` (the Python's `os.mkfifo` is made to fail in the
+cases, so both take the `.part` file way). What these do with the answers
+given is compared; when they happen is not.
+
+**Cases.** tools 680, settings 320, captions 110, encode 3,920, later 234,
+contract 60 and silencechapters 3,410: 8,734 in all, 65,797 with the
+earlier steps'. Each module's test counts the cases that ran and those
+refused per function. They pass byte for byte under Python 3.11, 3.12
+and 3.13.
+
+**Speed.** `python rust/tools/bench.py tools settings captions encode
+later contract silencechapters` (best of 3, start taken off): 11.37 s for
+Python against 1.43 s for Rust, 7.9 times; encode 7.9, silencechapters
+8.3, tools 7.9, settings 5.7 times. captions, later and contract are too
+small to show more than the start.
+
+**The Rust's own.** `pulldown.progressive_program_stream` (step 3) raises
+the message alone, which its own cases compare; the Python's
+`OncemoreError` has a hint ("Build again: …"), which `encode_title` now
+adds when it passes the error on.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `settings`: a cache limit given as a huge int, an encoder thread count
+  of `Infinity` and a huge int for the update check's date raise `OverflowError`, which the checks do not catch.
+* `encode.encode_title` probes every clip even when `probes` already has
+  it (`setdefault(c.source, probe(c.source))` calls the probe first).
+* `encode.measure_loudness`: loudnorm's JSON that is not an object (a
+  list, a string) raises `TypeError`, not the `OncemoreError` for an
+  unreadable measurement.
+* `encode`: a ratio without a colon (`_ratio`) raises `ValueError` from
+  the unpacking, outside the `try`; `audio_rates` checks `isdigit()` and
+  then `int()`, so a superscript digit ("²") raises `ValueError`;
+  `probe` lets `JSONDecodeError` (ffprobe's output not JSON) and
+  `AttributeError` (JSON that is not an object) escape, as `_hdr` does
+  for its frames.
+* `encode.shift_filter` and the loudnorm target: a value that is not a
+  number raises `TypeError` (or `ValueError` for a string) from the
+  comparison or the format.
+* `encode.encode_title`: a duration of `None` reaches `f"{:.3f}"` after
+  ffmpeg has run, a `TypeError`.
+* `silencechapters`: ffmpeg's `max_volume` read as "1.2.3" raises
+  `ValueError` from `float()`; `TimeoutExpired` escapes from `silences`,
+  `envelope`, `check_sound` and `cut_marker`; `menu` with a heading that
+  is not text (after the options) raises `TypeError`.
+
+The app does not use the Rust yet: the Python package is still the code
+that runs and ships (§396).
+## 414. Rust port of the core, step 7b
+
+Step 7b ports six more modules to `rust/` (oncemore-core, standard library
+only), each compared with the Python byte for byte by the parity test as
+before (§396, §402, §406, §409, §412): `usertemplates`, `userstyles`,
+`discimage`, `discread`, `batch` and `update`. The Python still runs and
+ships; nothing a disc is made of changes.
+
+* **usertemplates, userstyles** (`rust/src/usertemplates.rs`,
+  `userstyles.rs`): the library's folder (`ONCEMORE_TEMPLATES`,
+  `ONCEMORE_STYLES`, XDG or Application Support), saving (files copied,
+  names made unique, `_FILE_RE` with `re.I`'s folds of `İ ı K ſ` and `$`
+  before a last newline, `os.path.realpath` as posixpath does it), listing,
+  applying (files placed in `media/`, the same file not copied twice, links
+  the project lacks made "stop") and deleting. The face a style's font is
+  drawn with is found by `fontfaces` as in step 5, the font list given as
+  data.
+* **discimage** (`discimage.rs`): udfkit is a library of its own
+  repository (§105) and its crate is step 7c's, so its writers and reader
+  are a trait, `Udf`, that the caller gives; a `UdfError` becomes
+  `library_failed` as in the Python, and `write_dvd` turns `ecc` on unless
+  asked. The parity drivers answer it from the case and record each call.
+* **discread** (`discread.rs`): VIDEO_TS folders and ISO 9660 images read
+  (titles, chapters, cells, angles, audio, the label), titles copied out of
+  the VOBs, and `import_titles`. What it asks of other modules and of
+  ffprobe (`tools.find`, ffprobe's audio ids, `encode.probe`,
+  `encode.longest_gop`, `encode.dvd_compliance`) is a trait, `Host`; no
+  piece of `tools` or `encode` (step 7a's) is copied in.
+* **batch** (`batch.rs`): the sessions CSV (with the CSV reader of
+  `namelist`, which now also gives each row's line number), `{{column}}`
+  filled in, `plan` with `build_project`, `verify` (the image's volume
+  names through `Udf`, its VIDEO_TS read through the ISO 9660 reader of
+  `layerbreak`), the manifest, and `run`. `build.inspect`, `build.build_iso`,
+  `build._remove_on_failure`, the reporter and the clock are the caller's
+  (`Inspect`, `Host`).
+* **update** (`update.rs`): the version compared (`\d` of any script, the
+  4300-digit limit), the address check (`urllib.parse.urlsplit` and its
+  `hostname`, bracketed hosts and the NFKC check included), the request
+  (its address as `urllib.request.Request` keeps it, `User-agent`,
+  `Accept`, the 20 s), redirects followed as `HTTPRedirectHandler` follows
+  them (`Location` or `URI`, the schemes it allows, an empty path made
+  "/", `quote` in ISO-8859-1, `urljoin`, the loop limits and their words)
+  and refused off GitHub's hosts, HTTP errors and a failed connection as
+  "cannot reach GitHub", the release read (`json.load` of the bytes: the
+  encoding found as `json` finds it, its errors in each Python's words),
+  the Mac's zip found, SHA256SUMS read (1 MiB at most) and the zip kept
+  only when its SHA-256 matches, with its progress in 64 KiB pieces. The
+  settings of the check at start (§372) are ported as functions of the
+  settings' data (`update_at_start_env`, `update_at_start`,
+  `set_update_at_start`, `update_last_check`, `update_check_due`,
+  `note_update_check`, `update_skipped`, `set_update_skipped`, and the
+  start check's "off", "launch" and "day" as `gui/server.py` decides them);
+  reading and writing the settings file is step 7a's `settings`.
+
+**The fetch runs macOS's curl.** Rust's standard library has no TLS, and
+the crate takes no dependency, so `update::Curl` runs `/usr/bin/curl`,
+which every Mac has, once for each request the Python would send (the
+first address, then each redirect the port decides to follow). Its
+arguments: `-q` (no `~/.curlrc`), `--silent --show-error`, `--http1.1`
+(urllib's HTTP; the status line keeps the reason phrase that becomes the
+error's words), `--proto =https --proto-redir =https` (HTTPS only, as
+`SCHEMES`), `--max-redirs 0` and no `-L` (curl follows nothing: redirects
+are followed by the ported urllib logic, so only GitHub's hosts are ever
+asked), `--globoff --path-as-is` (the address sent as written), the
+request's own headers (`User-agent: oncemore/<version>`, `Accept` only when
+the Python sends one, an empty `Accept:` taking out curl's own;
+`Accept-Encoding: identity` and `Connection: close` as `http.client`
+sends them), `--connect-timeout 20` and `--speed-limit 1 --speed-time 20`
+(urllib's 20 s for the connection and for any stall, as a socket timeout
+works), `--include --suppress-connect-headers` (the head before the body
+on standard output; an interim 1xx head is passed over), `--cacert
+/etc/ssl/cert.pem` on a Mac when that file is there (the certificates the
+Python's TLS context loads there), and `--url` with the address less its
+fragment. The body is read from curl's output as the Python reads the
+reply: all of it for the release, 1 MiB of SHA256SUMS and no more (curl is
+stopped), the zip in 64 KiB pieces. curl's exit 28 is "timed out", as a
+socket timeout says; any other failure before the head is curl's own words
+as the URLError's reason (out of parity, as a program's words are). No
+request is made that the Python does not make: the same addresses, in the
+same order, only when the person asks (or the check at start is on).
+
+In the parity test the fetch is kept out the way programs are (§409):
+both drivers answer each request from the case (a status, reason, headers
+and body, or no connection) and record it as the curl command it is; the
+Python driver gets there through a stand-in for urllib's HTTPS handler, so
+urllib's own redirect and error handling run. The test checks that every
+recorded command is HTTPS only, follows no redirect, has the 20 s and goes
+to an allowed address, and that `update.rs` is the one file of the crate
+that runs a program (once) and that none uses `std::net`. The real fetch
+was tried once by hand against GitHub (the latest release checked, its
+SHA256SUMS fetched through the redirect to its download host).
+
+**Cases.** 1,623 new cases (`usertemplates` 300, `userstyles` 90,
+`discimage` 120, `discread` 410, `batch` 260, `update` 443): libraries
+and project folders written for each case, damaged templates and styles;
+DVD-Video discs made up (titlesets with chapters, program chains, angle
+cells and audio streams, as folders, folders holding VIDEO_TS, lower-case
+names and ISO images) and damaged ones; session CSVs of every shape and
+whole batch runs, each image read back; releases and replies made up
+(redirects followed, refused and looping, HTTP errors, no connection,
+damaged JSON); and the settings of the check at start. They pass byte for
+byte on Python 3.11, 3.12 and 3.13. One address is left out:
+`https://[V1.x]/` is an IPvFuture host to Python 3.13 but not to 3.11 and
+3.12 (a capital V); the port takes 3.13's. `python rust/tools/bench.py`
+for these modules, start taken off: 5.8 s for Python against 1.5 s for
+Rust (most of both is writing the cases' files; `update` 27 times).
+
+**Faults of the Python found**, ported as they are (Method A) and not
+fixed here:
+
+* `usertemplates.list_templates` and `userstyles.list_styles`: one
+  `template.json` or `style.json` holding JSON that is not an object (or a
+  menu that is not one, or buttons without a length) stops the whole list
+  with AttributeError or TypeError.
+* `usertemplates.save` with a name (or, without one, a menu id) that is
+  not a string: AttributeError. `_folder` and `userstyles._folder` with an
+  id that is not a string: TypeError, not "bad template id".
+* `usertemplates._link_ok("chapter")`: IndexError. `_targets` with a title
+  without an id: KeyError; with an `auto_chapter_menu` id that is not a
+  string: TypeError.
+* `usertemplates.apply` on a template without a menu, or whose menu is
+  not an object: KeyError or TypeError, not "damaged".
+* `userstyles.save` with a font that is not a string: TypeError from
+  `os.path.join`; `userstyles.apply` with props or a font that is not what
+  it expects: TypeError or AttributeError.
+* `discread`: damaged IFO files and images escape as `struct.error` or
+  IndexError, not `disc_bad_ifo`; `copy_title` leaves `<dest>.part` behind
+  when it fails; `import_titles` with `disc` not an object raises
+  AttributeError, and with `titles` an object it copies every title first
+  and then raises AttributeError.
+* `batch.read_sessions`: a CSV the reader refuses (`csv.Error`) escapes as
+  it is.
+* `update.check`: a reply that is not JSON escapes as JSONDecodeError or
+  UnicodeDecodeError, and a release that is not an object or has fields of
+  other types as AttributeError, KeyError or TypeError, none of them
+  "cannot reach GitHub"; a tag of more than 4300 digits is a ValueError.
+* `update.download`: a Content-Length that is not a number is a
+  ValueError; a missing folder a raw FileNotFoundError.
+* `settings.update_last_check` with a number too large for a float:
+  OverflowError.
+
+**Not ported:** the endpoints of `gui/server.py` that call these modules
+(the start check's decision is ported, its HTTP is not), reading and
+writing the settings file (7a), `tools`, `encode` and `build`'s builds
+(given by the caller), and udfkit itself (7c).
+## 415. Rust port of the core, step 7c: the four library crates
+
+The disc formats are four libraries of their own repositories (§105), and
+each now has a Rust crate beside its Python package, std only, in the
+library's `rust/` folder. oncemore's Rust core (`rust/`) takes them the way
+the Python package takes `oncemore/_vendor/`:
+
+* `tools/vendor.py <library> --rust <version> [checkout]` copies the crate
+  of a release into `rust/vendor/<library>/`, replacing what is there: the
+  files git tracks under `rust/` at the commit of the tag `v<version>`
+  (no build output), the files the crate reads from beside it at the same
+  places (its README, the `contract/contract.json` that bdmvkit, dvdcc and
+  udfkit include with `include_str!`; found from Cargo.toml and the
+  `include_str!`/`include_bytes!` in the sources, so nothing is edited),
+  and the licence files. The tag must be on a remote branch (a release),
+  and the crate's Cargo.toml, the pyproject.toml and `__version__` must all
+  say that version. UPSTREAM names the tag and its commit. Without a
+  checkout the tag is cloned from GitHub. `rust/Cargo.lock` is updated.
+  The copies are never edited (CLAUDE.md says so, as for
+  `oncemore/_vendor/`); `tests/test_vendor.py` checks that each Rust copy
+  is the version of the Python copy, and the library-updates workflow
+  takes both in the same pull request.
+* `rust/Cargo.toml` has them as path dependencies
+  (`vendor/<library>/rust`). Taken: vtskit 0.7.3
+  (9e42f2a3a92ce6fe546099d00aed6d54551792e7), udfkit 0.3.3
+  (d2b84d29dc72dfe4dc7a2877e467e2165634591b), bdmvkit 0.12.0
+  (6b350ae4b28e2b24ca3adb8cd2235934399d31d2), dvdcc 0.2.2
+  (8f669eeec18dbc97a5817f97a85d837692bc2a87): the versions
+  `oncemore/_vendor/` carries. Still std only; `cargo build` and
+  `cargo test` work offline.
+
+Where the Rust core already ports a caller, it now calls the crate:
+`project`'s Blu-ray limits are bdmvkit's constants (`MAX_AUDIO_TRACKS`,
+`MAX_TITLES`, `MAX_CHAPTERS`, `MAX_ANGLES`), `videots.menu_buttons_most`
+uses vtskit's `menu.groups`, `videots.disc_of` gives the `lang.Disc` itself
+(`LangDisc::lang`), `titlebuttons.vts_buttons` makes vtskit's
+`TitleButtons` and `Button`, and `bdmenu`'s decoration buttons are
+bdmvkit's `igs::Button` (the step-6 parity cases print the library objects
+now, on both sides, where they printed stand-ins).
+
+The other callers are not ported yet: `build` (the VIDEO_TS and BDMV
+writers through `videots` and `bluray`, the scripts' check, the Blu-ray
+subtitle tracks), `subtitles` (the DVD subtitle muxer), `encode`
+(captions), `bdmenu`'s IG stream and `discimage` (`captions` and
+`discimage` themselves are being ported in steps 7a and 7b, over an
+interface to the library; their implementation on these crates can follow
+once both are on main). For them the parity driver calls the crates the
+way the Python calls the libraries, on oncemore's own inputs.
+`tests/rust_parity_libs.py record FOLDER ARGS...` runs `oncemore ARGS...`
+with every call of a vendored library written down (its arguments as
+JSON, the files it reads copied aside, and what it made), and each call is
+a parity case: the Python driver replays it on the vendored package, the
+Rust driver (`rust/src/parity7c.rs`) on the crate, and their results and
+the digests of every file they wrote are compared. `udfkit` goes through
+`oncemore.discimage` (an UdfError is an OncemoreError, ECC on by default)
+and dvdcc through `oncemore.captions` (a CaptionError from a load is a
+ProjectError) on both sides.
+
+`test_libs` records four builds (`oncemore testdisc` and `oncemore init`,
+each as a DVD and a Blu-ray, `iso --fast`, the image dated 2000-01-01 as
+`tools/golden.py` does): 89 calls (titlesets and the VMG written as a
+whole VIDEO_TS, subtitle units and the mux, the command compiler, the ISO
+images, plan and volume names, IG streams and their stream type, PGS
+timelines, palettes, pictures and .sup files, the BDMV folder with its
+.mpls, .clpi and the clips). Each replayed in Python must give what the
+build made, so a case is the call oncemore made. To them come cases made
+from them (every stream and clip read scanned; a titleset 100, a language
+that is not one, a VM command of 1 byte, cues that end first or fall off
+the screen, labels a disc cannot carry, a date before 1970, a menu with
+no buttons, colours that are none, a playlist of a title that is not
+there, chapters past the clip, the clips copied rather than moved),
+`oncemore.captions` on SubRip, WebVTT, ASS, text script and .scc files
+(broken, empty and missing ones too) at several offsets, positions and
+standards with `inject_file` into an MPEG-2 stream ffmpeg makes, bdmvkit's
+`Navigation` of the build's projects as `bluray.program` makes them, and
+their DVD command texts (`author`'s, ported) compiled by the ported
+`videots.disc_of`'s `lang.Disc`. 575 cases, 129 of them refused; all equal
+byte for byte. No fault was found in the Python (nor in the crates). The
+test takes about 140 s, most of it the four builds; it needs ffmpeg, which
+CI has on Ubuntu and macOS.
+
+`python rust/tools/bench.py libs`: 10.5 s for Python, 15.0 s for Rust.
+That is the drivers', not the libraries': the Rust driver hashes every
+file it checks (the ISO images and the clips, about 1.5 GB) with the core's
+SHA-256, which uses no SHA instructions of the processor, and hashlib
+does; without the hashing the ISO cases take 1.4 s in Rust against 2.6 s in
+Python with it. By function, Rust against Python: IG streams 0.10 s
+against 1.92 s, subtitle units 0.01 against 0.27, PGS 0.05 against 0.38,
+the command compiler 0.00 against 0.18, VIDEO_TS 2.5 against 3.1 (both
+mostly writing files).
+
+**Licences, for the owner.** vtskit and bdmvkit are LGPL-3.0-or-later;
+udfkit and dvdcc Apache-2.0. A Rust crate is linked statically into the
+program that uses it, so when the Mac app ships the Rust core, the LGPL
+(section 4) asks that a person can relink the app with a changed vtskit or
+bdmvkit: the app's own object files (or its source) must be offered so
+that the program can be relinked, with the library's source, which is
+public on GitHub at the commit UPSTREAM names (or the app links the
+libraries dynamically, which Rust does not do for crates by default). The
+app must also carry the licence texts and notices: COPYING and
+COPYING.LESSER for each LGPL library, a notice that it uses them and under
+which licence, and LICENSE and NOTICE for udfkit and dvdcc. The vtskit
+release carries COPYING.LESSER but not COPYING (the GPL the LGPL builds
+on); the copy has what the release has. None of this is decided here: the
+app does not ship the Rust yet (§396).
+## 416. Rust port of the GUI server, step 7d: the frame
+
+The Mac app starts `python3 -s -m oncemore gui <dir> --no-browser` and
+reads the address `http://127.0.0.1:<port>/#token=…` from what it prints.
+`oncemore-core gui` (rust/src/gui) is the same server in Rust, standard
+library only (`std::net::TcpListener`, a thread for each connection): the
+frame of `oncemore/gui/server.py`, with the handlers whose modules are
+ported wired to the Rust ports. The app does not use it yet.
+
+**What is ported.**
+
+* The command: `gui [project] [--port N] [--no-browser] [--json] [-v]`, a
+  project file taken for its folder, the folder made when missing, the
+  recent projects' list written, and the three lines `oncemore GUI for
+  <folder>`, the address and `(Ctrl+C to quit)` on standard error (with
+  `--json`, the same message as a log event on standard output); the
+  argument errors and exit status 2 as argparse gives them.
+* HTTP as `BaseHTTPRequestHandler` does it: HTTP/1.0, so one request a
+  connection, never kept alive; the request line and header lines at most
+  65536 bytes (414, 431 "Line too long"), at most 100 headers (431 "Too many
+  headers"), the version checks (400 "Bad request version", 505 for 2.0
+  and up), HTTP/0.9 (no status line, GET only), 501 for any method but GET,
+  HEAD, POST and PUT, the error page's HTML, `//` at the start of a path
+  made `/`, headers read as `email`'s compat32 parser reads them (folded
+  lines, no colon). The status words and the error pages follow the Python
+  the server stands in for (`ONCEMORE_RUST_AS_PYTHON`, 3.13 if not set):
+  3.13 says "Content Too Large", "URI Too Long", "Unprocessable Content",
+  3.11 and 3.12 the older words; 3.11 and 3.12 read headers after an
+  HTTP/0.9 line and answer a bad version without a status line, 3.13 does
+  neither.
+* `route`: the Host header (`127.0.0.1:<port>` or `localhost:<port>`, any
+  case) or 403 `bad host`; the static files of `oncemore/gui/static` with
+  the same `mimetypes` answers (the table of each Python version and the
+  system's `mime.types` files, read as `mimetypes` reads them), `; charset=
+  utf-8` on text, `Cache-Control: no-store`, `X-Content-Type-Options:
+  nosniff` and the Content-Security-Policy, 404 outside the folder, 405 for
+  other methods; the token (`X-Oncemore-Token`, or `?token=` for the four
+  image endpoints), 401 `missing or wrong token`; `jobs/<id>`,
+  `job/cancel`, `job/pause` and `api_<method>_<name>`, 404 `no_endpoint`.
+* The errors as `route` maps them: 403 `forbidden`, 400 `bad_request`, 404
+  `not_found`, 409 (SaveConflict), 422 for ProjectError (with its issues)
+  and OncemoreError (with its hint and details), 500 `io_error`, each with
+  its code and params. A ported module's error carries its hint and
+  attributes after a NUL in the message; the server reads both forms the
+  ports use (JSON, or the hint alone). `presets.project` and `presets.new`
+  had dropped their hints; they carry them now (the parity driver's
+  messages, `str(e)`, stop at the NUL).
+* The request body as `body_json` reads it (`schemalite.loads`, numbers too
+  large refused as `schema_invalid`, a body that is not an object refused).
+* The jobs registry: jobs and their state as `api_job` answers it (the
+  estimate of time left, pausing that stops the clock), the queue (at most
+  100), the plans and the stops that came first (kept 60 s, at most 1000),
+  and caffeinate (`caffeinate -i -w <pid>` on macOS while a job runs).
+  No job kind is ported yet, so the registry stays empty: `jobs/<id>`
+  answers `no such job`, cancel and pause `nothing is running`, the queue's
+  moves `queue_gone`.
+* The project: loading with its revision, saving with the revision and
+  conflict checks (§192), backups (every 300 s, 30 kept), the media list,
+  paths kept inside the folder, removed/ for media taken out.
+
+**Wired handlers (27).** `GET state`, `PUT project`, `POST new` (blank, and
+from a built-in preset), `POST stop`, `POST chapters_plan_cancel`, `POST
+script_check`, `POST upload`, `POST link_media`, `POST names`, `POST
+convert_chapter_menu`, `POST graph`, `GET templates`, `POST template`, `GET
+file`, `POST job_cancel` (and `job/cancel`), `POST job_pause` (and
+`job/pause`), `GET queue`, `POST queue_move`, `queue_remove`,
+`queue_cancel`, `queue_clear`, `POST media_remove`, `GET backups`, `GET
+backup`, `GET stat`, `GET recent`, `GET dirs`; and `jobs/<id>`.
+
+**Remaining work.** These answer 501 with `{"error": "<METHOD /api/name>
+is not ported to the Rust server yet", "code": "not_ported", "params":
+{"endpoint": …}}` until the modules they need are ported:
+
+* settings and preferences (`settings`, `update`): `GET/PUT settings`,
+  `GET/POST prefs`, `GET/POST update_prefs`, `POST update_check`,
+  `update_download`, `update_start_check`, `update_reveal`, `GET
+  update_status`;
+* the build and what runs ffmpeg (`build`, `encode`, `menu`, `bluray`,
+  `web`, `silencechapters`, `tools`): `POST menu_check`, `validate`,
+  `split_disc`, `scenes`, `chapter_file`, `chapter_rename`,
+  `chapters_plan`, `names_menu_preview`, `slideshow`, `clips`, `paste`,
+  `join`, `sim`, `routing`, `sim_menu`, `import_psd`, `proxy`, `preview`,
+  `build`, `transcode`, `slideshows`, `encode_status`, `queue`; `GET
+  font_faces`, `probe`, `adjusted`, `frame`, `subtitles`, `proxy`,
+  `waveform`; `PUT subtitles`;
+* templates and styles the person saved (`usertemplates`,
+  `projecttemplates`, `encodepresets`' library): `GET user_templates`,
+  `project_templates`, `user_styles`, `encode_presets`; `POST
+  save_template`, `apply_template`, `delete_template`,
+  `save_project_template`, `rename_project_template`,
+  `delete_project_template`, `import_template`, `save_style`,
+  `apply_style`, `delete_style`, `save_encode_preset`,
+  `import_encode_preset`, `delete_encode_preset`;
+* discs and drives (`discread`, `burn`): `GET drives`, `disc_titles`,
+  `disc_image`; `POST import_disc`, `burn_image`;
+* the system and other projects (`cli`, `scaffold`, `testdisc`): `POST
+  reveal`, `open`, `switch`, `save_as`, `export`.
+
+Parts of wired handlers answer the same 501: `POST new` from a project
+template, a sample or the player test disc; `POST graph` of a project with
+titles made of clips (`clips.apply_all` probes them); `GET file` of a TIFF
+or TGA picture (drawn by ffmpeg).
+
+**Where the Rust differs, on purpose.**
+
+* `Server:` is `oncemore/<version>` without ` Python/<version>`.
+* Python reads a body of any length into memory and waits for ever on a
+  negative Content-Length; the Rust refuses a JSON body over 64 MiB (413,
+  `too_large`) and a negative length (400).
+* Python keeps a thread waiting for ever on a client that stops sending;
+  the Rust lets it go after 10 s without a byte.
+* An upload's free-space check (§188) is not made: the standard library
+  cannot ask a disk's free space.
+* No menu font is found (`find_font` reads the font list), so labels are
+  measured by the estimate, and drawtext's answer in `state` is from
+  ffmpeg's filter list (no font) or a draw with `ONCEMORE_FONT`.
+
+**Faults found in the Python (copied, not fixed here).** A token header
+that is not ASCII makes `secrets.compare_digest` raise TypeError, which
+`route` does not catch: the connection is closed with no answer and a
+traceback is printed. The Rust drops the connection the same way. The
+body limit and the idle client above are also Python faults.
+
+**Tests.** `tests/rust_gui_parity.py`, run by `tests/test_rust_parity.py`
+(so CI's parity step fails on a skip): both servers started as the Mac app
+starts them, on the same copy of examples/basic with a picture, a subtitle
+and a name list (the folder and an empty config folder put back between
+them), PATH without programs, the same 134 requests as raw bytes (the
+token right, wrong, missing, in the query and not ASCII; Host right, in
+capitals, wrong and missing; the static files, HEAD, `//`, paths outside;
+every wired handler with real inputs and refused ones, the examples' name
+lists included; JSON that is broken, not an object, too large a number,
+not UTF-8, lengths that are words or short; and broken requests), the
+answers compared whole but Date, Server and the clock's times; the
+startup lines, `--json`, `-v`, `--port` and the argument errors; every
+unwired handler answers 501 `not_ported`; the Rust's limits; and a
+Playwright check that opens the page from the Rust server, deletes a
+title (saved through `PUT project`) and opens the flowchart. They pass
+under Python 3.11, 3.12 and 3.13. The browser tests of tests/test_gui.py
+and the other `*_gui` tests start the Python server in the test's own
+process and read its `App`, so they cannot be pointed at the Rust server.
+
+Time on the test's machine (median of five): the Rust server prints its
+address 0.004 s after it is started, the Python one 0.235 s; the 133
+requests that are answered take 0.157 s against 0.263 s, most of it the
+connections and the 940 KB of app.js.
+## 417. Rust port of the CLI, step 7e: arguments and the ported commands
+
+Step 7e of the port (method A, §396): oncemore's command line in Rust,
+beside the Python, which stays the code that runs and ships.
+`oncemore-core cli ARGS` is `python -m oncemore ARGS`; the binary named
+`oncemore` (`cli::PROG`) runs it the same way, so the final program only
+changes the name. The standard library only, as before.
+
+**The arguments.** `rust/src/argparse.rs` copies argparse for exactly what
+`cli.make_parser` uses (sub-commands and nested ones, store, store_true,
+append, help, version, choices, types, defaults, nargs `?` and `+`,
+required options, parents, `set_defaults`), and `rust/src/cli.rs` builds
+the same parser. The help is the same byte for byte at every width
+(`$COLUMNS`, else the terminal's, else 80, as `shutil` reads them), with
+textwrap's word splitting in `rust/src/textwrap.rs`; so are the usage
+lines, the errors (exit status 2), `--version`, abbreviations, `--`, and
+the namespace each command gets. Each Python's argparse is a little
+different, and `Flavor` says which is copied: 3.12.8 and later find an
+ambiguous abbreviation late, drop `--` by its place, keep empty
+positionals for what follows and split `-x=value`; 3.12.8 to 3.12's last
+list choices without quotes; 3.13 writes "-o, --output OUTPUT" and wraps
+the usage by its parts; before 3.13.11 textwrap keeps the space before a
+long word that starts a full line. `oncemore-core cli` copies 3.13.11
+(the app's Python); `cli-as X.Y.Z` copies another.
+
+**The ported commands** run for real, with the same stdout, stderr, exit
+status and files as the Python: `validate --no-media`, `simulate
+--simple-layout` (no title made of clips), `convert-chapter-menu`,
+`import-chapters`, `export-chapters` (no chapter at every clip), `new`
+(empty, from a preset, `--list-presets`), `chapters --template` (and its
+"give a project and --names" refusal) and `contract`; with `--json`, the
+same JSON Lines events. `cli.main`'s handling is copied: a ProjectError
+with its issues (2), an OncemoreError with its hint and details (its
+class's status), an OSError through `tools.os_failure` (a full disk, a
+file gone, no permission), and any other error as a traceback whose last
+line is Python's (status 1). The menu font the labels are measured with
+is found as `menu.find_font` finds it (disc.font, `$ONCEMORE_FONT`, the
+Mac's and Linux's font folders, `fc-match`), the slideshow cache as
+`settings.cache_folder` says, and a navigation script's random numbers
+come from `$ONCEMORE_SEED` when it is set (the test's), else the clock.
+
+**Not ported yet.** These parse their arguments in full (a bad one is
+refused as Python refuses it) and then stop with exit status 69
+(`NOT_PORTED`, EX_UNAVAILABLE), "oncemore X is not in the Rust core yet:
+it needs ..." and the hint to run the Python oncemore; with `--json` an
+error event with `"code": "not_ported"`: `doctor` (tools), `init`
+(scaffold), `testdisc`, `validate` with media, `split-disc` and `request`
+(build.inspect, ffprobe), `simulate` without `--simple-layout` (the menu
+layout, menu.MenuBuilder) or on clips (encode.probe), `export-chapters` of
+a title with a chapter at every clip (encode.probe), `import-psd` (the
+menu's pictures written), `clean` and `cache` (settings), `scenes`,
+`build`, `export-mp4`, `iso`, `batch`, `queue`, `transcode` (encode and
+the build), `burn`, `preview-menu` and `print-files` (the rendered
+pictures), `import-disc` (discread), `gui` (web), `template`
+(projecttemplates) and `mcp`, and `chapters` with `--names` (silencechapters).
+
+**The test.** `tests/rust_parity_cmdline.py` makes the cases and is the
+Python side of the driver ("cli.parse" and "cli.run"). 5,092 argument
+vectors: `--help` of the top level, every sub-command and every
+`template` action at 19 widths from 1 to 200, and for every parser its
+options in every form (separate, `=`, joined short, abbreviated), good and
+bad values of each type and choice, required ones missing, extra words,
+`--` in every place, `--json` and `-v` before and after. 664 runs of the
+ported commands, each in a folder made afresh from one template: copies of
+`examples/`, the parity tests' projects (RICH, TIGHT, SMALL, BLURAY,
+ANGLED, a 720p Blu-ray, the presets', 30 of the recorded corpus and broken
+ones), empty files where they name media, chapter files in every form
+(broken, Shift_JIS, a folder in a file's place), made-up fonts (one
+damaged) and none; for each, stdout, stderr, the exit status and a hash
+of every file left. `RustCommandLine` in `tests/test_rust_parity.py`
+compares them in one process each, then runs 15 of them as the programs
+themselves (`python -m oncemore` against `oncemore-core cli-as` this
+Python), and checks every not-ported command's status 69. They pass byte
+for byte on Python 3.11.18, 3.12.3, 3.12.12 and 3.13.18.
+
+**Rust faults found and fixed.** `xml`: a name token in the prolog takes
+":" as expat reads one, so "00:00:00 Opening" read as XML is "syntax
+error" at column 0, as Python says, not "not well-formed" at column 2.
+`namelist.write_template`: an OSError is said in Python's words (its
+class, errno and file), not Rust's.
+
+**Python faults found (copied, not fixed here).** An OSError that
+`tools.os_failure` does not name ends in a traceback: `chapters
+--template DIR`, `import-chapters P DIR` and `export-chapters P -o DIR`
+(IsADirectoryError), and `new FILE/project.oncemore.json`
+(NotADirectoryError). `cmd_simulate` names button `v[2] - 1` of the menu,
+so a button register of 0 would name the last button.
+
+`python rust/tools/bench.py cli`: 28.3 s for Python against 29.2 s for
+Rust on the 5,759 cases, 1.0 times: both drivers spend that time making
+each run's folder afresh and looking for an installed menu font, not in
+the commands. As programs, with a menu font named: `--help` 228 ms
+against 7 ms, `validate rich --no-media` 228 ms against 10 ms, `simulate
+--simple-layout` 284 ms against 10 ms, `contract` 175 ms against 11 ms.
+
+Steps 7a to 7e land on main together. Put side by side, three things the
+branches did apart had to agree: the crate runs programs in six places
+now (tools, update, the GUI server's jobs, its opener and ffmpeg, and
+the command line's font list) and listens only in the GUI server, on
+127.0.0.1, so `test_only_update_runs_a_program` counts each place
+instead of allowing update alone; `oncemore new --preset` leaves the
+hints to presets.rs, which gives them since 7d, instead of adding them
+again; and `rust_parity_cli` finds the 7a driver when the 7c test
+imports it as `tests.rust_parity_cli`. The macOS job installs Playwright as the Ubuntu job does, since 7d's
+test of the page the Rust GUI server serves needs a browser and the
+parity step fails on any skip.
+
+## 418. The Mac app on the Rust binary, step 7f: the build
+
+For 2.0 the Mac app runs the Rust engine (`rust/`, §396) instead of
+Python. This step makes the build able to do that, without changing what
+1.x ships:
+
+* **The switch.** `macos/build_app.sh` takes `ONCEMORE_ENGINE=python|rust`;
+  the default is `python`, and anything else is refused. With `rust` it
+  runs `cargo build --release --locked --bin oncemore-core` for the target
+  of `ARCH` (`aarch64-apple-darwin` or `x86_64-apple-darwin`; the release
+  builds each on its own runner, as now), with `MACOSX_DEPLOYMENT_TARGET=12.0`
+  (the app shell's) and the symbols stripped
+  (`CARGO_PROFILE_RELEASE_STRIP=symbols`, so `rust/Cargo.toml` is not
+  touched). `lipo -archs` must name `ARCH`. The binary goes to
+  `Contents/MacOS/oncemore-core`, beside the app's own executable. The
+  Python runtime and the package are left out; only the package's data
+  files (`gui/static`, the schemas, the web player: every file under
+  `oncemore/` but `.py` and `_vendor/`) go to
+  `Contents/Resources/app/oncemore`, laid out as in the package. The build
+  stops if a Python is left in. ffmpeg and ffprobe are built and bundled
+  as before.
+* **Signing.** `oncemore-core` is signed before the bundle (which seals
+  it), with the hardened runtime and a timestamp under a Developer ID, as
+  notarisation asks, but without `entitlements.plist`: its two
+  entitlements are for the Python interpreter, which loads code it did not
+  sign. A static Rust binary needs neither.
+* **The app.** `ServerProcess` starts `Contents/MacOS/oncemore-core gui
+  <dir> --no-browser` when the bundle carries it, else the bundled Python
+  as before (else `python3` on the PATH, a development build). It reads the
+  same `http://127.0.0.1:<port>/#token=…` line. The Rust engine is told
+  where things are rather than finding them beside a package:
+  `ONCEMORE_GUI_STATIC` names the page's folder in the bundle (without it
+  the server of step 7d, §416, serves from the source it was built from),
+  and `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE` the app's own programs
+  unless the person set them (their choice still wins, §130): the Rust
+  copy of `tools._BUNDLED_DIR` takes the folder above the binary's, which
+  is `Contents/ffmpeg` for `Contents/MacOS/oncemore-core`, not
+  `Contents/Resources/ffmpeg`. The smoke result now also says which
+  engine ran and the page's origin.
+* **CI.** A job `macos-app-rust` builds the app with the switch on and runs
+  `macos/smoke_test.sh`, which checks a Rust app for less, as the Rust
+  server does not answer everything the page asks yet: no Python in the
+  bundle; `macos/engine_check.py` on the binary, with the bundle's page
+  (the startup line and its token, `/` is `oncemore/gui/static/index.html`
+  byte for byte, an API call without the token or with a wrong one is 401,
+  and `GET /api/state` of `examples/basic`, whose media are not in the
+  repository, reads the project and checks it: not valid, the three
+  missing files named. `/api/validate` is not ported yet, as it runs
+  `build.inspect`; the state's check is the ported `build_project`); then
+  the app is launched on the
+  example, `oncemore-core` must be its child, and the page it shows must
+  come from `127.0.0.1`. `engine_check.py` is tested on Linux against the
+  Python engine, which passes, and against engines that print no URL, do
+  not check the token or serve another page, which fail
+  (`tests/test_mac_rust_engine.py`). The `macos-app` job is unchanged.
+* **Release.** The release workflow run by hand takes `engine` (`python` by
+  default, or `rust`, which installs the Rust toolchain); a pushed tag
+  builds Python, as 1.x does. 2.0 is released with `engine: rust`, or by
+  changing that default then.
+
+The `gui` command of `oncemore-core` is step 7d (`claude/rust-core-7d`,
+§416). With it merged in (a scratch branch, CI run by hand), the
+`macos-app-rust` job passed: `engine_check.py` passed on the bundled
+binary, and the app started `oncemore-core gui` and even showed the
+project (its name, six items in the list, "3 issues"). Without 7d the
+Rust smoke test stops at "the engine printed no URL line", so this step
+is based on `claude/rust-core-7` (steps 7a to 7e together, #289) and
+lands after it. On that branch's engine, built on Linux, `smoke_test.sh`
+passes its Rust part with a stand-in for the Swift app.
+
+**Size.** The zips CI built for this change (Apple silicon, 1.6.26, the
+same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB
+unpacked) and 27,471,010 bytes with Rust (54 MB), 19.2 MB or 41 % less.
+With step 7d's server in the binary, 27,678,270 bytes: 19.0 MB or 41 %
+less than with Python.
+
+## 419. Rust port, step 8a: menu
+
+Step 8a of the port (method A, §396): `oncemore/menu.py`, the DVD menu
+renderer, in `rust/src/menu.rs`, beside the Python, which stays the code
+that runs and ships. The standard library only, as before.
+
+**What is ported.** The menu font (`find_font`, `disc_font` and where the
+characters a font lacks are, `_places`; emoji refused as emoji), the faces
+of a family (`face_of`), the elements' own fonts (`check_element_fonts`),
+`menu_text`, `menu_seconds` through `videots`, the fade-out, `animated`,
+`held_picture`, the expressions of motion (`_progress`, `_keyed`,
+`key_opacity`, `_growing`), `mask_filter`, `adjust_filter`, `_hex`, and the
+whole `MenuBuilder`: the fonts linked into the work folder, the drawtext
+filters (plain, spaced a character at a time, vertical columns with the
+vertical forms and small kana, wrapped to a width or a height, aligned,
+underlined and struck through), the line metrics measured in gray frames,
+the labels' and pictures' masks, turned and mirrored objects and their
+highlights, `layout` (frames, underlines, shapes, drawn areas, highlight
+pictures, thumbnails, the themed width, even frames, overlaps, the arrow
+keys), the highlight, select and normal subpictures, the thumbnails (still,
+masked, moving, from a sound file's picture), `compose`, `key_fade`,
+`render_base`, `prepare`, `buttons_json`, `encode` (still, held, motion,
+the intro apart, the loop point), `encode_transition` and `preview`.
+Unicode's So and Sk categories (Python 3.13's tables, Unicode 15.1) are
+`rust/src/symbols.rs`, made by `rust/tools/symbol_table.py`; the vertical
+forms are a block of their own in `typeset.rs`. menu.rs runs no program
+itself: every run goes through `tools::Host`, so
+`test_only_update_runs_a_program` counts no new place.
+
+**Not ported, and why.** `_font_candidates`, the system's font search
+(font folders, file names in NFC and NFD, globs, `fc-match`), is the
+caller's: `find_font` and `MenuBuilder` take the candidates as a list, as
+`fontfaces` takes fc-list's output (§406). `drawtext_probe` belongs to
+`doctor` (a real render in a temporary folder) and comes with it. Geometry
+is read as whole numbers, as the schema gives it.
+
+**The test.** `tests/rust_parity_cases8a.py` makes 583 cases: 263 of the
+small functions (quoted characters, emoji, short labels, colours, ink rows,
+key frames, masks) and 320 projects built and drawn: NTSC and PAL, 16:9 and
+4:3, a Blu-ray now and then, one or two menus with backgrounds (picture,
+video, colour, adjusted), music, fades, loop points, still menus, texts in
+every style, shapes, pictures that move and grow, buttons with labels,
+pictures, highlight pictures, drawn areas and thumbnails, with labels in
+kana, accents, CJK and emoji. The fonts are real font files made by the
+generator (families with and without their bold and italic faces, some
+without every kana, a damaged one), and the cases call the font functions and
+the builder's steps one after another on one builder, each answer or
+refusal compared. The programs are step 7a's world (§413) with its
+answers by rule: the first rule whose words are all in a command line
+answers it, so a case says what ffmpeg draws for a label without counting
+the runs before it. A gray frame is given as rectangles of light, sized as
+the command line says (its black canvas, or the squeeze after it); ffprobe
+answers with JSON; ffmpeg writes the pictures and program streams the
+case gives (`pulldown` then reads them); some rules refuse (exit 1, a short
+frame, a missing program). Both sides print the results, every program
+run (command, folder, pipes, time limit), the warnings, the progress
+reported and every file left in the case's folder with its SHA-256 (a
+link with where it points). `test_menu` in `tests/test_rust_parity.py`
+compares them and checks that each step of the builder both finished and
+was refused in some cases.
+
+**Rust faults found and fixed.** `encode::run_ffmpeg` with no ffmpeg
+refused before writing its log; Python writes the log with "None" for the
+program, then Popen refuses the None: so does the port now.
+`pulldown::progressive_program_stream`'s refusal has no hint where the
+Python's has one; menu.rs adds it where it calls it (pulldown.rs is left
+as step 3 made it).
+
+**Python faults found (copied, not fixed here).** `encode_transition` of a
+transition that is a picture stops with a TypeError (its duration, None,
+formatted), of a sound file with KeyError 'width', not with a refusal
+naming the file. `face_path` and `font_for` link an element's own font that
+is not there (a dangling `fontN.ttf` in the work folder, which ffmpeg then
+fails on); the build refuses such a font first (`check_element_fonts`), so
+only a direct caller meets it. With no ffmpeg found, the builder's own
+renders give subprocess a None and stop with a TypeError, not
+MissingToolsError; the build asks for ffmpeg first.
+
+`python rust/tools/bench.py menu`: 13.8 s for Python against 1.06 s for
+Rust on the 583 cases, 13 times faster; most of Python's time is
+`png4.Mask.from_gray` reading each gray frame a pixel at a time.
+
+## 420. Rust port, step 8b: bluray and burn
+
+Step 8b of the port (method A, §396): `oncemore/bluray.py` and
+`oncemore/burn.py` in Rust (`rust/src/bluray.rs`, `rust/src/burn.rs`),
+proved equal to the Python by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases8b.py` (drivers `rust/src/parity8b.rs` and
+`tests/rust_parity_cli8b.py`). Steps 7a and 7c are built on, not repeated:
+the programs go through step 7a's `tools::Host` and its world, and the
+BDMV folder is written by the bdmvkit crate of `rust/vendor/` (§415). No
+program is run: ffmpeg, ffprobe, hdiutil and growisofs are answered by
+the case, each run is recorded and compared, and so is the folder after
+the call, file by file.
+
+**Ported.** `bluray`: the frame, rate and format of the disc, the bitrate
+plan (with Python's `sum()`, plain under 3.11 and compensated from 3.12),
+the H.264 parameter set read for fields, the IDR slices and the picture
+count read back, the copy compliance of a source, the audio and video
+arguments, x264's and the hardware encoder's, the hardware encoder's
+problems and the check of what it made, `encode_title` and
+`encode_transition` (through `drop_nulls`), the project as a bdmvkit
+Program (`program`, `no_angles`), the navigation and playlist items
+oncemore reads back, `scan_m2ts` and `write_bdmv`. `burn`: the speed, the
+command (hdiutil on a Mac, growisofs on Linux, none on Windows), the
+writers found (hdiutil's list, sysfs), the image's kind (ISO 9660 root,
+UDF revision) and size against the discs, the layer break of a dual-layer
+DVD image, the progress and its details read from the writer's output,
+the failures named from its log, the wait for a blank disc, cancelling,
+and `burn_many`, the queue of writers. Menus and PGS streams are made
+elsewhere (`bdmenu`, step 6; `pgs`); `bluray` takes their files.
+
+**The seams added.** `burn` asks the computer more than `tools.Host`
+covers: whether a device exists, the clock, the pause between tries, a
+timer for the "burning" step, threads. Its Rust has a `BurnSys` trait
+for those and a `Rep` trait for the reporter (warn, step, progress); in
+the cases the clock moves by a given step at each reading and each pause
+is recorded. Bytes are made by the case: H.264 Annex B streams with
+parameter sets and slices, BDAV streams with a PMT, key frames, null
+packets and broken lengths, ISO 9660 and UDF images, DVD-Video images
+and sparse dual-layer ones (`{size, parts}` blobs). A world's answer may
+now be bytes (`out_hex`, both drivers).
+
+**Shared files touched**, each in a block of its own: `regex.rs` reads
+`\b` (the failure patterns use it), `layerbreak.rs` makes `u32_` and
+`records_be` public, `parity7a.rs` lends its `World` to step 8b
+(`pub(crate)`) and both 7a drivers take `out_hex`; the Python world's
+`Popen` now refuses a command holding `None` (a program not found), as
+the real one does and as the Rust already did; before, it recorded
+"None" and ran. No new place runs a program: `bluray` and `burn` go
+through `tools`, so `test_only_update_runs_a_program` is unchanged.
+
+**Not compared**, ported all the same: real time and real threads. The
+timer that says "burning" after a while and the threads of `burn_many`
+run in the Rust as in the Python, but the cases give a timer that never
+fires and run the writers one after another, so when they happen is not
+compared; what they do with the answers is.
+
+**Cases.** bluray 1,903 and burn 777: 2,680 in all. Each test counts the
+cases that ran and those refused per function. They pass byte for byte
+under Python 3.11, 3.12 and 3.13.
+
+**Speed.** `python rust/tools/bench.py bluray burn` (best of 3): bluray
+2.53 s against 0.45 s, 5.2 times with the start taken off; burn 0.67 s
+against 0.23 s, 2.0 times; 4.1 times for both.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `bluray.copy_compliance`: a probe whose `level` is `None` raises
+  `TypeError` from `info.get("level", 0) > 41`; `hardware_problems` reads
+  it with `or 0`.
+* `bluray.coded_for_fields` lets `FileNotFoundError` (ffmpeg missing)
+  escape, where `idr_slices` catches `OSError`.
+* `bluray.write_bdmv`: a title or menu with no stream reaches bdmvkit as
+  `None` and ends in `TypeError` from `os.path.abspath`, after the BDMV
+  folders are made, not in an error that names it.
+* `burn.burn_many` with no writers burns nothing and says
+  `"verified": true` (`all([])`).
+
+## 421. Rust port, step 8c: web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+
+Step 8c ports six more modules to `rust/` (oncemore-core, standard library
+only), each compared with the Python byte for byte by the parity test as
+in step 7 (§413, §414): `web`, `scaffold`, `testdisc`, `projecttemplates`,
+`clipboard` and `buildqueue`. The Python still runs and ships; nothing a
+disc is made of changes.
+
+* **web** (`rust/src/web.rs`): the site and the MP4 export: the audio and
+  video arguments, the height and frame of each title, the encode of a
+  title or clip through step 7a's `Encoder` (ffmpeg run through
+  `tools::Host`, so it is recorded and answered as in 7a), WebVTT
+  captions and chapters, `disc_data` and `disc.js`, the stills and
+  transitions, `build_web` (the `.<name>.part` folder, the player's files
+  copied, the work folder and its log kept on failure as
+  `build._remove_on_failure` does), and `export_mp4` (ffmetadata, the
+  chapters, one file or the titles joined). `build.inspect`, the reporter
+  and the menu renderer (`MenuRenderer`, which draws with `menu.MenuBuilder`)
+  are the caller's, as traits (`Inspect`, `Reporter`, `Menus`).
+* **scaffold, testdisc** (`scaffold.rs`, `testdisc.rs`): the sample
+  project and the test disc's project, buttons and checklist, and `init`
+  (the folders, the media made with ffmpeg recorded and answered, the
+  menu font found through the font list given as data, linked or copied).
+* **projecttemplates** (`projecttemplates.rs`): saving a project as a
+  template, the library listed, renamed and deleted, the manifest and its
+  files, a new project made from a template, and importing a template's
+  menus, titles and playlists into an open project (free ids, links made
+  to follow the renamed ids, the recordings left out).
+* **clipboard** (`clipboard.rs`): `read`, `free` and `paste` of the
+  app's payload, with projecttemplates' renaming and linking. The task
+  said the macOS pasteboard is reached through a program; it is not:
+  `clipboard.py` never reads or writes the system clipboard (the app's
+  page does, and the server is given the payload), so there is no
+  command to record, and the cases give the payload.
+* **buildqueue** (`buildqueue.rs`): the output folder and name, a
+  build's output, and `run`. `buildqueue.py` has no thread and no timer
+  (the GUI server runs the queue in its own job); the builds and the
+  reporter are a trait, `Builds`, and the parity drivers record each call
+  to it (its name, arguments and keyword arguments) in order, with each
+  build's result or error given by the case, so the events are compared
+  as a list.
+
+Shared code changed: `pyos::makedirs` now works as `os.makedirs` does
+(the parent made first, then the folder, the error naming the folder that
+failed, errno 17 as FileExistsError), which the earlier version did not
+for a file in a folder's place (NotADirectoryError named the wrong path);
+`build::made_menu_ids` (new) gives projecttemplates' `_made_menus`, None
+when a title or menu has no id (Python's builder stops with KeyError
+there, where the Rust builder is lenient on data the schema refuses);
+`clirun::nfc` is public; `parity7a::world8c` lends 7a's recorded world to
+the 8c driver. No new place runs a program: the `Command::new` count of
+`test_only_update_runs_a_program` is unchanged.
+
+**Cases.** 1,122 new cases (`web` 360, `scaffold` 70, `testdisc` 102,
+`projecttemplates` 150, `clipboard` 170, `buildqueue` 270), driven by
+`tests/rust_parity_cases8c.py`, `tests/rust_parity_cli8c.py` and
+`rust/src/parity8c.rs`: each in its own folder, every program run
+recorded (command, folder, environment) and answered by the case, and
+every file left compared (size and text or SHA-256, links and their
+targets). Sites built and refused, titles and clips encoded, MP4 exports
+one file and joined; init into empty, full and blocked folders, with and
+without a font; template libraries damaged and whole, templates saved,
+made projects, renamed, read and deleted; payloads of every kind pasted,
+foreign, old and broken; queues of every format with builds that pass,
+fail and are cancelled. `python rust/tools/bench.py web scaffold
+testdisc projecttemplates clipboard buildqueue`, start taken off: 3.1 s for
+Python against 1.5 s for Rust, 2.1 times (`web` 1.9, `scaffold` and
+`clipboard` 3.5, `projecttemplates` 2.9, `testdisc` 2.2, `buildqueue`
+2.0); most of both is writing each case's folder and reading back what
+it left.
+
+**Python faults found**, ported as they are (Method A), not fixed here:
+
+* `clipboard.paste`: a pasted menu without an id, or with an id that is
+  not a string, stops with TypeError ("object of type 'NoneType' has no
+  len()"), not a refusal in the app's words.
+* `projecttemplates` structure: a menu of names without an id puts None
+  into the set of menus gone.
+* `web.encode_title` of a clip title whose clips have no duration (no
+  inspect): TypeError formatting None; a height of 0: ZeroDivisionError.
+* `web.export_mp4` leaves its work folder in place when it fails with
+  anything but Cancelled.
+* `web.title_chapters` names chapters "None 2" when the title has no
+  name.
+
+**Not ported in this step:** `web.MenuRenderer` and `menu.MenuBuilder`
+(the menu pictures; given by the caller), `build.inspect` (given),
+the builds `buildqueue` runs and the GUI endpoints that call these
+modules, and reading the system clipboard (no module does). The NFC of a
+font file's name is still the kana-only one of §417.
+
+## 422. Rust port, step 8d: the MCP server
+
+Step 8d of the port (method A, §396): `oncemore mcp` (oncemore/mcp.py) in
+Rust, `rust/src/mcp.rs`, beside the Python, which stays the code that
+runs and ships. `oncemore-core cli mcp [--root DIR]` (and `cli-as X.Y.Z
+mcp`) starts it where step 7e stopped with status 69. The standard library
+only, as before.
+
+**The protocol, as the Python server does it.** JSON-RPC 2.0, one message
+a line on stdin, one answer a line on stdout. stdin is read as Python's
+text stream reads it: in chunks of up to 8192 bytes, each decoded as
+UTF-8 before any of its lines is used (a byte that is not UTF-8 ends the
+server with a traceback and status 1, the lines of that chunk unread),
+"\r\n" and "\r" made "\n" (a "\r" at the end of what has come waits for
+the next byte), each line stripped of Python's whitespace and read by
+json.loads's rules (pyjson: NaN, Infinity, ints of any size up to 4300
+digits, a repeated key's last value in its first place, each Python's
+refusals); the answer is json.dumps with ensure_ascii=False. Both eras:
+`initialize` (2024-11-05 to 2025-11-25, an unknown version answered with
+the newest) and 2026-07-28 with the version and client capabilities in
+each request's `_meta`, `server/discover`, the `resultType` and server
+info of a modern answer; notifications and responses unanswered; the
+same codes and words for an invalid request, a parse error, missing or
+unsupported versions, params that are not an object, unknown methods and
+tools, arguments that are not an object; a call's arguments checked
+against the tool's schema by schemalite, the problems said as a tool
+error. The tool list is the Python server's own (`rust/src/mcp_tools.json`,
+written from `Server.tool_list()`), the presets' ids put in from the Rust
+presets, so tools/list is the same byte for byte; so are the
+instructions.
+
+**The tools that run here**, with the menu font found as the command line
+finds it: `project_format`; `create_project` empty and from a preset;
+`read_project` (the project, its media as the app lists them, its check);
+`write_project` and `edit_project` (RFC 7386 merge patch; checked with the
+files first and not written when invalid; a backup kept as the app keeps
+one); `import_media` (the copy keeps the file's times); `validate` with
+`media: false` (cmd_validate run in the Rust command line, its result and
+warnings); `simulate` when ffmpeg does not draw text (the simple layout);
+`convert_chapter_menu`; `build_status` (no build is ported, so no job is
+known: "no such build"). Every tool's checks of its folder come first, as
+in Python: an empty or relative path, one outside the roots (`--root`,
+default the home folder; `~` and `~user` expanded as expanduser does),
+links resolved, a NUL in the path said in os's words, no project in the
+folder.
+
+**Not ported yet** (`NOT_PORTED_TOOLS`): these make the same checks of
+their folder and arguments, then answer a tool error, `isError: true`,
+with the text "<tool> is not in the Rust core yet: it needs ..." and the
+hint to run the Python oncemore, and `structuredContent` `{"error",
+"code": "not_ported", "params": {"tool"}}`, as step 7d answers 501 and 7e
+exits 69: `create_project` with `sample` or `test_disc` (scaffold,
+testdisc), `validate` with media (build.inspect; the project is loaded
+with its files first, its refusal said, and without ffprobe the Python's
+"Missing external tools" is said, as build.inspect asks for it first),
+`preview_menu` (menu), `simulate` when ffmpeg draws text (menu.MenuBuilder)
+or on a title made of clips (encode.probe; without ffprobe its refusal is
+said), `chapters_from_names` (silencechapters; the names, the names file,
+the numbers and the marker are checked first), `import_psd` (psdmenu's
+files; the .psd's path checked first), `project_templates` and
+`import_from_template` (projecttemplates), `build` (the build) and
+`doctor` (tools). `cli mcp` runs now, so `rust_parity_cmdline`'s list of
+not-ported commands drops it; clirun's NOT_PORTED_COMMANDS keeps its line,
+unused, so that the other steps' edits of that list merge.
+
+**Changes outside the new files**, each in its own block: `clirun.rs`
+starts the server for `cmd_mcp`, and gains `run_for_mcp` (a command run
+on a namespace as `Server.run_cli` runs it: its JSON Lines and its error
+as raised) and `build_for_mcp`; `CliHost` finds the menu font once for
+each disc.font, as project._LABEL_FONTS keeps it, and measures it once for
+each path and text, in the server's thread only (it builds many times;
+the command line and its parity driver, which runs many cases in one
+process, find and measure afresh as before); `gui/api.rs` makes `walk` and `backup` public. No program
+is run from mcp.rs (has_drawtext and find are gui/sys.rs's, already
+counted by `test_only_update_runs_a_program`).
+
+**Where the Rust differs, on purpose.** A lone surrogate escape
+("\ud800") is a parse error here: the Rust's strings cannot hold one
+(Python reads it, then fails or echoes it by where it is). The free space
+is not asked before an import (`space.check` makes no refusal without the
+disk's free space, which the standard library cannot ask; as 7d's
+upload). JSON nested deeper than Python's server reads (988 on 3.11, 9994
+on 3.12, 9995 on 3.13, measured on the running server) ends the server
+with Python's RecursionError and status 1; a project file nested near
+Python's recursion limit, which its indent=1 encoder would refuse as an
+internal error, is answered. A traceback on stderr is one line of the
+error, not Python's stack. With HOME unset, `~` is "/" here, pwd's home
+in Python.
+
+**Python faults found (copied, not fixed here).** A `_meta` that is not an
+object (a string, a list, a number) is an internal error (-32603, "'str'
+object has no attribute 'get'") instead of invalid params; so is a tool
+name that is a list or an object ("unhashable type"). A byte that is not
+UTF-8 ends the server, and the lines read in the same chunk before it are
+lost; so does JSON nested past the recursion limit. In
+`chapters_from_names`, an int too large for a float (silence, noise,
+preroll, match, the lengths and edges) is an internal error
+(OverflowError), and a names file or marker outside the roots is said as
+"folder: ...". A project file that is a non-empty list, or whose
+`disc.output_folder` is not a string, makes `read_project` an internal
+error (AttributeError, TypeError in the media list). A path with a NUL is
+said in os's words ("lstat: embedded null character in path"; "embedded
+null byte" on 3.11). `build_status` can never find a build started before
+a restart, and says so, as it should.
+
+**The test.** `tests/rust_mcp_parity.py`, imported by
+`tests/test_rust_parity.py` (so CI's parity step runs it): both servers
+run as programs (`python -m oncemore mcp --root <folder>` and
+`oncemore-core cli-as <this Python> mcp`) on folders made afresh at the
+same path from `rust_parity_cmdline.workspace` (examples, the parity
+tests' projects, the presets', 30 of the recorded corpus, invalid and
+broken ones, a made-up menu font), PATH without programs. About 1,650
+lines in 80 sessions: the protocol (705 lines: both eras, every version
+case, ids of every type, broken JSON, line ends, whitespace, BOM, big
+numbers), every tool's schema refusals, 125 paths, the ported tools on
+all 55 project folders (read, validate, simulate with random keys,
+convert, write, three random patches, imports), making projects (empty,
+labels, every preset, overwrite) and the not-ported tools' checks; streams
+not UTF-8, cut short, without a newline, ending in "\r", and nested at
+this Python's limit and one past it; the default root, several roots and
+"/"; an assistant that waits for each answer. Compared byte for byte:
+stdout, exit status and every file left (the backups' names, which hold
+the time, numbered). The not-ported tools are checked to answer
+`not_ported` (with programs that answer as ffmpeg and ffprobe, so that the
+work past them is what is missing). They pass on Python 3.11.18, 3.12.12
+and 3.13.18. `cargo test` has the merge patch, the tool list's presets
+and the nesting count.
+
+Time (best of five, as programs): starting and answering one ping, 167 ms
+for Python against 4 ms for Rust; 50 `read_project` of the RICH project,
+0.78 s against 0.19 s (4.0 times); the 55 project sessions as one session
+(875 lines), 1.79 s against 1.33 s (1.3 times); 30 `validate`, 0.52 s
+against 0.11 s. Without the font caches above the Rust took 2.41 s for
+that session, measuring the font again for each build.
+
+## 423. Rust port, step 8f: the library hooks and the build
+
+**The library hooks.** `captions` (7a) and `discimage` (7b) were ported
+over an interface to the library (`captions::Dvdcc`, `discimage::Udf`)
+whose answers the cases gave. Each now has an implementation on the
+crate in `rust/vendor/` (§415), as 7c hooked project, videots,
+titlebuttons and bdmenu: `captions::Crate` loads, shifts and injects
+through dvdcc (its cues kept as the crate's own between the calls), and
+`discimage::Crate` builds, plans and reads images through udfkit (its
+UdfError, or what it lets through, raised as the Python raises it). The
+7a and 7b cases still give their answers, so both keep their parity;
+the new cases `hooks.dvdcc.captions` and `hooks.udfkit.image` are the 7c
+recordings of the test disc built as a DVD and as a Blu-ray (and the
+cases made from them), run in Python through `oncemore.captions` and
+`oncemore.discimage` on the vendored packages and in Rust through
+`captions::Crate` and `discimage::Crate` (`rust/src/parity8f.rs`): the
+results and the digest of every file written are compared.
+
+**The build.** `rust/src/buildflow.rs` ports what `build.py` does for a
+DVD around `project.build_project` (step 2): `inspect` (every source's
+media check: picture, sound, LPCM and its 16-bit fit, clips, angles,
+captions and subtitles, chapters, scripts, menus and their fonts, link
+transitions, the hardware encoder, and the Blu-ray, AVCHD and web
+branches up to what bluray answers), the summary and the budget, the
+encode cache (keys of titles and menus, entries, the `.running` mark of
+a job, pruning to the limit and the `.ref` files), `build` (menus,
+titles with their subtitles and LPCM fixed, title buttons, the author
+XML, the VIDEO_TS writer, ROM files, `build.json`, the clean-up on a
+failure), `build_iso` (the layer break, the image through udfkit, the
+lock against a second build, the ISO tools), `transcode` and
+`encode_status`. The ported modules are called as they are (encode's
+planning, clips, slideshow, avchd, author, iso, layerbreak, space,
+lpcmfix, and the crates: captions on dvdcc, discimage on udfkit, the
+scripts' compiler and the picture count on vtskit). What the build asks
+of modules not ported yet, and of the programs behind encode and the
+ISO tools, goes through `buildflow::Env::call` by its Python name and
+arguments: the parity driver records each call and answers it from the
+case, and the Python driver patches the same functions and records them
+the same way. `model::Title` gained the fields the build reads
+(`video_mode`, `bd_copy`, `dts_hd`, `audio_peak_bps`, `lpcm_depth`,
+`lpcm_dither`). No program is run by the port: no `Command::new` was
+added, so `test_only_update_runs_a_program` is unchanged.
+
+**Cases.** `build8f` (`tests/rust_parity_cases8f.py`, driver
+`tests/rust_parity_cli8f.py` and `rust/src/parity8f_build.rs`): 297
+cases, 39 `hooks.dvdcc.captions`, 26 `hooks.udfkit.image` and 232
+`dvdbuild.run`. A `dvdbuild.run` case is a folder of real media (made by
+ffmpeg once, probed once for real) copied to the same place for each
+side, a project made at random (titles of every kind, menus, subtitles,
+captions, scripts, angles, chapters, DVD and Blu-ray, AVCHD and web) and
+the steps to run on it: about 90 media checks, 30 builds, 14 images, 10
+transcodes, and the answers that fail (a tool that fails with its log,
+cancelled, interrupted, VtsError, too little space, a locked or stale
+lock, a cache over its limit). What is compared: every step's result or
+error (class, message, hint, code, params, details, issues), every call
+made with its arguments, the reporter's lines, each title's state after,
+and every file left with its digest (an image's size, as it holds the
+time it was made). `test_build8f` counts the steps done and refused.
+
+**Rust faults found and fixed.** `bluray.plan`'s menu seconds are the
+int 0 of an empty sum, as in Python, not 0.0.
+
+**Python faults found (copied, not fixed here).** `inspect`'s issue for a
+link transition longer than a DVD menu names the button's id as its
+`menu` parameter (`menu=b.id`). In `_build`, the link transitions use
+`mb`, which is made only when there are menus; a link transition comes
+from a menu's button, so it cannot be reached.
+
+**Timings** (`python rust/tools/bench.py build8f`): 4.1 s for Python
+against 10.5 s for Rust on the 297 cases, 0.4 times. The Rust side is
+slower in the crates and in the driver, not in the build: udfkit's crate
+takes 7.1 s on the 26 image cases against 2.4 s for the Python package
+(the same in 7c's driver), and the driver hashes every file each case
+leaves with the crate's std-only SHA-256, where Python's hashlib is C.
+
+**Not ported after this.** `menu` (MenuBuilder: layout, drawing, fonts,
+menu text, the menu's encode), `bluray` (the Blu-ray, AVCHD and web
+builds: `_build_bluray`, their transcode and status, and their plan,
+raise NotPorted), `bdmenu.hd_project` (link effects on an HD frame),
+`subtitles`' renderer and muxer, `titlebuttons.mux` and
+`compile_buttons`, `videots.write` (which has vtskit write the
+VIDEO_TS folder), the slideshow's rendering, `encode.probe`
+and `encode_title` (the programs), `linkfx.render`, `load_project`'s
+reading of a project into a build and the output name, and the
+split-disc plan (a disc of no size raises NotPorted). These are answered
+from the cases where the build calls them.
+
+Steps 8a to 8f land on main together, with the Mac app's Rust build
+(step 7f, §418), as one change on the branch of step 7. Put side by
+side, the branches had added to the same lists (the crate's modules, the
+parity driver's dispatch, the case and driver modules, the test's notes)
+and each to the same paragraph of the READMEs; these were joined, each
+branch's lines kept whole and in step order. §418, written before the
+step-8 sections, stands before them. Nothing in step 8 or 7f runs a
+program in a new place, so `test_only_update_runs_a_program`'s counts are
+those of §417. Together, `cargo test` and the parity, promise, contract,
+Mac engine, command-line and GUI tests (195) pass with no skip.
+
+## 424. CI installs what its no-skip steps need, and says so in seconds
+
+The parity steps in CI fail if any test is skipped (§396). Step 7e added a
+GUI test that needs Playwright (§416), but only the Ubuntu job installed it.
+On macOS the test skipped, and the job failed only after the whole suite
+had run, about 15 minutes in. The same miss came back on #289, #290 and
+#291, one CI run each, before a15473d added the install.
+
+Two checks now stop this earlier:
+
+* `tools/ci_needs.py MODULE...` runs in each job just before every
+  no-skip step. It loads the tests without running them and lists any
+  that would be skipped on that runner. A missing tool fails the job in
+  seconds, with the test and its reason.
+* `tests/test_ci_needs.py` runs with the ordinary tests, so it runs locally
+  before a push. It reads `.github/workflows/ci.yml` and finds each no-skip
+  step. It checks that the `tools/ci_needs.py` step stands before it.
+  It collects every skip reason written in the tests that step loads,
+  including the modules they import, as `tests.rust_gui_parity` is
+  imported by `tests.test_rust_parity`. For each reason it requires that
+  the job installs the tool the reason names (`NEEDS` in
+  `tools/ci_needs.py`, for example "playwright" needs `playwright
+  install`). A reason that names no known tool fails too, so a new
+  tool must be added to the table and to every job that needs it.
+
+Against the workflow of 8fae351, the commit that failed on macOS, the
+check reports "macos: tests.test_rust_parity skips without it
+('playwright not installed')". The test keeps that case: it removes the
+Playwright lines from the macOS job and expects that report.
+
+The same change removes a second copy of the step-7e sentence from
+README.ja.md. The step-8 merge had left it there.
+
+## 425. A named program is that program or none; a lock's owner is asked as Python asks
+
+The macOS CI run of #295 failed in three places. Ubuntu passed in all
+three.
+
+**The MCP sessions found Homebrew's ffmpeg.** The MCP parity test
+(§422) runs both servers with a `PATH` that holds no programs, and it
+unsets `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE`, so that ffmpeg is not
+asked. On macOS, `tools.find` still looks in the `ffmpeg-full` keg
+outside `PATH` (§130). The CI runner has that keg, so both servers found
+an ffmpeg that draws text. The Rust server then answers `simulate` as
+not ported, as §422 says it does, and Python simulates. The test meant
+to run with no ffmpeg at all, and on a Mac nothing could arrange that.
+
+A variable that names a program now means that program or none. When
+`ONCEMORE_FFMPEG` (or `ONCEMORE_FFPROBE`, `ONCEMORE_XORRISO`, and the
+others) is set and names no program, `find` returns none. It no longer
+falls back to the bundled copy, a keg or `PATH`. A person who points
+oncemore at an ffmpeg wants that ffmpeg. Before, a typo there quietly
+used some other ffmpeg; now the missing-tools message says so. An empty
+variable still counts as unset. The same rule is in both Rust copies of
+`find` (`tools.rs` and `gui/sys.rs`), and the step-7a cases already set
+these variables to missing programs with kegs present, so the parity
+test holds the two to it.
+
+The MCP test now sets both variables to programs that are not there. The
+same change lets `test_cli`'s missing-tools test run on macOS. It skipped
+there before ("Homebrew kegs are searched outside PATH").
+`tests/test_tool_override.py` checks that a missing named program is not
+replaced, by `PATH` or by a keg.
+
+**A stale image lock looked held on macOS.** `buildflow.rs`'s
+`pid_alive` read `/proc/PID`, and where there is no `/proc` it said every
+process was alive. Python calls `os.kill(pid, 0)`: only "no such process"
+means the process is gone. A lock left by process 999999 (a step-8f case)
+was free in Python and "being built already" in Rust. Rust now calls
+`kill(pid, 0)` too and reads the error the same way.
+
+## 426. Room for the full suites in CI
+
+The macOS job of #289 (step 7) was cancelled at its 80-minute limit. The
+parity step had passed, and the full suite had run for 62 minutes without
+finishing. On the same commit, Ubuntu took 74 of its 80 minutes. The suite
+has grown since 1.6.18, when it took 48 minutes, and the parity tests add
+about 15 minutes on each runner. Both jobs now have 130 minutes, and
+`tests/test_ci_needs.py` keeps them there.
+
+## 432. The Rust free-space refusal carries its hint and details
+
+`space.check` in Python refuses with a hint (make room, or choose a media
+cache folder on another disk) and details (`problem` "no_space", `needed`,
+`free`, `folder`), which the app uses to say which disk is full. The Rust
+port raised the message alone. A step-8f case with 1000 bytes free showed it
+once CI ran the parity cases on #297. `rust/src/space.rs` now raises the same
+hint and details, and `test_rust_parity`'s build cases compare them.
+
+## 433. Browser tests press the keys the page takes, on a Mac too
+
+§424 installed Playwright in the macOS CI job, so the full suite's browser
+tests ran on a Mac for the first time, and 15 of them failed there. The app
+was right; the tests were written off a Mac. On a Mac the app takes ⌘ for its
+shortcuts and for adding to a selection (`IS_MAC`, `modKey`,
+`addsToSelection`), and the browser turns Control-click into a right click.
+The tests pressed Control for Undo, Copy, Paste, Duplicate, Preferences, the
+Timeline's frame and poster keys, the Preview's chapter keys and adding a
+row, a file or a button to a selection.
+
+`tests/pagekeys.py` now asks the page which it is: `mod(page)` is "Meta" on
+a page that runs as on a Mac and "Control" elsewhere, as
+`test_confirms_330` did already. The layers under the pointer are a
+⌘-Control right click on a Mac. Tests that chose by `sys.platform` ask the
+page too, so a page told it is a Mac (or not) is tested as one whatever runs
+the test. `test_rightclick.test_elsewhere` makes its page run as off a Mac
+and sends the events a Ctrl-click sends there, as `test_mac` sends a Mac's.
+
+`test_rotate_flip_and_guides` pressed the Rotate tool at the right edge of
+the turned button's box. At 15° that corner of the box lies outside the
+button, by an amount that depends on the label's width in the system font,
+so on a Mac the press could miss it. It now presses on the button, 15 pixels
+right of its centre; the quarter turn and the 45° steps are checked as before.
+
+`tests/test_pagekeys.py` fails on a browser test that presses Control with a
+key, holds it, or clicks with Control alone, unless its line says the Control
+is on purpose (the Mac test's Control+D, which must do nothing there).
+
+Every changed test passes on Linux as it is. With every page told it runs on
+a Mac (`navigator.platform` "MacIntel" before load) all pass but the copy and
+paste between two projects: the app leaves ⌘C and ⌘V to the browser's own
+copy and paste events (§205), and a browser on Linux sends them for Ctrl+C,
+not for ⌘C, whatever the page is told. A real Mac runs them all in CI.

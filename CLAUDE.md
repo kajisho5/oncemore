@@ -11,6 +11,7 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
   repository; oncemore then takes the release with
   `python tools/vendor.py <library> --pypi <version>`.
 * Never edit `oncemore/_vendor/`: it is a copy, replaced as a whole.
+* `rust/vendor/` is a copy too (the libraries' Rust crates, `tools/vendor.py <library> --rust <version>`, the same version as `oncemore/_vendor/`; §415): never edit it.
 * `.github/workflows/library-updates.yml` opens a draft pull request
   (`library/<name>-<version>`) when PyPI has a newer release; check CI and
   the library's changes before merging it, and change oncemore on that
@@ -26,6 +27,9 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
   the person turned it on (`update_at_start`, off until answered; §372). The
   command line and the MCP tools never connect.
 * Tests: `python -m unittest discover -s tests -t .`; never skip or weaken one.
+* A test that skips without a tool, in a CI step that allows no skip, needs
+  that tool installed in every such job; `tests/test_ci_needs.py` checks it
+  (run it before pushing a change to tests or `ci.yml`; DECISIONS §424).
 * Every change: README (en) and README.ja.md in step, a DECISIONS entry, and
   a test that fails without it.
 * The classic authoring apps are "the classic apps"; never name a vendor.

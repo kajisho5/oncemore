@@ -92,20 +92,23 @@ def find(name):
         return _cache[name]
     path = None
     env = _ENV_OVERRIDE.get(name)
-    if env and os.environ.get(env):
+    chosen = bool(env and os.environ.get(env))
+    if chosen:
+        # (a program named by its variable is that program or none: no other
+        # ffmpeg is used in its place; DECISIONS §425)
         cand = os.environ[env]
         path = cand if os.path.isfile(cand) else shutil.which(cand)
-    if path is None and name in ("ffmpeg", "ffprobe"):
+    if path is None and not chosen and name in ("ffmpeg", "ffprobe"):
         cand = os.path.join(_BUNDLED_DIR, name)
         if os.path.isfile(cand) and os.access(cand, os.X_OK):
             path = cand
-    if path is None and name in ("ffmpeg", "ffprobe") and is_macos():
+    if path is None and not chosen and name in ("ffmpeg", "ffprobe") and is_macos():
         for keg in _FFMPEG_KEGS:
             cand = os.path.join(keg, name)
             if os.access(cand, os.X_OK):
                 path = cand
                 break
-    if path is None:
+    if path is None and not chosen:
         path = shutil.which(name)
     _cache[name] = path
     return path

@@ -10,6 +10,7 @@ import shutil
 import tempfile
 import unittest
 
+from . import pagekeys
 from .test_gui import GuiServer
 
 try:
@@ -53,6 +54,7 @@ class TestClassicTimeline(unittest.TestCase):
                     page.wait_for_timeout(50)
                 raise AssertionError(f"{what}: {now()} {chapters()}")
             page.locator("#tl-tc").click()                       # (out of any field)
+            mod = pagekeys.mod(page)                             # (⌘ on a Mac, Ctrl elsewhere)
             # drag in the ruler: the indicator follows
             r = page.locator("#tl-ruler").bounding_box()
             page.mouse.move(r["x"] + 5, r["y"] + r["height"] / 2)
@@ -77,9 +79,9 @@ class TestClassicTimeline(unittest.TestCase):
             # Ctrl + wheel: a frame
             r = page.locator("#tl").bounding_box()
             page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
-            page.keyboard.down("Control")
+            page.keyboard.down(mod)
             page.mouse.wheel(0, 100)
-            page.keyboard.up("Control")
+            page.keyboard.up(mod)
             until(lambda: abs(now() - 3 / fps) < 1e-3, "wheel")
             # Shift+8: a chapter at the indicator
             n = len(chapters())
@@ -91,7 +93,7 @@ class TestClassicTimeline(unittest.TestCase):
             page.keyboard.press("Home")
             for _ in range(10):
                 page.keyboard.press("ArrowRight")
-            page.keyboard.press("Control+Shift+8")
+            page.keyboard.press(f"{mod}+Shift+8")
             until(lambda: chapters()[0][1] is not None and abs(chapters()[0][1] - 10 / fps) < 2e-3, "poster")
             page.keyboard.press("ArrowRight")
             page.keyboard.press("Shift+NumpadMultiply")
@@ -102,20 +104,20 @@ class TestClassicTimeline(unittest.TestCase):
             b = mk.bounding_box()
             c1, c2 = chapters()[1][0], chapters()[2][0]
             page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
-            page.keyboard.down("Control")
+            page.keyboard.down(mod)
             page.keyboard.down("Alt")
             page.mouse.down()
             page.mouse.move(b["x"] + 60, b["y"] + b["height"] / 2, steps=6)
             page.mouse.up()
             page.keyboard.up("Alt")
-            page.keyboard.up("Control")
+            page.keyboard.up(mod)
             until(lambda: chapters()[1][1] is not None, "poster by drag")
             self.assertGreater(chapters()[1][1], c1)
             self.assertLess(chapters()[1][1], c2)
             self.assertEqual(chapters()[1][0], c1)                    # (the mark did not move)
             # zoom: Ctrl+. in, keypad − out
             page.locator("#tl-tc").click()
-            page.keyboard.press("Control+Period")
+            page.keyboard.press(f"{mod}+Period")
             until(lambda: page.evaluate("S.tlZoom") == 2, "zoom in")
             page.keyboard.press("NumpadSubtract")
             until(lambda: page.evaluate("S.tlZoom") == 1, "zoom out")
