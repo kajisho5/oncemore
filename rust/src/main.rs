@@ -6,6 +6,8 @@
 mod parity4;
 mod parity5;
 mod parity6;
+// step 7a (DECISIONS §413)
+mod parity7a;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -1025,6 +1027,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
+        // step 7a (DECISIONS §413)
+        _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
             files.resolve(&schema)?;

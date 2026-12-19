@@ -52,6 +52,11 @@ titlebuttons, linkfx, bdmenu, convertmenu, printables (the jacket and the
 label, their drawtext filters and PDF files) and psdmenu (a layered
 document made a menu); ffmpeg and the font list are recorded, not run.
 
+Step 7a (§413): the core: tools (finding the programs and running them),
+settings, captions, encode, later, contract and silencechapters; every
+program run is recorded (its command, folder, environment and pipes) and
+answered by the case, and what the run left in the case's folder compared.
+
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -432,6 +437,56 @@ class RustParity(unittest.TestCase):
 
     def test_psdmenu(self):
         self.check6("psdmenu", {"psdmenu.parts": (150, 0), "psdmenu.import": (160, 40)}, folder=True)
+
+    # -- step 7a (§413): the core (tools, settings, captions, encode, later, contract,
+    # silencechapters), each function's cases, those that ran and those refused
+
+    def check7a(self, module, least, folder=False):
+        self.check6(module, {f"{module}.{fn}": n for fn, n in least.items()}, folder=folder)
+
+    def test_tools(self):
+        self.check7a("tools", {"calls": (220, 36), "run": (64, 127), "token": (82, 13)}, folder=True)
+
+    def test_settings(self):
+        self.check7a("settings", {"calls": (130, 125)}, folder=True)
+
+    def test_captions(self):
+        self.check7a("captions", {"load": (40, 24), "inject_file": (10, 13)})
+
+    def test_later(self):
+        self.check7a("later", {"parse_at": (43, 48), "wait_until": (25, 22), "pause": (36, 11)})
+
+    def test_contract(self):
+        self.check7a("contract", {"contract": (48, 0)})
+
+    def test_encode(self):
+        self.check7a("encode", {
+            "probe": (17, 78), "hdr": (32, 0), "stream_length": (32, 0), "rotation": (32, 0),
+            "chapters": (32, 0), "float": (32, 0), "ratio": (24, 7), "fit_geometry": (64, 0),
+            "video_mode": (64, 0), "is_ivtc": (64, 0), "fill_crop": (64, 0), "pad_color": (64, 0),
+            "title_fit": (64, 0), "tone_map_filter": (64, 0), "fit_filter": (64, 0), "is_film": (64, 0),
+            "dvd_compliance": (64, 0), "source_video_bps": (64, 0), "still_input": (64, 0),
+            "plan_bitrate": (34, 29), "peak_bitrate": (64, 0), "thread_args": (64, 0), "color_args": (64, 0),
+            "stream_bits": (64, 0), "lpcm_reduces": (64, 0), "lpcm_plan": (64, 0), "lpcm_dither": (64, 0),
+            "lpcm_filter": (64, 0), "copy_args": (64, 0), "audio_args": (64, 0), "limiter": (64, 0),
+            "shift_filter": (59, 4), "loudnorm": (52, 11), "limited": (64, 0), "clip_fades": (64, 0),
+            "key_frame_list": (64, 0), "sound_filters": (60, 3), "title_streams": (60, 3),
+            "measure_loudness": (13, 34), "longest_gop": (48, 0), "audio_rates": (39, 8),
+            "audio_graph": (96, 0), "clip_graph": (67, 28), "measure_clips": (48, 47), "sound_only": (88, 8),
+            "video_args": (96, 0), "run_ffmpeg": (17, 54), "encode_title": (20, 108),
+            "extract_thumbnail": (36, 4)}, folder=True)
+
+    def test_silencechapters(self):
+        self.check7a("silencechapters", {
+            "silences": (24, 39), "check_edge": (21, 26), "edges": (19, 28), "ends_said": (48, 0),
+            "act_starts": (48, 0), "clock": (48, 0), "clean": (32, 16), "sound_of": (28, 20),
+            "stream_of": (48, 0), "check_no_attack": (20, 27), "page_ids": (48, 0), "is_page": (48, 0),
+            "menu_options": (20, 27), "grid": (48, 0), "heading_of": (34, 13), "names_of": (48, 0),
+            "label_font": (34, 13), "check_names": (29, 18), "heading_kept": (48, 0), "envelope": (48, 63),
+            "correlate": (56, 0), "average": (56, 0), "marker_plays": (28, 28), "cut_marker": (12, 44),
+            "check_sound": (20, 35), "plan": (17, 110), "menu": (51, 76), "retheme_all": (128, 0),
+            "retheme": (128, 0), "relabel": (128, 0), "added": (128, 0), "route": (109, 18),
+            "menu_id_for": (128, 0), "effects": (128, 0), "set_chapters": (120, 8), "apply": (39, 88)}, folder=True)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

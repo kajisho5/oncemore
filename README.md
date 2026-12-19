@@ -2416,6 +2416,11 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7a (DECISIONS §413) added the core that runs the programs: `tools`
+(finding ffmpeg, ffprobe and the other programs, and running them),
+`settings`, `captions`, `encode`, `later`, `contract` and
+`silencechapters`; no program is run, each run is recorded and its answer
+is the case's.
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

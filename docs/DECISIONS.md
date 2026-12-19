@@ -11268,3 +11268,106 @@ literal/length code. The macOS run of `test_zlib` is the test.
 
 The app does not use the Rust yet: the Python package is still the code
 that runs and ships (§396).
+
+
+## 413. Rust port of the core, step 7a
+
+Step 7a of the port (method A, §396): the core that runs the programs, in
+Rust beside the Python, which stays the code that runs and ships, each
+module proved equal by `tests/test_rust_parity.py` on cases from
+`tests/rust_parity_cases7a.py`. The patterns of §406 and §409 stand: the
+standard library only, a crate that is not published, Python's behaviour
+copied with its faults. (Steps 7b and 7c are other branches'.)
+
+**The program seam.** No program is run. `tools.rs` has a `Host` trait for
+everything the Python asks the computer through `subprocess`, `shutil`,
+`os` and `time`: which programs are on PATH, the platform, the
+environment, files, a process started and waited on. Both drivers give it
+the same made-up world (`rust/src/parity7a.rs`, `tests/rust_parity_cli7a.py`):
+a folder of its own, files the case writes there, the programs `which`
+finds, and one answer per run (exit status, stdout and stderr, a timeout,
+a missing program, a file written at the command's last argument). Each
+run is recorded: the command, the folder, the environment changed from
+the world's, where stdin, stdout and stderr go, text or bytes, and the
+timeout; the folder's files after the call are compared too, with their
+text. dvdcc's captions and the menu font are answered the same way until
+the libraries are vendored (step 7c).
+
+**Ported** (`rust/src/<module>.rs`):
+
+* `tools`: finding ffmpeg, ffprobe and the other programs (`find`, the
+  bundled ones and PATH), `install_hint`, `require` and `doctor`, the
+  filter, encoder and drawtext checks and `version` (ffmpeg's answers
+  given), `iso_tool`, `still_input`, `tail`, the cancel token
+  (`current_token`, `cancellable`, `check_cancelled`, `carry`, `stop`),
+  `popen`, `finished` and `run` (its errors as `MissingToolsError` and
+  `OncemoreError` with the output's tail).
+* `settings`: the settings file read and written, every getter and
+  setter (the cache folder and its limit, the encoder's threads, low
+  priority, the update check at start, its last date and the skipped
+  version), `cache_dir` and the preferences.
+* `captions`: `load` and `inject_file` (dvdcc's calls recorded).
+* `encode`: probe and its readings (HDR, rotation, chapters, ratios), the
+  fit and the filters, the bitrate plan, LPCM, the audio and loudness
+  graphs and their measurement, clips, the video arguments, `run_ffmpeg`
+  (the progress read from `-progress`, the `.part` file renamed) and
+  `encode_title`, `extract_thumbnail`.
+* `later`: `parse_at`, `wait_until` and `pause` (the clock and the sleep
+  given; a token cancelled after so many sleeps).
+* `contract`: the contract document.
+* `silencechapters`: silences and envelopes read from ffmpeg's output, the
+  jingle's plays (correlation), the cut marker, the plan, the menu of
+  names, and writing a plan into a project (`apply`, `route`,
+  `set_chapters`, `retheme`, `relabel`).
+
+**Not compared**, ported all the same: real time (the stall watchdog of
+`run_ffmpeg`, `tools.watch`'s timeouts against the clock), a real
+process's live progress and its priority and signals on cancel, and the
+named pipe of `_through` (the Python's `os.mkfifo` is made to fail in the
+cases, so both take the `.part` file way). What these do with the answers
+given is compared; when they happen is not.
+
+**Cases.** tools 680, settings 320, captions 110, encode 3,920, later 234,
+contract 60 and silencechapters 3,410: 8,734 in all, 65,797 with the
+earlier steps'. Each module's test counts the cases that ran and those
+refused per function. They pass byte for byte under Python 3.11, 3.12
+and 3.13.
+
+**Speed.** `python rust/tools/bench.py tools settings captions encode
+later contract silencechapters` (best of 3, start taken off): 11.37 s for
+Python against 1.43 s for Rust, 7.9 times; encode 7.9, silencechapters
+8.3, tools 7.9, settings 5.7 times. captions, later and contract are too
+small to show more than the start.
+
+**The Rust's own.** `pulldown.progressive_program_stream` (step 3) raises
+the message alone, which its own cases compare; the Python's
+`OncemoreError` has a hint ("Build again: …"), which `encode_title` now
+adds when it passes the error on.
+
+**Python faults found** (ported as they are, not fixed here):
+
+* `settings`: a cache limit given as a huge int, an encoder thread count
+  of `Infinity` and a huge int for the update check's date raise `OverflowError`, which the checks do not catch.
+* `encode.encode_title` probes every clip even when `probes` already has
+  it (`setdefault(c.source, probe(c.source))` calls the probe first).
+* `encode.measure_loudness`: loudnorm's JSON that is not an object (a
+  list, a string) raises `TypeError`, not the `OncemoreError` for an
+  unreadable measurement.
+* `encode`: a ratio without a colon (`_ratio`) raises `ValueError` from
+  the unpacking, outside the `try`; `audio_rates` checks `isdigit()` and
+  then `int()`, so a superscript digit ("²") raises `ValueError`;
+  `probe` lets `JSONDecodeError` (ffprobe's output not JSON) and
+  `AttributeError` (JSON that is not an object) escape, as `_hdr` does
+  for its frames.
+* `encode.shift_filter` and the loudnorm target: a value that is not a
+  number raises `TypeError` (or `ValueError` for a string) from the
+  comparison or the format.
+* `encode.encode_title`: a duration of `None` reaches `f"{:.3f}"` after
+  ffmpeg has run, a `TypeError`.
+* `silencechapters`: ffmpeg's `max_volume` read as "1.2.3" raises
+  `ValueError` from `float()`; `TimeoutExpired` escapes from `silences`,
+  `envelope`, `check_sound` and `cut_marker`; `menu` with a heading that
+  is not text (after the options) raises `TypeError`.
+
+The app does not use the Rust yet: the Python package is still the code
+that runs and ships (§396).

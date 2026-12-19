@@ -61,3 +61,11 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// step 7a (DECISIONS §413)
+pub mod captions;
+pub mod contract;
+pub mod encode;
+pub mod later;
+pub mod settings;
+pub mod silencechapters;
+pub mod tools;

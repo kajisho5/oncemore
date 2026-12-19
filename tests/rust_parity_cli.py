@@ -1694,6 +1694,13 @@ FUNCTIONS.update({
 })
 
 
+# -- step 7a (DECISIONS §413): tools, settings, captions, encode, later, contract, silencechapters
+import rust_parity_cli7a  # noqa: E402
+
+rust_parity_cli7a.RECORDED.append(_Font)
+FUNCTIONS.update(rust_parity_cli7a.FUNCTIONS7A)
+
+
 def main(argv):
     with open(argv[1], encoding="utf-8") as f:
         cases = json.load(f)
