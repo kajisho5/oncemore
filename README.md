@@ -2416,6 +2416,7 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7b added the menu templates and styles of the user's library, `discimage`, reading a DVD back (`discread`), `batch`, and Check for Updates (`update`: it fetches with macOS's `/usr/bin/curl`, HTTPS to GitHub only, and in the tests the replies are the case's; DECISIONS §414).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

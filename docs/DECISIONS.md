@@ -11268,3 +11268,150 @@ literal/length code. The macOS run of `test_zlib` is the test.
 
 The app does not use the Rust yet: the Python package is still the code
 that runs and ships (§396).
+
+
+## 414. Rust port of the core, step 7b
+
+Step 7b ports six more modules to `rust/` (oncemore-core, standard library
+only), each compared with the Python byte for byte by the parity test as
+before (§396, §402, §406, §409, §412): `usertemplates`, `userstyles`,
+`discimage`, `discread`, `batch` and `update`. The Python still runs and
+ships; nothing a disc is made of changes.
+
+* **usertemplates, userstyles** (`rust/src/usertemplates.rs`,
+  `userstyles.rs`): the library's folder (`ONCEMORE_TEMPLATES`,
+  `ONCEMORE_STYLES`, XDG or Application Support), saving (files copied,
+  names made unique, `_FILE_RE` with `re.I`'s folds of `İ ı K ſ` and `$`
+  before a last newline, `os.path.realpath` as posixpath does it), listing,
+  applying (files placed in `media/`, the same file not copied twice, links
+  the project lacks made "stop") and deleting. The face a style's font is
+  drawn with is found by `fontfaces` as in step 5, the font list given as
+  data.
+* **discimage** (`discimage.rs`): udfkit is a library of its own
+  repository (§105) and its crate is step 7c's, so its writers and reader
+  are a trait, `Udf`, that the caller gives; a `UdfError` becomes
+  `library_failed` as in the Python, and `write_dvd` turns `ecc` on unless
+  asked. The parity drivers answer it from the case and record each call.
+* **discread** (`discread.rs`): VIDEO_TS folders and ISO 9660 images read
+  (titles, chapters, cells, angles, audio, the label), titles copied out of
+  the VOBs, and `import_titles`. What it asks of other modules and of
+  ffprobe (`tools.find`, ffprobe's audio ids, `encode.probe`,
+  `encode.longest_gop`, `encode.dvd_compliance`) is a trait, `Host`; no
+  piece of `tools` or `encode` (step 7a's) is copied in.
+* **batch** (`batch.rs`): the sessions CSV (with the CSV reader of
+  `namelist`, which now also gives each row's line number), `{{column}}`
+  filled in, `plan` with `build_project`, `verify` (the image's volume
+  names through `Udf`, its VIDEO_TS read through the ISO 9660 reader of
+  `layerbreak`), the manifest, and `run`. `build.inspect`, `build.build_iso`,
+  `build._remove_on_failure`, the reporter and the clock are the caller's
+  (`Inspect`, `Host`).
+* **update** (`update.rs`): the version compared (`\d` of any script, the
+  4300-digit limit), the address check (`urllib.parse.urlsplit` and its
+  `hostname`, bracketed hosts and the NFKC check included), the request
+  (its address as `urllib.request.Request` keeps it, `User-agent`,
+  `Accept`, the 20 s), redirects followed as `HTTPRedirectHandler` follows
+  them (`Location` or `URI`, the schemes it allows, an empty path made
+  "/", `quote` in ISO-8859-1, `urljoin`, the loop limits and their words)
+  and refused off GitHub's hosts, HTTP errors and a failed connection as
+  "cannot reach GitHub", the release read (`json.load` of the bytes: the
+  encoding found as `json` finds it, its errors in each Python's words),
+  the Mac's zip found, SHA256SUMS read (1 MiB at most) and the zip kept
+  only when its SHA-256 matches, with its progress in 64 KiB pieces. The
+  settings of the check at start (§372) are ported as functions of the
+  settings' data (`update_at_start_env`, `update_at_start`,
+  `set_update_at_start`, `update_last_check`, `update_check_due`,
+  `note_update_check`, `update_skipped`, `set_update_skipped`, and the
+  start check's "off", "launch" and "day" as `gui/server.py` decides them);
+  reading and writing the settings file is step 7a's `settings`.
+
+**The fetch runs macOS's curl.** Rust's standard library has no TLS, and
+the crate takes no dependency, so `update::Curl` runs `/usr/bin/curl`,
+which every Mac has, once for each request the Python would send (the
+first address, then each redirect the port decides to follow). Its
+arguments: `-q` (no `~/.curlrc`), `--silent --show-error`, `--http1.1`
+(urllib's HTTP; the status line keeps the reason phrase that becomes the
+error's words), `--proto =https --proto-redir =https` (HTTPS only, as
+`SCHEMES`), `--max-redirs 0` and no `-L` (curl follows nothing: redirects
+are followed by the ported urllib logic, so only GitHub's hosts are ever
+asked), `--globoff --path-as-is` (the address sent as written), the
+request's own headers (`User-agent: oncemore/<version>`, `Accept` only when
+the Python sends one, an empty `Accept:` taking out curl's own;
+`Accept-Encoding: identity` and `Connection: close` as `http.client`
+sends them), `--connect-timeout 20` and `--speed-limit 1 --speed-time 20`
+(urllib's 20 s for the connection and for any stall, as a socket timeout
+works), `--include --suppress-connect-headers` (the head before the body
+on standard output; an interim 1xx head is passed over), `--cacert
+/etc/ssl/cert.pem` on a Mac when that file is there (the certificates the
+Python's TLS context loads there), and `--url` with the address less its
+fragment. The body is read from curl's output as the Python reads the
+reply: all of it for the release, 1 MiB of SHA256SUMS and no more (curl is
+stopped), the zip in 64 KiB pieces. curl's exit 28 is "timed out", as a
+socket timeout says; any other failure before the head is curl's own words
+as the URLError's reason (out of parity, as a program's words are). No
+request is made that the Python does not make: the same addresses, in the
+same order, only when the person asks (or the check at start is on).
+
+In the parity test the fetch is kept out the way programs are (§409):
+both drivers answer each request from the case (a status, reason, headers
+and body, or no connection) and record it as the curl command it is; the
+Python driver gets there through a stand-in for urllib's HTTPS handler, so
+urllib's own redirect and error handling run. The test checks that every
+recorded command is HTTPS only, follows no redirect, has the 20 s and goes
+to an allowed address, and that `update.rs` is the one file of the crate
+that runs a program (once) and that none uses `std::net`. The real fetch
+was tried once by hand against GitHub (the latest release checked, its
+SHA256SUMS fetched through the redirect to its download host).
+
+**Cases.** 1,623 new cases (`usertemplates` 300, `userstyles` 90,
+`discimage` 120, `discread` 410, `batch` 260, `update` 443): libraries
+and project folders written for each case, damaged templates and styles;
+DVD-Video discs made up (titlesets with chapters, program chains, angle
+cells and audio streams, as folders, folders holding VIDEO_TS, lower-case
+names and ISO images) and damaged ones; session CSVs of every shape and
+whole batch runs, each image read back; releases and replies made up
+(redirects followed, refused and looping, HTTP errors, no connection,
+damaged JSON); and the settings of the check at start. They pass byte for
+byte on Python 3.11, 3.12 and 3.13. One address is left out:
+`https://[V1.x]/` is an IPvFuture host to Python 3.13 but not to 3.11 and
+3.12 (a capital V); the port takes 3.13's. `python rust/tools/bench.py`
+for these modules, start taken off: 5.8 s for Python against 1.5 s for
+Rust (most of both is writing the cases' files; `update` 27 times).
+
+**Faults of the Python found**, ported as they are (Method A) and not
+fixed here:
+
+* `usertemplates.list_templates` and `userstyles.list_styles`: one
+  `template.json` or `style.json` holding JSON that is not an object (or a
+  menu that is not one, or buttons without a length) stops the whole list
+  with AttributeError or TypeError.
+* `usertemplates.save` with a name (or, without one, a menu id) that is
+  not a string: AttributeError. `_folder` and `userstyles._folder` with an
+  id that is not a string: TypeError, not "bad template id".
+* `usertemplates._link_ok("chapter")`: IndexError. `_targets` with a title
+  without an id: KeyError; with an `auto_chapter_menu` id that is not a
+  string: TypeError.
+* `usertemplates.apply` on a template without a menu, or whose menu is
+  not an object: KeyError or TypeError, not "damaged".
+* `userstyles.save` with a font that is not a string: TypeError from
+  `os.path.join`; `userstyles.apply` with props or a font that is not what
+  it expects: TypeError or AttributeError.
+* `discread`: damaged IFO files and images escape as `struct.error` or
+  IndexError, not `disc_bad_ifo`; `copy_title` leaves `<dest>.part` behind
+  when it fails; `import_titles` with `disc` not an object raises
+  AttributeError, and with `titles` an object it copies every title first
+  and then raises AttributeError.
+* `batch.read_sessions`: a CSV the reader refuses (`csv.Error`) escapes as
+  it is.
+* `update.check`: a reply that is not JSON escapes as JSONDecodeError or
+  UnicodeDecodeError, and a release that is not an object or has fields of
+  other types as AttributeError, KeyError or TypeError, none of them
+  "cannot reach GitHub"; a tag of more than 4300 digits is a ValueError.
+* `update.download`: a Content-Length that is not a number is a
+  ValueError; a missing folder a raw FileNotFoundError.
+* `settings.update_last_check` with a number too large for a float:
+  OverflowError.
+
+**Not ported:** the endpoints of `gui/server.py` that call these modules
+(the start check's decision is ported, its HTTP is not), reading and
+writing the settings file (7a), `tools`, `encode` and `build`'s builds
+(given by the caller), and udfkit itself (7c).

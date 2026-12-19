@@ -61,3 +61,10 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// step 7b (DECISIONS §414)
+pub mod usertemplates;
+pub mod userstyles;
+pub mod discimage;
+pub mod discread;
+pub mod batch;
+pub mod update;
