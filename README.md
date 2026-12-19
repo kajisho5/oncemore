@@ -2433,6 +2433,15 @@ cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
 
+`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+frame in Rust (DECISIONS §416): the same address line, token, Host check,
+headers, static files, error answers and job registry as `oncemore gui`,
+with the handlers whose modules are ported (27 of them: the project's state
+and saving, new projects, uploads and links, name lists, scripts, menu
+templates, the flowchart, files, backups, folders, the queue); the others
+answer 501 with the code `not_ported`. `tests/rust_gui_parity.py` starts
+both servers on the same project and compares every answer byte for byte.
+
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
 python -m unittest tests.test_rust_parity       # Python and Rust on the same cases

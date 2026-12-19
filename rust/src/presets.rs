@@ -504,7 +504,22 @@ pub fn list_presets(lang: Option<&str>) -> Json {
 pub fn project(pid: &str) -> Result<Json> {
     match by_id(pid) {
         Some(p) => Ok(p.get("project").unwrap().clone()),
-        None => raise("OncemoreError", format!("no preset {}", repr_str(pid))),
+        None => {
+            // (its hint too, which the GUI server answers: DECISIONS §416)
+            let ids: Vec<String> = presets()
+                .iter()
+                .filter_map(|p| p.get("id").and_then(Json::as_str))
+                .map(String::from)
+                .collect();
+            crate::errors::oncemore(
+                "OncemoreError",
+                format!("no preset {}", repr_str(pid)),
+                vec![(
+                    "hint",
+                    Json::Str(format!("Built-in presets: {}.", ids.join(", "))),
+                )],
+            )
+        }
     }
 }
 
@@ -595,7 +610,14 @@ pub fn new(
     }
     let path = crate::build::join(folder, "project.oncemore.json");
     if std::path::Path::new(&path).exists() && !force {
-        return raise("OncemoreError", format!("{folder} already has a project"));
+        return crate::errors::oncemore(
+            "OncemoreError",
+            format!("{folder} already has a project"),
+            vec![(
+                "hint",
+                Json::Str("Choose an empty folder for the new project.".into()),
+            )],
+        );
     }
     std::fs::create_dir_all(crate::build::join(folder, "media")).or_else(os_err)?;
     let mut text = String::new();

@@ -450,5 +450,10 @@ class RustParity(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 
+# -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
+from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
+# -- end of step 7d --
+
+
 if __name__ == "__main__":
     unittest.main()

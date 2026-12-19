@@ -11269,6 +11269,154 @@ literal/length code. The macOS run of `test_zlib` is the test.
 The app does not use the Rust yet: the Python package is still the code
 that runs and ships (§396).
 
+
+## 416. Rust port of the GUI server, step 7d: the frame
+
+The Mac app starts `python3 -s -m oncemore gui <dir> --no-browser` and
+reads the address `http://127.0.0.1:<port>/#token=…` from what it prints.
+`oncemore-core gui` (rust/src/gui) is the same server in Rust, standard
+library only (`std::net::TcpListener`, a thread for each connection): the
+frame of `oncemore/gui/server.py`, with the handlers whose modules are
+ported wired to the Rust ports. The app does not use it yet.
+
+**What is ported.**
+
+* The command: `gui [project] [--port N] [--no-browser] [--json] [-v]`, a
+  project file taken for its folder, the folder made when missing, the
+  recent projects' list written, and the three lines `oncemore GUI for
+  <folder>`, the address and `(Ctrl+C to quit)` on standard error (with
+  `--json`, the same message as a log event on standard output); the
+  argument errors and exit status 2 as argparse gives them.
+* HTTP as `BaseHTTPRequestHandler` does it: HTTP/1.0, so one request a
+  connection, never kept alive; the request line and header lines at most
+  65536 bytes (414, 431 "Line too long"), at most 100 headers (431 "Too many
+  headers"), the version checks (400 "Bad request version", 505 for 2.0
+  and up), HTTP/0.9 (no status line, GET only), 501 for any method but GET,
+  HEAD, POST and PUT, the error page's HTML, `//` at the start of a path
+  made `/`, headers read as `email`'s compat32 parser reads them (folded
+  lines, no colon). The status words and the error pages follow the Python
+  the server stands in for (`ONCEMORE_RUST_AS_PYTHON`, 3.13 if not set):
+  3.13 says "Content Too Large", "URI Too Long", "Unprocessable Content",
+  3.11 and 3.12 the older words; 3.11 and 3.12 read headers after an
+  HTTP/0.9 line and answer a bad version without a status line, 3.13 does
+  neither.
+* `route`: the Host header (`127.0.0.1:<port>` or `localhost:<port>`, any
+  case) or 403 `bad host`; the static files of `oncemore/gui/static` with
+  the same `mimetypes` answers (the table of each Python version and the
+  system's `mime.types` files, read as `mimetypes` reads them), `; charset=
+  utf-8` on text, `Cache-Control: no-store`, `X-Content-Type-Options:
+  nosniff` and the Content-Security-Policy, 404 outside the folder, 405 for
+  other methods; the token (`X-Oncemore-Token`, or `?token=` for the four
+  image endpoints), 401 `missing or wrong token`; `jobs/<id>`,
+  `job/cancel`, `job/pause` and `api_<method>_<name>`, 404 `no_endpoint`.
+* The errors as `route` maps them: 403 `forbidden`, 400 `bad_request`, 404
+  `not_found`, 409 (SaveConflict), 422 for ProjectError (with its issues)
+  and OncemoreError (with its hint and details), 500 `io_error`, each with
+  its code and params. A ported module's error carries its hint and
+  attributes after a NUL in the message; the server reads both forms the
+  ports use (JSON, or the hint alone). `presets.project` and `presets.new`
+  had dropped their hints; they carry them now (the parity driver's
+  messages, `str(e)`, stop at the NUL).
+* The request body as `body_json` reads it (`schemalite.loads`, numbers too
+  large refused as `schema_invalid`, a body that is not an object refused).
+* The jobs registry: jobs and their state as `api_job` answers it (the
+  estimate of time left, pausing that stops the clock), the queue (at most
+  100), the plans and the stops that came first (kept 60 s, at most 1000),
+  and caffeinate (`caffeinate -i -w <pid>` on macOS while a job runs).
+  No job kind is ported yet, so the registry stays empty: `jobs/<id>`
+  answers `no such job`, cancel and pause `nothing is running`, the queue's
+  moves `queue_gone`.
+* The project: loading with its revision, saving with the revision and
+  conflict checks (§192), backups (every 300 s, 30 kept), the media list,
+  paths kept inside the folder, removed/ for media taken out.
+
+**Wired handlers (27).** `GET state`, `PUT project`, `POST new` (blank, and
+from a built-in preset), `POST stop`, `POST chapters_plan_cancel`, `POST
+script_check`, `POST upload`, `POST link_media`, `POST names`, `POST
+convert_chapter_menu`, `POST graph`, `GET templates`, `POST template`, `GET
+file`, `POST job_cancel` (and `job/cancel`), `POST job_pause` (and
+`job/pause`), `GET queue`, `POST queue_move`, `queue_remove`,
+`queue_cancel`, `queue_clear`, `POST media_remove`, `GET backups`, `GET
+backup`, `GET stat`, `GET recent`, `GET dirs`; and `jobs/<id>`.
+
+**Remaining work.** These answer 501 with `{"error": "<METHOD /api/name>
+is not ported to the Rust server yet", "code": "not_ported", "params":
+{"endpoint": …}}` until the modules they need are ported:
+
+* settings and preferences (`settings`, `update`): `GET/PUT settings`,
+  `GET/POST prefs`, `GET/POST update_prefs`, `POST update_check`,
+  `update_download`, `update_start_check`, `update_reveal`, `GET
+  update_status`;
+* the build and what runs ffmpeg (`build`, `encode`, `menu`, `bluray`,
+  `web`, `silencechapters`, `tools`): `POST menu_check`, `validate`,
+  `split_disc`, `scenes`, `chapter_file`, `chapter_rename`,
+  `chapters_plan`, `names_menu_preview`, `slideshow`, `clips`, `paste`,
+  `join`, `sim`, `routing`, `sim_menu`, `import_psd`, `proxy`, `preview`,
+  `build`, `transcode`, `slideshows`, `encode_status`, `queue`; `GET
+  font_faces`, `probe`, `adjusted`, `frame`, `subtitles`, `proxy`,
+  `waveform`; `PUT subtitles`;
+* templates and styles the person saved (`usertemplates`,
+  `projecttemplates`, `encodepresets`' library): `GET user_templates`,
+  `project_templates`, `user_styles`, `encode_presets`; `POST
+  save_template`, `apply_template`, `delete_template`,
+  `save_project_template`, `rename_project_template`,
+  `delete_project_template`, `import_template`, `save_style`,
+  `apply_style`, `delete_style`, `save_encode_preset`,
+  `import_encode_preset`, `delete_encode_preset`;
+* discs and drives (`discread`, `burn`): `GET drives`, `disc_titles`,
+  `disc_image`; `POST import_disc`, `burn_image`;
+* the system and other projects (`cli`, `scaffold`, `testdisc`): `POST
+  reveal`, `open`, `switch`, `save_as`, `export`.
+
+Parts of wired handlers answer the same 501: `POST new` from a project
+template, a sample or the player test disc; `POST graph` of a project with
+titles made of clips (`clips.apply_all` probes them); `GET file` of a TIFF
+or TGA picture (drawn by ffmpeg).
+
+**Where the Rust differs, on purpose.**
+
+* `Server:` is `oncemore/<version>` without ` Python/<version>`.
+* Python reads a body of any length into memory and waits for ever on a
+  negative Content-Length; the Rust refuses a JSON body over 64 MiB (413,
+  `too_large`) and a negative length (400).
+* Python keeps a thread waiting for ever on a client that stops sending;
+  the Rust lets it go after 10 s without a byte.
+* An upload's free-space check (§188) is not made: the standard library
+  cannot ask a disk's free space.
+* No menu font is found (`find_font` reads the font list), so labels are
+  measured by the estimate, and drawtext's answer in `state` is from
+  ffmpeg's filter list (no font) or a draw with `ONCEMORE_FONT`.
+
+**Faults found in the Python (copied, not fixed here).** A token header
+that is not ASCII makes `secrets.compare_digest` raise TypeError, which
+`route` does not catch: the connection is closed with no answer and a
+traceback is printed. The Rust drops the connection the same way. The
+body limit and the idle client above are also Python faults.
+
+**Tests.** `tests/rust_gui_parity.py`, run by `tests/test_rust_parity.py`
+(so CI's parity step fails on a skip): both servers started as the Mac app
+starts them, on the same copy of examples/basic with a picture, a subtitle
+and a name list (the folder and an empty config folder put back between
+them), PATH without programs, the same 134 requests as raw bytes (the
+token right, wrong, missing, in the query and not ASCII; Host right, in
+capitals, wrong and missing; the static files, HEAD, `//`, paths outside;
+every wired handler with real inputs and refused ones, the examples' name
+lists included; JSON that is broken, not an object, too large a number,
+not UTF-8, lengths that are words or short; and broken requests), the
+answers compared whole but Date, Server and the clock's times; the
+startup lines, `--json`, `-v`, `--port` and the argument errors; every
+unwired handler answers 501 `not_ported`; the Rust's limits; and a
+Playwright check that opens the page from the Rust server, deletes a
+title (saved through `PUT project`) and opens the flowchart. They pass
+under Python 3.11, 3.12 and 3.13. The browser tests of tests/test_gui.py
+and the other `*_gui` tests start the Python server in the test's own
+process and read its `App`, so they cannot be pointed at the Rust server.
+
+Time on the test's machine (median of five): the Rust server prints its
+address 0.004 s after it is started, the Python one 0.235 s; the 133
+requests that are answered take 0.157 s against 0.263 s, most of it the
+connections and the 940 KB of app.js.
+
 ## 418. The Mac app on the Rust binary, step 7f: the build
 
 For 2.0 the Mac app runs the Rust engine (`rust/`, §396) instead of
