@@ -272,26 +272,15 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 Ok(Json::Str(self.mb()?.buttons_json(&assets)?))
             }
             "menu.prepare" => {
+                // (prepared and encoded here: the build reads the stream's
+                // name off what prepare gave, which Python's encode fills in)
                 let id = str_of("menu").unwrap_or_default();
                 let m = self.p()?.menu(&id).cloned();
                 let Some(m) = m else { return raise("KeyError", py::repr_str(&id)) };
-                let assets = self.mb()?.prepare(&m)?;
+                let mut assets = self.mb()?.prepare(&m)?;
                 self.warnings();
                 self.current = Some(id.clone());
                 self.keep(&id, assets.buttons.clone(), None);
-                let j = assets.json();
-                self.assets.retain(|(k, _)| *k != id);
-                self.assets.push((id, assets));
-                Ok(j)
-            }
-            "menu.encode" => {
-                let id = str_of("menu").unwrap_or_default();
-                let m = self.p()?.menu(&id).cloned();
-                let Some(m) = m else { return raise("KeyError", py::repr_str(&id)) };
-                let Some(k) = self.assets.iter().position(|(x, _)| *x == id) else {
-                    return raise("KeyError", py::repr_str(&id));
-                };
-                let mut assets = self.assets[k].1.clone();
                 let rep = &mut *self.rep;
                 let mut prog = |f: f64| {
                     rep.progress(now(), &s("menu"), f, &s(&id), &Json::Null);
@@ -299,8 +288,18 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let Some(mb) = self.mb.as_mut() else { return raise("RuntimeError", "no menu builder") };
                 let out = mb.encode(&m, &mut assets, &mut prog)?;
                 self.warnings();
-                self.assets[k].1 = assets;
-                Ok(Json::Str(out))
+                let j = assets.json();
+                self.assets.retain(|(k, _)| *k != id);
+                self.assets.push((id, assets));
+                let _ = out;
+                Ok(j)
+            }
+            "menu.encode" => {
+                let id = str_of("menu").unwrap_or_default();
+                match self.assets.iter().find(|(x, _)| *x == id) {
+                    Some((_, a)) => Ok(a.mpg.clone().map_or(Json::Null, Json::Str)),
+                    None => raise("KeyError", py::repr_str(&id)),
+                }
             }
             "menu.encode_transition" => {
                 let (path, out) = (str_of("path").unwrap_or_default(), str_of("out").unwrap_or_default());
@@ -413,7 +412,11 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
 
 impl Env for ProdEnv<'_, '_> {
     fn call(&mut self, name: &str, args: Json) -> Result<Json> {
-        self.dispatch(name, &args)
+        let r = self.dispatch(name, &args);
+        if let (Err(e), Ok(_)) = (&r, std::env::var("ONCEMORE_DEBUG_ENV")) {
+            eprintln!("{name}: {} {:?}", e.kind, e.message);
+        }
+        r
     }
     fn report(&mut self, what: &str, args: Vec<Json>) {
         let g = |k: usize| args.get(k).cloned().unwrap_or(Json::Null);
