@@ -167,6 +167,13 @@ drafts; the notes come from `docs/release-notes/<tag>.md`. Running the
 workflow by hand (Actions > Release > Run workflow) with `tag` set does the
 same and makes the tag on the commit it ran on; with `publish` ticked as well,
 a 1.0-or-later release is published at once as the latest instead of a draft.
+`ONCEMORE_ENGINE=rust macos/build_app.sh` builds the app on the Rust engine
+(`rust/`, for 2.0) instead: `cargo build --release` for the Mac's
+architecture puts `oncemore-core` beside the app's executable, and the app
+carries no Python; the app starts that binary when it is there, else Python.
+The default, and what 1.x releases, stays Python; CI builds both (the job
+`macos-app-rust`), and the release workflow run by hand takes `engine`
+(DECISIONS §418).
 
 ## Quick start: the app in a browser
 

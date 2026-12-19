@@ -11874,6 +11874,82 @@ imports it as `tests.rust_parity_cli`. The macOS job installs Playwright as the 
 test of the page the Rust GUI server serves needs a browser and the
 parity step fails on any skip.
 
+## 418. The Mac app on the Rust binary, step 7f: the build
+
+For 2.0 the Mac app runs the Rust engine (`rust/`, §396) instead of
+Python. This step makes the build able to do that, without changing what
+1.x ships:
+
+* **The switch.** `macos/build_app.sh` takes `ONCEMORE_ENGINE=python|rust`;
+  the default is `python`, and anything else is refused. With `rust` it
+  runs `cargo build --release --locked --bin oncemore-core` for the target
+  of `ARCH` (`aarch64-apple-darwin` or `x86_64-apple-darwin`; the release
+  builds each on its own runner, as now), with `MACOSX_DEPLOYMENT_TARGET=12.0`
+  (the app shell's) and the symbols stripped
+  (`CARGO_PROFILE_RELEASE_STRIP=symbols`, so `rust/Cargo.toml` is not
+  touched). `lipo -archs` must name `ARCH`. The binary goes to
+  `Contents/MacOS/oncemore-core`, beside the app's own executable. The
+  Python runtime and the package are left out; only the package's data
+  files (`gui/static`, the schemas, the web player: every file under
+  `oncemore/` but `.py` and `_vendor/`) go to
+  `Contents/Resources/app/oncemore`, laid out as in the package. The build
+  stops if a Python is left in. ffmpeg and ffprobe are built and bundled
+  as before.
+* **Signing.** `oncemore-core` is signed before the bundle (which seals
+  it), with the hardened runtime and a timestamp under a Developer ID, as
+  notarisation asks, but without `entitlements.plist`: its two
+  entitlements are for the Python interpreter, which loads code it did not
+  sign. A static Rust binary needs neither.
+* **The app.** `ServerProcess` starts `Contents/MacOS/oncemore-core gui
+  <dir> --no-browser` when the bundle carries it, else the bundled Python
+  as before (else `python3` on the PATH, a development build). It reads the
+  same `http://127.0.0.1:<port>/#token=…` line. The Rust engine is told
+  where things are rather than finding them beside a package:
+  `ONCEMORE_GUI_STATIC` names the page's folder in the bundle (without it
+  the server of step 7d, §416, serves from the source it was built from),
+  and `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE` the app's own programs
+  unless the person set them (their choice still wins, §130): the Rust
+  copy of `tools._BUNDLED_DIR` takes the folder above the binary's, which
+  is `Contents/ffmpeg` for `Contents/MacOS/oncemore-core`, not
+  `Contents/Resources/ffmpeg`. The smoke result now also says which
+  engine ran and the page's origin.
+* **CI.** A job `macos-app-rust` builds the app with the switch on and runs
+  `macos/smoke_test.sh`, which checks a Rust app for less, as the Rust
+  server does not answer everything the page asks yet: no Python in the
+  bundle; `macos/engine_check.py` on the binary, with the bundle's page
+  (the startup line and its token, `/` is `oncemore/gui/static/index.html`
+  byte for byte, an API call without the token or with a wrong one is 401,
+  and `GET /api/state` of `examples/basic`, whose media are not in the
+  repository, reads the project and checks it: not valid, the three
+  missing files named. `/api/validate` is not ported yet, as it runs
+  `build.inspect`; the state's check is the ported `build_project`); then
+  the app is launched on the
+  example, `oncemore-core` must be its child, and the page it shows must
+  come from `127.0.0.1`. `engine_check.py` is tested on Linux against the
+  Python engine, which passes, and against engines that print no URL, do
+  not check the token or serve another page, which fail
+  (`tests/test_mac_rust_engine.py`). The `macos-app` job is unchanged.
+* **Release.** The release workflow run by hand takes `engine` (`python` by
+  default, or `rust`, which installs the Rust toolchain); a pushed tag
+  builds Python, as 1.x does. 2.0 is released with `engine: rust`, or by
+  changing that default then.
+
+The `gui` command of `oncemore-core` is step 7d (`claude/rust-core-7d`,
+§416). With it merged in (a scratch branch, CI run by hand), the
+`macos-app-rust` job passed: `engine_check.py` passed on the bundled
+binary, and the app started `oncemore-core gui` and even showed the
+project (its name, six items in the list, "3 issues"). Without 7d the
+Rust smoke test stops at "the engine printed no URL line", so this step
+is based on `claude/rust-core-7` (steps 7a to 7e together, #289) and
+lands after it. On that branch's engine, built on Linux, `smoke_test.sh`
+passes its Rust part with a stand-in for the Swift app.
+
+**Size.** The zips CI built for this change (Apple silicon, 1.6.26, the
+same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB
+unpacked) and 27,471,010 bytes with Rust (54 MB), 19.2 MB or 41 % less.
+With step 7d's server in the binary, 27,678,270 bytes: 19.0 MB or 41 %
+less than with Python.
+
 ## 419. Rust port, step 8a: menu
 
 Step 8a of the port (method A, §396): `oncemore/menu.py`, the DVD menu

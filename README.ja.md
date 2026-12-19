@@ -126,6 +126,8 @@ macOS 26 以降はレイヤー構成のアイコン（`macos/AppIcon.icon`。角
 （ファイル冒頭に書いた署名用 secrets を設定すれば署名・公証済みになります。1.0 以降は secrets がないとリリースしません）。0.x のバージョンはその場で
 プレリリースとして公開、1.0 以降は下書きになります。リリースノートは `docs/release-notes/<タグ>.md` です。
 ワークフローを手動で実行（Actions > Release > Run workflow）して `tag` を指定しても同じリリースになり、タグは実行したコミットに作られます。さらに `publish` にチェックを入れると、1.0 以降でも下書きにせず、その場で最新リリースとして公開します。
+`ONCEMORE_ENGINE=rust macos/build_app.sh` とすると、Rust のエンジン（`rust/`、2.0 用）でアプリを作ります。Mac のアーキテクチャ向けに `cargo build --release` した `oncemore-core` をアプリの実行ファイルの隣に置き、Python は入れません。アプリはこのバイナリがあればそれを、なければ Python を起動します。
+既定（1.x がリリースするもの）は Python のままです。CI は両方をビルドし（ジョブ `macos-app-rust`）、リリースのワークフローは手動実行のとき `engine` を選べます（DECISIONS §418）。
 
 ## クイックスタート：ブラウザでアプリ
 

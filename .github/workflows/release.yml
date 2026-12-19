@@ -7,6 +7,8 @@ name: Release
 # notes are docs/release-notes/<tag>.md when that file exists.
 # Or run the workflow by hand with "tag" set (Actions > Release > Run
 # workflow): the same release, and the tag is made on the commit it ran on.
+# Its "engine" input picks the engine the app runs: python (the default,
+# and what a pushed tag builds) or rust (DECISIONS §418).
 #
 # Signing and notarisation are used when these repository secrets exist;
 # without them the app is ad-hoc signed (first launch needs "Open Anyway"),
@@ -32,6 +34,12 @@ on:
         type: boolean
         required: false
         default: false
+      engine:
+        description: "The engine the app runs: python (what 1.x ships) or rust (2.0; DECISIONS §418)"
+        type: choice
+        options: [python, rust]
+        required: false
+        default: python
 
 permissions:
   contents: read
@@ -90,6 +98,11 @@ jobs:
           else
             xcodebuild -version
           fi
+      - name: Rust toolchain (the Rust engine only; DECISIONS §418)
+        if: inputs.engine == 'rust'
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - name: Signing certificate (if configured)
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -127,6 +140,8 @@ jobs:
         run: macos/build_app.sh
         env:
           ARCH: ${{ matrix.arch }}
+          # (a tag pushed builds the Python engine, as 1.x does)
+          ONCEMORE_ENGINE: ${{ inputs.engine || 'python' }}
           GH_TOKEN: ${{ github.token }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
