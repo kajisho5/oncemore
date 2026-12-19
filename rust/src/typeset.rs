@@ -102,3 +102,29 @@ pub fn wrap(text: &str, measure: &dyn Fn(&str) -> f64, width: Option<f64>) -> St
     }
     out.join("\n")
 }
+
+// -- vertical text (step 8a, DECISIONS §419) ------------------------------------
+
+/// VERTICAL: characters drawn as their vertical presentation forms (the
+/// Vertical Forms and CJK Compatibility Forms blocks) when the font has them
+pub const VERTICAL: [(char, char); 33] = [
+    ('、', '︑'), ('。', '︒'), ('，', '︐'), ('：', '︓'), ('；', '︔'),
+    ('！', '︕'), ('？', '︖'), ('〖', '︗'), ('〗', '︘'), ('…', '︙'),
+    ('‥', '︰'), ('—', '︱'), ('―', '︱'), ('ー', '︱'), ('–', '︲'),
+    ('（', '︵'), ('）', '︶'), ('｛', '︷'), ('｝', '︸'), ('〔', '︹'),
+    ('〕', '︺'), ('【', '︻'), ('】', '︼'), ('《', '︽'), ('》', '︾'),
+    ('〈', '︿'), ('〉', '﹀'), ('「', '﹁'), ('」', '﹂'), ('『', '﹃'),
+    ('』', '﹄'), ('［', '﹇'), ('］', '﹈'),
+];
+
+/// SMALL_KANA: they sit in the upper right of their square in vertical text
+pub const SMALL_KANA: &str = "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ";
+
+/// vertical_char(ch, has_glyph): the character drawn for `ch` in vertical
+/// text, its vertical form when the font has one
+pub fn vertical_char<E>(ch: char, has_glyph: &dyn Fn(char) -> Result<bool, E>) -> Result<char, E> {
+    match VERTICAL.iter().find(|(k, _)| *k == ch) {
+        Some(&(_, v)) if has_glyph(v)? => Ok(v),
+        _ => Ok(ch),
+    }
+}

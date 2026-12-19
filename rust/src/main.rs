@@ -12,6 +12,8 @@ mod parity7a;
 mod parity7b;
 // step 7c (DECISIONS §415): the library crates
 mod parity7c;
+// step 8a (DECISIONS §419): the menu renderer
+mod parity8a;
 mod paritycli;
 
 use std::collections::HashMap;
@@ -1049,6 +1051,13 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             files.resolve(&schema)?;
             let schema = &files.cache["oncemore/project.schema.json"];
             return parity7c::call(f, args, &|data, facts| built(data, facts, schema));
+        }
+        // step 8a (DECISIONS §419): the menu renderer
+        _ if parity8a::STEP8A.iter().any(|p| f.starts_with(p)) => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity8a::call(f, args, &|data, facts| built(data, facts, schema));
         }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);

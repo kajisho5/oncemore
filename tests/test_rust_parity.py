@@ -72,6 +72,11 @@ tests/rust_parity_libs.py, each replayed in Python and checked against
 what the build made), calls changed to be refused, captions, the Blu-ray
 navigation and the DVD command texts of the build's projects.
 
+Step 8a (§419): menu, the menu renderer: projects built and drawn (layouts,
+text, highlight and select masks, the ffmpeg commands, the pictures and
+streams written), ffmpeg's and ffprobe's answers given by rule, the fonts
+real files.
+
 Without cargo the test is skipped, and the lpcmfix and libs tests without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -630,6 +635,31 @@ class RustParity(unittest.TestCase):
         self.assertEqual(seen, runs)
         with open(os.path.join(src, "gui", "mod.rs"), encoding="utf-8") as f:
             self.assertIn("127.0.0.1", f.read())
+
+    # -- step 8a (DECISIONS §419): the menu renderer, built projects drawn in a world
+    # whose ffmpeg answers by rule (gray frames, files written), fonts real files
+
+    def test_menu(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["menu"](random.Random("menu-393"), tmp)
+            py = self.check("menu", cases)
+        counts, done = {}, {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+            got = json.loads(line).get("ok")
+            if case["fn"] == "menu.build" and isinstance(got, dict) and "result" in got:
+                for op, r in zip(case["args"][5], got["result"]):
+                    done.setdefault(op[0], [0, 0])["ok" not in r] += 1
+        self.assertGreaterEqual(counts["menu.pure"][0], 250)
+        self.assertGreaterEqual(counts["menu.build"][0], 90)
+        self.assertGreaterEqual(counts["menu.build"][1], 200)
+        # each of the builder's calls drawn to its end, and refused
+        for op in ("prepare", "encode", "preview", "compose", "render_base", "layout", "glyphs", "image_mask",
+                   "encode_transition", "state_canvas", "disc_font", "find_font", "check_element_fonts", "face_of"):
+            self.assertGreaterEqual(done[op][0], 5, op)
+            self.assertGreaterEqual(done[op][1], 1, op)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

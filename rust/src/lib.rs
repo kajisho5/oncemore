@@ -83,3 +83,6 @@ pub mod argparse;
 pub mod cli;
 pub mod clirun;
 pub mod textwrap;
+// step 8a: the menu renderer (DECISIONS §419)
+pub mod menu;
+pub mod symbols;

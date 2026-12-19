@@ -2127,6 +2127,10 @@ FUNCTIONS["libs.vtskit.disc"] = _on_built(lambda p, facts: _libs.disc_case(p))
 from tests import rust_parity_cmdline  # noqa: E402
 FUNCTIONS.update({"cli.parse": rust_parity_cmdline.parse_case, "cli.run": rust_parity_cmdline.run_case})
 
+# step 8a: the menu renderer (DECISIONS §419)
+from tests import rust_parity_cli8a  # noqa: E402
+FUNCTIONS.update(rust_parity_cli8a.functions(_project))
+
 
 def main(argv):
     with open(argv[1], encoding="utf-8") as f:
