@@ -11300,19 +11300,25 @@ Python. This step makes the build able to do that, without changing what
   as before (else `python3` on the PATH, a development build). It reads the
   same `http://127.0.0.1:<port>/#token=…` line. The Rust engine is told
   where things are rather than finding them beside a package:
-  `ONCEMORE_RESOURCES` names the data files, and `ONCEMORE_FFMPEG` and
-  `ONCEMORE_FFPROBE` the app's own programs unless the person set them
-  (their choice still wins, §130). The smoke result now also says which
+  `ONCEMORE_GUI_STATIC` names the page's folder in the bundle (without it
+  the server of step 7d, §416, serves from the source it was built from),
+  and `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE` the app's own programs
+  unless the person set them (their choice still wins, §130): the Rust
+  copy of `tools._BUNDLED_DIR` takes the folder above the binary's, which
+  is `Contents/ffmpeg` for `Contents/MacOS/oncemore-core`, not
+  `Contents/Resources/ffmpeg`. The smoke result now also says which
   engine ran and the page's origin.
 * **CI.** A job `macos-app-rust` builds the app with the switch on and runs
   `macos/smoke_test.sh`, which checks a Rust app for less, as the Rust
   server does not answer everything the page asks yet: no Python in the
-  bundle; `macos/engine_check.py` on the binary (the startup line and its
-  token, `/` is `oncemore/gui/static/index.html` byte for byte, an API call
-  without the token or with a wrong one is 401, and `POST /api/validate` of
-  `examples/basic`, whose media are not in the repository, is 422
-  `project_invalid` naming the three missing files: `build_project` with
-  its file checks, which is ported); then the app is launched on the
+  bundle; `macos/engine_check.py` on the binary, with the bundle's page
+  (the startup line and its token, `/` is `oncemore/gui/static/index.html`
+  byte for byte, an API call without the token or with a wrong one is 401,
+  and `GET /api/state` of `examples/basic`, whose media are not in the
+  repository, reads the project and checks it: not valid, the three
+  missing files named. `/api/validate` is not ported yet, as it runs
+  `build.inspect`; the state's check is the ported `build_project`); then
+  the app is launched on the
   example, `oncemore-core` must be its child, and the page it shows must
   come from `127.0.0.1`. `engine_check.py` is tested on Linux against the
   Python engine, which passes, and against engines that print no URL, do
@@ -11323,10 +11329,10 @@ Python. This step makes the build able to do that, without changing what
   builds Python, as 1.x does. 2.0 is released with `engine: rust`, or by
   changing that default then.
 
-The `gui` command of `oncemore-core` is written in step 7d
-(`claude/rust-core-7d`); this step takes its startup line to be the
-Python's. Until that lands, the Rust smoke test stops at "the engine
-printed no URL line".
+The `gui` command of `oncemore-core` is step 7d (`claude/rust-core-7d`,
+§416). Its binary, built on Linux, passes `engine_check.py`. Until it is
+on main, the Rust smoke test here stops at "the engine printed no URL
+line".
 
 **Size.** The zips CI built for this change (Apple silicon, 1.6.26, the
 same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB

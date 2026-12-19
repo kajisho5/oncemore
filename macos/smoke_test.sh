@@ -23,9 +23,11 @@ if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then
      [ -n "$(find "$APP/Contents/Resources/app" -name '*.py' -print -quit)" ]; then
     echo "the app carries Python"; exit 1
   fi
-  echo "==> its server: startup line, token, a static file, validate"
+  echo "==> its server: startup line, token, a static file, the project's state"
   cp -R "$ROOT/examples/basic" "$TMP/Engine Project"
-  python3 "$ROOT/macos/engine_check.py" "$TMP/Engine Project" "$APP/Contents/MacOS/oncemore-core"
+  # (the bundle's copy of the page, as the app names it)
+  ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static" \
+    python3 "$ROOT/macos/engine_check.py" "$TMP/Engine Project" "$APP/Contents/MacOS/oncemore-core"
 
   echo "==> launching the app"
   cp -R "$ROOT/examples/basic" "$TMP/Sample Project"

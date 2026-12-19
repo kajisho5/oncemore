@@ -53,13 +53,14 @@ final class ServerProcess {
             env["PYTHONPATH"] = appDir.path
         }
         if let rust = ServerProcess.rustEngine {
-            // The Rust engine: the package's data files (the page, the
-            // schemas) and the app's own ffmpeg and ffprobe are named to it,
-            // as the Python finds them beside its package. A program the
-            // person chose (ONCEMORE_FFMPEG…) still wins.
+            // The Rust engine: the page it serves (else it looks where it
+            // was built) and the app's own ffmpeg and ffprobe (else it looks
+            // in Contents/ffmpeg) are named to it, where the Python finds
+            // them beside its package. A program the person chose
+            // (ONCEMORE_FFMPEG…) still wins.
             engine = "rust"
             env.removeValue(forKey: "PYTHONPATH")
-            env["ONCEMORE_RESOURCES"] = appDir.appendingPathComponent("oncemore").path
+            env["ONCEMORE_GUI_STATIC"] = appDir.appendingPathComponent("oncemore/gui/static").path
             for name in ["ffmpeg", "ffprobe"] {
                 let key = "ONCEMORE_" + name.uppercased()
                 let own = res.appendingPathComponent("ffmpeg/" + name)

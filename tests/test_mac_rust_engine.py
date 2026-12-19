@@ -50,7 +50,7 @@ class TestEngineCheck(unittest.TestCase):
         self.assertRegex(r.stdout, r"startup: http://127\.0\.0\.1:\d+/ with a token")
         self.assertIn("static: / is index.html", r.stdout)
         self.assertIn("token: refused without it", r.stdout)
-        self.assertIn("validate: 422 project_invalid, 3 missing files named", r.stdout)
+        self.assertIn("state: the project read and checked, 3 missing files named", r.stdout)
 
     def test_no_url_line_fails(self):
         r = self.run_check(*self.fake("print('starting'); print('done')\n"))
@@ -75,7 +75,7 @@ class TestEngineCheck(unittest.TestCase):
             """))
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("static: / is index.html", r.stdout)
-        self.assertIn("validate without the token -> 200", r.stderr)
+        self.assertIn("state without the token -> 200", r.stderr)
 
     def test_a_wrong_page_fails(self):
         r = self.run_check(*self.fake("""
@@ -155,7 +155,8 @@ class TestApp(unittest.TestCase):
         self.assertIn('process.arguments = ["-s", "-m", "oncemore", "gui", projectDir.path, "--no-browser"]',
                       swift)
         # its data files and the app's own ffmpeg, unless the person chose one
-        self.assertIn('env["ONCEMORE_RESOURCES"] = appDir.appendingPathComponent("oncemore").path', swift)
+        self.assertIn('env["ONCEMORE_GUI_STATIC"] = appDir.appendingPathComponent("oncemore/gui/static").path',
+                      swift)
         self.assertIn("if env[key] == nil, FileManager.default.isExecutableFile(atPath: own.path) {", swift)
         # the smoke result says which engine ran
         self.assertIn('\\"engine\\": \\"\\(engine)\\"', swift)
@@ -174,6 +175,7 @@ class TestApp(unittest.TestCase):
         smoke = read("macos", "smoke_test.sh")
         block = smoke.split('if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then', 1)[1].split("\nfi\n", 1)[0]
         self.assertIn('python3 "$ROOT/macos/engine_check.py"', block)
+        self.assertIn('ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static"', block)
         self.assertIn("the app carries Python", block)
         self.assertIn('pgrep -P "$PID" -l -f oncemore-core', block)
         self.assertIn('assert r.get("engine") == "rust", r', block)

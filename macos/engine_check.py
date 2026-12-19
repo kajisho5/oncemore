@@ -3,16 +3,17 @@ answers as the app needs it to (DECISIONS §418):
 
 * it prints `http://127.0.0.1:<port>/#token=<token>`, the line the app reads;
 * a static file (index.html) comes back as it is in oncemore/gui/static;
-* an API call without the token is refused (401), and with it
-  POST /api/validate of a project whose media are missing answers 422,
-  project_invalid, naming each missing file.
+* an API call without the token, or with a wrong one, is refused (401),
+  and with it GET /api/state (one of the calls the Rust server answers
+  already) gives the project and its checks: a project whose media are
+  missing is not valid, and each missing file is named.
 
     python3 macos/engine_check.py PROJECT_DIR ENGINE [ARG ...]
 
 ENGINE [ARG ...] is the command before `gui`: the Rust binary
 (`Oncemore.app/Contents/MacOS/oncemore-core`) or `python3 -m oncemore`.
 PROJECT_DIR is a copy of examples/basic (its media are not in the
-repository, which is what the validate check counts on). Standard library
+repository, which is what the state check counts on). Standard library
 only; macOS's own python3 runs it in macos/smoke_test.sh.
 """
 
@@ -53,7 +54,7 @@ def wait_for_url(proc, seconds):
 
 
 def request(port, path, token=None, body=None):
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json"} if body is not None else {}
     if token is not None:
         headers["X-Oncemore-Token"] = token
     req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", headers=headers,
@@ -74,21 +75,24 @@ def check(port, token):
         assert data == f.read(), "GET / is not oncemore/gui/static/index.html"
     print("static: / is index.html")
 
-    status, data = request(port, "/api/validate", body={"format": "dvd"})
-    assert status == 401, f"validate without the token -> {status} {data[:200]!r}"
-    status, data = request(port, "/api/validate", "wrong", {"format": "dvd"})
-    assert status == 401, f"validate with a wrong token -> {status} {data[:200]!r}"
+    status, data = request(port, "/api/state")
+    assert status == 401, f"state without the token -> {status} {data[:200]!r}"
+    status, data = request(port, "/api/state", "wrong")
+    assert status == 401, f"state with a wrong token -> {status} {data[:200]!r}"
     print("token: refused without it and with a wrong one")
 
-    status, data = request(port, "/api/validate", token, {"format": "dvd"})
-    assert status == 422, f"validate -> {status} {data[:400]!r}"
-    answer = json.loads(data)
-    assert answer.get("code") == "project_invalid", answer
-    issues = answer.get("issues") or []
+    status, data = request(port, "/api/state", token)
+    assert status == 200, f"state -> {status} {data[:400]!r}"
+    state = json.loads(data)
+    label = ((state.get("project") or {}).get("disc") or {}).get("label")
+    assert label == "SAMPLE_DISC", f"the project read: {label!r}"
+    check = state.get("check") or {}
+    assert check.get("valid") is False, check
+    issues = check.get("issues") or []
     assert all(i.get("code") == "file_not_found" for i in issues), issues
     files = sorted(i.get("params", {}).get("file") for i in issues)
     assert files == MISSING, files
-    print(f"validate: 422 project_invalid, {len(issues)} missing files named")
+    print(f"state: the project read and checked, {len(issues)} missing files named")
 
 
 def main(argv):
