@@ -316,7 +316,7 @@ pub fn media(app: &App) -> Res<Json> {
     Ok(Json::Arr(out))
 }
 
-fn walk(app: &App, root: &str, top: &str, built: &str, out: &mut Vec<Json>) {
+pub fn walk(app: &App, root: &str, top: &str, built: &str, out: &mut Vec<Json>) {
     let Ok(entries) = std::fs::read_dir(root) else {
         return;
     };
@@ -441,7 +441,7 @@ fn check(app: &App, data: &Json) -> Res<Json> {
 
 /// App.backup(force): the project file kept as it is now, at most every
 /// BACKUP_EVERY seconds; the newest BACKUP_KEEP kept
-fn backup(app: &App, force: bool) -> std::io::Result<()> {
+pub fn backup(app: &App, force: bool) -> std::io::Result<()> {
     let path = app.path();
     if !sys::isfile(&path) {
         return Ok(());

@@ -160,8 +160,28 @@ impl Host for CliHost<'_> {
     fn font(&self) -> Option<&labels::Font> {
         self.font
             .get_or_init(|| {
-                let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
-                measured(&path, &self.text)
+                // (step 8d: the font found once for each disc.font, as
+                // project._LABEL_FONTS keeps it, and measured once for each
+                // text: the MCP server builds many times; DECISIONS §422)
+                if !KEEP_FONTS.with(|k| k.get()) {
+                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
+                    return measured(&path, &self.text);
+                }
+                let key = self.disc_font.clone();
+                let path = FOUND.with(|f| {
+                    f.borrow_mut()
+                        .entry(key)
+                        .or_insert_with(|| find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home))
+                        .clone()
+                })?;
+                let mut h = crate::sha256::Sha256::new();
+                h.update(path.as_bytes());
+                for t in &self.text {
+                    h.update(b"\0");
+                    h.update(t.as_bytes());
+                }
+                let key = h.hex();
+                MEASURED.with(|m| m.borrow_mut().entry(key).or_insert_with(|| measured(&path, &self.text)).clone())
             })
             .as_ref()
     }
@@ -179,6 +199,16 @@ impl Host for CliHost<'_> {
 }
 
 // -- the menu font (menu.find_font with no text, and fontfaces.font) ------------------
+
+thread_local! {
+    /// whether this thread keeps the fonts found and measured: the MCP
+    /// server's, a long-lived process as Python's is (step 8d)
+    static KEEP_FONTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// the font found for each disc.font (step 8d)
+    static FOUND: std::cell::RefCell<std::collections::HashMap<Option<String>, Option<String>>> = Default::default();
+    /// the font measured for each path and text (step 8d)
+    static MEASURED: std::cell::RefCell<std::collections::HashMap<String, Option<labels::Font>>> = Default::default();
+}
 
 const MAC_FONT_NAMES: [&str; 6] = [
     "ヒラギノ角ゴシック W6.ttc",
@@ -1250,6 +1280,12 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     let json_mode = ns.get("json").is_some_and(Json::truthy);
     let verbose = ns.get("verbose").is_some_and(Json::truthy);
     let func = ns.str("func").unwrap_or_default();
+    // -- step 8d: `oncemore mcp`, the MCP server on stdio (DECISIONS §422) --
+    if func == "cmd_mcp" {
+        let roots = ns.get("root").and_then(Json::as_arr).map(|r| r.iter().map(Json::to_str).collect());
+        return crate::mcp::serve(roots, env);
+    }
+    // -- end of step 8d --
     let mut r = Run { args: ns, env, rep: Reporter::new(json_mode, verbose, env.stderr_tty) };
     let done = match func.as_str() {
         "cmd_new" => r.new_project(),
@@ -1285,6 +1321,36 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     io.err.push_str(&r.rep.err);
     code
 }
+
+// -- step 8d: what the MCP server runs of the command line (DECISIONS §422) --
+
+/// From now on this thread keeps the menu fonts it finds and measures, as
+/// a long-lived Python process keeps them (project._LABEL_FONTS).
+pub fn keep_fonts() {
+    KEEP_FONTS.with(|k| k.set(true));
+}
+
+/// `func` run on `args` as mcp.Server.run_cli runs it: the JSON Lines its
+/// reporter wrote, and its error as it was raised.
+pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i32>) {
+    let mut r = Run { args, env, rep: Reporter::new(true, false, false) };
+    let done = match func {
+        "cmd_validate" => r.validate(),
+        "cmd_simulate" => r.simulate(),
+        "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        other => not_ported(other, "modules not ported yet"),
+    };
+    (r.rep.out, done)
+}
+
+/// build_project(data, path, check_files) with the menu font found as the
+/// command line finds it: the project, or its ProjectError.
+pub fn build_for_mcp(env: &Env, data: &Json, path: &str, check_files: bool) -> Result<Box<Project>> {
+    let r = Run { args: Namespace::default(), env, rep: Reporter::new(true, false, false) };
+    r.build(data, path, check_files, None)
+}
+
+// -- end of step 8d --
 
 #[cfg(test)]
 mod tests {
