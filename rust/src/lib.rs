@@ -61,3 +61,5 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// -- step 7d: the GUI server's frame (DECISIONS §416) --
+pub mod gui;
