@@ -497,10 +497,8 @@ fn sig(path: &Json) -> Result<Json> {
 /// _code(): the first 12 hex digits of the SHA-256 of the Python module's
 /// text (`source`, the file oncemore/slideshow.py)
 pub fn code(source: &str) -> Result<String> {
-    let data = std::fs::read(source).map_err(|e| crate::pypath::os_error(&e, source))?;
-    let mut h = Sha256::new();
-    h.update(&data);
-    Ok(h.hex()[..12].to_string())
+    let hex = crate::sha256::file_hex(source).map_err(|e| crate::pypath::os_error(&e, source))?;
+    Ok(hex[..12].to_string())
 }
 
 /// output_path(base_dir, show, disc): where the render lives, with the

@@ -238,8 +238,8 @@ fn digest(b: &[u8]) -> Json {
 }
 
 fn file_digest(path: &str) -> Json {
-    match fs::read(path) {
-        Ok(b) => digest(&b),
+    match oncemore_core::sha256::file_size_hex(path) {
+        Ok((n, hex)) => Json::Arr(vec![Json::Int(n as i64), Json::Str(hex)]),
         Err(_) => Json::Null,
     }
 }

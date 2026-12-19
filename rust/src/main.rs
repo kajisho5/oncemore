@@ -1039,10 +1039,9 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                 }),
             );
             if a(2) != Json::Bool(false) {
-                let mut h = sha256::Sha256::new();
-                h.update(&std::fs::read(&out).unwrap_or_default());
+                let hex = sha256::file_hex(&out).unwrap_or_else(|_| sha256::hex_of(b""));
                 if let Json::Obj(items) = &mut r {
-                    items.push(("sha256".into(), Json::Str(h.hex())));
+                    items.push(("sha256".into(), Json::Str(hex)));
                 }
             }
             r

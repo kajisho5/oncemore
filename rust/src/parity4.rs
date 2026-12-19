@@ -232,12 +232,7 @@ pub fn call(f: &str, args: &[Json], schema: &Json) -> Result<Json> {
         "namelist.write_template" => {
             let out = string(&a(0))?.replace("{impl}", "rs");
             namelist::write_template(&out)?;
-            let data = std::fs::read(&out).or_else(|e| raise("OSError", e.to_string()))?;
-            {
-                let mut h = oncemore_core::sha256::Sha256::new();
-                h.update(&data);
-                Json::Str(h.hex())
-            }
+            Json::Str(oncemore_core::sha256::file_hex(&out).or_else(|e| raise("OSError", e.to_string()))?)
         }
         _ => return raise("NameError", format!("no function {f}")),
     })

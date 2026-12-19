@@ -17,7 +17,6 @@ use oncemore_core::errors::{raise, Result};
 use oncemore_core::json::{self, Json};
 use oncemore_core::model::Project;
 use oncemore_core::pypath::{isabs, join};
-use oncemore_core::sha256::Sha256;
 use oncemore_core::tools::{self, CancelToken, Tools};
 
 use crate::parity6::{caught, obj, strs, Builder};
@@ -119,9 +118,8 @@ fn digests(root: &str) -> Json {
             if std::fs::metadata(&p).map(|m| m.is_dir()).unwrap_or(false) {
                 walk(root, &r, out);
             } else {
-                let mut h = Sha256::new();
-                h.update(&std::fs::read(&p).unwrap_or_default());
-                out.push((r, h.hex()));
+                let hex = oncemore_core::sha256::file_hex(&p).unwrap_or_else(|_| oncemore_core::sha256::hex_of(b""));
+                out.push((r, hex));
             }
         }
     }
