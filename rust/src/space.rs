@@ -81,7 +81,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
         };
         let what = d.what.join(" and ");
         if free < d.needed {
-            return raise(
+            return crate::errors::oncemore(
                 "OncemoreError",
                 format!(
                     "not enough free space: {what} need about {} on the disk of {}, and {} is free",
@@ -89,6 +89,24 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
                     d.folder,
                     gb(free as f64)
                 ),
+                vec![
+                    (
+                        "hint",
+                        Json::str(
+                            "Make room on that disk (empty the Trash, remove old builds in output/), \
+                             or choose a media cache folder on another disk (Preferences).",
+                        ),
+                    ),
+                    (
+                        "details",
+                        Json::Obj(vec![
+                            ("problem".into(), Json::str("no_space")),
+                            ("needed".into(), Json::Int(d.needed)),
+                            ("free".into(), Json::Int(free)),
+                            ("folder".into(), Json::str(&d.folder)),
+                        ]),
+                    ),
+                ],
             );
         }
         if (free as f64) < d.needed as f64 * (1.0 + MARGIN) {
