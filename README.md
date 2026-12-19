@@ -2436,6 +2436,7 @@ width, usage, errors and values, copied from the argparse of Python 3.11,
 `chapters --template` and `contract` with the same output, exit status
 and files; the other commands stop with status 69 and say they are not
 ported yet (DECISIONS §417).
+Step 8c added the web site and MP4 export (`web`), `scaffold`, `testdisc`, project templates (`projecttemplates`), copy and paste between projects (`clipboard`) and the build queue (`buildqueue`), with ffmpeg and the builds recorded and answered by the case (DECISIONS §421).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

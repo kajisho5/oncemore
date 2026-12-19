@@ -12,6 +12,8 @@ mod parity7a;
 mod parity7b;
 // step 7c (DECISIONS §415): the library crates
 mod parity7c;
+// step 8c (DECISIONS §421)
+mod parity8c;
 mod paritycli;
 
 use std::collections::HashMap;
@@ -1039,6 +1041,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
+        // step 8c (DECISIONS §421)
+        _ if parity8c::STEP8C.iter().any(|p| f.starts_with(p)) => return parity8c::call(f, args),
         // step 7a (DECISIONS §413)
         _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
         // step 7b (DECISIONS §414)

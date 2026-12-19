@@ -1283,3 +1283,15 @@ pub fn call(f: &str, args: &[Json]) -> Result<Json> {
         }
     }
 }
+
+// -- step 8c (DECISIONS §421): this world, for the 8c driver ------------------------------
+
+/// `f` run in the world of `spec` (its folder made): its result and the
+/// programs run.
+pub(crate) fn world8c<R>(spec: &Json, f: impl FnOnce(&mut dyn tools::Host, &mut dyn Dvdcc) -> R) -> (R, Json) {
+    let mut w = World::new(spec);
+    let _ = std::fs::create_dir_all(&w.root);
+    let mut cc = FakeCc::new(Json::Obj(vec![]));
+    let r = f(&mut w, &mut cc);
+    (r, Json::Arr(std::mem::take(&mut w.runs)))
+}

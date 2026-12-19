@@ -83,3 +83,10 @@ pub mod argparse;
 pub mod cli;
 pub mod clirun;
 pub mod textwrap;
+// step 8c (DECISIONS §421)
+pub mod buildqueue;
+pub mod clipboard;
+pub mod projecttemplates;
+pub mod scaffold;
+pub mod testdisc;
+pub mod web;

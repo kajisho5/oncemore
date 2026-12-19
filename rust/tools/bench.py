@@ -14,7 +14,8 @@ importing oncemore). MODULE names limit the run to those modules;
 sets too small and fast to time once (step 5 added fontfaces, psd and
 splitdisc; §406; step 6 report, scenes, avchd, isomake, clips,
 slideshow, videots, titlebuttons, linkfx, bdmenu, convertmenu, printables
-and psdmenu; §409).
+and psdmenu; §409; step 8c web, scaffold, testdisc, projecttemplates,
+clipboard and buildqueue; §421).
 
 --lpcm: lpcmfix.fix_file on long program streams made with ffmpeg as
 oncemore's encoder makes them (24-bit 96 kHz stereo, 24-bit 48 kHz stereo,

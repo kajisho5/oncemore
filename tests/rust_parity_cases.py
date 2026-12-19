@@ -5080,6 +5080,12 @@ from tests import rust_parity_cases7a as _c7a  # noqa: E402
 MODULES.update({"tools": _c7a.tools_cases, "settings": _c7a.settings_cases, "captions": _c7a.captions_cases,
                 "encode": _c7a.encode_cases, "later": _c7a.later_cases, "contract": _c7a.contract_cases,
                 "silencechapters": _c7a.silencechapters_cases})
+# step 8c (DECISIONS §421): web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+from tests import rust_parity_cases8c as _c8c  # noqa: E402
+
+MODULES.update({"web": _c8c.web_cases, "scaffold": _c8c.scaffold_cases, "testdisc": _c8c.testdisc_cases,
+                "projecttemplates": _c8c.projecttemplates_cases, "clipboard": _c8c.clipboard_cases,
+                "buildqueue": _c8c.buildqueue_cases})
 
 
 def cases(module, seed=393):

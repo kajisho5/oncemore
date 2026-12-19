@@ -11871,3 +11871,94 @@ instead of allowing update alone; `oncemore new --preset` leaves the
 hints to presets.rs, which gives them since 7d, instead of adding them
 again; and `rust_parity_cli` finds the 7a driver when the 7c test
 imports it as `tests.rust_parity_cli`.
+
+## 421. Rust port, step 8c: web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+
+Step 8c ports six more modules to `rust/` (oncemore-core, standard library
+only), each compared with the Python byte for byte by the parity test as
+in step 7 (§413, §414): `web`, `scaffold`, `testdisc`, `projecttemplates`,
+`clipboard` and `buildqueue`. The Python still runs and ships; nothing a
+disc is made of changes.
+
+* **web** (`rust/src/web.rs`): the site and the MP4 export: the audio and
+  video arguments, the height and frame of each title, the encode of a
+  title or clip through step 7a's `Encoder` (ffmpeg run through
+  `tools::Host`, so it is recorded and answered as in 7a), WebVTT
+  captions and chapters, `disc_data` and `disc.js`, the stills and
+  transitions, `build_web` (the `.<name>.part` folder, the player's files
+  copied, the work folder and its log kept on failure as
+  `build._remove_on_failure` does), and `export_mp4` (ffmetadata, the
+  chapters, one file or the titles joined). `build.inspect`, the reporter
+  and the menu renderer (`MenuRenderer`, which draws with `menu.MenuBuilder`)
+  are the caller's, as traits (`Inspect`, `Reporter`, `Menus`).
+* **scaffold, testdisc** (`scaffold.rs`, `testdisc.rs`): the sample
+  project and the test disc's project, buttons and checklist, and `init`
+  (the folders, the media made with ffmpeg recorded and answered, the
+  menu font found through the font list given as data, linked or copied).
+* **projecttemplates** (`projecttemplates.rs`): saving a project as a
+  template, the library listed, renamed and deleted, the manifest and its
+  files, a new project made from a template, and importing a template's
+  menus, titles and playlists into an open project (free ids, links made
+  to follow the renamed ids, the recordings left out).
+* **clipboard** (`clipboard.rs`): `read`, `free` and `paste` of the
+  app's payload, with projecttemplates' renaming and linking. The task
+  said the macOS pasteboard is reached through a program; it is not:
+  `clipboard.py` never reads or writes the system clipboard (the app's
+  page does, and the server is given the payload), so there is no
+  command to record, and the cases give the payload.
+* **buildqueue** (`buildqueue.rs`): the output folder and name, a
+  build's output, and `run`. `buildqueue.py` has no thread and no timer
+  (the GUI server runs the queue in its own job); the builds and the
+  reporter are a trait, `Builds`, and the parity drivers record each call
+  to it (its name, arguments and keyword arguments) in order, with each
+  build's result or error given by the case, so the events are compared
+  as a list.
+
+Shared code changed: `pyos::makedirs` now works as `os.makedirs` does
+(the parent made first, then the folder, the error naming the folder that
+failed, errno 17 as FileExistsError), which the earlier version did not
+for a file in a folder's place (NotADirectoryError named the wrong path);
+`build::made_menu_ids` (new) gives projecttemplates' `_made_menus`, None
+when a title or menu has no id (Python's builder stops with KeyError
+there, where the Rust builder is lenient on data the schema refuses);
+`clirun::nfc` is public; `parity7a::world8c` lends 7a's recorded world to
+the 8c driver. No new place runs a program: the `Command::new` count of
+`test_only_update_runs_a_program` is unchanged.
+
+**Cases.** 1,122 new cases (`web` 360, `scaffold` 70, `testdisc` 102,
+`projecttemplates` 150, `clipboard` 170, `buildqueue` 270), driven by
+`tests/rust_parity_cases8c.py`, `tests/rust_parity_cli8c.py` and
+`rust/src/parity8c.rs`: each in its own folder, every program run
+recorded (command, folder, environment) and answered by the case, and
+every file left compared (size and text or SHA-256, links and their
+targets). Sites built and refused, titles and clips encoded, MP4 exports
+one file and joined; init into empty, full and blocked folders, with and
+without a font; template libraries damaged and whole, templates saved,
+made projects, renamed, read and deleted; payloads of every kind pasted,
+foreign, old and broken; queues of every format with builds that pass,
+fail and are cancelled. `python rust/tools/bench.py web scaffold
+testdisc projecttemplates clipboard buildqueue`, start taken off: 3.1 s for
+Python against 1.5 s for Rust, 2.1 times (`web` 1.9, `scaffold` and
+`clipboard` 3.5, `projecttemplates` 2.9, `testdisc` 2.2, `buildqueue`
+2.0); most of both is writing each case's folder and reading back what
+it left.
+
+**Python faults found**, ported as they are (Method A), not fixed here:
+
+* `clipboard.paste`: a pasted menu without an id, or with an id that is
+  not a string, stops with TypeError ("object of type 'NoneType' has no
+  len()"), not a refusal in the app's words.
+* `projecttemplates` structure: a menu of names without an id puts None
+  into the set of menus gone.
+* `web.encode_title` of a clip title whose clips have no duration (no
+  inspect): TypeError formatting None; a height of 0: ZeroDivisionError.
+* `web.export_mp4` leaves its work folder in place when it fails with
+  anything but Cancelled.
+* `web.title_chapters` names chapters "None 2" when the title has no
+  name.
+
+**Not ported in this step:** `web.MenuRenderer` and `menu.MenuBuilder`
+(the menu pictures; given by the caller), `build.inspect` (given),
+the builds `buildqueue` runs and the GUI endpoints that call these
+modules, and reading the system clipboard (no module does). The NFC of a
+font file's name is still the kana-only one of §417.

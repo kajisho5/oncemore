@@ -2126,6 +2126,12 @@ FUNCTIONS["libs.vtskit.disc"] = _on_built(lambda p, facts: _libs.disc_case(p))
 # step 7e: the command line (DECISIONS §417)
 from tests import rust_parity_cmdline  # noqa: E402
 FUNCTIONS.update({"cli.parse": rust_parity_cmdline.parse_case, "cli.run": rust_parity_cmdline.run_case})
+# step 8c (DECISIONS §421): web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+try:
+    import rust_parity_cli8c  # noqa: E402
+except ImportError:  # imported as tests.rust_parity_cli
+    from tests import rust_parity_cli8c  # noqa: E402
+FUNCTIONS.update(rust_parity_cli8c.FUNCTIONS8C)
 
 
 def main(argv):

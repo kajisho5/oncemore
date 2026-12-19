@@ -191,7 +191,7 @@ const MAC_FONT_NAMES: [&str; 6] = [
 
 /// unicodedata.normalize("NFC", name) for what a font's file name holds:
 /// a kana and its (semi-)voiced sound mark made one character.
-fn nfc(name: &str) -> String {
+pub fn nfc(name: &str) -> String {
     let mut out: Vec<char> = vec![];
     for c in name.chars() {
         if let Some(&last) = out.last() {

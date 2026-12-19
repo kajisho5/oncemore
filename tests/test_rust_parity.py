@@ -72,6 +72,13 @@ tests/rust_parity_libs.py, each replayed in Python and checked against
 what the build made), calls changed to be refused, captions, the Blu-ray
 navigation and the DVD command texts of the build's projects.
 
+Step 8c (§421): web (the site and the MP4 export, ffmpeg recorded and
+answered, with build.inspect and the menu renderer given by the case),
+scaffold and testdisc (the folders init makes, the font list given),
+projecttemplates (libraries saved, made projects, renamed, deleted),
+clipboard (payloads pasted into projects, files linked) and buildqueue (the
+queue run with each build given and its events recorded in order).
+
 Without cargo the test is skipped, and the lpcmfix and libs tests without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
@@ -647,6 +654,59 @@ class RustParity(unittest.TestCase):
                               os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
+
+    # -- step 8c (§421): web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+
+    @staticmethod
+    def ok8c(line):
+        return line["ok"]["result"].get("ok") if isinstance(line.get("ok"), dict) else None
+
+    def test_web(self):
+        cases, lines = self.check7b("web", {"web.pure": (120, 3), "web.encode_title": (50, 1),
+                                            "web.encode_clip": (25, 1), "web.build_web": (45, 15),
+                                            "web.export_mp4": (40, 12)})
+        # (whole sites left: the player, disc.js and the encoded files)
+        left = [x["ok"].get("left", []) for x in lines if isinstance(x.get("ok"), dict)]
+        self.assertGreater(sum(1 for files in left if any(f[0].endswith("disc.js") for f in files)), 40)
+        runs = [cmd for c, x in zip(cases, lines) if c["fn"] != "web.pure" for cmd in x["ok"]["runs"]]
+        self.assertGreater(len(runs), 200)
+
+    def test_scaffold(self):
+        cases, lines = self.check7b("scaffold", {"scaffold.init": (28, 12), "scaffold.sample_project": (20, 0)})
+        self.assertGreater(sum(1 for x in lines if '"media": [' in json.dumps(x)), 25)
+
+    def test_testdisc(self):
+        cases, lines = self.check7b("testdisc", {"testdisc.init": (30, 28), "testdisc.test_project": (20, 0),
+                                                 "testdisc.checklist": (5, 0)})
+        self.assertGreater(sum(1 for x in lines if "TEST-CHECKLIST.md" in json.dumps(x)), 30)
+
+    def test_projecttemplates(self):
+        cases, lines = self.check7b("projecttemplates", {"projecttemplates.run": (45, 80)})
+        done = {}
+        for case, x in zip(cases, lines):
+            for op, r in zip(case["args"][3], self.ok8c(x)):
+                n = done.setdefault(op[0], [0, 0])
+                n["ok" not in r] += 1
+        for op, least in {"save": 80, "new": 15, "rename": 20, "project": 25, "delete": 25, "import": 5,
+                          "manifest": 25, "structure": 15, "made": 15}.items():
+            self.assertGreaterEqual(done[op][0], least, op)
+        for op in ("save", "new", "rename", "import", "manifest"):
+            self.assertGreater(done[op][1], 5, op)
+
+    def test_clipboard(self):
+        cases, lines = self.check7b("clipboard", {"clipboard.free": (35, 0), "clipboard.paste": (35, 40),
+                                                  "clipboard.read": (25, 8)})
+        text = [json.dumps(x) for x in lines]
+        self.assertGreater(sum(1 for t in text if '"linked": ["' in t), 6)
+        self.assertGreater(sum(1 for t in text if '"link"' in t), 15)
+
+    def test_buildqueue(self):
+        cases, lines = self.check7b("buildqueue", {"buildqueue.run": (45, 30), "buildqueue.build_output": (40, 18),
+                                                   "buildqueue.output_dir": (35, 0),
+                                                   "buildqueue.output_name": (35, 0),
+                                                   "buildqueue.output_of": (25, 0)})
+        self.assertGreater(sum(json.dumps(x).count('"ok": true') for x in lines), 45)
+    # -- end of step 8c
 
 # -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
 from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
