@@ -11870,7 +11870,9 @@ the command line's font list) and listens only in the GUI server, on
 instead of allowing update alone; `oncemore new --preset` leaves the
 hints to presets.rs, which gives them since 7d, instead of adding them
 again; and `rust_parity_cli` finds the 7a driver when the 7c test
-imports it as `tests.rust_parity_cli`.
+imports it as `tests.rust_parity_cli`. The macOS job installs Playwright as the Ubuntu job does, since 7d's
+test of the page the Rust GUI server serves needs a browser and the
+parity step fails on any skip.
 
 ## 421. Rust port, step 8c: web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
 
