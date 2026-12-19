@@ -853,15 +853,45 @@ impl Run<'_> {
         self.result(Json::Obj(data), "Project is valid (media not checked).".into())
     }
 
-    fn simulate(&mut self) -> Result<i32> {
-        if !self.flag("simple_layout") {
-            return not_ported("simulate", "the menus' layout (menu.MenuBuilder); --simple-layout runs");
+    /// {menu id: buttons} from menu.MenuBuilder.layout, for simulate
+    fn layouts(&self, p: &Project, work: &str) -> Result<Vec<(String, Vec<simulate::Geom>)>> {
+        let mut host = crate::tools::ProcessHost::new(&crate::gui::sys::bundled_dir());
+        host.py312 = self.env.flavor.minor != 11;
+        let mut t = crate::tools::Tools::new(&mut host);
+        let fc = crate::gui::sys::SysFc;
+        let mut mb = crate::menu::MenuBuilder::new(p, work, false, None, &mut t, &fc, font_candidates(&self.env.home))?;
+        let mut out = vec![];
+        for m in &p.menus {
+            let geoms = mb.layout(m, None)?;
+            out.push((
+                m.id.clone(),
+                geoms
+                    .into_iter()
+                    .map(|g| simulate::Geom { id: Json::Str(g.id), nav: g.nav, auto: g.auto, action: g.action })
+                    .collect(),
+            ));
         }
+        Ok(out)
+    }
+
+    fn simulate(&mut self) -> Result<i32> {
         let p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        // (before the layout, which Python makes first: a title made of
+        // clips stops here either way, and its menus are not drawn for nothing)
         if p.titles.iter().any(|t| !t.clips.is_empty()) {
             return not_ported("simulate", "the clips' lengths (encode.probe) for a title made of clips");
         }
-        let sim = simulate::Simulator::new(&p, self.env.seed, self.env.flavor.minor == 11);
+        let mut layouts = vec![];
+        if !self.flag("simple_layout") {
+            // the menus as they will be drawn (MenuBuilder.layout; §430)
+            let work = pyos::mkdtemp("oncemore-sim-")?;
+            let laid = self.layouts(&p, &work);
+            pyos::rmtree(&work);
+            layouts = laid?;
+        }
+        let mut sim = simulate::Simulator::new(&p, self.env.seed, self.env.flavor.minor == 11);
+        sim.layouts = layouts;
+        let sim = sim;
         let mut state = sim.start()?;
         let step = |key: Json, state: &Vec<(String, Json)>| -> Result<Json> {
             let g = |k: &str| state.iter().find(|(x, _)| x == k).map(|(_, v)| v.clone()).unwrap_or(Json::Null);
@@ -1105,12 +1135,295 @@ impl Run<'_> {
         }
     }
 
+    // -- step 9c: clean, cache and template (DECISIONS §430) --
+
+    /// settings' view of this run's environment
+    fn settings_env(&self) -> RunSettings<'_> {
+        RunSettings(self.env)
+    }
+
+    /// the folder of `args.project` and whether it holds a project
+    fn project_base(&self) -> (String, String) {
+        let given = self.str("project").unwrap_or_default();
+        let path = pypath::abspath(&given);
+        let base = if pyos::isdir(&path) { path.clone() } else { pypath::dirname(&path) };
+        (path, base)
+    }
+
+    fn clean(&mut self) -> Result<i32> {
+        let given = self.str("project").unwrap_or_default();
+        let (path, base) = self.project_base();
+        if !pyos::exists(&path) || !pyos::isfile(&pypath::join(&base, project::PROJECT_FILENAME)) {
+            return oncemore_err("OncemoreError", format!("{given}: project file not found"), None);
+        }
+        let cache = crate::settings::cache_dir(&self.settings_env(), &base)?;
+        let mut size: i64 = 0;
+        for f in pyos::walk_files(&cache) {
+            if let Ok(m) = std::fs::metadata(&f) {
+                size += m.len() as i64;
+            }
+        }
+        pyos::rmtree(&cache);
+        let mib = py::fixed(size as f64 / (1u64 << 20) as f64, 1);
+        self.result(
+            obj(vec![("removed", Json::Str(cache.clone())), ("bytes", Json::Int(size))]),
+            format!("Removed {cache} ({mib} MiB); the next build encodes everything again"),
+        )
+    }
+
+    fn cache(&mut self) -> Result<i32> {
+        let env = RunSettings(self.env);
+        if let Some(Json::Str(limit)) = self.args.get("limit").cloned() {
+            let gb = if limit == "default" {
+                Json::Null
+            } else {
+                match py::float_of(&limit) {
+                    Ok(x) => Json::Float(x),
+                    Err(_) => {
+                        return oncemore_err(
+                            "OncemoreError",
+                            format!("--limit {limit}: a number of GB, 0 for none, or default"),
+                            None,
+                        )
+                    }
+                }
+            };
+            if let Err(e) = crate::settings::set_cache_limit(&env, &gb) {
+                if e.kind != "ValueError" {
+                    return Err(e);
+                }
+                return oncemore_err("OncemoreError", format!("--limit {limit}: {}", e.message), None);
+            }
+        }
+        if self.flag("clear") {
+            if !self.str("project").is_some_and(|p| !p.is_empty()) {
+                return oncemore_err("OncemoreError", "--clear needs the project", None);
+            }
+            return self.clean();
+        }
+        let gb = crate::settings::cache_limit_gb(&env)?;
+        let (from_env, bad) = crate::settings::cache_limit_env(&env)?;
+        let mut res = vec![("limit_gb", gb.clone()), ("env", Json::Bool(from_env != Json::Null))];
+        let mut line = format!(
+            "Limit: {}",
+            if gb.truthy() { format!("{} GB per project", py::g_any(py::to_float(&gb)?)) } else { "none".into() }
+        );
+        if let Json::Str(b) = &bad {
+            self.rep.warn(&Json::Str(format!(
+                "ONCEMORE_CACHE_LIMIT={} is not a limit (a number of GB from 1, or 0 for none): not used",
+                py::repr_str(b)
+            )));
+        }
+        let given = self.str("project").unwrap_or_default();
+        if !given.is_empty() {
+            let (_, base) = self.project_base();
+            if !pyos::isfile(&pypath::join(&base, project::PROJECT_FILENAME)) {
+                return oncemore_err("OncemoreError", format!("{given}: project file not found"), None);
+            }
+            let store = pypath::join(&crate::settings::cache_dir(&env, &base)?, "encode");
+            let entries = crate::buildflow::cache_entries(&store);
+            let bytes: i64 = entries.iter().map(|e| e.1).sum();
+            res.push(("cache", Json::Str(store.clone())));
+            res.push(("entries", Json::Int(entries.len() as i64)));
+            res.push(("bytes", Json::Int(bytes)));
+            line = format!(
+                "{store}: {} encoded title(s) and menu(s), {} GB\n{line} (the entries used longest ago are removed past it when a build ends)",
+                entries.len(),
+                py::fixed(bytes as f64 / 1e9, 2)
+            );
+        }
+        self.result(obj(res), line)
+    }
+
+    /// projecttemplates.library() for this run's $HOME
+    fn templates_root(&self) -> String {
+        let home = self.env.home.clone();
+        let get = |k: &str| if k == "HOME" { Some(home.clone()) } else { std::env::var(k).ok() };
+        crate::projecttemplates::library(&crate::usertemplates::library(&get, &self.env.home))
+    }
+
+    fn template(&mut self) -> Result<i32> {
+        let act = self.str("template_command").unwrap_or_default();
+        let root = self.templates_root();
+        let v313 = self.v313();
+        if act == "list" {
+            let items = crate::projecttemplates::list_templates(&root, v313)?;
+            let mut lines = vec![];
+            for x in items.as_arr().cloned().unwrap_or_default() {
+                let g = |k: &str| x.get(k).cloned().unwrap_or(Json::Null);
+                let titles = g("titles").as_arr().cloned().unwrap_or_default();
+                let ids: Vec<String> =
+                    titles.iter().map(|t| text_of(&t.get("id").cloned().unwrap_or(Json::Null))).collect();
+                lines.push(format!(
+                    "{} {}  ({} title(s): {})",
+                    pad(&text_of(&g("id")), 24, false),
+                    text_of(&g("name")),
+                    titles.len(),
+                    ids.join(", ")
+                ));
+            }
+            let human = if lines.is_empty() { format!("No project templates in {root}.") } else { lines.join("\n") };
+            return self.result(obj(vec![("templates", items), ("folder", Json::Str(root))]), human);
+        }
+        // (the MCP tool import_from_template gives its argument as it came)
+        let tid = self.args.get("name").cloned().unwrap_or(Json::Null);
+        let done = self.template_act(&act, &root, &tid);
+        match done {
+            Err(e) if e.kind == "FileNotFoundError" => {
+                let message = if act != "save" {
+                    format!("no project template {}", tid.repr())
+                } else {
+                    let f = os_parts(&e.message).map(|(_, p)| p).unwrap_or(e.message.clone());
+                    format!("not found: {f}")
+                };
+                oncemore_err("OncemoreError", message, Some("oncemore template list shows them."))
+            }
+            Err(e) if e.kind == "ValueError" => {
+                let m = e.message.split('\0').next().unwrap_or("").to_string();
+                oncemore_err("OncemoreError", m, None)
+            }
+            other => other,
+        }
+    }
+
+    fn template_act(&mut self, act: &str, root: &str, tid: &Json) -> Result<i32> {
+        use crate::projecttemplates as pt;
+        let v313 = self.v313();
+        let tid = tid.clone();
+        match act {
+            "save" => {
+                let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
+                let data = self.read(&path)?;
+                let created = now_iso();
+                let id = pt::save(
+                    root,
+                    &data,
+                    &tid,
+                    &pypath::dirname(&path),
+                    &self.env.home,
+                    crate::update::version().as_str(),
+                    &created,
+                )?;
+                let folder = pypath::join(root, &id);
+                self.result(
+                    obj(vec![("id", Json::Str(id.clone())), ("folder", Json::Str(folder))]),
+                    format!("Saved project template {} in {root}", py::repr_str(&id)),
+                )
+            }
+            "new" => {
+                let folder = self.str("folder").unwrap_or_default();
+                let res = pt::new(root, &tid, &folder, self.flag("force"), v313)?;
+                let slots = res.get("slots").and_then(Json::as_arr).cloned().unwrap_or_default();
+                let empty: Vec<String> = slots.iter().map(Json::repr).collect();
+                let mut human = format!("Created {}", text_of(&res.get("project").cloned().unwrap_or(Json::Null)));
+                if !slots.is_empty() {
+                    human.push_str(&format!(
+                        "\n\nAdd the recording of title(s) {} (their source) before building.",
+                        empty.join(", ")
+                    ));
+                }
+                self.result(res, human)
+            }
+            "rename" => {
+                let new_name = self.str("new_name").unwrap_or_default();
+                pt::rename(root, &tid, &Json::str(&new_name), v313)?;
+                self.result(
+                    obj(vec![("id", tid.clone()), ("name", Json::str(&new_name))]),
+                    format!("Renamed {} to {}", tid.repr(), py::repr_str(&new_name)),
+                )
+            }
+            "delete" => {
+                pt::delete(root, &tid)?;
+                self.result(
+                    obj(vec![("deleted", tid.clone())]),
+                    format!("Deleted project template {}", tid.repr()),
+                )
+            }
+            "import" => {
+                let path = project::resolve_project_path(&self.str("project").unwrap_or_default());
+                let (mut menus, disc, titles) = (self.flag("menus"), self.flag("disc"), self.flag("titles"));
+                if !(menus || disc || titles) {
+                    menus = true;
+                }
+                let dir = pypath::dirname(&path);
+                let mut parts = pt::Parts { menus, disc, titles, write: false };
+                let data = self.read(&path)?;
+                let host = CliHost::new(self.env, &data, &path);
+                let (made, _) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
+                self.build(&made, &path, false, None)?;
+                parts.write = true;
+                let data = self.read(&path)?;
+                let host = CliHost::new(self.env, &data, &path);
+                let (made, report) = pt::import_parts(root, &tid, &data, &dir, &parts, &host, v313)?;
+                write_json(&path, &made, true)?;
+                let r = |k: &str| report.get(k).cloned().unwrap_or(Json::Null);
+                let list = |v: Json| -> Vec<String> { v.as_arr().cloned().unwrap_or_default().iter().map(text_of).collect() };
+                let added = list(r("menus")).join(", ");
+                let mut lines = vec![format!("Added menu(s): {}", if added.is_empty() { "none" } else { &added })];
+                if let Json::Obj(renamed) = r("renamed") {
+                    for (a, b) in renamed {
+                        lines.push(format!("  {a} is now {} (the project has a menu {a})", text_of(&b)));
+                    }
+                }
+                if r("disc").truthy() {
+                    lines.push(format!("Disc settings: {}", list(r("disc")).join(", ")));
+                }
+                if r("titles").truthy() {
+                    lines.push(format!("Title settings on: {}", list(r("titles")).join(", ")));
+                }
+                for x in r("skipped").as_arr().cloned().unwrap_or_default() {
+                    lines.push(format!("Not taken: {}", json::dumps_with(&x, false, false)));
+                }
+                let mut res = vec![("project".to_string(), Json::Str(path.clone()))];
+                if let Json::Obj(items) = report {
+                    res.extend(items);
+                }
+                self.result(Json::Obj(res), lines.join("\n"))
+            }
+            _ => oncemore_err("OncemoreError", "give save, new, list, rename, delete or import", None),
+        }
+    }
+    // -- end of step 9c --
+
     fn contract(&mut self) -> Result<i32> {
         let doc = contract();
         let mut text = String::new();
         presets::indented(&doc, 0, &mut text);
         self.result(doc, text)
     }
+}
+
+// -- step 9c --
+
+/// settings.Env of a run: its $HOME, config folder and $ONCEMORE_CACHE,
+/// the process's other variables
+struct RunSettings<'a>(&'a Env);
+
+impl crate::settings::Env for RunSettings<'_> {
+    fn getenv(&self, name: &str) -> Option<String> {
+        match name {
+            "HOME" => Some(self.0.home.clone()),
+            "ONCEMORE_CONFIG" => Some(self.0.config_dir.clone()),
+            "ONCEMORE_CACHE" => self.0.cache.clone(),
+            _ => std::env::var(name).ok(),
+        }
+    }
+    fn platform(&self) -> String {
+        crate::settings::ProcessEnv.platform()
+    }
+}
+
+/// str(v) of a value json.load made
+fn text_of(v: &Json) -> String {
+    match v {
+        Json::Str(s) => s.clone(),
+        other => other.repr(),
+    }
+}
+
+/// datetime.now().astimezone().isoformat(timespec="seconds")
+fn now_iso() -> String {
+    crate::gui::sys::now_iso()
 }
 
 /// Simulator.angle(s, t)
@@ -1242,14 +1555,12 @@ pub fn contract() -> Json {
 }
 
 /// The commands that run for real here, and what each of the others needs.
-pub const NOT_PORTED_COMMANDS: [(&str, &str); 26] = [
+pub const NOT_PORTED_COMMANDS: [(&str, &str); 23] = [
     ("doctor", "the programs' checks (tools)"),
     ("init", "the sample project and its media (scaffold, ffmpeg)"),
     ("testdisc", "the test disc's media (testdisc, ffmpeg)"),
     ("split-disc", "the media checks (build.inspect, ffprobe)"),
     ("import-psd", "the menu's pictures written (psdmenu's files)"),
-    ("clean", "the media cache folder (settings)"),
-    ("cache", "the media cache folder (settings)"),
     ("scenes", "the scene changes found (encode, ffmpeg)"),
     ("request", "the media checks (build.inspect, ffprobe)"),
     ("build", "the build (encode, menu, the disc writers)"),
@@ -1263,7 +1574,6 @@ pub const NOT_PORTED_COMMANDS: [(&str, &str); 26] = [
     ("print-files", "the printables' pictures (printables, ffmpeg)"),
     ("import-disc", "the disc reader (discread)"),
     ("gui", "the app's server (web)"),
-    ("template", "the project templates (projecttemplates, settings)"),
     ("mcp", "the MCP server (mcp)"),
     ("validate", "the media checks (build.inspect, ffprobe); --no-media runs"),
     ("simulate", "the menus' layout (menu.MenuBuilder) and clips' lengths (encode.probe); --simple-layout runs"),
@@ -1296,6 +1606,9 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_import_chapters" => r.import_chapters(),
         "cmd_export_chapters" => r.export_chapters(),
         "cmd_contract" => r.contract(),
+        "cmd_clean" => r.clean(),
+        "cmd_cache" => r.cache(),
+        "cmd_template" => r.template(),
         other => {
             let name = other.trim_start_matches("cmd_").replace('_', "-");
             let name = if name == "preview" { "preview-menu".to_string() } else { name };
@@ -1338,6 +1651,7 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
+        "cmd_template" => r.template(),
         other => not_ported(other, "modules not ported yet"),
     };
     (r.rep.out, done)

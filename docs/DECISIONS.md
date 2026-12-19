@@ -12679,6 +12679,68 @@ port raised the message alone. A step-8f case with 1000 bytes free showed it
 once CI ran the parity cases on #297. `rust/src/space.rs` now raises the same
 hint and details, and `test_rust_parity`'s build cases compare them.
 
+## 430. Rust port, step 9c: the ported work behind the server, command line and MCP
+
+Steps 1 to 8 ported modules that the Rust app server (§416), command line
+(§417) and MCP server (§422) still answered as not ported. Step 9c connects
+those whose work is all in Rust, with the same answers as Python byte for
+byte:
+
+* App server: 69 endpoints answered 501 `not_ported`; now 42. Wired:
+  settings (get and put), prefs (get and post), update prefs (get and post),
+  update status, update reveal, the user's menu templates (list, save, apply,
+  delete), project templates (list with the presets, save, rename, delete,
+  import), styles (list, save, apply, delete), encode presets (list, save,
+  import, delete), paste and chapter files. Settings do not lower a running
+  job's limits, as no job runs in the Rust server yet.
+* Command line: 26 commands stopped with status 69; now 23. Wired: `clean`,
+  `cache` and `template` (list, save, new, rename, delete, import), and
+  `simulate` without `--simple-layout`, which lays the menus out with
+  `menu.MenuBuilder` (step 8a) and the real ffmpeg, as Python does.
+* MCP: 11 tools answered `not_ported`; now 9. Wired: `project_templates`,
+  `import_from_template`; `simulate` with an ffmpeg that draws text now lays
+  the menus out as above.
+
+Saving a style looks its font's family up with `fc-list`, as
+`fontfaces` does in Python: one more place in `rust/src/gui/sys.rs` that runs
+a program, counted by `test_only_update_runs_a_program`.
+
+The chapter-file errors in Rust now carry Python's code and params, which
+the app shows. A run that writes a project template's manifest is compared
+with its "created" time masked, as the other times are.
+
+Still not ported, each needing a full DVD or Blu-ray build (steps 9a and 9b
+port it in buildflow), ffmpeg's media work, the network or the desktop:
+
+* App server (42): build, encode, preview, proxy, waveform, transcode,
+  slideshows, the build queue, burn, disc images, import disc, drives and
+  disc titles; validate with media and split disc (`build.inspect`); scenes,
+  frames, probe, adjusted, subtitles, clips, join and slideshow (ffmpeg);
+  the simulator's and routing views, menu checks and the names menu preview
+  (menu pictures); PSD import; font faces; chapter rename and chapter plans;
+  update check, download and start check (network); reveal, open, switch,
+  save as and export.
+* Command line (23): doctor, init, testdisc, split-disc, import-psd, scenes,
+  request, build, export-mp4, iso, batch, queue, burn, transcode,
+  preview-menu, print-files, import-disc, gui, validate with media, chapters
+  from silences, export-chapters and simulate for a title made of clips
+  (`encode.probe`).
+* MCP (9): create_project's sample and test disc, validate with media,
+  preview_menu, simulate for a title made of clips, chapters_from_names,
+  import_psd, build, doctor and build_status.
+
+A title made of clips stops `simulate` before the menus are laid out in
+Rust, where Python lays them out first: the answer is "not ported" either
+way, and no menu is drawn for nothing.
+
+Tests: the app server's parity requests grew from about 130 to over 200
+(`tests/rust_gui_parity.py`, with the chapter-file times compared raw); the
+command line's run vectors gained about 45 runs of `clean`, `cache` and
+`template`, and `RustCommandLine.test_simulate_laid_out` runs `simulate`
+without `--simple-layout` as processes with the real ffmpeg; the MCP parity
+gained a templates session and `test_simulate_laid_out`. Both laid-out tests
+need ffmpeg, which every no-skip CI job installs (§424).
+
 ## 433. Browser tests press the keys the page takes, on a Mac too
 
 §424 installed Playwright in the macOS CI job, so the full suite's browser

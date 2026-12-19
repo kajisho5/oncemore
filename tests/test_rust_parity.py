@@ -689,10 +689,11 @@ class RustParity(unittest.TestCase):
         # (the crate reaches no network itself: update runs macOS's curl, and
         # only the GUI server listens, on 127.0.0.1; the programs are run in
         # these places alone, each counted: tools (7a), update (7b), the GUI
-        # server's jobs, opener and ffmpeg (7d) and the command line's font
-        # list (7e); DECISIONS §417)
+        # server's jobs, opener and ffmpeg (7d), the command line's font
+        # list (7e) and the GUI's font family lookup, fc-list, for a saved
+        # style (9c); DECISIONS §417, §430)
         src = os.path.join(ROOT, "rust", "src")
-        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 3}
         seen = {}
         for folder, _, names in os.walk(src):
             for name in sorted(names):
@@ -862,8 +863,10 @@ class RustCommandLine(unittest.TestCase):
             cmd = next(w for w in c["args"][0] if not w.startswith("-"))
             done.setdefault(cmd, []).append(x["code"])
         for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters", "new",
-                    "chapters", "contract"):
+                    "chapters", "contract", "clean", "cache", "template"):
             self.assertIn(0, done[cmd], cmd)
+        for cmd in ("clean", "cache", "template"):          # (and refused: step 9c)
+            self.assertIn(1, done[cmd], cmd)
         for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters"):
             self.assertIn(2, done[cmd], cmd)            # a project refused, its issues said
         self.assertGreater(sum(1 for x in out if x["code"] == 0 and '"event": "result"' in x["out"]), 50)
@@ -895,6 +898,36 @@ class RustCommandLine(unittest.TestCase):
                 r = subprocess.run(cmd + argv, capture_output=True, cwd=folder, env=env)
                 got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
             self.assertEqual(got[0], got[1], argv)
+
+    def test_simulate_laid_out(self):
+        # simulate without --simple-layout lays the menus out with the real
+        # ffmpeg, as they will be drawn (menu.MenuBuilder; step 9c, §430)
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = os.path.join(self.tmp, "laid")
+        template = os.path.join(self.tmp, "laid-template")
+        ws = self.M.workspace(self.rng, template)
+        names = [n for n, data in sorted(ws["projects"].items())
+                 if isinstance(data, dict) and not any(isinstance(t, dict) and t.get("clips")
+                                                       for t in data.get("titles") or [])]
+        shown = 0
+        for name in names[:10] + ["basic"]:
+            keys = ",".join(self.rng.choice(self.M.KEYS[:14]) for _ in range(self.rng.randint(1, 6)))
+            for extra in ([], ["--json"]):
+                got = []
+                for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
+                    shutil.rmtree(folder, ignore_errors=True)
+                    shutil.copytree(template, folder)
+                    env = dict(os.environ, COLUMNS="72", HOME=os.path.join(folder, "home"), PYTHONPATH=ROOT,
+                               ONCEMORE_CONFIG=os.path.join(folder, "config"), ONCEMORE_FONT=os.path.join(
+                                   folder, "fonts", "good.ttf"))
+                    r = subprocess.run(cmd + ["simulate", name, "--keys", keys] + extra, capture_output=True,
+                                       cwd=folder, env=env)
+                    got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
+                self.assertEqual(got[0], got[1], (name, keys, extra))
+                shown += got[0][0] == 0
+        self.assertGreater(shown, 6)
 
     def test_not_ported_commands(self):
         # the commands whose work is not ported read their arguments in

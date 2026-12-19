@@ -1301,12 +1301,14 @@ pub fn capture(host: &mut dyn Host, cmd: &[String], text: bool, timeout: Option<
 pub struct ProcessHost {
     pub bundled: String,
     pub python: String,
+    /// Python 3.12 or later (sum() compensated); the command line's flavour sets it
+    pub py312: bool,
     start: std::time::Instant,
 }
 
 impl ProcessHost {
     pub fn new(bundled: &str) -> ProcessHost {
-        ProcessHost { bundled: bundled.into(), python: String::new(), start: std::time::Instant::now() }
+        ProcessHost { bundled: bundled.into(), python: String::new(), py312: true, start: std::time::Instant::now() }
     }
 }
 
@@ -1354,6 +1356,10 @@ impl Host for ProcessHost {
 
     fn bundled_dir(&self) -> String {
         self.bundled.clone()
+    }
+
+    fn compensated(&self) -> bool {
+        self.py312
     }
 
     fn uname(&self) -> [String; 4] {
