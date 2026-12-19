@@ -160,8 +160,28 @@ impl Host for CliHost<'_> {
     fn font(&self) -> Option<&labels::Font> {
         self.font
             .get_or_init(|| {
-                let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
-                measured(&path, &self.text)
+                // (step 8d: the font found once for each disc.font, as
+                // project._LABEL_FONTS keeps it, and measured once for each
+                // text: the MCP server builds many times; DECISIONS §422)
+                if !KEEP_FONTS.with(|k| k.get()) {
+                    let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
+                    return measured(&path, &self.text);
+                }
+                let key = self.disc_font.clone();
+                let path = FOUND.with(|f| {
+                    f.borrow_mut()
+                        .entry(key)
+                        .or_insert_with(|| find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home))
+                        .clone()
+                })?;
+                let mut h = crate::sha256::Sha256::new();
+                h.update(path.as_bytes());
+                for t in &self.text {
+                    h.update(b"\0");
+                    h.update(t.as_bytes());
+                }
+                let key = h.hex();
+                MEASURED.with(|m| m.borrow_mut().entry(key).or_insert_with(|| measured(&path, &self.text)).clone())
             })
             .as_ref()
     }
@@ -179,6 +199,16 @@ impl Host for CliHost<'_> {
 }
 
 // -- the menu font (menu.find_font with no text, and fontfaces.font) ------------------
+
+thread_local! {
+    /// whether this thread keeps the fonts found and measured: the MCP
+    /// server's, a long-lived process as Python's is (step 8d)
+    static KEEP_FONTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// the font found for each disc.font (step 8d)
+    static FOUND: std::cell::RefCell<std::collections::HashMap<Option<String>, Option<String>>> = Default::default();
+    /// the font measured for each path and text (step 8d)
+    static MEASURED: std::cell::RefCell<std::collections::HashMap<String, Option<labels::Font>>> = Default::default();
+}
 
 const MAC_FONT_NAMES: [&str; 6] = [
     "ヒラギノ角ゴシック W6.ttc",
@@ -1293,6 +1323,12 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
 }
 
 // -- step 8d: what the MCP server runs of the command line (DECISIONS §422) --
+
+/// From now on this thread keeps the menu fonts it finds and measures, as
+/// a long-lived Python process keeps them (project._LABEL_FONTS).
+pub fn keep_fonts() {
+    KEEP_FONTS.with(|k| k.set(true));
+}
 
 /// `func` run on `args` as mcp.Server.run_cli runs it: the JSON Lines its
 /// reporter wrote, and its error as it was raised.

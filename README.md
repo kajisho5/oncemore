@@ -2455,6 +2455,14 @@ templates, the flowchart, files, backups, folders, the queue); the others
 answer 501 with the code `not_ported`. `tests/rust_gui_parity.py` starts
 both servers on the same project and compares every answer byte for byte.
 
+`oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
+§422): the same JSON-RPC on stdio, the same tool list and schemas, and the
+same answers from the tools whose work is ported (making, reading, writing
+and editing a project, importing media, validate without media, simulate,
+converting a chapter menu); the others answer a tool error with the code
+`not_ported`. `tests/rust_mcp_parity.py` feeds both servers the same
+sessions and compares every line they write.
+
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
 python -m unittest tests.test_rust_parity       # Python and Rust on the same cases

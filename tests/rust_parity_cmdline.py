@@ -421,7 +421,8 @@ def not_ported_vectors(rng, folder):
            ["batch", "basic", "examples/batch/sessions.csv", "-o", "out"], ["queue", "basic", "batch"],
            ["burn", "x.iso"], ["transcode", "basic"], ["preview-menu", "basic", "-o", "x.png"],
            ["print-files", "basic", "-o", "out"], ["import-disc", "x.iso", "out"], ["gui", "--no-browser"],
-           ["template", "list"], ["mcp"], ["chapters", "basic", "--names", "x.csv"]]
+           ["template", "list"], ["chapters", "basic", "--names", "x.csv"]]
+    # (mcp runs since step 8d: tests/rust_mcp_parity.py, DECISIONS §422)
     return out
 
 

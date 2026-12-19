@@ -650,7 +650,17 @@ impl<'a> Server<'a> {
             "validate" => {
                 let d = self.project_dir(args)?;
                 if args.get("media").is_none_or(Json::truthy) {
-                    return not_ported("validate");
+                    // (load_project with the files checked comes first: its refusal is said)
+                    let path = pypath_join(&d, PROJECT_FILENAME);
+                    let data = match project::read_json(&path, self.env.flavor.v313)? {
+                        Ok(v) => v,
+                        Err(r) => return Err(said(crate::convertmenu::refused::<()>(&r).unwrap_err())),
+                    };
+                    if let Err(e) = clirun::build_for_mcp(self.env, &data, &path, true) {
+                        return Err(said(e));
+                    }
+                    // (build.inspect asks for ffprobe first)
+                    return no_ffprobe().and_then(|_| not_ported("validate"));
                 }
                 self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(true))])
             }
@@ -670,10 +680,15 @@ impl<'a> Server<'a> {
                 if gui::sys::find("ffmpeg").is_some_and(|f| gui::sys::has_drawtext(&f)) {
                     return not_ported("simulate");
                 }
-                let mut res = self.run_cli(
+                let res = self.run_cli(
                     "cmd_simulate",
                     vec![("project", s(&d)), ("keys", Json::Str(keys.join(","))), ("simple_layout", Json::Bool(true))],
-                )?;
+                );
+                let mut res = match res {
+                    // (a title made of clips is probed: without ffprobe, tools.require's refusal)
+                    Err(Stop::NotPorted(_, needs)) if needs.contains("encode.probe") => return no_ffprobe().and_then(|_| not_ported("simulate")),
+                    other => other?,
+                };
                 if let Json::Obj(items) = &mut res {
                     items.retain(|(k, _)| k != "state");
                 }
@@ -944,6 +959,15 @@ impl<'a> Server<'a> {
     }
 }
 
+/// tools.require(["ffprobe"]): its refusal when ffprobe is not found
+fn no_ffprobe() -> Done<()> {
+    if gui::sys::find("ffprobe").is_some() {
+        return Ok(());
+    }
+    let install = if cfg!(target_os = "macos") { "brew install ffmpeg-full" } else { "sudo apt-get install -y ffmpeg" };
+    tool(format!("Missing external tools: ffprobe not found\nInstall with:  {install}"))
+}
+
 fn pypath_join(a: &str, b: &str) -> String {
     gui::sys::join(a, b)
 }
@@ -965,13 +989,13 @@ fn as_float(v: &Json) -> Done<f64> {
 
 // -- stdio ------------------------------------------------------------------------------
 
-/// How deep json.loads (and json.dumps) nest before Python's RecursionError
+/// How deep json.loads nests before Python's RecursionError
 /// ends the server, as measured on each Python (DECISIONS §422).
 fn nesting_limit(minor: i64) -> usize {
-    if minor <= 11 {
-        986
-    } else {
-        9990
+    match minor {
+        ..=11 => 988,
+        12 => 9994,
+        _ => 9995,
     }
 }
 
@@ -1022,6 +1046,7 @@ pub fn serve(roots: Option<Vec<String>>, env: &Env) -> i32 {
 }
 
 fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {
+    clirun::keep_fonts();
     let mut server = Server::new(roots, env);
     let stdin = std::io::stdin();
     let mut input = stdin.lock();
@@ -1105,9 +1130,6 @@ fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {
                 _ => Some(error(Json::Null, -32700, "Parse error", None)),
             };
             if let Some(r) = reply {
-                if depth_of(&r) > limit {
-                    return crash("RecursionError", "maximum recursion depth exceeded while encoding a JSON object");
-                }
                 let mut out = stdout.lock();
                 let _ = out.write_all(json::dumps_with(&r, false, false).as_bytes());
                 let _ = out.write_all(b"\n");
@@ -1117,14 +1139,6 @@ fn run(roots: Option<Vec<String>>, env: &Env) -> i32 {
         if eof {
             return 0;
         }
-    }
-}
-
-fn depth_of(v: &Json) -> usize {
-    match v {
-        Json::Arr(a) => 1 + a.iter().map(depth_of).max().unwrap_or(0),
-        Json::Obj(o) => 1 + o.iter().map(|(_, x)| depth_of(x)).max().unwrap_or(0),
-        _ => 0,
     }
 }
 
@@ -1159,6 +1173,5 @@ mod tests {
     #[test]
     fn nesting() {
         assert_eq!(depth(r#"[{"a": "[[[["}, [[]]]"#), 3);
-        assert_eq!(depth_of(&json::parse("[[1], {\"a\": [[]]}]").unwrap()), 4);
     }
 }

@@ -11871,3 +11871,139 @@ instead of allowing update alone; `oncemore new --preset` leaves the
 hints to presets.rs, which gives them since 7d, instead of adding them
 again; and `rust_parity_cli` finds the 7a driver when the 7c test
 imports it as `tests.rust_parity_cli`.
+
+
+## 422. Rust port, step 8d: the MCP server
+
+Step 8d of the port (method A, §396): `oncemore mcp` (oncemore/mcp.py) in
+Rust, `rust/src/mcp.rs`, beside the Python, which stays the code that
+runs and ships. `oncemore-core cli mcp [--root DIR]` (and `cli-as X.Y.Z
+mcp`) starts it where step 7e stopped with status 69. The standard library
+only, as before.
+
+**The protocol, as the Python server does it.** JSON-RPC 2.0, one message
+a line on stdin, one answer a line on stdout. stdin is read as Python's
+text stream reads it: in chunks of up to 8192 bytes, each decoded as
+UTF-8 before any of its lines is used (a byte that is not UTF-8 ends the
+server with a traceback and status 1, the lines of that chunk unread),
+"\r\n" and "\r" made "\n" (a "\r" at the end of what has come waits for
+the next byte), each line stripped of Python's whitespace and read by
+json.loads's rules (pyjson: NaN, Infinity, ints of any size up to 4300
+digits, a repeated key's last value in its first place, each Python's
+refusals); the answer is json.dumps with ensure_ascii=False. Both eras:
+`initialize` (2024-11-05 to 2025-11-25, an unknown version answered with
+the newest) and 2026-07-28 with the version and client capabilities in
+each request's `_meta`, `server/discover`, the `resultType` and server
+info of a modern answer; notifications and responses unanswered; the
+same codes and words for an invalid request, a parse error, missing or
+unsupported versions, params that are not an object, unknown methods and
+tools, arguments that are not an object; a call's arguments checked
+against the tool's schema by schemalite, the problems said as a tool
+error. The tool list is the Python server's own (`rust/src/mcp_tools.json`,
+written from `Server.tool_list()`), the presets' ids put in from the Rust
+presets, so tools/list is the same byte for byte; so are the
+instructions.
+
+**The tools that run here**, with the menu font found as the command line
+finds it: `project_format`; `create_project` empty and from a preset;
+`read_project` (the project, its media as the app lists them, its check);
+`write_project` and `edit_project` (RFC 7386 merge patch; checked with the
+files first and not written when invalid; a backup kept as the app keeps
+one); `import_media` (the copy keeps the file's times); `validate` with
+`media: false` (cmd_validate run in the Rust command line, its result and
+warnings); `simulate` when ffmpeg does not draw text (the simple layout);
+`convert_chapter_menu`; `build_status` (no build is ported, so no job is
+known: "no such build"). Every tool's checks of its folder come first, as
+in Python: an empty or relative path, one outside the roots (`--root`,
+default the home folder; `~` and `~user` expanded as expanduser does),
+links resolved, a NUL in the path said in os's words, no project in the
+folder.
+
+**Not ported yet** (`NOT_PORTED_TOOLS`): these make the same checks of
+their folder and arguments, then answer a tool error, `isError: true`,
+with the text "<tool> is not in the Rust core yet: it needs ..." and the
+hint to run the Python oncemore, and `structuredContent` `{"error",
+"code": "not_ported", "params": {"tool"}}`, as step 7d answers 501 and 7e
+exits 69: `create_project` with `sample` or `test_disc` (scaffold,
+testdisc), `validate` with media (build.inspect; the project is loaded
+with its files first, its refusal said, and without ffprobe the Python's
+"Missing external tools" is said, as build.inspect asks for it first),
+`preview_menu` (menu), `simulate` when ffmpeg draws text (menu.MenuBuilder)
+or on a title made of clips (encode.probe; without ffprobe its refusal is
+said), `chapters_from_names` (silencechapters; the names, the names file,
+the numbers and the marker are checked first), `import_psd` (psdmenu's
+files; the .psd's path checked first), `project_templates` and
+`import_from_template` (projecttemplates), `build` (the build) and
+`doctor` (tools). `cli mcp` runs now, so `rust_parity_cmdline`'s list of
+not-ported commands drops it; clirun's NOT_PORTED_COMMANDS keeps its line,
+unused, so that the other steps' edits of that list merge.
+
+**Changes outside the new files**, each in its own block: `clirun.rs`
+starts the server for `cmd_mcp`, and gains `run_for_mcp` (a command run
+on a namespace as `Server.run_cli` runs it: its JSON Lines and its error
+as raised) and `build_for_mcp`; `CliHost` finds the menu font once for
+each disc.font, as project._LABEL_FONTS keeps it, and measures it once for
+each path and text, in the server's thread only (it builds many times;
+the command line and its parity driver, which runs many cases in one
+process, find and measure afresh as before); `gui/api.rs` makes `walk` and `backup` public. No program
+is run from mcp.rs (has_drawtext and find are gui/sys.rs's, already
+counted by `test_only_update_runs_a_program`).
+
+**Where the Rust differs, on purpose.** A lone surrogate escape
+("\ud800") is a parse error here: the Rust's strings cannot hold one
+(Python reads it, then fails or echoes it by where it is). The free space
+is not asked before an import (`space.check` makes no refusal without the
+disk's free space, which the standard library cannot ask; as 7d's
+upload). JSON nested deeper than Python's server reads (988 on 3.11, 9994
+on 3.12, 9995 on 3.13, measured on the running server) ends the server
+with Python's RecursionError and status 1; a project file nested near
+Python's recursion limit, which its indent=1 encoder would refuse as an
+internal error, is answered. A traceback on stderr is one line of the
+error, not Python's stack. With HOME unset, `~` is "/" here, pwd's home
+in Python.
+
+**Python faults found (copied, not fixed here).** A `_meta` that is not an
+object (a string, a list, a number) is an internal error (-32603, "'str'
+object has no attribute 'get'") instead of invalid params; so is a tool
+name that is a list or an object ("unhashable type"). A byte that is not
+UTF-8 ends the server, and the lines read in the same chunk before it are
+lost; so does JSON nested past the recursion limit. In
+`chapters_from_names`, an int too large for a float (silence, noise,
+preroll, match, the lengths and edges) is an internal error
+(OverflowError), and a names file or marker outside the roots is said as
+"folder: ...". A project file that is a non-empty list, or whose
+`disc.output_folder` is not a string, makes `read_project` an internal
+error (AttributeError, TypeError in the media list). A path with a NUL is
+said in os's words ("lstat: embedded null character in path"; "embedded
+null byte" on 3.11). `build_status` can never find a build started before
+a restart, and says so, as it should.
+
+**The test.** `tests/rust_mcp_parity.py`, imported by
+`tests/test_rust_parity.py` (so CI's parity step runs it): both servers
+run as programs (`python -m oncemore mcp --root <folder>` and
+`oncemore-core cli-as <this Python> mcp`) on folders made afresh at the
+same path from `rust_parity_cmdline.workspace` (examples, the parity
+tests' projects, the presets', 30 of the recorded corpus, invalid and
+broken ones, a made-up menu font), PATH without programs. About 1,650
+lines in 80 sessions: the protocol (705 lines: both eras, every version
+case, ids of every type, broken JSON, line ends, whitespace, BOM, big
+numbers), every tool's schema refusals, 125 paths, the ported tools on
+all 55 project folders (read, validate, simulate with random keys,
+convert, write, three random patches, imports), making projects (empty,
+labels, every preset, overwrite) and the not-ported tools' checks; streams
+not UTF-8, cut short, without a newline, ending in "\r", and nested at
+this Python's limit and one past it; the default root, several roots and
+"/"; an assistant that waits for each answer. Compared byte for byte:
+stdout, exit status and every file left (the backups' names, which hold
+the time, numbered). The not-ported tools are checked to answer
+`not_ported` (with programs that answer as ffmpeg and ffprobe, so that the
+work past them is what is missing). They pass on Python 3.11.18, 3.12.12
+and 3.13.18. `cargo test` has the merge patch, the tool list's presets
+and the nesting count.
+
+Time (best of five, as programs): starting and answering one ping, 167 ms
+for Python against 4 ms for Rust; 50 `read_project` of the RICH project,
+0.78 s against 0.19 s (4.0 times); the 55 project sessions as one session
+(875 lines), 1.79 s against 1.33 s (1.3 times); 30 `validate`, 0.52 s
+against 0.11 s. Without the font caches above the Rust took 2.41 s for
+that session, measuring the font again for each build.

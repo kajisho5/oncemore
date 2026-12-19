@@ -1525,6 +1525,8 @@ python tools/golden.py merge FILE     # そのファイルを manifest に加え
 
 `oncemore-core gui <フォルダー> [--no-browser] [--port N]` は GUI サーバーの枠組みを Rust にしたものです（DECISIONS §416）。`oncemore gui` と同じアドレスの行、トークン、Host の確認、ヘッダー、静的ファイル、エラーの答え、ジョブの登録簿を持ち、移植済みのモジュールで動くハンドラー（プロジェクトの状態と保存、新規プロジェクト、取り込みとリンク、名簿、スクリプト、メニューのテンプレート、フローチャート、ファイル、バックアップ、フォルダー、キューの27個）をつないであります。ほかのハンドラーはコード `not_ported` の 501 を返します。`tests/rust_gui_parity.py` は同じプロジェクトで両方のサーバーを起動し、すべての答えを1バイトずつ比べます。
 
+`oncemore-core cli mcp [--root フォルダー]` は MCP サーバーを Rust にしたものです（DECISIONS §422）。標準入出力で同じ JSON-RPC を話し、ツールの一覧とスキーマも同じで、移植済みのツール（プロジェクトの作成・読み込み・書き込み・編集、メディアの取り込み、メディアを確かめない validate、simulate、チャプターメニューの変換）は同じ答えを返します。ほかのツールはコード `not_ported` のツールエラーを返します。`tests/rust_mcp_parity.py` は両方のサーバーに同じセッションを与え、書いた行をすべて比べます。
+
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # Rust の単体テスト
 python -m unittest tests.test_rust_parity       # 同じケースで Python と Rust を比べる
