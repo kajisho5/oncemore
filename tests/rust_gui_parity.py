@@ -289,6 +289,121 @@ def requests(folder, outside):
         ("keep-alive asked", b"GET /favicon.svg HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
                              b"Connection: keep-alive\r\n\r\n"
                              b"GET /favicon.svg HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"),
+        # the user's own libraries, settings and preferences (step 9c, DECISIONS §430)
+        ("settings", req("GET", "/api/settings")),
+        ("settings, put", req("PUT", "/api/settings", body={"cache_limit_gb": 20, "encoder_threads": 2,
+                                                            "low_priority": True})),
+        ("settings, bad limit", req("PUT", "/api/settings", body={"cache_limit_gb": "x"})),
+        ("settings, bad threads", req("PUT", "/api/settings", body={"encoder_threads": -3})),
+        ("settings, cache_dir a number", req("PUT", "/api/settings", body={"cache_dir": 5})),
+        ("settings, cache_dir relative", req("PUT", "/api/settings", body={"cache_dir": "rel/x"})),
+        ("settings, cache_dir", req("PUT", "/api/settings", body={"cache_dir": folder + "/sub"})),
+        ("settings, cache_dir null", req("PUT", "/api/settings", body={"cache_dir": None, "low_priority": False})),
+        ("prefs", req("GET", "/api/prefs")),
+        ("prefs, set", req("POST", "/api/prefs", body={"lang": "ja", "zoom": 1.5, "panes": "wide"})),
+        ("prefs, bad name", req("POST", "/api/prefs", body={"bad name!": 1})),
+        ("prefs, bad value", req("POST", "/api/prefs", body={"lang": {"x": 1}})),
+        ("prefs, a list", req("POST", "/api/prefs", body={"panes": [1, 2]})),
+        ("prefs, remove", req("POST", "/api/prefs", body={"zoom": None})),
+        ("prefs, again", req("GET", "/api/prefs")),
+        ("update prefs", req("GET", "/api/update_prefs")),
+        ("update prefs, set", req("POST", "/api/update_prefs", body={"at_start": True, "skip": "1.2.3"})),
+        ("update prefs, bad", req("POST", "/api/update_prefs", body={"at_start": "yes"})),
+        ("update prefs, bad skip", req("POST", "/api/update_prefs", body={"skip": "nope"})),
+        ("update status", req("GET", "/api/update_status")),
+        ("update reveal", req("POST", "/api/update_reveal", body={})),
+        ("user templates", req("GET", "/api/user_templates")),
+        ("save template", req("POST", "/api/save_template", body={"menu": project["menus"][0], "name": " Mine "})),
+        ("save template, again", req("POST", "/api/save_template", body={"menu": project["menus"][0], "name": "Mine"})),
+        ("save template, not a menu", req("POST", "/api/save_template", body={"menu": "x", "name": "M"})),
+        ("apply template", req("POST", "/api/apply_template", body={"template": "mine", "id": "m9"})),
+        ("apply template, given project", req("POST", "/api/apply_template",
+                                              body={"template": "mine_2", "id": "m8", "project": project})),
+        ("apply template, no id", req("POST", "/api/apply_template", body={"template": "mine"})),
+        ("apply template, unknown", req("POST", "/api/apply_template", body={"template": "nope", "id": "m9"})),
+        ("apply template, bad id", req("POST", "/api/apply_template", body={"template": "../x", "id": "m9"})),
+        ("delete template", req("POST", "/api/delete_template", body={"template": "mine_2"})),
+        ("delete template, again", req("POST", "/api/delete_template", body={"template": "mine_2"})),
+        ("delete template, a number", req("POST", "/api/delete_template", body={"template": 5})),
+        ("project templates", req("GET", "/api/project_templates")),
+        ("save project template", req("POST", "/api/save_project_template", body={"name": "Show"})),
+        ("save project template, given", req("POST", "/api/save_project_template",
+                                             body={"name": "Show", "project": project})),
+        ("save project template, not a project", req("POST", "/api/save_project_template",
+                                                     body={"name": "X", "project": [1]})),
+        ("rename project template", req("POST", "/api/rename_project_template",
+                                        body={"template": "show", "name": "Our show"})),
+        ("rename project template, unknown", req("POST", "/api/rename_project_template",
+                                                 body={"template": "nope", "name": "x"})),
+        ("import template, dry", req("POST", "/api/import_template", body={"template": "show"})),
+        ("import template, dry, menus", req("POST", "/api/import_template", body={"template": "show_2", "project": project})),
+        ("import template, titles", req("POST", "/api/import_template",
+                                        body={"template": "show_2", "menus": False, "titles": True, "disc": True})),
+        ("import template, write", req("POST", "/api/import_template", body={"template": "show_2", "write": True})),
+        ("import template, unknown", req("POST", "/api/import_template", body={"template": "nope"})),
+        ("delete project template", req("POST", "/api/delete_project_template", body={"template": "show_2"})),
+        ("delete project template, again", req("POST", "/api/delete_project_template", body={"template": "show_2"})),
+        ("user styles", req("GET", "/api/user_styles")),
+        ("save style", req("POST", "/api/save_style", body={"props": {"color": "#ffffff", "size": 30,
+                                                                       "x": 5}, "name": "White"})),
+        ("save style, nothing", req("POST", "/api/save_style", body={"props": {"x": 1}, "name": "W"})),
+        ("save style, not props", req("POST", "/api/save_style", body={"props": "x"})),
+        ("apply style", req("POST", "/api/apply_style", body={"style": "white"})),
+        ("apply style, unknown", req("POST", "/api/apply_style", body={"style": "nope"})),
+        ("apply style, none", req("POST", "/api/apply_style", body={})),
+        ("delete style", req("POST", "/api/delete_style", body={"style": "white"})),
+        ("delete style, again", req("POST", "/api/delete_style", body={"style": "white"})),
+        ("encode presets", req("GET", "/api/encode_presets")),
+        ("save encode preset, a title", req("POST", "/api/save_encode_preset",
+                                            body={"title": project["titles"][0], "name": "From t1"})),
+        ("save encode preset, settings", req("POST", "/api/save_encode_preset",
+                                             body={"settings": {"audio": {"codec": "ac3"}}, "name": ""})),
+        ("save encode preset, bad settings", req("POST", "/api/save_encode_preset",
+                                                 body={"settings": {"audio": 5}, "name": "x"})),
+        ("save encode preset, no title", req("POST", "/api/save_encode_preset", body={"name": "x"})),
+        ("import encode preset", req("POST", "/api/import_encode_preset", body={"text": json.dumps(
+            {"oncemore_encode_preset": 1, "name": "Imported", "settings": {"audio": {"bitrate": "192k"}}})})),
+        ("import encode preset, not JSON", req("POST", "/api/import_encode_preset", body={"text": "{nope"})),
+        ("import encode preset, not a preset", req("POST", "/api/import_encode_preset", body={"text": "[1]"})),
+        ("import encode preset, none", req("POST", "/api/import_encode_preset", body={})),
+        ("import encode preset, a number", req("POST", "/api/import_encode_preset", body={"text": 5})),
+        ("delete encode preset", req("POST", "/api/delete_encode_preset", body={"preset": "imported"})),
+        ("delete encode preset, again", req("POST", "/api/delete_encode_preset", body={"preset": "imported"})),
+        ("delete encode preset, none", req("POST", "/api/delete_encode_preset", body={})),
+        ("delete encode preset, a number", req("POST", "/api/delete_encode_preset", body={"preset": 5})),
+        ("encode presets, after", req("GET", "/api/encode_presets")),
+        ("paste, nothing", req("POST", "/api/paste", body={"payload": {}})),
+        ("paste, another version", req("POST", "/api/paste", body={"payload": {"type": "oncemore/clipboard",
+                                                                               "version": 9}})),
+        ("paste, source gone", req("POST", "/api/paste", body={"payload": {
+            "type": "oncemore/clipboard", "version": 1, "kind": "menu", "from": folder + "/sub",
+            "items": [project["menus"][0]]}})),
+        ("paste, a menu, dry", req("POST", "/api/paste", body={"write": False, "payload": {
+            "type": "oncemore/clipboard", "version": 1, "kind": "menu", "from": folder,
+            "items": [project["menus"][0]]}})),
+        ("paste, a title", req("POST", "/api/paste", body={"payload": {
+            "type": "oncemore/clipboard", "version": 1, "kind": "title", "from": folder,
+            "items": [project["titles"][1]]}})),
+        # a chapter file on a title's frames, in the example project saved again
+        ("save the example", req("PUT", "/api/project", body={"project": project})),
+        ("chapter file", req("POST", "/api/chapter_file?title=t1",
+                             body=b"00:00:00.000 Intro\n00:00:01.234 Two\n0:01:02.5 Three\n")),
+        ("chapter file, OGM", req("POST", "/api/chapter_file?title=t1",
+                                  body=b"CHAPTER01=00:00:00.000\nCHAPTER01NAME=A\nCHAPTER02=00:00:05.020\n"
+                                       b"CHAPTER02NAME=\n")),
+        ("chapter file, UTF-16", req("POST", "/api/chapter_file?title=t1",
+                                     body="00:00:03.000 \u9054\n".encode("utf-16"))),
+        ("chapter file, no title", req("POST", "/api/chapter_file?title=nope", body=b"00:00:01.000 A\n")),
+        ("chapter file, not chapters", req("POST", "/api/chapter_file?title=t1", body=b"hello\n")),
+        ("chapter file, empty", req("POST", "/api/chapter_file?title=t1", body=b"")),
+        ("chapter file, OGM name alone", req("POST", "/api/chapter_file?title=t1", body=b"CHAPTER02NAME=x\n")),
+        ("chapter file, XML", req("POST", "/api/chapter_file?title=t1", body=(
+            b"<?xml version='1.0'?><Chapters><EditionEntry><ChapterAtom><ChapterTimeStart>00:00:02.000000000"
+            b"</ChapterTimeStart><ChapterDisplay><ChapterString>X</ChapterString></ChapterDisplay>"
+            b"</ChapterAtom></EditionEntry></Chapters>"))),
+        ("chapter file, XML broken", req("POST", "/api/chapter_file?title=t1", body=b"<Chapters><a></Chapters>")),
+        ("chapter file, XML no edition", req("POST", "/api/chapter_file?title=t1", body=b"<Chapters/>")),
+        ("chapter file, not text", req("POST", "/api/chapter_file?title=t1", body=b"\xff\xfe\x00\xd8")),
         ("query with escapes", req("GET", "/api/stat?path=media%2Fmenu_bg.png&path=media/words.srt")),
         ("query, path empty", req("GET", "/api/stat?path=")),
     ]
@@ -303,6 +418,7 @@ def fill(data, server):
 TIMES = [
     (re.compile(rb'"(mtime|time)": [0-9.e+-]+'), rb'"\1": TIME'),
     (re.compile(rb"project-\d{8}-\d{6}(-\d+)?\.json"), rb"project-STAMP.json"),
+    (re.compile(rb'"created": "[0-9T:+-]+"'), rb'"created": "TIME"'),
 ]
 
 
@@ -375,6 +491,9 @@ class RustGuiParity(unittest.TestCase):
         # (the project folder as it was, and a config folder of nothing yet)
         shutil.rmtree(self.folder)
         shutil.rmtree(os.path.join(self.tmp, "config"), ignore_errors=True)
+        # (and the libraries of templates, styles and presets under $HOME)
+        for d in (".local", "Library"):
+            shutil.rmtree(os.path.join(self.tmp, d), ignore_errors=True)
         shutil.copytree(self.pristine, self.folder, symlinks=True)
 
     def start(self, rust, config, args=()):
@@ -397,7 +516,7 @@ class RustGuiParity(unittest.TestCase):
         py, py_lines = self.answers(False)
         rs, rs_lines = self.answers(True)
         self.assertEqual(len(py), len(rs))
-        self.assertGreater(len(py), 130)
+        self.assertGreater(len(py), 200)
         for (name, a), (_, b) in zip(py, rs):
             if a != b:
                 self.fail(f"{name}: the servers differ\n  Python: {a[:1500]!r}\n  Rust:   {b[:1500]!r}")
@@ -407,7 +526,7 @@ class RustGuiParity(unittest.TestCase):
         self.assertEqual(norm[0][0], f"oncemore GUI for {os.path.realpath(self.folder)}\n")
         # the answers are not all refusals
         ok = [name for name, a in py if a.startswith(b"HTTP/1.0 200")]
-        self.assertGreater(len(ok), 40)
+        self.assertGreater(len(ok), 75)
 
     def test_startup_options(self):
         # --port, --json and a project file for its folder, as the Python CLI
@@ -450,6 +569,24 @@ class RustGuiParity(unittest.TestCase):
             self.assertEqual(py.stderr.splitlines()[-1].split(b": ", 1)[1],
                              rs.stderr.splitlines()[-1].split(b": ", 1)[1], args)
 
+    def test_chapter_file_times(self):
+        # the chapters' times, which the words of test_same_answers hide
+        # (they are "time"): kept on the same frames by both (step 9c)
+        body = (b"00:00:00.000 A\n00:00:01.234 B\n0:01:02.5 C\n00:00:07.007 D\n"
+                b"00:00:33.3667 E\n")
+        got = []
+        for rust in (False, True):
+            self.reset()
+            server = self.start(rust, "config")
+            try:
+                data = (f"POST /api/chapter_file?title=t1 HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                        f"X-Oncemore-Token: {server.token}\r\nContent-Length: {len(body)}\r\n\r\n").encode()
+                got.append(server.raw(data + body).partition(b"\r\n\r\n")[2])
+            finally:
+                server.close()
+        self.assertEqual(got[0], got[1])
+        self.assertIn(b'"time": 1.234', got[0])
+
     def test_unported_handlers_answer_501(self):
         # every handler of the Python server is either wired or answers 501
         names = re.findall(r"^    def api_(\w+)\(self", open(os.path.join(ROOT, "oncemore", "gui", "server.py"),
@@ -457,7 +594,7 @@ class RustGuiParity(unittest.TestCase):
         src = open(os.path.join(ROOT, "rust", "src", "gui", "api.rs"), encoding="utf-8").read()
         ported = set(re.findall(r'"(\w+)"', src.split("pub const PORTED", 1)[1].split("];", 1)[0]))
         missing = [n for n in names if n not in ported and n != "job"]
-        self.assertGreater(len(missing), 50)
+        self.assertGreater(len(missing), 35)
         self.reset()
         server = self.start(True, "c")
         try:

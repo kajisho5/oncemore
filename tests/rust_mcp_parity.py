@@ -43,11 +43,10 @@ KEYS = ["down", "up", "left", "right", "enter", "menu", "title", "next", "prev",
         "timeout", "return", "angle", "1", "2", "seek:5", "select:b1", "bogus"]
 LIMIT = {11: 988, 12: 9994}.get(sys.version_info.minor, 9995)
 NOT_PORTED = {
-    "preview_menu": {}, "validate": {"media": True}, "build": {}, "import_from_template": {"template": "x"},
-    "project_templates": None, "doctor": None, "create_project:sample": {"sample": True},
+    "preview_menu": {}, "validate": {"media": True}, "build": {}, "doctor": None, "create_project:sample": {"sample": True},
     "create_project:test_disc": {"test_disc": "dvd"},
     "chapters_from_names": {"names": ["A", "B"]}, "import_psd": {"psd": "menu.psd", "menu": "m"},
-    "simulate": {"keys": ["down"]},
+    "simulate": {"keys": ["down"], "folder": "rich"},     # (a title made of clips; §430)
 }
 
 
@@ -239,6 +238,21 @@ def making_sessions(folder, rng):
     for job in ("x", ""):
         s.call("build_status", folder=d, job=job)
     out.append(s)
+    # the project templates in $HOME's library (the workspace's "basic" and
+    # "rich"), listed and brought into projects (step 9c, DECISIONS §430)
+    s = Session("templates")
+    s.call("project_templates")
+    for target, args in (("basic", {"template": "rich"}), ("rich", {"template": "basic", "titles": True}),
+                         ("small", {"template": "rich", "menus": False, "disc": True, "titles": True}),
+                         ("small", {"template": "basic", "menus": True, "disc": True}),
+                         ("bluray", {"template": "rich", "menus": False}), ("basic", {"template": "nope"}),
+                         ("basic", {"template": "../x"}), ("basic", {"template": 5}), ("basic", {}),
+                         ("notjson", {"template": "rich"}), ("empty", {"template": "rich"}),
+                         ("invalid0", {"template": "basic"})):
+        s.call("import_from_template", folder=os.path.join(folder, target), **args)
+        s.call("read_project", folder=os.path.join(folder, target))
+    s.call("project_templates")
+    out.append(s)
     return out
 
 
@@ -352,7 +366,14 @@ class RustMcpParity(unittest.TestCase):
     def test_making_and_refusing(self):
         for s in making_sessions(self.folder, self.rng):
             replies = self.replies(self.same(s.name, s.lines))
-            self.assertGreater(len(replies), 60)
+            if s.name != "templates":
+                self.assertGreater(len(replies), 60)
+                continue
+            # (templates listed, and brought into projects: step 9c)
+            done = [r["result"]["structuredContent"] for r in replies if r["result"].get("isError") is False]
+            self.assertEqual(sum(1 for x in done if "presets" in x and len(x["templates"]) == 2), 2)
+            self.assertGreater(sum(1 for x in done if "renamed" in x), 1)
+            self.assertGreater(len(replies) - len(done), 4)
 
     def test_streams(self):
         for name, lines in bad_streams():
@@ -385,7 +406,9 @@ class RustMcpParity(unittest.TestCase):
             if args is None:
                 s.call(name)
             else:
-                s.call(name, folder=d if name != "create_project" else os.path.join(self.folder, "new"), **args)
+                args = dict(args)
+                folder = os.path.join(self.folder, args.pop("folder")) if "folder" in args else d
+                s.call(name, folder=folder if name != "create_project" else os.path.join(self.folder, "new"), **args)
         # (programs that answer as ffmpeg with drawtext and ffprobe do, so
         # that the work past them is what is not ported)
         progs = os.path.join(self.tmp, "progs")
@@ -404,6 +427,33 @@ class RustMcpParity(unittest.TestCase):
             self.assertEqual(res["structuredContent"]["code"], "not_ported", key)
             self.assertIn("is not in the Rust core yet", res["content"][0]["text"], key)
             self.assertIn("python -m oncemore mcp", res["content"][0]["text"], key)
+
+    def test_simulate_laid_out(self):
+        # with an ffmpeg that draws text, simulate lays the menus out as
+        # they will be drawn (menu.MenuBuilder in Rust since step 9c; §430)
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg is None:
+            self.skipTest("ffmpeg is not installed")
+        progs = os.path.join(self.tmp, "real")
+        os.makedirs(progs, exist_ok=True)
+        for name in ("ffmpeg", "ffprobe"):
+            found = shutil.which(name)
+            if found and not os.path.exists(os.path.join(progs, name)):
+                os.symlink(found, os.path.join(progs, name))
+        env = dict(self.env, PATH=progs, ONCEMORE_FFMPEG=os.path.join(progs, "ffmpeg"),
+                   ONCEMORE_FFPROBE=os.path.join(progs, "ffprobe"))
+        s = Session("laid out")
+        rng = random.Random(430)
+        names = [n for n, data in sorted(self.space["projects"].items())
+                 if isinstance(data, dict) and not any(isinstance(t, dict) and t.get("clips")
+                                                       for t in data.get("titles") or [])]
+        for name in names[:12] + ["basic"]:
+            s.call("simulate", folder=os.path.join(self.folder, name), keys=rng.sample(KEYS, rng.randint(1, 6)))
+        replies = self.replies(self.same("laid out", s.lines, env=env))
+        ok = [r for r in replies if "result" in r and not r["result"].get("isError")]
+        self.assertGreater(len(ok), 4)
+        for r in replies:
+            self.assertNotIn("not_ported", json.dumps(r))
 
     def test_interactive(self):
         # an assistant waits for each answer before it sends the next line

@@ -23,6 +23,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import sys
 
@@ -257,6 +258,11 @@ def workspace(rng, folder):
     for name in ("notjson", "notutf8", "list", "empty", "missing"):
         projects[name] = None
     _media(folder, projects)
+    # an encode cache to show and clean, and project templates in $HOME's library (step 9c)
+    _write(os.path.join(folder, "basic", ".oncemore-cache", "encode", "t1-abc.mpg"), b"x" * 3000)
+    _write(os.path.join(folder, "basic", ".oncemore-cache", "encode", "notes.txt"), b"y" * 10)
+    _write(os.path.join(folder, "basic", ".oncemore-cache", "proxy", "deep", "p.mp4"), b"z" * 5000)
+    _templates(folder)
     for name, text in CHAPTER_FILES.items():
         _write(os.path.join(folder, "ch", name), text)
     _write(os.path.join(folder, "ch", "sjis.txt"), "00:00:00.000 \u958b\u6f14\n00:01:00.000 \u7b2c\u4e00\u90e8\n"
@@ -268,6 +274,27 @@ def workspace(rng, folder):
            R._damage_font(rng, R._face_bytes(rng, "Parity Serif", *style)))
     return {"projects": projects, "chapter_files": sorted(CHAPTER_FILES) + ["sjis.txt", "folder.txt", "gone.txt"],
             "fonts": ["fonts/good.ttf", "fonts/damaged.ttf", "fonts/gone.ttf"]}
+
+
+def _templates(folder):
+    """Project templates of "basic" and "rich" in the library a run's
+    $HOME has (the platform's place for it)."""
+    from oncemore import projecttemplates
+    saved = {k: os.environ.get(k) for k in ("HOME", "ONCEMORE_TEMPLATES", "XDG_DATA_HOME")}
+    os.environ["HOME"] = os.path.join(folder, "home")
+    os.environ.pop("ONCEMORE_TEMPLATES", None)
+    os.environ.pop("XDG_DATA_HOME", None)
+    try:
+        for name in ("basic", "rich"):
+            path = os.path.join(folder, name, "project.oncemore.json")
+            with open(path, encoding="utf-8") as f:
+                projecttemplates.save(json.load(f), name.title(), os.path.dirname(path))
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def _media(folder, projects):
@@ -323,7 +350,7 @@ def _ported(argv, data):
     cmd = next((a for a in argv if not a.startswith("-")), None)
     if cmd == "simulate":
         titles = (data or {}).get("titles") or [] if isinstance(data, dict) else []
-        return "--simple-layout" in argv and not any(isinstance(t, dict) and t.get("clips") for t in titles)
+        return not any(isinstance(t, dict) and t.get("clips") for t in titles)       # (any layout: §430)
     if cmd == "export-chapters":
         titles = (data or {}).get("titles") or [] if isinstance(data, dict) else []
         return not any(isinstance(t, dict) and t.get("clips") for t in titles)
@@ -392,6 +419,27 @@ def run_vectors(rng, ws):
             (["new", "--list-presets", "--json"], None), (["new", ""], None)]
     for t in ["t.xlsx", "made/t.xlsx", "a b.xlsx", "it's.xlsx", "basic"]:
         out.append((common(["chapters", "--template", t]), None))
+    # step 9c: the encode cache and the project templates (DECISIONS §430)
+    for v in (["clean", "basic"], ["clean", "basic/project.oncemore.json"], ["clean", "rich"], ["clean", "empty"],
+              ["clean", "missing"], ["cache"], ["cache", "basic"], ["cache", "rich"], ["cache", "empty"],
+              ["cache", "--limit", "20"], ["cache", "--limit", "2.5", "basic"], ["cache", "--limit", "0"],
+              ["cache", "--limit", "default"], ["cache", "--limit", "0.5"], ["cache", "--limit", "x"],
+              ["cache", "--limit", "nan"], ["cache", "--clear"], ["cache", "--clear", "basic"],
+              ["cache", "--limit", "30", "--clear", "basic"], ["template", "list"], ["template"],
+              ["template", "save", "small", "Small one"], ["template", "save", "basic", "Basic"],
+              ["template", "save", "missing", "X"], ["template", "save", "list", "X"],
+              ["template", "save", "basic", "  "],
+              ["template", "new", "basic", "fresh"], ["template", "new", "rich", "made/deep"],
+              ["template", "new", "basic", "basic"], ["template", "new", "basic", "basic", "--force"],
+              ["template", "new", "nope", "fresh"], ["template", "new", "../x", "fresh"],
+              ["template", "rename", "basic", "Our basic"], ["template", "rename", "nope", "x"],
+              ["template", "rename", "rich", "  "], ["template", "delete", "rich"], ["template", "delete", "nope"],
+              ["template", "import", "small", "rich"], ["template", "import", "small", "rich", "--titles"],
+              ["template", "import", "basic", "rich", "--disc", "--menus"],
+              ["template", "import", "rich", "basic", "--titles", "--disc"],
+              ["template", "import", "small", "nope"], ["template", "import", "missing", "basic"],
+              ["template", "import", "notjson", "basic"]):
+        out.append((common(v), None))
     out += [(["chapters"], None), (["chapters", "basic"], None), (["chapters", "--names", "x.csv"], None),
             (["chapters", "--json"], None), (["contract"], None), (["contract", "--json"], None)]
     return [(v, d) for v, d in out if _ported(v, d)]
@@ -414,14 +462,17 @@ def run_cases(rng, folder):
 
 def not_ported_vectors(rng, folder):
     """Runs the Rust core stops with NOT_PORTED, the arguments read in full."""
+    # (simulate reads its project first: one with a title made of clips; §430)
+    rich = os.path.join(folder, "np-space", "rich")
+    if not os.path.isdir(rich):
+        workspace(rng, os.path.join(folder, "np-space"))
     out = [["doctor"], ["init", "x"], ["testdisc", "x"], ["validate", "basic"], ["split-disc", "basic"],
-           ["simulate", "basic"], ["import-psd", "basic", "x.psd", "--menu", "m"], ["clean", "basic"],
-           ["cache"], ["scenes", "x.mp4"], ["request", "r.json"], ["build", "basic", "-o", "out"],
+           ["simulate", rich, "--simple-layout"], ["import-psd", "basic", "x.psd", "--menu", "m"], ["scenes", "x.mp4"], ["request", "r.json"], ["build", "basic", "-o", "out"],
            ["export-mp4", "basic", "-o", "x.mp4"], ["iso", "basic", "-o", "x.iso"],
            ["batch", "basic", "examples/batch/sessions.csv", "-o", "out"], ["queue", "basic", "batch"],
            ["burn", "x.iso"], ["transcode", "basic"], ["preview-menu", "basic", "-o", "x.png"],
            ["print-files", "basic", "-o", "out"], ["import-disc", "x.iso", "out"], ["gui", "--no-browser"],
-           ["template", "list"], ["chapters", "basic", "--names", "x.csv"]]
+           ["chapters", "basic", "--names", "x.csv"]]
     # (mcp runs since step 8d: tests/rust_mcp_parity.py, DECISIONS §422)
     return out
 
@@ -437,7 +488,11 @@ def _listing(root):
             out[os.path.normpath(os.path.join(rel, n))] = "dir"
         for n in files:
             with open(os.path.join(d, n), "rb") as f:
-                out[os.path.normpath(os.path.join(rel, n))] = hashlib.sha256(f.read()).hexdigest()
+                data = f.read()
+            if n == "manifest.json":
+                # (a project template's: the time it was saved, the clock's)
+                data = re.sub(rb'"created": "[^"]*"', b'"created": "TIME"', data)
+            out[os.path.normpath(os.path.join(rel, n))] = hashlib.sha256(data).hexdigest()
     return dict(sorted(out.items()))
 
 

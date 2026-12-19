@@ -573,7 +573,9 @@ class RustParity(unittest.TestCase):
                  "libs.vtskit.scan": (6, 2), "libs.vtskit.lang": (2, 1), "libs.vtskit.disc": (100, 15),
                  "libs.udfkit.image": (15, 20), "libs.bdmvkit.ig": (6, 4), "libs.bdmvkit.patch": (5, 0),
                  "libs.bdmvkit.pgs": (30, 10), "libs.bdmvkit.m2ts": (8, 4), "libs.bdmvkit.program": (3, 2),
-                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10)}
+                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10),
+                 # step 9a (§428): oncemore's own VIDEO_TS writer and title buttons
+                 "libs.oncemore.videots": (18, 9), "libs.oncemore.buttons": (5, 3)}
         for fn, (ran, refused) in least.items():
             got = counts.get(fn, [0, 0])
             self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
@@ -607,6 +609,33 @@ class RustParity(unittest.TestCase):
             self.assertGreaterEqual(got[0], done, f"{op} done {got[0]}")
             self.assertGreaterEqual(got[1], failed, f"{op} failed {got[1]}")
     # -- end of step 8f
+
+    # -- step 9b (§429): the Blu-ray build, AVCHD, the Blu-ray image and split-disc
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_build9b(self):
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["build9b"](random.Random("build9b-429"), tmp)
+            py = self.check("build9b", cases)
+        counts, ops = {}, {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+            x = json.loads(line).get("ok", {})
+            if isinstance(x, dict) and "results" in x:
+                for op, r in zip(case["args"][0]["ops"], x["results"]):
+                    o = ops.setdefault(op["op"], [0, 0])
+                    o["ok" not in r] += 1
+        got = counts.get("bdbuild.run", [0, 0])
+        self.assertGreaterEqual(got[0], 90, f"bdbuild.run ran {got[0]}")
+        self.assertGreaterEqual(got[1], 45, f"bdbuild.run refused {got[1]}")
+        for op, (done, failed) in {"inspect": (15, 5), "build_bluray": (18, 20), "build_avchd": (2, 4),
+                                   "build_bluray_iso": (7, 2), "transcode": (3, 6), "encode_status": (5, 5),
+                                   "split": (2, 10)}.items():
+            got = ops.get(op, [0, 0])
+            self.assertGreaterEqual(got[0], done, f"{op} done {got[0]}")
+            self.assertGreaterEqual(got[1], failed, f"{op} failed {got[1]}")
+    # -- end of step 9b
 
     def test_usertemplates(self):
         cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
@@ -660,10 +689,11 @@ class RustParity(unittest.TestCase):
         # (the crate reaches no network itself: update runs macOS's curl, and
         # only the GUI server listens, on 127.0.0.1; the programs are run in
         # these places alone, each counted: tools (7a), update (7b), the GUI
-        # server's jobs, opener and ffmpeg (7d) and the command line's font
-        # list (7e); DECISIONS §417)
+        # server's jobs, opener and ffmpeg (7d), the command line's font
+        # list (7e) and the GUI's font family lookup, fc-list, for a saved
+        # style (9c); DECISIONS §417, §430)
         src = os.path.join(ROOT, "rust", "src")
-        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 3}
         seen = {}
         for folder, _, names in os.walk(src):
             for name in sorted(names):
@@ -833,8 +863,10 @@ class RustCommandLine(unittest.TestCase):
             cmd = next(w for w in c["args"][0] if not w.startswith("-"))
             done.setdefault(cmd, []).append(x["code"])
         for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters", "new",
-                    "chapters", "contract"):
+                    "chapters", "contract", "clean", "cache", "template"):
             self.assertIn(0, done[cmd], cmd)
+        for cmd in ("clean", "cache", "template"):          # (and refused: step 9c)
+            self.assertIn(1, done[cmd], cmd)
         for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters"):
             self.assertIn(2, done[cmd], cmd)            # a project refused, its issues said
         self.assertGreater(sum(1 for x in out if x["code"] == 0 and '"event": "result"' in x["out"]), 50)
@@ -866,6 +898,36 @@ class RustCommandLine(unittest.TestCase):
                 r = subprocess.run(cmd + argv, capture_output=True, cwd=folder, env=env)
                 got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
             self.assertEqual(got[0], got[1], argv)
+
+    def test_simulate_laid_out(self):
+        # simulate without --simple-layout lays the menus out with the real
+        # ffmpeg, as they will be drawn (menu.MenuBuilder; step 9c, §430)
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = os.path.join(self.tmp, "laid")
+        template = os.path.join(self.tmp, "laid-template")
+        ws = self.M.workspace(self.rng, template)
+        names = [n for n, data in sorted(ws["projects"].items())
+                 if isinstance(data, dict) and not any(isinstance(t, dict) and t.get("clips")
+                                                       for t in data.get("titles") or [])]
+        shown = 0
+        for name in names[:10] + ["basic"]:
+            keys = ",".join(self.rng.choice(self.M.KEYS[:14]) for _ in range(self.rng.randint(1, 6)))
+            for extra in ([], ["--json"]):
+                got = []
+                for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
+                    shutil.rmtree(folder, ignore_errors=True)
+                    shutil.copytree(template, folder)
+                    env = dict(os.environ, COLUMNS="72", HOME=os.path.join(folder, "home"), PYTHONPATH=ROOT,
+                               ONCEMORE_CONFIG=os.path.join(folder, "config"), ONCEMORE_FONT=os.path.join(
+                                   folder, "fonts", "good.ttf"))
+                    r = subprocess.run(cmd + ["simulate", name, "--keys", keys] + extra, capture_output=True,
+                                       cwd=folder, env=env)
+                    got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
+                self.assertEqual(got[0], got[1], (name, keys, extra))
+                shown += got[0][0] == 0
+        self.assertGreater(shown, 6)
 
     def test_not_ported_commands(self):
         # the commands whose work is not ported read their arguments in

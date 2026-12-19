@@ -30,8 +30,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from oncemore import (bluray, build, encode, errors, linkfx, settings, slideshow, space,  # noqa: E402
-                      subtitles, titlebuttons, tools, videots)
+from oncemore import (bdmenu, bluray, build, encode, errors, linkfx, settings, slideshow, space,  # noqa: E402
+                      splitdisc, subtitles, titlebuttons, tools, videots)
 from oncemore import menu as menu_module  # noqa: E402
 from oncemore._vendor.vtskit.errors import VtsError  # noqa: E402
 from tests import rust_parity_libs as libs  # noqa: E402
@@ -323,6 +323,24 @@ def _patches(w, spec):
         (bluray, "hardware_blocked", lambda t, disc: ask("bluray.hardware_blocked", {"title": title_state(t)})),
         (bluray, "hd_frame", hd_frame),
         (bluray, "plan", plan),
+        # (step 9b, §429: what the Blu-ray build asks)
+        (bluray, "hardware_for", lambda t, disc: ask("bluray.hardware_for", {"title": title_state(t)})),
+        (bluray, "encode_title", lambda t, info, disc, bps, out, work, fast=False, on_progress=None, probes=None,
+         sups=(), popup=None, frames=None: ask("bluray.encode_title", {
+             "title": t.id, "source": t.source, "info": info, "bps": bps, "out": out, "fast": fast,
+             "sups": list(sups), "popup": popup, "frames": frames})),
+        (bluray, "check_hardware_output", lambda t, out, disc, bps, **kw: ask(
+            "bluray.check_hardware_output", {"title": t.id, "out": out, "bps": bps})),
+        (bluray, "picture_count", lambda path: ask("bluray.picture_count", {"path": path})),
+        (bluray, "encode_transition", lambda path, info, disc, bps, out, work, fast=False, on_progress=None: ask(
+            "bluray.encode_transition", {"path": path, "info": info, "bps": bps, "out": out, "fast": fast})),
+        (bdmenu, "encode_menu", lambda project, m, work, font, commands, bps, fast=False, on_progress=None,
+         probe=None: ask("bdmenu.encode_menu", {"menu": m.id, "work": work, "font": font, "bps": bps,
+                                                 "fast": fast})),
+        (bdmenu, "popup_stream", lambda project, m, work, font, commands, rate: ask(
+            "bdmenu.popup_stream", {"menu": m.id, "work": work, "font": font, "rate": rate})),
+        (build, "bluray_subtitles", lambda project, t, plan, work, reporter: ask(
+            "build.bluray_subtitles", {"title": t.id, "work": work})),
         (titlebuttons, "mux", lambda t, mpg, fps, duration, width, height: ask("titlebuttons.mux", {
             "title": t.id, "mpg": mpg, "fps": fps, "duration": duration, "width": width, "height": height})),
         (videots, "write", write),
@@ -367,6 +385,24 @@ def _op(p, o, rep):
         return build.transcode(p, rep, title_ids=o.get("title_ids"), fast=o.get("fast", False))
     if kind == "encode_status":
         return build.encode_status(p, fast=o.get("fast", False))
+    if kind == "build_bluray":
+        return build.build_bluray(p, o["out_dir"], rep, fast=o.get("fast", False), keep_work=o.get("keep_work", False),
+                                  work=o.get("work"), cache=o.get("cache", True), image_dir=o.get("image_dir"),
+                                  avchd=o.get("avchd", False))
+    if kind == "build_avchd":
+        return build.build_avchd(p, o["out_dir"], rep, fast=o.get("fast", False),
+                                 keep_work=o.get("keep_work", False), cache=o.get("cache", True))
+    if kind == "build_bluray_iso":
+        return build.build_bluray_iso(p, o["out_iso"], rep, fast=o.get("fast", False),
+                                      keep_work=o.get("keep_work", False), build_dir=o.get("build_dir"),
+                                      cache=o.get("cache", True))
+    if kind == "split":
+        with open(o["path"], "w", encoding="utf-8") as f:
+            f.write(json.dumps(o["data"]))
+        from tests.rust_parity_cli import _real_files
+        with _real_files():
+            return splitdisc.split(o["path"], into=o.get("into"), texts=o.get("texts"), force=o.get("force", False),
+                                   reporter=rep)
     if kind == "script_issues":
         return build.script_issues(p, o.get("bd", False))
     raise ValueError(f"no operation {kind}")
@@ -395,4 +431,5 @@ FUNCTIONS8F = {
     "hooks.udfkit.image": lambda root, n, spec: libs.replay_udf(root, n, spec),
     "hooks.dvdcc.captions": lambda root, n, spec: libs.replay_captions(root, n, spec),
     "dvdbuild.run": run_case,
+    "bdbuild.run": run_case,
 }

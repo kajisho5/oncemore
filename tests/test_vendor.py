@@ -128,10 +128,11 @@ class TestFromWheel(unittest.TestCase):
     def test_copied_with_its_digest(self):
         data = wheel({"vtskit/__init__.py": '__version__ = "9.8.7"\nfrom .ifo import x\n',
                       "vtskit/ifo.py": "x = 1\n", "vtskit/tests/test_x.py": "",
+                      "vtskit-9.8.7.dist-info/licenses/COPYING": "GPL\n",
                       "vtskit-9.8.7.dist-info/licenses/COPYING.LESSER": "LGPL\n",
                       "vtskit-9.8.7.dist-info/METADATA": "Name: vtskit\n"})
         self.tool.from_wheel("vtskit", data, "9.8.7", "vtskit-9.8.7-py3-none-any.whl", self.dir)
-        self.assertEqual(sorted(os.listdir(self.dir)), ["COPYING.LESSER", "UPSTREAM", "__init__.py", "ifo.py"])
+        self.assertEqual(sorted(os.listdir(self.dir)), ["COPYING", "COPYING.LESSER", "UPSTREAM", "__init__.py", "ifo.py"])
         with open(os.path.join(self.dir, "UPSTREAM")) as f:
             self.assertIn(f"copied from PyPI vtskit 9.8.7 (vtskit-9.8.7-py3-none-any.whl, "
                           f"sha256 {hashlib.sha256(data).hexdigest()})", f.read())
@@ -153,8 +154,19 @@ class TestFromWheel(unittest.TestCase):
                                  "0.2.0", "w.whl", self.dir)
         self.assertEqual(set(self.tool.LIBRARIES), {"vtskit", "udfkit", "bdmvkit", "dvdcc"})
 
+    def test_lgpl_copies_carry_the_gpl_too(self):
+        # (LGPL-3.0 is GPL-3.0 with extra permissions, so a copy carries both
+        # texts; vtskit's copies had only COPYING.LESSER until §431)
+        for name, (licence, files) in self.tool.LIBRARIES.items():
+            if licence.startswith("LGPL"):
+                self.assertEqual(sorted(files), ["COPYING", "COPYING.LESSER"], name)
+                for root in (VENDOR_ROOT, os.path.join(ROOT, "rust", "vendor")):
+                    for f in files:
+                        self.assertTrue(os.path.isfile(os.path.join(root, name, f)), (root, name, f))
+
     def test_refused(self):
         good = {"vtskit/__init__.py": '__version__ = "1.0.0"\n',
+                "vtskit-1.0.0.dist-info/licenses/COPYING": "GPL\n",
                 "vtskit-1.0.0.dist-info/licenses/COPYING.LESSER": "LGPL\n"}
         with self.assertRaises(SystemExit):          # not the version asked for
             self.tool.from_wheel("vtskit", wheel(good), "1.0.1", "w.whl", self.dir)
@@ -244,7 +256,7 @@ class TestRustCrates(unittest.TestCase):
                  "rust/src/lib.rs": 'pub const C: &str = include_str!("../../contract/c.json");\n',
                  "pyproject.toml": '[project]\nname = "vtskit"\nversion = "1.2.3"\n',
                  "vtskit/__init__.py": '__version__ = "1.2.3"\n', "README.md": "vtskit\n",
-                 "contract/c.json": "{}\n", "COPYING.LESSER": "LGPL\n", "tests/test_x.py": "",
+                 "contract/c.json": "{}\n", "COPYING": "GPL\n", "COPYING.LESSER": "LGPL\n", "tests/test_x.py": "",
                  ".gitignore": "target/\n"}
         for path, text in files.items():
             os.makedirs(os.path.dirname(os.path.join(up, path)), exist_ok=True)
@@ -283,7 +295,7 @@ class TestRustCrates(unittest.TestCase):
         self.tool.rust_from_git("vtskit", "1.2.3", self.clone, vendor, self.lock)
         got = sorted(os.path.relpath(os.path.join(d, n), vendor).replace(os.sep, "/")
                      for d, _, ns in os.walk(vendor) for n in ns)
-        self.assertEqual(got, ["COPYING.LESSER", "README.md", "UPSTREAM", "contract/c.json", "rust/Cargo.lock",
+        self.assertEqual(got, ["COPYING", "COPYING.LESSER", "README.md", "UPSTREAM", "contract/c.json", "rust/Cargo.lock",
                                "rust/Cargo.toml", "rust/src/lib.rs"])
         with open(os.path.join(vendor, "UPSTREAM")) as f:
             upstream = f.read()

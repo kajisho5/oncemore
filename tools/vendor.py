@@ -61,7 +61,7 @@ RUST_VENDOR_ROOT = os.path.join(RUST_ROOT, "vendor")
 
 # each library: its licence and the licence files that go with the copy
 LIBRARIES = {
-    "vtskit": ("LGPL-3.0-or-later", ["COPYING.LESSER"]),
+    "vtskit": ("LGPL-3.0-or-later", ["COPYING", "COPYING.LESSER"]),
     "udfkit": ("Apache-2.0", ["LICENSE", "NOTICE"]),
     "bdmvkit": ("LGPL-3.0-or-later", ["COPYING", "COPYING.LESSER"]),
     "dvdcc": ("Apache-2.0", ["LICENSE", "NOTICE"]),

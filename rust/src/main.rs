@@ -1039,10 +1039,9 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
                 }),
             );
             if a(2) != Json::Bool(false) {
-                let mut h = sha256::Sha256::new();
-                h.update(&std::fs::read(&out).unwrap_or_default());
+                let hex = sha256::file_hex(&out).unwrap_or_else(|_| sha256::hex_of(b""));
                 if let Json::Obj(items) = &mut r {
-                    items.push(("sha256".into(), Json::Str(h.hex())));
+                    items.push(("sha256".into(), Json::Str(hex)));
                 }
             }
             r
@@ -1076,10 +1075,11 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             return parity8b::call(f, args, &|data, facts| built(data, facts, schema));
         }
         // step 8f (DECISIONS §423): the library hooks and the build
-        _ if f.starts_with("hooks.") || f.starts_with("dvdbuild.") => {
+        _ if f.starts_with("hooks.") || f.starts_with("dvdbuild.") || f.starts_with("bdbuild.") => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
             files.resolve(&schema)?;
             let schema = &files.cache["oncemore/project.schema.json"];
+            parity8f_build::set_schema(schema);
             return parity8f::call(f, args, &|data, facts| built(data, facts, schema));
         }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {

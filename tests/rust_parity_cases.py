@@ -5106,3 +5106,8 @@ def cases(module, seed=393):
 from tests import rust_parity_cases8f as _c8f  # noqa: E402
 
 MODULES.update({"build8f": _c8f.cases})
+
+# step 9b (DECISIONS §429): the Blu-ray build and split-disc
+from tests import rust_parity_cases9b as _c9b  # noqa: E402
+
+MODULES.update({"build9b": _c9b.cases})

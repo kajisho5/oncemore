@@ -858,7 +858,7 @@ fn encode_call(name: &str, w: &mut World, args: &[Json]) -> Result<Json> {
                     let g = |k: &str| kw.get(k).cloned().unwrap_or(Json::Null);
                     encode::plan_bitrate(
                         &items,
-                        i(&x(1)),
+                        i(&x(1)) as f64,
                         kw.get("menu_seconds").map_or(0.0, |v| v.f()),
                         kw.get("fixed").filter(|v| !matches!(v, Json::Null)).map(|v| v.f()),
                         kw.get("motion_seconds").map_or(0.0, |v| v.f()),
