@@ -12512,3 +12512,55 @@ finishing. On the same commit, Ubuntu took 74 of its 80 minutes. The suite
 has grown since 1.6.18, when it took 48 minutes, and the parity tests add
 about 15 minutes on each runner. Both jobs now have 130 minutes, and
 `tests/test_ci_needs.py` keeps them there.
+
+## 428. Rust port, step 9a: the VIDEO_TS writer and the buttons over a title
+
+Step 8f (§423) left the DVD build in Rust answering `videots.write` and
+`titlebuttons.mux` from the cases. Step 9a ports both onto the vtskit
+crate (rust/vendor, §415).
+
+* `videots::write` follows `videots.write` line for line: titleset 1's
+  menu program chains (an intro and its loop for a menu with its buttons
+  after the loop point, the link transitions after the menus), a root menu
+  of commands in every other titleset, every title with its chapters,
+  audio and subpicture streams, palette, cell commands, stills, remote
+  keys, angle block and buttons, the video manager's title menu and pads,
+  then the crate's `titleset::write` and `vmg::write`. The command texts
+  are compiled in the same order as Python compiles them, since the pads
+  depend on it. A still menu's hold asks `encode.probe` through the
+  caller, as `still_time` already did. `py311` is passed for
+  `vmgm_title_command` (§417).
+* `titlebuttons::compile_buttons` and `titlebuttons::mux` (one forced
+  subpicture per stretch, in subpicture stream 0, written beside the
+  stream as `<name>.buttons.mpg`).
+* The parity cases are the real calls. `tests/rust_parity_libs.py` records
+  `videots.write` and `titlebuttons.mux` while the test disc and the sample
+  project are built as DVDs. Each case holds the project file, what the
+  build set on its titles (chapters and video mode), the streams it read,
+  the menus' layouts, the palettes and `encode.probe`'s answers. Each case
+  is replayed by Python and by Rust. The Python replay must also give what
+  the build itself wrote. Changed copies of each call make up the
+  remaining cases: a missing layout, title file, menu or angle stream; no
+  palettes, or palettes of 1 to 17 colours; other chapters, a pulldown
+  title, an angle block, the other Python version, a broken project; and,
+  for the buttons, other lengths, frame rates and picture sizes, and a
+  missing stream. `test_libs` requires at least 18 writes run and 9
+  refused, and 5 muxes run and 3 refused. VIDEO_TS is compared by every
+  file's size and SHA-256.
+* Faults copied from Python: a project whose titleset has no titles
+  raises the `max()` error of the running Python version. A missing layout,
+  title file or transition stream raises `KeyError`. A menu whose
+  `return_to` names no menu raises the `AttributeError` that Python's
+  `None.number` raises.
+
+Not ported after this step:
+
+* buildflow still asks `Env::call` for `videots.write` and
+  `titlebuttons.mux`. It gets the menus' layouts as JSON from the cases,
+  and the step-8f cases stand a recorded VIDEO_TS in for the write. Wiring
+  the Rust writer in needs a real `Env` (below).
+* the subtitle loaders, renderer and muxer (`subtitles.py`),
+* a production `Env` that sends buildflow's calls to the Rust encoder,
+  slideshow, linkfx, menu and tools modules,
+* `load_project` into a build, and the output name,
+* the end-to-end comparison of a whole DVD built by Rust and by Python.
