@@ -30,6 +30,8 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
+      - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: |
           set -o pipefail
@@ -69,6 +71,8 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
+      - name: Nothing in the no-skip step would be skipped here (tools/ci_needs.py, §424)
+        run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: |
           set -o pipefail

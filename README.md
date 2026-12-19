@@ -2455,7 +2455,7 @@ Steps 8a to 8f reach main together, with the Rust build of the Mac app (step 7f,
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
-`cargo` and is skipped without it (CI installs it). Where the code would
+`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). Where the code would
 ask the computer (whether a file is there, the menu font, the slideshow
 cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not

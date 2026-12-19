@@ -12432,3 +12432,36 @@ step-8 sections, stands before them. Nothing in step 8 or 7f runs a
 program in a new place, so `test_only_update_runs_a_program`'s counts are
 those of §417. Together, `cargo test` and the parity, promise, contract,
 Mac engine, command-line and GUI tests (195) pass with no skip.
+
+## 424. CI installs what its no-skip steps need, and says so in seconds
+
+The parity steps in CI fail if any test is skipped (§396). Step 7e added a
+GUI test that needs Playwright (§416), but only the Ubuntu job installed it.
+On macOS the test skipped, and the job failed only after the whole suite
+had run, about 15 minutes in. The same miss came back on #289, #290 and
+#291, one CI run each, before a15473d added the install.
+
+Two checks now stop this earlier:
+
+* `tools/ci_needs.py MODULE...` runs in each job just before every
+  no-skip step. It loads the tests without running them and lists any
+  that would be skipped on that runner. A missing tool fails the job in
+  seconds, with the test and its reason.
+* `tests/test_ci_needs.py` runs with the ordinary tests, so it runs locally
+  before a push. It reads `.github/workflows/ci.yml` and finds each no-skip
+  step. It checks that the `tools/ci_needs.py` step stands before it.
+  It collects every skip reason written in the tests that step loads,
+  including the modules they import, as `tests.rust_gui_parity` is
+  imported by `tests.test_rust_parity`. For each reason it requires that
+  the job installs the tool the reason names (`NEEDS` in
+  `tools/ci_needs.py`, for example "playwright" needs `playwright
+  install`). A reason that names no known tool fails too, so a new
+  tool must be added to the table and to every job that needs it.
+
+Against the workflow of 8fae351, the commit that failed on macOS, the
+check reports "macos: tests.test_rust_parity skips without it
+('playwright not installed')". The test keeps that case: it removes the
+Playwright lines from the macOS job and expects that report.
+
+The same change removes a second copy of the step-7e sentence from
+README.ja.md. The step-8 merge had left it there.
