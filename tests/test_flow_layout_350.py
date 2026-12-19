@@ -15,6 +15,7 @@ import unittest
 from oncemore import schemalite
 from oncemore.project import load_schema
 
+from . import pagekeys
 from .test_gui import GuiServer
 
 try:
@@ -129,7 +130,7 @@ class TestFlowLayout(unittest.TestCase):
             self.assertTrue(page.locator("#flow-reset").is_enabled())
             # one step of Undo puts it back
             page.locator("#flow").click(position={"x": 5, "y": 5})
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{pagekeys.mod(page)}+z")
             until(lambda d: "title:t2" not in (d.get("flowchart") or {}).get("positions", {}), "undone")
             redrawn("title:t2", auto)
             # moved again, and the chapter menu named after t2 too

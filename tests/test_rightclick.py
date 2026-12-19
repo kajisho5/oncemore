@@ -10,7 +10,10 @@ does not duplicate there.
 
 The Mac is played by the page seeing a Mac platform and getting the events
 a Mac sends for Control-click: a pointerdown with the Control key and the
-first button, then contextmenu.
+first button, then contextmenu. Elsewhere is played the same way, whatever
+the machine running the test: the page sees another platform and gets the
+events a Ctrl-click sends there, with no contextmenu (on a Mac the browser
+itself would turn a real Control-click into a right click; DECISIONS §433).
 """
 
 import json
@@ -19,6 +22,7 @@ import shutil
 import tempfile
 import unittest
 
+from . import pagekeys
 from .test_gui import GuiServer
 
 try:
@@ -27,13 +31,21 @@ try:
 except ImportError:  # pragma: no cover
     PLAYWRIGHT = False
 
-MAC = "Object.defineProperty(Navigator.prototype, 'platform', {get: () => 'MacIntel'});"
-
 CONTROL_CLICK = """(el) => {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const o = {bubbles: true, cancelable: true, button: 0, ctrlKey: true, clientX: x, clientY: y};
   el.dispatchEvent(new PointerEvent('pointerdown', {...o, pointerId: 1, isPrimary: true}));
   el.dispatchEvent(new MouseEvent('contextmenu', o));
+}"""
+
+CTRL_CLICK_ELSEWHERE = """(el) => {
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const o = {bubbles: true, cancelable: true, button: 0, ctrlKey: true, clientX: x, clientY: y};
+  el.dispatchEvent(new PointerEvent('pointerdown', {...o, pointerId: 1, isPrimary: true}));
+  el.dispatchEvent(new MouseEvent('mousedown', o));
+  el.dispatchEvent(new PointerEvent('pointerup', {...o, pointerId: 1, isPrimary: true}));
+  el.dispatchEvent(new MouseEvent('mouseup', o));
+  el.dispatchEvent(new MouseEvent('click', o));
 }"""
 
 
@@ -55,8 +67,7 @@ class TestRightClick(unittest.TestCase):
         browser = TestGuiBrowser.launch(self, p)
         extra = {"user_agent": "Mozilla/5.0 (Macintosh) OncemoreApp/1"} if app else {}
         page = browser.new_page(viewport={"width": 1400, "height": 900}, locale="en-US", **extra)
-        if mac:
-            page.add_init_script(MAC)
+        pagekeys.as_other_platform(page, mac)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(f"{self.s.base}/#token={self.s.app.token}")
@@ -90,7 +101,7 @@ class TestRightClick(unittest.TestCase):
             # shortcuts are ⌘ there: Control+D does nothing, ⌘D duplicates
             n = len(self.buttons())
             page.locator("#stage").focus()
-            page.keyboard.press("Control+d")
+            page.keyboard.press("Control+d")                # (Control on purpose: not ⌘ there)
             page.wait_for_timeout(500)
             self.assertEqual(len(self.buttons()), n)
             page.keyboard.press("Meta+d")
@@ -108,7 +119,7 @@ class TestRightClick(unittest.TestCase):
             b = page.locator(".stage .el.button")
             # Ctrl-click adds to the selection
             b.nth(0).click()
-            b.nth(1).click(modifiers=["Control"])
+            b.nth(1).evaluate(CTRL_CLICK_ELSEWHERE)
             self.assertEqual(self.selected(page), 2)
             # a right click on one of them keeps both, and opens their menu
             b.nth(0).click(button="right")

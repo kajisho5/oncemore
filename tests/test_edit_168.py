@@ -18,6 +18,7 @@ from oncemore.errors import OncemoreError, ProjectError
 from oncemore.project import build_project
 from oncemore.scaffold import sample_project
 
+from . import pagekeys
 from .helpers import have
 from .test_gui import GuiServer
 from .test_media_basics import ff, onsets
@@ -395,7 +396,7 @@ class TestEditApp(unittest.TestCase):
             browser = TestGuiBrowser.launch(self, p)
             page, errors = self.page(browser, self.s, ".nav-item[data-view=title][data-id=t1]")
             page.click(".media-item[data-media='media/sample_b.mp4']")
-            page.click(".media-item[data-media='media/sample_a.mp4']", modifiers=["Control"])
+            page.click(".media-item[data-media='media/sample_a.mp4']", modifiers=[pagekeys.mod(page)])
             page.wait_for_selector("#join-files")
             page.click("#join-files")
             page.wait_for_selector("#join-ok")
@@ -432,9 +433,10 @@ class TestEditApp(unittest.TestCase):
             ctx = browser.new_context(viewport={"width": 1400, "height": 900}, locale="en-US")
             # (two windows, one clipboard)
             pa, errors_a = self.page(browser, self.s, ".nav-item[data-view=menu][data-id=main]", ctx)
-            pa.keyboard.press("Control+c")
+            mod = pagekeys.mod(pa)                   # (⌘ on a Mac, Ctrl elsewhere)
+            pa.keyboard.press(f"{mod}+c")
             pb, errors_b = self.page(browser, b, ".nav-item[data-view=title][data-id=t1]", ctx)
-            pb.keyboard.press("Control+v")
+            pb.keyboard.press(f"{mod}+v")
             self.wait(pb, lambda: len(self.project(other)["menus"]) == 2, "menu not pasted")
             m = self.project(other)["menus"][1]
             self.assertEqual(m["id"], "main-2")
@@ -444,13 +446,13 @@ class TestEditApp(unittest.TestCase):
             pb.wait_for_selector("#st-paste")
             # one Undo takes the paste back
             pb.click("body", position={"x": 700, "y": 880})
-            pb.keyboard.press("Control+z")
+            pb.keyboard.press(f"{mod}+z")
             self.wait(pb, lambda: len(self.project(other)["menus"]) == 1, "undo kept the paste")
             # a title: its recording linked, not copied
             pa.click(".nav-item[data-view=title][data-id=t2]")
-            pa.keyboard.press("Control+c")
+            pa.keyboard.press(f"{mod}+c")
             pb.click(".nav-item[data-view=title][data-id=t1]")
-            pb.keyboard.press("Control+v")
+            pb.keyboard.press(f"{mod}+v")
             self.wait(pb, lambda: len(self.project(other)["titles"]) == 3, "title not pasted")
             t = self.project(other)["titles"][2]
             self.assertEqual(t["id"], "t2-2")
