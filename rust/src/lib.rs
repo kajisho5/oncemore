@@ -89,3 +89,10 @@ pub mod symbols;
 // step 8b: bluray and burn (DECISIONS §420)
 pub mod bluray;
 pub mod burn;
+// step 8c (DECISIONS §421)
+pub mod buildqueue;
+pub mod clipboard;
+pub mod projecttemplates;
+pub mod scaffold;
+pub mod testdisc;
+pub mod web;

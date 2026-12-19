@@ -14,6 +14,8 @@ mod parity7b;
 mod parity7c;
 // step 8a (DECISIONS §419): the menu renderer
 mod parity8a;
+// step 8c (DECISIONS §421)
+mod parity8c;
 mod paritycli;
 // step 8b: bluray and burn (DECISIONS §420)
 mod parity8b;
@@ -1043,6 +1045,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
+        // step 8c (DECISIONS §421)
+        _ if parity8c::STEP8C.iter().any(|p| f.starts_with(p)) => return parity8c::call(f, args),
         // step 7a (DECISIONS §413)
         _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
         // step 7b (DECISIONS §414)

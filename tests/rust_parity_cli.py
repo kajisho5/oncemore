@@ -2137,6 +2137,13 @@ FUNCTIONS.update(rust_parity_cli8b.FUNCTIONS8B)
 from tests import rust_parity_cli8a  # noqa: E402
 FUNCTIONS.update(rust_parity_cli8a.functions(_project))
 
+# step 8c (DECISIONS §421): web, scaffold, testdisc, projecttemplates, clipboard, buildqueue
+try:
+    import rust_parity_cli8c  # noqa: E402
+except ImportError:  # imported as tests.rust_parity_cli
+    from tests import rust_parity_cli8c  # noqa: E402
+FUNCTIONS.update(rust_parity_cli8c.FUNCTIONS8C)
+
 
 def main(argv):
     with open(argv[1], encoding="utf-8") as f:

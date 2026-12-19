@@ -34,15 +34,45 @@ pub fn getsize(p: &str) -> Result<i64> {
     std::fs::metadata(p).map(|m| m.len() as i64).map_err(|e| os_error(&e, p))
 }
 
-/// os.makedirs(p, exist_ok=...)
+/// os.makedirs(p, exist_ok=...): each missing folder made in turn, so a
+/// failure names the folder that could not be made, as Python's does
 pub fn makedirs(p: &str, exist_ok: bool) -> Result<()> {
-    if exist_ok && isdir(p) {
-        return Ok(());
+    let (mut head, mut tail) = split(p);
+    if tail.is_empty() {
+        (head, tail) = split(&head);
     }
-    if exists(p) || (!exist_ok && lexists(p)) {
-        return Err(PyErr { kind: "FileExistsError".into(), message: format!("[Errno 17] File exists: {}", repr_str(p)) });
+    if !head.is_empty() && !tail.is_empty() && !exists(&head) {
+        match makedirs(&head, exist_ok) {
+            Err(e) if e.kind != "FileExistsError" => return Err(e),
+            _ => {}
+        }
+        if tail == "." {
+            return Ok(());
+        }
     }
-    std::fs::create_dir_all(p).map_err(|e| os_error(&e, p))
+    match std::fs::create_dir(p) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            if !exist_ok || !isdir(p) {
+                let mut err = os_error(&e, p);
+                if e.raw_os_error() == Some(17) {
+                    err.kind = "FileExistsError".into();
+                }
+                Err(err)
+            } else {
+                Ok(())
+            }
+        }
+    }
+}
+
+/// os.path.split(p)
+fn split(p: &str) -> (String, String) {
+    let i = p.rfind('/').map_or(0, |i| i + 1);
+    let (head, tail) = (&p[..i], &p[i..]);
+    let trimmed = head.trim_end_matches('/');
+    let head = if trimmed.is_empty() { head } else { trimmed };
+    (head.to_string(), tail.to_string())
 }
 
 /// os.replace(src, dst)
