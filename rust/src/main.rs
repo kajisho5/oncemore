@@ -8,6 +8,8 @@ mod parity5;
 mod parity6;
 // step 7a (DECISIONS §413)
 mod parity7a;
+// step 7b (DECISIONS §414)
+mod parity7b;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -1029,6 +1031,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
         // step 7a (DECISIONS §413)
         _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
+        // step 7b (DECISIONS §414)
+        _ if STEP7B.iter().any(|p| f.starts_with(p)) => return parity7b::call(f, args),
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
             files.resolve(&schema)?;
@@ -1056,6 +1060,9 @@ const STEP6: [&str; 15] = [
     "report.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
     "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
 ];
+
+/// the parity7b driver's modules (step 7b, DECISIONS §414)
+const STEP7B: [&str; 6] = ["discimage.", "discread.", "usertemplates.", "userstyles.", "batch.", "update."];
 
 fn main() {
     let argv: Vec<String> = std::env::args().collect();

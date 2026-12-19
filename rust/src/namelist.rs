@@ -308,6 +308,15 @@ fn lines(text: &str) -> Vec<Vec<char>> {
 /// csv.reader(io.StringIO(text, newline=""), delimiter=d) as a list: the
 /// rows, or csv.Error's message.
 pub fn csv(text: &str, delim: char) -> std::result::Result<Vec<Vec<String>>, String> {
+    let mut rows = vec![];
+    csv_lines(text, delim, &mut rows)?;
+    Ok(rows.into_iter().map(|(r, _)| r).collect())
+}
+
+/// csv.reader's rows as it yields them, each with its line_num (the lines
+/// read so far); Err: the csv.Error it raises after those rows (batch.py,
+/// step 7b).
+pub fn csv_lines(text: &str, delim: char, rows: &mut Vec<(Vec<String>, usize)>) -> std::result::Result<(), String> {
     #[derive(PartialEq, Clone, Copy)]
     enum S {
         StartRecord,
@@ -318,7 +327,6 @@ pub fn csv(text: &str, delim: char) -> std::result::Result<Vec<Vec<String>>, Str
         EatCrnl,
     }
     const LIMIT: usize = 131_072;
-    let mut rows = vec![];
     let all = lines(text);
     let mut li = 0;
     loop {
@@ -434,12 +442,12 @@ pub fn csv(text: &str, delim: char) -> std::result::Result<Vec<Vec<String>>, Str
             if fields.is_empty() {
                 break;
             }
-            rows.push(fields);
+            rows.push((fields, li));
             break;
         }
-        rows.push(fields);
+        rows.push((fields, li));
     }
-    Ok(rows)
+    Ok(())
 }
 
 // -- the workbook ------------------------------------------------------------------------

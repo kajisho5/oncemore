@@ -1693,6 +1693,425 @@ FUNCTIONS.update({
     "psdmenu.parts": _psd_parts,
 })
 
+# -- step 7b (DECISIONS §414) -----------------------------------------------------------
+#
+# discimage, discread, usertemplates, userstyles, batch and update. What
+# they ask of a library (udfkit), a program (ffprobe, curl) or another
+# module (encode, build, settings' file) is answered by the case and
+# recorded; the Rust driver does the same.
+
+def _files7(root, files):
+    """The case's folder: text (str), bytes ({"hex"}), an empty file of a
+    size ({"size"}: sparse) or a folder (None)."""
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    for rel, data in files.items():
+        p = os.path.join(root, rel)
+        if data is None:
+            os.makedirs(p, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            if isinstance(data, dict) and "hex" in data:
+                f.write(bytes.fromhex(data["hex"]))
+            elif isinstance(data, dict):
+                f.truncate(data["size"])
+            else:
+                f.write(data.encode("utf-8"))
+        os.utime(p, ns=(MTIME_NS, MTIME_NS))
+
+
+def _left7(root, v):
+    """`v` with the folder left: every file and folder, the text of each
+    .json file and the SHA-256 of every other file; the folder as {folder}."""
+    texts = []
+    for dirpath, dirs, names in os.walk(root):
+        for n in names:
+            p = os.path.join(dirpath, n)
+            with open(p, "rb") as f:
+                b = f.read()
+            texts.append([os.path.relpath(p, root),
+                          b.decode("utf-8", "replace") if n.endswith(".json") else hashlib.sha256(b).hexdigest()])
+    return _pid_free(dict(v, files=_listing(root), texts=sorted(texts)), root)
+
+
+# usertemplates and userstyles
+
+def _templates_run(root, files, ops, minor=None):
+    from oncemore import usertemplates as u
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    out = []
+    with _env({"ONCEMORE_TEMPLATES": os.path.join(root, "lib")}):
+        for op, *a in ops:
+            f = {"list": lambda: u.list_templates(),
+                 "save": lambda: u.save(a[0], a[1], os.path.join(root, a[2])),
+                 "delete": lambda: u.delete(a[0]),
+                 "apply": lambda: u.apply(a[0], a[1], os.path.join(root, a[2]), a[3]),
+                 "folder": lambda: u._folder(a[0])}[op]
+            out.append(_caught(f))
+    return _left7(root, {"ops": out})
+
+
+def _templates_pure(kind, *a):
+    from oncemore import usertemplates as u
+    f = {"targets": lambda: sorted(u._targets(a[0])),
+         "link_ok": lambda: u._link_ok(a[0], set(a[1])),
+         "file_like": lambda: bool(u._FILE_RE.search(a[0])),
+         "slug": lambda: u._slug(a[0])}[kind]
+    return _caught(f)
+
+
+def _libraries7(env):
+    from oncemore import userstyles, usertemplates
+    with _env(env):
+        return [usertemplates.library(), userstyles.library()]
+
+
+def _styles_run(root, files, ops, fc, minor=None):
+    import subprocess
+    from oncemore import userstyles as u
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    spec = _Fc(fc)
+    saved = fontfaces.shutil, fontfaces.subprocess
+    fontfaces.shutil = SimpleNamespace(which=spec.which)
+    fontfaces.subprocess = SimpleNamespace(run=spec.run, SubprocessError=subprocess.SubprocessError)
+    out = []
+    try:
+        with _env({"ONCEMORE_STYLES": os.path.join(root, "styles")}):
+            for op, *a in ops:
+                fontfaces.font.cache_clear()
+                fontfaces.faces.cache_clear()
+                f = {"list": lambda: u.list_styles(),
+                     "save": lambda: u.save(a[0], a[1], os.path.join(root, a[2])),
+                     "apply": lambda: u.apply(a[0], os.path.join(root, a[1])),
+                     "delete": lambda: u.delete(a[0])}[op]
+                out.append(_caught(f))
+    finally:
+        fontfaces.shutil, fontfaces.subprocess = saved
+        fontfaces.font.cache_clear()
+        fontfaces.faces.cache_clear()
+    return _left7(root, {"ops": out, "asked": spec.asked})
+
+
+# discimage: udfkit's writers and reader as the case answers them
+
+def _udf7(answer, asked):
+    from oncemore._vendor.udfkit.errors import UdfError
+
+    def lib(what):
+        def run(*a, **kw):
+            asked.append([what, list(a), kw])
+            if "udf" in answer:
+                raise UdfError(answer["udf"])
+            if "raise" in answer:
+                raise {"OSError": OSError, "ValueError": ValueError}[answer["raise"]](answer["message"])
+            return answer["ok"]
+        return run
+    return lib
+
+
+def _discimage(name, args, kw, answer):
+    from oncemore import discimage
+    asked = []
+    lib = _udf7(answer, asked)
+    saved = discimage.dvd, discimage.bluray, discimage.info
+    discimage.dvd = SimpleNamespace(write_image=lib("dvd.write_image"), plan_image=lib("dvd.plan_image"))
+    discimage.bluray = SimpleNamespace(write_image=lib("bluray.write_image"))
+    discimage.info = SimpleNamespace(volume_names=lib("info.volume_names"))
+    try:
+        r = _caught(lambda: getattr(discimage, name)(*args, **kw))
+    finally:
+        discimage.dvd, discimage.bluray, discimage.info = saved
+    return {"result": r, "asked": asked}
+
+
+# discread
+
+def _disc_read(root, files, rel):
+    from oncemore import discread
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    p = os.path.join(root, rel)
+    return _pid_free({"names": _caught(lambda: sorted(discread.open_disc(p).names)),
+                      "titles": _caught(lambda: discread.read_disc(p)),
+                      "label": _caught(lambda: discread.disc_label(p))}, root)
+
+
+def _disc_copy(root, files, rel, title, dest):
+    from oncemore import discread
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    p = os.path.join(root, rel)
+    got = []
+
+    def copy():
+        t = title if isinstance(title, dict) else discread.read_disc(p)[title]
+        return discread.copy_title(p, t, os.path.join(root, dest), lambda d, n: got.append([d, n]))
+    return _left7(root, {"result": _caught(copy), "progress": got})
+
+
+def _disc_import(root, files, rel, data, numbers, proj, write, host):
+    from oncemore import discread, encode, tools
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    asked, got, whys = [], [], list(host["why"])
+
+    def find(name):
+        asked.append(["find", name])
+        return "/usr/bin/" + name
+
+    def run(cmd, **kw):
+        asked.append(["run", cmd])
+        return SimpleNamespace(stdout=host["streams"].get(os.path.basename(cmd[-1]), ""))
+
+    def probe(path):
+        asked.append(["probe", path])
+        if host["probe"] == "error":
+            raise errors.ToolFailedError(f"cannot read {path}")
+        return dict(host["probe"])
+
+    def gop(path):
+        asked.append(["gop", path])
+        return host["gop"]
+
+    def why(info, disc):
+        asked.append(["compliance", info, {k: getattr(disc, k) for k in
+                                           ("label", "standard", "aspect", "target", "first_play")}])
+        return whys.pop(0) if whys else None
+    saved = discread.subprocess, tools.find, encode.probe, encode.longest_gop, encode.dvd_compliance
+    discread.subprocess = SimpleNamespace(run=run)
+    tools.find, encode.probe, encode.longest_gop, encode.dvd_compliance = find, probe, gop, why
+    try:
+        r = _caught(lambda: list(discread.import_titles(
+            os.path.join(root, rel), data, os.path.join(root, proj), numbers, write,
+            lambda d, n: got.append([d, n]))))
+    finally:
+        (discread.subprocess, tools.find, encode.probe, encode.longest_gop,
+         encode.dvd_compliance) = saved
+    return _left7(root, {"result": r, "asked": asked, "progress": got})
+
+
+# batch
+
+def _batch_inspect(spec, log):
+    def inspect(p, reporter=None, prepare=False, capacity=None):
+        log.append(["inspect", p.disc.label, [t.id for t in p.titles], prepare])
+        if p.disc.label in spec.get("broken", []):
+            raise errors.OncemoreError(f"cannot read the media of {p.disc.label}")
+        if p.disc.label in spec.get("bad", []):
+            raise errors.ProjectError("the media is bad", [errors.issue("titles.0.source", "cannot be read")])
+        return {}, {}
+    return inspect
+
+
+def _jobs7(jobs):
+    return [[n, row, {"label": p.disc.label, "name": p.disc.name, "titles": [t.id for t in p.titles]}]
+            for n, row, p in jobs]
+
+
+def _batch_case(root, files, kind, template, sessions, a, spec, minor=None):
+    import datetime
+    from oncemore import batch
+    from oncemore import build as buildmod
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    log = []
+    when = datetime.datetime(2026, 1, 2, 3, 4, 5, 678, tzinfo=datetime.timezone.utc)
+
+    def build_iso(p, image, reporter, fast, keep_work, iso_tool, build_dir, cache):
+        log.append(["build_iso", p.disc.label, image, fast, keep_work, iso_tool, build_dir, cache])
+        s = spec.get("builds", {}).get(p.disc.label, {})
+        if "fail" in s:
+            raise errors.OncemoreError(s["fail"])
+        for rel, h in s.get("disc", {}).items():
+            path = os.path.join(build_dir, "disc", rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(bytes.fromhex(h))
+        if "image" in s:
+            with open(image, "wb") as f:
+                f.write(bytes.fromhex(s["image"]))
+        return {"warnings": s.get("warnings", [])}
+
+    def volume_names(path):
+        log.append(["volume_names", path])
+        return dict(spec["names"][os.path.basename(path)])
+
+    class Reporter:
+        def step(self, step, message, item=None):
+            log.append(["step", step, message, item])
+
+    saved = (buildmod.inspect, buildmod.build_iso, buildmod._remove_on_failure, batch.datetime, batch.discimage)
+    buildmod.inspect = _batch_inspect(spec, log)
+    buildmod.build_iso = build_iso
+    buildmod._remove_on_failure = lambda d, e: log.append(["remove", d, type(e).__name__, str(e)])
+    batch.datetime = SimpleNamespace(datetime=SimpleNamespace(now=lambda tz: when), timezone=datetime.timezone)
+    batch.discimage = SimpleNamespace(volume_names=volume_names)
+    t, s = os.path.join(root, template), os.path.join(root, sessions)
+    try:
+        with _real_files():
+            if kind == "plan":
+                r = _caught(lambda: _jobs7(batch.plan(t, s, a)))
+            else:
+                r = _caught(lambda: batch.run(t, s, os.path.join(root, a[0]), Reporter(), fast=a[1], cache=a[2]))
+    finally:
+        (buildmod.inspect, buildmod.build_iso, buildmod._remove_on_failure, batch.datetime,
+         batch.discimage) = saved
+    return _left7(root, {"result": r, "log": log})
+
+
+def _batch_sessions(root, files, rel):
+    from oncemore import batch
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    return _pid_free(_caught(lambda: list(batch.read_sessions(os.path.join(root, rel)))), root)
+
+
+# update: the HTTPS fetch as the case answers it, each request recorded
+# as the /usr/bin/curl command the Rust port runs for it
+
+def _curl7(req):
+    t = str(req.timeout)
+    a = ["/usr/bin/curl", "-q", "--silent", "--show-error", "--http1.1", "--proto", "=https", "--proto-redir",
+         "=https", "--max-redirs", "0", "--globoff", "--path-as-is", "--connect-timeout", t, "--speed-limit", "1",
+         "--speed-time", t, "--include", "--suppress-connect-headers"]
+    for k, v in req.headers.items():
+        a += ["--header", f"{k}: {v}"]
+    if not any(k.lower() == "accept" for k in req.headers):
+        a += ["--header", "Accept:"]
+    a += ["--header", "Accept-Encoding: identity", "--header", "Connection: close"]
+    if sys.platform == "darwin" and os.path.isfile("/etc/ssl/cert.pem"):
+        a += ["--cacert", "/etc/ssl/cert.pem"]
+    return a + ["--url", req._full_url]
+
+
+@contextlib.contextmanager
+def _fetch7(replies, asked):
+    import http.client
+    import urllib.error
+    import urllib.request
+    import urllib.response
+    replies = list(replies)
+    real = urllib.request.HTTPSHandler
+
+    class Fake(real):
+        def __init__(self, context=None):
+            super().__init__()
+
+        def https_open(self, req):
+            asked.append(_curl7(req))
+            if not replies:
+                raise urllib.error.URLError("no more replies")
+            r = replies.pop(0)
+            if "error" in r:
+                raise urllib.error.URLError(r["error"])
+            head = "".join(f"{k}: {v}\r\n" for k, v in r["headers"]) + "\r\n"
+            msg = http.client.parse_headers(io.BytesIO(head.encode("latin-1")))
+            resp = urllib.response.addinfourl(io.BytesIO(bytes.fromhex(r["body"])), msg, req.full_url, r["status"])
+            resp.msg = r["reason"]
+            return resp
+    urllib.request.HTTPSHandler = Fake
+    try:
+        yield
+    finally:
+        urllib.request.HTTPSHandler = real
+
+
+def _update_check(replies, machine, minor=None):
+    from oncemore import update
+    asked = []
+    with _fetch7(replies, asked):
+        r = _caught(lambda: update.check(machine))
+    return {"result": r, "asked": asked}
+
+
+def _update_download(root, files, asset, folder, replies):
+    from oncemore import update
+    root = root.replace("{impl}", "py")
+    _files7(root, files)
+    asked, got = [], []
+    with _fetch7(replies, asked), _env({"HOME": os.path.join(root, "home")}):
+        r = _caught(lambda: update.download(asset, folder and os.path.join(root, folder),
+                                            lambda d, n: got.append([d, n])))
+    return _left7(root, {"result": r, "asked": asked, "progress": got})
+
+
+def _update_url(url):
+    import urllib.parse
+    from oncemore import update
+
+    def split():
+        u = urllib.parse.urlsplit(url)
+        return list(u) + [u.hostname]
+    return {"split": _caught(split), "allowed": _caught(lambda: update._allowed(url))}
+
+
+def _update_version(v):
+    from oncemore import __version__, update
+    return _caught(lambda: [list(update.version_tuple(v)), update.version_tuple(v) > update.version_tuple(__version__)])
+
+
+def _start7(settings, done, now):
+    # (gui/server.py's api_post_update_start_check: why it is not made)
+    if settings.update_at_start() is not True:
+        return "off"
+    if done:
+        return "launch"
+    if not settings.update_check_due(now):
+        return "day"
+    settings.note_update_check(now)
+    return None
+
+
+def _update_settings(data, env, ops):
+    from oncemore import settings
+    state = {"data": copy.deepcopy(data)}
+    saved = settings.load, settings.save
+    settings.load = lambda: copy.deepcopy(state["data"])
+    settings.save = lambda d: state.__setitem__("data", copy.deepcopy(d))
+    out = []
+    try:
+        with _env({"ONCEMORE_UPDATE_AT_START": env}):
+            for op, *a in ops:
+                f = {"env": settings.update_at_start_env, "at_start": settings.update_at_start,
+                     "set_at_start": lambda: settings.set_update_at_start(a[0]),
+                     "last_check": settings.update_last_check,
+                     "due": lambda: settings.update_check_due(a[0]),
+                     "note": lambda: settings.note_update_check(a[0]),
+                     "skipped": settings.update_skipped,
+                     "set_skipped": lambda: settings.set_update_skipped(a[0]),
+                     "start": lambda: _start7(settings, a[0], a[1])}[op]
+                out.append([_caught(f), copy.deepcopy(state["data"])])
+    finally:
+        settings.load, settings.save = saved
+    return out
+
+
+FUNCTIONS.update({
+    "usertemplates.run": _templates_run,
+    "usertemplates.pure": _templates_pure,
+    "usertemplates.library": _libraries7,
+    "userstyles.run": _styles_run,
+    "discimage.call": _discimage,
+    "discread.read": _disc_read,
+    "discread.copy": _disc_copy,
+    "discread.import": _disc_import,
+    "discread.frames": lambda h: _caught(lambda: (lambda f, r: [f, r, __import__(
+        "oncemore.discread", fromlist=["x"]).seconds_of(f, r)])(*__import__(
+            "oncemore.discread", fromlist=["x"]).frames_of(bytes.fromhex(h)))),
+    "batch.sessions": _batch_sessions,
+    "batch.fill": lambda v, row: list(__import__("oncemore.batch", fromlist=["x"]).fill(v, row)),
+    "batch.case": _batch_case,
+    "update.url": _update_url,
+    "update.version": _update_version,
+    "update.mac_kind": lambda m: __import__("oncemore.update", fromlist=["x"]).mac_kind(m),
+    "update.check": _update_check,
+    "update.download": _update_download,
+    "update.settings": _update_settings,
+})
+
 
 # -- step 7a (DECISIONS §413): tools, settings, captions, encode, later, contract, silencechapters
 import rust_parity_cli7a  # noqa: E402

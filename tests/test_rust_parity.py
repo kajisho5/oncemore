@@ -56,6 +56,13 @@ Step 7a (§413): the core: tools (finding the programs and running them),
 settings, captions, encode, later, contract and silencechapters; every
 program run is recorded (its command, folder, environment and pipes) and
 answered by the case, and what the run left in the case's folder compared.
+Step 7b (§414): usertemplates and userstyles (libraries written for each
+case: saved, listed, applied, deleted), discimage (udfkit's answers given),
+discread (DVD-Video folders and ISO images made up, damaged ones too: read,
+copied, imported), batch (session CSVs, the plan, and whole runs with the
+build given and each image read back) and update (versions, addresses,
+check and download with the replies given and each request recorded as
+the curl command the port runs, and the settings of the check at start).
 
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
@@ -487,6 +494,86 @@ class RustParity(unittest.TestCase):
             "check_sound": (20, 35), "plan": (17, 110), "menu": (51, 76), "retheme_all": (128, 0),
             "retheme": (128, 0), "relabel": (128, 0), "added": (128, 0), "route": (109, 18),
             "menu_id_for": (128, 0), "effects": (128, 0), "set_chapters": (120, 8), "apply": (39, 88)}, folder=True)
+    # -- step 7b (DECISIONS §414) --
+
+    def check7b(self, module, least):
+        """check6(module, least, folder=True), and the lines Python printed."""
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES[module](random.Random(f"{module}-393"), tmp)
+            py = self.check(module, cases)
+        counts = {}
+        lines = py.stdout.decode().splitlines()
+        for case, line in zip(cases, lines):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+        for fn, (ran, refused) in least.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+        return cases, [json.loads(x) for x in lines]
+
+    def test_usertemplates(self):
+        cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
+                                                      "usertemplates.library": (20, 0)})
+        ops = [r for c, x in zip(cases, lines) if c["fn"] == "usertemplates.run" for r in x["ok"]["ops"]]
+        self.assertGreater(sum(1 for r in ops if isinstance(r.get("ok"), dict) and "buttons" in r["ok"]), 20)
+
+    def test_userstyles(self):
+        cases, lines = self.check7b("userstyles", {"userstyles.run": (10, 50)})
+        # (fonts saved with the bold or italic face found next to them)
+        faces = [f for x in lines for f, _ in x["ok"]["files"]
+                 if f.startswith("styles/") and "/files/Parity-" in f and "Regular" not in f and "withfont" not in f]
+        self.assertGreater(len(faces), 5)
+
+    def test_discimage(self):
+        self.check7b("discimage", {"discimage.call": (35, 50)})
+
+    def test_discread(self):
+        cases, lines = self.check7b("discread", {"discread.read": (50, 60), "discread.copy": (25, 30),
+                                                 "discread.import": (20, 50), "discread.frames": (25, 15)})
+        text = json.dumps(lines)
+        self.assertGreater(text.count('"audio_tracks"'), 10)
+        self.assertGreater(text.count('"transcode": false'), 10)
+
+    def test_batch(self):
+        cases, lines = self.check7b("batch", {"batch.sessions": (20, 25), "batch.fill": (40, 0),
+                                              "batch.case": (30, 60)})
+        # (whole runs: every image built, read back and listed)
+        self.assertGreater(sum(1 for x in lines if '"manifest"' in json.dumps(x)), 10)
+
+    def test_update(self):
+        cases, lines = self.check7b("update", {"update.version": (12, 2), "update.url": (25, 6),
+                                               "update.mac_kind": (6, 0), "update.check": (30, 80),
+                                               "update.download": (15, 60), "update.settings": (45, 35)})
+        # every request is the curl command the port runs: macOS's curl,
+        # HTTPS only (redirects followed by the port, not by curl), to an
+        # address on GitHub's hosts, with urllib's 20 seconds
+        from oncemore import update
+        asked = [cmd for x in lines if isinstance(x.get("ok"), dict) for cmd in x["ok"].get("asked", [])
+                 if cmd and cmd[0] == "/usr/bin/curl"]
+        self.assertGreater(len(asked), 300)
+        for cmd in asked:
+            self.assertEqual(cmd[cmd.index("--proto") + 1], "=https")
+            self.assertEqual(cmd[cmd.index("--connect-timeout") + 1], str(update.TIMEOUT))
+            self.assertNotIn("-L", cmd)
+            self.assertNotIn("--location", cmd)
+            self.assertEqual(cmd[-2], "--url")
+            self.assertTrue(update._allowed(cmd[-1]), cmd[-1])
+
+    def test_only_update_runs_a_program(self):
+        # (the crate reaches no network itself; update runs macOS's curl,
+        # and nothing else in the crate runs a program)
+        src = os.path.join(ROOT, "rust", "src")
+        for name in sorted(os.listdir(src)):
+            with open(os.path.join(src, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("std::net", text, name)
+            if name != "update.rs":
+                self.assertNotIn("Command::new", text, name)
+                self.assertNotIn("process::Command", text, name)
+        with open(os.path.join(src, "update.rs"), encoding="utf-8") as f:
+            self.assertEqual(f.read().count("Command::new("), 1)
 
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's

@@ -69,3 +69,10 @@ pub mod later;
 pub mod settings;
 pub mod silencechapters;
 pub mod tools;
+// step 7b (DECISIONS §414)
+pub mod usertemplates;
+pub mod userstyles;
+pub mod discimage;
+pub mod discread;
+pub mod batch;
+pub mod update;

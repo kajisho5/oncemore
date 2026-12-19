@@ -2421,6 +2421,7 @@ Step 7a (DECISIONS §413) added the core that runs the programs: `tools`
 `settings`, `captions`, `encode`, `later`, `contract` and
 `silencechapters`; no program is run, each run is recorded and its answer
 is the case's.
+Step 7b added the menu templates and styles of the user's library, `discimage`, reading a DVD back (`discread`), `batch`, and Check for Updates (`update`: it fetches with macOS's `/usr/bin/curl`, HTTPS to GitHub only, and in the tests the replies are the case's; DECISIONS §414).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

@@ -4222,6 +4222,777 @@ def psdmenu_cases(rng, folder=None):
     return out
 
 
+# -- step 7b (DECISIONS §414) ------------------------------------------------------------
+
+def _root7(folder, name, k):
+    return os.path.join(folder, f"{name}{k}", "{impl}")
+
+
+# usertemplates and userstyles
+
+_MEDIA7 = ["media/bg.png", "media/bg.PNG", "media/clip.mp4", "media/song.MP3", "media/font.ttf", "media/a b.jpg",
+           "media/sub/bg.png", "media/notes.txt", "media/dir.png", "pics/bg.png", "media/x.psd"]
+
+
+def _menu7(rng):
+    files = _MEDIA7 + ["../outside.png", "/abs/path.png", "media/missing.png", "media/bg.png\n", "media/İcon.png",
+                       "media/K.tiff", "media/ſong.aıff"]
+    actions = ["title:t1", "title:t9", "menu:main", "menu:gone", "menu:main:play", "playlist:p1", "playlist:zz",
+               "commands:s1", "commands:none", "chapter:t1:2", "chapter:t9:1", "playall", "stop", "audio:2",
+               "subtitle:off", None, 5, "chapter"]
+    buttons = []
+    for j in range(rng.randint(0, 4)):
+        b = {"id": f"b{j}", "action": rng.choice(actions)}
+        if rng.random() < 0.4:
+            b["override"] = rng.choice(actions)
+        if rng.random() < 0.3:
+            b["transition"] = {"kind": "fade"}
+        if rng.random() < 0.5:
+            b["picture"] = rng.choice(files)
+        buttons.append(b)
+    menu = {"id": rng.choice(["main", "Menu One", "", None, 7]), "buttons": buttons,
+            "background": rng.choice(files), "texts": [{"text": rng.choice(["Hello", "media/bg.png", "x.mp4"])}]}
+    if rng.random() < 0.5:
+        menu["end_action"] = rng.choice(actions)
+    if rng.random() < 0.1:
+        menu["buttons"] = rng.choice([{}, None, "x"])
+    if rng.random() < 0.05:
+        menu = rng.choice([[], "menu", None])
+    return menu
+
+
+def _project7(rng):
+    p = {"titles": [{"id": "t1", "auto_chapter_menu": rng.choice([True, False, {"id": "cm"}, {}, None, "x"])},
+                    {"id": "t2"}],
+         "menus": [{"id": "main"}, {"id": "other"}], "playlists": [{"id": "p1"}],
+         "scripts": rng.choice([{"s1": "x"}, None, {}, ["s1"]])}
+    r = rng.random()
+    if r < 0.05:
+        p["titles"] = [{"id": 5, "auto_chapter_menu": {"id": 9}}]
+    elif r < 0.1:
+        p["titles"] = [{"name": "no id"}]
+    elif r < 0.13:
+        p = {}
+    return p
+
+
+def _project_files7(rng):
+    files = {}
+    for m in _MEDIA7:
+        if rng.random() < 0.8:
+            files["proj/" + m] = None if m == "media/dir.png" else rng.choice(["abc", "hello", "", "abc\n"])
+    if rng.random() < 0.5:
+        files["outside.png"] = "out"
+    return files
+
+
+def _templates_lib7(rng):
+    files = {}
+    for tid, text in [("old", json.dumps({"name": "Old one", "menu": {"id": "m", "buttons": [{"id": "b"}]}})),
+                      ("named_none", json.dumps({"menu": {"buttons": []}})),
+                      ("damaged", "{not json"), ("listy", "[1, 2]"), ("nomenu", json.dumps({"name": "x"})),
+                      ("menunotdict", json.dumps({"name": "x", "menu": 5})),
+                      ("withfile", json.dumps({"name": "With file", "menu": {
+                          "id": "w", "background": "files/bg.png", "buttons": [
+                              {"id": "a", "action": "title:t1", "picture": "files/bg.png"},
+                              {"id": "b", "action": "menu:gone", "override": "title:t9", "transition": {}},
+                              {"id": "c", "picture": "files/missing.png"}, {"id": "d", "picture": "files/x/y.png"}],
+                          "end_action": "playlist:zz"}})),
+                      ("big", json.dumps({"name": "Big", "menu": {"id": "b", "buttons": [{"id": "n"}],
+                                                                  "x": 10 ** 30}})),
+                      ("projects", json.dumps({"name": "P", "menu": {"buttons": []}}))]:
+        if rng.random() < (0.15 if tid in ("listy", "menunotdict", "named_none") else 0.7):
+            files[f"lib/{tid}/template.json"] = text
+    if "lib/withfile/template.json" in files:
+        files["lib/withfile/files/bg.png"] = rng.choice(["abc", "different"])
+    if rng.random() < 0.3:
+        files["lib/nofile"] = None
+    if rng.random() < 0.3:
+        files["lib/stray.txt"] = "x"
+    return files
+
+
+def usertemplates_cases(rng, folder=None):
+    """usertemplates (step 7b, §414): menus saved as templates from a
+    project folder (files copied, names made unique), listed, applied to
+    another project (files placed in media/, links it lacks made "stop")
+    and deleted, in a library written for the case, damaged templates
+    included; the link targets, the link check and the file names alone."""
+    folder = _folder("usertemplates", folder)
+    out = []
+    for k in range(120):
+        files = _project_files7(rng)
+        files.update(_templates_lib7(rng))
+        if rng.random() < 0.3:
+            files["proj2/media/bg.png"] = rng.choice(["abc", "zzz"])
+        ops = []
+        for _ in range(rng.randint(1, 6)):
+            r = rng.random()
+            if r < 0.35:
+                ops.append(["save", _menu7(rng), rng.choice(["My Menu", "", None, "  spaced  ", "日本語のメニュー",
+                                                               "x" * 100, "With file", 5, "Old one"]),
+                            rng.choice(["proj", "proj", "nowhere"])])
+            elif r < 0.5:
+                ops.append(["list"])
+            elif r < 0.75:
+                ops.append(["apply", rng.choice(["withfile", "old", "my_menu"] * 3 + ["withfile", "old", "my_menu", "menu", "damaged", "listy", "nomenu",
+                                                 "menunotdict", "big", "gone", "projects", "../x", "", None, 5,
+                                                 "abc\n", "Upper", "named_none", "my_menu_2"]),
+                            _project7(rng), rng.choice(["proj2", "proj"]), rng.choice(["new", "main", "m"])])
+            elif r < 0.9:
+                ops.append(["delete", rng.choice(["old", "my_menu", "gone", "", None, "projects", "withfile",
+                                                  "nofile", "stray.txt", 3])])
+            else:
+                ops.append(["folder", rng.choice(["ok", "a" * 64, "a" * 65, "-x", "x-y_z", "x.y", None, [], "projects"])])
+        out.append(C("usertemplates.run", _root7(folder, "t", k), files, ops, sys.version_info[1]))
+    actions = ["title:t1", "title:t2", "menu:main", "menu:cm", "menu:chapters_t1", "menu:main:play", "playlist:p1",
+               "commands:s1", "chapter:t1:3", "chapter:t3:1", "chapter", "chapter:", "stop", "audio:1", "", None, 3,
+               "title", "menu:", "title:t1:extra", ["title:t9"]]
+    for _ in range(150):
+        r = rng.random()
+        if r < 0.35:
+            out.append(C("usertemplates.pure", "targets", _project7(rng)))
+        elif r < 0.6:
+            t = sorted({rng.choice(actions[:8]) for _ in range(rng.randint(0, 5))})
+            out.append(C("usertemplates.pure", "link_ok", rng.choice(actions), t))
+        elif r < 0.85:
+            name = rng.choice(["a", "media/x", "", "b.c"]) + rng.choice(
+                [".png", ".PNG", ".mpeg", ".mpg", ".aif", ".aiff", ".tif", ".tiff", ".jpe", ".TS", ".m2ts",
+                 ".png\n", ".png\n\n", ".pngx", ".ıPG", ".tıff", ".PSB", ".ttc", ".mkv ", ""])
+            out.append(C("usertemplates.pure", "file_like", name))
+        else:
+            out.append(C("usertemplates.pure", "slug", rng.choice(ODD) + rng.choice(["My Menu", "ABC-def", "", "__"])))
+    for _ in range(30):
+        env = {"ONCEMORE_TEMPLATES": rng.choice([None, "", "/t/lib"]),
+               "ONCEMORE_STYLES": rng.choice([None, "", "/s/lib"]),
+               "XDG_DATA_HOME": rng.choice([None, "", "/xdg", "rel/xdg"]),
+               "HOME": rng.choice(["/home/u", "/"])}
+        out.append(C("usertemplates.library", env))
+    return out
+
+
+def _style_props7(rng):
+    if rng.random() < 0.5:
+        return {"font": rng.choice(["fonts/Parity-Regular.ttf", "fonts/Parity-Bold.ttf", "./fonts/../fonts/Parity-Regular.ttf"]),
+                "bold": rng.choice([True, False, 1]), "italic": rng.choice([True, False, None]), "size": 30}
+    props = {}
+    for k in ["font", "size", "color", "outline", "outline_width", "shadow", "shadow_offset", "bold", "italic",
+              "letter_spacing", "kerning", "x", "text", "id"]:
+        if rng.random() < 0.35:
+            props[k] = {"font": rng.choice(["fonts/Parity-Regular.ttf", "fonts/missing.ttf", "../outside.ttf",
+                                            "fonts", "", None, "fonts/notafont.ttf", 5]),
+                        "size": rng.choice([24, 0, None, 36.5]), "bold": rng.choice([True, False, None, 1]),
+                        "italic": rng.choice([True, False, None])}.get(k, rng.choice(["#fff", 2, None, [1, 2], False]))
+    return props
+
+
+def userstyles_cases(rng, folder=None):
+    """userstyles (step 7b, §414): styles saved from a project's element
+    (its font and the face it is drawn with copied, found next to it or
+    through the font list given by the case), listed, applied (fonts put
+    in media/, not twice) and deleted; damaged styles included."""
+    folder = _folder("userstyles", folder)
+    out = []
+    for k in range(90):
+        fam = rng.choice(["Parity Sans", "Parity Serif"])
+        files = {}
+        for sub, weight, italic, bold in FACE_STYLES[:4]:
+            if sub == "Regular" or rng.random() < 0.6:
+                files[f"proj/fonts/Parity-{sub.replace(' ', '')}.ttf"] = {
+                    "hex": _face_bytes(rng, fam, sub, weight, italic, bold).hex()}
+        files["proj/fonts/notafont.ttf"] = "not a font"
+        files["outside.ttf"] = "x"
+        for sid, text in [("old", json.dumps({"name": "Old", "props": {"size": 20}})),
+                          ("withfont", json.dumps({"name": "F", "props": {"font": "files/Parity-Regular.ttf",
+                                                                           "bold": True}})),
+                          ("damaged", "{"), ("listy", "[]"), ("noprops", json.dumps({"name": "n"})),
+                          ("fontint", json.dumps({"props": {"font": 5}})),
+                          ("propsint", json.dumps({"props": 5})),
+                          ("badfont", json.dumps({"props": {"font": "files/a/b.ttf"}}))]:
+            if rng.random() < 0.6:
+                files[f"styles/{sid}/style.json"] = text
+        if "styles/withfont/style.json" in files:
+            files["styles/withfont/files/Parity-Regular.ttf"] = rng.choice(["regular", "abc"])
+            files["styles/withfont/files/Parity-Bold.ttf"] = "bold"
+        if rng.random() < 0.3:
+            files["proj2/media/Parity-Regular.ttf"] = rng.choice(["regular", "zzz"])
+        ops = []
+        for _ in range(rng.randint(1, 5)):
+            r = rng.random()
+            if r < 0.4:
+                props = _style_props7(rng) if rng.random() < 0.9 else rng.choice([None, [], "x"])
+                ops.append(["save", props, rng.choice(["Title text", "", None, "  ", "スタイル", "Old"]),
+                            rng.choice(["proj", "proj", "nowhere"])])
+            elif r < 0.55:
+                ops.append(["list"])
+            elif r < 0.8:
+                ops.append(["apply", rng.choice(["old", "withfont", "damaged", "listy", "noprops", "fontint",
+                                                 "propsint", "badfont", "title_text", "gone", "", None, "../x", 4]),
+                            rng.choice(["proj2", "proj"])])
+            else:
+                ops.append(["delete", rng.choice(["old", "title_text", "gone", None, "withfont"])])
+        fc = rng.choice([None, {"out": ""}, {"error": True}, {"out": "/nowhere/x.ttf: Parity Sans\n"}])
+        out.append(C("userstyles.run", _root7(folder, "s", k), files, ops, fc, sys.version_info[1]))
+    return out
+
+
+# discimage
+
+def discimage_cases(rng, folder=None):
+    """discimage (step 7b, §414): udfkit's writers and reader called as
+    oncemore calls them (ecc on for a DVD unless said), their answers and
+    their errors (as oncemore's library_failed) given by the case."""
+    out = []
+    for _ in range(120):
+        name = rng.choice(["write_dvd", "write_dvd", "plan_dvd", "write_bluray", "volume_names"])
+        args = {"write_dvd": ["/d/DVD", "/d/out.iso", rng.choice(["LABEL", "", "日本"])],
+                "write_bluray": ["/d/BD", "/d/bd.iso", "BD"], "plan_dvd": ["/d/DVD"],
+                "volume_names": ["/d/x.iso"]}[name]
+        kw = {}
+        if name in ("write_dvd", "write_bluray"):
+            for key, vals in [("shift", [0, 16, None]), ("ecc", [True, False]), ("udf_label", ["X", None]),
+                              ("udf_name", ["n"])]:
+                if rng.random() < 0.3:
+                    kw[key] = rng.choice(vals)
+        answer = rng.choice([{"ok": None}, {"ok": {"sectors": 10, "files": ["A"]}}, {"ok": [1, 2]},
+                             {"udf": "the folder holds no VIDEO_TS"}, {"udf": ""},
+                             {"raise": "OSError", "message": "disk full"},
+                             {"raise": "ValueError", "message": "bad"}])
+        out.append(C("discimage.call", name, args, kw, answer))
+    return out
+
+
+# discread: DVD-Video discs made up (IFOs, VOBs, ISO 9660 images)
+
+def _bcd7(n):
+    return ((n // 10) % 10) << 4 | (n % 10)
+
+
+def _time7(rng, frames, rate):
+    s, ff = divmod(frames, rate or 30)
+    m, s = divmod(s, 60)
+    h, m = divmod(m, 60)
+    bits = {30: 0xC0, 25: 0x40}.get(rate, rng.choice([0x00, 0x80]))
+    return bytes([_bcd7(h), _bcd7(m), _bcd7(s), _bcd7(ff) | bits])
+
+
+def _vts7(rng, titles, sectors):
+    """A titleset IFO: titles as lists of chapters (pgcn, pgn), program
+    chains with their entry cells and cells (sectors within `sectors`)."""
+    import struct
+    rate = rng.choice([30, 30, 25, 0])
+    d = bytearray(2048 * 2)
+    d[:12] = b"DVDVIDEO-VTS"
+    struct.pack_into(">II", d, 0xC8, 1, 2)
+    d[0x200] = rng.choice([0, 1, 2]) << 4 | rng.choice([0, 3, 1]) << 2
+    audio = rng.choice([[], [(0, 5, "en")], [(0, 1, "ja"), (6, 5, None)], [(4, 1, "de"), (2, 1, "fr"), (3, 1, "X1")],
+                        [(0, 5, None)] * 9, [(6, 5, "en"), (0, 5, "en")], [(7, 1, "es")]])
+    struct.pack_into(">H", d, 0x202, len(audio))
+    for k, (codec, ch, lang) in enumerate(audio[:8]):
+        d[0x204 + 8 * k] = codec << 5 | (4 if lang else 0)
+        d[0x205 + 8 * k] = ch
+        if lang:
+            d[0x206 + 8 * k:0x208 + 8 * k] = lang.encode()
+    n = len(titles)
+    ptt = bytearray(struct.pack(">HHI", n, 0, 0) + bytes(4 * n))
+    for k, chapters in enumerate(titles):
+        struct.pack_into(">I", ptt, 8 + 4 * k, len(ptt))
+        for pgcn, pgn in chapters:
+            ptt += struct.pack(">HH", pgcn, pgn)
+    struct.pack_into(">I", ptt, 4, len(ptt) - 1)
+    d[2048:2048 + len(ptt)] = ptt
+    npgc = max([p for t in titles for p, _ in t] + [1])
+    npgc = min(npgc, 4)
+    pgci = bytearray(struct.pack(">HHI", npgc, 0, 0) + bytes(8 * npgc))
+    at = 0
+    for k in range(npgc):
+        struct.pack_into(">I", pgci, 8 + 8 * k + 4, len(pgci))
+        ncells = rng.randint(1, 4)
+        programs = rng.randint(1, ncells)
+        entry = sorted(rng.sample(range(1, ncells + 1), programs))
+        entry[0] = 1
+        pgc = bytearray(0xEC)
+        pgc[2], pgc[3] = programs, ncells
+        play = 0xEC + programs + programs % 2
+        struct.pack_into(">HH", pgc, 0xE6, 0xEC, play)
+        pgc += bytes(entry) + bytes(programs % 2)
+        for j in range(ncells):
+            c = bytearray(24)
+            c[0] = rng.choice([0, 0, 0, 0x50, 0x90, 0xD0])
+            c[4:8] = _time7(rng, rng.randint(0, 4000), rate)
+            first = min(at, sectors - 1)
+            last = min(first + rng.randint(0, 2), sectors - 1)
+            if rng.random() < 0.03:
+                last = sectors + 5
+            struct.pack_into(">I", c, 8, first)
+            struct.pack_into(">I", c, 20, last)
+            at = last + rng.choice([1, 1, 1, 2]) if rng.random() < 0.8 else 0
+            pgc += c
+        pgci += pgc
+    struct.pack_into(">I", pgci, 4, len(pgci) - 1)
+    d[4096:] = pgci
+    return bytes(d)
+
+
+def _disc7(rng, damage=False):
+    """{name: bytes} of a DVD-Video VIDEO_TS: the VMG, one or two
+    titlesets (IFO, BUP, VOBs of a few sectors)."""
+    import struct
+    files, tt = {}, []
+    for v in range(1, rng.randint(1, 2) + 1):
+        sectors = rng.randint(2, 12)
+        titles = []
+        for _ in range(rng.randint(1, 2)):
+            titles.append([(rng.choice([1, 1, 2, 2, 3, 9]), rng.choice([1, 1, 2, 3, 7]))
+                           for _ in range(rng.randint(0, 4))])
+        files[f"VTS_{v:02d}_0.IFO"] = _vts7(rng, titles, sectors)
+        files[f"VTS_{v:02d}_0.BUP"] = files[f"VTS_{v:02d}_0.IFO"]
+        cut = sorted(rng.sample(range(1, sectors + 1), rng.randint(1, min(3, sectors))))
+        if cut[-1] != sectors:
+            cut.append(sectors)
+        start = 0
+        for j, end in enumerate(cut):
+            files[f"VTS_{v:02d}_{j + 1}.VOB"] = bytes(rng.getrandbits(8) for _ in range(16)) * (128 * (end - start))
+            start = end
+        for k in range(len(titles)):
+            tt.append((rng.choice([1, 1, 2]), len(titles[k]), v, k + 1 if rng.random() < 0.95 else 9))
+    vmg = bytearray(2048 * 2)
+    vmg[:12] = b"DVDVIDEO-VMG"
+    struct.pack_into(">I", vmg, 0xC4, 1)
+    struct.pack_into(">HHI", vmg, 2048, len(tt), 0, 8 + 12 * len(tt) - 1)
+    for k, (angles, ptts, v, ttn) in enumerate(tt):
+        struct.pack_into(">BBHHBBI", vmg, 2048 + 8 + 12 * k, 0x3C, angles, ptts, 0, v, ttn, 0)
+    files["VIDEO_TS.IFO"] = bytes(vmg)
+    if damage:
+        name = rng.choice(sorted(n for n in files if n.endswith(".IFO")))
+        r = rng.random()
+        if r < 0.15:
+            files.pop(name)
+        elif r < 0.3:
+            files[name] = files[name][:rng.choice([0, 12, 0x201, 0xC6, 2050, 4100])]
+        else:
+            files[name] = _damage(rng, files[name])
+    return files
+
+
+def _iso7(rng, files, label, damage=False, plain=False):
+    """An ISO 9660 image of VIDEO_TS holding `files`."""
+    names = sorted(files)
+    at, place = 20, {}
+    for n in names:
+        place[n] = (at, len(files[n]))
+        at += max(1, (len(files[n]) + 2047) // 2048)
+    vts = _dir_record(b"\x00", 19, 2048, True) + _dir_record(b"\x01", 18, 2048, True)
+    for n in names:
+        lba, size = place[n]
+        ident = n + ";1" if plain and rng.random() < 0.95 else rng.choice([n + ";1", n + ";1", n, n.lower() + ";1",
+                                                                           n + ".;1"])
+        vts += _dir_record(ident.encode(), lba, size, False)
+    root = _dir_record(b"\x00", 18, 2048, True) + _dir_record(b"\x01", 18, 2048, True)
+    if rng.random() < 0.3:
+        root += _dir_record(b"AUDIO_TS", 19, 0, True)
+    root += _dir_record(b"VIDEO_TS", 19, len(vts), not (damage and rng.random() < 0.2))
+    img = bytearray(2048 * at)
+    pvd = bytearray(2048)
+    pvd[:7] = b"\x01CD001\x01"
+    pvd[40:72] = label.encode("latin-1").ljust(32, b" ")[:32]
+    pvd[156:190] = _dir_record(b"\x00", 18, 2048, True)
+    img[16 * 2048:17 * 2048] = pvd
+    img[17 * 2048:17 * 2048 + 7] = b"\xffCD001\x01"
+    if rng.random() < (0.02 if plain else 0.2):     # (a supplementary descriptor before the primary)
+        img[16 * 2048:17 * 2048], img[17 * 2048:18 * 2048] = b"\x02CD001\x01".ljust(2048, b"\0"), pvd
+    img[18 * 2048:18 * 2048 + len(root)] = root
+    img[19 * 2048:19 * 2048 + len(vts)] = vts
+    for n in names:
+        lba, size = place[n]
+        img[lba * 2048:lba * 2048 + size] = files[n]
+    if damage:
+        how = rng.randint(0, 3)
+        if how == 0:
+            img[16 * 2048 + rng.randint(1, 5)] = 0x20
+        elif how == 1:
+            del img[rng.randint(16 * 2048, len(img)):]
+        elif how == 2:
+            k = 19 * 2048 + rng.randint(0, len(vts))
+            img[k:k + 8] = bytes(8)
+        else:
+            img[18 * 2048 + rng.randint(0, len(root))] = rng.randint(0, 255)
+    return bytes(img)
+
+
+def _disc_layout7(rng, damage=False, plain=False):
+    """(files of the case, the path to open): a VIDEO_TS folder, a folder
+    holding one, or an ISO image."""
+    disc = _disc7(rng, damage and rng.random() < 0.6)
+    how = rng.choice(["iso", "iso", "folder", "parent", "lower", "empty", "missing", "file"])
+    if plain and rng.random() < 0.9:
+        how = rng.choice(["iso", "folder", "parent", "lower"])
+    label = rng.choice(["MY_DISC", "", "  ", "WEDDING 2024", "ÉTÉ", "x" * 40])
+    if how == "iso":
+        return {"disc.iso": {"hex": _iso7(rng, disc, label, damage and rng.random() < 0.5).hex()}}, "disc.iso"
+    if how == "file":
+        return {"notadisc.iso": {"hex": bytes(rng.randint(0, 40000)).hex()}}, "notadisc.iso"
+    if how == "empty":
+        return {"Empty Disc": None}, "Empty Disc"
+    if how == "missing":
+        return {}, "nowhere"
+    base = {"folder": "MY_DISC/VIDEO_TS", "parent": "My Disc/VIDEO_TS", "lower": "Disc/video_ts"}[how]
+    files = {f"{base}/{n if how != 'lower' else n.lower()}": {"hex": b.hex()} for n, b in disc.items()}
+    return files, base if how == "folder" else base.split("/")[0]
+
+
+def discread_cases(rng, folder=None):
+    """discread (step 7b, §414): DVD-Video discs made up (titlesets with
+    their chapters, program chains, cells, angles and audio, as VIDEO_TS
+    folders and ISO 9660 images) and damaged ones, read back (titles,
+    label), titles copied out of the VOBs, and imported into projects
+    (ffprobe's audio ids, encode's probe and check answered by the case);
+    and frames_of on times of every kind."""
+    folder = _folder("discread", folder)
+    out = []
+    for k in range(160):
+        files, rel = _disc_layout7(rng, damage=k % 3 == 1)
+        out.append(C("discread.read", _root7(folder, "r", k), files, rel))
+    for k in range(80):
+        files, rel = _disc_layout7(rng, damage=k % 4 == 1, plain=True)
+        title = rng.choice([0, 0, 0, 1, -1, {"number": 1, "vts": 1, "ranges": [[0, 1], [3, 99]], "bytes": 10},
+                            {"number": 2, "vts": 3, "ranges": [], "bytes": 0}])
+        if rng.random() < 0.9:
+            files["out"] = None
+        if rng.random() < 0.2:
+            files["out/title.vob.part"] = "stale"
+        out.append(C("discread.copy", _root7(folder, "c", k), files, rel, title, rng.choice(["out/title.vob"] * 6
+                                                                                             + ["nodir/t.vob"])))
+    for k in range(110):
+        files, rel = _disc_layout7(rng, damage=k % 5 == 1, plain=True)
+        if rng.random() < 0.3:
+            files["proj/media/MY_DISC/title-01.vob"] = "taken"
+        data = rng.choice([{}, {}, {"disc": {"label": "KEEP", "aspect": "16:9"}, "titles": [{"id": "t1"}]},
+                           {"titles": [{"id": "t1"}, {"id": "disc_t1"}], "menus": [{"id": "m"}]},
+                           {"disc": {"first_play": "menu:m", "target": "DVD9"}, "version": 1},
+                           {"titles": "x"}, {"titles": {}}, {"disc": "x"}, {"titles": [{"id": "t2", "name": "x"}]}])
+        numbers = rng.choice([None, None, [], [1], [2, 1], [0], [5], [1, 1]])
+        host = {"streams": {"title-01.vob": rng.choice(["0x80\n0x81\n", "0X88\n\n  0x80 \n", "", "0x1c0\n"]),
+                            "title-02.vob": "0xa0\n0xa1\n0xa2\n"},
+                "probe": rng.choice([{"width": 720, "height": 480, "codec": "mpeg2video"}, {}, "error"]),
+                "gop": rng.choice([15, 18, None, 12.5]),
+                "why": rng.choice([[], [None, "the picture is 1920x1080"], ["too wide"], [None, None, "x"]])}
+        out.append(C("discread.import", _root7(folder, "i", k), files, rel, data, numbers, "proj",
+                     rng.random() < 0.8, host))
+    import struct
+    for _ in range(60):
+        b = bytes(rng.randint(0, 255) for _ in range(rng.choice([4, 4, 4, 3, 0, 5])))
+        if rng.random() < 0.5 and len(b) == 4:
+            b = b[:3] + bytes([rng.choice([0xC0, 0x40, 0x80, 0x00]) | rng.randint(0, 0x3F)])
+        out.append(C("discread.frames", b.hex()))
+    del struct
+    return out
+
+
+# batch
+
+_BATCH7 = {
+    "version": 1,
+    "disc": {"label": "{{label}}", "standard": "NTSC", "aspect": "4:3", "first_play": "menu:main"},
+    "titles": [{"id": "talk", "name": "{{speaker}}", "source": "media/{{video}}", "end_action": "menu:main"}],
+    "menus": [{"id": "main", "background": None,
+               "texts": [{"text": "MEETING", "x": 80, "y": 80, "size": 40},
+                         {"text": "{{speaker}}", "x": 80, "y": 150, "size": 32}],
+               "buttons": [{"id": "play", "label": "PLAY", "x": 80, "y": 280, "action": "title:talk"}]}],
+}
+
+
+def _sessions7(rng, clean=False):
+    rows = [["name", "label", "speaker", "video"]]
+    if clean:
+        for j in range(rng.randint(1, 3)):
+            rows.append([f"s-{j:02d}", rng.choice([f"LABEL_{j}"] * 30 + ["BROKEN", "BAD"]), rng.choice(["Ada", "Ken"]),
+                         rng.choice(["a.mp4", "b.mp4"])])
+        return "".join(",".join(r) + "\n" for r in rows)
+    if rng.random() < 0.2:
+        rows[0] = [rng.choice([" name ", "Name", "name", ""]), "label", " speaker", "video", "extra"][:rng.randint(1, 5)]
+    for j in range(rng.randint(0, 4)):
+        name = rng.choice([f"s-{j:02d}", f"s-{j:02d}", "S-00", ".hidden", "-x", "", "a b", "ok_1.v2", "日本"])
+        row = [name, rng.choice([f"LABEL_{j}", "", "BROKEN", "BAD", "x" * 40]), rng.choice(["Ada", "  Ken  ", ""]),
+               rng.choice(["a.mp4", "missing.mp4", "b.mp4"])]
+        r = rng.random()
+        if r < 0.08:
+            row.append("extra")
+        elif r < 0.15:
+            row = row[:2]
+        elif r < 0.2:
+            row = ["", "", "", ""]
+        rows.append(row)
+    text = ""
+    for row in rows:
+        text += ",".join(f'"{c}"' if ("," in c or rng.random() < 0.1) else c for c in row)
+        text += rng.choice(["\n", "\r\n"])
+        if rng.random() < 0.05:
+            text += "\n"
+    r = rng.random()
+    if r < 0.05:
+        return {"hex": (b"\xef\xbb\xbf" + text.encode()).hex()}
+    if r < 0.08:
+        return {"hex": (text.encode() + b"\xff\xfe").hex()}
+    if r < 0.1:
+        return text + '"unclosed'
+    if r < 0.12:
+        return "name\n"
+    if r < 0.14:
+        return ""
+    return text
+
+
+def _image7(rng, label, files):
+    """The ISO image a build would write and its VIDEO_TS files."""
+    img = _iso7(rng, files, label, plain=True)
+    if rng.random() < 0.05:
+        img += b"x"
+    return img
+
+
+def batch_cases(rng, folder=None):
+    """batch (step 7b, §414): session CSVs (UTF-8 with and without a BOM,
+    quoted fields, short and long rows, blank rows, missing columns, bad
+    bytes), {{column}} filled in, every row planned as a project with its
+    problems named, and whole runs with the build, the inspection and the
+    image's volume names given by the case: each image read back through
+    its ISO 9660 directory and checked file by file, the manifest
+    written."""
+    folder = _folder("batch", folder)
+    out = []
+    for k in range(70):
+        out.append(C("batch.sessions", _root7(folder, "csv", k), {"s.csv": _sessions7(rng)},
+                     rng.choice(["s.csv", "s.csv", "missing.csv"])))
+    for _ in range(60):
+        value = rng.choice([_BATCH7, "{{name}}", "{{ name }}x{{nope}}", ["{{a}}{{b}}", 5, None, {"k": "{{ a b }}"}],
+                            "{{{name}}}", "{{\tname\n}}", "{{}}", "{{ }}", "{{name}", "{{日本}}", "{{name}}{{name}}"])
+        row = rng.choice([{"name": "A", "label": "L"}, {}, {"a": "1", "b": "2", "a b": "3"}, {"日本": "x"},
+                          {"name": "{{name}}", " ": "S"}])
+        out.append(C("batch.fill", value, row))
+    for k in range(130):
+        template = copy.deepcopy(_BATCH7)
+        r = rng.random() if k < 60 or rng.random() < 0.2 else 1.0
+        if r < 0.1:
+            template["disc"]["format"] = rng.choice(["bluray", "dvd", None, 5])
+        elif r < 0.15:
+            template["disc"] = rng.choice(["x", {"format": "avchd", "label": "X"}])
+        elif r < 0.2:
+            template["titles"][0]["source"] = "media/{{nope}}"
+        elif r < 0.25:
+            template["disc"]["name"] = "{{label}}"
+        elif r < 0.3:
+            template = rng.choice([[1], "x"])
+        files = {"tpl/project.oncemore.json": json.dumps(template), "tpl/media/a.mp4": "a", "tpl/media/b.mp4": "b",
+                 "sessions.csv": _sessions7(rng, clean=rng.random() < 0.75)}
+        if rng.random() < 0.05:
+            files["tpl/project.oncemore.json"] = "{bad json"
+        spec = {"broken": ["BROKEN"], "bad": ["BAD"], "names": {}, "builds": {}}
+        kind = "plan" if k < 60 else "run"
+        if kind == "plan":
+            a = rng.random() < 0.8
+        else:
+            a = [rng.choice(["out", "out/deeper"]), rng.random() < 0.3, rng.random() < 0.7]
+            for j in range(5):
+                label = f"LABEL_{j}"
+                disc = {"VIDEO_TS.IFO": bytes(rng.randint(0, 255) for _ in range(rng.randint(0, 3000))),
+                        "VTS_01_0.IFO": bytes(4096)}
+                if rng.random() < 0.3:
+                    disc["VTS_01_1.VOB"] = bytes(5000)
+                written = dict(disc)
+                r2 = rng.random()
+                if r2 < 0.08:
+                    written["VIDEO_TS.IFO"] = written["VIDEO_TS.IFO"] + b"!"
+                elif r2 < 0.14:
+                    written.pop("VTS_01_0.IFO")
+                elif r2 < 0.2:
+                    written["VTS_01_0.IFO"] = b"\x01" + written["VTS_01_0.IFO"][1:]
+                build = {"disc": {f"VIDEO_TS/{n}": b.hex() for n, b in disc.items()},
+                         "image": _image7(rng, label, written).hex(),
+                         "warnings": rng.choice([[], ["low bit rate"]])}
+                if rng.random() < 0.08:
+                    build = {"fail": "ffmpeg failed"}
+                elif rng.random() < 0.05:
+                    build.pop("image")
+                spec["builds"][label] = build
+                for name in [f"s-{j:02d}", "S-00", "ok_1.v2"]:
+                    spec["names"][name + ".iso"] = rng.choice(
+                        [{"udf_volume": label, "udf_logical": label}] * 4
+                        + [{"udf_volume": "OTHER", "udf_logical": label}, {"udf_volume": label, "udf_logical": "x"},
+                           {"udf_volume": label}])
+        out.append(C("batch.case", _root7(folder, "b", k), files, kind, "tpl", "sessions.csv", a, spec,
+                     sys.version_info[1]))
+    return out
+
+
+# update
+
+def _release7(rng):
+    tag = rng.choice(["v1.7.0", "1.7.0", "v1.6.26", "v1.6.25", "v2", "v1.6.26.1", "vv1.8", "", "v", None, 5,
+                      "release-3", "v١.٧", "v" + "9" * 5000])
+    version = tag.lstrip("v") if isinstance(tag, str) else "x"
+    assets = []
+    for name in [f"Oncemore-{version}-AppleSilicon.zip", f"Oncemore-{version}-Intel.zip",
+                 f"Oncemore-{version}-arm64.zip", f"Oncemore-{version}-x86_64.zip", "SHA256SUMS", "other.txt"]:
+        if rng.random() < 0.6:
+            a = {"name": name, "size": rng.choice([100, None, "12"]),
+                 "browser_download_url": f"https://github.com/kajisho5/oncemore/releases/download/v1/{name}"}
+            if rng.random() < 0.05:
+                a.pop("browser_download_url")
+            assets.append(a)
+    rng.shuffle(assets)
+    if rng.random() < 0.05:
+        assets.append(rng.choice(["x", None, 3]))
+    rel = {"tag_name": tag, "assets": assets, "body": rng.choice(["Notes", None, ""]),
+           "html_url": rng.choice(["https://github.com/kajisho5/oncemore/releases/tag/v1", None])}
+    r = rng.random()
+    if r < 0.05:
+        rel["assets"] = rng.choice([None, {}, {"a": 1}, "SHA256SUMS", 5])
+    elif r < 0.08:
+        rel = rng.choice([[], "x", None, 1])
+    elif r < 0.1:
+        del rel["tag_name"]
+    return rel
+
+
+_LOCATIONS7 = ["https://objects.githubusercontent.com/a/b?x=1", "https://release-assets.githubusercontent.com/z",
+               "/kajisho5/oncemore/x", "../up", "?q=1", "#frag", "//objects.githubusercontent.com/p",
+               "https://github.com", "https://evil.example/x", "http://github.com/x", "ftp://github.com/x",
+               "javascript:alert(1)", "https://github.com/a b", "https://github.com/é", "HTTPS://GitHub.COM/X",
+               "https://api.github.com:443/x", "https://user@github.com/x", "https://[::1]/x", "file:///etc/passwd",
+               "", "relative/path", "https://github.com/x;p=1?q#f"]
+
+
+def _reply7(rng, body, calm=False):
+    """A reply, maybe after redirects, maybe failing."""
+    replies = []
+    for _ in range(rng.choice([0, 0, 0, 1, 1, 2, 5, 11] + [0, 1] * (6 if calm else 0))):
+        code = rng.choice([301, 302, 303, 307, 308])
+        loc = rng.choice(_LOCATIONS7) if rng.random() < (0.15 if calm else 0.6) else rng.choice(
+            ["https://objects.githubusercontent.com/same", "/kajisho5/oncemore/x"])
+        replies.append({"status": code, "reason": "Found",
+                        "headers": [[rng.choice(["Location", "location", "URI"]), loc]] if rng.random() < 0.95 else [],
+                        "body": "6d6f766564"})
+    r = rng.random() + (0.08 if calm else 0)
+    if r < 0.06:
+        replies.append({"error": rng.choice(["timed out", "[Errno 61] Connection refused"])})
+    elif r < 0.12 or r > 1.075:
+        replies.append({"status": rng.choice([404, 500, 403, 304, 300]), "reason": rng.choice(["Not Found", "Oops", ""]),
+                        "headers": [], "body": ""})
+    else:
+        replies.append({"status": rng.choice([200, 200, 200, 203]), "reason": "OK",
+                        "headers": [["Content-Type", "application/json"]], "body": body.hex()})
+    return replies
+
+
+def update_cases(rng, folder=None):
+    """update (step 7b, §414): version numbers, addresses (urlsplit and
+    the hosts allowed), the Mac's kind, check against releases made up
+    (damaged replies, redirects followed, refused and looping, HTTP errors,
+    no connection), download with SHA256SUMS (matching, not, missing; the
+    zip's progress), every request recorded as the curl command the port
+    runs; and the settings of the check at start."""
+    import hashlib
+    folder = _folder("update", folder)
+    out = []
+    for v in ["1.6.26", "v1.7.0", "1.6", "1.6.26.9", "2", "", "abc", "1.10.0", "v١.٢.٣", "１.７", "1.6.25-rc2",
+              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.27", "1 . 7"]:
+        out.append(C("update.version", v))
+    urls = ["https://api.github.com/repos/kajisho5/oncemore/releases/latest", "https://github.com/x",
+            "HTTPS://GITHUB.COM/x", "https://GitHub.com:443/x", "http://github.com/x", "https://github.com.evil/x",
+            "https://github.com@evil.com/", "https://evil.com@github.com/", "https://evil.com#@github.com/",
+            "https://[::1]/x", "https://[1.2.3.4]/", "https://[v1.x]/", "https://[zz]/", "https://[::1/",
+            "https://a]b/", "https://x@[::1]:80/", "https://[::1]x/", "https://[fe80::1%25eth0]/",
+            "https://[::ffff:1.2.3.4]/", "https://[1::2::3]/", "https://ＧＩＴＨＵＢ.com/", "https://github.com\u2100/",
+            "https://github.com%2F/", "  https://github.com/", "\thttps://git\nhub.com/", "https:github.com",
+            "//github.com/", "github.com", "", "https://github.com.", "https://api.github.com:bad/",
+            "https://objects.githubusercontent.com/a?b#c", "1https://github.com/", "h+t.t-p://github.com/",
+            "https://release-assets.githubusercontent.com", "https://:443", "https://user:pw@api.github.com/",
+            "https://[v1.]/"]
+    # (not "https://[V1.x]/": Python 3.13 takes a capital V as IPvFuture, 3.11 and 3.12 do not; the port is 3.13's)
+    for u in urls:
+        out.append(C("update.url", u))
+    for m in [None, "arm64", "x86_64", "aarch64", "ARM64", "ppc", "", "X86_64"]:
+        out.append(C("update.mac_kind", m))
+    for _ in range(150):
+        rel = _release7(rng)
+        body = json.dumps(rel).encode()
+        r = rng.random()
+        if r < 0.05:
+            body = b"not json"
+        elif r < 0.08:
+            body = b"\xff\xfe" + json.dumps(rel).encode("utf-16-le")
+        elif r < 0.1:
+            body = b"\xef\xbb\xbf" + body
+        elif r < 0.12:
+            body = b'{"tag_name": "\xff"}'
+        elif r < 0.14:
+            body = b""
+        out.append(C("update.check", _reply7(rng, body), rng.choice([None, "arm64", "x86_64", "ppc"]),
+                     sys.version_info[1]))
+    for k in range(110):
+        zipdata = bytes(rng.getrandbits(8) for _ in range(rng.choice([0, 10, 70000, 140000])))
+        name = rng.choice(["Oncemore-1.7.0-AppleSilicon.zip", "Oncemore-1.7.0-Intel.zip"])
+        digest = hashlib.sha256(zipdata).hexdigest()
+        lines = [f"{digest if rng.random() < 0.85 else 'f' * 64}  {rng.choice([name, '*' + name])}",
+                 f"{'0' * 64}  other.zip"]
+        r = rng.random()
+        if r < 0.05:
+            lines = ["nothing here"]
+        elif r < 0.1:
+            lines[0] = f"{digest.upper()} {name}"
+        elif r < 0.13:
+            lines[0] = f"{digest[:-1]}  {name}"
+        elif r < 0.16:
+            lines[0] = f"{digest}  {name}  extra"
+        rng.shuffle(lines)
+        sums = rng.choice(["\n", "\r\n"]).join(lines).encode()
+        if rng.random() < 0.05:
+            sums += b"\xff"
+        asset = {"name": name, "size": rng.choice([len(zipdata), None, 0, "7"]),
+                 "url": rng.choice(["https://github.com/kajisho5/oncemore/releases/download/v1.7.0/" + name] * 12
+                                   + ["http://github.com/x.zip", "https://evil.example/x.zip"]),
+                 "sums": rng.choice(["https://github.com/kajisho5/oncemore/releases/download/v1.7.0/SHA256SUMS"] * 20
+                                    + [None, "", "https://evil.example/SHA256SUMS"])}
+        replies = _reply7(rng, sums, calm=True)
+        zr = _reply7(rng, zipdata, calm=True)
+        if zr[-1].get("status") in (200, 203):
+            zr[-1]["headers"] = rng.choice([[], [["Content-Length", str(len(zipdata))]], [["Content-Length", "x"]],
+                                            [["content-length", " 12 "]], [["Content-Length", ""]]])
+        replies += zr
+        files = {"home": None}
+        if rng.random() < 0.5:
+            files["home/Downloads"] = None
+        if rng.random() < 0.3:
+            files[f"home/Downloads/{name}"] = "old"
+            if rng.random() < 0.5:
+                files[f"home/Downloads/{name[:-4]}-2.zip"] = "older"
+        if rng.random() < 0.2:
+            files["dl"] = None
+        out.append(C("update.download", _root7(folder, "d", k), files, asset, rng.choice([None, None, "", "dl", "nodir"]),
+                     replies))
+    for _ in range(120):
+        data = {}
+        for key, vals in [("update_at_start", [True, False, None, 1, "yes"]),
+                          ("update_last_check", [1_700_000_000.5, 1_700_000_000, 0, -5, True, "x", None,
+                                                 10 ** 400, 1e308, 2_000_000_000]),
+                          ("update_skip", ["1.7.0", "1.7", "1", "1.7.0.1", "v1.7", "١.٧", "", None, 5, "1..2"]),
+                          ("other", ["kept"])]:
+            if rng.random() < 0.6:
+                data[key] = rng.choice(vals)
+        ops = []
+        for _ in range(rng.randint(1, 6)):
+            op = rng.choice(["env", "at_start", "set_at_start", "last_check", "due", "note", "skipped",
+                             "set_skipped", "start"])
+            now = rng.choice([1_700_000_000, 1_700_050_000.25, 1_700_086_400, 1_699_999_000, 0])
+            ops.append({"set_at_start": [op, rng.choice([True, False, None, 1, "true"])],
+                        "due": [op, now], "note": [op, now],
+                        "set_skipped": [op, rng.choice(["1.8.0", "2", None, "1.8.0.0", "x", 3, "٣.٤"])],
+                        "start": [op, rng.random() < 0.2, now]}.get(op, [op]))
+        out.append(C("update.settings", data, rng.choice([None, "1", "0", " 1 ", "", "yes", "\u30001"]), ops))
+    return out
+
+
 MODULES = {
     "errors": errors_cases,
     "uops": uops_cases,
@@ -4267,6 +5038,13 @@ MODULES = {
     "convertmenu": convertmenu_cases,
     "printables": printables_cases,
     "psdmenu": psdmenu_cases,
+    # step 7b (DECISIONS §414)
+    "usertemplates": usertemplates_cases,
+    "userstyles": userstyles_cases,
+    "discimage": discimage_cases,
+    "discread": discread_cases,
+    "batch": batch_cases,
+    "update": update_cases,
 }
 
 
