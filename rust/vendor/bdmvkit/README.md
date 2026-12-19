@@ -1,0 +1,509 @@
+<p><img src="docs/images/logo/lockup-dark.svg" alt="bdmvkit" height="56"></p>
+
+# bdmvkit
+
+**Blu-ray (BDMV) authoring in pure Python.** bdmvkit writes the files a
+Blu-ray player navigates by:
+
+* playlists with chapter marks (`.mpls`);
+* clip information with the entry-point map players seek with (`.clpi`);
+* `index.bdmv` and `MovieObject.bdmv` with HDMV navigation commands;
+* menus: Interactive Graphics streams with buttons, the arrow keys between
+  them and the commands they run;
+* PGS subtitle streams (`.sup`).
+
+It also encodes the clips with ffmpeg and x264, using the Blu-ray settings.
+There are no dependencies beyond the standard library, and ffmpeg is needed
+only to encode.
+
+日本語の説明は [README.ja.md](README.ja.md) にあります。
+
+**Status: 0.12.** Titles with chapters, sound and subtitle tracks;
+playlists (in order, at random or shuffled) and play all; menus whose
+buttons start titles, chapters, playlists and other menus, switch sound and
+subtitle tracks, or open a menu on a chosen button; loop counts, end-action
+overrides, link transitions, remote keys a title turns off, and 720p. This
+navigation is the one [oncemore](https://github.com/kajisho5/oncemore)
+writes, byte for byte. 0.4 adds pop-up menus over a playing title, 0.5
+menus with motion or music, 0.6 button streams for 720p menus, 0.7 DTS-HD
+sound tracks, 0.8 bit-rate plans for proceedings discs, 0.9 menus with a
+video or music that play once and hold their last picture, 0.10 tracks of
+forced subtitles, 0.11 titles with up to 32 sound tracks. 0.11.1 stops on
+bad input with a `BdmvError` that says what is wrong, where 0.11 failed with
+a raw Python error (what is refused: below); 0.11.2 refuses a still menu's
+picture that ffmpeg cannot decode, where 0.11.1 kept ffmpeg running for
+ever; 0.11.3 refuses a `disc.json` value of the wrong JSON type with a
+`BdmvError` that names it, and a title there may name its track of forced
+subtitles (`"forced_subtitle"`). 0.12 adds titles with angles: other
+views of the same scene, switched with the remote's Angle key (with a
+break, not seamlessly: see below).
+
+## Why
+
+Open-source Blu-ray tools mux streams into a BDMV folder (tsMuxer, for one),
+but they stop short of the navigation layer: menus, movie objects, playlists
+and commands. bdmvkit writes that layer itself, and is tested by playing
+every disc back with libbluray.
+
+## Install
+
+```sh
+pip install bdmvkit
+```
+
+A release is made by the version: when the version in `pyproject.toml`
+(and `bdmvkit/__init__.py`) reaches `main` without a tag of its own,
+`.github/workflows/release.yml` runs the tests, builds the package, makes
+the GitHub release with its tag and publishes to PyPI (trusted publishing,
+environment `pypi`). Merging the version bump is all it takes.
+
+## Use
+
+```python
+from bdmvkit import Disc
+from bdmvkit.encode import encode_clip
+
+encode_clip("feature.mov", "feature.m2ts", chapters=[0, 300, 600])   # key frames at the chapters
+encode_clip("extras.mp4", "extras.m2ts", fps=(25, 1))
+
+disc = Disc()
+disc.add_title("feature.m2ts", chapters=[0, 300, 600], audio=[("ac3", 2, "en")])
+disc.add_title("extras.m2ts", fps=(25, 1))
+disc.write("out")                       # out/BDMV/...
+```
+
+A clip can carry several sound tracks, each from the video itself or from
+another file; track k is the title's audio track k (silence when a file has
+no sound, and sound shorter than the picture is made up with silence):
+
+```python
+from bdmvkit.encode import AudioTrack
+
+encode_clip("feature.mov", "feature.m2ts", audio=[
+    AudioTrack(),                                   # the video's own sound, AC-3
+    AudioTrack("commentary.wav", "lpcm"),           # another file, LPCM
+    AudioTrack("feature.mov", "ac3", 6, stream=1),  # its second sound stream, 5.1
+])
+disc.add_title("feature.m2ts", audio=[("ac3", 2, "en"), ("lpcm", 2, "en"), ("ac3", 6, "ja")])
+```
+
+`Disc.write` checks that every track a title declares is in its clip.
+
+DTS copied with its extensions is declared as what it is: `"dtshd"` (DTS-HD
+High Resolution Audio) or `"dtshd_ma"` (DTS-HD Master Audio), with its
+sampling rate when it is above 48 kHz (`("dtshd_ma", 8, "en", 96000)`;
+LPCM may run at 96 or 192 kHz too). ffmpeg marks a DTS stream in the clip by
+its channels, not by its extensions, so `Disc.write` marks each DTS track
+with the type the title declares, in the copy it puts on the disc:
+
+```python
+encode_clip("feature.mkv", "feature.m2ts", audio=[AudioTrack("feature.mkv", "copy", 8)])
+disc.add_title("feature.m2ts", audio=[("dtshd_ma", 8, "en")])
+```
+
+A title can have angles: more clips of the same scene, which the viewer
+switches between with the remote's Angle key. The title's clip is angle 1.
+Encode each angle as the title is (the same sound and subtitle tracks,
+frame rate and chapter key frames) and as long: its pictures must start
+and end where angle 1's do.
+
+```python
+for name in ("stage", "left", "right"):
+    encode_clip(f"{name}.mov", f"{name}.m2ts", chapters=[0, 300])
+disc.add_title("stage.m2ts", chapters=[0, 300], angles=["left.m2ts", "right.m2ts"])
+```
+
+In `disc.json`, a title's `"angles": ["left.m2ts", "right.m2ts"]`. A
+playlist or play all that plays the title plays its angles too. A title
+with angles cannot have a pop-up menu (its buttons would be in angle 1's
+clip alone).
+
+A menu is a picture and its buttons. Each button is a picture of how it
+looks when selected (and, if given, when activated and before it is
+selected), placed on the 1920 x 1080 menu, and a link:
+
+```python
+from bdmvkit import Disc, MenuButton
+
+disc = Disc()
+disc.add_title("feature.m2ts", chapters=[0, 300, 600], end="menu:main")
+disc.add_menu("main", "menu.png", [
+    MenuButton("play", 160, 700, "play-lit.png", "play-on.png", action="title:1"),
+    MenuButton("scene2", 160, 800, "scene2-lit.png", action="chapter:1:2"),
+])
+disc.write("out")
+```
+
+A button's `action`, a title's `end` and the disc's first play are
+actions: `title:<n>`, `chapter:<n>:<c>`, `playlist:<id>`, `playall`,
+`menu:<id>` (or `menu:<id>:<button>`, that button selected), `lastmenu`,
+`resume`, `audio:<n>`, `subtitle:<n>` or `subtitle:off`, and `stop`. The
+arrow keys go to the nearest button that way unless a button's `nav` says
+(`{"down": "scene2"}`). `bdmvkit.igs` makes the button stream on its own,
+for other tools: `igs.ig_stream(buttons, frame_rate, size=(1280, 720))`
+places the buttons on a 720p menu.
+
+```python
+disc = Disc(title_key="menu:main")
+a = disc.add_title("feature.m2ts", chapters=[0, 300], audio=[("ac3", 6, "en"), ("ac3", 6, "ja")],
+                   subtitles=["en", "ja"], default_subtitle=1, end="lastmenu")
+n = disc.add_title("notice.m2ts", prohibit=["next", "fast_forward", "menu"], end="title:1")
+disc.add_playlist("both", [n, (a, 2, None)], order="shuffle", end="menu:main")
+disc.add_menu("main", "menu.png", [
+    MenuButton("play", 160, 700, "play.png", action="title:2"),          # the notice first
+    MenuButton("ja", 160, 800, "ja.png", action="title:1", audio=2, subtitle=0),
+    MenuButton("both", 160, 900, "both.png", action="playlist:both"),
+], loop=3, end="playall", seconds=10)
+```
+
+A menu's background may be a video, and a menu may have music. Such a menu
+plays again when it ends, from `loop_point` (seconds) the second time
+round; it lasts as long as its video, else its music, unless `seconds`
+says:
+
+```python
+disc.add_menu("main", "loop.mp4", buttons, music="theme.wav", loop_point=2.0)
+```
+
+With `still=True` such a menu plays once and holds its last picture, its
+buttons working, until the viewer presses one (its play item's still mode
+is infinite; with `loop` it holds for the menu's length each time, then
+goes on to `end`; in `disc.json`, `"still": true`). A still menu has no
+loop point. A menu of a picture
+alone is held anyway, with or without `still`.
+
+```python
+disc.add_menu("main", "intro.mp4", buttons, music="theme.wav", still=True)
+```
+
+There is no Return (Back) key setting. A DVD menu can name the menu that
+key goes to; HDMV has nothing a disc can set for it. The remote keys a
+Blu-ray title or menu can turn off (the UO mask table of a playlist, a play
+item or a menu page) have no Return among them, and neither have the keys
+libbluray takes from a player (`bd_vk_key_e` in its `keys.h`: the number
+keys, Top Menu, Pop-up, the arrows, Enter and the colour keys). A menu
+can have a button that goes back (`action="menu:main"`).
+
+A title can have a pop-up menu: buttons over its picture, opened with the
+remote's Pop-up Menu key. Their pictures are placed on the 1920 x 1080 frame
+as a menu's are; a button that only switches the sound or subtitle track
+closes the menu.
+
+```python
+disc.add_popup(a, [
+    MenuButton("scenes", 160, 900, "scenes.png", "scenes-on.png", "scenes-off.png",
+               action="menu:main"),
+    MenuButton("ja", 560, 900, "ja.png", normal="ja-off.png", action="audio:2"),
+])
+```
+
+Underneath, `bdmvkit.program` describes a disc made of encoded clips
+(titles, playlists, menu clips that carry their buttons, transitions) and
+`bdmvkit.nav.write_program` writes it; `nav.Navigation` gives the commands a
+menu's buttons run, for tools that make their own IG streams.
+
+```sh
+bdmvkit encode feature.mov feature.m2ts --chapters 0,300,600
+bdmvkit build disc.json out
+bdmvkit plan sessions.txt --disc bd50 --duration 6:00:00   # bit rates for a day of sessions
+bdmvkit contract --json      # machine-readable contract (AI Video Production OS registry)
+```
+
+`contract/contract.json` is that contract committed as a file (the `contract --json` output,
+unchanged), so any release's contract is `git show vX.Y.Z:contract/contract.json`, with nothing
+installed or run. Regenerate it with `python contract/generate.py` after a contract change or a
+version bump; a unit test fails when it is stale.
+
+`disc.json` looks like this:
+
+```json
+{"titles": [{"clip": "feature.m2ts", "fps": "24000/1001", "chapters": [0, 300, 600],
+             "audio": [["ac3", 2, "en"]], "subtitles": ["ja"], "end": "menu:main"}],
+ "menus": [{"id": "main", "background": "menu.png",
+            "buttons": [{"id": "play", "x": 160, "y": 700, "selected": "play-lit.png",
+                         "action": "title:1"}]}],
+ "play_all": true}
+```
+
+`disc.json` takes what `Disc.add_title`, `add_playlist`, `add_menu` and
+`add_popup` take (see `python -m bdmvkit -h`), "forced_subtitle" and
+"angles" among a title's keys. Its values are checked for their JSON type before anything is
+read: a value of the wrong type stops the build with a `BdmvError` that
+names it (`the disc description: titles[0].chapters[1] must be a number,
+not a string`). A key that is needed and missing is named too
+(`bdmvkit: 'clip'`).
+
+A proceedings disc (a conference or company event, 2 to 8 hours of
+sessions on one disc) starts from a plan: `bdmvkit plan` reads a chapter
+list, one `H:MM:SS Title` line per session (a YouTube chapter list, or
+slide-sync-skill's `--chapters-out`) or JSON (`{"sessions": [{"title",
+"start", "end", "floor"}], "duration"}`), and gives every session a title
+(or, with `--mode chapters`, a chapter of one title), the video bit rate
+each gets on a BD-25 or BD-50, its quality floor and whether it is above
+it, and a menu entry from its session title:
+
+```sh
+bdmvkit plan sessions.txt --disc bd50 --duration 6:00:00 --floor 6M > plan.json
+```
+
+```python
+from bdmvkit import plan_disc
+from bdmvkit.plan import read_chapters
+
+plan = plan_disc(read_chapters("sessions.txt", duration=6 * 3600), disc="bd50")
+plan["all_above_floor"], plan["titles"][0]["video_bps"], plan["menu"][0]
+# (True, 16457005, {'label': 'Opening remarks', 'action': 'title:1'})
+encode_clip("session1.mp4", "session1.m2ts", bitrate=plan["titles"][0]["video_bps"])
+```
+
+A title below its floor is named in `warnings` (and on standard error;
+the command exits 1), with how many discs the floors need and where to
+split the sessions (`split_at_floor`). A session can carry a floor of its
+own; it is met first and the others share the rest. How the numbers are
+worked out, and where they come from: [docs/PLANNING.md](docs/PLANNING.md).
+The plan does not cut the recording or draw the menu pictures.
+
+How the disc is laid out:
+
+* Frame rates are 23.976 (1080p), 25 and 29.97. The last two are coded as
+  progressive frames in a 1080i stream, as the format asks. A program can
+  also be 720p (23.976, 50, 59.94; 25 and 29.97 go on at twice their rate);
+  `encode_clip` makes 1080 clips.
+* Sound is AC-3, LPCM, DTS, DTS-HD High Resolution Audio or DTS-HD Master
+  Audio (a DTS-HD track above 48 kHz is marked as such over its 48 kHz core).
+  A title has up to 32 sound tracks, the format's limit (a player numbers
+  the one playing 1 to 32). With many tracks (more than about 13 sound
+  tracks, or a few sound tracks and 16 or more subtitle tracks) the clip's
+  program map table runs over several packets; bdmvkit reads and retypes it
+  whole (0.10 read only its first packet).
+* Subtitles are PGS streams muxed into the clip. `pgs.write_sup` makes them
+  from pictures, and `encode_clip(..., sups=[...])` muxes them in.
+  `pgs.write_sup(..., forced=True)` makes a track of forced subtitles: each
+  composition object carries the forced flag (0x40; ffmpeg's PGS decoder
+  reads the same bit, and its `forced_subs_only` option draws them alone),
+  so a player shows them with subtitles off. `add_title(...,
+  forced_subtitle=n)` names that track: when no track is the default, the
+  title starts with it selected and not shown (Set Stream with the PG
+  stream valid and the display flag off).
+* First play and the Top Menu key open the first menu, or start title 1
+  when there is none (`Disc(first_play=..., title_key=...)` choose).
+* Each title, playlist, play all and menu is a Blu-ray title, in that
+  order; random and shuffled playlists play a playlist file per item, picked
+  with the player's random number command. The general registers 1 to 8
+  hold the last menu, the button a link selects, a menu's loop count, an
+  end-action override, a stream choice, and a random playlist's state
+  (`nav.py`).
+* A menu is an interactive title after the titles: its picture held as a
+  still, with its buttons as an Interactive Graphics stream in its clip.
+  The menus are encoded when the disc is written (ffmpeg).
+* A title with angles is one play item whose angle block names the clip of
+  each angle after the first; each angle is a clip of its own, numbered
+  after all the others (a disc without angles keeps its clip numbers), with
+  its own clip information and entry-point map. The angle block's fields
+  are those of the PlayItem() table in JP 4228767 B2 (Sony), which says
+  that the item's own clip is the first angle; that table is a draft, so
+  where the is_multi_angle flag sits (0x0010 of the 16 bits before
+  ref_to_STC_id) and the 10 bytes of an angle's entry were found by reading
+  playlists back with libbluray (`playlist.py`).
+* Angles change with a break, not seamlessly. The angle block says so
+  (`is_seamless_angle_change` 0), and a player changes angle by going on
+  in the other angle's clip from its key frame at the time reached
+  (libbluray: `bd_select_angle`, then `bd_seek_time`). A seamless change
+  needs the angles cut into interleaved units laid on the disc one angle
+  after the other, with the points where the angle may change marked in the
+  entry-point maps. The public descriptions bdmvkit is written from (the
+  patents above, US 7,720,355 B2) describe the idea but not the unit sizes,
+  the marks or how the clips must line up, and where the units lie on the
+  disc is the disc image's matter, not the BDMV folder's. The byte after
+  number_of_angles is 0 as a whole: no public description says whether
+  the final format splits it into more flags.
+
+What bdmvkit refuses (a `BdmvError`, and nothing written), beyond the
+checks the sections above name:
+
+* a menu page of more than 255 buttons: each button is a button overlap
+  group of its own, and a page counts them in `number_of_BOGs`, an 8-bit
+  field (US 8,849,094 B2, FIG. 26);
+* numbers past the width of their fields: a still time over 65535 s, a loop
+  count below 0 or over 4294967295, a frame wider or higher than 65535
+  pixels (or of no width), a subtitle picture placed past 65535, a frame
+  rate code over 15, a button offset below 0;
+* colours: a fill or outline that is not `#RRGGBB` (`#RRGGBBAA` is taken,
+  its opacity left out), a picture's colour of fewer than four values or
+  of values outside 0 to 255, more than 255 colours in a picture;
+* a chapter time or loop point that is infinite or not a number;
+* a playlist item whose chapters are not a range of the title's (from
+  chapter 1 to the title's last);
+* a language that is not three ASCII letters (ISO 639-2);
+* a menu's default that is not one of its buttons;
+* a program's `video` other than "1080" and "720";
+* a clip whose picture times wrap around the 33-bit, 90 kHz clock;
+* a still menu's picture that ffmpeg cannot decode (one frame of it is
+  decoded before the menu is encoded: looped, it kept ffmpeg trying for
+  ever);
+* a title with more than 255 angles (number_of_angles is an 8-bit field;
+  no public description gives a lower limit players keep to), an angle
+  whose pictures do not start and end with angle 1's, an angle's clip
+  without the title's sound and subtitle tracks, and a pop-up menu on a
+  title with angles;
+* a `disc.json` value of the wrong JSON type (a list where an object goes,
+  a string where a number goes, a number with a fraction where a track
+  number goes, `true` where a title number goes).
+
+A clip that several titles, menus or transitions use is copied for each but
+the last, so `write_program(..., move=True)` moves it once; an empty title
+id works in every action (`chapter::2`).
+
+To make a disc image of the folder, use
+[udfkit](https://github.com/kajisho5/udfkit) (UDF 2.50):
+`udfkit bluray out disc.iso --label MY_DISC`.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests -t .
+```
+
+The tests encode real clips, write a disc, and read it back with
+**libbluray**, the library VLC, mpv and Kodi play Blu-ray with. They check:
+
+* the titles and their lengths;
+* the chapter positions;
+* the video, audio and subtitle streams and their languages, up to 32
+  sound tracks in one title;
+* that a title with a track of forced subtitles starts with it selected and
+  subtitles off, and that ffmpeg draws only the forced subtitles when asked
+  for those alone;
+* that running the disc from first play reaches the titles and chapters in
+  order;
+* that a menu's buttons, chosen and pressed with the remote's keys, start
+  the titles, chapters, playlists and menus they link to, that a shuffled
+  playlist plays each item once, and that a menu with a loop count goes on
+  by itself;
+* that a menu with a video and music plays again from its loop point, and
+  that one with a loop count goes on by itself after playing that often;
+* that a still menu with a video and music plays once, holds, and its
+  buttons start the titles; and that a disc that does not use `still`
+  gets the navigation files 0.8.0 wrote, byte for byte;
+* that a pop-up menu opens over a playing title with the Pop-up Menu key and
+  its buttons start another title or a chapter;
+* that a title with angles has the angle block in its play items, each
+  angle its own clip information with the streams of angle 1, and that
+  libbluray reads the angle count, plays each angle's clip and, with the
+  angle changed half way, goes on in the other clip at the same time;
+  ffprobe reads every angle's clip and ffmpeg's Blu-ray reader decodes
+  each angle (`tests/test_angles.py`);
+* the commands every kind of action, title, playlist and menu turns into;
+* that bad input stops with a `BdmvError` saying what is wrong
+  (`tests/test_errors.py`).
+
+The files' fixed bytes are checked as well.
+
+## Rust implementation
+
+`rust/` holds a second implementation of bdmvkit in Rust (standard library
+only, no other crates), ported from bdmvkit's own Python source. It is
+phase 3 of oncemore's Rust roadmap. Every command and every option of
+the library functions they call is ported and checked byte for byte.
+
+Ported: reading a clip back (`bdmvkit.m2ts`: `scan_m2ts`, the key frames
+and the span of the pictures that the clip information and the chapter
+marks are made from; `stream_pids`, the streams of the program map table;
+`set_stream_types`, the streams retyped in place a piece at a time, with
+the section CRC made again), the disc's navigation from a program
+(`bdmvkit.nav.write_program` with what it uses: `bdmvkit.program`, the
+titles, playlists, menus and their checks; `bdmvkit.clip`, the clip
+information with its EP map; `bdmvkit.playlist`, the playlists with their
+chapter marks, stream tables and angle blocks; `bdmvkit.hdmv`, the navigation commands,
+`index.bdmv` and `MovieObject.bdmv`; `bdmvkit.uops` and
+`bdmvkit.formats`), PGS subtitles (`bdmvkit.pgs`: `timeline`, `indexed`,
+`palette`, `picture_palette`, `rle` and `write_sup`, and `forced_flags`,
+`decode` and `unrle`, which read a track back) and the Interactive
+Graphics streams of menus (`bdmvkit.igs`: `ig_stream` with `quantize` and
+`auto_nav`), the bit rate plan of a disc of sessions (`bdmvkit.plan`, the
+`plan` command), and encoding and building (`bdmvkit.encode` and
+`bdmvkit.disc`, the `encode` and `build` commands: the same ffmpeg and
+ffprobe command lines, run in the same order, the menus' and pop-up menus'
+clips, and the BDMV folder; `encode.encode_clip` with several sound
+tracks, LPCM or copied sound, subtitle streams and an average bit rate,
+and `Disc` with its forced subtitle track and `move`), with every refusal
+and error of the Python code.
+
+The Rust command `bdmvkit` takes `encode`, `build`, `plan`, `contract
+[--json]` and `--version` as the Python command does, and commands for the ported layers, which
+`tests/parity_cli.py` gives in Python by calling bdmvkit's own functions:
+`scan CLIP.m2ts [--video-pid N]`, `pids CLIP.m2ts`, `retype CLIP.m2ts
+PID TYPE [PID TYPE ...] [--chunk BYTES]`, `program SPEC.json OUT
+[--move]` (a program written as JSON, its clips copied or moved into
+`OUT/BDMV`), `sup SPEC.json OUT` (a subtitle track from cues of RGBA
+frames or index pictures), `readsup FILE.sup` (a track read back) and `ig
+SPEC.json OUT` (a menu's buttons from RGBA pictures), `encodeclip
+SPEC.json` (`encode.encode_clip` with every option) and `disc DISC.json OUT
+[--move] [--fast]` (`build`, the clips moved with `--move`).
+`tests/test_rust_parity.py` runs both on the same inputs, 1059 command
+lines (clips made byte by byte, broken ones among them, and clips encoded
+by bdmvkit with ffmpeg: 1080p and 1080i, AC-3, LPCM and DTS, 32 sound
+tracks, subtitles, a menu and a pop-up menu; programs with titles,
+chapters, playlists in order, random and shuffled, still and moving menus,
+pop-up menus, transitions, titles with angles and every refusal of the
+checks; subtitle cues
+close together, forced, empty, cut short, of many colours and of bad
+colours; tracks cut and broken at every kind of segment, and one ffmpeg
+read out of a clip; menus of buttons with and without their arrows, of
+many colours, and their refusals; pictures ffmpeg drew; chapter lists as
+text and as JSON, of every form and every mistake `plan` reads, with
+their options; `encode` and `build` with ffmpeg and ffprobe wrappers that
+log each call's arguments into a file compared like the others: sources
+with and without sound at every frame rate, several sound tracks, LPCM,
+copied sound, subtitle streams and average bit rates (x264 at an average
+bit rate is not the same twice, so there the clip is compared by its
+arguments), discs of titles, playlists, still, moving and musical menus and
+pop-up menus, forced subtitles, angles, clips moved, every wrong JSON type of a
+disc description, and their refusals and ffmpeg's errors), and checks that
+they give the same bytes: every file written or changed, standard output
+and the error messages.
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml   # rust/target/release/bdmvkit
+cargo test --manifest-path rust/Cargo.toml
+python rust/tools/bench.py --minutes 3                  # Python and Rust timed on one clip
+```
+
+Measured with `rust/tools/bench.py` (median of 5 runs; Linux x86_64, 4
+CPUs, Intel Xeon @ 2.10GHz, Python 3.13):
+
+| command | input | Python | Rust |
+|---|---|---|---|
+| `scan` | a 3-minute 1080p clip at 20 Mbit/s (456 MiB) | 0.45 s | 0.12 s |
+| `retype` | the same clip, a copy retyped | 0.72 s | 0.16 s |
+| `program` | one title of it, a chapter a minute | 0.40 s | 0.11 s |
+| `sup` | 120 cues of HD text frames (ffmpeg's drawtext) | 11.84 s | 0.95 s |
+| `ig` | 8 buttons of 400 x 100, three states of many colours | 1.35 s | 0.11 s |
+| `plan` | 1000 sessions on a BD-25, below their floors | 0.11 s | 0.01 s |
+| `encode` | a 30-second 1080p source, `--fast` | 5.58 s | 5.42 s |
+| `build` | the 3-minute clip as a title, a menu of 4 buttons, `--fast` | 1.89 s | 1.53 s |
+
+The Python code looks only at the packets that start a PES packet, so both
+spend much of their time on the clip reading the file; on the pictures the
+Python code works a pixel at a time. A plan takes Python little more than
+its start-up. `encode` and `build` spend their time in ffmpeg, the same in
+both.
+
+The Python package is still the one released to PyPI and the one oncemore
+uses; the Rust crate is not published.
+
+## Support
+
+bdmvkit is free and stays free. If it saves you time, you can support its
+development through [GitHub Sponsors](https://github.com/sponsors/kajisho5)
+(the **Sponsor** button at the top of this repository). Bug reports help just
+as much: [Issues](https://github.com/kajisho5/bdmvkit/issues).
+
+The logo, colours and writing rules: [docs/DESIGN.md](docs/DESIGN.md).
+
+## License
+
+GNU Lesser General Public License, version 3 or later. See
+[COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING). You may use
+bdmvkit in programs under any license. Changes to bdmvkit itself stay under
+the LGPL.

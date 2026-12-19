@@ -1,8 +1,9 @@
 //! oncemore.videots's calculations (DECISIONS §409): the colours of a
 //! menu's buttons as the subpicture takes them, the times vtskit counts,
 //! how many buttons a menu can have, a still menu's hold, and the
-//! vtskit.lang.Disc of the project. The writer (vtskit's titleset and vmg)
-//! is left to the vendored library.
+//! vtskit.lang.Disc of the project, made with the vtskit crate (vendored in
+//! rust/vendor, DECISIONS §415). The writer itself (titleset and vmg) is
+//! not ported; the parity tests replay its calls on the crate.
 
 use crate::errors::Result;
 use crate::json::Json;
@@ -31,12 +32,15 @@ pub fn clock(seconds: f64, fps: (i64, i64)) -> f64 {
 }
 
 /// menu_buttons_most(project): 36, or 18 on a 16:9 disc (wide and
-/// letterbox groups)
+/// letterbox groups): 36 shared between vtskit.menu.groups(wide, True,
+/// not wide)
 pub fn menu_buttons_most(p: &Project) -> i64 {
-    if p.disc.aspect == "16:9" {
-        18
-    } else {
+    let wide = p.disc.aspect == "16:9";
+    let kinds = vtskit::menu::groups(wide, true, !wide);
+    if kinds.is_empty() {
         36
+    } else {
+        36 / kinds.len() as i64
     }
 }
 
@@ -93,6 +97,19 @@ pub struct LangDisc {
     pub titles: Vec<((i64, i64), i64)>,
     pub vmgm: (i64, Vec<(String, i64)>),
     pub sets: Vec<(i64, i64, Vec<(String, i64)>)>,
+}
+
+impl LangDisc {
+    /// The vtskit.lang.Disc itself, which compiles the project's command
+    /// texts (lang.Disc(titles, vmgm, sets) as disc_of makes it)
+    pub fn lang(&self) -> vtskit::lang::Disc {
+        let menus = |count: i64, entries: &[(String, i64)]| vtskit::lang::Menus { count, entries: entries.to_vec() };
+        vtskit::lang::Disc::new(
+            &self.titles,
+            Some(menus(self.vmgm.0, &self.vmgm.1)),
+            self.sets.iter().map(|(ts, count, entries)| (*ts, menus(*count, entries))).collect(),
+        )
+    }
 }
 
 pub fn disc_of(p: &Project) -> LangDisc {

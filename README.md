@@ -2416,6 +2416,12 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7c gives `rust/` the four libraries' Rust crates, copied whole into
+`rust/vendor/` from each release's commit by `tools/vendor.py <library>
+--rust <version>` at the versions `oncemore/_vendor/` carries, and checks
+them against the Python copies on the calls oncemore makes while building
+the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
+subtitle and IG streams, byte for byte; DECISIONS §415).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

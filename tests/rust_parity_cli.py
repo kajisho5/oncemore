@@ -1376,25 +1376,24 @@ def _videots(p, facts, answers):
 def _titlebuttons(p, facts, modes):
     from oncemore import titlebuttons
     out = []
-    saved = titlebuttons.vmenu
-    titlebuttons.vmenu = SimpleNamespace(
-        Button=lambda rect, cmd, *nav: [list(rect), cmd, list(nav)],
-        TitleButtons=lambda start, end, buttons, highlight, select: [start, end, buttons, list(highlight),
-                                                                     list(select)])
-    try:
-        for t in p.titles:
-            if t.id in modes:
-                t.video_mode = modes[t.id]
-            if not t.buttons:
-                continue
-            fps = project.title_fps(t, p.disc)
-            out.append({"stretches": _caught(lambda t=t: [[a, b, [x.id for x in s]]
-                                                          for a, b, s in titlebuttons.stretches(t, fps)]),
-                        "colours": _caught(lambda t=t: titlebuttons.colours(t)),
-                        "vts": _caught(lambda t=t: titlebuttons.vts_buttons(
-                            t, fps, [f"cmd:{b.id}" for b in t.buttons]))})
-    finally:
-        titlebuttons.vmenu = saved
+
+    def vts(t, fps):
+        # (vtskit's own TitleButtons, as the Rust driver prints the vtskit
+        # crate's; §415)
+        return [[x.start, x.end, [[list(b.rect), b.command.hex(), [b.up, b.down, b.left, b.right], b.auto]
+                                  for b in x.buttons], list(x.highlight), list(x.select),
+                 [x.first_button, x.button_offset]]
+                for x in titlebuttons.vts_buttons(t, fps, [bytes([k + 1] * 8) for k in range(len(t.buttons))])]
+    for t in p.titles:
+        if t.id in modes:
+            t.video_mode = modes[t.id]
+        if not t.buttons:
+            continue
+        fps = project.title_fps(t, p.disc)
+        out.append({"stretches": _caught(lambda t=t: [[a, b, [x.id for x in s]]
+                                                      for a, b, s in titlebuttons.stretches(t, fps)]),
+                    "colours": _caught(lambda t=t: titlebuttons.colours(t)),
+                    "vts": _caught(lambda t=t, fps=fps: vts(t, fps))})
     return json.loads(json.dumps(out))
 
 
@@ -1461,22 +1460,20 @@ def _bdmenu_pixels(look, width, height, pixels, rects, hl, sel, home):
     canvas = SimpleNamespace(width=width, height=height, pixels=bytes.fromhex(pixels))
     menu = SimpleNamespace(highlight_color=hl, select_color=sel)
     geoms = [SimpleNamespace(rect=tuple(r)) for r in rects]
-    saved = bdmenu.igs
-    bdmenu.igs = SimpleNamespace(Button=lambda name, x, y, w, h, a, b, c, cmds, nav: [
-        name, x, y, w, h, _digest(a), a is b and b is c, cmds, nav])
-    try:
-        return {"states": _caught(lambda: [[_digest(x) for x in s]
-                                           for s in bdmenu.popup_states(menu, geoms, canvas, look)]),
-                "decorations": _caught(lambda: [list(d) for d in bdmenu.decorations(
-                    look, [tuple(r) for r in rects], width, height)]),
-                "buttons": _caught(lambda: bdmenu.decoration_buttons(look, [tuple(r) for r in rects], width,
-                                                                     height, home)),
-                "straight": [_caught(lambda i=i: list(bdmenu.straight(tuple(look[i:i + 4]))))
-                             for i in range(0, min(len(look), 64), 4)],
-                "over": [_caught(lambda i=i: list(bdmenu._over(tuple(look[i:i + 4]), tuple(look[i + 4:i + 8]))))
-                         for i in range(0, min(len(look) - 4, 64), 4)]}
-    finally:
-        bdmenu.igs = saved
+    # (bdmvkit's own igs.Button, as the Rust driver prints the bdmvkit
+    # crate's; §415)
+    return {"states": _caught(lambda: [[_digest(x) for x in s]
+                                       for s in bdmenu.popup_states(menu, geoms, canvas, look)]),
+            "decorations": _caught(lambda: [list(d) for d in bdmenu.decorations(
+                look, [tuple(r) for r in rects], width, height)]),
+            "buttons": _caught(lambda: [
+                [b.id, b.x, b.y, b.w, b.h, _digest(b.selected), b.selected == b.activated == b.normal,
+                 [c.hex() for c in b.commands], b.nav, b.auto]
+                for b in bdmenu.decoration_buttons(look, [tuple(r) for r in rects], width, height, home)]),
+            "straight": [_caught(lambda i=i: list(bdmenu.straight(tuple(look[i:i + 4]))))
+                         for i in range(0, min(len(look), 64), 4)],
+            "over": [_caught(lambda i=i: list(bdmenu._over(tuple(look[i:i + 4]), tuple(look[i + 4:i + 8]))))
+                     for i in range(0, min(len(look) - 4, 64), 4)]}
 
 
 # convertmenu
@@ -1692,6 +1689,12 @@ FUNCTIONS.update({
     "psdmenu.import": _psd_import,
     "psdmenu.parts": _psd_parts,
 })
+
+# step 7c (DECISIONS §415): the library crates, on the calls oncemore makes
+from tests import rust_parity_libs as _libs  # noqa: E402
+
+FUNCTIONS.update(_libs.FUNCTIONS)
+FUNCTIONS["libs.vtskit.disc"] = _on_built(lambda p, facts: _libs.disc_case(p))
 
 
 def main(argv):

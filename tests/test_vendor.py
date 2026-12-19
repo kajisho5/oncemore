@@ -211,6 +211,106 @@ class TestUpdates(unittest.TestCase):
             self.assertIn("workflow_dispatch:", f.read())
 
 
+class TestRustCrates(unittest.TestCase):
+    """rust/vendor: the libraries' Rust crates, copied whole from the
+    release's commit by tools/vendor.py --rust, the same versions as the
+    Python copies (DECISIONS §415)."""
+
+    def test_same_versions_as_the_python_copies(self):
+        tool = load_tool()
+        with open(os.path.join(ROOT, "rust", "Cargo.toml"), encoding="utf-8") as f:
+            cargo = f.read()
+        for name in vendored():
+            self.assertEqual(tool.rust_carried_version(name), tool.carried_version(name), name)
+            vendor = os.path.join(tool.RUST_VENDOR_ROOT, name)
+            with open(os.path.join(vendor, "UPSTREAM"), encoding="utf-8") as f:
+                upstream = f.read()
+            self.assertRegex(upstream, rf"copied from tag v{re.escape(tool.carried_version(name))}, "
+                                       r"commit [0-9a-f]{40}\n")
+            for lic in tool.LIBRARIES[name][1]:
+                self.assertTrue(os.path.isfile(os.path.join(vendor, lic)), f"{name}: {lic}")
+            self.assertIn(f'{name} = {{ path = "vendor/{name}/rust" }}', cargo)
+            # (a copy, not a build: no target folder)
+            self.assertFalse(os.path.exists(os.path.join(vendor, "rust", "target")))
+
+    def setUp(self):
+        import subprocess
+        self.tool = load_tool()
+        self.dir = tempfile.mkdtemp(prefix="oncemore-vendor-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        up = os.path.join(self.dir, "up")
+        files = {"rust/Cargo.toml": '[package]\nname = "vtskit"\nversion = "1.2.3"\nreadme = "../README.md"\n',
+                 "rust/Cargo.lock": "# lock\n",
+                 "rust/src/lib.rs": 'pub const C: &str = include_str!("../../contract/c.json");\n',
+                 "pyproject.toml": '[project]\nname = "vtskit"\nversion = "1.2.3"\n',
+                 "vtskit/__init__.py": '__version__ = "1.2.3"\n', "README.md": "vtskit\n",
+                 "contract/c.json": "{}\n", "COPYING.LESSER": "LGPL\n", "tests/test_x.py": "",
+                 ".gitignore": "target/\n"}
+        for path, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(up, path)), exist_ok=True)
+            with open(os.path.join(up, path), "w") as f:
+                f.write(text)
+        os.makedirs(os.path.join(up, "rust", "target"))
+        with open(os.path.join(up, "rust", "target", "built"), "w") as f:
+            f.write("not tracked\n")
+
+        def git(*a, cwd=up):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main",
+                            *a], cwd=cwd, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-q", "-m", "release")
+        git("tag", "v1.2.3")
+        # (a later commit tagged on no branch: never pushed, not a release)
+        git("checkout", "-q", "--detach")
+        with open(os.path.join(up, "pyproject.toml"), "a") as f:
+            f.write("# later\n")
+        git("commit", "-q", "-am", "later")
+        git("tag", "v9.9.9")
+        git("checkout", "-q", "main")
+        self.clone = os.path.join(self.dir, "clone")
+        git("clone", "-q", up, self.clone, cwd=self.dir)
+        git("fetch", "-q", "--tags", cwd=self.clone)
+        self.lock = os.path.join(self.dir, "Cargo.lock")
+        with open(self.lock, "w") as f:
+            f.write('[[package]]\nname = "vtskit"\nversion = "1.0.0"\n\n[[package]]\nname = "x"\nversion = "1.0.0"\n')
+
+    def test_copied_whole_from_the_tag(self):
+        vendor = os.path.join(self.dir, "vendor", "vtskit")
+        os.makedirs(vendor)
+        with open(os.path.join(vendor, "stale.rs"), "w") as f:
+            f.write("")
+        self.tool.rust_from_git("vtskit", "1.2.3", self.clone, vendor, self.lock)
+        got = sorted(os.path.relpath(os.path.join(d, n), vendor).replace(os.sep, "/")
+                     for d, _, ns in os.walk(vendor) for n in ns)
+        self.assertEqual(got, ["COPYING.LESSER", "README.md", "UPSTREAM", "contract/c.json", "rust/Cargo.lock",
+                               "rust/Cargo.toml", "rust/src/lib.rs"])
+        with open(os.path.join(vendor, "UPSTREAM")) as f:
+            upstream = f.read()
+        self.assertIn("copied from tag v1.2.3, commit ", upstream)
+        self.assertIn("(README.md, contract/c.json)", upstream)
+        with open(self.lock) as f:
+            self.assertIn('name = "vtskit"\nversion = "1.2.3"\n\n[[package]]\nname = "x"\nversion = "1.0.0"',
+                          f.read())
+        self.assertEqual(self.tool.rust_carried_version("vtskit", vendor), "1.2.3")
+
+    def test_refused(self):
+        vendor = os.path.join(self.dir, "vendor", "vtskit")
+        with self.assertRaises(SystemExit):          # no such tag
+            self.tool.rust_from_git("vtskit", "1.2.4", self.clone, vendor, self.lock)
+        with self.assertRaises(SystemExit):          # a tag on no remote branch: not a release
+            self.tool.rust_from_git("vtskit", "9.9.9", self.clone, vendor, self.lock)
+        with self.assertRaises(SystemExit):          # not the crate of that library
+            self.tool.rust_from_git("udfkit", "1.2.3", self.clone, vendor, self.lock)
+        self.assertFalse(os.path.exists(vendor))     # (nothing written)
+
+    def test_workflow_takes_the_crate_too(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "library-updates.yml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('python tools/vendor.py "$name" --rust "$latest"', text)
+        self.assertIn('git add -A "oncemore/_vendor/$name" "rust/vendor/$name" rust/Cargo.lock', text)
+
+
 class TestSubpictureStuffing(unittest.TestCase):
     """vtskit 0.7.2 (DECISIONS §392): a subtitle unit whose last pack had 1
     to 5 bytes left (units of 2014 to 2018 and 4038 to 4042 bytes) stopped

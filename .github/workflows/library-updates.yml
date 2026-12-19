@@ -58,15 +58,17 @@ jobs:
             else
               git checkout -q -B "$branch" "$base"
               python tools/vendor.py "$name" --pypi "$latest"
-              git add -A "oncemore/_vendor/$name"
+              # (and its Rust crate, the same release, for rust/; DECISIONS §415)
+              python tools/vendor.py "$name" --rust "$latest"
+              git add -A "oncemore/_vendor/$name" "rust/vendor/$name" rust/Cargo.lock
               git commit -q -m "Take $name $latest from PyPI" \
-                -m "python tools/vendor.py $name --pypi $latest (oncemore had $have)."
+                -m "python tools/vendor.py $name --pypi $latest and --rust $latest (oncemore had $have)."
               git push -q origin "$branch"
             fi
             gh pr create --draft --base main --head "$branch" \
               --title "Take $name $latest from PyPI" \
               --body "$(printf '%s\n' \
-                "oncemore carried $name $have; PyPI has $latest. This copies it into \`oncemore/_vendor/$name\` with \`python tools/vendor.py $name --pypi $latest\` (the wheel checked against the SHA-256 PyPI publishes; DECISIONS §105)." \
+                "oncemore carried $name $have; PyPI has $latest. This copies it into \`oncemore/_vendor/$name\` with \`python tools/vendor.py $name --pypi $latest\` (the wheel checked against the SHA-256 PyPI publishes; DECISIONS §105), and its Rust crate into \`rust/vendor/$name\` with \`--rust $latest\` (the commit of the tag v$latest; §415)." \
                 "" \
                 "Before merging: CI green on this branch (started by the workflow), and the library's release notes read for changes oncemore must follow (an API or output change needs a change in oncemore on this branch, and DECISIONS)." \
                 "" \
