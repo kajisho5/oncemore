@@ -51,3 +51,11 @@ recorded cases only; no production Env exists yet.
 4. Timings (3 runs each) appended to `docs/measurements/`.
 5. README, README.ja.md, DECISIONS §435.
 6. Then: `iso`, Blu-ray, the GUI and MCP build endpoints.
+
+## Status after step 10a (DECISIONS §435)
+
+`oncemore-core cli build --format dvd` works and matches Python byte for byte
+on the test disc and the sample project (`RustCommandLine.test_build_dvd`).
+Still not ported: `slideshow.ensure`, `linkfx.render`, `bluray.*`,
+`--request`/`--at`, and the GUI and MCP wiring of the build. The full
+`tests.test_rust_parity` run was not repeated after this step; run it first.
