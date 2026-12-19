@@ -11328,5 +11328,9 @@ The `gui` command of `oncemore-core` is written in step 7d
 Python's. Until that lands, the Rust smoke test stops at "the engine
 printed no URL line".
 
-**Size.** The zips CI builds (Apple silicon, the same ffmpeg in both):
-SIZES_TBD.
+**Size.** The zips CI built for this change (Apple silicon, 1.6.26, the
+same ffmpeg in both): 46,710,694 bytes with Python (the app 108 MB
+unpacked) and 27,471,010 bytes with Rust (54 MB), 19.2 MB or 41 % less.
+The Rust binary measured is the one on main, the parity driver without
+`gui`; the server of step 7d will add to it, but not the 60 MB of Python
+it replaces.
