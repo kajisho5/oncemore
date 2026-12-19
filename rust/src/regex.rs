@@ -5,8 +5,14 @@
 //! or before a last "\n"), `\Z` (the end) and `\b` (a word's edge, as
 //! re's Unicode one; step 8b, DECISIONS §420). A backtracking matcher, as
 //! re's is: every way is tried in the same order, so which strings match
-//! is the same. No captures: the callers that need parts read them
-//! themselves. A pattern outside this set is refused with ValueError.
+//! is the same. Step 10a (DECISIONS §435) added what subtitles.py's
+//! patterns use: capturing groups (each the span of its last match, as
+//! re's), the lazy `?? *? +? {m,n}?`, a one-character negative lookbehind
+//! `(?<!x)`, re.IGNORECASE (`Regex::icase`), and search, findall, sub
+//! and split over the groups. A pattern outside this set is refused with
+//! ValueError.
+
+use std::cell::RefCell;
 
 use crate::errors::{value_error, Result};
 use crate::unicode;
@@ -18,6 +24,9 @@ enum Item {
     Digit,
     Word,
     Space,
+    NotDigit,
+    NotWord,
+    NotSpace,
 }
 
 #[derive(Clone, Debug)]
@@ -32,17 +41,28 @@ enum Node {
     WordB,
     Seq(Vec<Node>),
     Alt(Vec<Node>),
-    Repeat(Box<Node>, usize, Option<usize>),
+    /// (node, min, max, lazy)
+    Repeat(Box<Node>, usize, Option<usize>, bool),
+    /// a capturing group: its number (1 on) and what it holds
+    Group(usize, Box<Node>),
+    /// (?<!x): the character before is not x
+    NotBehind(Box<Node>),
 }
+
+/// The span of each group (0: the whole match), None where it took no part.
+pub type Caps = Vec<Option<(usize, usize)>>;
 
 #[derive(Clone, Debug)]
 pub struct Regex {
     node: Node,
+    groups: usize,
+    icase: bool,
 }
 
 struct P<'a> {
     p: &'a [char],
     i: usize,
+    groups: usize,
 }
 
 impl P<'_> {
@@ -114,10 +134,14 @@ impl P<'_> {
             _ => return Ok(atom),
         };
         self.i += 1;
-        if matches!(self.peek(), Some('?' | '+')) {
-            return value_error("unsupported pattern: a lazy or possessive repeat");
+        let lazy = self.peek() == Some('?');
+        if lazy {
+            self.i += 1;
         }
-        Ok(Node::Repeat(Box::new(atom), min, max))
+        if self.peek() == Some('+') {
+            return value_error("unsupported pattern: a possessive repeat");
+        }
+        Ok(Node::Repeat(Box::new(atom), min, max, lazy))
     }
 
     fn escape(&mut self) -> Result<Item> {
@@ -129,6 +153,9 @@ impl P<'_> {
             'd' => Item::Digit,
             'w' => Item::Word,
             's' => Item::Space,
+            'D' => Item::NotDigit,
+            'W' => Item::NotWord,
+            'S' => Item::NotSpace,
             'n' => Item::One('\n'),
             't' => Item::One('\t'),
             'r' => Item::One('\r'),
@@ -144,19 +171,38 @@ impl P<'_> {
         self.i += 1;
         Ok(match c {
             '(' => {
+                let mut group = None;
+                let mut behind = false;
                 if self.peek() == Some('?') {
                     if self.p.get(self.i + 1) == Some(&':') {
                         self.i += 2;
+                    } else if self.p.get(self.i + 1) == Some(&'<') && self.p.get(self.i + 2) == Some(&'!') {
+                        self.i += 3;
+                        behind = true;
                     } else {
-                        return value_error("unsupported pattern: (? other than (?:");
+                        return value_error("unsupported pattern: (? other than (?: and (?<!");
                     }
+                } else {
+                    self.groups += 1;
+                    group = Some(self.groups);
                 }
                 let inner = self.alt()?;
                 if self.peek() != Some(')') {
                     return value_error("missing ), unterminated subpattern");
                 }
                 self.i += 1;
-                inner
+                if behind {
+                    let one = match &inner {
+                        Node::Seq(v) if v.len() == 1 && is_single(&v[0]) => v[0].clone(),
+                        n if is_single(n) => n.clone(),
+                        _ => return value_error("unsupported pattern: a lookbehind of more than one character"),
+                    };
+                    return Ok(Node::NotBehind(Box::new(one)));
+                }
+                match group {
+                    Some(g) => Node::Group(g, Box::new(inner)),
+                    None => inner,
+                }
             }
             '[' => {
                 let mut items = Vec::new();
@@ -227,28 +273,61 @@ fn in_class(items: &[Item], neg: bool, c: char) -> bool {
         Item::Digit => unicode::decimal(c).is_some(),
         Item::Word => unicode::word(c),
         Item::Space => unicode::space(c),
+        Item::NotDigit => unicode::decimal(c).is_none(),
+        Item::NotWord => !unicode::word(c),
+        Item::NotSpace => !unicode::space(c),
     });
     hit != neg
 }
 
+/// One character as re.IGNORECASE folds it (the simple lower and upper case).
+fn folds(c: char) -> [char; 2] {
+    let one = |mut it: std::iter::Peekable<std::vec::IntoIter<char>>| -> char {
+        let first = it.next().unwrap_or(c);
+        if it.peek().is_some() {
+            c
+        } else {
+            first
+        }
+    };
+    [one(c.to_lowercase().collect::<Vec<_>>().into_iter().peekable()), one(c.to_uppercase().collect::<Vec<_>>().into_iter().peekable())]
+}
+
 /// The node matches exactly one character: which ones.
-fn single(node: &Node, c: char) -> Option<bool> {
-    match node {
+fn single(node: &Node, c: char, icase: bool) -> Option<bool> {
+    let hit = |c: char| match node {
         Node::Char(x) => Some(*x == c),
         Node::Any => Some(c != '\n'),
         Node::Class(items, neg) => Some(in_class(items, *neg, c)),
         _ => None,
+    };
+    let r = hit(c)?;
+    if r || !icase {
+        return Some(r);
     }
+    if let Node::Class(items, true) = node {
+        // (a negated class: none of the case forms is in it)
+        let [lo, up] = folds(c);
+        return Some(in_class(items, true, c) && in_class(items, true, lo) && in_class(items, true, up));
+    }
+    let [lo, up] = folds(c);
+    let same = |x: char| hit(x) == Some(true);
+    Some(same(lo) || same(up) || matches!(node, Node::Char(x) if folds(*x).contains(&c) || folds(*x).contains(&lo)))
 }
 
 fn is_single(node: &Node) -> bool {
     matches!(node, Node::Char(_) | Node::Any | Node::Class(..))
 }
 
-fn m(node: &Node, s: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> bool {
+struct Ctx {
+    icase: bool,
+    caps: RefCell<Caps>,
+}
+
+fn m(node: &Node, s: &[char], i: usize, x: &Ctx, k: &mut dyn FnMut(usize) -> bool) -> bool {
     match node {
         Node::Char(_) | Node::Any | Node::Class(..) => {
-            i < s.len() && single(node, s[i]) == Some(true) && k(i + 1)
+            i < s.len() && single(node, s[i], x.icase) == Some(true) && k(i + 1)
         }
         Node::Start => i == 0 && k(i),
         Node::Dollar => (i == s.len() || (i + 1 == s.len() && s[i] == '\n')) && k(i),
@@ -258,86 +337,209 @@ fn m(node: &Node, s: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> boo
             let after = i < s.len() && unicode::word(s[i]);
             before != after && k(i)
         }
-        Node::Seq(items) => seq(items, s, i, k),
-        Node::Alt(alts) => alts.iter().any(|a| m(a, s, i, k)),
-        Node::Repeat(inner, min, max) => {
+        Node::NotBehind(inner) => !(i > 0 && single(inner, s[i - 1], x.icase) == Some(true)) && k(i),
+        Node::Seq(items) => seq(items, s, i, x, k),
+        Node::Alt(alts) => alts.iter().any(|a| m(a, s, i, x, k)),
+        Node::Group(g, inner) => {
+            let g = *g;
+            m(inner, s, i, x, &mut |j| {
+                let prev = x.caps.borrow()[g];
+                x.caps.borrow_mut()[g] = Some((i, j));
+                if k(j) {
+                    true
+                } else {
+                    x.caps.borrow_mut()[g] = prev;
+                    false
+                }
+            })
+        }
+        Node::Repeat(inner, min, max, lazy) => {
             if is_single(inner) {
                 // (a run of single characters, longest first, without recursion)
                 let limit = max.unwrap_or(usize::MAX);
                 let mut n = 0;
-                while n < limit && i + n < s.len() && single(inner, s[i + n]) == Some(true) {
+                while n < limit && i + n < s.len() && single(inner, s[i + n], x.icase) == Some(true) {
                     n += 1;
                 }
                 if n < *min {
                     return false;
                 }
-                (*min..=n).rev().any(|c| k(i + c))
+                if *lazy {
+                    (*min..=n).any(|c| k(i + c))
+                } else {
+                    (*min..=n).rev().any(|c| k(i + c))
+                }
             } else {
-                rep(inner, *min, *max, 0, s, i, k)
+                rep(inner, *min, *max, *lazy, 0, s, i, x, k)
             }
         }
     }
 }
 
-fn seq(items: &[Node], s: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> bool {
+fn seq(items: &[Node], s: &[char], i: usize, x: &Ctx, k: &mut dyn FnMut(usize) -> bool) -> bool {
     match items.split_first() {
         None => k(i),
-        Some((first, rest)) => m(first, s, i, &mut |j| seq(rest, s, j, k)),
+        Some((first, rest)) => m(first, s, i, x, &mut |j| seq(rest, s, j, x, k)),
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn rep(
     node: &Node,
     min: usize,
     max: Option<usize>,
+    lazy: bool,
     count: usize,
     s: &[char],
     i: usize,
+    x: &Ctx,
     k: &mut dyn FnMut(usize) -> bool,
 ) -> bool {
+    if lazy && count >= min && k(i) {
+        return true;
+    }
     if max.is_none_or(|mx| count < mx)
-        && m(node, s, i, &mut |j| {
-            (j != i || count < min) && rep(node, min, max, count + 1, s, j, k)
+        && m(node, s, i, x, &mut |j| {
+            (j != i || count < min) && rep(node, min, max, lazy, count + 1, s, j, x, k)
         })
     {
         return true;
     }
-    count >= min && k(i)
+    !lazy && count >= min && k(i)
 }
 
 impl Regex {
     pub fn new(pattern: &str) -> Result<Regex> {
         let chars: Vec<char> = pattern.chars().collect();
-        let mut p = P { p: &chars, i: 0 };
+        let mut p = P { p: &chars, i: 0, groups: 0 };
         let node = p.alt()?;
         if p.i != chars.len() {
             return value_error("unbalanced parenthesis");
         }
-        Ok(Regex { node })
+        Ok(Regex { node, groups: p.groups, icase: false })
+    }
+
+    /// The pattern compiled with re.IGNORECASE.
+    pub fn icase(pattern: &str) -> Result<Regex> {
+        Ok(Regex { icase: true, ..Regex::new(pattern)? })
+    }
+
+    fn ctx(&self) -> Ctx {
+        Ctx { icase: self.icase, caps: RefCell::new(vec![None; self.groups + 1]) }
     }
 
     /// The end of the match at `at` (re's pattern.match(text, at)), the
     /// longest the backtracking order finds first.
     pub fn match_at(&self, s: &[char], at: usize) -> Option<usize> {
+        self.captures_at(s, at).map(|c| c[0].unwrap().1)
+    }
+
+    /// The groups of the match at `at` (pattern.match(text, at)).
+    pub fn captures_at(&self, s: &[char], at: usize) -> Option<Caps> {
+        let x = self.ctx();
         let mut end = None;
-        m(&self.node, s, at, &mut |j| {
+        m(&self.node, s, at, &x, &mut |j| {
             end = Some(j);
             true
         });
-        end
+        let j = end?;
+        let mut caps = x.caps.into_inner();
+        caps[0] = Some((at, j));
+        Some(caps)
+    }
+
+    /// The groups of the first match at `from` or after (pattern.search).
+    pub fn search_from(&self, s: &[char], from: usize) -> Option<Caps> {
+        (from..=s.len()).find_map(|at| self.captures_at(s, at))
     }
 
     /// re.search(pattern, text) is not None
     pub fn search(&self, text: &str) -> bool {
         let s: Vec<char> = text.chars().collect();
-        (0..=s.len()).any(|at| self.match_at(&s, at).is_some())
+        self.search_from(&s, 0).is_some()
     }
 
     /// re.fullmatch(pattern, text) is not None
     pub fn fullmatch(&self, text: &str) -> bool {
         let s: Vec<char> = text.chars().collect();
-        m(&self.node, &s, 0, &mut |j| j == s.len())
+        let x = self.ctx();
+        m(&self.node, &s, 0, &x, &mut |j| j == s.len())
     }
+
+    /// The matches one after another, none overlapping (finditer).
+    pub fn find_iter(&self, s: &[char]) -> Vec<Caps> {
+        let mut out = vec![];
+        let mut at = 0;
+        let mut last_empty_at: Option<usize> = None;
+        while at <= s.len() {
+            let Some(c) = self.search_from(s, at) else { break };
+            let (a, b) = c[0].unwrap();
+            if a == b && last_empty_at == Some(a) {
+                // (an empty match where the last one ended: one further on)
+                at = a + 1;
+                continue;
+            }
+            out.push(c);
+            if a == b {
+                last_empty_at = Some(a);
+                at = a + 1;
+            } else {
+                last_empty_at = Some(b);
+                at = b;
+            }
+        }
+        out
+    }
+
+    /// re.findall: each match's group 1 (or the whole match without groups)
+    pub fn findall(&self, text: &str) -> Vec<String> {
+        let s: Vec<char> = text.chars().collect();
+        let g = usize::from(self.groups > 0);
+        self.find_iter(&s).iter().map(|c| group(&s, c, g).unwrap_or_default()).collect()
+    }
+
+    /// re.findall with several groups: each match's groups ("" where one took no part)
+    pub fn findall_groups(&self, text: &str) -> Vec<Vec<String>> {
+        let s: Vec<char> = text.chars().collect();
+        self.find_iter(&s)
+            .iter()
+            .map(|c| (1..=self.groups).map(|g| group(&s, c, g).unwrap_or_default()).collect())
+            .collect()
+    }
+
+    /// re.sub(pattern, f, text): each match replaced by f(its groups, the text)
+    pub fn sub(&self, text: &str, f: &mut dyn FnMut(&Caps, &[char]) -> String) -> String {
+        let s: Vec<char> = text.chars().collect();
+        let mut out = String::new();
+        let mut at = 0;
+        for c in self.find_iter(&s) {
+            let (a, b) = c[0].unwrap();
+            out.extend(&s[at..a]);
+            out.push_str(&f(&c, &s));
+            at = b;
+        }
+        out.extend(&s[at..]);
+        out
+    }
+
+    /// re.split(pattern, text) (a pattern without groups)
+    pub fn split(&self, text: &str) -> Vec<String> {
+        let s: Vec<char> = text.chars().collect();
+        let mut out = vec![];
+        let mut at = 0;
+        for c in self.find_iter(&s) {
+            let (a, b) = c[0].unwrap();
+            out.push(s[at..a].iter().collect());
+            at = b;
+        }
+        out.push(s[at..].iter().collect());
+        out
+    }
+}
+
+/// The text of group `g` of a match, None where it took no part.
+pub fn group(s: &[char], caps: &Caps, g: usize) -> Option<String> {
+    caps.get(g).copied().flatten().map(|(a, b)| s[a..b].iter().collect())
 }
 
 #[cfg(test)]
@@ -358,5 +560,24 @@ mod tests {
         assert!(r.fullmatch("#FFD40080"));
         assert!(!r.fullmatch("#FFD4008"));
         assert!(Regex::new(r"s\d+").unwrap().fullmatch("s١٢"));
+    }
+
+    #[test]
+    fn groups_lazy_and_case() {
+        let r = Regex::new(r"^(.+?)[ \t]+(\S+)$").unwrap();
+        let s: Vec<char> = "a b c".chars().collect();
+        let c = r.captures_at(&s, 0).unwrap();
+        assert_eq!(group(&s, &c, 1).as_deref(), Some("a b"));
+        assert_eq!(group(&s, &c, 2).as_deref(), Some("c"));
+        let r = Regex::new(r"(\d+):(\d{1,2})").unwrap();
+        assert_eq!(r.findall_groups("1:02 x 3:4"), vec![vec!["1", "02"], vec!["3", "4"]]);
+        let r = Regex::new(r"(?<![\d:])\d{1,2}:\d{2}").unwrap();
+        assert_eq!(r.sub("05:06 1:05:06", &mut |c, s| format!("<{}>", group(s, c, 0).unwrap())), "<05:06> <1:05>:06");
+        assert!(Regex::icase(r"^display_area$").unwrap().search("Display_Area"));
+        assert!(Regex::icase(r"\.(png|tiff?)$").unwrap().search("A.TIF"));
+        assert_eq!(Regex::new(r"\n\s*\n").unwrap().split("a\n\nb\n \nc"), vec!["a", "b", "c"]);
+        let r = Regex::new(r"(a)|b").unwrap();
+        let s: Vec<char> = "b".chars().collect();
+        assert_eq!(r.captures_at(&s, 0).unwrap()[1], None);
     }
 }

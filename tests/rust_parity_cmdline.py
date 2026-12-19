@@ -467,7 +467,7 @@ def not_ported_vectors(rng, folder):
     if not os.path.isdir(rich):
         workspace(rng, os.path.join(folder, "np-space"))
     out = [["doctor"], ["init", "x"], ["testdisc", "x"], ["validate", "basic"], ["split-disc", "basic"],
-           ["simulate", rich, "--simple-layout"], ["import-psd", "basic", "x.psd", "--menu", "m"], ["scenes", "x.mp4"], ["request", "r.json"], ["build", "basic", "-o", "out"],
+           ["simulate", rich, "--simple-layout"], ["import-psd", "basic", "x.psd", "--menu", "m"], ["scenes", "x.mp4"], ["request", "r.json"], ["build", "basic", "-o", "out", "--at", "23:00"],
            ["export-mp4", "basic", "-o", "x.mp4"], ["iso", "basic", "-o", "x.iso"],
            ["batch", "basic", "examples/batch/sessions.csv", "-o", "out"], ["queue", "basic", "batch"],
            ["burn", "x.iso"], ["transcode", "basic"], ["preview-menu", "basic", "-o", "x.png"],
