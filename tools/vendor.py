@@ -6,6 +6,8 @@ dvdcc), from PyPI or from a checkout of its repository.
     python tools/vendor.py udfkit --pypi            (the latest release)
     python tools/vendor.py udfkit ../udfkit         (a checkout)
     python tools/vendor.py --outdated               (what PyPI has that oncemore does not)
+    python tools/vendor.py udfkit --rust 0.3.3      (the Rust crate of that release, from GitHub)
+    python tools/vendor.py udfkit --rust 0.3.3 ../udfkit   (the same, from a checkout)
 
 The libraries are worked on, tested and released in their own
 repositories; oncemore takes a release (DECISIONS §105).
@@ -23,6 +25,18 @@ origin has, so that UPSTREAM names a commit anyone can fetch.
 Either way the copy goes into oncemore/_vendor/<library>, replacing what is
 there. Run oncemore's tests afterwards.
 
+--rust copies the library's Rust crate (its rust/ folder: Cargo.toml,
+Cargo.lock and src/, as the release's commit has them), the files the crate
+reads from beside it (its README, the contract it includes) at the same
+places, and its licence files into rust/vendor/<library>, replacing what
+is there, for oncemore's Rust core (rust/, whose Cargo.toml takes
+vendor/<library>/rust as a path dependency; DECISIONS §415). The release is the
+tag v<version>, and its Cargo.toml, pyproject.toml and __version__ must all
+say that version; UPSTREAM names the tag and its commit. Without a
+checkout the tag is cloned from GitHub. rust/Cargo.lock is updated to the
+new version. Take the same version as the Python copy (tests/test_vendor.py
+checks the two agree), then run cargo test and the Rust parity tests.
+
 --outdated prints "<library> <version oncemore has> <latest on PyPI>", a
 line for each library with a newer release; .github/workflows/
 library-updates.yml runs it every day and opens a pull request for each.
@@ -32,6 +46,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -41,6 +56,8 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VENDOR_ROOT = os.path.join(os.path.dirname(HERE), "oncemore", "_vendor")
+RUST_ROOT = os.path.join(os.path.dirname(HERE), "rust")
+RUST_VENDOR_ROOT = os.path.join(RUST_ROOT, "vendor")
 
 # each library: its licence and the licence files that go with the copy
 LIBRARIES = {
@@ -158,6 +175,117 @@ def from_pypi(name, version=None, vendor=None):
     return from_wheel(name, data, version, wheel["filename"], vendor)
 
 
+def _version_in(text, pattern):
+    m = re.search(pattern, text, re.M)
+    return m[1] if m else None
+
+
+def rust_from_git(name, version, checkout, vendor=None, lock=None):
+    """Copy the Rust crate of release `version` (the tag v<version>) out of
+    a git checkout of the library: rust/ as the tag's commit has it (only
+    the files git tracks, so no build output) and the licence files, into
+    rust/vendor/<name>."""
+    vendor = vendor or os.path.join(RUST_VENDOR_ROOT, name)
+    files = LIBRARIES[name][1]
+    tag = f"v{version}"
+    try:
+        commit = git(checkout, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    except subprocess.CalledProcessError:
+        raise SystemExit(f"{name}: no tag {tag} in {checkout} (git fetch --tags first)") from None
+    if not git(checkout, "branch", "-r", "--contains", commit):
+        raise SystemExit(f"{tag} ({commit[:12]}) is not on any remote branch: it is not a release")
+
+    def show(path):
+        try:
+            return subprocess.run(["git", "-C", checkout, "show", f"{commit}:{path}"], check=True,
+                                  capture_output=True).stdout
+        except subprocess.CalledProcessError:
+            raise SystemExit(f"{name} {tag}: no {path}") from None
+    cargo = show("rust/Cargo.toml").decode("utf-8")
+    said = {"rust/Cargo.toml": _version_in(cargo, r'^version\s*=\s*"([^"]+)"'),
+            "pyproject.toml": _version_in(show("pyproject.toml").decode("utf-8"), r'^version\s*=\s*"([^"]+)"'),
+            f"{name}/__init__.py": _version_in(show(f"{name}/__init__.py").decode("utf-8"),
+                                               r'^__version__\s*=\s*["\']([^"\']+)["\']')}
+    wrong = [f"{k} says {v!r}" for k, v in said.items() if v != version]
+    if wrong:
+        raise SystemExit(f"{name} {tag}: {', '.join(wrong)}, not {version!r}")
+    if _version_in(cargo, r'^name\s*=\s*"([^"]+)"') != name:
+        raise SystemExit(f"{name} {tag}: rust/Cargo.toml is not the crate {name}")
+    listed = git(checkout, "ls-tree", "-r", "--name-only", commit, "rust").splitlines()
+    # (and what the crate reads from beside rust/: its README, the contract
+    # include_str! takes; kept at the same places, so nothing is edited)
+    outside = set()
+    for m in re.finditer(r'^(?:readme|license-file)\s*=\s*"([^"]+)"', cargo, re.M):
+        outside.add(posixpath.normpath(posixpath.join("rust", m[1])))
+    for path in listed:
+        if path.endswith(".rs"):
+            for m in re.finditer(r'include_(?:str|bytes)!\(\s*"([^"]+)"', show(path).decode("utf-8")):
+                outside.add(posixpath.normpath(posixpath.join(posixpath.dirname(path), m[1])))
+    outside = sorted(p for p in outside if not p.startswith("rust/"))
+    if any(p.startswith("../") for p in outside):
+        raise SystemExit(f"{name} {tag}: the crate reads {outside} outside its repository")
+    contents = {p: show(p) for p in listed + outside}
+    licences = {f: show(f) for f in files}
+    _clear(vendor)
+    for path, data in contents.items():
+        out = os.path.join(vendor, *path.split("/"))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(data)
+    for f, data in licences.items():
+        with open(os.path.join(vendor, f), "wb") as out:
+            out.write(data)
+    with open(os.path.join(vendor, "UPSTREAM"), "w", encoding="utf-8") as f:
+        f.write(header(name) + f"copied from tag {tag}, commit {commit}\n"
+                f"the crate rust/ only (the Rust port of the Python package {name} {version}), and what it "
+                f"reads beside it ({', '.join(outside) or 'nothing'}); the Python package and its tests "
+                f"stay upstream\n")
+    _lock(name, version, lock)
+    return f"copied the {name} {version} crate ({len(listed)} files, {len(outside)} beside it) from {commit[:12]}"
+
+
+def _lock(name, version, lock=None):
+    """Set the library's version in rust/Cargo.lock, where it is a path
+    dependency of oncemore-core (cargo would on the next build)."""
+    lock = lock or os.path.join(RUST_ROOT, "Cargo.lock")
+    if not os.path.isfile(lock):
+        return
+    with open(lock, encoding="utf-8") as f:
+        text = f.read()
+    new = re.sub(rf'(\[\[package\]\]\nname = "{re.escape(name)}"\nversion = )"[^"]*"', rf'\1"{version}"', text)
+    if new != text:
+        with open(lock, "w", encoding="utf-8") as f:
+            f.write(new)
+
+
+def rust_from_github(name, version, vendor=None):
+    """rust_from_git on a clone of the tag from GitHub."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix=f"vendor-{name}-") as tmp:
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", f"v{version}",
+                        f"https://github.com/kajisho5/{name}", tmp], check=True)
+        # (a shallow clone knows no remote branch holds the tag: GitHub's does)
+        subprocess.run(["git", "-C", tmp, "fetch", "-q", "--depth", "1", "origin",
+                        f"+refs/tags/v{version}:refs/tags/v{version}", "+HEAD:refs/remotes/origin/HEAD"],
+                       check=True)
+        tip = git(tmp, "rev-parse", "refs/remotes/origin/HEAD")
+        tag = git(tmp, "rev-parse", f"refs/tags/v{version}^{{commit}}")
+        if tip != tag:
+            # (the tag is behind the default branch: take its history to check)
+            subprocess.run(["git", "-C", tmp, "fetch", "-q", "--unshallow", "origin"], check=True)
+        return rust_from_git(name, version, tmp, vendor)
+
+
+def rust_carried_version(name, vendor=None):
+    """The version of the crate copy rust/vendor/<name> holds."""
+    vendor = vendor or os.path.join(RUST_VENDOR_ROOT, name)
+    try:
+        with open(os.path.join(vendor, "rust", "Cargo.toml"), encoding="utf-8") as f:
+            return _version_in(f.read(), r'^version\s*=\s*"([^"]+)"')
+    except FileNotFoundError:
+        return None
+
+
 def carried_version(name, vendor=None):
     """The version of the copy oncemore carries (its __version__)."""
     vendor = vendor or os.path.join(VENDOR_ROOT, name)
@@ -197,6 +325,13 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     name, rest = args[0], args[1:]
+    if rest[:1] == ["--rust"] and len(rest) in (2, 3):
+        if len(rest) == 3:
+            done = rust_from_git(name, rest[1], os.path.abspath(rest[2]))
+        else:
+            done = rust_from_github(name, rest[1])
+        print(f"{done} into {os.path.relpath(os.path.join(RUST_VENDOR_ROOT, name))}")
+        return 0
     if rest[:1] == ["--pypi"] and len(rest) <= 2:
         done = from_pypi(name, rest[1] if len(rest) == 2 else None)
     elif len(rest) == 1 and os.path.isdir(os.path.join(rest[0], name)):

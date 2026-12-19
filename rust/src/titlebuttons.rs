@@ -1,8 +1,9 @@
 //! oncemore.titlebuttons's calculations (DECISIONS §409): the stretches of
 //! a title over which the same buttons show, their colours, and the
 //! buttons of each stretch (their areas, commands and arrow keys) as
-//! vtskit.menu takes them. Compiling the commands (vtskit.lang) and muxing
-//! the overlays (vtskit's subtitles) are left to the vendored library.
+//! vtskit.menu takes them, made with the vtskit crate (DECISIONS §415).
+//! Compiling the commands (vtskit.lang) and muxing the overlays (vtskit's
+//! subtitles) are not ported; the parity tests replay them on the crate.
 
 use crate::errors::Result;
 use crate::json::Json;
@@ -10,6 +11,8 @@ use crate::model::{Title, TitleButton};
 use crate::navigation;
 use crate::project::{self, Shown};
 use crate::videots::ycc;
+use vtskit::menu::{Button, TitleButtons};
+use vtskit::py::{Num, Val};
 
 /// _snap(t, fps): a time at the start of its frame
 pub fn snap(t: f64, fps: (i64, i64)) -> Result<f64> {
@@ -58,29 +61,22 @@ fn add(a: &Json, b: &Json) -> Json {
     }
 }
 
-/// A vtskit.menu.Button: its rectangle, its command and the numbers of the
-/// buttons up, down, left and right.
-pub struct VtsButton {
-    pub rect: [Json; 4],
-    pub command: Json,
-    pub nav: [i64; 4],
-}
-
-/// A vtskit.menu.TitleButtons: a stretch's buttons and the contrasts of the
-/// highlight (colour 0) and the selection (colour 1).
-pub struct VtsStretch {
-    pub start: f64,
-    pub end: Option<f64>,
-    pub buttons: Vec<VtsButton>,
-    pub highlight: (i64, i64),
-    pub select: (i64, i64),
+/// A coordinate of a button's rectangle (the schema's integers)
+fn coord(v: &Json) -> Result<i64> {
+    match v {
+        Json::Int(i) => Ok(*i),
+        _ => crate::errors::raise("TypeError", format!("a button's rectangle holds {}", v.repr())),
+    }
 }
 
 /// vts_buttons(title, fps, commands)
-pub fn vts_buttons(t: &Title, fps: (i64, i64), commands: &[Json]) -> Result<Vec<VtsStretch>> {
+/// (each a vtskit.menu.TitleButtons: its buttons' rectangles, commands
+/// and arrow keys, the highlight as colour 0 and the selection as colour 1
+/// with their contrasts)
+pub fn vts_buttons(t: &Title, fps: (i64, i64), commands: &[Vec<u8>]) -> Result<Vec<TitleButtons>> {
     let (_, (hl, sel)) = colours(t)?;
     let command = |id: &Json| {
-        let mut found = Json::Null;
+        let mut found = vec![];
         for (b, c) in t.buttons.iter().zip(commands) {
             if b.id == *id {
                 found = c.clone();
@@ -108,10 +104,30 @@ pub fn vts_buttons(t: &Title, fps: (i64, i64), commands: &[Json]) -> Result<Vec<
                 for (k, d) in navigation::DIRECTIONS.iter().enumerate() {
                     to[k] = number(n.get(d).unwrap_or(&Json::Null));
                 }
-                VtsButton { rect: rect(b), command: command(&b.id), nav: to }
+                let r = rect(b);
+                Ok(Button {
+                    rect: (coord(&r[0])?, coord(&r[1])?, coord(&r[2])?, coord(&r[3])?),
+                    command: command(&b.id),
+                    up: to[0],
+                    down: to[1],
+                    left: to[2],
+                    right: to[3],
+                    auto: false,
+                })
             })
-            .collect();
-        out.push(VtsStretch { start, end, buttons, highlight: (0, hl), select: (1, sel) });
+            .collect::<Result<Vec<_>>>()?;
+        let pair = |a: i64, b: i64| vec![Val::Int(a), Val::Int(b)];
+        out.push(TitleButtons {
+            start: Num::Float(start),
+            end: end.map(Num::Float),
+            buttons,
+            highlight: pair(0, hl),
+            select: pair(1, sel),
+            normal: None,
+            overlay: None,
+            first_button: 0,
+            button_offset: 0,
+        });
     }
     Ok(out)
 }

@@ -10,6 +10,8 @@ mod parity6;
 mod parity7a;
 // step 7b (DECISIONS §414)
 mod parity7b;
+// step 7c (DECISIONS §415): the library crates
+mod parity7c;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -1033,6 +1035,13 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
         _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
         // step 7b (DECISIONS §414)
         _ if STEP7B.iter().any(|p| f.starts_with(p)) => return parity7b::call(f, args),
+        // step 7c (DECISIONS §415): the library crates
+        _ if f.starts_with("libs.") => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity7c::call(f, args, &|data, facts| built(data, facts, schema));
+        }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
             files.resolve(&schema)?;

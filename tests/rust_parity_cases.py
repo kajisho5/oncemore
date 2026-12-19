@@ -4990,6 +4990,25 @@ def update_cases(rng, folder=None):
                         "set_skipped": [op, rng.choice(["1.8.0", "2", None, "1.8.0.0", "x", 3, "٣.٤"])],
                         "start": [op, rng.random() < 0.2, now]}.get(op, [op]))
         out.append(C("update.settings", data, rng.choice([None, "1", "0", " 1 ", "", "yes", "\u30001"]), ops))
+# -- step 7c (DECISIONS §415): the library crates, on the calls oncemore makes
+
+def libs_cases(rng, folder=None):
+    """The library calls of the test discs and the sample project built as
+    DVD and Blu-ray (recorded; tests/rust_parity_libs.py), cases made from
+    them (refused ones among them), captions, the Blu-ray navigation of the
+    build's projects and their DVD command texts compiled. Needs ffmpeg."""
+    import shutil
+    import tempfile
+    from tests import rust_parity_libs as libs
+    out = []
+    # (without a folder, as bench.py asks: one left in the temporary folder)
+    roots = libs.record_builds(folder or tempfile.mkdtemp(prefix="oncemore-libs-"))
+    for root in roots:
+        recorded, _ = libs.recorded(root)
+        out += recorded + libs.more_cases(root, recorded, rng)
+    out += libs.caption_cases(roots[0], rng, shutil.which("ffmpeg"))
+    out += libs.navigation_cases(_projects(rng, 150))
+    out += [C("libs.vtskit.disc", data, facts) for data, facts in _projects(rng, 150, ("menus",))]
     return out
 
 
@@ -5045,6 +5064,8 @@ MODULES = {
     "discread": discread_cases,
     "batch": batch_cases,
     "update": update_cases,
+    # step 7c (DECISIONS §415): the library crates
+    "libs": libs_cases,
 }
 
 

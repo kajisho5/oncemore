@@ -11516,3 +11516,108 @@ fixed here:
 (the start check's decision is ported, its HTTP is not), reading and
 writing the settings file (7a), `tools`, `encode` and `build`'s builds
 (given by the caller), and udfkit itself (7c).
+## 415. Rust port of the core, step 7c: the four library crates
+
+The disc formats are four libraries of their own repositories (§105), and
+each now has a Rust crate beside its Python package, std only, in the
+library's `rust/` folder. oncemore's Rust core (`rust/`) takes them the way
+the Python package takes `oncemore/_vendor/`:
+
+* `tools/vendor.py <library> --rust <version> [checkout]` copies the crate
+  of a release into `rust/vendor/<library>/`, replacing what is there: the
+  files git tracks under `rust/` at the commit of the tag `v<version>`
+  (no build output), the files the crate reads from beside it at the same
+  places (its README, the `contract/contract.json` that bdmvkit, dvdcc and
+  udfkit include with `include_str!`; found from Cargo.toml and the
+  `include_str!`/`include_bytes!` in the sources, so nothing is edited),
+  and the licence files. The tag must be on a remote branch (a release),
+  and the crate's Cargo.toml, the pyproject.toml and `__version__` must all
+  say that version. UPSTREAM names the tag and its commit. Without a
+  checkout the tag is cloned from GitHub. `rust/Cargo.lock` is updated.
+  The copies are never edited (CLAUDE.md says so, as for
+  `oncemore/_vendor/`); `tests/test_vendor.py` checks that each Rust copy
+  is the version of the Python copy, and the library-updates workflow
+  takes both in the same pull request.
+* `rust/Cargo.toml` has them as path dependencies
+  (`vendor/<library>/rust`). Taken: vtskit 0.7.3
+  (9e42f2a3a92ce6fe546099d00aed6d54551792e7), udfkit 0.3.3
+  (d2b84d29dc72dfe4dc7a2877e467e2165634591b), bdmvkit 0.12.0
+  (6b350ae4b28e2b24ca3adb8cd2235934399d31d2), dvdcc 0.2.2
+  (8f669eeec18dbc97a5817f97a85d837692bc2a87): the versions
+  `oncemore/_vendor/` carries. Still std only; `cargo build` and
+  `cargo test` work offline.
+
+Where the Rust core already ports a caller, it now calls the crate:
+`project`'s Blu-ray limits are bdmvkit's constants (`MAX_AUDIO_TRACKS`,
+`MAX_TITLES`, `MAX_CHAPTERS`, `MAX_ANGLES`), `videots.menu_buttons_most`
+uses vtskit's `menu.groups`, `videots.disc_of` gives the `lang.Disc` itself
+(`LangDisc::lang`), `titlebuttons.vts_buttons` makes vtskit's
+`TitleButtons` and `Button`, and `bdmenu`'s decoration buttons are
+bdmvkit's `igs::Button` (the step-6 parity cases print the library objects
+now, on both sides, where they printed stand-ins).
+
+The other callers are not ported yet: `build` (the VIDEO_TS and BDMV
+writers through `videots` and `bluray`, the scripts' check, the Blu-ray
+subtitle tracks), `subtitles` (the DVD subtitle muxer), `encode`
+(captions), `bdmenu`'s IG stream and `discimage` (`captions` and
+`discimage` themselves are being ported in steps 7a and 7b, over an
+interface to the library; their implementation on these crates can follow
+once both are on main). For them the parity driver calls the crates the
+way the Python calls the libraries, on oncemore's own inputs.
+`tests/rust_parity_libs.py record FOLDER ARGS...` runs `oncemore ARGS...`
+with every call of a vendored library written down (its arguments as
+JSON, the files it reads copied aside, and what it made), and each call is
+a parity case: the Python driver replays it on the vendored package, the
+Rust driver (`rust/src/parity7c.rs`) on the crate, and their results and
+the digests of every file they wrote are compared. `udfkit` goes through
+`oncemore.discimage` (an UdfError is an OncemoreError, ECC on by default)
+and dvdcc through `oncemore.captions` (a CaptionError from a load is a
+ProjectError) on both sides.
+
+`test_libs` records four builds (`oncemore testdisc` and `oncemore init`,
+each as a DVD and a Blu-ray, `iso --fast`, the image dated 2000-01-01 as
+`tools/golden.py` does): 89 calls (titlesets and the VMG written as a
+whole VIDEO_TS, subtitle units and the mux, the command compiler, the ISO
+images, plan and volume names, IG streams and their stream type, PGS
+timelines, palettes, pictures and .sup files, the BDMV folder with its
+.mpls, .clpi and the clips). Each replayed in Python must give what the
+build made, so a case is the call oncemore made. To them come cases made
+from them (every stream and clip read scanned; a titleset 100, a language
+that is not one, a VM command of 1 byte, cues that end first or fall off
+the screen, labels a disc cannot carry, a date before 1970, a menu with
+no buttons, colours that are none, a playlist of a title that is not
+there, chapters past the clip, the clips copied rather than moved),
+`oncemore.captions` on SubRip, WebVTT, ASS, text script and .scc files
+(broken, empty and missing ones too) at several offsets, positions and
+standards with `inject_file` into an MPEG-2 stream ffmpeg makes, bdmvkit's
+`Navigation` of the build's projects as `bluray.program` makes them, and
+their DVD command texts (`author`'s, ported) compiled by the ported
+`videots.disc_of`'s `lang.Disc`. 575 cases, 129 of them refused; all equal
+byte for byte. No fault was found in the Python (nor in the crates). The
+test takes about 140 s, most of it the four builds; it needs ffmpeg, which
+CI has on Ubuntu and macOS.
+
+`python rust/tools/bench.py libs`: 10.5 s for Python, 15.0 s for Rust.
+That is the drivers', not the libraries': the Rust driver hashes every
+file it checks (the ISO images and the clips, about 1.5 GB) with the core's
+SHA-256, which uses no SHA instructions of the processor, and hashlib
+does; without the hashing the ISO cases take 1.4 s in Rust against 2.6 s in
+Python with it. By function, Rust against Python: IG streams 0.10 s
+against 1.92 s, subtitle units 0.01 against 0.27, PGS 0.05 against 0.38,
+the command compiler 0.00 against 0.18, VIDEO_TS 2.5 against 3.1 (both
+mostly writing files).
+
+**Licences, for the owner.** vtskit and bdmvkit are LGPL-3.0-or-later;
+udfkit and dvdcc Apache-2.0. A Rust crate is linked statically into the
+program that uses it, so when the Mac app ships the Rust core, the LGPL
+(section 4) asks that a person can relink the app with a changed vtskit or
+bdmvkit: the app's own object files (or its source) must be offered so
+that the program can be relinked, with the library's source, which is
+public on GitHub at the commit UPSTREAM names (or the app links the
+libraries dynamically, which Rust does not do for crates by default). The
+app must also carry the licence texts and notices: COPYING and
+COPYING.LESSER for each LGPL library, a notice that it uses them and under
+which licence, and LICENSE and NOTICE for udfkit and dvdcc. The vtskit
+release carries COPYING.LESSER but not COPYING (the GPL the LGPL builds
+on); the copy has what the release has. None of this is decided here: the
+app does not ship the Rust yet (§396).

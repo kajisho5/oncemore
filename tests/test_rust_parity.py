@@ -65,6 +65,14 @@ check and download with the replies given and each request recorded as
 the curl command the port runs, and the settings of the check at start).
 
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
+Step 7c (§415): the four disc libraries' Rust crates (rust/vendor) against
+the vendored Python libraries, on the calls oncemore makes building the
+test discs and the sample project as DVD and Blu-ray (recorded by
+tests/rust_parity_libs.py, each replayed in Python and checked against
+what the build made), calls changed to be refused, captions, the Blu-ray
+navigation and the DVD command texts of the build's projects.
+
+Without cargo the test is skipped, and the lpcmfix and libs tests without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
 
@@ -507,6 +515,37 @@ class RustParity(unittest.TestCase):
         for case, line in zip(cases, lines):
             n = counts.setdefault(case["fn"], [0, 0])
             n['"error": {' in line or '"raise": ' in line] += 1
+    # -- step 7c (§415): the library crates on the calls oncemore makes
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_libs(self):
+        import random
+        from tests import rust_parity_libs as libs
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["libs"](random.Random("libs-415"), tmp)
+            py = self.check("libs", cases)
+            lines = [json.loads(x) for x in py.stdout.decode().splitlines()]
+            # each recorded call replayed in Python makes what the build made
+            wanted = 0
+            for k in range(len(libs.BUILDS)):
+                rec, wants = libs.recorded(os.path.join(tmp, f"rec-{k}"))
+                self.assertGreaterEqual(len(rec), 3, f"build {k}")
+                for case, want in zip(rec, wants):
+                    got = lines[cases.index(case)]["ok"]
+                    if isinstance(want, dict) and want.get("left", []) is None:
+                        got, want = dict(got, left=None), want
+                    self.assertEqual(got, want, f"{case['fn']}: {json.dumps(case)[:300]}")
+                    wanted += 1
+            self.assertGreater(wanted, 80)
+        counts = {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+        least = {"libs.vtskit.videots": (2, 6), "libs.vtskit.mux": (3, 0), "libs.vtskit.unit": (30, 5),
+                 "libs.vtskit.scan": (6, 2), "libs.vtskit.lang": (2, 1), "libs.vtskit.disc": (100, 15),
+                 "libs.udfkit.image": (15, 20), "libs.bdmvkit.ig": (6, 4), "libs.bdmvkit.patch": (5, 0),
+                 "libs.bdmvkit.pgs": (30, 10), "libs.bdmvkit.m2ts": (8, 4), "libs.bdmvkit.program": (3, 2),
+                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10)}
         for fn, (ran, refused) in least.items():
             got = counts.get(fn, [0, 0])
             self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")

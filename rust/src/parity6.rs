@@ -585,22 +585,41 @@ fn titlebuttons_case(p: &Project, modes: &Json) -> Result<Json> {
         let colours = caught(titlebuttons::colours(t).map(|((h, s), (ch, cs))| {
             Json::Arr(vec![Json::Arr(vec![ints(&h), ints(&s)]), ints(&[ch, cs])])
         }));
-        let commands: Vec<Json> = t.buttons.iter().map(|b| Json::Str(format!("cmd:{}", b.id.to_str()))).collect();
+        // (the vtskit crate's TitleButtons, as the Python driver prints
+        // vtskit's; §415)
+        let commands: Vec<Vec<u8>> = (0..t.buttons.len()).map(|k| vec![k as u8 + 1; 8]).collect();
+        let num = |n: &vtskit::py::Num| match n {
+            vtskit::py::Num::Int(i) => Json::Int(*i),
+            vtskit::py::Num::Float(f) => Json::Float(*f),
+        };
+        let val = |v: &vtskit::py::Val| match v {
+            vtskit::py::Val::Int(i) => Json::Int(*i),
+            other => Json::Str(format!("{other:?}")),
+        };
         let vts = caught(titlebuttons::vts_buttons(t, fps, &commands).map(|v| {
             Json::Arr(
                 v.into_iter()
                     .map(|st| {
                         Json::Arr(vec![
-                            Json::Float(st.start),
-                            opt_f(st.end),
+                            num(&st.start),
+                            st.end.as_ref().map_or(Json::Null, num),
                             Json::Arr(
                                 st.buttons
                                     .into_iter()
-                                    .map(|b| Json::Arr(vec![Json::Arr(b.rect.to_vec()), b.command, ints(&b.nav)]))
+                                    .map(|b| {
+                                        let (x0, y0, x1, y1) = b.rect;
+                                        Json::Arr(vec![
+                                            ints(&[x0, y0, x1, y1]),
+                                            Json::Str(b.command.iter().map(|c| format!("{c:02x}")).collect()),
+                                            ints(&[b.up, b.down, b.left, b.right]),
+                                            Json::Bool(b.auto),
+                                        ])
+                                    })
                                     .collect(),
                             ),
-                            ints(&[st.highlight.0, st.highlight.1]),
-                            ints(&[st.select.0, st.select.1]),
+                            Json::Arr(st.highlight.iter().map(val).collect()),
+                            Json::Arr(st.select.iter().map(val).collect()),
+                            Json::Arr(vec![Json::Int(st.first_button), Json::Int(st.button_offset)]),
                         ])
                     })
                     .collect(),
@@ -735,20 +754,24 @@ fn bdmenu_pixels(args: &[Json]) -> Result<Json> {
         }),
     );
     let decorations = caught(Ok(Json::Arr(bdmenu::decorations(&look, &rects, w, h).iter().map(|d| ints(d)).collect())));
-    let buttons = caught(bdmenu::decoration_buttons(&look, &rects, w, h).map(|v| {
+    // (the bdmvkit crate's igs.Button, as the Python driver prints
+    // bdmvkit's; §415)
+    let buttons = caught(bdmenu::decoration_buttons(&look, &rects, w, h, home.as_str().unwrap_or("")).map(|v| {
         Json::Arr(
             v.into_iter()
-                .map(|(name, x, y, bw, bh, pic)| {
+                .map(|b| {
+                    let same = b.activated.as_ref() == Some(&b.selected) && b.normal.as_ref() == Some(&b.selected);
                     Json::Arr(vec![
-                        Json::Str(name),
-                        Json::Int(x),
-                        Json::Int(y),
-                        Json::Int(bw),
-                        Json::Int(bh),
-                        digest(&pic),
-                        Json::Bool(true),
-                        Json::Arr(vec![]),
-                        obj(vec![("up", home.clone()), ("down", home.clone()), ("left", home.clone()), ("right", home.clone())]),
+                        Json::Str(b.id),
+                        Json::Int(b.x),
+                        Json::Int(b.y),
+                        Json::Int(b.w),
+                        Json::Int(b.h),
+                        digest(&b.selected),
+                        Json::Bool(same),
+                        Json::Arr(b.commands.iter().map(|c| Json::Str(c.iter().map(|x| format!("{x:02x}")).collect())).collect()),
+                        Json::Obj(b.nav.into_iter().map(|(d, t)| (d, Json::Str(t))).collect()),
+                        Json::Bool(b.auto),
                     ])
                 })
                 .collect(),
