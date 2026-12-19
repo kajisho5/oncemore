@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import unittest
 
+from . import pagekeys
 from .test_gui import GuiServer
 
 try:
@@ -65,8 +66,9 @@ class TestClassicKeys(unittest.TestCase):
             page.evaluate("window.__keys = []; const o = simCall; simCall = (k) => { window.__keys.push(k); return o(k); };")
             page.locator("#sim-screen").focus()
             page.keyboard.press("Space")
-            page.keyboard.press("Control+ArrowRight")
-            page.keyboard.press("Control+ArrowLeft")
+            mod = pagekeys.mod(page)
+            page.keyboard.press(f"{mod}+ArrowRight")
+            page.keyboard.press(f"{mod}+ArrowLeft")
             page.keyboard.press("ArrowDown")
             self.assertEqual([k for k in page.evaluate("window.__keys") if k], ["play", "next", "prev", "down"])   # (None: the first screen)
             browser.close()
@@ -91,7 +93,9 @@ class TestClassicKeys(unittest.TestCase):
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.click(".nav-item[data-view=menu][data-id=main]", timeout=120000)
             btn = page.locator(".stage .el.button[data-i='0']")
-            btn.click(button="right", modifiers=["Control"])
+            # (on a Mac ⌘ and Control with the click; Control alone is the right click there)
+            keys = ["Meta", "Control"] if pagekeys.is_mac(page) else pagekeys.CONTROL
+            btn.click(button="right", modifiers=keys)
             page.locator(".popup").wait_for()
             items = page.locator(".popup button").all_inner_texts()
             self.assertEqual(len(items), 2)

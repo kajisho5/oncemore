@@ -12535,3 +12535,47 @@ oncemore and of the four libraries' crates as built, ready to build. The
 app and the README say where to find it. Object files are not shipped,
 and the libraries are not linked dynamically. This is done with the
 switch to Rust (task "2.0"), not here.
+
+## 432. The Rust free-space refusal carries its hint and details
+
+`space.check` in Python refuses with a hint (make room, or choose a media
+cache folder on another disk) and details (`problem` "no_space", `needed`,
+`free`, `folder`), which the app uses to say which disk is full. The Rust
+port raised the message alone. A step-8f case with 1000 bytes free showed it
+once CI ran the parity cases on #297. `rust/src/space.rs` now raises the same
+hint and details, and `test_rust_parity`'s build cases compare them.
+
+## 433. Browser tests press the keys the page takes, on a Mac too
+
+§424 installed Playwright in the macOS CI job, so the full suite's browser
+tests ran on a Mac for the first time, and 15 of them failed there. The app
+was right; the tests were written off a Mac. On a Mac the app takes ⌘ for its
+shortcuts and for adding to a selection (`IS_MAC`, `modKey`,
+`addsToSelection`), and the browser turns Control-click into a right click.
+The tests pressed Control for Undo, Copy, Paste, Duplicate, Preferences, the
+Timeline's frame and poster keys, the Preview's chapter keys and adding a
+row, a file or a button to a selection.
+
+`tests/pagekeys.py` now asks the page which it is: `mod(page)` is "Meta" on
+a page that runs as on a Mac and "Control" elsewhere, as
+`test_confirms_330` did already. The layers under the pointer are a
+⌘-Control right click on a Mac. Tests that chose by `sys.platform` ask the
+page too, so a page told it is a Mac (or not) is tested as one whatever runs
+the test. `test_rightclick.test_elsewhere` makes its page run as off a Mac
+and sends the events a Ctrl-click sends there, as `test_mac` sends a Mac's.
+
+`test_rotate_flip_and_guides` pressed the Rotate tool at the right edge of
+the turned button's box. At 15° that corner of the box lies outside the
+button, by an amount that depends on the label's width in the system font,
+so on a Mac the press could miss it. It now presses on the button, 15 pixels
+right of its centre; the quarter turn and the 45° steps are checked as before.
+
+`tests/test_pagekeys.py` fails on a browser test that presses Control with a
+key, holds it, or clicks with Control alone, unless its line says the Control
+is on purpose (the Mac test's Control+D, which must do nothing there).
+
+Every changed test passes on Linux as it is. With every page told it runs on
+a Mac (`navigator.platform` "MacIntel" before load) all pass but the copy and
+paste between two projects: the app leaves ⌘C and ⌘V to the browser's own
+copy and paste events (§205), and a browser on Linux sends them for Ctrl+C,
+not for ⌘C, whatever the page is told. A real Mac runs them all in CI.
