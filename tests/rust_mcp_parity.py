@@ -292,6 +292,10 @@ class RustMcpParity(unittest.TestCase):
                        ONCEMORE_CACHE=os.path.join(cls.folder, "cache"), TZ="UTC")
         for k in ("ONCEMORE_FFMPEG", "ONCEMORE_FFPROBE", "ONCEMORE_RUST_AS_PYTHON"):
             cls.env.pop(k, None)
+        # (no ffmpeg anywhere: on macOS Homebrew's ffmpeg-full keg is found
+        # outside PATH unless the variables name a program that is not there; §425)
+        for k in ("ONCEMORE_FFMPEG", "ONCEMORE_FFPROBE"):
+            cls.env[k] = os.path.join(bare, "absent-" + k.lower())
         cls.version = ".".join(map(str, sys.version_info[:3]))
 
     @classmethod
@@ -390,7 +394,8 @@ class RustMcpParity(unittest.TestCase):
             with open(os.path.join(progs, name), "w") as f:
                 f.write(f"#!/bin/sh\n{text}\n")
             os.chmod(os.path.join(progs, name), 0o755)
-        _, out, _, _ = self.serve(True, s.lines, env=dict(self.env, PATH=progs))
+        _, out, _, _ = self.serve(True, s.lines, env=dict(self.env, PATH=progs, ONCEMORE_FFMPEG=os.path.join(progs, "ffmpeg"),
+                                                          ONCEMORE_FFPROBE=os.path.join(progs, "ffprobe")))
         replies = [json.loads(x) for x in out.splitlines()]
         self.assertEqual(len(replies), len(NOT_PORTED))
         for key, r in zip(NOT_PORTED, replies):

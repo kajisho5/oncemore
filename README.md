@@ -90,7 +90,9 @@ You can also run it from a checkout without installing: `python -m oncemore ...`
 
 Tool locations can be overridden with `ONCEMORE_FFMPEG`, `ONCEMORE_FFPROBE`,
 `ONCEMORE_GENISOIMAGE`, `ONCEMORE_MKISOFS`, `ONCEMORE_XORRISO`, and the menu
-font with `ONCEMORE_FONT`. Folders: `ONCEMORE_CACHE` (the media cache),
+font with `ONCEMORE_FONT`. A variable that is set names that program or
+none: when it names no program, oncemore says the tool is missing rather than
+use another one (DECISIONS §425). Folders: `ONCEMORE_CACHE` (the media cache),
 `ONCEMORE_TEMPLATES` (My Templates), `ONCEMORE_STYLES` (My Styles),
 `ONCEMORE_ENCODE_PRESETS` (encode presets) and `ONCEMORE_CONFIG` (recent
 projects and settings).

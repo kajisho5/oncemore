@@ -2384,8 +2384,18 @@ fn pid_alive(pid: i64, me: i64) -> bool {
     if pid == me {
         return true;
     }
-    // (os.kill(pid, 0): a process that is there, or one not ours)
-    std::path::Path::new(&format!("/proc/{pid}")).exists() || !std::path::Path::new("/proc/self").exists()
+    // os.kill(pid, 0): only "no such process" (ESRCH) means it is gone; a
+    // process that is there, or one not ours (EPERM), holds it. /proc is not
+    // on macOS, so ask the system as Python does (§425).
+    extern "C" {
+        fn kill(pid: i32, sig: i32) -> i32;
+    }
+    let Ok(pid) = i32::try_from(pid) else { return true };
+    // SAFETY: signal 0 sends nothing; it only asks whether pid can be signalled.
+    if unsafe { kill(pid, 0) } == 0 {
+        return true;
+    }
+    std::io::Error::last_os_error().raw_os_error() != Some(3)
 }
 
 fn others_running(store: &str, mine: Option<&str>, me: i64) -> bool {

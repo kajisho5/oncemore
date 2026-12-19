@@ -106,9 +106,10 @@ class TestCli(unittest.TestCase):
                 json.dump(data, f)
             empty = os.path.join(d, "emptybin")
             os.mkdir(empty)
-            env = {"PATH": empty, "ONCEMORE_FFMPEG": "", "ONCEMORE_FFPROBE": ""}
-            if sys.platform == "darwin":
-                self.skipTest("Homebrew kegs are searched outside PATH on macOS")
+            # (variables naming no program: no Homebrew keg or bundled copy in
+            # their place, so this runs on macOS too; DECISIONS §425)
+            env = {"PATH": empty, "ONCEMORE_FFMPEG": os.path.join(empty, "none"),
+                   "ONCEMORE_FFPROBE": os.path.join(empty, "none")}
             rc, out, err = run_cli("build", d, "-o", os.path.join(d, "out"), env=env)
             self.assertEqual(rc, 3)
             self.assertIn("Missing external tools", err)

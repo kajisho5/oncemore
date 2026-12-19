@@ -417,6 +417,7 @@ pub fn find(name: &str) -> Option<String> {
         return hit.clone();
     }
     let mut path = None;
+    let mut chosen = false;
     let env = match name {
         "ffmpeg" => Some("ONCEMORE_FFMPEG"),
         "ffprobe" => Some("ONCEMORE_FFPROBE"),
@@ -427,6 +428,8 @@ pub fn find(name: &str) -> Option<String> {
     };
     if let Some(Ok(cand)) = env.map(std::env::var) {
         if !cand.is_empty() {
+            // (that program or none: no other is used in its place; §425)
+            chosen = true;
             path = if isfile(&cand) {
                 Some(cand.clone())
             } else {
@@ -434,13 +437,13 @@ pub fn find(name: &str) -> Option<String> {
             };
         }
     }
-    if path.is_none() && matches!(name, "ffmpeg" | "ffprobe") {
+    if path.is_none() && !chosen && matches!(name, "ffmpeg" | "ffprobe") {
         let cand = join(&bundled_dir(), name);
         if executable(&cand) {
             path = Some(cand);
         }
     }
-    if path.is_none() && matches!(name, "ffmpeg" | "ffprobe") && cfg!(target_os = "macos") {
+    if path.is_none() && !chosen && matches!(name, "ffmpeg" | "ffprobe") && cfg!(target_os = "macos") {
         for keg in [
             "/opt/homebrew/opt/ffmpeg-full/bin",
             "/usr/local/opt/ffmpeg-full/bin",
@@ -452,7 +455,7 @@ pub fn find(name: &str) -> Option<String> {
             }
         }
     }
-    if path.is_none() {
+    if path.is_none() && !chosen {
         path = which(name);
     }
     which_cache()

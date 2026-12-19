@@ -208,19 +208,22 @@ impl<'a> Tools<'a> {
             return p.clone();
         }
         let mut path: Option<String> = None;
+        let mut chosen = false;
         if let Some(var) = env_override(name) {
             if let Some(cand) = self.host.getenv(var).filter(|v| !v.is_empty()) {
+                // (that program or none: no other is used in its place; §425)
+                chosen = true;
                 path = if self.host.isfile(&cand) { Some(cand) } else { self.host.which(&cand) };
             }
         }
         let ff = name == "ffmpeg" || name == "ffprobe";
-        if path.is_none() && ff {
+        if path.is_none() && !chosen && ff {
             let cand = join(&self.host.bundled_dir(), name);
             if self.host.isfile(&cand) && self.host.executable(&cand) {
                 path = Some(cand);
             }
         }
-        if path.is_none() && ff && self.is_macos() {
+        if path.is_none() && !chosen && ff && self.is_macos() {
             for keg in FFMPEG_KEGS {
                 let cand = join(keg, name);
                 if self.host.executable(&cand) {
@@ -229,7 +232,7 @@ impl<'a> Tools<'a> {
                 }
             }
         }
-        if path.is_none() {
+        if path.is_none() && !chosen {
             path = self.host.which(name);
         }
         self.cache.found.insert(name.to_string(), path.clone());

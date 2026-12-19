@@ -76,6 +76,7 @@ oncemore doctor
 
 ツールの場所は `ONCEMORE_FFMPEG`、`ONCEMORE_FFPROBE`、`ONCEMORE_GENISOIMAGE`、
 `ONCEMORE_MKISOFS`、`ONCEMORE_XORRISO`、メニューのフォントは `ONCEMORE_FONT` で上書きできます。
+設定した変数はそのプログラムだけを指します。そこにプログラムが無ければ、ほかのプログラムを代わりに使わず、ツールが無いと伝えます（DECISIONS §425）。
 フォルダーは `ONCEMORE_CACHE`（メディアキャッシュ）、`ONCEMORE_TEMPLATES`（マイテンプレート）、
 `ONCEMORE_STYLES`（マイスタイル）、`ONCEMORE_ENCODE_PRESETS`（エンコードプリセット）、
 `ONCEMORE_CONFIG`（最近のプロジェクトと設定）で変えられます。

@@ -12465,3 +12465,41 @@ Playwright lines from the macOS job and expects that report.
 
 The same change removes a second copy of the step-7e sentence from
 README.ja.md. The step-8 merge had left it there.
+
+## 425. A named program is that program or none; a lock's owner is asked as Python asks
+
+The macOS CI run of #295 failed in three places. Ubuntu passed in all
+three.
+
+**The MCP sessions found Homebrew's ffmpeg.** The MCP parity test
+(§422) runs both servers with a `PATH` that holds no programs, and it
+unsets `ONCEMORE_FFMPEG` and `ONCEMORE_FFPROBE`, so that ffmpeg is not
+asked. On macOS, `tools.find` still looks in the `ffmpeg-full` keg
+outside `PATH` (§130). The CI runner has that keg, so both servers found
+an ffmpeg that draws text. The Rust server then answers `simulate` as
+not ported, as §422 says it does, and Python simulates. The test meant
+to run with no ffmpeg at all, and on a Mac nothing could arrange that.
+
+A variable that names a program now means that program or none. When
+`ONCEMORE_FFMPEG` (or `ONCEMORE_FFPROBE`, `ONCEMORE_XORRISO`, and the
+others) is set and names no program, `find` returns none. It no longer
+falls back to the bundled copy, a keg or `PATH`. A person who points
+oncemore at an ffmpeg wants that ffmpeg. Before, a typo there quietly
+used some other ffmpeg; now the missing-tools message says so. An empty
+variable still counts as unset. The same rule is in both Rust copies of
+`find` (`tools.rs` and `gui/sys.rs`), and the step-7a cases already set
+these variables to missing programs with kegs present, so the parity
+test holds the two to it.
+
+The MCP test now sets both variables to programs that are not there. The
+same change lets `test_cli`'s missing-tools test run on macOS. It skipped
+there before ("Homebrew kegs are searched outside PATH").
+`tests/test_tool_override.py` checks that a missing named program is not
+replaced, by `PATH` or by a keg.
+
+**A stale image lock looked held on macOS.** `buildflow.rs`'s
+`pid_alive` read `/proc/PID`, and where there is no `/proc` it said every
+process was alive. Python calls `os.kill(pid, 0)`: only "no such process"
+means the process is gone. A lock left by process 999999 (a step-8f case)
+was free in Python and "being built already" in Rust. Rust now calls
+`kill(pid, 0)` too and reads the error the same way.
