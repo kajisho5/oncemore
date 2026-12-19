@@ -11767,3 +11767,97 @@ Time on the test's machine (median of five): the Rust server prints its
 address 0.004 s after it is started, the Python one 0.235 s; the 133
 requests that are answered take 0.157 s against 0.263 s, most of it the
 connections and the 940 KB of app.js.
+## 417. Rust port of the CLI, step 7e: arguments and the ported commands
+
+Step 7e of the port (method A, §396): oncemore's command line in Rust,
+beside the Python, which stays the code that runs and ships.
+`oncemore-core cli ARGS` is `python -m oncemore ARGS`; the binary named
+`oncemore` (`cli::PROG`) runs it the same way, so the final program only
+changes the name. The standard library only, as before.
+
+**The arguments.** `rust/src/argparse.rs` copies argparse for exactly what
+`cli.make_parser` uses (sub-commands and nested ones, store, store_true,
+append, help, version, choices, types, defaults, nargs `?` and `+`,
+required options, parents, `set_defaults`), and `rust/src/cli.rs` builds
+the same parser. The help is the same byte for byte at every width
+(`$COLUMNS`, else the terminal's, else 80, as `shutil` reads them), with
+textwrap's word splitting in `rust/src/textwrap.rs`; so are the usage
+lines, the errors (exit status 2), `--version`, abbreviations, `--`, and
+the namespace each command gets. Each Python's argparse is a little
+different, and `Flavor` says which is copied: 3.12.8 and later find an
+ambiguous abbreviation late, drop `--` by its place, keep empty
+positionals for what follows and split `-x=value`; 3.12.8 to 3.12's last
+list choices without quotes; 3.13 writes "-o, --output OUTPUT" and wraps
+the usage by its parts; before 3.13.11 textwrap keeps the space before a
+long word that starts a full line. `oncemore-core cli` copies 3.13.11
+(the app's Python); `cli-as X.Y.Z` copies another.
+
+**The ported commands** run for real, with the same stdout, stderr, exit
+status and files as the Python: `validate --no-media`, `simulate
+--simple-layout` (no title made of clips), `convert-chapter-menu`,
+`import-chapters`, `export-chapters` (no chapter at every clip), `new`
+(empty, from a preset, `--list-presets`), `chapters --template` (and its
+"give a project and --names" refusal) and `contract`; with `--json`, the
+same JSON Lines events. `cli.main`'s handling is copied: a ProjectError
+with its issues (2), an OncemoreError with its hint and details (its
+class's status), an OSError through `tools.os_failure` (a full disk, a
+file gone, no permission), and any other error as a traceback whose last
+line is Python's (status 1). The menu font the labels are measured with
+is found as `menu.find_font` finds it (disc.font, `$ONCEMORE_FONT`, the
+Mac's and Linux's font folders, `fc-match`), the slideshow cache as
+`settings.cache_folder` says, and a navigation script's random numbers
+come from `$ONCEMORE_SEED` when it is set (the test's), else the clock.
+
+**Not ported yet.** These parse their arguments in full (a bad one is
+refused as Python refuses it) and then stop with exit status 69
+(`NOT_PORTED`, EX_UNAVAILABLE), "oncemore X is not in the Rust core yet:
+it needs ..." and the hint to run the Python oncemore; with `--json` an
+error event with `"code": "not_ported"`: `doctor` (tools), `init`
+(scaffold), `testdisc`, `validate` with media, `split-disc` and `request`
+(build.inspect, ffprobe), `simulate` without `--simple-layout` (the menu
+layout, menu.MenuBuilder) or on clips (encode.probe), `export-chapters` of
+a title with a chapter at every clip (encode.probe), `import-psd` (the
+menu's pictures written), `clean` and `cache` (settings), `scenes`,
+`build`, `export-mp4`, `iso`, `batch`, `queue`, `transcode` (encode and
+the build), `burn`, `preview-menu` and `print-files` (the rendered
+pictures), `import-disc` (discread), `gui` (web), `template`
+(projecttemplates) and `mcp`, and `chapters` with `--names` (silencechapters).
+
+**The test.** `tests/rust_parity_cmdline.py` makes the cases and is the
+Python side of the driver ("cli.parse" and "cli.run"). 5,092 argument
+vectors: `--help` of the top level, every sub-command and every
+`template` action at 19 widths from 1 to 200, and for every parser its
+options in every form (separate, `=`, joined short, abbreviated), good and
+bad values of each type and choice, required ones missing, extra words,
+`--` in every place, `--json` and `-v` before and after. 664 runs of the
+ported commands, each in a folder made afresh from one template: copies of
+`examples/`, the parity tests' projects (RICH, TIGHT, SMALL, BLURAY,
+ANGLED, a 720p Blu-ray, the presets', 30 of the recorded corpus and broken
+ones), empty files where they name media, chapter files in every form
+(broken, Shift_JIS, a folder in a file's place), made-up fonts (one
+damaged) and none; for each, stdout, stderr, the exit status and a hash
+of every file left. `RustCommandLine` in `tests/test_rust_parity.py`
+compares them in one process each, then runs 15 of them as the programs
+themselves (`python -m oncemore` against `oncemore-core cli-as` this
+Python), and checks every not-ported command's status 69. They pass byte
+for byte on Python 3.11.18, 3.12.3, 3.12.12 and 3.13.18.
+
+**Rust faults found and fixed.** `xml`: a name token in the prolog takes
+":" as expat reads one, so "00:00:00 Opening" read as XML is "syntax
+error" at column 0, as Python says, not "not well-formed" at column 2.
+`namelist.write_template`: an OSError is said in Python's words (its
+class, errno and file), not Rust's.
+
+**Python faults found (copied, not fixed here).** An OSError that
+`tools.os_failure` does not name ends in a traceback: `chapters
+--template DIR`, `import-chapters P DIR` and `export-chapters P -o DIR`
+(IsADirectoryError), and `new FILE/project.oncemore.json`
+(NotADirectoryError). `cmd_simulate` names button `v[2] - 1` of the menu,
+so a button register of 0 would name the last button.
+
+`python rust/tools/bench.py cli`: 28.3 s for Python against 29.2 s for
+Rust on the 5,759 cases, 1.0 times: both drivers spend that time making
+each run's folder afresh and looking for an installed menu font, not in
+the commands. As programs, with a menu font named: `--help` 228 ms
+against 7 ms, `validate rich --no-media` 228 ms against 10 ms, `simulate
+--simple-layout` 284 ms against 10 ms, `contract` 175 ms against 11 ms.

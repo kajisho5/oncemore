@@ -2428,6 +2428,14 @@ Step 7c gives `rust/` the four libraries' Rust crates, copied whole into
 them against the Python copies on the calls oncemore makes while building
 the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
 subtitle and IG streams, byte for byte; DECISIONS §415).
+Step 7e added the command line: `oncemore-core cli ARGS` reads every
+command's arguments as `python -m oncemore` does (the same help at any
+width, usage, errors and values, copied from the argparse of Python 3.11,
+3.12 and 3.13) and runs `validate --no-media`, `simulate --simple-layout`,
+`convert-chapter-menu`, `import-chapters`, `export-chapters`, `new`,
+`chapters --template` and `contract` with the same output, exit status
+and files; the other commands stop with status 69 and say they are not
+ported yet (DECISIONS §417).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for

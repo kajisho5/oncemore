@@ -78,3 +78,8 @@ pub mod batch;
 pub mod update;
 // -- step 7d: the GUI server's frame (DECISIONS §416) --
 pub mod gui;
+// step 7e: the command line (DECISIONS §417)
+pub mod argparse;
+pub mod cli;
+pub mod clirun;
+pub mod textwrap;

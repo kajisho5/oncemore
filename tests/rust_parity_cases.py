@@ -5066,6 +5066,8 @@ MODULES = {
     "update": update_cases,
     # step 7c (DECISIONS §415): the library crates
     "libs": libs_cases,
+    # step 7e: the command line (DECISIONS §417)
+    "cli": lambda rng, folder=None: __import__("tests.rust_parity_cmdline", fromlist=["x"]).cli_cases(rng, folder),
 }
 
 

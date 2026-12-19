@@ -634,6 +634,108 @@ class RustParity(unittest.TestCase):
 # -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
 from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
 # -- end of step 7d --
+# step 7e: the command line (DECISIONS §417)
+@unittest.skipUnless(CARGO, "cargo is not installed")
+class RustCommandLine(unittest.TestCase):
+    """`oncemore-core cli` against `python -m oncemore`: the arguments of
+    every command (help at many widths, usage and errors, the namespace),
+    and the ported commands run in folders made from the same template
+    (stdout, stderr, exit status and every file left)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import random
+        from tests import rust_parity_cmdline
+        cls.M = rust_parity_cmdline
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-parity-cli-")
+        cls.rng = random.Random("cli-393")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def compare(self, cases):
+        py, rs = run_both(cases)
+        self.assertEqual(py.returncode, 0, py.stderr.decode())
+        self.assertEqual(rs.returncode, 0, rs.stderr.decode())
+        a, b = py.stdout.splitlines(), rs.stdout.splitlines()
+        self.assertEqual((len(a), len(b)), (len(cases), len(cases)))
+        for case, x, y in zip(cases, a, b):
+            if x != y:
+                self.fail(f"the implementations differ on {case['args'][0]}\n"
+                          f"  Python: {x[:1500].decode()}\n  Rust:   {y[:1500].decode()}")
+        return [json.loads(x)["ok"] for x in a]
+
+    def test_arguments(self):
+        cases = self.M.parse_cases(self.rng)
+        self.assertGreater(len(cases), 4000)
+        out = self.compare(cases)
+        codes = [x["code"] for x in out]
+        self.assertGreater(codes.count(0), 1500)       # parsed, or help printed
+        self.assertGreater(codes.count(2), 1500)       # refused with usage and an error
+        self.assertGreater(sum(1 for x in out if x["ns"]), 1000)
+        self.assertGreater(sum(1 for x in out if x["out"].startswith("usage:")), 700)
+
+    def test_ported_commands(self):
+        cases = self.M.run_cases(self.rng, os.path.join(self.tmp, "run"))
+        out = self.compare(cases)
+        done = {}
+        for c, x in zip(cases, out):
+            cmd = next(w for w in c["args"][0] if not w.startswith("-"))
+            done.setdefault(cmd, []).append(x["code"])
+        for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters", "new",
+                    "chapters", "contract"):
+            self.assertIn(0, done[cmd], cmd)
+        for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters"):
+            self.assertIn(2, done[cmd], cmd)            # a project refused, its issues said
+        self.assertGreater(sum(1 for x in out if x["code"] == 0 and '"event": "result"' in x["out"]), 50)
+        # (files written: projects changed, chapter files, templates, new projects)
+        self.assertGreater(sum(1 for c, x in zip(cases, out) if x["code"] == 0 and c["args"][0][0] in (
+            "convert-chapter-menu", "import-chapters")), 30)
+
+    def test_as_processes(self):
+        # a few runs as the programs themselves: `python -m oncemore` and
+        # `oncemore-core cli-as` this Python, with the real environment
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = os.path.join(self.tmp, "proc")
+        template = os.path.join(self.tmp, "proc-template")
+        self.M.workspace(self.rng, template)
+        runs = [["--version"], ["-h"], ["validate", "-h"], ["contract", "--json"], ["new", "--list-presets"],
+                ["validate", "basic", "--no-media"], ["validate", "rich", "--no-media", "--json"],
+                ["simulate", "basic", "--simple-layout", "--keys", "down,enter,menu"],
+                ["export-chapters", "small", "--format", "ogm"], ["import-chapters", "small", "ch/plain.txt"],
+                ["new", "made", "--preset", "home-movies", "--json"], ["validate", "missing", "--no-media"],
+                ["build"], ["iso", "basic", "-o"], ["simulate", "--bogus"]]
+        for argv in runs:
+            got = []
+            for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
+                shutil.rmtree(folder, ignore_errors=True)
+                shutil.copytree(template, folder)
+                env = dict(os.environ, COLUMNS="72", HOME=os.path.join(folder, "home"), PYTHONPATH=ROOT,
+                           ONCEMORE_CONFIG=os.path.join(folder, "config"), ONCEMORE_FONT=os.path.join(
+                               folder, "fonts", "good.ttf"))
+                r = subprocess.run(cmd + argv, capture_output=True, cwd=folder, env=env)
+                got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
+            self.assertEqual(got[0], got[1], argv)
+
+    def test_not_ported_commands(self):
+        # the commands whose work is not ported read their arguments in
+        # full, then stop with a clear message and status 69
+        for argv in self.M.not_ported_vectors(self.rng, self.tmp):
+            for json_mode in (False, True):
+                r = subprocess.run([BIN, "cli"] + argv + (["--json"] if json_mode else []), capture_output=True,
+                                   text=True, cwd=self.tmp, env=dict(os.environ, COLUMNS="80"))
+                self.assertEqual(r.returncode, 69, (argv, r.stderr))
+                if json_mode:
+                    line = json.loads(r.stdout)
+                    self.assertEqual((line["event"], line["code"]), ("error", "not_ported"), argv)
+                    self.assertIn("is not in the Rust core yet", line["message"])
+                else:
+                    self.assertIn("is not in the Rust core yet", r.stderr)
+                    self.assertIn("python -m oncemore", r.stderr)
+            # (and a bad argument is refused first, as Python refuses it)
+            r = subprocess.run([BIN, "cli"] + argv + ["--no-such-option"], capture_output=True, cwd=self.tmp)
+            self.assertEqual(r.returncode, 2, argv)
 
 
 if __name__ == "__main__":
