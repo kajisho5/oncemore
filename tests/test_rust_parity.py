@@ -52,7 +52,27 @@ titlebuttons, linkfx, bdmenu, convertmenu, printables (the jacket and the
 label, their drawtext filters and PDF files) and psdmenu (a layered
 document made a menu); ffmpeg and the font list are recorded, not run.
 
+Step 7a (§413): the core: tools (finding the programs and running them),
+settings, captions, encode, later, contract and silencechapters; every
+program run is recorded (its command, folder, environment and pipes) and
+answered by the case, and what the run left in the case's folder compared.
+Step 7b (§414): usertemplates and userstyles (libraries written for each
+case: saved, listed, applied, deleted), discimage (udfkit's answers given),
+discread (DVD-Video folders and ISO images made up, damaged ones too: read,
+copied, imported), batch (session CSVs, the plan, and whole runs with the
+build given and each image read back) and update (versions, addresses,
+check and download with the replies given and each request recorded as
+the curl command the port runs, and the settings of the check at start).
+
 Without cargo the test is skipped, and the lpcmfix test without ffmpeg;
+Step 7c (§415): the four disc libraries' Rust crates (rust/vendor) against
+the vendored Python libraries, on the calls oncemore makes building the
+test discs and the sample project as DVD and Blu-ray (recorded by
+tests/rust_parity_libs.py, each replayed in Python and checked against
+what the build made), calls changed to be refused, captions, the Blu-ray
+navigation and the DVD command texts of the build's projects.
+
+Without cargo the test is skipped, and the lpcmfix and libs tests without ffmpeg;
 CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 """
 
@@ -433,6 +453,184 @@ class RustParity(unittest.TestCase):
     def test_psdmenu(self):
         self.check6("psdmenu", {"psdmenu.parts": (150, 0), "psdmenu.import": (160, 40)}, folder=True)
 
+    # -- step 7a (§413): the core (tools, settings, captions, encode, later, contract,
+    # silencechapters), each function's cases, those that ran and those refused
+
+    def check7a(self, module, least, folder=False):
+        self.check6(module, {f"{module}.{fn}": n for fn, n in least.items()}, folder=folder)
+
+    def test_tools(self):
+        self.check7a("tools", {"calls": (220, 36), "run": (64, 127), "token": (82, 13)}, folder=True)
+
+    def test_settings(self):
+        self.check7a("settings", {"calls": (130, 125)}, folder=True)
+
+    def test_captions(self):
+        self.check7a("captions", {"load": (40, 24), "inject_file": (10, 13)})
+
+    def test_later(self):
+        self.check7a("later", {"parse_at": (43, 48), "wait_until": (25, 22), "pause": (36, 11)})
+
+    def test_contract(self):
+        self.check7a("contract", {"contract": (48, 0)})
+
+    def test_encode(self):
+        self.check7a("encode", {
+            "probe": (17, 78), "hdr": (32, 0), "stream_length": (32, 0), "rotation": (32, 0),
+            "chapters": (32, 0), "float": (32, 0), "ratio": (24, 7), "fit_geometry": (64, 0),
+            "video_mode": (64, 0), "is_ivtc": (64, 0), "fill_crop": (64, 0), "pad_color": (64, 0),
+            "title_fit": (64, 0), "tone_map_filter": (64, 0), "fit_filter": (64, 0), "is_film": (64, 0),
+            "dvd_compliance": (64, 0), "source_video_bps": (64, 0), "still_input": (64, 0),
+            "plan_bitrate": (34, 29), "peak_bitrate": (64, 0), "thread_args": (64, 0), "color_args": (64, 0),
+            "stream_bits": (64, 0), "lpcm_reduces": (64, 0), "lpcm_plan": (64, 0), "lpcm_dither": (64, 0),
+            "lpcm_filter": (64, 0), "copy_args": (64, 0), "audio_args": (64, 0), "limiter": (64, 0),
+            "shift_filter": (59, 4), "loudnorm": (52, 11), "limited": (64, 0), "clip_fades": (64, 0),
+            "key_frame_list": (64, 0), "sound_filters": (60, 3), "title_streams": (60, 3),
+            "measure_loudness": (13, 34), "longest_gop": (48, 0), "audio_rates": (39, 8),
+            "audio_graph": (96, 0), "clip_graph": (67, 28), "measure_clips": (48, 47), "sound_only": (88, 8),
+            "video_args": (96, 0), "run_ffmpeg": (17, 54), "encode_title": (20, 108),
+            "extract_thumbnail": (36, 4)}, folder=True)
+
+    def test_silencechapters(self):
+        self.check7a("silencechapters", {
+            "silences": (24, 39), "check_edge": (21, 26), "edges": (19, 28), "ends_said": (48, 0),
+            "act_starts": (48, 0), "clock": (48, 0), "clean": (32, 16), "sound_of": (28, 20),
+            "stream_of": (48, 0), "check_no_attack": (20, 27), "page_ids": (48, 0), "is_page": (48, 0),
+            "menu_options": (20, 27), "grid": (48, 0), "heading_of": (34, 13), "names_of": (48, 0),
+            "label_font": (34, 13), "check_names": (29, 18), "heading_kept": (48, 0), "envelope": (48, 63),
+            "correlate": (56, 0), "average": (56, 0), "marker_plays": (28, 28), "cut_marker": (12, 44),
+            "check_sound": (20, 35), "plan": (17, 110), "menu": (51, 76), "retheme_all": (128, 0),
+            "retheme": (128, 0), "relabel": (128, 0), "added": (128, 0), "route": (109, 18),
+            "menu_id_for": (128, 0), "effects": (128, 0), "set_chapters": (120, 8), "apply": (39, 88)}, folder=True)
+    # -- step 7b (DECISIONS §414) --
+
+    def check7b(self, module, least):
+        """check6(module, least, folder=True), and the lines Python printed."""
+        import random
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES[module](random.Random(f"{module}-393"), tmp)
+            py = self.check(module, cases)
+        counts = {}
+        lines = py.stdout.decode().splitlines()
+        for case, line in zip(cases, lines):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+        for fn, (ran, refused) in least.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+        return cases, [json.loads(x) for x in lines]
+
+    # -- step 7c (§415): the library crates on the calls oncemore makes
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_libs(self):
+        import random
+        from tests import rust_parity_libs as libs
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = rust_parity_cases.MODULES["libs"](random.Random("libs-415"), tmp)
+            py = self.check("libs", cases)
+            lines = [json.loads(x) for x in py.stdout.decode().splitlines()]
+            # each recorded call replayed in Python makes what the build made
+            wanted = 0
+            for k in range(len(libs.BUILDS)):
+                rec, wants = libs.recorded(os.path.join(tmp, f"rec-{k}"))
+                self.assertGreaterEqual(len(rec), 3, f"build {k}")
+                for case, want in zip(rec, wants):
+                    got = lines[cases.index(case)]["ok"]
+                    if isinstance(want, dict) and want.get("left", []) is None:
+                        got, want = dict(got, left=None), want
+                    self.assertEqual(got, want, f"{case['fn']}: {json.dumps(case)[:300]}")
+                    wanted += 1
+            self.assertGreater(wanted, 80)
+        counts = {}
+        for case, line in zip(cases, py.stdout.decode().splitlines()):
+            n = counts.setdefault(case["fn"], [0, 0])
+            n['"error": {' in line or '"raise": ' in line] += 1
+        least = {"libs.vtskit.videots": (2, 6), "libs.vtskit.mux": (3, 0), "libs.vtskit.unit": (30, 5),
+                 "libs.vtskit.scan": (6, 2), "libs.vtskit.lang": (2, 1), "libs.vtskit.disc": (100, 15),
+                 "libs.udfkit.image": (15, 20), "libs.bdmvkit.ig": (6, 4), "libs.bdmvkit.patch": (5, 0),
+                 "libs.bdmvkit.pgs": (30, 10), "libs.bdmvkit.m2ts": (8, 4), "libs.bdmvkit.program": (3, 2),
+                 "libs.bdmvkit.navigation": (100, 0), "libs.dvdcc.captions": (25, 10)}
+        for fn, (ran, refused) in least.items():
+            got = counts.get(fn, [0, 0])
+            self.assertGreaterEqual(got[0], ran, f"{fn} ran {got[0]}")
+            self.assertGreaterEqual(got[1], refused, f"{fn} refused {got[1]}")
+
+    def test_usertemplates(self):
+        cases, lines = self.check7b("usertemplates", {"usertemplates.run": (12, 80), "usertemplates.pure": (100, 4),
+                                                      "usertemplates.library": (20, 0)})
+        ops = [r for c, x in zip(cases, lines) if c["fn"] == "usertemplates.run" for r in x["ok"]["ops"]]
+        self.assertGreater(sum(1 for r in ops if isinstance(r.get("ok"), dict) and "buttons" in r["ok"]), 20)
+
+    def test_userstyles(self):
+        cases, lines = self.check7b("userstyles", {"userstyles.run": (10, 50)})
+        # (fonts saved with the bold or italic face found next to them)
+        faces = [f for x in lines for f, _ in x["ok"]["files"]
+                 if f.startswith("styles/") and "/files/Parity-" in f and "Regular" not in f and "withfont" not in f]
+        self.assertGreater(len(faces), 5)
+
+    def test_discimage(self):
+        self.check7b("discimage", {"discimage.call": (35, 50)})
+
+    def test_discread(self):
+        cases, lines = self.check7b("discread", {"discread.read": (50, 60), "discread.copy": (25, 30),
+                                                 "discread.import": (20, 50), "discread.frames": (25, 15)})
+        text = json.dumps(lines)
+        self.assertGreater(text.count('"audio_tracks"'), 10)
+        self.assertGreater(text.count('"transcode": false'), 10)
+
+    def test_batch(self):
+        cases, lines = self.check7b("batch", {"batch.sessions": (20, 25), "batch.fill": (40, 0),
+                                              "batch.case": (30, 60)})
+        # (whole runs: every image built, read back and listed)
+        self.assertGreater(sum(1 for x in lines if '"manifest"' in json.dumps(x)), 10)
+
+    def test_update(self):
+        cases, lines = self.check7b("update", {"update.version": (12, 2), "update.url": (25, 6),
+                                               "update.mac_kind": (6, 0), "update.check": (30, 80),
+                                               "update.download": (15, 60), "update.settings": (45, 35)})
+        # every request is the curl command the port runs: macOS's curl,
+        # HTTPS only (redirects followed by the port, not by curl), to an
+        # address on GitHub's hosts, with urllib's 20 seconds
+        from oncemore import update
+        asked = [cmd for x in lines if isinstance(x.get("ok"), dict) for cmd in x["ok"].get("asked", [])
+                 if cmd and cmd[0] == "/usr/bin/curl"]
+        self.assertGreater(len(asked), 300)
+        for cmd in asked:
+            self.assertEqual(cmd[cmd.index("--proto") + 1], "=https")
+            self.assertEqual(cmd[cmd.index("--connect-timeout") + 1], str(update.TIMEOUT))
+            self.assertNotIn("-L", cmd)
+            self.assertNotIn("--location", cmd)
+            self.assertEqual(cmd[-2], "--url")
+            self.assertTrue(update._allowed(cmd[-1]), cmd[-1])
+
+    def test_only_update_runs_a_program(self):
+        # (the crate reaches no network itself: update runs macOS's curl, and
+        # only the GUI server listens, on 127.0.0.1; the programs are run in
+        # these places alone, each counted: tools (7a), update (7b), the GUI
+        # server's jobs, opener and ffmpeg (7d) and the command line's font
+        # list (7e); DECISIONS §417)
+        src = os.path.join(ROOT, "rust", "src")
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
+        seen = {}
+        for folder, _, names in os.walk(src):
+            for name in sorted(names):
+                path = os.path.join(folder, name)
+                rel = os.path.relpath(path, src).replace(os.sep, "/")
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                if not rel.startswith("gui/"):
+                    self.assertNotIn("std::net", text, rel)
+                n = text.count("Command::new(")
+                if n:
+                    seen[rel] = n
+                elif rel not in runs:
+                    self.assertNotIn("process::Command", text, rel)
+        self.assertEqual(seen, runs)
+        with open(os.path.join(src, "gui", "mod.rs"), encoding="utf-8") as f:
+            self.assertIn("127.0.0.1", f.read())
+
     def test_refusals_are_compared(self):
         # every module's cases include inputs the code refuses (the error's
         # words are compared too), and the schema's cases invalid projects
@@ -448,6 +646,113 @@ class RustParity(unittest.TestCase):
         out = subprocess.run([CARGO, "test", "--release", "--quiet", "--manifest-path",
                               os.path.join(ROOT, "rust", "Cargo.toml")], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+
+# -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
+from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
+# -- end of step 7d --
+# step 7e: the command line (DECISIONS §417)
+@unittest.skipUnless(CARGO, "cargo is not installed")
+class RustCommandLine(unittest.TestCase):
+    """`oncemore-core cli` against `python -m oncemore`: the arguments of
+    every command (help at many widths, usage and errors, the namespace),
+    and the ported commands run in folders made from the same template
+    (stdout, stderr, exit status and every file left)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import random
+        from tests import rust_parity_cmdline
+        cls.M = rust_parity_cmdline
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-parity-cli-")
+        cls.rng = random.Random("cli-393")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def compare(self, cases):
+        py, rs = run_both(cases)
+        self.assertEqual(py.returncode, 0, py.stderr.decode())
+        self.assertEqual(rs.returncode, 0, rs.stderr.decode())
+        a, b = py.stdout.splitlines(), rs.stdout.splitlines()
+        self.assertEqual((len(a), len(b)), (len(cases), len(cases)))
+        for case, x, y in zip(cases, a, b):
+            if x != y:
+                self.fail(f"the implementations differ on {case['args'][0]}\n"
+                          f"  Python: {x[:1500].decode()}\n  Rust:   {y[:1500].decode()}")
+        return [json.loads(x)["ok"] for x in a]
+
+    def test_arguments(self):
+        cases = self.M.parse_cases(self.rng)
+        self.assertGreater(len(cases), 4000)
+        out = self.compare(cases)
+        codes = [x["code"] for x in out]
+        self.assertGreater(codes.count(0), 1500)       # parsed, or help printed
+        self.assertGreater(codes.count(2), 1500)       # refused with usage and an error
+        self.assertGreater(sum(1 for x in out if x["ns"]), 1000)
+        self.assertGreater(sum(1 for x in out if x["out"].startswith("usage:")), 700)
+
+    def test_ported_commands(self):
+        cases = self.M.run_cases(self.rng, os.path.join(self.tmp, "run"))
+        out = self.compare(cases)
+        done = {}
+        for c, x in zip(cases, out):
+            cmd = next(w for w in c["args"][0] if not w.startswith("-"))
+            done.setdefault(cmd, []).append(x["code"])
+        for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters", "new",
+                    "chapters", "contract"):
+            self.assertIn(0, done[cmd], cmd)
+        for cmd in ("validate", "simulate", "convert-chapter-menu", "import-chapters", "export-chapters"):
+            self.assertIn(2, done[cmd], cmd)            # a project refused, its issues said
+        self.assertGreater(sum(1 for x in out if x["code"] == 0 and '"event": "result"' in x["out"]), 50)
+        # (files written: projects changed, chapter files, templates, new projects)
+        self.assertGreater(sum(1 for c, x in zip(cases, out) if x["code"] == 0 and c["args"][0][0] in (
+            "convert-chapter-menu", "import-chapters")), 30)
+
+    def test_as_processes(self):
+        # a few runs as the programs themselves: `python -m oncemore` and
+        # `oncemore-core cli-as` this Python, with the real environment
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = os.path.join(self.tmp, "proc")
+        template = os.path.join(self.tmp, "proc-template")
+        self.M.workspace(self.rng, template)
+        runs = [["--version"], ["-h"], ["validate", "-h"], ["contract", "--json"], ["new", "--list-presets"],
+                ["validate", "basic", "--no-media"], ["validate", "rich", "--no-media", "--json"],
+                ["simulate", "basic", "--simple-layout", "--keys", "down,enter,menu"],
+                ["export-chapters", "small", "--format", "ogm"], ["import-chapters", "small", "ch/plain.txt"],
+                ["new", "made", "--preset", "home-movies", "--json"], ["validate", "missing", "--no-media"],
+                ["build"], ["iso", "basic", "-o"], ["simulate", "--bogus"]]
+        for argv in runs:
+            got = []
+            for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
+                shutil.rmtree(folder, ignore_errors=True)
+                shutil.copytree(template, folder)
+                env = dict(os.environ, COLUMNS="72", HOME=os.path.join(folder, "home"), PYTHONPATH=ROOT,
+                           ONCEMORE_CONFIG=os.path.join(folder, "config"), ONCEMORE_FONT=os.path.join(
+                               folder, "fonts", "good.ttf"))
+                r = subprocess.run(cmd + argv, capture_output=True, cwd=folder, env=env)
+                got.append((r.returncode, r.stdout, r.stderr, self.M._listing(folder)))
+            self.assertEqual(got[0], got[1], argv)
+
+    def test_not_ported_commands(self):
+        # the commands whose work is not ported read their arguments in
+        # full, then stop with a clear message and status 69
+        for argv in self.M.not_ported_vectors(self.rng, self.tmp):
+            for json_mode in (False, True):
+                r = subprocess.run([BIN, "cli"] + argv + (["--json"] if json_mode else []), capture_output=True,
+                                   text=True, cwd=self.tmp, env=dict(os.environ, COLUMNS="80"))
+                self.assertEqual(r.returncode, 69, (argv, r.stderr))
+                if json_mode:
+                    line = json.loads(r.stdout)
+                    self.assertEqual((line["event"], line["code"]), ("error", "not_ported"), argv)
+                    self.assertIn("is not in the Rust core yet", line["message"])
+                else:
+                    self.assertIn("is not in the Rust core yet", r.stderr)
+                    self.assertIn("python -m oncemore", r.stderr)
+            # (and a bad argument is refused first, as Python refuses it)
+            r = subprocess.run([BIN, "cli"] + argv + ["--no-such-option"], capture_output=True, cwd=self.tmp)
+            self.assertEqual(r.returncode, 2, argv)
 
 
 if __name__ == "__main__":

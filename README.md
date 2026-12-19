@@ -2423,6 +2423,26 @@ filters and PDF files) and the PSD menu import (`psdmenu`); ffmpeg,
 ffprobe and the ISO tool are not run, their answers are the case's.
 The port follows 1.6.26's Python (angles, and the fixes of §408 and §411),
 and the six steps land on main together (DECISIONS §412).
+Step 7a (DECISIONS §413) added the core that runs the programs: `tools`
+(finding ffmpeg, ffprobe and the other programs, and running them),
+`settings`, `captions`, `encode`, `later`, `contract` and
+`silencechapters`; no program is run, each run is recorded and its answer
+is the case's.
+Step 7b added the menu templates and styles of the user's library, `discimage`, reading a DVD back (`discread`), `batch`, and Check for Updates (`update`: it fetches with macOS's `/usr/bin/curl`, HTTPS to GitHub only, and in the tests the replies are the case's; DECISIONS §414).
+Step 7c gives `rust/` the four libraries' Rust crates, copied whole into
+`rust/vendor/` from each release's commit by `tools/vendor.py <library>
+--rust <version>` at the versions `oncemore/_vendor/` carries, and checks
+them against the Python copies on the calls oncemore makes while building
+the test discs and the sample project (VIDEO_TS and BDMV files, ISO images,
+subtitle and IG streams, byte for byte; DECISIONS §415).
+Step 7e added the command line: `oncemore-core cli ARGS` reads every
+command's arguments as `python -m oncemore` does (the same help at any
+width, usage, errors and values, copied from the argparse of Python 3.11,
+3.12 and 3.13) and runs `validate --no-media`, `simulate --simple-layout`,
+`convert-chapter-menu`, `import-chapters`, `export-chapters`, `new`,
+`chapters --template` and `contract` with the same output, exit status
+and files; the other commands stop with status 69 and say they are not
+ported yet (DECISIONS §417).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
@@ -2432,6 +2452,15 @@ ask the computer (whether a file is there, the menu font, the slideshow
 cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
 published.
+
+`oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
+frame in Rust (DECISIONS §416): the same address line, token, Host check,
+headers, static files, error answers and job registry as `oncemore gui`,
+with the handlers whose modules are ported (27 of them: the project's state
+and saving, new projects, uploads and links, name lists, scripts, menu
+templates, the flowchart, files, backups, folders, the queue); the others
+answer 501 with the code `not_ported`. `tests/rust_gui_parity.py` starts
+both servers on the same project and compares every answer byte for byte.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests

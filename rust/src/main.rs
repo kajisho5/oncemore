@@ -6,6 +6,13 @@
 mod parity4;
 mod parity5;
 mod parity6;
+// step 7a (DECISIONS §413)
+mod parity7a;
+// step 7b (DECISIONS §414)
+mod parity7b;
+// step 7c (DECISIONS §415): the library crates
+mod parity7c;
+mod paritycli;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -189,9 +196,12 @@ fn script(args: &[Json]) -> Result<Json> {
 }
 
 fn raised(e: &PyErr) -> Json {
+    // (str(e): the message, without the attributes some errors carry after
+    // a NUL, as presets' hints for the GUI server; DECISIONS §416)
+    let message = e.message.split('\0').next().unwrap_or("");
     Json::Obj(vec![
         ("raise".into(), Json::str(&e.kind)),
-        ("message".into(), Json::str(&e.message)),
+        ("message".into(), Json::str(message)),
     ])
 }
 
@@ -571,6 +581,10 @@ fn hex(b: &[u8]) -> String {
 }
 
 fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
+    // (the command line, step 7e: DECISIONS §417)
+    if f.starts_with("cli.") {
+        return paritycli::call(f, args);
+    }
     let a = |i| arg(args, i);
     Ok(match f {
         "errors.issue" => {
@@ -1025,6 +1039,17 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             r
         }
         "typeset.wide" => Json::Bool(typeset::wide(string(&a(0))?.chars().next().unwrap_or('\0'))),
+        // step 7a (DECISIONS §413)
+        _ if parity7a::STEP7A.iter().any(|p| f.starts_with(p)) => return parity7a::call(f, args),
+        // step 7b (DECISIONS §414)
+        _ if STEP7B.iter().any(|p| f.starts_with(p)) => return parity7b::call(f, args),
+        // step 7c (DECISIONS §415): the library crates
+        _ if f.starts_with("libs.") => {
+            let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
+            files.resolve(&schema)?;
+            let schema = &files.cache["oncemore/project.schema.json"];
+            return parity7c::call(f, args, &|data, facts| built(data, facts, schema));
+        }
         _ if STEP6.iter().any(|p| f.starts_with(p)) => {
             let schema = Json::Obj(vec![("$file".into(), Json::str("oncemore/project.schema.json"))]);
             files.resolve(&schema)?;
@@ -1053,8 +1078,20 @@ const STEP6: [&str; 15] = [
     "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
 ];
 
+/// the parity7b driver's modules (step 7b, DECISIONS §414)
+const STEP7B: [&str; 6] = ["discimage.", "discread.", "usertemplates.", "userstyles.", "batch.", "update."];
+
 fn main() {
     let argv: Vec<String> = std::env::args().collect();
+    // -- step 7d: `oncemore-core gui`, the GUI server (DECISIONS §416) --
+    if argv.get(1).map(String::as_str) == Some("gui") {
+        std::process::exit(oncemore_core::gui::main(&argv[2..]));
+    }
+    // -- end of step 7d --
+    // (the command line, step 7e: DECISIONS §417)
+    if let Some(code) = paritycli::entry(&argv) {
+        std::process::exit(code);
+    }
     if argv.len() != 3 || argv[1] != "parity" {
         eprintln!("usage: oncemore-core parity CASES.json");
         std::process::exit(2);

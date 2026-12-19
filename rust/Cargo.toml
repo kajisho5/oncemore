@@ -19,7 +19,15 @@ path = "src/lib.rs"
 name = "oncemore-core"
 path = "src/main.rs"
 
+# The four disc libraries, each the Rust crate of the release the Python
+# package vendors (oncemore/_vendor), copied whole into vendor/<name>/rust
+# by tools/vendor.py --rust (never edited here; DECISIONS §415). Standard
+# library only, as this crate.
 [dependencies]
+vtskit = { path = "vendor/vtskit/rust" }
+udfkit = { path = "vendor/udfkit/rust" }
+bdmvkit = { path = "vendor/bdmvkit/rust" }
+dvdcc = { path = "vendor/dvdcc/rust" }
 
 [profile.release]
 codegen-units = 1

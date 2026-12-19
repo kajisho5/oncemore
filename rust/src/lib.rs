@@ -61,3 +61,25 @@ pub mod psdmenu;
 pub mod sha512;
 pub mod slideshow;
 pub mod printables;
+// step 7a (DECISIONS §413)
+pub mod captions;
+pub mod contract;
+pub mod encode;
+pub mod later;
+pub mod settings;
+pub mod silencechapters;
+pub mod tools;
+// step 7b (DECISIONS §414)
+pub mod usertemplates;
+pub mod userstyles;
+pub mod discimage;
+pub mod discread;
+pub mod batch;
+pub mod update;
+// -- step 7d: the GUI server's frame (DECISIONS §416) --
+pub mod gui;
+// step 7e: the command line (DECISIONS §417)
+pub mod argparse;
+pub mod cli;
+pub mod clirun;
+pub mod textwrap;
