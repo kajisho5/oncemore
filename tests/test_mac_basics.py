@@ -17,6 +17,7 @@ from unittest import mock
 from oncemore import settings
 from oncemore.gui import server
 
+from . import pagekeys
 from .test_gui import GuiServer
 
 try:
@@ -316,7 +317,7 @@ class TestMacBasicsPage(unittest.TestCase):
             browser = self.launch(p)
             page = self.page(browser)
             self.go(page)
-            page.keyboard.press("Control+Comma")
+            page.keyboard.press(f"{pagekeys.mod(page)}+Comma")
             page.select_option("#pref-theme", "light")
             page.select_option("#pref-skin", "classic")
             page.keyboard.press("Escape")
@@ -349,7 +350,7 @@ class TestMacBasicsPage(unittest.TestCase):
             light = self.page(browser, color_scheme="light")
             self.go(light)
             self.assertEqual(light.evaluate("document.documentElement.dataset.theme"), "light")
-            light.keyboard.press("Control+Comma")
+            light.keyboard.press(f"{pagekeys.mod(light)}+Comma")
             self.assertEqual(light.locator("#pref-theme").input_value(), "auto")
             light.select_option("#pref-theme", "dark")             # chosen: stays
             light.keyboard.press("Escape")

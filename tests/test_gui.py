@@ -6,7 +6,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -20,6 +19,7 @@ from oncemore import tools
 from oncemore.errors import ProjectError
 from oncemore.gui.server import make_server, safe_name
 
+from . import pagekeys
 from .helpers import have
 
 MEDIA_TOOLS = (have("ffmpeg", "ffprobe") and tools.has_drawtext()
@@ -1081,7 +1081,7 @@ class TestGuiBrowser(unittest.TestCase):
             page.press("#inspector input[data-k=y]", "Enter")
             page.locator(".stage .overlap").first.wait_for(timeout=120000)
             self.assertEqual(page.locator(".stage .overlap").count(), 2)
-            page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
+            page.keyboard.press(f"{pagekeys.mod(page)}+z")
             page.locator(".stage .overlap").first.wait_for(state="detached", timeout=60000)
             # the pick whip: from the button's link to a title in the project panel
             page.click(".stage .el.button >> nth=0")
@@ -1089,7 +1089,7 @@ class TestGuiBrowser(unittest.TestCase):
             self.poll(lambda: self.project()["menus"][0]["buttons"][0]["action"] == "title:t2")
             # Cmd/Ctrl+L goes to the link
             page.locator("#stage").focus()
-            page.keyboard.press("Meta+l" if sys.platform == "darwin" else "Control+l")
+            page.keyboard.press(f"{pagekeys.mod(page)}+l")
             page.locator("#inspector select[data-k=action]:focus").wait_for()
             # flowchart: drag from first play to a title; a new playlist is unused
             page.click("#menubar > button:has-text('Timeline')")
@@ -1362,7 +1362,6 @@ class TestGuiBrowser(unittest.TestCase):
         with open(os.path.join(self.dir, "media", "dialogue.srt"), "w", encoding="utf-8") as f:
             f.write("1\n00:00:01,000 --> 00:00:02,000\nHello\n")
         os.makedirs(os.path.join(self.dir, "extras"))
-        mod = "Meta" if sys.platform == "darwin" else "Control"
         menu = lambda: self.project()["menus"][0]  # noqa: E731
         with sync_playwright() as p:
             browser = self.launch(p)
@@ -1372,6 +1371,7 @@ class TestGuiBrowser(unittest.TestCase):
             page.on("dialog", lambda d: d.accept())
             page.goto(f"{self.s.base}/#token={self.s.app.token}")
             page.locator(".stage .el.button").first.wait_for(timeout=120000)
+            mod = pagekeys.mod(page)                                # (⌘ on a Mac, Ctrl elsewhere)
             cmd = lambda c: page.evaluate(f"window.oncemoreCommand('{c}')")  # noqa: E731
             # Edit > Select all / Deselect all
             page.locator("#stage").focus()
@@ -1679,7 +1679,9 @@ class TestGuiBrowser(unittest.TestCase):
             node = page.locator(".stage .el.button[data-i='0']")
             box = node.bounding_box()
             cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-            page.mouse.move(box["x"] + box["width"] - 4, cy)
+            # (pressed on the button itself: the corner of its turned box is outside it, and
+            # how far depends on the width of the label in the system's font; DECISIONS §433)
+            page.mouse.move(cx + 15, cy)
             page.mouse.down()
             page.keyboard.down("Shift")
             page.mouse.move(cx + 2, cy + 120, steps=8)
@@ -2549,7 +2551,7 @@ class TestGuiBrowser(unittest.TestCase):
             # theme and panel sizes are remembered
             # Modern is the default skin; Classic is chosen in Edit > Preferences
             self.assertIsNone(page.evaluate("document.documentElement.dataset.skin"))
-            page.keyboard.press("Control+Comma")                       # Edit > Preferences
+            page.keyboard.press(f"{pagekeys.mod(page)}+Comma")         # Edit > Preferences
             page.select_option("#pref-skin", "classic")
             page.select_option("#pref-theme", "light")
             page.keyboard.press("Escape")
@@ -2608,7 +2610,7 @@ class TestGuiBrowser(unittest.TestCase):
             # duplicate, then delete the copy again
             n = len(self.project()["menus"][-1]["buttons"])
             page.locator(".stage .el.button").nth(0).click()
-            page.keyboard.press("Control+d")
+            page.keyboard.press(f"{pagekeys.mod(page)}+d")
             self.wait_saved(page)
             self.assertEqual(len(self.project()["menus"][-1]["buttons"]), n + 1)
             page.keyboard.press("Delete")
@@ -2856,7 +2858,7 @@ class TestGuiBrowser(unittest.TestCase):
             self.poll(lambda: self.project()["titles"][1]["source"] == "media/gone.mp4")
             page.locator("#modal").wait_for(state="hidden")
             page.click(".nav-item[data-view=menu][data-id=main]")
-            page.keyboard.press("Control+z")
+            page.keyboard.press(f"{pagekeys.mod(page)}+z")
             self.poll(lambda: self.project()["titles"][1]["source"] == "media/sample_b.mp4")
             self.wait_saved(page)
             # the colour set: a 50% highlight, then a normal colour (40% white by default)
