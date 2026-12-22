@@ -14251,6 +14251,8 @@ They are found now, and `tests/test_ci_needs.py` fails for a page test that is i
 
 CI's `macos-app-rust` runs them with both, WebKit and the Rust engine, after it has built the app: the files a
 pull request changes, and all at night or when the run is started by hand. It has that place because
-GitHub gives five Mac jobs at a time (§457).
+GitHub gives five Mac jobs at a time (§457). Its first run stopped at once: the app's engine is built for a named
+processor, in a folder of that name, and the step looked in the usual one. A test now asks of every job that names
+an engine whether a step before it builds that file.
 
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.

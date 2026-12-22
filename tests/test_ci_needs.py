@@ -227,7 +227,7 @@ class CiNeeds(unittest.TestCase):
         """The Mac app shows its page in WebKit and runs on the Rust engine: both together, on a Mac (§506)."""
         job = ci_needs.ci_jobs(ci_text())["macos-app-rust"]
         self.assertIn("playwright install webkit", job)
-        self.assertIn("test_part.py --webkit --engine rust/target/release/oncemore-core", job)
+        self.assertIn("test_part.py --webkit --engine ", job)
         self.assertIn("== 'pull_request' && '--changed'", job)      # (all of them at night, and when asked)
         self.assertIn("fetch-depth: 0", job)
         with tempfile.NamedTemporaryFile() as engine:
@@ -249,6 +249,25 @@ class CiNeeds(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             test_part.run(["tests.test_x"], webkit=True)
         self.assertEqual(ran.call_args.kwargs["env"]["ONCEMORE_TEST_BROWSER"], "webkit")
+
+    def test_every_engine_is_where_its_job_builds_it(self):
+        """What a step's `--engine` names was built by a step before it in the same job. The Mac app's engine is
+        built for a named processor, in a folder of that name: the first run in WebKit looked beside it (§506)."""
+        with open(os.path.join(ROOT, "macos", "build_app.sh"), encoding="utf-8") as fh:
+            app = fh.read()
+        self.assertIn('RUST_TARGET="$PBS_ARCH-apple-darwin"', app)
+        self.assertIn('cp "$CARGO_TARGET_DIR/$RUST_TARGET/release/oncemore-core" ', app)
+        named = []
+        for name, job in ci_needs.ci_jobs(ci_text()).items():
+            for m in re.finditer(r"--engine (\S+)", job):
+                before, built = job[:m.start()], set()
+                if "cargo build --release --manifest-path rust/Cargo.toml" in before or "--no-skip tests.test_rust_parity" in before:
+                    built.add("rust/target/release/oncemore-core")
+                if "macos/build_app.sh" in before and "ONCEMORE_ENGINE: rust" in before:
+                    built.add("rust/target/aarch64-apple-darwin/release/oncemore-core")
+                self.assertIn(m.group(1), built, name)
+                named.append(name)
+        self.assertEqual(set(named), {"ubuntu-app-rust", "macos-rust", "macos-app-rust"})
 
     def test_the_mac_jobs_fit_at_the_same_time(self):
         # GitHub runs five Mac jobs at a time on this plan (§457)

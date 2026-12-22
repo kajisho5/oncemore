@@ -372,5 +372,5 @@ jobs:
           python -m playwright install webkit
       - name: The page's tests in WebKit, on the Rust engine
         run: >-
-          python tools/test_part.py --webkit --engine rust/target/release/oncemore-core
+          python tools/test_part.py --webkit --engine rust/target/aarch64-apple-darwin/release/oncemore-core
           ${{ github.event_name == 'pull_request' && '--changed' || '' }}
