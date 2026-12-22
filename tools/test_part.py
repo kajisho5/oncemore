@@ -3,7 +3,7 @@
     python tools/test_part.py <part> <parts> [--mac] [--list]
     python tools/test_part.py --no-skip <module>... [--list]
     python tools/test_part.py --slow [--changed | <module>...] [--list]
-    python tools/test_part.py --engine <oncemore-core> [<module>...] [--list]
+    python tools/test_part.py --engine <oncemore-core> [--slow | --mac] [<module>...] [--list]
 
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -27,7 +27,10 @@ break a test of any age (§464). Before a push:
 
 The fourth form runs the files that start the app's server with the Rust engine
 (rust/target/release/oncemore-core) in its place (§440). A test that changes or
-looks at the inside of the Python server is skipped there and says so.
+looks at the inside of the Python server is skipped there and says so. The
+files of what 2.0 added (tests/test_2_*.py, which need the engine; §491) are
+among them, and nothing of theirs may be skipped. With `--slow` those alone run,
+the app's answers late; with `--mac` those alone, their classes without the page.
 
 Every form gives the tests a temporary folder that is a link, as a Mac's is.
 
@@ -73,7 +76,7 @@ def browser_only(module):
     return "playwright" in text and not re.search(r"darwin|hdiutil|sys\.platform|platform\.system", text)
 
 
-PAGE = re.compile(r"playwright|chromium|new_page|TestGuiBrowser|press_all")
+PAGE = re.compile(r"playwright|chromium|new_page|TestGuiBrowser|press_all|\bself\.page\(")
 
 
 def without_page(module):
@@ -133,7 +136,8 @@ def source(module):
 
 
 def drives_page(module):
-    return "playwright" in source(module)
+    # (self.page: tests/engine20.py's)
+    return re.search(r"playwright|\bself\.page\(", source(module)) is not None
 
 
 def changed_files(base="origin/main"):
@@ -162,6 +166,11 @@ def reached(files):
     read = {os.path.basename(f) for f in files if here and not f.endswith((".py", ".rs"))}
     mods += [m for m in modules() if m not in mods and m != ALONE and any(n in source(m) for n in read)]
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
+
+
+def of_2_0(module):
+    """A file of what 2.0 added: it needs the Rust engine (§491)."""
+    return module.split()[0].startswith("tests.test_2_")
 
 
 def asks_server(module):
@@ -203,7 +212,8 @@ def _run(names, no_skip, workers, env):
     with concurrent.futures.ThreadPoolExecutor(workers or os.cpu_count() or 2) as pool:
         for job in concurrent.futures.as_completed([pool.submit(one, n) for n in names]):
             name, code, text, took = job.result()
-            skipped = no_skip and re.search(r"\.\.\. skipped|\bskipped=\d", text)
+            skipped = (no_skip or env.get("ONCEMORE_TEST_ENGINE") and of_2_0(name)) \
+                and re.search(r"\.\.\. skipped|\bskipped=\d", text)
             print(f"===== {name} ({took:.0f} s)\n{text}", flush=True)
             if code or skipped or not re.search(r"^Ran [1-9]|^OK \(skipped", text, re.M):
                 failed.append((name, "skipped" if skipped and not code else "failed", text))
@@ -220,14 +230,20 @@ def main(argv):
     if "--engine" in argv:
         if not args:
             sys.exit(__doc__)
-        engine, mods = os.path.abspath(args[0]), args[1:] or [m for m in modules() if asks_server(m)]
+        slow, mac = "--slow" in argv, "--mac" in argv
+        engine, mods = os.path.abspath(args[0]), args[1:] or [
+            m for m in modules() if of_2_0(m) or asks_server(m) and not slow and not mac]
         mods = [m for m in SLOW if m in mods] + [m for m in mods if m not in SLOW]
+        if mac:
+            mods = [x for x in map(without_page, mods) if x]
+        if slow:
+            mods = tests_of([m for m in mods if drives_page(m)])
         if "--list" in argv:
             print("\n".join(mods))
             return 0
         if not os.path.isfile(engine):
             sys.exit(f"no engine: {engine}")
-        return 1 if run(mods, engine=engine) else 0
+        return 1 if run(mods, engine=engine, slow=SLOW_MS if slow else 0) else 0
     if "--slow" in argv:
         files = changed_files() if "--changed" in argv else set()
         mods = changed(files) if "--changed" in argv else args or modules()

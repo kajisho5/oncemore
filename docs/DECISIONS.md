@@ -14166,4 +14166,8 @@ How that is done, the same for every part of 2.0:
 * An old project gives the same disc as in 1.6. Where 2.0 corrects something for it too, the correction is
   left out under `ONCEMORE_AS_1_6=1` (`contract::as_1_6`), which only the parity tests set.
 
-`tests/test_since_491.py`.
+* Its tests are `tests/test_2_*.py`, on the parts of `tests/engine20.py`. They need the engine and are skipped
+  without one, so `tools/test_part.py --engine` fails when one of them skips. CI runs them on Linux, the page's
+  with late answers once more (§460), and on a Mac what needs no page (§490).
+
+`tests/test_since_491.py`, `tests/test_2_engine.py`, `tests/test_ci_needs.py`.

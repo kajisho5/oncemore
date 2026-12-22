@@ -65,10 +65,10 @@ class EngineApp:
     the port and token a page needs; a test that reaches for anything else
     looks inside the Python server and is skipped."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, engine=None):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         env = dict(os.environ, ONCEMORE_GUI_STATIC=os.path.join(root, "oncemore", "gui", "static"))
-        self.proc = subprocess.Popen([ENGINE, "gui", directory, "--no-browser"], env=env,
+        self.proc = subprocess.Popen([engine or ENGINE, "gui", directory, "--no-browser"], env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         said = []
         for line in self.proc.stderr:
@@ -108,7 +108,7 @@ def slow_answers(server):
 
 
 class GuiServer:
-    def __init__(self, directory):
+    def __init__(self, directory, engine=None):
         # the app's preferences (/api/prefs) and recent projects go to a config
         # folder of this server's own (unless the test chose one), not the
         # person's, and one test's theme or language never reaches the next
@@ -129,8 +129,8 @@ class GuiServer:
         if self._update_was is None:
             os.environ["ONCEMORE_UPDATE_AT_START"] = "0"
         self.engine = None
-        if ENGINE:
-            self.engine = self.app = self.server = EngineApp(directory)
+        if engine or ENGINE:
+            self.engine = self.app = self.server = EngineApp(directory, engine)
         else:
             self.server, self.app = make_server(directory)
             slow_answers(self.server)

@@ -195,6 +195,34 @@ class CiNeeds(unittest.TestCase):
                 self.assertEqual(test_part.run([names]), [names])       # (run together, and one that fails is seen)
             self.assertIn("Ran 2 tests", said.getvalue())
 
+    def test_what_2_0_added_runs_with_the_engine(self):
+        """tests/test_2_*.py need the Rust engine: a job of Linux and one of the Mac run them, and a skip fails there
+        (§491)."""
+        jobs = ci_needs.ci_jobs(ci_text())
+        run = "python tools/test_part.py --engine rust/target/release/oncemore-core"
+        self.assertIn(run + "\n", jobs["ubuntu-app-rust"])
+        self.assertIn(run + " --slow", jobs["ubuntu-app-rust"])
+        self.assertIn(run + " --mac", jobs["macos-rust"])
+        new = [m for m in test_part.modules() if test_part.of_2_0(m)]
+        self.assertTrue(new)
+        with tempfile.NamedTemporaryFile() as engine:
+            def listed(*more):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(test_part.main(["--engine", engine.name, *more, "--list"]), 0)
+                return out.getvalue().split()
+            self.assertLessEqual(set(new) | {"tests.test_gui"}, set(listed()))
+            # late answers: the files with a page alone; on a Mac: the classes without one alone
+            self.assertIn("tests.test_2_engine.Page.test_a_page", listed("--slow"))
+            self.assertIn("tests.test_2_engine.Engine", listed("--mac"))
+            for how in ("--slow", "--mac"):
+                self.assertTrue(all(x.startswith("tests.test_2_") for x in listed(how)), how)
+            self.assertFalse([x for x in listed("--mac") if ".Page" in x])
+        for name, engine, fails in (("tests.test_2_x", "e", True), ("tests.test_gui", "e", False), ("tests.test_2_x", None, False)):
+            env = {**({"ONCEMORE_TEST_ENGINE": engine} if engine else {})}
+            done = mock.Mock(returncode=0, stdout=b"test_a ... skipped 'no'\nRan 1 test in 0s\nOK (skipped=1)")
+            with mock.patch.object(test_part.subprocess, "run", return_value=done), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(bool(test_part._run([name], False, 1, env)), fails, (name, engine))
+
     def test_the_mac_jobs_fit_at_the_same_time(self):
         # GitHub runs five Mac jobs at a time on this plan (§457)
         with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as fh:

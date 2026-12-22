@@ -145,8 +145,10 @@ jobs:
           rustup default stable
       - name: The Rust engine
         run: cargo build --release --manifest-path rust/Cargo.toml
-      - name: The app's tests on the Rust engine
+      - name: The app's tests on the Rust engine, and those of what 2.0 added (§491)
         run: python tools/test_part.py --engine rust/target/release/oncemore-core
+      - name: What 2.0 added, with the app's answers late and out of order (§460)
+        run: python tools/test_part.py --engine rust/target/release/oncemore-core --slow
 
   # the page's tests with the app's answers late and out of order (§460): those
   # a pull request changes, and all of them at night
@@ -234,6 +236,8 @@ jobs:
         run: python tools/test_part.py --no-skip tests.test_rust_parity
       - name: The Rust core's own tests
         run: cargo test --release --lib --manifest-path rust/Cargo.toml
+      - name: What 2.0 added, with the Mac's ffmpeg (what needs no page; §491)
+        run: python tools/test_part.py --engine rust/target/release/oncemore-core --mac
 
   macos-app:
     timeout-minutes: 90   # the first build of the app's ffmpeg, before the cache; half of the tests
