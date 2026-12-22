@@ -1,5 +1,5 @@
 {
- "fps": 30, "size": 540, "out": 540, "spp": 4, "rough": 0.05, "near": 2, "more": 6, "shutter": 0.55,
+ "fps": 30, "size": 720, "out": 720, "spp": 5, "rough": 0.04, "near": 2, "more": 6, "shutter": 0.55,
  "from": 0, "to": 999999, "piece": 60, "machines": 10,
  "cost": {"Cases": 1.6, "Burst": 1.4, "Cracks": 1.4, "City": 1.2, "Planet": 0.7}
 }

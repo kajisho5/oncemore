@@ -48,6 +48,6 @@ def one(job):
             if k: out.append(f"k {ord(a)} {ord(b)} {k}"); n += 1
     open(f'fonts/{name}.txt', 'w').write('\n'.join(out)+'\n'); os.remove(tmp)
     return name, len(have), n
-from multiprocessing import Pool
-with Pool(3) as p:
+from multiprocessing import get_context
+with get_context('fork').Pool(3) as p:
     for r in p.imap(one, JOBS): print(*r)
