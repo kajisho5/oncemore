@@ -54,6 +54,20 @@ the work is done twice again (it counts programs started, never seconds).
 - [ ] The app's size: what is in it and not used
 - [ ] Code nothing calls any more, once the Python engine is out of the app
 
+## After 2.0: 4K discs (Ultra HD Blu-ray)
+
+Asked for by the owner; it replaces §238's "not planned" when it is built. It is a format of its own, not a
+setting of the Blu-ray one: HEVC Main 10 at 2160p up to 59.94p, and its own version of the index, playlists and clip
+files, which bdmvkit does not write.
+
+- [ ] First a disc of a few minutes, to learn whether it plays: BD-R 25 or 50 GB, no menu, then one menu.
+      Reports of people who burned one differ by player and by disc size (Panasonic mostly yes, Sony by
+      model and up to about 66 GB; some want 25 or 50 GB only), and no maker promises it. No player here:
+      the build goes on only after somebody has seen one play
+- [ ] What can be written from public descriptions (bdmvkit's rule); there is no public specification
+- [ ] HDR10 beside SDR; the sources' 10 bits kept
+- [ ] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it
+
 ## 3. The switch
 
 - [ ] `ONCEMORE_ENGINE=rust` the default of `macos/build_app.sh` and `release.yml`; the Python app can still be built
