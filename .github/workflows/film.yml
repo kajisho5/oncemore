@@ -1,0 +1,61 @@
+# Draws the film on several machines at once.  It starts when the order (order.json) on this branch changes; the branch is not for main.
+name: film
+on:
+  push:
+    branches: [claude/film-2]
+    paths: [order.json]
+permissions:
+  contents: read
+concurrency:
+  group: film
+  cancel-in-progress: true
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m pip install --quiet --user numpy pillow fonttools uharfbuzz brotli
+      - run: bash ci/kit.sh
+      - id: plan
+        run: |
+          echo "jobs=$(python3 ci/plan.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with: {name: film-kit, path: kit.tar, retention-days: 3}
+  draw:
+    needs: kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        job: ${{ fromJson(needs.kit.outputs.jobs) }}
+    name: draw ${{ matrix.job.id }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with: {name: film-kit}
+      - run: tar -xf kit.tar && rm kit.tar
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+      - run: bash ci/draw.sh ${{ matrix.job.pieces }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: film-part-${{ matrix.job.id }}
+          path: |
+            parts
+            logs
+          retention-days: 3
+  join:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with: {pattern: film-part-*, merge-multiple: true}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+      - run: bash ci/join.sh
+      - uses: actions/upload-artifact@v6
+        with: {name: film, path: film, retention-days: 14}
