@@ -364,7 +364,7 @@ fn which(prog: &str) -> Option<String> {
 }
 
 /// menu._font_candidates(): where an installed menu font is looked for, in order.
-fn font_candidates(home: &str) -> Vec<String> {
+pub fn font_candidates(home: &str) -> Vec<String> {
     let mut out = vec![];
     let mac = ["/System/Library/Fonts".to_string(), "/Library/Fonts".to_string(), pypath::expanduser("~/Library/Fonts", home)];
     for d in &mac {

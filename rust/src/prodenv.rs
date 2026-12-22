@@ -42,7 +42,7 @@ use crate::tools::{ProcessHost, Tools};
 use crate::{menu, py, pyos, subtitles};
 
 /// time.monotonic(): seconds since the first ask
-fn now() -> f64 {
+pub fn now() -> f64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     START.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
 }

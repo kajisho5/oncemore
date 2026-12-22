@@ -811,6 +811,11 @@ impl CancelToken {
         }
     }
 
+    /// time.monotonic() as this token counts it
+    pub fn monotonic(&self) -> f64 {
+        (self.clock)()
+    }
+
     fn st(&self) -> std::sync::MutexGuard<'_, TokenState> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -1295,6 +1300,92 @@ pub fn capture(host: &mut dyn Host, cmd: &[String], text: bool, timeout: Option<
 
 // -- a host that runs real programs -------------------------------------------
 
+/// A program running for a job, by its process id.
+struct Running {
+    pid: u32,
+    /// its exit status, once it is over (the id may then be another's)
+    done: Mutex<Option<i64>>,
+    over: Condvar,
+}
+
+extern "C" {
+    fn kill(pid: i32, sig: i32) -> i32;
+    fn getpriority(which: i32, who: u32) -> i32;
+    fn setpriority(which: i32, who: u32, prio: i32) -> i32;
+}
+
+impl Running {
+    fn send(&self, sig: i32) {
+        // (held while the signal goes: the id is this program's until then)
+        let done = self.done.lock().unwrap_or_else(|e| e.into_inner());
+        if done.is_none() {
+            unsafe { kill(self.pid as i32, sig) };
+        }
+    }
+}
+
+impl Proc for Running {
+    fn poll(&self) -> Option<i64> {
+        *self.done.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    fn signal(&self, name: &str) {
+        let mac = cfg!(target_os = "macos");
+        match name {
+            "SIGSTOP" => self.send(if mac { 17 } else { 19 }),
+            "SIGCONT" => self.send(if mac { 19 } else { 18 }),
+            _ => {}
+        }
+    }
+    fn priority(&self) -> Option<i64> {
+        Some(unsafe { getpriority(0, self.pid) } as i64)
+    }
+    fn set_priority(&self, nice: i64) {
+        unsafe { setpriority(0, self.pid, nice as i32) };
+    }
+    fn terminate(&self) {
+        self.send(15);
+    }
+    fn kill(&self) {
+        self.send(9);
+    }
+    fn wait(&self, grace: f64) -> bool {
+        let done = self.done.lock().unwrap_or_else(|e| e.into_inner());
+        let limit = std::time::Duration::from_secs_f64(grace);
+        let (done, _) = self.over.wait_timeout_while(done, limit, |d| d.is_none()).unwrap_or_else(|e| e.into_inner());
+        done.is_some()
+    }
+}
+
+/// A Running program known to the current job's token while it runs.
+struct Registered {
+    token: Option<Arc<CancelToken>>,
+    run: Arc<Running>,
+}
+
+impl Registered {
+    fn new(token: Option<Arc<CancelToken>>, pid: u32) -> Registered {
+        let run = Arc::new(Running { pid, done: Mutex::new(None), over: Condvar::new() });
+        if let Some(t) = &token {
+            t.register(run.clone());
+        }
+        Registered { token, run }
+    }
+
+    fn over(&self, rc: i64) {
+        *self.run.done.lock().unwrap_or_else(|e| e.into_inner()) = Some(rc);
+        self.run.over.notify_all();
+    }
+}
+
+impl Drop for Registered {
+    fn drop(&mut self) {
+        self.over(-9);
+        if let Some(t) = &self.token {
+            t.unregister(&(self.run.clone() as Arc<dyn Proc>));
+        }
+    }
+}
+
 /// The computer itself: std::process for the programs, std::env and the
 /// file system for the rest. (A program's time limit is waited for by
 /// polling; the file modes stand for os.access.)
@@ -1397,8 +1488,16 @@ impl Host for ProcessHost {
             c.env(k, v);
         }
         c.stdin(io(&s.stdin)?).stdout(io(&s.stdout)?).stderr(io(&s.stderr)?);
-        let begun = std::time::Instant::now();
+        // (the time limits do not count a job's pauses; its Cancel and
+        // Pause reach the program: DECISIONS §188, §236)
+        let token = current_token();
+        let clock = || match &token {
+            Some(t) => t.clock(None),
+            None => self.start.elapsed().as_secs_f64(),
+        };
+        let begun = clock();
         let mut child = c.spawn().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
+        let watched = Registered::new(token.clone(), child.id());
         let drain = |mut r: Box<dyn Read + Send>, tx: std::sync::mpsc::Sender<Vec<u8>>| {
             std::thread::spawn(move || {
                 let mut chunk = [0u8; 4096];
@@ -1424,13 +1523,13 @@ impl Host for ProcessHost {
         let limit = s.timeout.as_ref().map(|t| t.f()).or(s.watch);
         let mut each = each;
         let (mut out, mut err) = (vec![], vec![]);
-        let mut heard = std::time::Instant::now();
+        let mut heard = clock();
         let mut stalled = false;
         let rc = loop {
             loop {
                 match orx.recv_timeout(std::time::Duration::from_millis(20)) {
                     Ok(chunk) => {
-                        heard = std::time::Instant::now();
+                        heard = clock();
                         if let Some(cb) = each.as_deref_mut() {
                             cb(&chunk);
                         }
@@ -1447,6 +1546,7 @@ impl Host for ProcessHost {
                 err.extend_from_slice(&chunk);
             }
             if let Some(st) = child.try_wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))? {
+                watched.over(st.code().map_or(-9, |c| c as i64));
                 for chunk in orx.iter() {
                     if let Some(cb) = each.as_deref_mut() {
                         cb(&chunk);
@@ -1456,18 +1556,19 @@ impl Host for ProcessHost {
                 err.extend(erx.iter().flatten());
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
-            if s.stall.is_some_and(|l| heard.elapsed().as_secs_f64() > l) {
+            if s.stall.is_some_and(|l| clock() - heard > l) {
                 stalled = true;
                 let _ = child.kill();
                 let st = child.wait().map_err(|e| crate::pypath::os_error(&e, &s.cmd[0]))?;
                 break Some(st.code().map_or(-9, |c| c as i64));
             }
-            if limit.is_some_and(|l| begun.elapsed().as_secs_f64() > l) {
+            if limit.is_some_and(|l| clock() - begun > l) {
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;
             }
         };
+        watched.over(rc.unwrap_or(-9));
         Ok(Ran { rc, out, err, stalled })
     }
 

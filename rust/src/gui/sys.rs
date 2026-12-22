@@ -261,6 +261,8 @@ struct Tm {
 
 extern "C" {
     fn localtime_r(t: *const i64, out: *mut Tm) -> *mut Tm;
+    #[link_name = "mktime"]
+    fn c_mktime(t: *mut Tm) -> i64;
 }
 
 /// time.localtime(t) as (year, month, day, hour, minute, second)
@@ -284,6 +286,24 @@ pub fn localtime(t: f64) -> (i32, i32, i32, i32, i32, i32) {
         localtime_r(&secs, &mut tm);
     }
     (tm.year + 1900, tm.mon + 1, tm.mday, tm.hour, tm.min, tm.sec)
+}
+
+/// time.mktime of a local date and time (datetime.timestamp() of one)
+pub fn mktime(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64) -> f64 {
+    let mut tm = Tm {
+        sec: second as i32,
+        min: minute as i32,
+        hour: hour as i32,
+        mday: day as i32,
+        mon: month as i32 - 1,
+        year: year as i32 - 1900,
+        wday: 0,
+        yday: 0,
+        isdst: -1,
+        rest: [0; 8],
+    };
+    // SAFETY: mktime reads and normalizes the one struct tm given.
+    unsafe { c_mktime(&mut tm) as f64 }
 }
 
 // -- random ----------------------------------------------------------------------------

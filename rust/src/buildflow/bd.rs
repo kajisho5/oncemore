@@ -224,7 +224,7 @@ impl<'e> Build<'e> {
             if only.is_some_and(|o| !o.contains(&m)) {
                 continue;
             }
-            self.step("menu", format!("Rendering pop-up menu '{m}'"), Some(&m));
+            self.step("menu", format!("Rendering pop-up menu '{m}'"), Some(&m))?;
             let video = p.disc.bluray_video.as_str().map_or_else(|| p.disc.bluray_video.to_str(), String::from);
             let rate = bluray::bd_format(p.disc.fps(), &video)?.1;
             let sup = self.call(
@@ -330,7 +330,7 @@ impl<'e> Build<'e> {
         let (vbps, key) = self.bd_title_key(p, t, info, plan, r.fast, sups, popup)?;
         if self.cache_get(r.cache, &key, out)? {
             let how = if r.ahead { "already transcoded" } else { "unchanged (cached)" };
-            self.step("encode", format!("Title '{}' {how}", t.id), Some(&item));
+            self.step("encode", format!("Title '{}' {how}", t.id), Some(&item))?;
             self.bd_note_ref(r.store, reference, &key);
             return Ok("cached".into());
         }
@@ -347,7 +347,7 @@ impl<'e> Build<'e> {
                 if hw { ", hardware encoder" } else { "" }
             ),
             Some(&item),
-        );
+        )?;
         self.call(
             "bluray.encode_title",
             vec![
@@ -418,7 +418,7 @@ impl<'e> Build<'e> {
             "tools.require",
             vec![("names", strs(&["ffmpeg".into(), "ffprobe".into()])), ("need_drawtext", Json::Bool(drawtext))],
         )?;
-        self.step("probe", "Checking sources".into(), None);
+        self.step("probe", "Checking sources".into(), None)?;
         let (infos, plan) = self.inspect(p, true, true, false, false, None)?;
         for w in plan.get("warnings").as_arr().cloned().unwrap_or_default() {
             self.warn(&w.to_str());
@@ -516,7 +516,7 @@ impl<'e> Build<'e> {
         image_dir: Option<&str>,
         avchd: bool,
     ) -> Result<Json> {
-        self.step("probe", "Checking sources".into(), None);
+        self.step("probe", "Checking sources".into(), None)?;
         let (infos, mut plan) = self.inspect(p, true, true, false, avchd, None)?;
         let mut warnings: Vec<Json> = p.warnings.iter().map(|w| s(w)).collect();
         warnings.extend(plan.get("warnings").as_arr().cloned().unwrap_or_default());
@@ -562,7 +562,7 @@ impl<'e> Build<'e> {
         let mut menus: Vec<(String, Json)> = vec![];
         if !p.menus.is_empty() {
             for m in hd.as_ref().map(|h| h.menus.clone()).unwrap_or_default() {
-                self.step("menu", format!("Rendering menu '{}' in HD", m.id), Some(&m.id));
+                self.step("menu", format!("Rendering menu '{}' in HD", m.id), Some(&m.id))?;
                 let v = self.call(
                     "bdmenu.encode_menu",
                     vec![
@@ -596,9 +596,9 @@ impl<'e> Build<'e> {
             kv.push(("fast", Json::Bool(fast)));
             let key = self.cache_key("bluray-transition", kv)?;
             if self.cache_get(cache.as_deref(), &key, &out)? {
-                self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name));
+                self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
             } else {
-                self.step("menu", format!("Encoding transition '{name}' in HD"), Some(&name));
+                self.step("menu", format!("Encoding transition '{name}' in HD"), Some(&name))?;
                 let info = match plan.probes.iter().find(|(x, _)| x == path) {
                     Some((_, v)) if v.truthy() => v.clone(),
                     _ => self.call("encode.probe", vec![("path", s(path))])?,
@@ -617,7 +617,7 @@ impl<'e> Build<'e> {
             }
             transitions.push((path.clone(), out));
         }
-        self.step("author", "Writing BDMV".into(), None);
+        self.step("author", "Writing BDMV".into(), None)?;
         for sub in ["BDMV", "CERTIFICATE"] {
             let d = join(out_dir, sub);
             if pyos::isdir(&d) {
@@ -679,7 +679,7 @@ impl<'e> Build<'e> {
         }
         let r = (|| -> Result<(Json, (String, i64, Vec<String>))> {
             let res = self.build_bluray(p, &staging, fast, keep_work, None, cache, None, true)?;
-            self.step("author", "Laying out PRIVATE/AVCHD/BDMV".into(), None);
+            self.step("author", "Laying out PRIVATE/AVCHD/BDMV".into(), None)?;
             let laid = crate::avchd::lay_out(&join(&staging, "BDMV"), &out_dir)?;
             Ok((res, laid))
         })();
@@ -763,7 +763,7 @@ impl<'e> Build<'e> {
         }
         let r = (|| -> Result<(Json, Json)> {
             let result = self.build_bluray(p, &disc_dir, fast, true, Some(&work), cache, Some(&dirname(&out_iso)), false)?;
-            self.step("iso", format!("Writing {}", basename(&out_iso)), None);
+            self.step("iso", format!("Writing {}", basename(&out_iso)), None)?;
             let seen = std::cell::RefCell::new(vec![]);
             let note = |f: f64| seen.borrow_mut().push(f);
             let kw = obj(vec![("udf_label", os_(&p.disc.name))]);

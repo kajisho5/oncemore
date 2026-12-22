@@ -548,17 +548,14 @@ pub fn etitle(t: &Title) -> ETitle {
 
 /// build._remove_on_failure(path, err): a program's log in the folder is
 /// kept in a temporary folder of its own, and the error points there.
-fn remove_on_failure(e: &mut Encoder, path: &str, err: &mut PyErr) {
+pub fn remove_on_failure(mkdtemp: &mut dyn FnMut(&str) -> Result<String>, path: &str, err: &mut PyErr) {
     if let Some((msg, extra)) = err.message.split_once("\0\0") {
         if let Ok(mut extra) = json::parse(extra) {
             let log = extra.get("details").and_then(|d| d.get("log")).and_then(|l| l.as_str()).map(str::to_string);
             let inside = abspath(path) + "/";
             if let Some(log) = log {
                 if abspath(&log).starts_with(&inside) && pyos::isfile(&log) {
-                    let kept = e
-                        .t
-                        .host
-                        .mkdtemp("oncemore-log-")
+                    let kept = mkdtemp("oncemore-log-")
                         .and_then(|keep| {
                             let dest = join(&keep, &basename(&log));
                             pyos::copy(&log, &dest, false).map(|_| dest)
@@ -611,7 +608,7 @@ pub fn build_web(
         }
         Err(mut err) => {
             if !keep_work {
-                remove_on_failure(e, &stage, &mut err);
+                remove_on_failure(&mut |d| e.t.host.mkdtemp(d), &stage, &mut err);
             }
             return Err(err);
         }

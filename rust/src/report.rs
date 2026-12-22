@@ -6,6 +6,8 @@
 //! (time.monotonic) are given by the caller. A stopped job
 //! (tools.check_cancelled) is the orchestration's, not ported.
 
+use std::io::Write;
+
 use crate::errors::{raise, Result};
 use crate::json::{self, Json};
 use crate::py;
@@ -16,6 +18,11 @@ pub struct Reporter {
     pub out: String,
     pub err: String,
     pub err_tty: bool,
+    /// lines written to stdout and stderr as they come (the command line
+    /// itself), `out` and `err` left empty (step 10c, DECISIONS §437)
+    pub live: bool,
+    /// the events given to a job of the app instead of written (step 10c)
+    pub sink: Option<Box<dyn FnMut(Vec<(String, Json)>) + Send>>,
     last_progress: Vec<((Json, Json), (f64, f64))>,
 }
 
@@ -30,17 +37,44 @@ fn s(v: &Json) -> String {
 
 impl Reporter {
     pub fn new(json_mode: bool, verbose: bool, err_tty: bool) -> Reporter {
-        Reporter { json_mode, verbose, out: String::new(), err: String::new(), err_tty, last_progress: vec![] }
+        Reporter { json_mode, verbose, out: String::new(), err: String::new(), err_tty, live: false, sink: None, last_progress: vec![] }
     }
 
     fn emit(&mut self, d: Vec<(String, Json)>) {
-        self.out.push_str(&json::dumps_with(&Json::Obj(d), false, false));
-        self.out.push('\n');
+        if let Some(sink) = self.sink.as_mut() {
+            return sink(d);
+        }
+        let line = json::dumps_with(&Json::Obj(d), false, false) + "\n";
+        self.write_out(&line);
+    }
+
+    /// Text for stdout: written at once on the command line, else kept.
+    pub fn write_out(&mut self, text: &str) {
+        if self.live {
+            let mut o = std::io::stdout().lock();
+            let _ = o.write_all(text.as_bytes()).and_then(|_| o.flush());
+        } else {
+            self.out.push_str(text);
+        }
+    }
+
+    /// Text for stderr: written at once on the command line, else kept.
+    pub fn write_err(&mut self, text: &str) {
+        if self.live {
+            let _ = std::io::stderr().lock().write_all(text.as_bytes());
+        } else {
+            self.err.push_str(text);
+        }
     }
 
     fn eprint(&mut self, text: &str) {
-        self.err.push_str(text);
-        self.err.push('\n');
+        self.write_err(&format!("{text}\n"));
+    }
+
+    /// check_cancelled() of step and progress: a stopped job says no more
+    /// (its Cancelled is raised by the next program, or by the job's end)
+    fn stopped(&self) -> bool {
+        crate::tools::check_cancelled().is_err()
     }
 
     pub fn info(&mut self, message: &Json) {
@@ -80,6 +114,9 @@ impl Reporter {
     }
 
     pub fn step(&mut self, step: &Json, message: &Json, item: &Json) {
+        if self.stopped() {
+            return;
+        }
         if self.json_mode {
             let mut d = obj(vec![("event", Json::str("step")), ("step", step.clone()), ("message", message.clone())]);
             if !matches!(item, Json::Null) {
@@ -106,6 +143,9 @@ impl Reporter {
     }
 
     pub fn progress(&mut self, now: f64, step: &Json, fraction: f64, item: &Json, detail: &Json) {
+        if self.stopped() {
+            return;
+        }
         let fraction = py::max2(0.0, py::min2(1.0, fraction));
         let key = (step.clone(), item.clone());
         let at = self
@@ -140,7 +180,7 @@ impl Reporter {
         } else if self.err_tty {
             let label = if item.truthy() { format!("{} {}", s(step), s(item)) } else { s(step) };
             let end = if fraction >= 1.0 { "\n" } else { "" };
-            self.err.push_str(&format!("\r    {label}: {}%{end}", py::fixed_w(fraction * 100.0, 1, 5)));
+            self.write_err(&format!("\r    {label}: {}%{end}", py::fixed_w(fraction * 100.0, 1, 5)));
         }
     }
 
@@ -157,8 +197,7 @@ impl Reporter {
             }
             self.emit(d);
         } else if !matches!(human, Json::Null) {
-            self.out.push_str(&s(human));
-            self.out.push('\n');
+            self.write_out(&format!("{}\n", s(human)));
         }
         Ok(())
     }
