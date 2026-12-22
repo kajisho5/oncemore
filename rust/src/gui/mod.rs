@@ -21,6 +21,7 @@ pub mod sys;
 // what 2.0 added (§491)
 // picture
 // sound
+pub mod sound;
 // menus
 // look
 // check

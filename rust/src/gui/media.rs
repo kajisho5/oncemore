@@ -41,7 +41,7 @@ fn get_or(body: &Body, key: &str, d: Json) -> Json {
 }
 
 /// str(body.get(key) or "")
-fn text_or(body: &Body, key: &str) -> String {
+pub(super) fn text_or(body: &Body, key: &str) -> String {
     py_str(&or(get(body, key), s("")))
 }
 
@@ -70,7 +70,7 @@ fn opt(body: &Body, key: &str, message: &str) -> Res<Option<String>> {
 }
 
 /// App.resolve of a request's value
-fn resolve_j(app: &App, v: &Json) -> Res<String> {
+pub(super) fn resolve_j(app: &App, v: &Json) -> Res<String> {
     match v {
         Json::Str(x) => resolve(app, Some(x)),
         x if !x.truthy() => resolve(app, None),
@@ -118,7 +118,7 @@ fn show(cmd: Vec<String>) {
 const MAC: bool = cfg!(target_os = "macos");
 
 /// Handler._stoppable: `f` with a token kept under the page's `stop_id`
-fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
+pub(super) fn stoppable<T>(app: &App, body: &Body, f: impl FnOnce() -> Res<T>) -> Res<T> {
     let stop_id = text_or(body, "stop_id");
     let token = jobs::token(false);
     if !stop_id.is_empty() {
@@ -671,7 +671,7 @@ fn post_proxy(ctx: &mut Ctx) -> Res<()> {
 
 /// The bytes a Range header asks of a file: (its first, its last), None for
 /// all of it (re.fullmatch(r"bytes=(\d*)-(\d*)"))
-fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
+pub(super) fn range_of(header: &str, size: i64) -> Option<(i64, i64)> {
     let (a, b) = crate::unicode::strip(header).strip_prefix("bytes=")?.split_once('-')?;
     let digits = |x: &str| x.bytes().all(|c| c.is_ascii_digit());
     if !digits(a) || !digits(b) || (a.is_empty() && b.is_empty()) {

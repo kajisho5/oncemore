@@ -1542,6 +1542,7 @@ impl Builder<'_> {
             json::set(&mut o, "offset", Json::Float(off));
             json::set(&mut out, "captions", Json::Obj(o));
         }
+        self.sound_trimmed(&at.to_string(), &mut out, a, b);
         let source = out
             .iter()
             .find(|(k, _)| k == "source")
@@ -1554,6 +1555,149 @@ impl Builder<'_> {
         }
         json::set(&mut out, "clips", Json::Arr(vec![Json::Obj(clip)]));
         Ok(Json::Obj(out))
+    }
+
+    // -- 2.0 sound (soundmix.rs) ------------------------------------------------------------
+
+    /// The music, the voices and the places where somebody speaks of a title trimmed from `a` to `b`: their times
+    /// are the recording's, as the chapters' are; what begins before `a` begins before 0 (its start is skipped)
+    fn sound_trimmed(&mut self, at: &str, out: &mut Vec<(String, Json)>, a: f64, b: Option<f64>) {
+        let Some(Json::Obj(mut audio)) = out.iter().find(|(k, _)| k == "audio").map(|(_, v)| v.clone()) else { return };
+        let moved = |v: &Json| crate::soundmix::time_of(v).map_or(v.clone(), |x| Json::Float(py::round_to(x - a, 6)));
+        for key in ["music", "voice"] {
+            let Some(Json::Arr(pieces)) = audio.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()) else { continue };
+            let mut kept = vec![];
+            for p in pieces {
+                let mut o = items(&p);
+                let (start, end) = (moved(&get_or(&p, "start", Json::Int(0))), p.get("end").map(moved));
+                if b.is_some_and(|b| start.f() >= b - a) || end.as_ref().is_some_and(|e| matches!(e, Json::Float(e) if *e <= 0.0)) {
+                    self.warnings.push(format!(
+                        "{at}.audio.{key}: {} is outside the kept part and is dropped",
+                        getn(&p, "file").to_str()
+                    ));
+                    continue;
+                }
+                json::set(&mut o, "start", start);
+                if let Some(e) = end {
+                    json::set(&mut o, "end", e);
+                }
+                kept.push(Json::Obj(o));
+            }
+            json::set(&mut audio, key, Json::Arr(kept));
+        }
+        if let Some(Json::Arr(places)) = audio.iter().find(|(k, _)| k == "speech").map(|(_, v)| v.clone()) {
+            let places = places.iter().map(|p| Json::Arr(arr_of(Some(p)).iter().map(moved).collect())).collect();
+            json::set(&mut audio, "speech", Json::Arr(places));
+        }
+        json::set(out, "audio", Json::Obj(audio));
+    }
+
+    /// The title's mix and its fades, checked: full paths, times in seconds (what soundmix::Mix and Fade read)
+    fn title_sound(&mut self, at: &str, t: &Json, audio: &Json, title: &mut Title) -> Result<()> {
+        let mut good = true;
+        let mut time = |b: &mut Self, w: &str, v: &Json| -> Result<Json> {
+            match crate::soundmix::time_of(v) {
+                Ok(x) => Ok(Json::Float(x)),
+                Err(e) if e.kind == "ValueError" => {
+                    b.err(w, &e.message);
+                    good = false;
+                    Ok(Json::Float(0.0))
+                }
+                Err(e) => Err(e),
+            }
+        };
+        let said = |id: &str| vec![kv("title", Json::str(id))];
+        let id = title.id.clone();
+        let mut mix: Vec<(String, Json)> = vec![];
+        for k in ["own_db", "denoise_db"] {
+            if let Some(v) = audio.get(k) {
+                mix.push(kv(k, v.clone()));
+            }
+        }
+        if let Some(Json::Arr(places)) = audio.get("speech") {
+            let mut out: Vec<Json> = vec![];
+            for (j, p) in places.iter().enumerate() {
+                let w = format!("{at}.audio.speech[{j}]");
+                let p = arr_of(Some(p));
+                let (a, b) = (time(self, &w, &p[0])?, time(self, &w, &p[1])?);
+                if b.f() <= a.f() {
+                    let text = format!("{w}: the end must be after the start.");
+                    self.code(&w, &text, "piece_order", vec![kv("where", Json::str(&w))]);
+                }
+                out.push(Json::Arr(vec![a, b]));
+            }
+            mix.push(kv("speech", Json::Arr(out)));
+        }
+        for key in ["music", "voice"] {
+            let mut out = vec![];
+            for (j, p) in arr_of(audio.get(key)).iter().enumerate() {
+                let w = format!("{at}.audio.{key}[{j}]");
+                let mut o = items(p);
+                let file = self.file(&format!("{w}.file"), &getn(p, "file"));
+                json::set(&mut o, "file", file.map_or(Json::Null, Json::Str));
+                for k in ["start", "end", "from", "to", "fade_in", "fade_out"] {
+                    if let Some(v) = p.get(k) {
+                        let v = time(self, &format!("{w}.{k}"), v)?;
+                        json::set(&mut o, k, v);
+                    }
+                }
+                let o = Json::Obj(o);
+                let n = |k: &str| o.get(k).map(Json::f);
+                for (first, last) in [("start", "end"), ("from", "to")] {
+                    if n(last).is_some_and(|e| e <= n(first).unwrap_or(0.0)) {
+                        let w = format!("{w}.{last}");
+                        self.code(&w, &format!("{w}: the end must be after the start."), "piece_order", vec![kv("where", Json::str(&w))]);
+                    }
+                }
+                out.push(o);
+            }
+            if !out.is_empty() {
+                mix.push(kv(key, Json::Arr(out)));
+            }
+        }
+        if let Some(Json::Arr(on)) = audio.get("mix_tracks") {
+            for (j, n) in on.iter().enumerate() {
+                if n.f() < 1.0 || n.f() > title.audio_tracks.len() as f64 {
+                    let more = [said(&id), vec![kv("n", n.clone())]].concat();
+                    let text = format!("Title \"{id}\" has no sound track {}.", n.to_str());
+                    self.code(&format!("{at}.audio.mix_tracks[{j}]"), &text, "mix_track_none", more);
+                }
+            }
+            mix.push(kv("mix_tracks", Json::Arr(on.clone())));
+        }
+        let mut fade: Vec<(String, Json)> = vec![];
+        if let Some(f) = t.get("fade") {
+            for k in ["in", "out"] {
+                if let Some(v) = f.get(k) {
+                    let v = time(self, &format!("{at}.fade.{k}"), v)?;
+                    if v.f() > 0.0 {
+                        fade.push(kv(k, v));
+                    }
+                }
+            }
+            if !fade.is_empty() {
+                fade.push(kv("what", get_or(f, "what", s("both"))));
+            }
+        }
+        if !good {
+            return Ok(());
+        }
+        let (mix, fade) = (Json::Obj(mix), Json::Obj(fade));
+        let mixes = crate::soundmix::Mix::read(Some(&mix)).is_some();
+        let f = crate::soundmix::Fade::read(Some(&fade));
+        if title.audio_passthrough && (mixes || f.of_sound()) {
+            let text = format!("Title \"{id}\": its sound is copied as it is, so nothing can be mixed into it. Choose AC-3 or LPCM without \"copy\".");
+            self.code(&format!("{at}.audio"), &text, "mix_copied", said(&id));
+        }
+        if !title.transcode.truthy() && f.of_picture() {
+            let text = format!("Title \"{id}\": its picture is used as it is, so it cannot fade. Encode the picture, or fade the sound only.");
+            self.code(&format!("{at}.fade"), &text, "fade_copied", said(&id));
+        }
+        if mixes {
+            title.mix = mix;
+        }
+        title.fade = if f.fin + f.fout > 0.0 { fade } else { Json::Null };
+        Ok(())
     }
 
     fn title_audio(&self, t: &Json) -> Json {
@@ -2071,7 +2215,10 @@ impl Builder<'_> {
             audio_peak_bps: Json::Int(0),
             lpcm_depth: 16,
             lpcm_dither: None,
+            mix: Json::Null,
+            fade: Json::Null,
         };
+        self.title_sound(&at, t, &audio, &mut title)?;
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()
             .filter(|k| truthy(&audio, k))

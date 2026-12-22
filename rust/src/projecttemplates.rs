@@ -428,6 +428,14 @@ pub fn structure(data: &Json) -> Result<Json> {
             for k in TITLE_DROP {
                 pop(&mut t, k)?;
             }
+            // (2.0: a song stays, as a menu's does; a voice was spoken for this title's picture)
+            if let Json::Obj(mut audio) = get_or(&t, "audio", Json::Null)? {
+                let n = audio.len();
+                audio.retain(|(k, _)| !["voice", "speech", "mix_tracks"].contains(&k.as_str()));
+                if audio.len() != n {
+                    set(&mut t, "audio", Json::Obj(audio))?;
+                }
+            }
             let mut tracks = vec![];
             for a in items_of(get_or(&t, "audio_tracks", Json::Null)?)? {
                 if !get_or(&a, "source", Json::Null)?.truthy() {

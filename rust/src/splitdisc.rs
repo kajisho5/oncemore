@@ -93,6 +93,16 @@ fn pop(v: &mut Json, key: &str) {
     }
 }
 
+/// A title divided: the fade in is the first part's, the fade out the last one's (2.0)
+fn fades(part: &mut Json, keep: &str) {
+    if let Some(f) = get_mut(part, "fade") {
+        pop(f, if keep == "in" { "out" } else { "in" });
+        if !f.has(keep) {
+            pop(part, "fade");
+        }
+    }
+}
+
 fn truthy(v: Option<&Json>) -> bool {
     v.is_some_and(Json::truthy)
 }
@@ -320,11 +330,13 @@ impl<'a> Half<'a> {
                     }
                 }
                 if side == 1 {
+                    fades(&mut part, "in");
                     set(&mut part, "out", Json::Float(at));
                     if chapters.is_empty() {
                         chapters = vec![Json::Float(a)];
                     }
                 } else {
+                    fades(&mut part, "out");
                     set(&mut part, "in", Json::Float(at));
                 }
                 set(&mut part, "chapters", Json::Arr(chapters));

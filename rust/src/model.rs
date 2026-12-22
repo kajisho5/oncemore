@@ -360,6 +360,9 @@ pub struct Title {
     pub audio_peak_bps: Json,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    // 2.0 sound (soundmix.rs): Null for a title without them
+    pub mix: Json,
+    pub fade: Json,
 }
 
 impl Title {
@@ -432,7 +435,7 @@ impl Title {
                 ("action", s(&b.action)),
             ])
         });
-        obj(vec![
+        let mut out = obj(vec![
             ("id", s(&self.id)),
             ("name", self.name.clone()),
             ("source", os(&self.source)),
@@ -484,7 +487,11 @@ impl Title {
             ("dither", self.dither.clone()),
             ("lpcm_depth", Json::Int(self.lpcm_depth)),
             ("lpcm_dither", os(&self.lpcm_dither)),
-        ])
+        ]);
+        if let Json::Obj(o) = &mut out {
+            o.extend([("mix", &self.mix), ("fade", &self.fade)].into_iter().filter(|(_, v)| v.truthy()).map(|(k, v)| (k.into(), v.clone())));
+        }
+        out
     }
 }
 

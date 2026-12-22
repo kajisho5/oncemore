@@ -265,6 +265,8 @@ pub fn etitle(t: &Title) -> ETitle {
         ("dither", t.dither.clone()),
         ("lpcm_depth", Json::Int(t.lpcm_depth)),
         ("lpcm_dither", os_(&t.lpcm_dither)),
+        ("mix", t.mix.clone()),
+        ("fade", t.fade.clone()),
     ]))
 }
 
@@ -608,7 +610,7 @@ impl<'e> Build<'e> {
             any
         };
         let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
-        if !sound {
+        if !sound && !["music", "voice"].iter().any(|k| t.mix.get(k).is_some_and(|v| v.truthy())) {
             let w = format!(
                 "{where_}.audio: the title has no sound, so {} {} nothing",
                 keys.join(", "),
@@ -631,6 +633,63 @@ impl<'e> Build<'e> {
             );
             codes.push((w.clone(), obj(vec![("code", s("sound_limited")), ("params", obj(vec![("title", name), ("gain", Json::Str(gain))]))])));
             out.push(w);
+        }
+        Ok(out)
+    }
+
+    /// What is to be said of the music, the voices and the fades of a title (2.0)
+    fn mix_notes(&mut self, t: &Title, where_: &str, codes: &mut Vec<(String, Json)>, issues: &mut Vec<Json>, length: &Json) -> Result<Vec<String>> {
+        let (mut out, long) = (vec![], length.f());
+        let name = if t.name.truthy() { t.name.clone() } else { s(&t.id) };
+        let title = name.to_str();
+        let mut say = |code: &str, text: String, more: Vec<(&str, Json)>| {
+            let mut params = vec![("title", name.clone())];
+            params.extend(more);
+            codes.push((text.clone(), obj(vec![("code", s(code)), ("params", obj(params))])));
+            out.push(text);
+        };
+        let fade = crate::soundmix::Fade::read(Some(&t.fade));
+        if long > 0.0 && fade.fin + fade.fout > long + 1e-6 {
+            say("fades_long", format!("Title \"{title}\": its fades are longer than it is, so they share its length."), vec![]);
+        }
+        let Some(mix) = crate::soundmix::Mix::read(Some(&t.mix)) else { return Ok(out) };
+        if std::iter::once(mix.denoise).chain(mix.voice.iter().map(|p| p.denoise)).any(|d| d > 30.0) {
+            say("denoise_strong", format!("Title \"{title}\": this much less noise makes voices sound hollow. 12 is usual."), vec![]);
+        }
+        for (key, pieces) in [("music", &mix.music), ("voice", &mix.voice)] {
+            for (j, x) in pieces.iter().enumerate() {
+                let (at, file) = (format!("{where_}.audio.{key}[{j}]"), basename(&x.file));
+                let info = self.probe(&x.file)?;
+                let f = |more: Vec<(&'static str, Json)>| [vec![("file", s(&file))], more].concat();
+                if get(&info, "audio_streams").f() <= x.stream as f64 {
+                    issues.push(coded(at, format!("{file} has no sound."), "piece_no_sound", vec![("file", s(&file))]));
+                    continue;
+                }
+                let have = get(&info, "duration").f();
+                if long <= 0.0 || have <= 0.0 {
+                    continue;
+                }
+                if x.start >= long {
+                    say("piece_outside", format!("Title \"{title}\": {file} starts after the end, so it is not heard."), f(vec![]));
+                    continue;
+                }
+                let span = x.to.unwrap_or(have).min(have) - x.from;
+                if span <= 0.0 {
+                    let clock = crate::chapterfile::clock(have, 1)?;
+                    issues.push(coded(at, format!("{file} is only {clock} long."), "piece_short", vec![("file", s(&file)), ("time", Json::Str(clock))]));
+                    continue;
+                }
+                // (a song that is longer than its title is no surprise; a voice cut off is)
+                let end = x.end.unwrap_or(if x.voice { x.start + span } else { 0.0 });
+                if end > long + 0.1 {
+                    say("piece_cut", format!("Title \"{title}\": {file} goes on past the end and is cut there."), f(vec![]));
+                }
+                if !x.repeat && x.end.is_some_and(|e| e.min(long) - x.start > span + 0.1) {
+                    let time = crate::chapterfile::clock(x.start + span, 1)?;
+                    let text = format!("Title \"{title}\": {file} ends at {time}, before the piece does. Tick Repeat, or shorten it.");
+                    say("song_short", text, f(vec![("time", Json::Str(time))]));
+                }
+            }
         }
         Ok(out)
     }
@@ -1180,6 +1239,8 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            let mn = self.mix_notes(&t, &where_, &mut codes, &mut issues, get(&info, "duration"))?;
+            warnings.extend(mn);
             let sn = self.sound_notes(&t, &where_, &mut codes, get(&info, "duration"))?;
             warnings.extend(sn);
             let mut sources: Vec<&Option<String>> = vec![];
@@ -2059,6 +2120,7 @@ impl<'e> Build<'e> {
                 Json::Arr(vec![t.audio_delay.clone(), Json::Float(t.audio_gain), t.loudness.map_or(Json::Null, Json::Float)]),
             ));
         }
+        payload2.extend(crate::soundmix::cache_part(&t.mix, &t.fade).into_iter().map(|(k, v)| (k.to_string(), v)));
         if truthy(info, "hdr") {
             let z = self.has_filter("zscale")?;
             payload2.push(("hdr".into(), Json::Arr(vec![get(info, "hdr").clone(), t.tone_map.clone(), Json::Bool(z)])));
@@ -2232,6 +2294,11 @@ impl<'e> Build<'e> {
             let (limit, gb) = self.env.cache_limit();
             let (n, size) = prune_cache(store, &limit, &used);
             prune_refs(store);
+            if limit.truthy() {
+                // (what was made and measured for the sound of titles: loops are WAVs, and can be large)
+                crate::soundmix::prune(&join(&dirname(store), "sound"), limit.f());
+                crate::soundmix::prune(&join(store, "sound"), limit.f());
+            }
             if n > 0 {
                 self.info(format!(
                     "Encode cache: removed {n} entr{} used longest ago ({} GB) to keep it under {} GB",

@@ -1224,7 +1224,7 @@ pub fn encode_title(
     if !probes.iter().any(|(k, _)| *k == t.source) {
         probes.push((t.source.clone(), info.clone()));
     }
-    let mut plain = t.clone();
+    let mut plain = t.of_length(duration);
     if t.audio_codec != "lpcm" {
         plain.audio_codec = "ac3".into();
     }
@@ -1262,6 +1262,8 @@ pub fn encode_title(
         if o.frames.is_some_and(|f| f != 0) {
             vf += ",tpad=stop_mode=clone:stop_duration=1";
         }
+        let shown = bd_fps(title_fps(title, disc), &disc.video);
+        vf += &crate::soundmix::picture_fade(&plain.fade, plain.length, shown, true);
         let mut vin = "0:v:0".to_string();
         if info.get("still").is_some() {
             inputs.extend(encode::still_input(info, hd.fps, duration, (hd.width, hd.height))?);

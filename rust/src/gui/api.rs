@@ -773,6 +773,12 @@ pub const PORTED: [&str; 99] = [
 pub const NEW_IN_2: &[&str] = &[
     // picture
     // sound
+    "post_speech",
+    "post_mix_levels",
+    "post_sound_preview",
+    "get_sound_preview",
+    "post_sound_preview_end",
+    "post_voice",
     // menus
     // look
     // check
@@ -865,6 +871,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 // what 2.0 added, each part's in a file of its own (§491)
                 // picture
                 // sound
+                super::sound::dispatch,
                 // menus
                 // look
                 // check

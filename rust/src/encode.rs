@@ -16,6 +16,7 @@ use crate::py;
 use crate::pypath;
 use crate::pyos;
 use crate::settings;
+use crate::soundmix;
 use crate::tools::{self, Io, Spawn, Tools};
 use crate::unicode;
 
@@ -94,6 +95,16 @@ pub struct ETitle {
     pub dither: Option<String>,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    // what 2.0 added (soundmix.rs)
+    /// music, a voice, less noise: None for a title without them
+    pub mix: Option<soundmix::Mix>,
+    pub fade: soundmix::Fade,
+    /// the title's length, which the mix and the fades go by (set by what encodes)
+    pub length: f64,
+    /// what is made begins here (the preview; 0 for a disc)
+    pub from: f64,
+    /// its loudness is being measured: as it is before the loudness is set
+    pub measuring: bool,
 }
 
 fn opt_str(v: Option<&Json>) -> Option<String> {
@@ -157,7 +168,22 @@ impl ETitle {
             dither: opt_str(v.get("dither")),
             lpcm_depth: v.get("lpcm_depth").map_or(16, |x| x.f() as i64),
             lpcm_dither: opt_str(v.get("lpcm_dither")),
+            mix: soundmix::Mix::read(v.get("mix")),
+            fade: soundmix::Fade::read(v.get("fade")),
+            length: 0.0,
+            from: 0.0,
+            measuring: false,
         }
+    }
+
+    /// The title, its length known (a file that says none: 0, which fades and mixes nothing)
+    pub fn of_length(&self, seconds: f64) -> ETitle {
+        ETitle { length: if seconds.is_finite() { seconds } else { 0.0 }, ..self.clone() }
+    }
+
+    /// Whether anything is mixed into it or done to its own sound before the loudness
+    pub fn mixes(&self) -> bool {
+        self.mix.as_ref().is_some_and(|m| m.wanted())
     }
 
     pub fn track_bps(&self) -> i64 {
@@ -344,7 +370,7 @@ fn run_text(t: &mut Tools, cmd: &[String], timeout: i64) -> Result<Option<(i64, 
     }
 }
 
-fn program(t: &mut Tools, name: &str) -> Result<String> {
+pub(crate) fn program(t: &mut Tools, name: &str) -> Result<String> {
     match t.find(name) {
         Some(p) => Ok(p),
         None => raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType"),
@@ -382,6 +408,13 @@ fn attr_get<'a>(v: &'a Json, k: &str) -> Result<Option<&'a Json>> {
 pub struct Caches {
     loudness: Vec<(String, Option<Json>)>,
     rates: Vec<(String, Option<(i64, i64)>)>,
+    /// the folder where what is found of sounds is kept (soundmix.rs); None: not kept
+    pub sound: Option<String>,
+    /// the lengths of songs and voices
+    pub lengths: Vec<(String, f64)>,
+    /// a loudness that is not known yet is not measured now, only noted in `missed` (the preview)
+    pub only_known: bool,
+    pub missed: bool,
 }
 
 /// tools, dvdcc (for the captions) and encode's caches.
@@ -1539,6 +1572,8 @@ pub fn lpcm_reduces(title: &ETitle, streams: &[Json], bits: i64) -> bool {
     let n = title.clips.len();
     let changed = title.audio_gain.truthy()
         || title.loudness.is_some()
+        || title.mixes()
+        || title.fade.of_sound()
         || title.clips[..n.saturating_sub(1)].iter().any(|c| c.transition == "fade");
     changed
         || streams.iter().any(|a| {
@@ -1686,7 +1721,11 @@ fn rfind(chars: &[char], c: char) -> i64 {
 /// sound_filters(title, measure)
 pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<Option<Json>>>) -> Result<String> {
     let mut parts: Vec<String> = vec![];
-    if title.audio_delay.truthy() {
+    if title.measuring {
+        return Ok(String::new());
+    }
+    // (in a mix it is the title's own sound alone that is moved)
+    if title.audio_delay.truthy() && title.mix.is_none() {
         parts.push(shift_filter(&title.audio_delay)?);
     }
     let gain = title.gain();
@@ -1700,6 +1739,7 @@ pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<
     if gain != 0.0 {
         parts.push(format!("volume={}dB", py::g_any(gain)));
     }
+    parts.extend(soundmix::sound_fade(title));
     if limited(title) {
         if rate != 192000 {
             parts.push("aresample=192000".into());
@@ -1712,7 +1752,7 @@ pub fn sound_filters(title: &ETitle, measure: Option<&mut dyn FnMut() -> Result<
 
 /// limited(title)
 pub fn limited(title: &ETitle) -> bool {
-    title.loudness.is_some() || title.gain() > 0.0
+    title.loudness.is_some() || title.gain() > 0.0 || title.mixes()
 }
 
 /// clip_fades(title)
@@ -1921,6 +1961,10 @@ impl<'a, 'h> Encoder<'a, 'h> {
             .iter()
             .filter(|x| pyos::isfile(x))
             .map(|x| {
+                // (a curve is named after what is in it: when it was written says nothing)
+                if self.caches.sound.as_deref().is_some_and(|d| pypath::dirname(x) == d) {
+                    return Json::Str(pypath::basename(x));
+                }
                 Json::Arr(vec![
                     Json::Str(pypath::abspath(x)),
                     Json::Int(pyos::getsize(x).unwrap_or(0)),
@@ -1937,6 +1981,16 @@ impl<'a, 'h> Encoder<'a, 'h> {
         ]));
         if let Some((_, v)) = self.caches.loudness.iter().find(|(k, _)| *k == key) {
             return Ok(v.clone());
+        }
+        let kept = self.loudness_file(&key);
+        if let Some(v) = kept.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| json::parse(&t).ok()) {
+            let v = Some(v).filter(|v| v.truthy());
+            self.caches.loudness.push((key, v.clone()));
+            return Ok(v);
+        }
+        if self.caches.only_known {
+            self.caches.missed = true;
+            return Ok(None);
         }
         let fc = format!("{}{label}{}[lm]", if graph.is_empty() { String::new() } else { format!("{graph};") }, loudnorm(target, None)?);
         let mut cmd = vec![program(self.t, "ffmpeg")?, "-hide_banner".into(), "-nostdin".into()];
@@ -1980,12 +2034,19 @@ impl<'a, 'h> Encoder<'a, 'h> {
                 m = None;
             }
         }
+        if let Some(p) = kept {
+            // (kept for the next build and the preview; that it cannot be is no reason to stop)
+            let _ = soundmix::keep(&p, json::dumps(m.as_ref().unwrap_or(&Json::Null)).as_bytes());
+        }
         self.caches.loudness.push((key, m.clone()));
         Ok(m)
     }
 
     /// audio_graph(title, probes, bd)
     pub fn audio_graph(&mut self, title: &ETitle, probes: &Json, bd: bool) -> Result<Graph> {
+        if title.mix.is_some() && !title.audio_passthrough {
+            return self.mix_graph(title, probes, bd, None);
+        }
         let mut sources = vec![title.source.clone()];
         for (s, _) in &title.audio_tracks {
             if !sources.contains(s) {
@@ -2029,7 +2090,14 @@ impl<'a, 'h> Encoder<'a, 'h> {
         let fmt = format!("aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts={layout}");
         let (num, den) = title_fps(title, disc);
         let tf = title_fit(title);
-        let fades = clip_fades(title);
+        let whole = title.of_length(title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum());
+        let (title, fades, lead, wait) = soundmix::clips_from(&whole);
+        let title = &title;
+        // (its own sound muted: not read)
+        let mixing = audio && title.mix.is_some();
+        let own = audio && !(mixing && title.mix.as_ref().is_some_and(|m| m.own_db.is_none()));
+        let audio_wanted = audio;
+        let audio = own;
         for (k, c) in title.clips.iter().enumerate() {
             let info = need(probes, &c.source)?.clone();
             let Some(dur) = c.duration else {
@@ -2085,25 +2153,40 @@ impl<'a, 'h> Encoder<'a, 'h> {
         }
         let mut outs = String::new();
         if video {
-            outs += "[v]";
+            outs += if title.fade.of_picture() { "[cv]" } else { "[v]" };
         }
         if audio {
             outs += "[cat]";
         }
-        chains.push(format!(
-            "{}concat=n={}:v={}:a={}{outs}",
-            pieces.concat(),
-            title.clips.len(),
-            video as i64,
-            audio as i64
-        ));
+        // (a muted title's sound alone: nothing to join, the mix is all of it)
+        if video || audio || !mixing {
+            chains.push(format!(
+                "{}concat=n={}:v={}:a={}{outs}",
+                pieces.concat(),
+                title.clips.len(),
+                video as i64,
+                audio as i64
+            ));
+        }
+        if video && title.fade.of_picture() {
+            chains.push(format!("[cv]null{}[v]", soundmix::picture_fade(&title.fade, title.length, (num, den), false)));
+        }
         let mut labels = if video { vec!["[v]".to_string()] } else { vec![] };
-        if audio {
+        if audio_wanted {
+            let mut cat = "[cat]";
+            if mixing {
+                let first = inputs.iter().filter(|x| *x == "-i").count();
+                let bed = self.bed(title, probes, first, None)?;
+                inputs.extend(bed.inputs.iter().cloned());
+                chains.extend(bed.chains.iter().cloned());
+                chains.extend(self.mixed(title, probes, 0, own.then(|| format!("[cat]{lead}")), wait, &bed)?);
+                cat = "[mix0]";
+            }
             let tail = if title.audio_codec == "lpcm" { lpcm_filter(title, bd) } else { String::new() };
             let tail = if tail.is_empty() { tail } else { format!(",{tail}") };
-            let mut measure = || self.measure_clips(title, probes, disc, mode);
+            let mut measure = || self.measure_clips(&whole, probes, disc, mode);
             let fx_ = sound_filters(title, Some(&mut measure))?;
-            chains.push(format!("[cat]anull{fx_}{tail}[a0]"));
+            chains.push(format!("{cat}anull{fx_}{tail}[a0]"));
             labels.push("[a0]".into());
         }
         Ok((inputs, chains.join(";"), labels))
@@ -2113,7 +2196,14 @@ impl<'a, 'h> Encoder<'a, 'h> {
     pub fn measure_clips(&mut self, title: &ETitle, probes: &Json, disc: &EDisc, mode: &str) -> Result<Option<Json>> {
         let mut plain = title.clone();
         plain.audio_codec = "ac3".into();
-        plain.audio_delay = Json::Int(0);
+        plain.from = 0.0;
+        if title.mixes() {
+            plain.measuring = true;             // (where the own sound lies is part of the mix)
+        } else {
+            plain.audio_delay = Json::Int(0);
+            plain.mix = None;
+        }
+        plain.fade = soundmix::Fade::default();
         plain.audio_gain = Json::Float(0.0);
         plain.loudness = None;
         let (inputs, graph, _) = self.clip_graph(&plain, probes, disc, mode, false, true, false)?;
@@ -2275,6 +2365,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
             d => fl(d)?,
         };
         let target = if disc.standard == "NTSC" { "ntsc-dvd" } else { "pal-dvd" };
+        let title = &title.of_length(duration);
         let mut probes: Vec<(String, Json)> = match probes {
             Some(Json::Obj(o)) => o.clone(),
             _ => vec![],
@@ -2344,7 +2435,8 @@ impl<'a, 'h> Encoder<'a, 'h> {
             vin = format!("{}:v:0", inputs.iter().filter(|a| *a == "-i").count() - 1);
         }
         let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&title_fit(title));
-        let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)?];
+        let fade = soundmix::picture_fade(&title.fade, title.length, title_fps(title, disc), true);
+        let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)? + &fade];
         video.extend(self.video_args(title, disc, video_bps, target, &mode)?);
         if let Some(f) = frames.filter(|f| *f != 0) {
             video.push("-frames:v".into());

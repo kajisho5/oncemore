@@ -106,6 +106,7 @@ pub mod prodenv;
 // what 2.0 added (DECISIONS §491)
 // picture
 // sound
+pub mod soundmix;
 // menus
 // look
 // check

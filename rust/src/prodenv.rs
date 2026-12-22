@@ -465,7 +465,8 @@ impl Env for ProdEnv<'_, '_> {
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs")] {
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"),
+                     include_str!("soundmix.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -508,6 +509,9 @@ impl Env for ProdEnv<'_, '_> {
             self.hd = None;
         }
         self.project = Some(p.clone());
+        if !crate::contract::as_1_6() {
+            self.caches.sound = crate::soundmix::folder(&p.base_dir);
+        }
         if let Some(w) = work {
             self.work = Some(w.to_string());
         }
