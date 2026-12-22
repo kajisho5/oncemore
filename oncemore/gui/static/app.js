@@ -666,7 +666,7 @@ const I18N = {
     choose_link: "Choose where it goes…",
     ctx_add_button: "Add a button",
     checking_wait: "Checking the project. This can take a while with long videos.",
-    names_stale: "The menu of names does not match the chapters now.", names_remake: "Make it again from the chapters", names_remake_hint: "The names on it become the chapters as they are now. Its look and what you added to it stay.", names_remade: "The menu of names was made again from the chapters.",
+    pic_all: "All thumbnails’ place…", pic_all_hint: "How long after each chapter's start its picture is taken, for every chapter without one of its own", del_chapter: "Delete chapter {n}", poster_lost: "The thumbnail of chapter {n} was in the chapter beside it now, so it is automatic again.", names_stale: "The menu of names does not match the chapters now.", names_remake: "Make it again from the chapters", names_remake_hint: "The names on it become the chapters as they are now. Its look and what you added to it stay.", names_remade: "The menu of names was made again from the chapters.",
     chapter_not_in_names: "The new chapter is not in the menu of names “{m}”: add a button for it there, or make the menu again.",
     copy_same_link: "The copy goes where the first button goes: change its link in Properties.",
     gd_after_end: "Choose what happens after a video ends",
@@ -1365,7 +1365,7 @@ const I18N = {
     choose_link: "行き先を選ぶ…",
     ctx_add_button: "ボタンを追加",
     checking_wait: "プロジェクトをチェックしています。長い動画があると時間がかかります。",
-    names_stale: "名前のメニューが、今のチャプターと合っていません。", names_remake: "今のチャプターから作り直す", names_remake_hint: "メニューの名前を今のチャプターに合わせます。見た目と、自分で足したものは残ります。", names_remade: "名前のメニューを、今のチャプターから作り直しました。",
+    pic_all: "全部のサムネイルの位置…", pic_all_hint: "場面を選んでいないチャプターのサムネイルを、始まりの何秒後にするかをまとめて決めます", del_chapter: "チャプター {n} を削除", poster_lost: "チャプター {n} のサムネイルは、隣のチャプターの場面になるので自動に戻しました。", names_stale: "名前のメニューが、今のチャプターと合っていません。", names_remake: "今のチャプターから作り直す", names_remake_hint: "メニューの名前を今のチャプターに合わせます。見た目と、自分で足したものは残ります。", names_remade: "名前のメニューを、今のチャプターから作り直しました。",
     chapter_not_in_names: "追加したチャプターは、名前のメニュー「{m}」には入っていません。そのメニューにボタンを足すか、メニューを作り直してください。",
     copy_same_link: "複製したボタンの行き先は、元のボタンと同じです。プロパティで変えられます。",
     gd_after_end: "動画が終わったあとの動きを決める",
@@ -3620,7 +3620,7 @@ function renderTitle(m) {
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
-      ${i ? `<button class="small danger" data-del="${i}">✕</button>` : ""}</li>`).join("")}</ul>
+      ${i ? `<button class="small danger" data-del="${i}" title="${esc(t("del_chapter", { n: i + 1 }))}" aria-label="${esc(t("del_chapter", { n: i + 1 }))}">✕</button>` : ""}</li>`).join("")}</ul>
     <div id="sub-editor"></div>
   </div></div>`;
   const img = $("#frame");
@@ -3951,7 +3951,7 @@ function editChapterLabel(tid, i, spot, button = null) {
     ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
       <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, till)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
       <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
-      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div></div>` : ""}
+      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>${ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : ""}</div>` : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
@@ -4051,6 +4051,12 @@ function editChapterLabel(tid, i, spot, button = null) {
   closeChapterEdit = close;
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
+  // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
+  if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
+    await save(); chapterMenuSettings(tid);
+    const f = $("#inspector [data-cmf=thumbnail_offset]");
+    f?.scrollIntoView({ block: "center" }); f?.focus();
+  };
   box.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return;
@@ -8176,7 +8182,15 @@ async function renderTimeline() {
         mk.onpointermove = mk.onpointerup = mk.onpointercancel = null;
         mk.classList.remove("dragging");
         if (Math.abs(time - entries[i].time) < 1e-6) { seek(time); edit(); return; }
-        commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); list[i].time = time; setChapters(x, list); });
+        const lost = [];
+        commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); 
+          // (a thumbnail that was in its chapter and is now in the one beside it: automatic again; §455)
+          const end = (k) => list[k + 1]?.time ?? Infinity, inside = (k) => list[k].poster != null && list[k].poster >= list[k].time - 0.0005 && list[k].poster < end(k) - 0.0005;
+          const kept = [i - 1, i].filter(inside);
+          list[i].time = time;
+          for (const k of kept) if (!inside(k)) { list[k].poster = null; lost.push(k + 1); }
+          setChapters(x, list); });
+        if (lost.length) sayNote(t("poster_lost", { n: lost.join(", ") }));
         renderMain(); seek(time);
       };
     };

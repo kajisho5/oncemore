@@ -13166,3 +13166,33 @@ opens from such a button too (Properties, right-click).
 The menu editor also drew such a button's picture at the chapter's start plus
 its time; the disc takes the time in the title, and now the editor does.
 Test: `tests/test_easy_451.py`.
+
+## 455. What follows from a chapter changed
+
+1.6.27 let a chapter's name and thumbnail be edited on the menu. What a person
+meets next was gone through, and these were put right:
+
+* *The editor of a chapter* (`editChapterLabel`): ▶ plays the recording's
+  playable copy (`proxyReady`, shared with the simulator) between the
+  chapter's start and end, and where it is stopped is the thumbnail; the time
+  is a field; ◀ ▶ and a press on another chapter keep this one and open that
+  one; the way to the offset of every automatic thumbnail. Name, thumbnail and
+  the numbers after it are one undo step.
+* *The chapter menu's own words* (heading, BACK, PREV, NEXT) open where they
+  are, and its pages turn beside them.
+* *Numbers*: a chapter deleted, or a number typed in the Monitor's list,
+  offers to move the numbers after it (`S.chOffer`, gone at the next edit).
+* *The menu of names* kept a deleted chapter's name and missed an added one.
+  `silencechapters.remake` (`POST /api/names_menu_remake`) writes it again
+  with `apply`, from the chapters as they are, their times and posters not
+  touched. It is offered when its buttons are not each chapter once (a first
+  chapter with no name may be missing: the part before the first act), and is
+  always in the menu's Properties. Names with numbers of their own are not
+  numbered twice. A person who left a name out on purpose closes the note.
+* *A person's line break* in a label too long is kept, each line cut on its
+  own (`_label_lines`).
+* *A chapter moved* past its thumbnail's moment makes it automatic again. One
+  set outside its chapter on purpose is left.
+
+Tests: `tests/test_easy_451.py`, `tests/test_labels_447.py`,
+`tests/rust_gui_parity.py`.

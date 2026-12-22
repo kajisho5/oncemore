@@ -285,6 +285,29 @@ class TestEasy(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_chapter_moved_past_its_thumbnail(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("""() => { commit((p) => { const x = p.titles[1], l = chapterEntries(x); l[1].poster = 2.2; l[2].poster = 5; setChapters(x, l); });
+                select('title', 't1'); }""")
+            mark = page.locator(".tl-chapter[data-tlch='1']")
+            mark.wait_for()
+            until(page, "S.tl?.pps > 0")
+            dx = page.evaluate("S.tl.pps") * 1.2
+            box = mark.bounding_box()
+            page.mouse.move(box["x"] + 1, box["y"] + 4)
+            page.mouse.down()
+            page.mouse.move(box["x"] + 1 + dx, box["y"] + 4, steps=4)
+            page.mouse.up()
+            until(page, "chapterEntries(S.project.titles[1])[1].time > 2.3")
+            self.assertEqual(page.evaluate("chapterEntries(S.project.titles[1]).slice(1, 3).map((c) => c.poster)"), [None, 5])
+            # every automatic thumbnail at once: the setting, one press away
+            page.evaluate("editChapterLabel('t1', 2, document.body)")
+            page.locator("#ch-edit-all").click()
+            until(page, "document.activeElement?.dataset.cmf === 'thumbnail_offset'")
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

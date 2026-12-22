@@ -659,7 +659,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   breaks before a bracket, not inside it, when the rest fits; click a chapter
   in the chapter menu's picture, or its number in the timeline, to change its thumbnail, its name and where it breaks
   (converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
-  a name with a new number at its start can move the numbers of the names after it.
+  the thumbnail can be chosen by playing the video, or its time typed; the heading, BACK, PREV and NEXT are edited there too.
+  A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
+  *Make it again from the chapters* puts the menu of names in step when chapters were added or deleted.
 * **Assistant**: a line under the tools, always there, with the next step or
   what is wrong with the links and buttons that repair it (a menu nothing
   opens, two chapter menus for one title). More shows what a viewer meets in
