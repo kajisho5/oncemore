@@ -82,6 +82,7 @@ const I18N = {
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_edit_numbers: "Renumber the {n} after it ({x})",
     cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
     cm_edit_label: "Edit the name and where it breaks", cm_edit_tip: "Click a chapter in the picture to change its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
@@ -747,6 +748,7 @@ const I18N = {
     cm_sel_hint: "リモコンでチャプターを選ぶと、ハイライトの色で示します。自動ではサムネイルとラベルを枠線で囲み、ラベルが 2 行になるときはラベルの枠をページ内で同じ高さにします。サムネイルの下に線を引くと、枠線はどこにも描きません。", cm_sel_off_hint: "ラベルがないので、ラベルを囲む選択肢と、ラベルの色を変える選択肢は使えません。サムネイルを枠線で囲むか、サムネイルの下に線を引くかで示します。", cm_sel_line_hint: "サムネイルのすぐ下に、サムネイルと同じ幅の線をハイライトの色で引きます。サムネイルにもラベルにも枠線を描きません。DVD、Blu-ray、Web 版のどれでも同じです。", cm_sel_kept: "前に選んだラベルの枠線はラベルを付け直したときのために残してあります。",
     cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
+    cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
     cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
     cm_edit_label: "名前と改行を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、名前と改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
@@ -3610,27 +3612,58 @@ function renderTitle(m) {
   renderSubEditor(ti, () => Number(scrub.value), seek);
 }
 
-// A chapter named `text` (a line break in it: where its label breaks on the
-// chapter menu), and the name buttons playing it; gives the name back when
-// it could not be done.
-async function renameChapter(tid, i, text) {
+// The number a name starts with ("20. Act", "０３ Act"), in its own writing
+const nameNumber = (x) => {
+  const m = /^\s*([0-9]{1,3}|[０-９]{1,3})(?![0-9０-９:：])/.exec(x || "");
+  return m ? { at: m[0].length - m[1].length, text: m[1], n: Number(m[1].normalize("NFKC")) } : null;
+};
+const withNumber = (x, n) => {
+  const was = nameNumber(x), wide = /[０-９]/.test(was.text);
+  let num = String(n).padStart(was.text.length > 1 && /^[0０]/.test(was.text) || was.text.length > String(n).length ? was.text.length : 0, "0");
+  if (wide) num = num.replace(/[0-9]/g, (d) => String.fromCharCode(d.charCodeAt(0) + 0xfee0));
+  return x.slice(0, was.at) + num + x.slice(was.at + was.text.length);
+};
+// The names after chapter `i` numbered in a row (one without a number between
+// them is passed over), made to follow `text`'s own number: [{i, name}], none
+// when they do already or there is no row (DECISIONS §450)
+function followNumbers(list, i, text) {
+  const own = nameNumber(text), out = [];
+  if (!own) return out;
+  let last = null, to = own.n;
+  for (let k = i + 1; k < list.length; k++) {
+    const name = list[k].broken || list[k].name, got = nameNumber(name);
+    if (!got) continue;
+    if (last != null && got.n !== last + 1) break;
+    last = got.n; to += 1;
+    if (got.n === to) return [];
+    out.push({ i: k, name: withNumber(name, to), from: got.text });
+  }
+  return out;
+}
+const chapterRows = (text) => {
   const rows = text.split(/\r\n|[\r\n]/).map((x) => x.trim()).filter(Boolean), name = rows.join(" ");
-  const broken = rows.length > 1 ? rows[0] + "\n" + rows.slice(1).join(" ") : undefined;
-  const was = chapterEntries(P().titles.find((y) => y.id === tid))[i], before = was?.name || "";
+  return { name, broken: rows.length > 1 ? rows[0] + "\n" + rows.slice(1).join(" ") : undefined };
+};
+// A chapter named `text` (a line break in it: where its label breaks on the
+// chapter menu), with `more` chapters ([{i, name}]) in the same step, and the
+// name buttons playing them; gives the name back when it could not be done.
+async function renameChapter(tid, i, text, more = []) {
+  const list0 = chapterEntries(P().titles.find((y) => y.id === tid)), before = list0[i]?.name || "";
+  const todo = [{ i, name: text }, ...more].map((x) => ({ ...chapterRows(x.name), i: x.i, was: list0[x.i] })).filter((x) => x.was);
   let labels = [];
   try {
-    if (name !== before) labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: tid, chapter: i + 1, old: before, name } })).labels;
+    labels = (await Promise.all(todo.filter((x) => x.name !== x.was.name).map((x) => api("/api/chapter_rename", { method: "POST",
+      body: { project: P(), title: tid, chapter: x.i + 1, old: x.was.name, name: x.name } })))).flatMap((x) => x.labels);
   } catch (e) { alert(nlError(e)); return before; }
-  // (the chapter by its time: one added or deleted while the server
+  // (the chapters by their times: one added or deleted while the server
   // answered moves the numbers; a chapter gone since is left alone)
-  const at = (p) => {
-    const x = p.titles.find((y) => y.id === tid), list = x && was ? chapterEntries(x) : [];
-    return { x, list, e: list.find((c) => Math.abs(c.time - was.time) < 0.0005) };
-  };
-  if (!at(P()).e) return null;
+  const find = (list, x) => list.find((c) => Math.abs(c.time - x.was.time) < 0.0005);
+  const now = P().titles.find((y) => y.id === tid);
+  if (!now || !todo.length || !find(chapterEntries(now), todo[0])) return null;
   commit((p) => {
-    const { x, list, e } = at(p);
-    e.name = name; e.broken = broken; setChapters(x, list);
+    const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x);
+    for (const d of todo) { const e = find(list, d); if (e) { e.name = d.name; e.broken = d.broken; } }
+    setChapters(x, list);
     for (const l of labels) {
       const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
       if (b) b.label = l.label;
@@ -3667,6 +3700,7 @@ function editChapterLabel(tid, i, spot) {
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
     <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
+    <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
@@ -3676,7 +3710,24 @@ function editChapterLabel(tid, i, spot) {
   box.style.top = Math.max(4, under ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
   const text = $("#ch-edit-text");
   const close = () => { closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
-  const save = async () => { const v = text.value; close(); if (v.trim() !== written) await renameChapter(tid, i, v); };
+  // (the numbers after it: moved up when its own number is taken there, offered when a gap is left)
+  let follow = [], touched = false;
+  const numbers = () => {
+    const list = chapterEntries(P().titles.find((x) => x.id === tid));
+    follow = followNumbers(list, i, text.value);
+    $("#ch-edit-follow").hidden = !follow.length;
+    if (!follow.length) return;
+    const a = follow[0], z = follow[follow.length - 1], one = (x) => `${x.from}→${nameNumber(x.name).text}`;
+    $("#ch-edit-follow span").textContent = t("cm_edit_numbers", { n: follow.length, x: follow.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
+    if (!touched) $("#ch-edit-numbers").checked = nameNumber(a.name).n > Number(a.from.normalize("NFKC"));
+  };
+  $("#ch-edit-numbers").onchange = () => { touched = true; };
+  text.oninput = numbers; numbers();
+  const save = async () => {
+    const v = text.value, more = follow.length && $("#ch-edit-numbers").checked ? follow : [];
+    close();
+    if (v.trim() !== written || more.length) await renameChapter(tid, i, v, more);
+  };
   const outside = (e) => { if (!box.contains(e.target)) save(); };
   closeChapterEdit = close;
   document.addEventListener("pointerdown", outside, true);
@@ -7554,7 +7605,8 @@ async function renderTimeline() {
     src = join.path;
   }
   const info = await probe(src);
-  if (tlOf() !== ti) return;
+  // (another title since, or this one of other files: that edit draws it again)
+  if (tlOf() !== ti || !!ti.clips !== !!join || (!join && ti.source !== src)) return;
   if (info?.error) return failed(t("probe_failed", { f: src.replace(/^media\//, "") }) + " " + info.error);
   const dur = join ? join.duration : info?.duration || 0;
   const zoom = S.tlZoom || 1;

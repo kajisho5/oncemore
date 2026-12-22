@@ -13074,9 +13074,31 @@ the second starts. The number of a chapter in the timeline, clicked, opens the
 same editor (a drag still moves the chapter): a chapter just added there is
 named there. The Monitor's list of chapters, the only place before, stood under
 a hint of the clips squeezed to one letter a line; the hint has its own line now.
+A timeline still waiting for its video is not drawn for a title made of clips
+since (the error of the page seen once in the tests).
 The project keeps the break in the chapter's `name`; it is
 where the label breaks when labels may take two lines, and a space everywhere
 else (the MP4's and the web's chapters, lists, one-line menus), as §355 has it.
 `Title.chapter_breaks` holds the two lines beside `chapter_names`, in Python and
 in Rust. Another edit of the chapters keeps it; a new name in the Monitor's list
 is one line again. Tests: `tests/test_labels_447.py`.
+
+## 449. 1.6.27: names edited where they are seen, the assistant, the help on the site
+
+The wishes of §446-§448 and the help (§441-§443) go out together with the Rust
+steps 10b and 10c (§436-§438), in one pull request and one run of the CI. The
+app still runs on Python. The version is 1.6.27 in `oncemore/__init__.py`,
+`pyproject.toml`, `rust/src/contract.rs` and `contract/contract.json`; the notes
+are `docs/release-notes/v1.6.27.md`.
+
+## 450. The numbers of the chapters after an added one
+
+A chapter added between numbered names ("19. …", "20. …") left every later
+name to be renumbered by hand. The editor of a name (§448) looks at the number
+the name starts with and offers to make the row of numbers after it follow:
+"20→21 … 36→37". It is ticked when that number is already taken by the next
+name, and not when a gap would be closed, which may be meant. A row is numbers
+counting up by one; names without a number between them stay as they are, and
+the row ends at the first number that does not follow. The writing is kept (two
+digits, full-width digits), and so are line breaks. All of it is one step of
+Undo, and the buttons of a menu of names follow as they do for one name.

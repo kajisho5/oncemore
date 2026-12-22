@@ -99,6 +99,12 @@ class TestColoursInProperties(unittest.TestCase):
             page.mouse.click(700, 8)
             test_assistant.until(page, "S.project.titles[1].chapters[2].name === 'Third\\none'")
             self.assertEqual(page.locator("#ch-edit").count(), 0)
+            # a title made of clips while its timeline waits for the video: the old drawing stops
+            page.evaluate("""async () => {
+                const ti = S.project.titles[1], drawing = renderTimeline(), source = ti.source;
+                delete ti.source; ti.clips = [{ source }];
+                try { await drawing; } finally { ti.source = source; delete ti.clips; }
+            }""")
             # the hint of the clips is not squeezed over the list of chapters
             self.assertLess(page.locator("#clip-box").bounding_box()["height"], 160)
             self.assertEqual(errors, [])

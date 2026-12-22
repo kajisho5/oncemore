@@ -991,3 +991,6 @@ select.slot-empty { border-color: var(--c-warning); }
 .clip-add-row { margin: var(--sp-2) 0; }
 .clip-add-row select { max-width: 100%; }
 .tl-chapter span:hover { color: var(--c-text-on-accent); background: var(--c-accent); }
+.ch-edit .check { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
+.ch-edit .check[hidden] { display: none; }
+.ch-edit .check input { width: auto; flex: 0 0 auto; }

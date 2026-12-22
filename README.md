@@ -657,7 +657,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Colour set** (selected, pressed, normal) in a button's Properties, and for
   the app's own chapter menu in the title's. A chapter label on two lines
   breaks before a bracket, not inside it, when the rest fits; click a chapter
-  in the chapter menu's picture, or its number in the timeline, to change its name and where it breaks.
+  in the chapter menu's picture, or its number in the timeline, to change its name and where it breaks;
+  a name with a new number at its start can move the numbers of the names after it.
 * **Assistant**: a line under the tools, always there, with the next step or
   what is wrong with the links and buttons that repair it (a menu nothing
   opens, two chapter menus for one title). More shows what a viewer meets in
