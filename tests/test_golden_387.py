@@ -319,7 +319,7 @@ class TestOtherComputers(unittest.TestCase):
         self.assertIn("python tools/golden.py record --builds-only --out golden-builds-macos.json", mac)
         self.assertIn("actions/upload-artifact@v6", mac)
         self.assertIn("path: golden-builds-macos.json", mac)
-        self.assertLess(mac.index("python -m unittest"), mac.index("tools/golden.py record"))
+        self.assertLess(mac.index("python tools/test_part.py"), mac.index("tools/golden.py record"))
 
 
 if __name__ == "__main__":
