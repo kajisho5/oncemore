@@ -180,7 +180,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid transparent;
 }
 .nav-item:hover { background: var(--c-hover); }
-.nav-item.active { background: var(--panel-2); border-left-color: var(--c-ui); }
+.nav-item.active { background: var(--c-bg-3); border-left-color: var(--c-ui); }
 .nav-item .tag { margin-left: auto; color: var(--muted); font-size: max(11px, var(--fs-xs)); }
 .media-item { padding: 4px 12px 4px 18px; display: flex; gap: 6px; align-items: center; cursor: default; }
 .media-item .name, .prow .c-name .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
