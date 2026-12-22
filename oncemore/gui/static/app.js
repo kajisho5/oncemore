@@ -339,6 +339,7 @@ const I18N = {
     nl_no_menu: "No menu of names (the chapters and their names only)", nl_no_menu_hint: "For a chapter menu made from the chapters' names (the title's chapter menu) and a top menu of your own: the disc's first play and the title's “When it ends” are left as they are.",
     nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
+    answer_other: "Another project was opened meanwhile, so nothing was put in.", answer_changed: "The same part of the project was changed while this was being made, so nothing was put in. Please do it again.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
     nl_err_silence: "The pause lasts more than 0 seconds.", nl_err_length: "The jingle lasts a second or more.",
     nl_err_big: "This file is larger than 10 MB: it is not a list of names.", nl_err_look: "The menu's look: a label is 1 to 40 characters, and each name is written with {n} and {name}.",
@@ -1055,6 +1056,7 @@ const I18N = {
     nl_no_menu: "名前のメニューを作らない（チャプターと名前だけ入れる）", nl_no_menu_hint: "タイトルのチャプターメニュー（チャプター名から作るメニュー）と自分のトップメニューを使うときに選びます。ディスク挿入時の動作とタイトルの「再生終了後」は変えません。",
     nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
+    answer_other: "その間に別のプロジェクトを開いたので、結果は入れませんでした。", answer_changed: "作業の間にプロジェクトの同じ所が変わったので、結果は入れませんでした。もう一度実行してください。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
     nl_err_silence: "無音の長さは 0 秒より長くしてください。", nl_err_length: "曲の長さは 1 秒以上にしてください。",
     nl_err_big: "このファイルは 10 MB を超えています。名前のリストではありません。", nl_err_look: "メニューの見た目：文字は 1〜40 文字、名前の書き方は {n} と {name} で書きます。",
@@ -2140,6 +2142,35 @@ function commit(fn, { render = true } = {}) {
   scheduleSave();
   if (render) renderAll();
 }
+// what the server made of the project (a disc brought in, a paste, a template), put in
+// its place: what was changed while it worked stays (each part one side changed is
+// taken from that side), and it never goes into another project (§462)
+const askedNow = () => ({ dir: S.dir, was: JSON.stringify(S.project) });
+function putAnswer(asked, answer, opts) {
+  if (S.dir !== asked.dir) { sayNote(t("answer_other")); return false; }
+  let next = answer;
+  if (JSON.stringify(S.project) !== asked.was) {
+    try { next = JSON.parse(JSON.stringify(bothChanges(JSON.parse(asked.was), S.project, answer))); } catch (e) { alert(t("answer_changed")); return false; }
+  }
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, next); }, opts);
+  return true;
+}
+function bothChanges(was, now, answer) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(answer, was) || same(answer, now)) return now;
+  if (same(now, was)) return answer;
+  const list = (x) => Array.isArray(x) && x.every((y) => y?.id), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (list(was || []) && list(now || []) && list(answer || [])) {
+    const by = (l, id) => (l || []).find((x) => x.id === id), out = [];
+    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id)); if (y !== undefined) out.push(y); }
+    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x) !== undefined) out.push(x);
+    return out;
+  }
+  if (!plain(was) || !plain(now) || !plain(answer)) throw new Error("both changed");
+  const out = {};
+  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k]); if (y !== undefined) out[k] = y; }
+  return out;
+}
 // A chapter's thumbnail chosen (or automatic again), on every menu button that
 // shows it: a chapter menu made ordinary menus follows too (DECISIONS §454)
 const postersOf = (p) => new Map((p?.titles || []).map((ti) => [ti.id, chapterEntries(ti)]));
@@ -2624,7 +2655,11 @@ function showIssues(issues, title) {
   }));
   document.querySelectorAll("#modal-body [data-replace]").forEach((b) => (b.onclick = () => replaceAssetBox(missing[Number(b.dataset.replace)])));
 }
+// asked for before a wait: true after it when another dialog was opened meanwhile, which
+// is in use: one that comes late does not take its place (§462)
+const dialogLate = () => { const n = S.modalNo; return () => n !== S.modalNo; };
 function openModal(html, cls) {
+  S.modalNo = (S.modalNo || 0) + 1;
   // (what had focus before the dialog gets it back when the dialog closes;
   // a dialog that replaces another keeps the first one's; §210)
   if ($("#modal").hidden) {
@@ -4389,8 +4424,10 @@ function encodePresetSummary(st) {
   return parts.join(" · ") || t("ep_defaults");
 }
 async function encodePresetsBox(titleId) {
+  const late = dialogLate();
   let presets = [];
   try { presets = (await api("/api/encode_presets")).presets; } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const ti = (P().titles || []).find((x) => x.id === titleId);
   if (!ti) return;
   const draw = (note = "") => {
@@ -5778,9 +5815,11 @@ function renderTitleInspector(el) {
 // ---------------------------------------------------------------- menus
 const curMenu = () => (P().menus || []).find((x) => x.id === S.sel.id);
 async function addMenu() {
+  const late = dialogLate();
   if (refuseAtLimit("menus", (P().menus || []).length)) return;
   let list = [];
   try { list = (await api("/api/templates")).templates; } catch (e) { list = []; }
+  if (late()) return;
   openModal(`<h2>${t("new_menu")}</h2><div class="hint">${esc(t("template_hint"))}</div>
     <div class="template-list"><button class="template" data-template="">${esc(t("blank_menu"))}</button>
     ${list.map((x) => `<button class="template" data-template="${esc(x.id)}">${esc(x[LANG] || x.en)}</button>`).join("")}</div>
@@ -5806,9 +5845,11 @@ async function addMenu() {
 }
 async function importPsd(path, id) {
   openModal(`<h2>${t("import_psd")}</h2><p class="hint">${esc(t("importing"))}</p>`);
+  const asked = askedNow();
   let r;
   try { r = await api("/api/import_psd", { method: "POST", body: { path, menu: id, project: S.project } }); }
   catch (e) { openModal(`<h2>${t("import_psd")}</h2><p>${esc(errText(e))}</p>`); return; }
+  if (S.dir !== asked.dir) { sayNote(t("answer_other")); return; }
   S.media = r.media;
   commit((p) => {
     p.menus = p.menus || [];
@@ -6772,6 +6813,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
   const busy = S.previewBusy = { ask, still, t0: Date.now(), id: `pv-${ask}-${Math.random().toString(36).slice(2, 8)}` };
   busy.timer = setInterval(() => { if (!still()) stopPreview(); else showPreviewBusy(); }, 500);
   showPreviewBusy();
+  const late = dialogLate();
   try {
     const r = await api("/api/preview", { method: "POST", body: { project: S.project, menu: menuId, button, ...(opts || { outline: true }), stop_id: busy.id } });
     if (!still()) return;
@@ -6780,6 +6822,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
     if (generated) { S.genShown = { id: menuId, image: r.image, buttons: r.buttons }; drawChapterSpots(); }
   } catch (e) {
     if (!still()) return;
+    if (late() && !$("#modal").hidden) return sayNote(t("preview_err"));      // (another dialog is in use; §462)
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
   } finally {
     if (S.previewBusy === busy) { clearInterval(busy.timer); S.previewBusy = null; showPreviewBusy(); }
@@ -7249,10 +7292,12 @@ const joinChoice = () => mediaChoice().filter((x) => mediaOf("video").includes(x
 // (the order can be changed in the dialog: ▲ moves a file up, and the
 // dialog asks again for that order; §326)
 async function joinFilesBox(order, typed) {
+  const late = dialogLate();
   const paths = Array.isArray(order) ? order : joinChoice();
   if (paths.length < 2) return;
   let r;
   try { r = await api("/api/join", { method: "POST", body: { paths } }); } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const name = (x) => x.replace(/^media\//, "");
   const note = (n) => t(n.code, { file: name(n.file), size: (n.size || "").replace("x", "×"), fps: n.fps ?? "?", to_size: (n.to_size || "").replace("x", "×"), to_fps: n.to_fps ?? "?" });
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
@@ -7466,8 +7511,10 @@ function refuseAtLimit(k, n) {
   return true;
 }
 async function runCheck() {
+  const late = dialogLate();
   // (the server checks the project saved: never an older file than the page shows)
   if (!(await savedOrSay())) return;
+  if (late()) return;
   // (Cancel, ✕ or Esc: the check is stopped on the server and its answer
   // dropped, no dialog of its own coming back later; §289)
   openModal(`<h2>${t("check")}</h2><p class="muted">${esc(t("checking_wait"))}</p>
@@ -7515,7 +7562,9 @@ async function runCheck() {
 function splitButtonHtml() { return `<button id="split-disc" title="${esc(t("split_disc_hint"))}">${esc(t("split_disc"))}</button>`; }
 function bindSplitButton() { const b = $("#split-disc"); if (b) b.onclick = () => splitDisc(); }
 async function splitDisc() {
+  const late = dialogLate();
   if (!(await savedOrSay())) return;
+  if (late()) return;
   openModal(`<h2>${esc(t("split_disc").replace(/…$/, ""))}</h2><p>${esc(t("split_ask"))}</p>
     <div class="dlg-buttons"><span class="spacer"></span><button id="split-cancel">${esc(t("cancel"))}</button><button id="split-go" class="primary">${esc(t("split_go"))}</button></div>`);
   $("#split-cancel").onclick = closeModal;
@@ -9479,6 +9528,7 @@ async function folderBox(mode, then) {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint">${esc(t("fb_hint_" + mode))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary">${t(mode === "open" ? "open" : "ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (closed, or another dialog is there; §366)
   let cur = null, asked = 0;
   const show = async (path) => {
     const mine = ++asked;            // (only the folder asked for last is shown)
@@ -9488,7 +9538,7 @@ async function folderBox(mode, then) {
     $("#fb-err").textContent = "";
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path } : {}));
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       // (a path being typed stays: the folders shown are the old ones until it is entered)
       const field = $("#fb-path");
       cur = r; if (field.value === typed && document.activeElement !== field) field.value = r.path;
@@ -9500,13 +9550,15 @@ async function folderBox(mode, then) {
         b.onclick = () => show(full);
         b.ondblclick = () => { if (mode === "open" || mode === "queue") go(full); };
       });
-    } catch (e) { if (mine === asked) $("#fb-err").textContent = errText(e); }
+    } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
+  // (said in the dialog, or by itself when it was closed meanwhile)
+  const fail = (e) => { if (gone()) alert(errText(e)); else $("#fb-err").textContent = errText(e); };
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   const go = async (path) => {
     if (mode === "queue") {       // (a build of that project, put in the queue: §237)
-      try { await queueAdd(path); closeModal(); } catch (e) { $("#fb-err").textContent = errText(e); }
+      try { await queueAdd(path); if (!gone()) closeModal(); } catch (e) { fail(e); }
       return;
     }
     // (Save as writes the project as the page has it into the copy)
@@ -9516,7 +9568,7 @@ async function folderBox(mode, then) {
         : await api("/api/switch", { method: "POST", body: { path, create: mode === "new" } });
       closeModal(); projectSwitched(r);
       if (then) then();         // (File > Quick disc goes on in the new folder)
-    } catch (e) { $("#fb-err").textContent = errText(e); }
+    } catch (e) { fail(e); }
   };
   $("#fb-ok").onclick = () => {
     const base = ($("#fb-path").value.trim() || cur?.path || "").replace(/[\\/]$/, "");
@@ -9641,18 +9693,19 @@ async function linkFilesBox(start) {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint warn" id="lk-warn">${esc(t("link_warn"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("link_ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, chosen = null;
   const link = async (path) => {
     try {
       const r = await api("/api/link_media", { method: "POST", body: { path } });
-      S.media = r.media; S.selectedMedia = r.path; closeModal(); renderSidebar(); renderInspector();
-    } catch (e) { $("#fb-err").textContent = errText(e); }
+      S.media = r.media; S.selectedMedia = r.path; if (!gone()) closeModal(); renderSidebar(); renderInspector();
+    } catch (e) { if (gone()) alert(errText(e)); else $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
     const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       cur = r; chosen = null; $("#fb-ok").disabled = true; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
@@ -9669,7 +9722,7 @@ async function linkFilesBox(start) {
         b.ondblclick = () => link(base + b.dataset.file);
       });
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
       $("#fb-err").textContent = errText(e);
     }
@@ -9904,8 +9957,10 @@ async function renderSlideshows() {
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {
+  const late = dialogLate();
   let dirs = [];
   try { dirs = (await api("/api/dirs?" + new URLSearchParams({ path: S.dir }))).dirs.map((d) => d.name).filter((n) => !["media", "output", "exports"].includes(n)); } catch (e) { dirs = []; }
+  if (late()) return;
   const cur = P().disc.rom_files || [];
   openModal(`<h2>${t("cmd_rom_folder")}</h2><div class="hint">${esc(t("rom_hint"))}</div>
     ${dirs.length ? `<div class="fb-list">${dirs.map((d) => `<label class="fb-item"><input type="checkbox" data-rom="${esc(d + "/")}" ${cur.includes(d + "/") || cur.includes(d) ? "checked" : ""}> ${esc(d)}/</label>`).join("")}</div>` : ""}
@@ -9967,12 +10022,13 @@ function foreignPayload(text) {
 async function pasteForeign(pl) {
   const menu = pl.kind === "elements" ? (inMenu() ? curMenu() : null) : null;
   if (pl.kind === "elements" && !menu) { alert(t("err_paste_no_menu")); return; }
+  const asked = askedNow();
   let r;
   try {
     r = await api("/api/paste", { method: "POST", body: { payload: pl, project: S.project, menu: menu?.id, page: menu ? curPage(menu) : null } });
   } catch (e) { alert(errText(e)); return; }
+  if (!putAnswer(asked, r.project, { render: false })) return;
   S.media = r.media || S.media;
-  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
   const rep = r.report;
   S.pasteNote = t("pasted_note", { n: rep.added.length, f: rep.files.length, l: rep.linked.length });
   if (pl.kind === "elements") {
@@ -9988,12 +10044,12 @@ async function pasteForeign(pl) {
 async function convertChapterMenu(tid) {
   const pages = generatedMenus().filter((g) => g.title === tid);
   if (!pages.length || !confirm(t("cm_convert_ask", { t: shortName(titleName(tid)), n: pages.length }))) return;
+  const asked = askedNow();
   let r;
   try {
     r = await api("/api/convert_chapter_menu", { method: "POST", body: { project: S.project, title: tid } });
   } catch (e) { alert(errText(e)); return; }
-  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
-  select("menu", r.menus[0]);
+  if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
 function deleteSelection() {
   if (hasElements()) deleteElements();
@@ -10155,13 +10211,14 @@ async function importDiscBox() {
     <div class="field"><span>${t("dk_titles")}</span><div id="dk-titles" class="hint">${esc(t("dk_none"))}</div></div>
     <div class="hint">${esc(t("dk_hint"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("dk_ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, disc = null;
   const look = async (path) => {
     const mine = asked;
     disc = null; $("#fb-ok").disabled = true;
     let r;
     try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
-    if (mine !== asked) return;
+    if (mine !== asked || gone()) return;
     if (!r || !r.titles.length) { $("#dk-titles").textContent = t("dk_none"); return; }
     disc = r;
     $("#dk-titles").innerHTML = r.titles.map((x) => `<label><input type="checkbox" data-n="${x.number}" checked> ${esc(t("dk_title", { n: x.number, len: fmtTime(x.duration, false), ch: x.chapters.length, audio: x.audio.map((a) => a.codec || "?").join(", ") || "-" }))}</label>`).join("<br>");
@@ -10172,7 +10229,7 @@ async function importDiscBox() {
     const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
@@ -10189,7 +10246,7 @@ async function importDiscBox() {
       });
       look(r.path);
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
       $("#fb-err").textContent = errText(e);
     }
@@ -10203,11 +10260,13 @@ async function importDiscBox() {
     if (!disc) return;
     const titles = [...$("#dk-titles").querySelectorAll("input:checked")].map((b) => +b.dataset.n);
     $("#fb-ok").disabled = true; $("#fb-err").textContent = t("dk_copying");
+    const asked = askedNow();
     let r;
     try { r = await api("/api/import_disc", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
-    catch (e) { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; return; }
-    S.media = r.media;
-    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    catch (e) { if (gone()) alert(errText(e)); else { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; } return; }
+    if (!putAnswer(asked, r.project)) return;
+    S.media = r.media; renderSidebar();
+    if (gone()) return sayNote(t("dk_done"));      // (another dialog is in use)
     openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p>${esc(`${x.id} (${x.source}): ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
   };
   await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
@@ -10216,6 +10275,7 @@ async function importDiscBox() {
 // (several bodies: each exported in turn, the files listed together; §338)
 async function exportFile(body) {
   openModal(`<h2>${t("export")}</h2><p class="hint">…</p>`);
+  const late = dialogLate();
   try {
     const paths = [];
     let r;
@@ -10224,10 +10284,12 @@ async function exportFile(body) {
       paths.push(r.path);
     }
     S.media = r.media; renderSidebar();
+    if (late()) return sayNote(`${t("exported_to")} ${paths.join(", ")}`);
     openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono">${esc(x)}</p>`).join("")}
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
     $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {
+    if (late()) return alert(errText(e));
     if (e.data?.issues) showIssues(e.data.issues, t("export"));
     else openModal(`<h2>${t("export")}</h2><p>${esc(errText(e))}</p>${e.data?.output ? `<pre class="log">${esc(e.data.output)}</pre>` : ""}`);
   }
@@ -10632,9 +10694,11 @@ async function loadHelp() {
   HELP_CACHE[lang] = await r.text();
 }
 async function openHelp(topic) {
+  const late = dialogLate();
   topic = typeof topic === "string" ? topic : helpTopic();
   const lang = LANG === "ja" ? "ja" : "en";
   try { await loadHelp(); } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(errText(e))}</p>`); return; }
+  if (late()) return;
   const secs = helpSections(HELP_CACHE[lang]);
   const intro = secs[0], body = secs.slice(1);
   openModal(`<div class="help" id="help">
@@ -11171,9 +11235,11 @@ function guideSay(text) {
 }
 const GUIDE_GROUPS = ["start", "chapters", "menus", "sound", "write"];
 async function guideBox(tab, said) {
+  const late = dialogLate();
   // (the help's own titles are read for the entries that open it)
   const lang = LANG === "ja" ? "ja" : "en";
   await loadHelp().catch(() => { /* (its id then) */ });
+  if (late()) return;
   tab = tab || S.guideTab || "tasks";
   S.guideTab = tab;
   const entry = (g) => `<li><button class="gd-task" data-guide="${g.id}"><span class="gd-what">${esc(t("gd_" + g.id))}</span>
@@ -11280,8 +11346,10 @@ for (const type of ["copy", "cut", "paste"]) {
 // was before a save, every few minutes (.oncemore-backup/); going back is one
 // more edit, so Undo returns to where you were
 async function backupsBox() {
+  const late = dialogLate();
   let r;
   try { r = await api("/api/backups"); } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const when = (s) => new Date(s * 1000).toLocaleString(LANG === "ja" ? "ja-JP" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
     ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td>${esc(when(b.time))}</td>
@@ -11341,8 +11409,10 @@ function saveProjectTemplateBox() {
 // File > Import from template (§184): parts of a project template into this
 // project; what it adds and renames is shown before OK, and it is one undo step
 async function importTemplateBox() {
+  const late = dialogLate();
   let list = [];
   try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   if (!list.length) return alert(t("imp_none"));
   openModal(`<h2>${t("cmd_import_template").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("imp_template")}</span><select id="imp-tpl">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
@@ -11355,14 +11425,15 @@ async function importTemplateBox() {
     <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled>OK</button></div>`);
   const body = (write) => ({ template: $("#imp-tpl").value, project: S.project, menus: $("#imp-menus").checked,
     disc: $("#imp-disc").checked, titles: $("#imp-titles").checked, write });
-  let asked = 0;
+  const what = $("#imp-what"), gone = () => !what.isConnected;      // (closed, or another dialog is there; §462)
+  let turn = 0;
   const show = async () => {
-    const mine = ++asked;
+    const mine = ++turn;
     $("#imp-ok").disabled = true;
     let r;
     try { r = await api("/api/import_template", { method: "POST", body: body(false) }); }
-    catch (e) { if (mine === asked) $("#imp-what").textContent = errText(e); return; }
-    if (mine !== asked) return;
+    catch (e) { if (mine === turn) what.textContent = errText(e); return; }
+    if (mine !== turn || gone()) return;
     const rp = r.report, lines = [];
     if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
     for (const [a, b] of Object.entries(rp.renamed)) lines.push(`<p class="imp-renamed">${esc(t("imp_renamed", { a, b }))}</p>`);
@@ -11376,12 +11447,13 @@ async function importTemplateBox() {
   };
   for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
   $("#imp-ok").onclick = async () => {
+    const asked = askedNow();
     let r;
     try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(errText(e)); return; }
-    S.media = r.media;
     // (one undo step: the project as the import made it)
-    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
-    closeModal();
+    if (!putAnswer(asked, r.project)) return;
+    S.media = r.media;
+    if (gone()) renderSidebar(); else closeModal();
   };
   await show();
 }

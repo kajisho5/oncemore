@@ -737,8 +737,9 @@ Build** on the left, **Monitor · Menu Viewer · Flowchart** in the middle, the
 **Timeline** across the bottom of both, **Properties** and **Library ·
 Layers** on the right. Two skins (Edit > Preferences): **Modern**, the
 default, and **Classic** — mid-grey panels, light text fields, an amber outline
-on the panel you are working in, amber timecode. Panels are resized by dragging
-their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
+on the panel you are working in, amber timecode; both use the Mac's own
+typeface (§463). What you change while a disc or a template is imported stays
+(§462). Panels are resized by dragging their edges. The design rules are in [docs/DESIGN.md](docs/DESIGN.md) and the
 app shows them at `/styleguide.html`.
 
 ![The flowchart](docs/images/gui-flow-en.png)

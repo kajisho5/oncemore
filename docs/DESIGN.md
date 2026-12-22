@@ -55,7 +55,7 @@ raw hex colour outside the tokens).
 | Status | `--c-success`, `--c-warning`, `--c-danger` |
 | Kinds | `--c-kind-menu`, `-title`, `-playlist`, `-remote`, `-audio`, `-subtitle`, `-chapter` |
 | Picture | `--c-picture` (black), `--c-on-picture`, `--c-guide` (snapping), `--c-menu-guide` (guides placed on a menu), `--c-hit` (hit areas) |
-| Type | `--font-ui`, `--font-mono`, `--fs-xs` 11 / `-sm` 12 / `-md` 13 / `-lg` 15 / `-xl` 20, `--lh` |
+| Type | `--font-ui`, `--font-mono`, `--fs-2xs` 11 / `-xs` 12 / `-sm` 13 / `-md` 14 / `-lg` 15 / `-xl` 18, `--lh` |
 | Space | `--sp-1` 2 … `--sp-7` 32 (4 px grid) |
 | Shape | `--r-sm` 4, `--r-md` 6, `--r-lg` 10, `--r-pill`, `--shadow-1`, `--shadow-2` |
 | Workspace | `--panel-head-h`, `--left-w`, `--right-w`, `--timeline-h`, `--splitter` (the three sizes follow the splitters and are remembered per browser) |

@@ -13330,3 +13330,38 @@ Tests: `tests/test_ci_needs.py`, `tests/test_app_293.py`.
   page in view goes with its last chapter, the page before it is shown.
 
 Tests: `tests/test_names_461.py`.
+
+## 462. An answer that comes late goes only where it was asked for
+
+The slow run of §460 found a dialog that wrote its list of folders into nothing.
+Every command of the app was then run with its dialog replaced before the first
+answer had come, and every answer that replaces the project was looked at.
+
+* *A list for a dialog that is gone* (opening a project, linking files, importing a
+  disc or a template) raised an error, or filled the dialog that had taken its
+  place. It is dropped now; an action that failed after its dialog was closed is
+  still said.
+* *A dialog that opens after a wait* (new menu, backups, the help and others) took
+  the place of one opened meanwhile, with what was typed in it. It does not open
+  then. What a print or an export made is said in the status bar instead.
+* *What the server made of the project* (a paste from another project, a chapter
+  menu made ordinary menus, titles from a disc, parts of a template) was put in as a
+  whole. An edit made while a disc was copied was lost, and with another project
+  open its content was overwritten. `putAnswer` takes each part from the side
+  that changed it, title by title and menu by menu; when both changed the same
+  part, or another project is open, nothing is put in and the app says so.
+
+Tests: `tests/test_late_462.py`.
+
+## 463. The Mac's own typeface in both skins, one pixel larger
+
+* The Modern skin always asked for the system's typeface (San Francisco, with
+  Hiragino Sans for Japanese). The Classic skin asked for Segoe UI and Tahoma, faces
+  of another system; it asks for the Mac's now, in its own small sizes.
+* Modern's sizes are one pixel larger: 12, 13 and 14 px for what is read, 11 px for
+  marks on the timeline. Sizes that were written as numbers follow the
+  tokens, and in Classic none is smaller than it was.
+* Properties is 300 px wide instead of 280 (a width set by hand stays), and the
+  timeline's two times are shown whole; the last digits were cut.
+
+Tests: `tests/test_type_463.py`.
