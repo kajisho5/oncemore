@@ -13933,6 +13933,10 @@ have something else there to lose.
   reader counts what its decoder throws away is not known, so the noise was taken.
 * **One thread makes it.** With several, x264 shares out a fixed rate by which of them is ahead, and no two
   runs gave the same file; two builds of a project are the same disc. It takes a few seconds, once.
+* **Its frames say what colours they have.** The app's ffmpeg (9) converts a picture that does not say so to
+  the colours it is to be coded in, which made every sample 16 and the clip a hundredth of its size; the
+  older ffmpeg here does not. Only the run on a Mac showed it, so the size of the clip is a test, and those
+  tests run on CI's Mac too.
 * **An item and not the title's own last seconds.** The title's clip stays as it was encoded or copied,
   its cache too; it works for a copied stream and for every kind of sound; one clip does for all titles
   of the same rate and sound tracks. It does not help with a player that cuts at the end of every

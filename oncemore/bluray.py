@@ -735,7 +735,10 @@ def encode_black(fps, tracks, disc, out_path, work, cap=None, on_progress=None):
         pids += ["-map", "1:a", "-streamid", f"{k + 1}:{AUDIO_PID + k}"]
     encode.run_ffmpeg(["-f", "lavfi", "-i",
                        f"color=c=black:s={w}x{h}:r={rate[0]}/{rate[1]},format=yuv420p,"
-                       "noise=c0_seed=1:c0_strength=2:c0_flags=t+u",
+                       # (tagged: a newer ffmpeg converts a picture without tags to the
+                       # colours it is to be coded in, and the noise is gone)
+                       "noise=c0_seed=1:c0_strength=2:c0_flags=t+u,setparams=range=tv:"
+                       "color_primaries=bt709:color_trc=bt709:colorspace=bt709",
                        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
                        "-map", "0:v"] + pids +
                       stream_video_args(fps, black_bps(tracks, cap), True, disc=disc, filled=True) +

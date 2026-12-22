@@ -1488,8 +1488,11 @@ pub fn encode_black(
     let (w, h) = frame_size(&disc.video)?;
     let rate = bd_fps(fps, &disc.video);
     let mut args = strs(&["-f", "lavfi", "-i"]);
+    // (tagged: a newer ffmpeg converts a picture without tags to the colours
+    // it is to be coded in, and the noise is gone)
     args.push(format!(
-        "color=c=black:s={w}x{h}:r={}/{},format=yuv420p,noise=c0_seed=1:c0_strength=2:c0_flags=t+u",
+        "color=c=black:s={w}x{h}:r={}/{},format=yuv420p,noise=c0_seed=1:c0_strength=2:c0_flags=t+u,\
+         setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
         rate.0, rate.1
     ));
     args.extend(strs(&["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-map", "0:v"]));
