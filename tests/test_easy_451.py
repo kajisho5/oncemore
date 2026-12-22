@@ -132,6 +132,41 @@ class TestEasy(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_converted_chapter_menu_follows(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.on("dialog", lambda d: d.accept())
+            page.evaluate("convertChapterMenu('t1')")
+            until(page, "generatedMenus().length === 0")
+            button = lambda: next(b for m in self.project(page)["menus"] for b in m["buttons"] if b.get("thumbnail") and b["action"] == "chapter:t1:3")
+            # chosen beside the title: the menu's button shows it; cleared, automatic again
+            page.evaluate("select('title', 't1')")
+            page.locator("[data-seek='4']").click()
+            page.locator("[data-step='1']").first.click()
+            page.locator("[data-poster='2']").click()
+            self.assertEqual(button()["thumbnail"]["time"], 5)
+            page.locator("[data-poster='2']").click()
+            self.assertNotIn("time", button()["thumbnail"])
+            # chosen on the menu itself, with its name
+            page.evaluate("""() => { const m = S.project.menus.find((x) => x.buttons.some((b) => b.thumbnail)); select('menu', m.id);
+                S.element = {kind: 'button', i: m.buttons.findIndex((b) => b.action === 'chapter:t1:3')}; S.sels = [S.element]; renderInspector(); }""")
+            page.locator("#th-edit").click()
+            page.locator("[data-pic-step='-1']").click()
+            page.locator("#ch-edit-text").fill("03. Third")
+            page.locator("#ch-edit-ok").click()
+            until(page, "S.project.titles[1].chapters[2].name === '03. Third'")
+            self.assertEqual((button()["thumbnail"]["time"], button()["label"]), (4, "03. Third"))
+            # a poster the button does not have yet (chosen before 1.6.27): OK puts it there
+            page.evaluate("curMenu().buttons.find((b) => b.action === 'chapter:t1:3').thumbnail.time = 5.5; renderInspector()")
+            page.locator("#th-edit").click()
+            page.locator("#ch-edit-ok").click()
+            until(page, "curMenu().buttons.find((b) => b.action === 'chapter:t1:3').thumbnail.time === 4")
+            # the editor's picture is the disc's: the time in the title
+            src = page.evaluate("thumbSrc(curMenu().buttons.find((b) => b.action === 'chapter:t1:3'))")
+            self.assertIn("t=4.000", src)
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

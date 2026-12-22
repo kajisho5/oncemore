@@ -999,9 +999,9 @@ select.slot-empty { border-color: var(--c-warning); }
 .auto-menu { display: grid; gap: 6px; margin-top: 10px; }
 /* the chapter's picture, chosen where the menu is seen (§452) */
 #ch-edit-pic { margin: var(--sp-2) 0; }
-#ch-edit-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; margin: 4px 0; }
+#ch-edit-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--c-picture); margin: 4px 0; }
 #ch-edit-at { width: 100%; }
 .ch-edit .pic-row { justify-content: flex-start; align-items: center; margin-top: 4px; }
 #ch-edit-time { flex: 1; text-align: center; font-size: var(--fs-sm, 11px); }
-.sim-screen video { object-fit: contain; background: #000; }
+.sim-screen video { object-fit: contain; background: var(--c-picture); }
 .sim-play { margin: 6px 0; align-items: center; }

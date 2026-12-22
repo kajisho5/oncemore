@@ -13153,3 +13153,16 @@ remote moves it, and it goes on playing in the title it comes to. A menu ends it
 
 The thumbnail's buttons (§452) step 3 seconds too, as the same user asked.
 Test: `tests/test_easy_451.py`.
+
+## 454. A thumbnail chosen, on every menu that shows it
+
+A user chose a chapter's poster frame and the chapter menu did not change. It
+had been made ordinary menus, whose buttons keep a time of their own. A poster
+set, moved or cleared now sets the time of every menu button that shows that
+chapter's picture (`thumbsFollow`, in each edit's own undo step), and a chapter
+renamed renames the ones that carry its name. The editor of §448 and §452
+opens from such a button too (Properties, right-click).
+
+The menu editor also drew such a button's picture at the chapter's start plus
+its time; the disc takes the time in the title, and now the editor does.
+Test: `tests/test_easy_451.py`.

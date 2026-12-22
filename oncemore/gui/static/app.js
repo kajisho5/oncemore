@@ -640,7 +640,7 @@ const I18N = {
     cmd_assistant: "Assistant", as_name: "Assistant", as_more: "More", as_less: "Close", as_off: "Put the assistant away (Help > Assistant brings it back)",
     as_ready: "Nothing to repair. More shows what a viewer meets, and answers questions.", as_more_problems: "{n} more", as_see: "Show it",
     as_story: "What a viewer meets", as_tasks: "Often done here", as_ask: "Questions", as_flow: "See it as a chart",
-    as_how_in: "The disc goes in:", as_how_end: "When it ends:", as_how_press: "Pressing “{b}”:", as_how_pick: "Choosing a chapter:",
+    as_how_in: "The disc goes in", as_how_end: "When it ends", as_how_press: "Pressing “{b}”", as_how_pick: "Choosing a chapter", as_colon: ":",
     og_pages: "Pages of this menu",
     og_menus: "Menus",
     og_auto: "Chapter menus the app makes",
@@ -1334,7 +1334,7 @@ const I18N = {
     cmd_assistant: "アシスタント", as_name: "アシスタント", as_more: "もっと見る", as_less: "閉じる", as_off: "アシスタントをしまう（「ヘルプ」＞「アシスタント」で戻せます）",
     as_ready: "直すところはありません。「もっと見る」で、見る人から見た流れとよくある質問を確かめられます。", as_more_problems: "ほか {n} 件", as_see: "その画面を開く",
     as_story: "見る人から見た流れ", as_tasks: "この画面でよくすること", as_ask: "質問を探す", as_flow: "図で見る",
-    as_how_in: "ディスクを入れると：", as_how_end: "終わると：", as_how_press: "「{b}」を押すと：", as_how_pick: "チャプターを選ぶと：",
+    as_how_in: "ディスクを入れると", as_how_end: "終わると", as_how_press: "「{b}」を押すと", as_how_pick: "チャプターを選ぶと", as_colon: "：",
     og_pages: "このメニューのページ",
     og_menus: "メニュー",
     og_auto: "自動で作るチャプターメニュー",
@@ -2086,12 +2086,30 @@ function commit(fn, { render = true } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
   S.redo = [];
-  const had = menuButtonLinks(S.project);
+  const had = menuButtonLinks(S.project), pics = postersOf(S.project);
   fn(S.project);
+  thumbsFollow(S.project, pics);
   dropLostButtonLinks(S.project, had);
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
+}
+// A chapter's thumbnail chosen (or automatic again), on every menu button that
+// shows it: a chapter menu made ordinary menus follows too (DECISIONS §454)
+const postersOf = (p) => new Map((p?.titles || []).map((ti) => [ti.id, chapterEntries(ti)]));
+function thumbsFollow(p, before) {
+  for (const ti of p?.titles || []) {
+    const was = before.get(ti.id);
+    if (!was) continue;
+    chapterEntries(ti).forEach((c, i) => {
+      const old = was.find((x) => Math.abs(x.time - c.time) < 0.0005);
+      if (!old || old.poster === c.poster) return;
+      for (const m of p.menus || []) for (const b of m.buttons || []) {
+        if (!b.thumbnail || b.action !== `chapter:${ti.id}:${i + 1}`) continue;
+        if (c.poster != null) b.thumbnail.time = c.poster; else delete b.thumbnail.time;
+      }
+    });
+  }
 }
 // "menu:<menu>:<button>" of each button the project has
 const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
@@ -3257,13 +3275,14 @@ async function quickDiscRun(o) {
 function thumbSrc(b) {
   const [kind, tid, n] = (b.action || "").split(":");
   const ti = (P().titles || []).find((x) => x.id === tid);
-  if (!ti || !ti.source || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
+  if (!ti || ti.slideshow || !/^(title|chapter)$/.test(kind)) return "";
   const chs = chaptersOf(ti), k = kind === "chapter" ? Number(n) - 1 : 0, start = chs[k] || 0;
-  // (as the disc grabs it, project.thumb_time: the disc's thumbnail
-  // offset after the start, but no later than half way to the next
-  // chapter; DECISIONS §158)
-  const off = Number(P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
-  return imgUrl("frame", { path: ti.source, t: start + (b.thumbnail.time ?? Math.min(off, (next - start) / 2)), w: 240 });
+  // (as the disc grabs it, project.thumb_time: its own time in the title, or
+  // the offset after the start, but no later than half way to the next
+  // chapter; DECISIONS §158, §454)
+  const off = Number(b.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1), next = chs[k + 1] ?? start + 2 * Math.max(1, off);
+  const f = frameAt(ti, b.thumbnail.time != null ? parseTime(b.thumbnail.time) : start + Math.min(off, (next - start) / 2));
+  return f ? imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 240 }) : "";
 }
 
 function renderDisc(m) {
@@ -3768,6 +3787,15 @@ async function renameChapter(tid, i, text, more = []) {
       const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
       if (b) b.label = l.label;
     }
+    // (and the buttons with its picture that carry its name, whole or cut; §454)
+    for (const d of todo) {
+      const k = list.findIndex((c) => Math.abs(c.time - d.was.time) < 0.0005) + 1, old = d.was.name;
+      if (!k || !old || !d.name) continue;
+      for (const mm of p.menus || []) for (const b of mm.buttons || []) {
+        const l = oneLine(b.label || "");
+        if (b.thumbnail && b.action === `chapter:${tid}:${k}` && (l === old || (l.length > 4 && l.endsWith("...") && old.startsWith(l.slice(0, -3).trim())))) b.label = d.broken || d.name;
+      }
+    }
   });
   return null;
 }
@@ -3791,7 +3819,7 @@ function drawChapterSpots() {
 }
 // (`spot`: what was clicked, on the menu's picture or in the timeline; the
 // editor stands beside it, and a press anywhere else keeps what was typed)
-function editChapterLabel(tid, i, spot) {
+function editChapterLabel(tid, i, spot, button = null) {
   closeChapterEdit?.();
   const c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
   if (!c) return;
@@ -3854,6 +3882,9 @@ function editChapterLabel(tid, i, spot) {
       if (e) { e.poster = poster; setChapters(x, list); }
     });
     if (v.trim() !== written || more.length) await renameChapter(tid, i, v, more);
+    // (a poster chosen before the menus followed it: OK puts it on the button; §454)
+    const on = (p) => button && (p.menus || []).find((x) => x.id === button.menu)?.buttons?.find((x) => x.id === button.id)?.thumbnail;
+    if (poster != null && on(P()) && Math.abs(parseTime(on(P()).time ?? -1) - poster) > 0.0005) commit((p) => { on(p).time = poster; });
   };
   const outside = (e) => { if (!box.contains(e.target)) save(); };
   closeChapterEdit = close;
@@ -3868,6 +3899,17 @@ function editChapterLabel(tid, i, spot) {
   text.focus(); text.select();
 }
 let closeChapterEdit = null;
+// the chapter whose picture the chosen button of a menu shows: {tid, i} (§454)
+function chapterPicture() {
+  const b = S.sel.view === "menu" && S.element?.kind === "button" && S.sels.length < 2 ? curMenu()?.buttons?.[S.element.i] : null;
+  const m = b?.thumbnail && /^chapter:(.+):(\d+)$/.exec(b.action || "");
+  const ti = m && P().titles.find((x) => x.id === m[1]);
+  return ti && chapterEntries(ti)[Number(m[2]) - 1] ? { tid: ti.id, i: Number(m[2]) - 1 } : null;
+}
+function editChapterPicture() {
+  const c = chapterPicture();
+  if (c) editChapterLabel(c.tid, c.i, $(`.stage .el[data-kind="button"][data-i="${S.element.i}"]`) || $("#stage"), { menu: curMenu().id, id: curMenu().buttons[S.element.i].id });
+}
 // ---------------------------------------------------------------- start and end (§205)
 // A title of one recording keeps the part from its start to its end (`in`,
 // `out`: the recording's times); a title made of clips sets the in or out of
@@ -6540,6 +6582,7 @@ function renderMenuInspector(el) {
       <label class="field" data-nobind><span></span><label><input type="checkbox" id="st-kerning" ${it.kerning === false ? "" : "checked"}> ${t("kerning")}</label></label>
       <div class="hint">${esc(t("faces_hint"))}</div>`}
       ${sel.kind === "button" && /^(title|chapter):/.test(it.action || "") ? `<h3>${t("thumb_section")}</h3><div data-nobind>
+        ${chapterPicture() ? `<button class="small primary" id="th-edit">${esc(t("cm_edit_label"))}</button>` : ""}
         <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
         ${it.thumbnail ? `<div class="grid2">${["x", "y", "w", "h"].map((k) =>
           `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
@@ -6602,6 +6645,7 @@ function renderMenuInspector(el) {
       else if (inp.value !== "") a[k] = Math.max(k === "w" || k === "h" ? 4 : 0, Math.round(Number(inp.value)));
     })));
     const thSet = (fn) => commit((p) => { const o = find(p).buttons[sel.i]; fn(o); });
+    if ($("#th-edit")) $("#th-edit").onclick = editChapterPicture;
     if ($("#th-on")) $("#th-on").onchange = (e) => thSet((o) => {
       if (!e.target.checked) { delete o.thumbnail; return; }
       const w = 144, h = Math.round(w * (P().disc.aspect === "4:3" ? 3 / 4 : 9 / 16) * discH() / 480);
@@ -10396,7 +10440,7 @@ function renderAssist() {
 function assistPanel(problems, fixes) {
   const story = S.nav?.graph ? assistStory(S.nav.graph) : [], nodes = Object.fromEntries((S.nav?.graph?.nodes || []).map((n) => [n.id, n]));
   const nameOf = (id) => { const [k, ...r] = id.split(":"), x = r.join(":"); return k === "menu" ? (menuPages()[x] ? groupName(menuPages()[x]) : menuName(x)) : k === "title" ? titleName(x) : k === "stop" ? t("stop_node") : k === "lastmenu" ? t("last_menu") : k === "playall" ? t("play_all") : nodes[id]?.label || x; };
-  const howText = (h) => (h.startsWith("press:") ? t("as_how_press", { b: h.slice(6) }) : t("as_how_" + h));
+  const howText = (h) => (h.startsWith("press:") ? t("as_how_press", { b: h.slice(6) }) : t("as_how_" + h)) + t("as_colon");
   const tasks = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[0];
   return `<div class="as-panel" id="as-panel">
     <section><h3>${esc(t("as_story"))}</h3>
@@ -11831,6 +11875,7 @@ function stageMenu(el) {
   const k = { kind: el.dataset.kind, i: Number(el.dataset.i) };
   if (!(S.sels || []).some((x) => x.kind === k.kind && x.i === k.i)) { S.element = k; S.sels = [k]; renderMain(); renderInspector(); }
   return [
+    ...(chapterPicture() ? [{ label: t("cm_edit_label"), run: () => editChapterPicture() }] : []),
     ...(k.kind === "button" && S.sels.length === 1 ? [{ label: t("choose_link"), key: keyLabel("mod+l"), run: () => $("#inspector select[data-k=action]")?.focus() }, "-"] : []),
     { label: t("cmd_duplicate"), key: keyLabel("mod+d"), run: () => duplicateElements(false) },
     { label: t("copy"), key: keyLabel("mod+c"), run: copyElements },
