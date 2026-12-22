@@ -317,7 +317,7 @@ table.clips td.act { white-space: nowrap; }
 .sim-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .sim-screen { position: relative; flex: 1 1 480px; background: var(--c-picture); border-radius: 6px; overflow: hidden; outline: none; }
 .sim-screen:focus { box-shadow: 0 0 0 2px var(--accent); }
-.sim-screen img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-screen img, .sim-screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen img.hl { image-rendering: auto; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
@@ -1003,3 +1003,5 @@ select.slot-empty { border-color: var(--c-warning); }
 #ch-edit-at { width: 100%; }
 .ch-edit .pic-row { justify-content: flex-start; align-items: center; margin-top: 4px; }
 #ch-edit-time { flex: 1; text-align: center; font-size: var(--fs-sm, 11px); }
+.sim-screen video { object-fit: contain; background: #000; }
+.sim-play { margin: 6px 0; align-items: center; }

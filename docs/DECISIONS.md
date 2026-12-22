@@ -13141,3 +13141,15 @@ The button beside a chapter dropped the frame when pressed while one was set, so
 choosing again took two presses, the first of which looked like a mistake. It
 now takes the frame at the playhead, and goes back to automatic only when pressed at the same
 place. Its tooltip says what yellow means. Test: `tests/test_easy_451.py`.
+
+## 453. The project preview plays the video
+
+A user tried the disc and saw black in every title: the preview showed a still
+of the chapter's first frame, and their acts start in the dark. The screen now
+says that it is a still, and ▶ on the remote (or Space) plays the video from there, with its sound,
+from the small copy the Monitor plays. At the end of a chapter the player goes
+on as the disc does, by the key that did it before (`play`); any key of the
+remote moves it, and it goes on playing in the title it comes to. A menu ends it.
+
+The thumbnail's buttons (§452) step 3 seconds too, as the same user asked.
+Test: `tests/test_easy_451.py`.

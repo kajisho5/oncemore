@@ -110,6 +110,28 @@ class TestEasy(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_the_preview_plays_the_video(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("select('sim')")
+            # the opening, then on to its menu by itself; the show, by its button
+            page.locator("#sim-video").wait_for(timeout=60000)
+            self.assertIn(page.evaluate("t('sim_still')"), page.locator("#sim-still").inner_text())
+            page.locator("#remote [data-key=play]").click()
+            until(page, "S.sim.state.domain === 'menu'")
+            page.locator("#sim-screen .hit").first.wait_for(timeout=60000)
+            page.locator("#sim-screen .hit").first.click()
+            until(page, "S.sim.state.domain === 'title' && !!document.querySelector('#sim-video')")
+            self.assertEqual(page.locator("#sim-screen video").count(), 0)
+            page.locator("#sim-screen").press("Space")
+            # chapter after chapter (2 s each), without a key
+            until(page, "S.sim.title.chapter === 2")
+            until(page, "document.querySelector('#sim-screen video')?.currentTime > 2.2")
+            page.locator("#sim-video").click()
+            self.assertTrue(page.evaluate("document.querySelector('#sim-screen video').paused"))
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

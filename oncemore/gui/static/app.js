@@ -671,8 +671,10 @@ const I18N = {
     gd_after_end: "Choose what happens after a video ends",
     cm_edit_pic: "Thumbnail",
     pic_step_frame: "One frame",
-    pic_step_second: "One second",
+    pic_step_second: "{n} s",
     pic_auto: "Automatic",
+    sim_video: "Play the video",
+    sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
@@ -1363,8 +1365,10 @@ const I18N = {
     gd_after_end: "動画が終わったあとの動きを決める",
     cm_edit_pic: "サムネイルの場面",
     pic_step_frame: "1 コマ動かす",
-    pic_step_second: "1 秒動かす",
+    pic_step_second: "{n} 秒動かす",
     pic_auto: "自動に戻す",
+    sim_video: "動画を再生",
+    sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
@@ -3806,8 +3810,8 @@ function editChapterLabel(tid, i, spot) {
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
     ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><img id="ch-edit-img" alt="">
       <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, till)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
-      <div class="row pic-row">${[[-1, "−1s"], [-1 / fps, "◀"], [1 / fps, "▶"], [1, "+1s"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second"))}">${l}</button>`).join("")}
-        <span class="mono" id="ch-edit-time"></span><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div></div>` : ""}
+      <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
+      <div class="row pic-row"><span class="mono" id="ch-edit-time"></span><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div></div>` : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
@@ -4619,13 +4623,15 @@ async function renderSim(m) {
           <button data-key="left">◀</button><button data-key="enter" class="ok">OK</button><button data-key="right">▶</button>
           <span></span><button data-key="down">▼</button><span></span></div>
         <div class="keys"><button data-key="menu">MENU</button><button data-key="title">TITLE</button></div>
-        <div class="keys"><button data-key="prev" title="⏮">⏮</button><button data-key="play" title="${esc(t("play_chapter"))}">▶</button><button data-key="next" title="⏭">⏭</button></div>
+        <div class="keys"><button data-key="prev" title="⏮">⏮</button><button data-key="play" title="${esc(t("sim_video"))}">▶</button><button data-key="next" title="⏭">⏭</button></div>
         <div class="keys"><button data-key="end" title="${esc(t("sim_to_end"))}">⏭⏭</button><button data-key="timeout" title="${esc(t("time_out"))}">⏱</button></div>
         <div class="keys"><button data-key="angle" id="sim-angle" title="${esc(t("sim_angle_key"))}">ANGLE</button></div>
       </div>
     </div>
     <div class="sim-status" id="sim-status"></div></div>`;
-  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => simCall(b.dataset.key)));
+  // (▶ in a title plays its video, or pauses it)
+  const press = (key) => (key === "play" && S.sim?.state?.domain === "title" && $("#sim-video") ? simVideo(S.sim) : simCall(key));
+  m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => press(b.dataset.key)));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
   $("#sim-restart").onclick = () => { simRestart(); };
   $("#sim-screen").onkeydown = async (e) => {
@@ -4644,8 +4650,9 @@ async function renderSim(m) {
     // (⌘ / Ctrl + ← → previous / next chapter and Space play, as in the classic apps' Project Preview)
     const chap = modKey(e) && { ArrowLeft: "prev", ArrowRight: "next" }[e.key];
     const k = chap || (e.code === "Space" ? "play" : null) || { Home: "title", Insert: "menu", End: "end" }[e.key] || SIM_KEYS[e.key] || SIM_KEYS[e.key.toLowerCase?.()];
-    if (k) { e.preventDefault(); simCall(k); }
+    if (k) { e.preventDefault(); press(k); }
   };
+  S.simPlay = false;
   if (S.simFrom) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
   else if (!S.sim || S.simProject !== JSON.stringify(S.project)) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
   else renderSimScreen();
@@ -4669,6 +4676,7 @@ async function renderSimScreen() {
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
   const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
+  if (s.domain !== "title") S.simPlay = false;
   if (s.domain === "menu") {
     let mm;
     const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? pb.label || pb.id : id; };
@@ -4701,7 +4709,10 @@ async function renderSimScreen() {
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${angleNow} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
+      <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
       ${log}`;
+    $("#sim-video").onclick = () => simVideo(sim);
+    if (S.simPlay) simVideo(sim, true);
     // (the picture is fetched: the screen says so until it is there)
     const pic = scr.querySelector("img.base");
     if (pic && !pic.complete) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
@@ -4712,6 +4723,47 @@ async function renderSimScreen() {
     scr.innerHTML = `<div class="sim-msg">■ ${esc(t("stopped"))}</div>`;
     st.innerHTML = log;
   }
+}
+
+// The title's video played in the preview, from where it stands (§453): the
+// small copy the Monitor plays too. At the chapter's end the player goes on as
+// the disc does (the "play" key); a menu, a stop or Pause ends it.
+async function simVideo(sim, on = false) {
+  const scr = $("#sim-screen"), btn = $("#sim-video"), note = $("#sim-still"), ti = sim.title;
+  if (!scr || !btn || !ti) return;
+  const here = () => S.sim === sim && S.sel.view === "sim" && btn.isConnected;
+  const label = (playing) => { btn.textContent = playing ? `❚❚ ${t("pause")}` : `▶ ${t("sim_video")}`; };
+  let video = scr.querySelector("video");
+  if (video && !on) { if (video.paused) { S.simPlay = true; video.play().catch(() => {}); } else { S.simPlay = false; video.pause(); } return; }
+  if (btn.disabled) return;
+  S.simPlay = true; btn.disabled = true;
+  try {
+    const probe = document.createElement("video"), format = probe.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
+    for (;;) {
+      const st = await api("/api/proxy?" + new URLSearchParams({ path: ti.frame.path, format }), { method: "POST" });
+      if (!here()) return;
+      if (st.state === "ready") break;
+      if (st.state === "error") throw new Error(st.error || t("play_err"));
+      note.textContent = t("preparing", { p: Math.round(st.fraction * 100) });
+      await new Promise((res) => setTimeout(res, 500));
+      if (!here()) return;
+    }
+    const k = ti.chapters.length, now = ti.time ?? (ti.chapters[ti.chapter - 1] || 0), next = ti.chapter < k ? ti.chapters[ti.chapter] : null;
+    const until = next != null ? ti.frame.t + Math.max(0, next - now) : Infinity;
+    note.textContent = "";
+    video = document.createElement("video");
+    video.playsInline = true; video.src = imgUrl("proxy", { path: ti.frame.path, format });
+    video.currentTime = ti.frame.t;
+    let over = false;
+    const end = () => { if (!over && here()) { over = true; video.pause(); simCall("play"); } };
+    video.ontimeupdate = () => { if (video.currentTime >= until - 0.02) end(); };
+    video.onended = end;
+    video.onplay = () => label(true); video.onpause = () => label(false);
+    video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
+    scr.querySelector("img.base")?.insertAdjacentElement("afterend", video);
+    await video.play();
+  } catch (e) { S.simPlay = false; if (here()) note.textContent = errText(e); }
+  finally { btn.disabled = false; }
 }
 
 // User operations: the remote keys a title or a menu turns off (prohibit)

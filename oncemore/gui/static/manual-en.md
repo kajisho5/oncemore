@@ -652,7 +652,8 @@ A menu of several pages is one box ("5 pages"), and links that go the same way a
 remote before anything is encoded: arrows, OK, Menu, Title, previous and
 next chapter, play to the end, and letting a menu time out. Menus are shown
 exactly as on the disc with their real highlights; titles show their
-chapters' first frames. It follows the same navigation rules as the built
+chapters' first frames, which are black when a chapter starts in the dark: **Play the video**
+(▶ on the remote, or Space) plays its picture and sound from there. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
 disc.
 
 In a title with buttons over it, *Time in the title* under the picture
@@ -1060,7 +1061,7 @@ name too, or use **Skip at the start**. Then make the list again. See
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
 Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
-the moment under **Thumbnail** with the slider or −1s, ◀, ▶ and +1s, then press **OK**. Or, while
+the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. Or, while
 watching the title, move the playhead to a good picture and press **Poster** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the
