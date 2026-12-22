@@ -1036,3 +1036,13 @@ input.off { opacity: .45; }
 .ch-edit input#ch-edit-text { width: 100%; box-sizing: border-box; }
 .ch-edit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .ch-offer { margin: 4px 0; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--panel); }
+/* a list of files with Import… beside it, and what can be opened where nothing is (§471) */
+.row.bring { flex-wrap: nowrap; }
+.row.bring > select { flex: 1 1 auto; min-width: 0; }
+.open-list { padding: var(--sp-2); }
+.monitor.empty .open-list { text-align: center; }
+.monitor.empty .open-list .row { justify-content: center; }
+#cm-scope { margin-bottom: var(--sp-2); }
+#frame { cursor: pointer; }
+/* the pictures of the timeline, each at its own place (§472) */
+.tl-lane.video .tl-pics img { position: absolute; top: 14px; height: calc(100% - 14px); }

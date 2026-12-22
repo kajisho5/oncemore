@@ -3,6 +3,7 @@
 //! project.build_project, given by the caller (it raises ProjectError).
 
 use crate::errors::{oncemore, raise, Result};
+use crate::build::page_spec;
 use crate::json::{self, Json};
 use crate::model::{Menu, Project};
 use crate::{py, pyos, unicode};
@@ -240,7 +241,8 @@ pub fn convert(data: &Json, title_id: &str, path: &str, build: Build) -> Result<
     };
     let entries: Vec<Json> = ids
         .iter()
-        .map(|mid| menu_entry(before.menu(mid).expect("a page"), &full, &theme, before.disc.thumbnail_offset))
+        .enumerate()
+        .map(|(p, mid)| menu_entry(before.menu(mid).expect("a page"), &page_spec(&full, p), &theme, before.disc.thumbnail_offset))
         .collect();
     let had_menus = data.get("menus").is_some_and(Json::truthy);
     let Json::Obj(d) = &mut data else { unreachable!() };
