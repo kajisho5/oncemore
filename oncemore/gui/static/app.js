@@ -94,7 +94,7 @@ const I18N = {
     cm_edit_numbers: "Renumber the {n} after it ({x})",
     seen_disc: "The disc's name: change it", seen_std: "Change the TV standard, the aspect and the disc's size", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
     seen_end: "Go to the end", seen_ch: "This chapter's name and thumbnail", seen_name: "Change the name", seen_source: "Choose the video", seen_clips: "Change the clips", seen_slides: "Change the pictures", seen_sort: "Sort the list by this", flow_edge: "Press to go to where it is set",
-    seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder",
+    seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder", seen_first: "Choose what plays when the disc starts",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
     seen_media: "Only this file", seen_open_disc: "Open this project",
     why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
@@ -123,7 +123,8 @@ const I18N = {
     scan_interlaced: "Interlaced (keep fields)", scan_pulldown: "Film, 3:2 pulldown (23.976)",
     scan_ivtc: "Telecined film (29.97i → 23.976 + pulldown)",
     scan_hint: "Automatic: on a DVD, interlaced and 60p video stays as fields and 23.976 film gets pulldown flags; on a Blu-ray, film stays 23.976; on a 1080 disc interlaced and 60p video keeps its fields in 1080i (25 / 29.97) and the rest becomes frames, on a 720 disc every field becomes a frame (50 / 59.94).",
-    no_transcode: "Don't transcode (the source already is disc video)", no_transcode_hint: "MPEG-2 at the disc's frame size and rate goes on the disc as it is (on a Blu-ray: H.264 that already is Blu-ray video); the sound is still made to the settings below. The build says why when the file does not qualify.", status_no_transcode: "Used as it is",
+    no_transcode: "Don't encode again (the picture goes on the disc as it is)", no_transcode_hint: "MPEG-2 at the disc's frame size and rate goes on the disc as it is; the sound is still made to the settings below. The build says why when the file does not qualify.",
+    no_transcode_hint_bd: "H.264 that keeps to a Blu-ray's rules goes on the disc as it is, with nothing lost; the sound is still made to the settings below.", copy_how: "What to export", copy_asking: "Reading the file…", copy_can: "This file can go on the disc without being encoded again ({n} Mbit/s).", copy_will: "This file goes on the disc without being encoded again ({n} Mbit/s).", copy_cannot: "This file cannot go on as it is, so it is encoded: {why}.", copy_unknown: "Whether this file can go on as it is could not be read.", status_no_transcode: "Used as it is",
     auto_shared: "Automatic (share the disc)", passthrough: "Copy AC-3 unchanged",
     passthrough_hint: "For AC-3 (48 kHz) sources: no re-encoding. Channels must match the source.",
     ep_open: "Encode presets…", ep_open_hint: "Save this title's encode settings under a name, give them to other titles of any project, or export and import them",
@@ -590,6 +591,7 @@ const I18N = {
     warn_surround_to_stereo: "Title “{title}” has surround sound ({n} channels), which is mixed to stereo. Choose 5.1 surround under Channels to keep it (or Stereo to leave it so).", warn_sound_shifted_out: "Title “{title}”: a delay of {ms} ms moves its sound out of the title, so it has no sound.",
     warn_lpcm_rate_16: "Title “{title}”: with 24-bit LPCM the picture would have less than a DVD needs of its rate, so its sound is written at 16 bits (dithered).",
     warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
+    err_not_fit_copy: "It does not fit on the disc: the titles that are not encoded again take {size} GB of its {disc} GB. Export them at a lower bitrate, or take the tick from “Don't encode again”.",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
     split_disc: "Split into two discs…", split_disc_hint: "Two new projects beside this one's folder, the titles shared between them so each fits",
@@ -849,7 +851,7 @@ const I18N = {
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
     seen_disc: "ディスクの名前を変える", seen_std: "テレビ方式・画面の比率・ディスクの容量を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
     seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える", seen_slides: "写真を変える", seen_sort: "この項目で並べ替える", flow_edge: "押すと、このリンクの設定を開きます",
-    seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える",
+    seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
     why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
@@ -876,7 +878,8 @@ const I18N = {
     scan_interlaced: "インターレース（フィールドを保持）", scan_pulldown: "フィルム・3:2 プルダウン（23.976）",
     scan_ivtc: "テレシネ済みフィルム（29.97i → 23.976 + プルダウン）",
     scan_hint: "自動：DVD では、インターレースと 60p の映像はフィールドのまま、23.976 のフィルム素材はプルダウン指定で収録します。Blu-ray では、フィルムは 23.976 のまま。1080 のディスクでは、インターレースと 60p の映像はフィールドのまま 1080i（25／29.97）に、それ以外はフレームにします。720 のディスクでは、フィールドをそれぞれ 1 コマにします（50／59.94）。",
-    no_transcode: "トランスコードしない（素材がすでにディスク用の動画）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します（Blu-ray では、すでに Blu-ray 用になっている H.264）。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。", status_no_transcode: "変換しない",
+    no_transcode: "再エンコードしない（映像をそのまま入れる）", no_transcode_hint: "ディスクと同じフレームサイズ・フレームレートの MPEG-2 をそのまま収録します。音声は下の設定で作り直します。条件を満たさないファイルはビルド時に理由を表示します。",
+    no_transcode_hint_bd: "Blu-ray の決まりに合う H.264 の映像を、画質を変えずにそのまま入れます。音声は下の設定で作り直します。", copy_how: "書き出しの設定を見る", copy_asking: "ファイルを確認しています…", copy_can: "このファイルは、再エンコードせずに入れられます（{n} Mbit/s）。", copy_will: "このファイルは、再エンコードせずにそのまま入ります（{n} Mbit/s）。", copy_cannot: "このファイルはそのままでは入れられないので、エンコードします。理由：{why}。", copy_unknown: "そのまま入れられるかどうかを確認できませんでした。", status_no_transcode: "変換しない",
     auto_shared: "自動（ディスク全体で配分）", passthrough: "AC-3 をそのままコピー",
     passthrough_hint: "AC-3（48kHz）素材向け：再エンコードしません。チャンネル数は素材と同じにしてください。",
     ep_open: "エンコードプリセット…", ep_open_hint: "このタイトルのエンコード設定に名前を付けて保存し、どのプロジェクトのタイトルにも適用したり、ファイルに書き出し・読み込みしたりできます",
@@ -1339,6 +1342,7 @@ const I18N = {
     warn_sound_shifted_out: "タイトル「{title}」：{ms} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。",
     warn_lpcm_rate_16: "タイトル「{title}」：LPCM を 24 ビットにすると DVD の転送レートのうち映像に残る分が足りないため、16 ビットで書き込みます（ディザーをかけます）。",
     warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
+    err_not_fit_copy: "ディスクに入りません。再エンコードしないタイトルだけで {size} GB あります（ディスクは {disc} GB）。低いビットレートで書き出し直すか、タイトルの「再エンコードしない」を外してください。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
     split_disc: "2 枚のディスクに分ける…", split_disc_hint: "このプロジェクトのフォルダの隣に新しいプロジェクトを 2 つ作り、それぞれ 1 枚に入るようにタイトルを分けます",
@@ -1585,7 +1589,8 @@ const SAID_COPY = [
   [/^the picture is HDR \((.+)\), and a Blu-ray is SDR$/, (x) => `HDR（${x}）の映像です（Blu-ray は SDR）`],
   [/^the frame is (\S+), not (\S+) with square pixels( or 1440x1080 with 4:3 pixels)?$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
   [/^the frame rate is (.+), not (.+)$/, (a, b) => `フレームレートが ${b} ではなく ${a} です`],
-  [/^(.+) fps goes on a Blu-ray as 1080i, and the video is not coded for fields$/, (x) => `${x} fps は 1080i で入れる決まりですが、この映像は 1080i として記録されていません`],
+  [/^(.+) fps goes on a Blu-ray as 1080i, and the video's headers cannot say so \((.+)\)$/, (x) => `${x} fps は 1080i として入れる決まりですが、この映像は記録のしかたが特殊で、そう書き換えられません`],
+  [/^its angles need their key pictures in the same places$/, () => "アングルのあるタイトルは、切り替えの位置をそろえるためにエンコードします"],
   [/^its key frames cannot be found$/, () => "キーフレームを見つけられません"],
   [/^a group of pictures is (.+) frames long \(a key frame at least every second\)$/, (x) => `キーフレームの間隔が ${x} フレームあります（1 秒以内にします）`],
   [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
@@ -1605,8 +1610,10 @@ const SAID_JA = [
   [/^(.+)\.subtitles\[(\d+)\]: (.+) has no cues$/, (p, j, x) => `${saidAt(p)}：字幕ファイル「${x}」に字幕がありません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) start after the end of the video and will not show$/, (p, j, n) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、映像が終わったあとの時刻なので表示されません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) do not fit on the picture at size (\S+) \(the first at (.+)\); they are drawn smaller$/, (p, j, n, z, at) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、サイズ ${z} では画面に収まらないので小さく描きます（最初は ${at}）。`],
-  [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。「トランスコードしない」を外すと、映像を ${c} Mbit/s までにエンコードします。`],
+  [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。「再エンコードしない」を外すと、映像を ${c} Mbit/s までにエンコードします。`],
   [/^(.+)\.transcode: the picture is encoded for the Blu-ray anyway: (.+)$/, (p, why) => `${saidAt(p)}：そのままでは Blu-ray に入れられないので、映像をエンコードします。理由：${why.split("; ").map((x) => saidBy(SAID_COPY, x) ?? x).join("、")}。`],
+  [/^title '(.+)': its picture cannot be used as it is \((.+)\); it is encoded$/, (x) => `タイトル${saidQ(x)}：映像の途中に、そのままでは入れられない部分があるので、エンコードします。`],
+  [/^title '(.+)': the copied picture has (\S+) picture\(s\) bigger than a player reads in time; one may stop for a moment there\. Set transcode to encode it$/, (x, n) => `タイトル${saidQ(x)}：データ量がプレーヤーの読み取りに間に合わないコマが ${n} 個あります。そこで一瞬止まるプレーヤーがあるかもしれません。心配なら「再エンコードしない」を外してください。`],
   [/^(.+)\.buttons\[(\d+)\]: ends at (\S+)s, after the title \((\S+)s\); shown to its end$/, (p, j, a, b) => `${saidAt(p)}：映像の上のボタン ${+j + 1} の終わり（${a} 秒）がタイトルの長さ（${b} 秒）を過ぎているので、最後まで表示します。`],
   [/^(playlists\[\d+\])\.order: a DVD plays the items as listed/, (p) => `${saidAt(p)}：DVD では一覧の順に再生します（シャッフルなどの順番は、Blu-ray とウェブ版だけで効きます）。`],
   [/^(.+)\.slideshow: (\S+) pictures need at least (\S+)s; the music \((\S+)s\) ends before them$/, (p, n, a, b) => `${saidAt(p)}：写真 ${n} 枚には ${a} 秒以上かかるので、音楽（${b} 秒）が先に終わります。`],
@@ -2069,6 +2076,10 @@ function actionLabel(a) {
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
   k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
   return a;
+}
+// what the disc starts with: chosen, or what project.py takes (the first menu, else the first title; §482)
+function firstLink(p = P()) {
+  return p.disc.first_play || (p.menus?.length ? `menu:${p.menus[0].id}` : p.titles?.length ? `title:${p.titles[0].id}` : "");
 }
 // one line of the Project Preview's log (simulate.py's notes) in the page's language
 function simLogText(line) {
@@ -3419,6 +3430,7 @@ const seenTitle = () => (S.sel.view === "title" ? S.sel.id : S.lastTitle);
 const SEEN = {
   disc: () => gotoDiscField("label"),
   std: () => gotoDiscField("standard"),
+  first: () => gotoDiscField("first_play"),
   file: () => (saveShown() === "saved" ? revealProject() : saveNow()),
   folder: () => revealProject(),
   time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
@@ -6308,7 +6320,7 @@ function renderTitleInspector(el) {
       : `<label class="field"><span>${t("source")}</span>${selectHtml("source", [...mediaOf("video"), ...mediaOf("audio")].map((v) => [v, v]), ti.source)}</label>`}
     ${mediaOf("audio").includes(ti.source) ? `<label class="field"><span>${t("sound_picture")}</span>${selectHtml("picture", [["__none__", t("black")], ...mediaOf("image").map((v) => [v, v.replace(/^media\//, "")])], ti.picture || "__none__")}<div class="hint">${esc(t("sound_picture_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>
-    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
+    ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("ti-copy")}</label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
     <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
@@ -6438,6 +6450,7 @@ function renderTitleInspector(el) {
   });
   // the picture used as it is: nothing about its encoding applies
   const copy = el.querySelector("#ti-copy");
+  copySaid(el, "ti-copy", ti);
   if (copy) copy.onchange = () => commit((p) => {
     const x = find(p);
     if (copy.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode;
@@ -8563,7 +8576,8 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
+      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div>
+      ${fmt === "mp4" || !firstLink() ? "" : `<div class="frow"><span class="fl">${t("first_play")}</span><span id="build-first" ${seen("first", "seen_first", "", actionLabel(firstLink()))}>${esc(actionLabel(firstLink()))}</span></div>`}</fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
@@ -10802,13 +10816,33 @@ function newSlideshow(images) {
   select("title", id);
 }
 const missingAssets = () => { const have = new Set(S.media.map((m) => m.path)); return [...assetRefs().keys()].filter((x) => !have.has(x)); };
+// under "don't encode again": what it does and, in a Blu-ray project, whether
+// this file can go on the disc so, and why not (§478)
+const copyHint = (id) => (isBD() ? `<div class="hint">${esc(t("no_transcode_hint_bd"))} <a href="#bd-copy" data-copy-how>${esc(t("copy_how"))}</a></div><div class="hint copy-said" id="${id}-said" role="status"></div>`
+  : `<div class="hint">${esc(t("no_transcode_hint"))}</div>`);
+const COPY_SAID = new Map();
+async function copySaid(root, id, ti) {
+  root.querySelectorAll("[data-copy-how]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); openHelp("bd-copy"); }));
+  const box = root.querySelector(`#${id}-said`);
+  if (!box || !ti.source || mediaOf("audio").includes(ti.source)) return;
+  const key = JSON.stringify([S.dir, ti.source, S.media.find((m) => m.path === ti.source) || null, ti.scan || "", ti.angles || [], P().disc]);
+  let r = COPY_SAID.get(key);
+  if (r === undefined) {
+    box.textContent = t("copy_asking");
+    try { r = (await api("/api/copy_check", { method: "POST", body: { project: P(), title: ti.id } })).check; COPY_SAID.set(key, r); } catch (e) { r = false; }
+  }
+  if (!box.isConnected) return;
+  box.classList.toggle("warn", !!r && !r.copy && ti.transcode === false);
+  box.textContent = r === false ? t("copy_unknown") : !r ? "" : r.copy ? t(ti.transcode === false ? "copy_will" : "copy_can", { n: (r.bps / 1e6).toFixed(1) })
+    : t("copy_cannot", { why: LANG === "ja" ? r.why.map((x) => saidBy(SAID_COPY, x) ?? x).join("、") : r.why.join("; ") });
+}
 // Interpret footage / Transcode settings: the title's own settings in a dialog
 function titleFieldsBox(which) {
   const ti = curTitle(), own = ti.audio || {}, audio = effAudio(ti), dA = P().disc.audio || {}, copy = ti.transcode === false;
   const scan = copy ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`;
   const body = which === "interpret_footage"
     ? `<label class="field"><span>${t("aspect")}</span>${selectHtml("aspect", [["__none__", `${t("auto")} (${P().disc.aspect})`], ["16:9", "16:9"], ["4:3", "4:3"]], ti.aspect || "__none__")}</label>${scan}`
-    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
+    : `${ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="tf-copy" ${copy ? "checked" : ""}> ${t("no_transcode")}</label>${copyHint("tf-copy")}</label>`}
       <label class="field" ${isBD() ? "hidden" : ""}><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["__none__", t("auto_shared")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], ti.video_bitrate || "__none__", copy ? "disabled" : "")}</label>
       <label class="field"><span>${t("web_quality_title")}</span><input type="number" id="tf-webq" min="1" max="51" step="1" style="width:90px" value="${ti.web_quality ?? ""}" placeholder="${P().disc.web?.quality ?? 21}"><div class="hint">${esc(t("web_quality_title_hint"))}</div></label>
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
@@ -10835,6 +10869,7 @@ function titleFieldsBox(which) {
     if (wq.value.trim() === "" || !Number.isFinite(v)) delete x.web_quality; else x.web_quality = Math.min(51, Math.max(1, Math.round(v)));
   });
   const cp = $("#tf-copy");
+  copySaid(root, "tf-copy", ti);
   if (cp) cp.onchange = () => { commit((p) => { const x = find(p); if (cp.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode; }); titleFieldsBox(which); };
   root.querySelector("[data-k='audio.codec']")?.addEventListener("change", () => setTimeout(() => titleFieldsBox(which), 0));
   $("#tf-ok").onclick = closeModal;
@@ -11907,7 +11942,7 @@ const ASSIST_SCREEN = {
   flow: [["first_play", "link_button", "open_chapter_menu", "preview"], ["flowchart", "links", "names-or-chapters"]],
   sim: [["check", "write_out", "first_play"], ["preview", "links"]],
   build: [["check", "write_out", "burn_iso", "copies"], ["build", "copies", "trouble"]],
-  disc: [["dvd_or_bd", "first_play", "thumb_disc", "write_out"], ["projects", "build", "bluray"]],
+  disc: [["dvd_or_bd", "first_play", "thumb_disc", "write_out"], ["projects", "build", "bluray", "bd-copy"]],
 };
 const ASSIST_START = [["add_videos", "make_title", "slideshow", "from_template"], ["start", "assets"]];
 // the help's headings, and the questions of its questions and answers: [{id, text, all}]

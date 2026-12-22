@@ -14,7 +14,7 @@ import dataclasses
 import os
 import subprocess
 
-from . import encode, tools
+from . import encode, h264disc, tools
 from ._vendor.bdmvkit import m2ts as _bd_m2ts, nav as _nav, program as _program
 from ._vendor.bdmvkit.errors import BdmvError
 from ._vendor.bdmvkit.formats import (AUDIO_PID, CODECS, CODING_AC3, CODING_DTS, CODING_LPCM,
@@ -117,6 +117,13 @@ def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None, max_bps=
     usable = capacity * (1 - DISC_SAFETY) * 8 - sum(d * (a + (v or 0)) for d, a, v in items) \
         - menu_seconds * MENU_AUDIO_BPS - other_bytes * 8
     use = f"Use {bigger} or shorter titles." if bigger else "Use shorter titles."
+    copied = sum(d * (a + v) for d, a, v in items if v) / 8
+    if copied and (usable <= 0 or shared and usable / shared < MIN_VIDEO_BPS):
+        size, disc = f"{copied / 1e9:.1f}", f"{capacity / 1e9:.1f}"
+        raise ProjectError(f"content does not fit: the titles whose picture is used as it is take "
+                           f"{size} of the disc's {disc} GB. Set transcode to encode them, or "
+                           f"export them at a lower bitrate. {use}", code="not_fit_copy",
+                           params={"size": size, "disc": disc})
     if usable <= 0:
         raise ProjectError("content does not fit: the sound, the files beside BDMV and the "
                            "titles whose picture is used as it is already take the whole "
@@ -209,16 +216,22 @@ def sps_frame_mbs_only(sps):
     return b.u(1)
 
 
+def first_picture(path):
+    """The first picture of the video of `path`, its H.264 as it is (Annex B,
+    with the parameter sets); empty when it cannot be read."""
+    cmd = [tools.find("ffmpeg"), "-v", "error", "-i", path, "-map", "0:v:0", "-c:v", "copy",
+           "-bsf:v", "h264_mp4toannexb", "-frames:v", "1", "-f", "h264", "-"]
+    try:
+        return subprocess.run(cmd, capture_output=True, timeout=120).stdout
+    except subprocess.TimeoutExpired:
+        return b""
+
+
 def coded_for_fields(path):
     """True when the H.264 video of `path` may hold fields (see
     sps_frame_mbs_only), False when it is frames only, None when it cannot
     be read."""
-    cmd = [tools.find("ffmpeg"), "-v", "error", "-i", path, "-map", "0:v:0", "-c:v", "copy",
-           "-bsf:v", "h264_mp4toannexb", "-frames:v", "1", "-f", "h264", "-"]
-    try:
-        data = subprocess.run(cmd, capture_output=True, timeout=120).stdout
-    except subprocess.TimeoutExpired:
-        return None
+    data = first_picture(path)
     for nal in data.replace(b"\0\0\0\1", b"\0\0\1").split(b"\0\0\1")[1:]:
         if nal and nal[0] & 0x1F == 7:
             try:
@@ -226,6 +239,20 @@ def coded_for_fields(path):
             except (ValueError, IndexError):
                 return None
     return None
+
+
+def headers_problem(path, fps, disc=None):
+    """Why the headers of the H.264 of `path`, whole frames, cannot be
+    written as a Blu-ray's at the title's rate `fps` (h264disc); None when
+    they can."""
+    data = first_picture(path)
+    if not data:
+        return "they cannot be read"
+    try:
+        fields = interlaced_format(fps, disc)
+    except OncemoreError as e:
+        return e.message
+    return h264disc.why_not(data, bd_fps(fps, disc), fields)
 
 
 # A picture used as it is gets its parameter sets where a Blu-ray stream has
@@ -240,7 +267,9 @@ COPY_BSF = "h264_mp4toannexb,filter_units=remove_types=9,dump_extra=freq=keyfram
 def copy_compliance(info, fps, disc=None):
     """Why the picture of `info` (probe, with "gop" from encode.longest_gop
     and "fields" from coded_for_fields) cannot go on a Blu-ray as it is, at
-    the title's rate `fps` (an empty list when it can): H.264 High or Main
+    the title's rate `fps` (an empty list when it can; one of whole frames at
+    29.97 or 25 has its headers written anew, h264disc, "headers": why they
+    cannot be): H.264 High or Main
     profile up to level 4.1, 4:2:0, the disc's frame (1920x1080 square pixels
     or 1440x1080 at 4:3 pixels, as AVCHD cameras record; 1280x720 for a 720
     disc), one of the rates oncemore writes (23.976 progressive; 25 and 29.97
@@ -271,9 +300,10 @@ def copy_compliance(info, fps, disc=None):
     table = FORMATS_720 if h == 720 else FORMATS
     if rate not in table or abs(src - num / den) > 0.01:
         out.append(f"the frame rate is {src:.3f}, not {num / den:.3f}")
-    elif table[rate][0] == 4 and info.get("fields") is not True:
-        out.append(f"{num / den:.3f} fps goes on a Blu-ray as 1080i, and the video is not "
-                   "coded for fields")
+    elif table[rate][0] == 4 and info.get("fields") is not True and \
+            (info.get("fields") is None or info.get("headers")):
+        out.append(f"{num / den:.3f} fps goes on a Blu-ray as 1080i, and the video's headers "
+                   f"cannot say so ({info.get('headers') or 'they cannot be read'})")
     gop = info.get("gop")
     if not gop:
         out.append("its key frames cannot be found")
@@ -517,8 +547,26 @@ def check_hardware_output(title, path, disc, max_bps, probe=None, gop=None, slic
     return slices if slices is not None else idr_slices(path)
 
 
+def copy_pictures(title, info, disc, run, warn=None):
+    """run(through) with a copied picture's headers written as a Blu-ray's own
+    (§478): said to be read at up to 24 Mbit/s when that is enough for all of
+    it, at 40 when it is not."""
+    rate = title_fps(title, disc)
+    fps, fields = bd_fps(rate, disc), interlaced_format(rate, disc)
+    if encode.source_video_bps(info, bd=True) <= h264disc.RATES[40] * 0.7:
+        try:
+            return run(h264disc.Rewriter(h264disc.Pictures(fps, fields, 40)))
+        except h264disc.TooFast:
+            pass
+    pictures = h264disc.Pictures(fps, fields, 41)
+    run(h264disc.Rewriter(pictures))
+    if pictures.late and warn:
+        warn(f"title '{title.id}': the copied picture has {pictures.late} picture(s) bigger than "
+             "a player reads in time; one may stop for a moment there. Set transcode to encode it")
+
+
 def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_progress=None,
-                 probes=None, sups=(), popup=None, frames=None):
+                 probes=None, sups=(), popup=None, frames=None, warn=None):
     """Encode one title to a Blu-ray transport stream (.m2ts); `sups` are its
     subtitle tracks as PGS streams (pgs.write_sup), muxed in as they are;
     `popup` its pop-up menu as an IG stream (bdmenu.popup_stream; the caller
@@ -594,11 +642,17 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
         video_args(title, disc, max_bps, fast)
     if frames:
         video = video + ["-frames:v", str(frames)]
-    encode.run_ffmpeg(inputs + maps + video + acodec + pids +
-                      ["-t", f"{duration:.3f}"] + m2ts_args(out_path),
-                      duration, os.path.join(work, "logs", f"title-{title.id}-bd.log"),
-                      on_progress, cwd=work, what=f"ffmpeg (title {title.id})",
-                      through=drop_nulls)
+
+    def run(through):
+        encode.run_ffmpeg(inputs + maps + video + acodec + pids +
+                          ["-t", f"{duration:.3f}"] + m2ts_args(out_path),
+                          duration, os.path.join(work, "logs", f"title-{title.id}-bd.log"),
+                          on_progress, cwd=work, what=f"ffmpeg (title {title.id})",
+                          through=through)
+    if not title.bd_headers:
+        run(drop_nulls)
+        return out_path
+    copy_pictures(title, info, disc, run, warn)
     return out_path
 
 

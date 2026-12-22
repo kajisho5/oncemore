@@ -13701,3 +13701,71 @@ writer connected, it says the same sentence, seen there too.
 
 Not tried: a real burn with the path of one of two writers.
 `tests/test_burn_drive_477.py`, `tests/test_ci_needs.py`.
+
+## 478. An editor's 29.97p goes on a Blu-ray without being encoded again
+
+A user with a show of three and a half hours asked how to export it so that oncemore
+does not encode it a second time. The answer was "you cannot": `transcode: false`
+took 29.97 only when it was coded for fields, and editors export whole frames
+(progressive). A Blu-ray has 1920 x 1080 at 29.97 only as 1080i, and what makes a
+stream 1080i is in its headers. A whole frame inside a 1080i stream is ordinary: x264
+writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
+
+* **The headers are written anew, the pictures are not** (`oncemore/h264disc.py`, from
+  ITU-T H.264). The sequence parameter set says `frame_mbs_only_flag` 0 with half the
+  height in map units and a crop halved to match. Each slice header gets the one bit
+  that asks (`field_pic_flag` 0). CABAC data starts on a byte, so it is moved whole;
+  CAVLC is shifted by a bit to its end. 90 of 90 pictures of six ways of coding (CABAC,
+  CAVLC, four slices, temporal direct, an open group, no B pictures) decode to the
+  source's in ffmpeg, and in VideoToolbox (macOS's own decoder, on a runner) to what it
+  makes of the source.
+* **The clock too, for 23.976 as well.** An editor's file has no buffering periods and no
+  picture timing, which a Blu-ray's stream has. They are counted from the real size of
+  each picture. The stream says level 4.0 and 24 Mbit/s when that is enough for all of
+  it, else 4.1 and 40. A picture bigger than a player reads in time is said in a warning.
+* **What is not alike is encoded.** The check reads the start of a file; a picture later on
+  with other headers, or a group longer than a second, stops the copy and the title is
+  encoded, with the reason, at no more than the rate the copy had on the disc.
+* **The packets keep their times.** The stream passes through as ffmpeg writes it (§195);
+  a picture that grew takes the place of a null packet.
+* **The app says so before anything is built.** *Don't encode again (the picture goes on the
+  disc as it is)*: the line under it says whether this file can, and why not
+  (`/api/copy_check`). The help has what to export, with rates by length, and a test
+  puts each of those through the disc's plan.
+* **A copy too big for the disc says that** (`not_fit_copy`). It said the menus' ten minutes
+  needed a higher rate.
+* **A title with angles is encoded.** Its other angles were copied without being looked at.
+
+Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer and the
+clock are checked by the tests' own reading of Annex C, not by a verifier.
+`tests/test_copy_478.py`, `tests/test_bdcopy.py`, `test_h264disc` in
+`tests/test_rust_parity.py`.
+
+## 479. The tests' temporary folder is a link, as a Mac's is
+
+1.6.30's CI failed on the Mac alone, in one of its tests and not in the app. A Mac's
+temporary folder is `/var/…`, a link to `/private/var/…`. The app gives the place a file
+really is, and the test compared that with the path it had made. Two
+tests of `test_walk_459` do the same; they run on Linux only, and nobody saw it there.
+Each time costs a round of CI.
+
+* **`tools/test_part.py` gives every test a temporary folder that is a link**, on Linux
+  too. The old test fails there now, before a push.
+
+`tests/test_ci_needs.py` (`ATemporaryFolderAsAMacs`).
+
+## 482. What the disc starts with is said before it is built
+
+A user's Blu-ray began with the show, not with the making-of they had meant for it. *When the
+disc starts* was on the other title, and they saw it only after building the disc and playing it.
+**Build** says the disc's name, its standard and its size, and said nothing of what plays first.
+
+* **Build's Disc Info names it** (*When the disc starts*): the title, the menu or the playlist, in the
+  words of the setting. Pressing it opens the setting (§469). With nothing chosen it names what the
+  engine takes, the first menu or else the first title. An MP4 starts with nothing, so it has no line.
+* **The help answers "the main film starts"**: this line first, then the player. Their disc was built
+  again here both ways. Where the setting is right, libbluray and VLC start with the making-of; mpv
+  starts the longest video whatever the disc says, an opened folder is played file by file, and VLC
+  skips a DVD's first video for its menu, by a setting of its own.
+
+`tests/test_first_shown_482.py`, `tests/test_faq.py`.

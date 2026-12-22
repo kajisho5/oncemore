@@ -10,8 +10,8 @@ import shutil
 import tempfile
 import threading
 
-from . import (author, bdmenu, bluray, captions, clips, discimage, encode, iso, layerbreak,
-               linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
+from . import (author, bdmenu, bluray, captions, clips, discimage, encode, h264disc, iso,
+               layerbreak, linkfx, lpcmfix, settings, slideshow, space, subtitles, titlebuttons, tools, videots)
 from . import menu as menu_module
 from . import avchd as avchd_out
 from ._vendor.bdmvkit import pgs
@@ -371,11 +371,9 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
         if not t.transcode and bd:
             # a Blu-ray H.264 picture is copied; any other is encoded anyway
             # (the setting is about the DVD's MPEG-2 as much)
-            src = dict(info, gop=encode.longest_gop(t.source))
-            if src.get("codec") == "h264":
-                src["fields"] = bluray.coded_for_fields(t.source)
-            why = bluray.copy_compliance(src, title_fps(t, project.disc), project.disc)
+            why, headers = bd_copy_reasons(project, t, info, not web and not avchd)
             t.bd_copy = not why
+            t.bd_headers = t.bd_copy and headers
             room = bluray.title_max_bps(t, bluray.MAX_VIDEO_BPS)
             if t.bd_copy and t.audio_peak_bps and encode.source_video_bps(info, bd=True) > room:
                 warnings.append(f"{where}.audio: the copied picture "
@@ -681,7 +679,7 @@ def _lpcm_fit(project, plan, probe, warnings):
     except ProjectError as e:
         auto = [t for t in project.titles if t.audio_codec == "lpcm" and t.lpcm_bits == "auto"
                 and t.lpcm_depth == 24]
-        if e.code not in ("not_fit", "not_fit_full") or not auto:
+        if e.code not in ("not_fit", "not_fit_full", "not_fit_copy") or not auto:
             raise
     codes = {}
     for i, t in enumerate(project.titles):
@@ -1315,6 +1313,7 @@ def title_cache_key(project, title, info, vbps, fast):
         **({"captions": [_file_sig(title.captions), title.captions_offset]}
            if title.captions else {}),
         **({} if title.transcode else {"copy": True}),
+        **({"headers": 1} if title.bd_headers else {}),
         # (a sound-only title: the picture shown with it)
         **({"still": _file_sig(info["still"]) if info["still"] else "black"}
            if "still" in info else {})})
@@ -1322,6 +1321,40 @@ def title_cache_key(project, title, info, vbps, fast):
 
 def encode_cache_dir(project):
     return os.path.join(settings.cache_dir(project.base_dir), "encode")
+
+
+def bd_copy_reasons(project, t, info, angles=True):
+    """(why a title's own picture cannot go on the Blu-ray as it is, whether
+    its headers are to be written as a Blu-ray's: §478); angles: they are
+    written too."""
+    fps = title_fps(t, project.disc)
+    src = dict(info, gop=encode.longest_gop(t.source))
+    if src.get("codec") == "h264":
+        src["fields"] = bluray.coded_for_fields(t.source)
+        if src["fields"] is False:
+            src["headers"] = bluray.headers_problem(t.source, fps, project.disc)
+    why = bluray.copy_compliance(src, fps, project.disc)
+    if t.angles and BD_ANGLES and angles:
+        why.append("its angles need their key pictures in the same places")
+    return why, src.get("fields") is False and not src.get("headers")
+
+
+def copy_check(project, title_id):
+    """Whether a Blu-ray title's own picture can go on the disc as it is
+    ({"copy", "why", "bps"}), asked by its properties before anything is built
+    (§478); None for a DVD's and for a title that is not one video."""
+    t = next((t for t in project.titles if t.id == title_id), None)
+    if t is None:
+        raise OncemoreError(f"no title {title_id!r}")
+    if project.disc.format != "bluray" or t.clips or t.slideshow:
+        return None
+    info = encode.probe(t.source)
+    if not info.get("has_video") or not info.get("duration"):
+        return None
+    t = dataclasses.replace(t, transcode=False)
+    t.video_mode = encode.video_mode(t, info, project.disc)
+    why = bd_copy_reasons(project, t, info)[0]
+    return {"copy": not why, "why": why, "bps": encode.source_video_bps(info, bd=True)}
 
 
 def encode_status(project, fast=False):
@@ -2011,6 +2044,13 @@ def _bd_angles(project, t, infos, plan, work, reporter, fast, cache, store, sups
     return outs
 
 
+def _bd_run(project, t, info, vbps, out, work, reporter, fast, plan, sups, popup, frames, item):
+    bluray.encode_title(t, info, project.disc, vbps, out, work,
+                        fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
+                        on_progress=lambda f: reporter.progress("encode", f, item),
+                        frames=frames, warn=reporter.warn)
+
+
 def _bd_encode(project, t, info, plan, work, reporter, fast, cache, store, sups, popup, out,
                ahead, ref, item=None, frames=None):
     """Encode `t` (a title, or one of its angles) into `out`, or take it
@@ -2027,10 +2067,16 @@ def _bd_encode(project, t, info, plan, work, reporter, fast, cache, store, sups,
                   f"({info['duration']:.1f}s"
                   f"{', picture copied' if t.bd_copy else ''}"
                   f"{', hardware encoder' if hw else ''})", item=item)
-    bluray.encode_title(t, info, project.disc, vbps, out, work,
-                        fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
-                        on_progress=lambda f: reporter.progress("encode", f, item),
-                        frames=frames)
+    try:
+        _bd_run(project, t, info, vbps, out, work, reporter, fast, plan, sups, popup, frames, item)
+    except h264disc.CannotCopy as e:
+        # (a picture somewhere in it is unlike the first, which inspect read:
+        # encoded, at no more than the room the copy was given on the disc)
+        reporter.warn(f"title '{t.id}': its picture cannot be used as it is ({e}); it is encoded")
+        t = dataclasses.replace(t, bd_copy=False, bd_headers=False)
+        vbps = min(vbps, encode.source_video_bps(info, bd=True) or vbps)
+        hw = bluray.hardware_for(t, project.disc)
+        _bd_run(project, t, info, vbps, out, work, reporter, fast, plan, sups, popup, frames, item)
     if popup:
         bdmenu.patch_ig_stream_type(out)
     if hw:

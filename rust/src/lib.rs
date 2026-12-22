@@ -89,6 +89,7 @@ pub mod menu;
 pub mod symbols;
 // step 8b: bluray and burn (DECISIONS §420)
 pub mod bluray;
+pub mod h264disc;
 pub mod burn;
 // step 8c (DECISIONS §421)
 pub mod buildqueue;

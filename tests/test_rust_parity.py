@@ -145,8 +145,13 @@ class RustParity(unittest.TestCase):
         self.assertEqual(len(b), len(cases))
         for case, x, y in zip(cases, a, b):
             if x != y:
+                # (from a little before the first difference: a long answer
+                # begins the same on both sides)
+                k = next((i for i, (p, q) in enumerate(zip(x, y)) if p != q), min(len(x), len(y)))
+                k = max(0, k - 200)
                 self.fail(f"{module}: the implementations differ on\n  {json.dumps(case)[:500]}\n"
-                          f"  Python: {x[:500].decode()}\n  Rust:   {y[:500].decode()}")
+                          f"  Python, from {k}: {x[k:k + 500].decode('utf-8', 'replace')}\n"
+                          f"  Rust, from {k}:   {y[k:k + 500].decode('utf-8', 'replace')}")
         # (the bytes, not only the lines: the same newlines, nothing after)
         self.assertEqual(py.stdout, rs.stdout)
         return py
@@ -523,6 +528,68 @@ class RustParity(unittest.TestCase):
                                 "no_angles": (60, 0), "nav": (200, 120), "write_bdmv": (6, 20),
                                 "scan_m2ts": (6, 30)}, folder=True)
 
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_h264disc(self):
+        """A copied picture's headers (§478): real streams of every kind of
+        header, and the same streams with bytes of them changed."""
+        import random
+        rng = random.Random("h264disc-478")
+        minor = [sys.version_info[1]]
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = []
+
+            def add(*call):
+                cases.append({"fn": "bluray.calls", "args": minor + [[list(call)]]})
+            for k, (size, x264) in enumerate((
+                    ("320x192", "keyint=15:bframes=3:ref=4:weightp=2"),
+                    ("320x192", "keyint=15:bframes=3:ref=4:direct=temporal:weightb=1"),
+                    ("320x192", "keyint=15:cabac=0:bframes=2:slices=3"),
+                    ("320x192", "keyint=15:open-gop=1:bframes=3:slices=4:aud=1:nal-hrd=vbr"),
+                    ("320x192", "keyint=15:bframes=0:ref=1:cabac=0:8x8dct=1:cqm=jvt"),
+                    ("320x192", "keyint=15:tff=1:bframes=2"),          # coded for fields already
+                    ("320x192", "keyint=15:fake-interlaced=1:pic-struct=1"),
+                    ("322x190", "keyint=15:bframes=1:vui=1:videoformat=ntsc:colorprim=bt709"),   # cropped
+                    ("320x176", "keyint=15"))):                        # an odd number of rows
+                # (through an MP4: a stream alone has no times for its B pictures)
+                film, src, out = (os.path.join(tmp, f"{k}.{e}") for e in ("mp4", "h264", "m2ts"))
+                run = [shutil.which("ffmpeg"), "-v", "error", "-y"]
+                subprocess.run(run + ["-f", "lavfi", "-i", f"testsrc2=s={size}:r=30000/1001:d=1.2,noise=alls=9:allf=t,"
+                                      "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-threads", "1",
+                                      "-maxrate", "3M", "-bufsize", "3M", "-x264-params", x264, film], check=True)
+                subprocess.run(run + ["-i", film, "-c", "copy", "-bsf:v", "h264_mp4toannexb", src], check=True)
+                subprocess.run(run + ["-i", film, "-c", "copy", "-streamid", "0:4113",
+                                      "-muxrate", "20M", "-f", "mpegts", "-mpegts_m2ts_mode", "1", out], check=True)
+                with open(src, "rb") as f:
+                    es = f.read()
+                with open(out, "rb") as f:
+                    ts = f.read()
+                head = es.index(b"\0\0\1\x67")
+                for fields in (True, False):
+                    for level in (40, 41):
+                        add("rewrite", out, [30000, 1001], fields, level, rng.choice([192, 1000, 192 * 8192]))
+                    add("why_not", es[:6000].hex(), [30000, 1001], fields)
+                for _ in range(40):
+                    bad = bytearray(es[:6000])
+                    for _ in range(rng.choice([1, 1, 2, 5])):
+                        # (from the parameter sets on: ffmpeg has x264's own words before them)
+                        bad[head + rng.randrange(rng.choice([45, 45, 200]))] = rng.randrange(256)
+                    add("why_not", bytes(bad).hex(), [30000, 1001], rng.random() < 0.8)
+                for n in range(12):
+                    bad = bytearray(ts)
+                    for _ in range(rng.choice([1, 3, 20])):
+                        at = rng.randrange(len(bad) // 192) * 192
+                        bad[at + rng.choice([5, 6, 7, 8, 9, rng.randrange(8, 192)])] = rng.randrange(256)
+                    path = os.path.join(tmp, f"{k}-{n}.m2ts")
+                    with open(path, "wb") as f:
+                        f.write(bad)
+                    add("rewrite", path, [30000, 1001], True, 41, 192 * 8192)
+            py = self.check("h264disc", cases)
+        lines = [json.loads(x)["ok"][0] for x in py.stdout.decode().splitlines()]
+        done = [x for x in lines if isinstance(x.get("ok"), dict)]
+        self.assertGreater(len(done), 60)
+        self.assertGreater(len({x["ok"]["sha256"] for x in done}), 40)
+        self.assertGreater(len({x["ok"] for x in lines if isinstance(x.get("ok"), str)}), 8)    # (the reasons)
+
     def test_burn(self):
         self.check7a("burn", {"calls": (380, 12), "world": (200, 170)}, folder=True)
     # -- step 7b (DECISIONS §414) --
@@ -531,6 +598,9 @@ class RustParity(unittest.TestCase):
         """check6(module, least, folder=True), and the lines Python printed."""
         import random
         with tempfile.TemporaryDirectory() as tmp:
+            # (its real path: a pasted file is a link to one of these, and each
+            # driver names its own folder "{root}" only as the case spells it)
+            tmp = os.path.realpath(tmp)
             cases = rust_parity_cases.MODULES[module](random.Random(f"{module}-393"), tmp)
             py = self.check(module, cases)
         counts = {}

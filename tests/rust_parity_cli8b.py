@@ -15,7 +15,7 @@ import os
 import threading
 from types import SimpleNamespace
 
-from oncemore import bluray, burn, project, tools
+from oncemore import bluray, burn, h264disc, project, tools
 from oncemore._vendor.bdmvkit.nav import Piece
 
 try:
@@ -87,6 +87,15 @@ def _digests(root):
 
 # -- bluray ---------------------------------------------------------------------------
 
+def _rewrite(path, fps, fields, level, chunk):
+    """h264disc's Rewriter on the BDAV stream in `path` (§478)."""
+    import io
+    out, pictures = io.BytesIO(), h264disc.Pictures(tuple(fps), fields, level)
+    with open(path, "rb") as f:
+        h264disc.Rewriter(pictures)(f, out, chunk)
+    return {"sha256": hashlib.sha256(out.getvalue()).hexdigest(), "size": out.tell(), "late": pictures.late}
+
+
 def _drop_nulls(hx, chunk):
     import io
     out = io.BytesIO()
@@ -109,6 +118,8 @@ def _bluray_one(name, a):
         "audio_codec_args": lambda: bluray.audio_codec_args(T(a[0]), a[1]),
         "m2ts_args": lambda: bluray.m2ts_args(a[0]),
         "drop_nulls": lambda: _drop_nulls(a[0], a[1]),
+        "why_not": lambda: h264disc.why_not(bytes.fromhex(a[0]), tuple(a[1]), a[2]),
+        "rewrite": lambda: _rewrite(*a),
         "key_times": lambda: bluray.key_times(a[0], tuple(a[1])),
         "picture_mode": lambda: bluray.picture_mode(T(a[0]), D(a[1])),
         "stream_video_args": lambda: bluray.stream_video_args(tuple(a[0]), a[1], a[2], a[3], V(a[4]), a[5], a[6]),

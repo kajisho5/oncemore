@@ -611,6 +611,7 @@ class Title:
     clip_chapters: bool = False   # a chapter at every clip (set once clip lengths are known)
     video_mode: str = None   # what `scan` resolved to for the source (set by build.inspect)
     bd_copy: bool = False    # Blu-ray: the source's H.264 picture is used as it is (build.inspect)
+    bd_headers: bool = False    # ... with its headers written as a Blu-ray's (h264disc, §478)
     # Blu-ray: per sound track, ("dtshd" or "dtshd_ma", sampling rate) of DTS-HD
     # copied with its extensions, else None; and the tracks' highest rate over
     # a second when one is (build.inspect)

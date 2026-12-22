@@ -949,6 +949,10 @@ class RustGuiMedia(unittest.TestCase):
             post("import a design, a picture", "import_psd", {"path": "media/slide.png", "menu": "art"}),
             post("encode status", "encode_status", {"project": p}),
             post("encode status, another folder", "encode_status", {"dir": "/"}),
+            post("copy check, a DVD", "copy_check", {"project": p, "title": p["titles"][0]["id"]}),
+            post("copy check, no title", "copy_check", {"project": p, "title": "x"}),
+            *[post(f"copy check, {x['id']}", "copy_check",
+                   {"project": dict(p, disc=dict(p["disc"], format="bluray")), "title": x["id"]}) for x in p["titles"]],
         ]
         out, _ = self.both(self.talk_of(asked))
         ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]

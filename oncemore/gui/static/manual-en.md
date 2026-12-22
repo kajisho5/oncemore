@@ -718,6 +718,8 @@ The **Build** panel (next to Project) checks and builds the disc.
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,
   with its chapters), into `output/` (**Output folder**, in Build or in the
   disc's Properties, chooses another), with progress.
+* **See what plays first before you build**: **When the disc starts**, under
+  Disc Info, names it. Press it to choose another.
 * **How much fits**: the titles of a DVD share the disc, so the longer the
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
@@ -856,6 +858,37 @@ Angles go on too, but changing angle has a short break (on a DVD it has
 none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
+
+### Without encoding again {#bd-copy}
+
+H.264 exported from an editor can go on the Blu-ray as it is, with nothing
+lost. Select the title and tick **Don't encode again (the picture goes on the
+disc as it is)** in its properties. The line below it says whether the file can
+go on so. When it cannot, the line says why, and that title is encoded. Without
+the tick, oncemore encodes any file.
+
+What to export (the names are DaVinci Resolve's):
+
+* **Format**: QuickTime
+* **Codec**: H.264
+* **Encoding profile**: High
+* **Resolution**: 1920 × 1080
+* **Frame rate**: 23.976 or 29.97 (the timeline's own)
+* **Quality**: *Restrict to*, with a number from the list below
+* **Key frames**: At least every second (every 30 frames at 29.97, 24 at 23.976)
+* **Audio**: Linear PCM, 24 bit, 48 kHz
+
+The number depends on how long the titles are together. For a BD-25:
+
+* **Up to 2 hours**: 20000 Kb/s
+* **3 hours**: 14000 Kb/s
+* **3 and a half hours**: 12000 Kb/s
+* **4 hours**: 10000 Kb/s
+
+Only H.264 can go on as it is: H.265 and ProRes are encoded. So is 59.94p,
+which a Blu-ray does not have at 1920 × 1080. A Blu-ray holds 29.97p as 1080i:
+oncemore writes what says so beside the picture and leaves the picture's data
+alone.
 
 ### AVCHD: an SD card or a USB stick {#avchd}
 
@@ -1175,6 +1208,12 @@ recording is. For HD, make a Blu-ray. If the picture breaks into blocks when
 things move, the disc is too full: see the question above. If you ticked
 **Fast encoding**, build again without it. See [Blu-ray](#bluray).
 
+**Can I put my editor's export on a Blu-ray without encoding it again?**
+
+Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+title's properties. The line below it says whether your file can go on so. For
+what to export, see [Without encoding again](#bd-copy).
+
 **I changed one menu. Is everything encoded again?**
 
 No. Titles and menus that did not change are used again. See [Checking and
@@ -1232,6 +1271,16 @@ can do. See [When something goes wrong](#trouble).
 Probably not. Some video players open an `.iso` as one long video and know
 nothing of DVD menus. Open it with VLC, or use the Project Preview. See
 [Project Preview](#preview).
+
+**I chose a video to play when the disc starts, but the main film starts. Why?**
+
+First look at **When the disc starts** under Disc Info in **Build**. If it names
+another video, press it, choose the right one and build again. If it is right,
+it is the player: one that knows nothing of disc menus does not use the disc's
+settings and starts with the longest video. They are not used either when you
+open the disc's folder or one of its `.m2ts` files. Open the `.iso` with VLC, or
+use the Project Preview (only with a DVD, VLC skips the first video and starts
+on the menu). See [Checking and building](#build) and [Project Preview](#preview).
 
 **Why are there black bars, or a stretched picture?**
 

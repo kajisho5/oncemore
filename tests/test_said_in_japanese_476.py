@@ -17,7 +17,7 @@ import shutil
 import tempfile
 import unittest
 
-from oncemore import bluray, iso
+from oncemore import bluray, build, iso
 from oncemore._vendor.dvdcc import captions
 from tests import test_gui, test_seen_469
 from tests.test_assistant import until
@@ -69,7 +69,8 @@ def body_of(module, name):
 
 def reasons():
     """Why a picture cannot go on a Blu-ray as it is: every reason."""
-    return list(given(body_of(bluray, "copy_compliance"), "bluray.py", {}))
+    return list(given(body_of(bluray, "copy_compliance"), "bluray.py", {})) + \
+        list(given(body_of(build, "bd_copy_reasons"), "build.py", {}))
 
 
 def variants(node, named=None):

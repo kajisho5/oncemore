@@ -334,7 +334,8 @@ impl<'e> Build<'e> {
             self.bd_note_ref(r.store, reference, &key);
             return Ok("cached".into());
         }
-        let hw = self.bd_hw(t)?;
+        let mut hw = self.bd_hw(t)?;
+        let mut vbps = vbps;
         let Some(d) = info.get("duration") else { return raise("KeyError", "'duration'") };
         self.step(
             "encode",
@@ -348,20 +349,37 @@ impl<'e> Build<'e> {
             ),
             Some(&item),
         )?;
-        self.call(
-            "bluray.encode_title",
+        let args = |bps: &Json, copy: bool| {
             vec![
                 ("title", s(&t.id)),
                 ("source", os_(&t.source)),
                 ("info", info.clone()),
-                ("bps", vbps.clone()),
+                ("bps", bps.clone()),
                 ("out", s(out)),
                 ("fast", Json::Bool(r.fast)),
                 ("sups", Json::Arr(sups.iter().map(|x| s(x)).collect())),
                 ("popup", popup.map_or(Json::Null, s)),
-                ("frames", frames.unwrap_or(Json::Null)),
-            ],
-        )?;
+                ("frames", frames.clone().unwrap_or(Json::Null)),
+                ("copy", Json::Bool(copy)),
+            ]
+        };
+        match self.call("bluray.encode_title", args(&vbps, t.bd_copy)) {
+            Err(e) if e.kind == "CannotCopy" => {
+                // (a picture somewhere in it is unlike the first, which inspect read:
+                // encoded, at no more than the room the copy was given on the disc)
+                self.warn(&format!("title '{}': its picture cannot be used as it is ({}); it is encoded", t.id, e.message));
+                let again = Title { bd_copy: false, bd_headers: false, ..t.clone() };
+                let own = encode::source_video_bps(info, true)?;
+                if own.truthy() && cmp_gt(&vbps, &own) {
+                    vbps = own;
+                }
+                hw = self.bd_hw(&again)?;
+                self.call("bluray.encode_title", args(&vbps, false))?;
+            }
+            other => {
+                other?;
+            }
+        }
         if popup.is_some_and(|x| !x.is_empty()) {
             bdmvkit::encode::patch_ig_stream_type(out).map_err(bluray::bd_error)?;
         }

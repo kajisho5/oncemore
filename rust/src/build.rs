@@ -2066,6 +2066,7 @@ impl Builder<'_> {
             // step 8f (DECISIONS §423): set by a build
             video_mode: None,
             bd_copy: false,
+            bd_headers: false,
             dts_hd: vec![],
             audio_peak_bps: Json::Int(0),
             lpcm_depth: 16,
