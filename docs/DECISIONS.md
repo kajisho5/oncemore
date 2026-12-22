@@ -13903,8 +13903,36 @@ And one test was at fault and not the app: it gave the Simulator a minute to sta
 disc is laid out before it starts, which took longer on a computer busy with other work. The tests now
 wait for what the page says, that the disc is in or that it could not be read (`disc_in`).
 
+**An answer waits while something is held.** A button is dragged on the menu, and an answer of the app
+comes in: the length of a video, the faces of a font, a file changed in another app while one was away.
+What it says is drawn, the menu with it, and the button is no longer under the mouse: the drag was lost,
+and a click half done did nothing. Every answer goes through `api()`, so that is where it waits, until
+the mouse is let go (`letGo`); a font that has loaded waits there too. Not for a field: its own list or
+caret may keep the letting go to itself. For the same reason a move with no button down, or the window
+left, ends the waiting as well.
+
+**The press test found a window's edge on one machine and not on another.** The edge is a pixel wide and
+the points looked at are five apart, so the fonts and the size of the window decided it. What the points
+do not meet is now asked at its own four edges, on every machine. Edges of windows and the lines between
+groups of buttons are not for pressing, and are on the test's list of such things by that name. The test
+also waits for the pictures: one that is still on its way has no height, so there is nothing to see of
+it, and nothing to press.
+
+And before each press it waits until the app has answered and the pictures are there: what they drew was
+taken for an answer to the press. That had hidden **the dashed box that adds a picture to a slideshow**,
+of which only the list in it could be pressed; the whole of it opens the list now. It had also hidden
+**the video playing in the Simulator**: a press on it stops it and lets it go on, as ▶ does. The still
+picture there (two presses open what is on the screen, §471), the line of words over it and the body of
+the remote are a television and its remote, and are on the list by name.
+
+Looking at the edges of thin things showed two that should not have been there. A class that says how a
+thing is laid out wins over the mark that hides it, and so **the line that shows what a dragged object
+lines up with** stood along the left and the top of every menu, always; and **a Blu-ray title had the DVD's
+Video bitrate** among its properties, which does nothing there. What is marked hidden is hidden now,
+whatever its class says, and the press test looks in every view for something marked so and shown.
+
 `tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`,
-`tests/test_assistant.py`.
+`tests/test_press_menus_485.py`, `tests/test_assistant.py`.
 
 ## 488. Black after a title on a Blu-ray
 
