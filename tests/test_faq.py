@@ -54,11 +54,11 @@ class Faq(unittest.TestCase):
                     self.assertFalse(a.startswith("**") and a.endswith("**"), (lang, a))
 
     def test_why_the_main_film_starts(self):
-        """Asked by a user whose disc was right (§478): a player without menus."""
+        """The setting first, then a player without menus (§482)."""
         for lang, word in (("en", "longest video"), ("ja", "いちばん長い映像")):
             answers = [x for g, pairs, _ in faq(lang) if g == "faq-player" for _, x in pairs if word in x]
             self.assertEqual(len(answers), 1, lang)
-            self.assertEqual(re.findall(r"\(#([\w-]+)\)", answers[0]), ["flowchart", "preview"])
+            self.assertEqual(re.findall(r"\(#([\w-]+)\)", answers[0]), ["build", "preview"])
 
     def test_links_of_the_whole_manual(self):
         ids = {}

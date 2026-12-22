@@ -13735,10 +13735,6 @@ writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
 * **A copy too big for the disc says that** (`not_fit_copy`). It said the menus' ten minutes
   needed a higher rate.
 * **A title with angles is encoded.** Its other angles were copied without being looked at.
-* **The help says why the main film may start instead of the video chosen for the start.** Asked by a
-  user while this was being finished. Their disc, built again here, starts right in libbluray and in VLC; mpv
-  starts the longest video whatever the disc says, and an opened folder is played file by file. VLC
-  also skips a DVD's first video for its menu, by a setting of its own.
 
 Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer and the
 clock are checked by the tests' own reading of Annex C, not by a verifier.
@@ -13757,3 +13753,19 @@ Each time costs a round of CI.
   too. The old test fails there now, before a push.
 
 `tests/test_ci_needs.py` (`ATemporaryFolderAsAMacs`).
+
+## 482. What the disc starts with is said before it is built
+
+A user's Blu-ray began with the show, not with the making-of they had meant for it. *When the
+disc starts* was on the other title, and they saw it only after building the disc and playing it.
+**Build** says the disc's name, its standard and its size, and said nothing of what plays first.
+
+* **Build's Disc Info names it** (*When the disc starts*): the title, the menu or the playlist, in the
+  words of the setting. Pressing it opens the setting (§469). With nothing chosen it names what the
+  engine takes, the first menu or else the first title. An MP4 starts with nothing, so it has no line.
+* **The help answers "the main film starts"**: this line first, then the player. Their disc was built
+  again here both ways. Where the setting is right, libbluray and VLC start with the making-of; mpv
+  starts the longest video whatever the disc says, an opened folder is played file by file, and VLC
+  skips a DVD's first video for its menu, by a setting of its own.
+
+`tests/test_first_shown_482.py`, `tests/test_faq.py`.

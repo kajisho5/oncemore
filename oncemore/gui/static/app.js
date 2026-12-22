@@ -94,7 +94,7 @@ const I18N = {
     cm_edit_numbers: "Renumber the {n} after it ({x})",
     seen_disc: "The disc's name: change it", seen_std: "Change the TV standard, the aspect and the disc's size", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
     seen_end: "Go to the end", seen_ch: "This chapter's name and thumbnail", seen_name: "Change the name", seen_source: "Choose the video", seen_clips: "Change the clips", seen_slides: "Change the pictures", seen_sort: "Sort the list by this", flow_edge: "Press to go to where it is set",
-    seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder",
+    seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder", seen_first: "Choose what plays when the disc starts",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
     seen_media: "Only this file", seen_open_disc: "Open this project",
     why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
@@ -851,7 +851,7 @@ const I18N = {
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
     seen_disc: "ディスクの名前を変える", seen_std: "テレビ方式・画面の比率・ディスクの容量を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
     seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える", seen_slides: "写真を変える", seen_sort: "この項目で並べ替える", flow_edge: "押すと、このリンクの設定を開きます",
-    seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える",
+    seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える", seen_first: "ディスクを入れたときに再生するものを選ぶ",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
     seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
     why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
@@ -2076,6 +2076,10 @@ function actionLabel(a) {
   k = /^subtitle:(\d+)$/.exec(a); if (k) return t("subtitle_item", { n: k[1] });
   k = /^angle:(\d+)$/.exec(a); if (k) return t("angle_item", { n: k[1] });
   return a;
+}
+// what the disc starts with: chosen, or what project.py takes (the first menu, else the first title; §482)
+function firstLink(p = P()) {
+  return p.disc.first_play || (p.menus?.length ? `menu:${p.menus[0].id}` : p.titles?.length ? `title:${p.titles[0].id}` : "");
 }
 // one line of the Project Preview's log (simulate.py's notes) in the page's language
 function simLogText(line) {
@@ -3426,6 +3430,7 @@ const seenTitle = () => (S.sel.view === "title" ? S.sel.id : S.lastTitle);
 const SEEN = {
   disc: () => gotoDiscField("label"),
   std: () => gotoDiscField("standard"),
+  first: () => gotoDiscField("first_play"),
   file: () => (saveShown() === "saved" ? revealProject() : saveNow()),
   folder: () => revealProject(),
   time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
@@ -8571,7 +8576,8 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
+      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div>
+      ${fmt === "mp4" || !firstLink() ? "" : `<div class="frow"><span class="fl">${t("first_play")}</span><span id="build-first" ${seen("first", "seen_first", "", actionLabel(firstLink()))}>${esc(actionLabel(firstLink()))}</span></div>`}</fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));

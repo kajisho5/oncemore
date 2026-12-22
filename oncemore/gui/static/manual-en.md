@@ -718,6 +718,8 @@ The **Build** panel (next to Project) checks and builds the disc.
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,
   with its chapters), into `output/` (**Output folder**, in Build or in the
   disc's Properties, chooses another), with progress.
+* **See what plays first before you build**: **When the disc starts**, under
+  Disc Info, names it. Press it to choose another.
 * **How much fits**: the titles of a DVD share the disc, so the longer the
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
@@ -1272,12 +1274,13 @@ nothing of DVD menus. Open it with VLC, or use the Project Preview. See
 
 **I chose a video to play when the disc starts, but the main film starts. Why?**
 
-A player that knows nothing of disc menus does not use the disc's settings: it
-starts with the longest video. They are not used either when you open the disc's
-folder or one of its `.m2ts` files. Open the `.iso` with VLC, or use the Project
-Preview (only with a DVD, VLC skips the first video and starts on the menu). To
-see whether the setting is right, look in the flowchart where the line from the
-disc goes. See [Flowchart](#flowchart) and [Project Preview](#preview).
+First look at **When the disc starts** under Disc Info in **Build**. If it names
+another video, press it, choose the right one and build again. If it is right,
+it is the player: one that knows nothing of disc menus does not use the disc's
+settings and starts with the longest video. They are not used either when you
+open the disc's folder or one of its `.m2ts` files. Open the `.iso` with VLC, or
+use the Project Preview (only with a DVD, VLC skips the first video and starts
+on the menu). See [Checking and building](#build) and [Project Preview](#preview).
 
 **Why are there black bars, or a stretched picture?**
 
