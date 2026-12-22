@@ -67,7 +67,9 @@ class TestBlurayPlan(unittest.TestCase):
     def test_copied_titles_alone_too_big(self):
         with self.assertRaises(ProjectError) as e:
             bluray.plan([(7200, 192_000, 40_000_000)], BD25)
-        self.assertIn("already take the whole disc", e.exception.message)
+        # (what they take and what the disc holds: §478)
+        self.assertEqual(e.exception.code, "not_fit_copy")
+        self.assertIn("take 36.2 of the disc's 25.0 GB", e.exception.message)
         self.assertNotIn("0.0 min", e.exception.message)
 
     def test_a_folder_has_no_capacity(self):
