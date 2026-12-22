@@ -7387,7 +7387,9 @@ function uploadFiles(files) {
         if (xhr.status === 200) {
           S.media = r.media; S.selectedMedia = r.path;
           const old = "media/" + f.name, n = r.path !== old && assetRefs().get(old);
-          if (n && r.media.some((m) => m.path === old) && confirm(t("same_name_ask", { name: f.name, now: r.path.replace(/^media\//, "") }))) {
+          // (the very same file again is nothing to ask about)
+          const size = (x) => r.media.find((m) => m.path === x)?.bytes;
+          if (n && size(old) !== undefined && size(old) !== size(r.path) && confirm(t("same_name_ask", { name: f.name, now: r.path.replace(/^media\//, "") }))) {
             commit((p) => replaceAssetRefs(p, old, r.path)); S.probes = {}; refreshEncodeStatus();
           }
           if (S.psdAfterUpload?.delete(f.name)) mediaAction("psd", r.path);

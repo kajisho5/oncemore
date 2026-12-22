@@ -71,10 +71,16 @@ class TestFiles(unittest.TestCase):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
             said = self.dialogs(page, True)
+            # (the same file once more is not asked about)
+            with page.expect_file_chooser() as fc:
+                page.evaluate("pickUpload('', false, () => { S.came = true; })")
+            fc.value.set_files(os.path.join(self.dir, "media", "show.mp4"))
+            until(page, "S.came === true")
+            self.assertEqual(said, [])
             with page.expect_file_chooser() as fc:
                 page.evaluate("pickUpload('', false, () => {})")
             fc.value.set_files(new)
-            until(page, "S.project.titles[1].source === 'media/show-2.mp4'")
+            until(page, "S.project.titles[1].source === 'media/show-3.mp4'")
             self.assertIn("show.mp4", said[0])
             self.assertTrue(os.path.exists(os.path.join(self.dir, "media", "show.mp4")))
             # chapters that are now after the end: one line, and gone in one press
