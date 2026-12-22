@@ -3146,7 +3146,13 @@ function rovingRows(sb, refocus) {
     r.tabIndex = r === cur ? 0 : -1;
     if (r.closest(".proj-table")) { r.setAttribute("role", "option"); r.setAttribute("aria-selected", String(r === cur)); }
   }
-  if (refocus && cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "nearest" }); }
+  if (refocus && cur) {
+    // (drawn again under a hand that has gone on to another panel, a video's length having come in:
+    // the row keeps the focus it had, the keys stay that panel's; §487)
+    const frame = S.activeFrame;
+    cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "nearest" });
+    if (S.activeFrame !== frame) { S.activeFrame = frame; markFrame(); }
+  }
 }
 $("#sidebar").addEventListener("keydown", (e) => {
   const row = e.target;
@@ -3513,7 +3519,7 @@ const SEEN = {
   folder: () => revealProject(),
   time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
     if ($("#tc-input")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
-  end: () => { const d = S.tl?.dur; if (d) { if (S.titleSeek) S.titleSeek(d); else tlPlayhead(S.playhead[seenTitle()] = d, "jump"); } },
+  end: () => { const d = S.tl?.dur; if (d) putPlayhead(seenTitle(), d); },
   chapter: (el) => editChapterLabel(seenTitle(), Number(el.textContent) - 1, el),
   name: () => gotoTitleField(seenTitle(), '[data-k="name"]'),
   play: () => { const b = $("#play"); if (b) b.click(); else { select("title", seenTitle()); setTimeout(() => $("#play")?.click(), 300); } },
@@ -9569,7 +9575,7 @@ async function renderTimeline() {
     box.querySelectorAll(".tl-pics").forEach((el) => { el.querySelectorAll("img").forEach((im) => im.removeAttribute("src")); el.innerHTML = thumbsAt(from, el.dataset.path); });
   };
   const at = (ev, el) => Math.max(0, Math.min(dur, (ev.clientX - el.getBoundingClientRect().left) / pps));
-  const seek = (time) => (S.titleSeek ? S.titleSeek(time) : (S.playhead[ti.id] = time, tlPlayhead(time, "jump")));
+  const seek = (time) => putPlayhead(ti.id, time);
   // click in the ruler or the picture to put the current-time indicator there, drag to scrub
   const scrubFrom = (el) => (ev) => {
     if (secondaryClick(ev)) return;
@@ -13525,12 +13531,15 @@ function watchPsd() {
     watchPsd();
   }, 2000);
 }
+// A title's playhead put at a time: by its Monitor or, while that still reads the video, in the
+// timeline alone (the Monitor then starts there; §487)
+const putPlayhead = (id, time) => (S.titleSeek ? S.titleSeek(time) : (S.playhead[id] = time, tlPlayhead(time, "jump")));
 // Keys of the Timeline viewer as the classic apps' help lists them (not in the menus): Home / End,
 // ← / → a frame, ⇧* on the keypad or ⌘⇧8 / Ctrl+Shift+8 the poster frame, ⌘. / keypad + − zoom
 function timelineKeys(e) {
-  if (!inTitle() || !S.titleSeek || !S.tl?.fps) return false;
+  if (!inTitle() || !S.tl?.fps || S.tl.id !== S.sel.id) return false;
   const ti = curTitle(), now = S.playhead[ti.id] || 0, fps = S.tl.fps, plain = !(e.metaKey || e.ctrlKey || e.altKey);
-  const go = (time) => { e.preventDefault(); S.titleSeek(Math.round(time * fps) / fps); return true; };
+  const go = (time) => { e.preventDefault(); putPlayhead(ti.id, Math.round(time * fps) / fps); return true; };
   if (plain && !e.shiftKey && e.key === "Home") return go(0);
   if (plain && !e.shiftKey && e.key === "End") return go(Math.max(0, S.tl.dur - 1 / fps));
   if (plain && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return go(now + (e.key === "ArrowLeft" ? -1 : 1) / fps);

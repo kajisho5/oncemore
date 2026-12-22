@@ -13870,3 +13870,18 @@ below what the Monitor shows: nothing says that there is more to scroll to.
 * The fields stay where they are, beside the picture they are set from.
 
 `tests/test_trim_486.py`.
+
+## 487. The timeline's keys are the timeline's
+
+A test that drags in the ruler and then presses Home failed once with late answers. The app was at
+fault, twice.
+
+* **While the Monitor still reads the video**, the ruler moved the playhead and Home, End and the
+  arrow keys did nothing. They now move it as the ruler does (`putPlayhead`), and the Monitor starts
+  there.
+* **The list on the left took the keys back.** A title is clicked, the ruler is dragged, and the
+  length of a video comes in: the list was drawn again, gave its row the focus it had, and was the
+  panel in use from then on. Home opened the first item of the list, an arrow key the next title.
+  Drawing it again no longer changes which panel is in use.
+
+`tests/test_classic_timeline.py`.
