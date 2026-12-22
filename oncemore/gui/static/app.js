@@ -624,6 +624,7 @@ const I18N = {
     err_split_fits: "It fits on one disc with a good picture as it is, so it is not split.",
     err_split_exists: "{folder} already exists. Move or rename it first.",
     err_split_invalid: "Disc {side} would not pass the project check ({detail}).",
+    err_no_sound: "There is no sound to measure in the file.",
     err_source_cut_off: "Title “{title}”: {file} is cut off, as when a copy or a download stopped, so its picture ends at {at} and not at {end}.", err_source_cut_off_hint: "Copy the file again, or set where the title ends before the missing part (Start and end).",
     err_title_cut_short: "Title “{title}” was encoded up to {at}, and its file goes on to {end}. The end would be missing on the disc, so the build stopped.", err_title_cut_short_hint: "Build it again. When it stops at the same place, the file cannot be read there: play that place, and export the file again.",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
@@ -780,6 +781,16 @@ const I18N = {
     cmd_remove_unused: "Remove unused files…", remove_media_confirm_n: "Remove these {n} files from the project?\n\n{x}\n\nThey are moved to the \"removed\" folder in the project folder; you can put them back from there.",
     remove_media_kept: "These are used in the project and stay: {x}", remove_media_all_used: "The {n} files chosen are all used in the project, so none is removed. Point their uses at other files first with File > Replace asset….",
     remove_unused_none: "Every file in the list is used in the project.",
+    // 2.0 picture
+    // 2.0 sound
+    // 2.0 menus
+    // 2.0 look
+    // 2.0 check
+    // 2.0 reopen
+    // 2.0 encode
+    // 2.0 avchd
+    // 2.0 uhd
+    // 2.0 speed
   },
   ja: {
     check: "チェック", build: "ビルド", drop_here: "ファイルをドロップしてプロジェクトに追加",
@@ -1393,6 +1404,7 @@ const I18N = {
     err_split_fits: "このままで 1 枚に十分な画質で入るため、分けません。",
     err_split_exists: "{folder} がすでにあります。先に移動するか名前を変えてください。",
     err_split_invalid: "Disc {side} がプロジェクトのチェックを通りません（{detail}）。",
+    err_no_sound: "ファイルに、測れる音声がありません。",
     err_source_cut_off: "タイトル「{title}」：{file} は途中で切れています（コピーやダウンロードが途中で止まったときなど）。映像は {end} までのはずですが、{at} で終わります。", err_source_cut_off_hint: "ファイルをコピーし直すか、「開始と終了」で、足りない部分より前をタイトルの終わりにしてください。",
     err_title_cut_short: "タイトル「{title}」は {at} までしかエンコードされませんでしたが、ファイルは {end} まであります。終わりの部分がディスクに入らないため、ビルドを止めました。", err_title_cut_short_hint: "もう一度ビルドしてください。同じ所で止まるなら、ファイルのその部分を読み取れません。そこを再生して確かめ、書き出し直してください。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
@@ -1549,6 +1561,16 @@ const I18N = {
     cmd_remove_unused: "未使用のファイルを削除…", remove_media_confirm_n: "次の {n} 個のファイルをプロジェクトから削除しますか？\n\n{x}\n\nファイルはプロジェクトフォルダーの「removed」フォルダーに移動します。戻すときはそこから元の場所に移してください。",
     remove_media_kept: "次のファイルはプロジェクトで使われているため残します：{x}", remove_media_all_used: "選んだ {n} 個のファイルはすべてプロジェクトで使われているため、削除しません。先に「ファイル」＞「アセットを置き換え…」で別のファイルに置き換えてください。",
     remove_unused_none: "一覧のファイルはすべてプロジェクトで使われています。",
+    // 2.0 picture
+    // 2.0 sound
+    // 2.0 menus
+    // 2.0 look
+    // 2.0 check
+    // 2.0 reopen
+    // 2.0 encode
+    // 2.0 avchd
+    // 2.0 uhd
+    // 2.0 speed
   },
 };
 let LANG = (() => {
@@ -1712,6 +1734,17 @@ const SAID_JA = [
   [/^\s*video up to (\S+) Mbit\/s, at most (\S+) of (\S+) GiB \((.+)\)$/, (a, b, c, d) => `映像は最大 ${a} Mbit/s、多くても ${c} GiB のうち ${b} GiB（${d}）`],
   [/^\s*menu font: (.+)$/, (x) => `メニューのフォント：${x}`],
   [/^Encode cache: removed (\S+) entr(?:y|ies) used longest ago \((\S+) GB\) to keep it under (\S+) GB$/, (n, a, b) => `エンコード済みの古いファイルを ${n} 個（${a} GB）消して、${b} GB 以内にしました。`],
+  [/^(.+)\.source: (.+) is cut off \(a copy or a download that stopped\): what it lacks will be missing on the disc\. Copy the file again$/, (p, x) => `${saidAt(p)}：「${x}」が途中で切れています（コピーやダウンロードが止まったなど）。足りない部分はディスクに入りません。ファイルをコピーし直してください。`],
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 ];
 const saidJa = (m) => saidBy(SAID_JA, m || "");
 // a line of a job's log
@@ -9956,6 +9989,26 @@ function applyTheme() {
   // the skin: Modern (default) or Classic (the classic disc authoring look)
   if (skin === "classic") document.documentElement.dataset.skin = "classic"; else delete document.documentElement.dataset.skin;
 }
+
+// ---------------------------------------------------------------- 2.0: picture
+
+// ---------------------------------------------------------------- 2.0: sound
+
+// ---------------------------------------------------------------- 2.0: menus
+
+// ---------------------------------------------------------------- 2.0: look
+
+// ---------------------------------------------------------------- 2.0: check
+
+// ---------------------------------------------------------------- 2.0: reopen
+
+// ---------------------------------------------------------------- 2.0: encode
+
+// ---------------------------------------------------------------- 2.0: avchd
+
+// ---------------------------------------------------------------- 2.0: uhd
+
+// ---------------------------------------------------------------- 2.0: speed
 
 // ---------------------------------------------------------------- boot
 function applyState(r) {

@@ -770,7 +770,18 @@ pub const PORTED: [&str; 99] = [
 ];
 
 /// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
-pub const NEW_IN_2: [&str; 0] = [];
+pub const NEW_IN_2: &[&str] = &[
+    // picture
+    // sound
+    // menus
+    // look
+    // check
+    // reopen
+    // encode
+    // avchd
+    // uhd
+    // speed
+];
 
 /// The handler of `name` for `method`: None when there is none (answered 404)
 pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
@@ -848,8 +859,25 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         "get_update_prefs" => update_prefs_of().map(|p| ctx.json(&p)),
         k if NOT_PORTED.contains(&k) => Err(Fail::NotPorted(format!("{method} /api/{name}"))),
         k => {
-            if let Some(r) = super::media::dispatch(ctx, k) {
-                return Some(r);
+            type Part = fn(&mut Ctx, &str) -> Option<Res<()>>;
+            let parts: &[Part] = &[
+                super::media::dispatch,
+                // what 2.0 added, each part's in a file of its own (§491)
+                // picture
+                // sound
+                // menus
+                // look
+                // check
+                // reopen
+                // encode
+                // avchd
+                // uhd
+                // speed
+            ];
+            for part in parts {
+                if let Some(r) = part(ctx, k) {
+                    return Some(r);
+                }
             }
             ctx.fail(
                 404,

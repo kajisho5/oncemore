@@ -349,10 +349,10 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
         warnings += _sound_notes(t, where, probe, codes, info.get("duration"))
         for path in dict.fromkeys([c.source for c in t.clips] if t.clips else [t.source]):
             if path and encode.cut_off(path):
-                name = os.path.basename(path)
-                w = (f"{where}.source: {name} is cut off (a copy or a download that stopped): what "
+                w = (f"{where}.source: {os.path.basename(path)} is cut off (a copy or a download that stopped): what "
                      "it lacks will be missing on the disc. Copy the file again")
-                codes[w] = {"code": "source_cut_off", "params": {"title": t.name or t.id, "file": name}}
+                codes[w] = {"code": "source_cut_off",
+                            "params": {"title": t.name or t.id, "file": os.path.basename(path)}}
                 warnings.append(w)
         for j, sub in enumerate(t.subtitles):
             cues[(t.id, j)] = subtitles.shifted(

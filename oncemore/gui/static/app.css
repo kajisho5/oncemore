@@ -1079,3 +1079,13 @@ input.off { opacity: .45; }
 #frame { cursor: pointer; }
 /* the pictures of the timeline, each at its own place (§472) */
 .tl-lane.video .tl-pics img { position: absolute; top: 14px; height: calc(100% - 14px); }
+/* 2.0 picture */
+/* 2.0 sound */
+/* 2.0 menus */
+/* 2.0 look */
+/* 2.0 check */
+/* 2.0 reopen */
+/* 2.0 encode */
+/* 2.0 avchd */
+/* 2.0 uhd */
+/* 2.0 speed */

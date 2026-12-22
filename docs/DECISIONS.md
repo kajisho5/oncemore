@@ -14171,3 +14171,59 @@ How that is done, the same for every part of 2.0:
   with late answers once more (§460), and on a Mac what needs no page (§490).
 
 `tests/test_since_491.py`, `tests/test_2_engine.py`, `tests/test_ci_needs.py`.
+
+## 492. A title's own picture: cut, turned, brighter; text and pictures over it
+
+(2.0, picture: being made)
+
+## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
+
+(2.0, sound: being made)
+
+## 494. Menus made from the footage, in twelve designs
+
+(2.0, menus: being made)
+
+## 495. The look of 2.0
+
+(2.0, look: being made)
+
+## 496. The disc is tried before it is burned
+
+(2.0, check: being made)
+
+## 497. Discs opened again
+
+(2.0, reopen: being made)
+
+## 498. Nothing keeps running when the app is gone
+
+(2.0, encode: being made)
+
+## 499. The free space asked for is what is needed
+
+(2.0, encode: being made)
+
+## 500. The colours of an HD video that names none
+
+(2.0, encode: being made)
+
+## 501. A long Blu-ray uses the whole disc
+
+(2.0, encode: being made)
+
+## 502. A video that is already right goes on as it is
+
+(2.0, encode: being made)
+
+## 503. 1080 at 59.94 pictures a second, on AVCHD
+
+(2.0, avchd: being made)
+
+## 504. 4K Blu-ray, an experiment
+
+(2.0, uhd: being made)
+
+## 505. Faster, smaller, nothing done twice
+
+(2.0, speed: being made)

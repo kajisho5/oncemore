@@ -18,6 +18,17 @@ pub mod media;
 pub mod mime;
 pub mod run;
 pub mod sys;
+// what 2.0 added (§491)
+// picture
+// sound
+// menus
+// look
+// check
+// reopen
+// encode
+// avchd
+// uhd
+// speed
 
 use std::cell::OnceCell;
 use std::net::TcpListener;
