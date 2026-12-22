@@ -28,7 +28,7 @@ and after on the same machine, gives the same bytes and pictures as before, and 
 the work is done twice again (it counts programs started, never seconds).
 
 - [ ] The preview's start: every label of every menu was measured by an ffmpeg of its own. One ffmpeg a menu
-      (a disc of 5 menus with 51 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
+      (a disc of 10 menus with 102 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
 - [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the menu's
       check, the build's menus. Listed by counting the programs each action starts
 - [ ] What is worked out again although nothing changed: probes, layouts, pictures, the project read and
