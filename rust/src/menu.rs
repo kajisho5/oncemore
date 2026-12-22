@@ -1528,8 +1528,23 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
 
     /// glyphs(name, text, el): the glyph mask of `text` drawn as `el` places it
     pub fn glyphs(&mut self, name: &str, text: &str, el: El) -> Result<Mask> {
+        let key = Self::glyphs_key(name, text, el);
+        if let Some(m) = self.glyph_cache.get(&key) {
+            return Ok(m.clone());
+        }
+        tools::check_cancelled()?;
+        let (w, h) = (self.w(), self.h());
+        let vf = self.glyphs_filter(name, text, el)?;
+        let cmd = self.cmd(&["-vf".into(), vf]);
+        let data = self.gray(cmd, w * h, "ffmpeg could not render menu text")?;
+        let mask = Mask::from_gray(&data, w, h, 110)?;
+        self.glyph_cache.insert(key, mask.clone());
+        Ok(mask)
+    }
+
+    fn glyphs_key(name: &str, text: &str, el: El) -> String {
         let st = el.style();
-        let key = json::dumps(&Json::Arr(vec![
+        json::dumps(&Json::Arr(vec![
             Json::str(name),
             Json::str(text),
             el.x().clone(),
@@ -1547,19 +1562,66 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             Json::Bool(el.vertical()),
             Json::Bool(el.underline()),
             Json::Bool(el.strikethrough()),
-        ]));
-        if let Some(m) = self.glyph_cache.get(&key) {
-            return Ok(m.clone());
+        ]))
+    }
+
+    fn glyphs_filter(&mut self, name: &str, text: &str, el: El) -> Result<String> {
+        let tf = self.textfile(&format!("{name}.txt"), text)?;
+        Ok(self.drawtext(&tf, el.x(), el.y(), iv(el.size()), &Json::str("#FFFFFF"), el, false)? + "," + &self.squeeze() + ",format=gray")
+    }
+
+    /// _measure_together(menu): the glyph masks of a menu's labels, drawn by
+    /// one ffmpeg, a picture each (§475). What does not come out here is left
+    /// to measure(), which says what is wrong with it.
+    fn measure_together(&mut self, menu: &Menu) -> Result<()> {
+        let mut todo: Vec<(String, String, &Button)> = vec![];
+        for b in &menu.buttons {
+            if b.label.truthy() && !some_text(&b.image) && b.highlight.as_str() != Some("drawn") {
+                let name = format!("{}.{}.label", menu.id, b.id);
+                let key = Self::glyphs_key(&name, &s(&b.label), El::Button(b));
+                if !self.glyph_cache.contains_key(&key) && !todo.iter().any(|t| t.0 == key) {
+                    todo.push((key, name, b));
+                }
+            }
+        }
+        let n = todo.len();
+        if n < 2 {
+            return Ok(());
         }
         tools::check_cancelled()?;
-        let tf = self.textfile(&format!("{name}.txt"), text)?;
+        let of = |c: char| (0..n).map(|i| format!("[{c}{i}]")).collect::<String>();
+        let mut graph = format!("[0:v]split={n}{};", of('c'));
+        for (i, (_, name, b)) in todo.iter().enumerate() {
+            graph += &format!("[c{i}]{}[v{i}];", self.glyphs_filter(name, &s(&b.label), El::Button(b))?);
+        }
+        graph += &format!("{}concat=n={n}", of('v'));
+        let mut cmd: Vec<String> =
+            [&self.ff(), "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i"].iter().map(|x| x.to_string()).collect();
+        cmd.extend([self.lavfi_black(), "-filter_complex".into(), graph]);
+        cmd.extend(["-fps_mode", "passthrough", "-frames:v"].map(String::from));
+        cmd.push(n.to_string());
+        cmd.extend(["-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"].map(String::from));
+        if self.ffmpeg.is_none() {
+            return no_program();
+        }
+        let mut sp = Spawn::new(cmd);
+        sp.cwd = Some(self.work.clone());
+        sp.stdout = Io::Pipe;
+        sp.stderr = Io::Pipe;
+        sp.alone = true;
+        sp.timeout = Some(Json::Int(300));
+        let Ok(r) = self.t.host.spawn(&sp, None) else {
+            return Ok(());
+        };
         let (w, h) = (self.w(), self.h());
-        let vf = self.drawtext(&tf, el.x(), el.y(), iv(el.size()), &Json::str("#FFFFFF"), el, false)? + "," + &self.squeeze() + ",format=gray";
-        let cmd = self.cmd(&["-vf".into(), vf]);
-        let data = self.gray(cmd, w * h, "ffmpeg could not render menu text")?;
-        let mask = Mask::from_gray(&data, w, h, 110)?;
-        self.glyph_cache.insert(key, mask.clone());
-        Ok(mask)
+        let size = (w * h) as usize;
+        if r.rc != Some(0) || r.out.len() != n * size {
+            return Ok(());
+        }
+        for ((key, ..), data) in todo.into_iter().zip(r.out.chunks(size)) {
+            self.glyph_cache.insert(key, Mask::from_gray(data, w, h, 110)?);
+        }
+        Ok(())
     }
 
     /// image_box(menu_id, button, path): (display width, height, storage width)
@@ -1769,6 +1831,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     fn layout_at(&mut self, menu: &Menu, mut overlaps: Option<&mut Vec<(String, String)>>, hw: i64) -> Result<Vec<ButtonGeom>> {
         let (w, h) = (self.w(), self.h());
         let (out, pic) = (hw + 1, 4.min(hw + 1));
+        self.measure_together(menu)?;
         let mut even: Option<(i64, i64)> = None;
         if menu.even_frames {
             let mut reach: Vec<(i64, i64)> = vec![];
