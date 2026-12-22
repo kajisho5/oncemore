@@ -247,7 +247,10 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage .rz-h[data-h=se] { left: 100%; top: 100%; cursor: nwse-resize; } .stage .rz-h[data-h=s] { left: 50%; top: 100%; cursor: ns-resize; }
 .stage .rz-h[data-h=sw] { left: 0; top: 100%; cursor: nesw-resize; } .stage .rz-h[data-h=w] { left: 0; top: 50%; cursor: ew-resize; }
 .stage .marquee { position: absolute; border: 1px dashed var(--focus); background: color-mix(in srgb, var(--focus) 12%, transparent); pointer-events: none; z-index: 5; }
-.stage .el.button.highlight { text-decoration: underline; text-underline-offset: 3px; }
+/* (the lines and frames of a highlight, in its colour and as thick as on the disc; §484) */
+.stage .el.framed::after, .stage .thumb-pv.lit::after { content: ""; position: absolute; inset: calc(-1 * var(--oy)) calc(-1 * var(--ox)); border: solid var(--lc); border-width: var(--ly) var(--lx); pointer-events: none; }
+.stage .el .lit-px { position: absolute; inset: 0; }
+.stage .el.bare { display: none; }
 .stage .el.shape { outline-offset: -1px; }
 .stage .guide { position: absolute; background: var(--c-guide); pointer-events: none; z-index: 5; }
 .stage .guide.gx { top: 0; bottom: 0; width: 1px; }
@@ -384,9 +387,9 @@ table.clips td.act { white-space: nowrap; }
   #p-right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
 }
 .stage .el.button img.area { outline: 1px dashed rgba(255,255,255,.5); }
-.stage .hl-area { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.6); pointer-events: none; }
+.stage .hl-area { position: absolute; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.6); cursor: move; }
 .stage .hl-area.ellipse { border-radius: 50%; }
-.stage .hl-area.on { pointer-events: auto; cursor: move; border-color: var(--focus); }
+.stage .hl-area.on { border-color: var(--focus); }
 .stage .hl-grip { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; background: var(--focus); cursor: nwse-resize; }
 
 /* menu bar and pop-up menus (menu bar, right-click) */
@@ -454,6 +457,9 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .viewer-bar .seg-label { color: var(--c-text-2); margin-right: 4px; }
 .viewer-bar .seg button.on { background: var(--c-accent); color: var(--c-text-on-accent); }
 .stage.tool-text { cursor: text; }
+.stage.tool-text .el:not(.words) { pointer-events: none; }
+.stage.tool-text .el.words { cursor: text; }
+.stage .tool-tip { position: absolute; top: var(--sp-2); left: 50%; transform: translateX(-50%); max-width: 92%; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-md); background: var(--c-accent); color: var(--c-text-on-accent); font-size: var(--fs-sm); text-align: center; pointer-events: none; z-index: 7; }
 .stage.tool-zoom { cursor: zoom-in; }
 .stage.tool-rotate .el { cursor: grab; }
 .stage .overlap { position: absolute; border: 2px solid var(--c-danger); pointer-events: none; z-index: 5; }
@@ -502,8 +508,12 @@ button.icon { padding: 0 6px; min-width: 22px; }
 input, textarea { background: var(--c-field); color: var(--c-text-field); border: 1px solid var(--c-field-border); border-radius: var(--r-field); padding: 1px 4px;
                   font-size: var(--fs-sm); box-shadow: var(--field-shadow); }
 input[readonly] { background: var(--c-bg-4); color: var(--c-text); }
-.stage .thumb-pv { position: absolute; pointer-events: none; outline: 1px dashed var(--c-ui); background: var(--c-picture); overflow: hidden; }
-.stage .thumb-pv img { width: 100%; height: 100%; object-fit: fill; display: block; }
+.stage .thumb-pv { position: absolute; cursor: move; outline: 1px dashed var(--c-ui); }
+.stage .thumb-in { position: absolute; inset: 0; overflow: hidden; background: var(--c-picture); }
+.stage .thumb-pv.on { outline: 1px solid var(--focus); }
+.stage.tool-text .thumb-pv, .stage.tool-zoom .thumb-pv, .stage.tool-text .hl-area, .stage.tool-zoom .hl-area { pointer-events: none; }
+/* (whole in its rectangle, as the disc draws it: black beside it where the shapes differ; §483) */
+.stage .thumb-pv img { width: 100%; height: 100%; object-fit: contain; display: block; }
 input[type=checkbox], input[type=radio] { accent-color: var(--c-ui); }
 input[type=range] { box-shadow: none; padding: 0; background: transparent; accent-color: var(--c-text-2); }
 input[type=color] { background: var(--c-bg-2); padding: 1px; height: 20px; }

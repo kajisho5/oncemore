@@ -21,7 +21,7 @@ from .errors import OncemoreError
 
 # what a style carries (a shape uses its colour only)
 PROPS = ("font", "size", "color", "outline", "outline_width", "shadow", "shadow_offset",
-         "bold", "italic", "letter_spacing", "kerning")
+         "bold", "italic", "letter_spacing", "kerning", "underline", "strikethrough")
 
 
 def library():

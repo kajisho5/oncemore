@@ -521,9 +521,15 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 * **Object > Rotate**, **Flip horizontal** and **Flip vertical** turn and
   mirror texts, buttons, rectangles and pictures; the R tool rotates by
   dragging around the centre.
-* A title or chapter button's **thumbnail** (its Properties > Thumbnail)
-  can be cut to a **Shape**: rounded corners, an ellipse, or a picture whose
-  opaque part shows it (still thumbnails), as the menu shows.
+* A title or chapter button's **thumbnail** (its Properties > Thumbnail) is
+  dragged on the menu, and the button's words go with it. Its corners resize
+  it, and a double-click chooses the scene it shows and the button's words.
+  With no words the button is the picture alone. To put the two apart, tick
+  **Move the picture and the words separately**.
+* When a thumbnail has black bars beside it, press **Take the black bars off**
+  in its Properties: the rectangle takes the picture's shape.
+* A thumbnail can be cut to a **Shape**: rounded corners, an ellipse, or a
+  picture whose opaque part shows it (still thumbnails), as the menu shows.
 * **Comes in** (a text's or picture's Properties): the object comes in once,
   from a time into the menu over a time, moving from a distance away (a
   picture also growing from smaller) and fading in, to where it is on the
@@ -537,11 +543,14 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   **Convert to button** and **Convert to object** change what an object is.
 * A button's words end at Enter; Shift-Enter starts another line, and so does Enter in the button's text in
   Properties. When a button says its chapter's name and you change it, **Rename the chapter too** is offered.
+* For a new text, press **T** (Text) at the top, then click where the words
+  go. A click on words that are there changes them. Esc puts the tool down.
 * Double-click a text or a button's words to type them in place (Esc ends
   it). Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
   the pointer, to pick one that is covered.
-* Text: font, size, colour, outline, shadow, bold, italic, letter spacing,
-  kerning, and several lines aligned left, centred or right. **My styles**
+* The words of a text or a button: font, size, colour, outline, shadow, bold,
+  italic, underline, strikethrough, letter spacing and kerning. A text also has
+  several lines aligned left, centred or right. **My styles**
   in the Library saves a look under a name for any project.
 * **Layers**: the eye switches an object off; it stays in the project but is
   not on the disc.
@@ -559,7 +568,12 @@ shape that lights up.
   ellipse drawn on the menu. A highlight picture can replace it.
 * **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
   the Normal colour (buttons while not selected, optional), the Selected and the
-  Activated colour, each with its opacity. Every button of the menu has them.
+  Activated colour, each with its opacity. Every button of the menu has them,
+  and the menu editor shows them.
+* For the words of one button alone, use that button's **Colour**, and
+  **Underline** for a line that is always there. With a Normal colour close to
+  the Selected one, the button selected cannot be told from the others;
+  Properties says so then.
 * A chapter menu's colours are the **Colour set** under **Chapter menu** in the
   title's Properties. For every menu at once, use the **Theme** in the disc's
   Properties.
@@ -1172,6 +1186,17 @@ Yes. Add its `.ttf` or `.otf` file to the project, then choose it under **Disc
 font** in the disc's properties, or for one text in its own. Emoji cannot be
 drawn. If a font lacks a character, the build stops and says so. See [When
 something goes wrong](#trouble).
+
+**Can a button be a thumbnail alone, with no words?**
+
+Yes. Double-click the thumbnail on the menu, leave **Words on the button**
+empty and press **OK**. See [Menus](#menus).
+
+**Can a button's words always be yellow, with a line under them?**
+
+Yes. Click the button, make its **Colour** yellow in Properties and tick
+**Underline**. The **Normal colour** under **Colour set** changes every button
+of the menu. See [Menus](#menus).
 
 **Can I move the parts of a chapter menu one by one?**
 

@@ -803,6 +803,8 @@ class Button:
     italic: bool = False
     letter_spacing: int = 0
     kerning: bool = True
+    underline: bool = False    # a line under its words, always there (DECISIONS §484)
+    strikethrough: bool = False
     highlight_image: str = None  # picture whose opaque pixels are the highlight
     width: int = None          # its width on the 720-wide grid (None = natural)
     highlight: str = "frame"   # image buttons: "frame" | "shape" | "drawn";
@@ -2327,6 +2329,7 @@ class _Builder:
                           highlight_image=self.file(f"{where}.buttons[{j}].highlight_image",
                                                     b.get("highlight_image")),
                           **self.style(f"{where}.buttons[{j}]", b),
+                          underline=bool(b.get("underline")), strikethrough=bool(b.get("strikethrough")),
                           width=b.get("width"),
                           highlight=b.get("highlight") or (
                               "drawn" if "highlight_area" in b

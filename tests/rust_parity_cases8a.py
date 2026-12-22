@@ -173,6 +173,10 @@ def _button(rng, fonts, j, x, y, titles):
         b["auto_activate"] = True
     if "label" in b:
         _style(rng, fonts, b)
+        if rng.random() < 0.2:                  # (lines of its own, §484)
+            b["underline"] = True
+        if rng.random() < 0.1:
+            b["strikethrough"] = True
     elif rng.random() < 0.1:
         b["rotate"] = rng.choice([10, 90])
     return b

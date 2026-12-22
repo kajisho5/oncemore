@@ -1075,7 +1075,8 @@ class MenuBuilder:
                     shapes.append(("frame", frame))
                 x0, y0 = min(x0, frame[0]), min(y0, frame[1])
                 x1, y1 = max(x1, frame[2]), max(y1, frame[3])
-            elif b.highlight == "underline":
+            elif b.highlight == "underline" and not getattr(b, "underline", False):
+                # (one with a line of its own lights that one, no second line; §484)
                 ul = (x0, y1 + 3, x1, y1 + 3 + hw)
                 shapes.append(("fill", ul))
                 y1 = ul[3]

@@ -2881,6 +2881,8 @@ impl Builder<'_> {
                 image,
                 auto_activate: truthy(b, "auto_activate"),
                 style,
+                underline: truthy(b, "underline"),
+                strikethrough: truthy(b, "strikethrough"),
                 highlight_image,
                 width: getn(b, "width"),
                 highlight,

@@ -13769,3 +13769,80 @@ disc starts* was on the other title, and they saw it only after building the dis
   skips a DVD's first video for its menu, by a setting of its own.
 
 `tests/test_first_shown_482.py`, `tests/test_faq.py`.
+
+## 483. A thumbnail on a menu is grabbed
+
+A user made a button with a thumbnail and asked for three things: to drag the thumbnail as
+the button is dragged, to change the scene it shows, and to have it without words. The first
+could be done only by typing numbers in Properties, the second only by typing seconds there,
+and the third left an empty box with handles beside the picture.
+
+* **It is a part of its button.** Pressing it chooses the button, dragging it moves the
+  button's words and its drawn highlight with it, and the four corners resize it. The
+  selection's box, the snapping, the marquee, Align and Distribute count the picture as well
+  as the words. **Move the picture and the words separately** (Properties) is for placing
+  one against the other.
+* **A double-click opens the small window of a chapter's picture** (§455): the scene, with
+  its slider and its steps, and the words. Without words the button is the picture alone,
+  and is called *Thumbnail* in the lists where it was called by its id.
+* **No black beside it by surprise.** The disc draws the title's whole frame into the
+  rectangle. The stage stretched the picture to fill it and hid the bars; it shows them now,
+  says so in Properties, and one press takes them off. A new thumbnail starts with the
+  picture's own shape.
+
+`tests/test_thumb_483.py`.
+
+## 484. The stage shows a button's colours and lines as the disc does
+
+The same user set the Normal colour to yellow and saw nothing change: the stage did not show
+it. On the disc every button of the menu would have been yellow, the one selected too, and
+nobody could have told which one it was.
+
+* **The stage draws what the disc draws**: the Selected colour on the button chosen first
+  and the Normal colour on the others, as each one's highlight is (letters, a line, a frame,
+  a picture's own pixels, a drawn shape). `buttonLook` in `app.js` says for the page what
+  `_layout` in `menu.py` says for the disc.
+* **A colour picked for Normal is whole.** Its box was off at 40 %, and a colour picked then
+  kept the 40 %.
+* **Said when it cannot be told**: when the button selected looks like the others,
+  Properties says so and names the ways out. The heading says that the colours are every
+  button's.
+* **A button's words have a line of their own** (`underline`, `strikethrough`), as a text's
+  do. They asked for yellow words that are always underlined. A text put over the button was
+  the only way, and it did not move with it. `highlight: underline` adds no second line to
+  one that has its own.
+* **The text tool says what a click does**, on the stage. They chose the tool with a button
+  selected and waited for the text's properties. Words that are there are now typed over
+  where they stand; Esc puts the tool down.
+* **A text made a button, and a button a text**, leave out what the other cannot have. A
+  paragraph made a button gave a project that did not open again.
+* **Show the menu as on the disc** starts on the menu's default button, not on the first in
+  the list.
+
+`tests/test_lines_484.py`; buttons with lines in `tests/rust_parity_cases8a.py`.
+
+## 485. What is seen is pressed, by a test
+
+"What looks as if it can be pressed must be" (§469, §470, §471) had been checked three times
+when §483 came. The checks asked the page which elements take a press. A thumbnail let the
+press through to the menu behind it, so it was never in the answer, and the sample they ran
+on had no thumbnail.
+
+* **`tests/press_all.py` finds what is drawn, not what takes a press.** For the asking alone
+  every element is made to take the pointer. Each thing found, one of each kind in each
+  view, is then pressed with a real mouse, and dragged when its pointer says so. If the
+  page, the selection, the focus and the server all stay as they were, it is pressed again
+  in the app opened anew. What does nothing then is a fault.
+* **Plain words and the empty parts of panels are on a list with the reason** (`QUIET`), and
+  never when the pointer over them says they can be pressed.
+* **The sample must hold everything.** A property added to the schema's menus, buttons,
+  texts, pictures, titles, playlists or slideshows fails the test until it is in the sample
+  or is said to put nothing new on the screen.
+* **Each part drawn of an object chooses and moves that object**: its words, its picture,
+  its thumbnail, its drawn highlight.
+* **Found and put right**: a drawn highlight on the menu; the chapters listed in the left
+  panel with a menu open; the menu's name with an object chosen; *No problems* in the status
+  bar (it checks now); the names of the timeline's two times; the assistant's warning and
+  its *3 more*. What was deleted has *Undo* beside the words that say so.
+
+`tests/test_press_all_485.py`.

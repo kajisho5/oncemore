@@ -1326,6 +1326,16 @@
           "default": true,
           "description": "Use the font's kerning pairs (false: every character at its own advance)."
         },
+        "underline": {
+          "type": "boolean",
+          "default": false,
+          "description": "A line under each line of the button's text, always there; the highlight lights it with the letters (DECISIONS §484)."
+        },
+        "strikethrough": {
+          "type": "boolean",
+          "default": false,
+          "description": "A line through each line of the button's text."
+        },
         "highlight_image": {
           "type": "string",
           "description": "A picture whose opaque pixels are this button's highlight, placed at x/y (sized like the image button, or at its own size scaled to the 720-wide grid with `width`). Without label and image the button is just this highlight over the background (e.g. imported from a layered Photoshop file)."
