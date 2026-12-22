@@ -291,7 +291,7 @@ pub struct Dvd {
 }
 
 /// Where a VOB is asked for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Area {
     ManagerMenu,
     SetMenu(u8),

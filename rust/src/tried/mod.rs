@@ -8,6 +8,7 @@
 
 pub mod bdnav;
 pub mod dvdnav;
+pub mod dvdplay;
 pub mod files;
 pub mod show;
 

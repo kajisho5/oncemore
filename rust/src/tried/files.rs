@@ -526,6 +526,100 @@ impl Files {
     }
 }
 
+// -- copy protection -------------------------------------------------------------------------------------------------------
+
+/// Six kilobytes: what a Blu-ray's stream is scrambled by.
+pub const UNIT: usize = 6144;
+/// Places looked at in every stream, and packs or units at the start of the longest one.
+const PLACES: u64 = 16;
+const AT_START: usize = 64;
+
+/// Whether a DVD's pack says that its contents are scrambled.
+pub fn scrambled_pack(pack: &[u8]) -> bool {
+    pack.len() > 20
+        && pack[..4] == [0, 0, 1, 0xBA]
+        && pack[14..17] == [0, 0, 1]
+        // (a system header, padding and the navigation packets have no such bits)
+        && matches!(pack[17], 0xBD | 0xC0..=0xEF)
+        && pack[20] & 0x30 != 0
+}
+
+/// Whether a unit of a Blu-ray's stream (6144 bytes, fewer at the end of a file) is scrambled: its packets do not begin
+/// as packets do, or say so themselves. Nothing but zeros is an empty place, not a scrambled one.
+pub fn scrambled_unit(unit: &[u8]) -> bool {
+    unit.iter().any(|&b| b != 0) && unit.chunks_exact(192).any(|p| p[4] != 0x47 || p[7] & 0xC0 != 0)
+}
+
+impl Files {
+    /// Whether the disc is copy-protected: files in a folder of keys, or scrambled streams (a sample of each). An empty
+    /// folder of keys protects nothing.
+    pub fn protected(&self) -> Result<bool> {
+        if let Store::Folder { root, only: Some(_) } = &self.store {
+            // (the folder of the films was chosen: the keys lie beside it)
+            if ["AACS", "BDSVM"].iter().any(|n| find_in(root, n).is_some_and(|p| holds_files(&p, 0))) {
+                return Ok(true);
+            }
+        }
+        for (kind, folder) in self.discs() {
+            let beside = folder.rsplit_once('/').map_or("", |f| f.0);
+            for name in ["AACS", "BDSVM"] {
+                for keys in [name.to_string(), format!("{beside}/{name}")] {
+                    let keys = keys.trim_start_matches('/');
+                    if self.entry(keys)?.is_some_and(|e| e.folder) && !self.all(keys)?.is_empty() {
+                        return Ok(true);
+                    }
+                }
+            }
+            let dvd = kind == Kind::Dvd;
+            let streams = if dvd { folder } else { format!("{folder}/STREAM") };
+            if self.entry(&streams)?.is_none() {
+                continue;
+            }
+            let mut list: Vec<(String, u64)> = self.all(&streams)?;
+            list.retain(|f| {
+                let name = f.0.to_ascii_uppercase();
+                if dvd { name.ends_with(".VOB") } else { [".M2TS", ".MTS", ".SSIF"].iter().any(|e| name.ends_with(e)) }
+            });
+            let step = if dvd { SECTOR as usize } else { UNIT };
+            let longest = list.iter().map(|f| f.1).max().unwrap_or(0);
+            for (path, size) in &list {
+                let units = size.div_ceil(step as u64);
+                // (a DVD scrambles some packs and not others: more of them at a place)
+                let n = if dvd { 32 } else { 1 };
+                let mut places: Vec<(u64, usize)> = (0..PLACES).map(|k| (units * k / PLACES, n)).collect();
+                if *size == longest {
+                    places.push((0, AT_START));
+                }
+                for (first, n) in places {
+                    let d = self.read(path, first * step as u64, n * step)?;
+                    if d.chunks(step).any(|u| if dvd { scrambled_pack(u) } else { scrambled_unit(u) }) {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// `disc_protected` for a protected disc: what every way to open, copy or burn one begins with.
+    pub fn refuse_protected(&self) -> Result<()> {
+        if self.protected()? { protected() } else { Ok(()) }
+    }
+}
+
+/// The one refusal, for a pack or unit met later too.
+pub fn protected<T>() -> Result<T> {
+    fault("disc_protected", "this disc is copy-protected, so oncemore does not open it".into(), vec![])
+}
+
+/// whether a folder on the computer has a file in it, at any depth
+fn holds_files(folder: &Path, depth: usize) -> bool {
+    depth < 8
+        && std::fs::read_dir(folder).is_ok_and(|l| {
+            l.flatten().any(|e| if e.path().is_dir() { holds_files(&e.path(), depth + 1) } else { true })
+        })
+}
+
 fn no_file_system<T>(name: &str) -> Result<T> {
     fault("disc_no_file_system", format!("{name} is not a disc image: it has neither a UDF nor an ISO 9660 file system"),
           vec![("file", Json::str(name))])

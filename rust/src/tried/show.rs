@@ -3,6 +3,7 @@
 //!
 //! * `files PATH [udf|iso|folder]`: every file with its size, places and SHA-256
 //! * `dvd PATH`, `bluray PATH`: the navigation
+//! * `play PATH KEY,KEY,…`: a DVD's keys pressed (`dvdplay`)
 //! * `damage PATH SEED COUNT`: the navigation files (or an image's file system) read COUNT times with bytes changed or
 //!   cut off; how many could still be read. It must come back, and quickly.
 
@@ -60,6 +61,7 @@ pub fn files(f: &Files) -> Result<Json> {
     }
     Ok(obj! {
         "system": said(f.system()), "revision": int(f.revision()), "label": Json::str(f.label()), "notes": texts(f.notes()),
+        "protected": Json::Bool(f.protected()?),
         "discs": arr(f.discs(), |(k, p)| Json::Arr(vec![said(k), Json::Str(p)])), "files": Json::Arr(list),
     })
 }
@@ -218,6 +220,35 @@ pub fn bluray(f: &Files) -> Result<Json> {
     })
 }
 
+/// keys pressed one after another from the start; each answer: the place, the lit button and what is set
+pub fn play(f: &Files, keys: &str) -> Result<Json> {
+    use super::dvdplay::{key, Dead, Place, Player, Seen};
+    let d = dvdnav::read(f)?;
+    let mut p = Player::new(f, &d);
+    let show = |p: &Player, s: std::result::Result<Seen, Dead>| match s {
+        Err(e) => obj! {"dead": said(e)},
+        Ok(s) => {
+            let place = match s.place {
+                Place::Menu { titleset, chain } => arr([titleset as u16, chain], int),
+                Place::Title { number, chapter } => arr([number as u16, chapter], int),
+                Place::Stopped => Json::Null,
+            };
+            let kind = ["stopped", "menu", "title"][match s.place { Place::Stopped => 0, Place::Menu { .. } => 1, _ => 2 }];
+            obj! {"kind": Json::str(kind), "place": place, "lit": s.lit.map_or(Json::Null, int), "sound": int(s.sound),
+                  "subtitle": s.subtitle.map_or(Json::Null, int), "angle": int(s.angle),
+                  "cell": p.state.at.map_or(Json::Null, |a| int(a.cell)), "general": arr(p.state.general, int)}
+        }
+    };
+    let first = p.start();
+    let mut out = vec![show(&p, first)];
+    for name in keys.split(',').filter(|k| !k.is_empty()) {
+        let Some(k) = key(name) else { return crate::errors::value_error(format!("no key {name:?}")) };
+        let s = p.press(k);
+        out.push(show(&p, s));
+    }
+    Ok(Json::Arr(out))
+}
+
 /// everything read that can be, for `damage`: how many answers were errors
 fn try_all(f: &Files) -> (usize, usize) {
     let (mut good, mut bad) = (0, 0);
@@ -226,6 +257,7 @@ fn try_all(f: &Files) -> (usize, usize) {
     for (kind, folder) in f.discs() {
         if kind == Kind::Dvd {
             count(dvd(f).is_ok());
+            count(play(f, "menu,down,enter,next,end,return,title,right,enter,prev,menu,3,end,end").is_ok());
             continue;
         }
         match bdnav::read(f, &folder) {
@@ -251,24 +283,37 @@ impl Dice {
         (self.0 >> 11) as usize % n.max(1)
     }
 
+    /// a byte within that is not 0 (the empty stretches of a table or an image say nothing)
+    fn place(&mut self, d: &[u8], within: usize) -> usize {
+        let mut at = self.below(within);
+        for _ in 0..200 {
+            if d[at] != 0 {
+                break;
+            }
+            at = self.below(within);
+        }
+        at
+    }
+
     fn hurt(&mut self, d: &mut Vec<u8>, within: usize) {
-        if d.is_empty() {
+        let within = within.min(d.len());
+        if within == 0 {
             return;
         }
-        let within = within.min(d.len());
-        match self.below(8) {
-            0 => {
-                let n = self.below(within);
-                d.truncate(n);
-            }
-            k => {
-                for _ in 0..1 + k * k / 4 {
-                    let at = self.below(within);
-                    if let Some(b) = d.get_mut(at) {
-                        *b = [0, 0xFF, b.wrapping_add(1), 1 << self.0 % 8 ^ *b, self.0 as u8][self.0 as usize >> 8 & 3];
-                    }
-                }
-            }
+        let kind = self.below(10);
+        if kind == 0 {
+            let n = self.below(within);
+            return d.truncate(n);
+        }
+        for _ in 0..1 + kind * kind / 8 {
+            let at = self.place(d, within);
+            let any = self.below(256) as u8;
+            d[at] = match self.below(4) {
+                0 => 0,
+                1 => 0xFF,
+                2 => d[at] ^ 1 << (any & 7),
+                _ => any,
+            };
         }
     }
 }
@@ -276,6 +321,7 @@ impl Dice {
 fn damage(f: &Files, seed: u64, rounds: usize) -> Result<Json> {
     let mut dice = Dice(seed | 1);
     let (mut good, mut bad, mut slowest) = (0, 0, 0u128);
+    let mut lost = 0;
     let mut run = |f: &Files| {
         let t = std::time::Instant::now();
         let (g, b) = try_all(f);
@@ -291,26 +337,31 @@ fn damage(f: &Files, seed: u64, rounds: usize) -> Result<Json> {
             dice.hurt(&mut d, system);
             match Files::from_image(d) {
                 Ok(f) => run(&f),
-                Err(_) => run(&Files::from_memory(vec![])),
+                Err(_) => lost += 1,
             }
         }
     } else {
         let mut all = vec![];
         for (path, size) in f.all("")? {
-            // (of the streams the first packs are enough: the navigation is what is hurt)
-            all.push((path.clone(), f.read(&path, 0, size.min(6 << 20) as usize)?));
+            // (without the spare copies, which would be read instead; of the streams the first packs are enough)
+            if !path.ends_with(".BUP") && !path.contains("BACKUP/") {
+                all.push((path.clone(), f.read(&path, 0, size.min(6 << 20) as usize)?));
+            }
         }
         for _ in 0..rounds {
-            let k = dice.below(all.len());
+            let mut k = dice.below(all.len());
+            if all[k].1.len() > 1 << 19 {
+                k = dice.below(all.len());
+            }
             let kept = all[k].1.clone();
-            dice.hurt(&mut all[k].1, usize::MAX);
+            dice.hurt(&mut all[k].1, 200_000);
             let shown = Files::from_memory(std::mem::take(&mut all));
             run(&shown);
             all = shown.into_memory();
             all[k].1 = kept;
         }
     }
-    Ok(obj! {"good": int(good), "bad": int(bad), "slowest_ms": int(slowest)})
+    Ok(obj! {"good": int(good), "bad": int(bad + lost), "slowest_ms": int(slowest)})
 }
 
 /// `oncemore-core tried …`; its exit status.
@@ -326,8 +377,9 @@ pub fn main(args: &[String]) -> i32 {
         "files" => files(&f),
         "dvd" => dvd(&f),
         "bluray" => bluray(&f),
+        "play" => play(&f, arg(2)),
         "damage" => damage(&f, arg(2).parse().unwrap_or(1), arg(3).parse().unwrap_or(100)),
-        k => crate::errors::value_error(format!("tried files|dvd|bluray|damage PATH, not {k:?}")),
+        k => crate::errors::value_error(format!("tried files|dvd|bluray|play|damage PATH, not {k:?}")),
     });
     let (text, status) = match &answer {
         Ok(v) => (dumps(v), 0),
