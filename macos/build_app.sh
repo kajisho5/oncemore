@@ -23,8 +23,8 @@
 #   NOTARIZE=1            notarize + staple (needs APPLE_ID, APPLE_TEAM_ID,
 #                         APPLE_APP_PASSWORD and a Developer ID identity)
 #   ONCEMORE_ENGINE=python|rust
-#                         the engine the app runs (default python, what 1.x
-#                         ships). rust: `cargo build --release` of rust/ for
+#                         the engine the app runs (default rust; python is what
+#                         1.x shipped, DECISIONS §491). rust: `cargo build --release` of rust/ for
 #                         ARCH, put in Contents/MacOS/oncemore-core, and no
 #                         Python and no oncemore package, only the package's
 #                         data files (gui/static, the schemas, the web
@@ -39,7 +39,7 @@ ARCH="${ARCH:-$(uname -m)}"
 PY_TAG="${PY_TAG:-20260924}"
 PY_MINOR="${PY_MINOR:-3.12}"
 IDENTITY="${CODESIGN_IDENTITY:--}"
-ENGINE="${ONCEMORE_ENGINE:-python}"
+ENGINE="${ONCEMORE_ENGINE:-rust}"
 case "$ARCH" in
   arm64) PBS_ARCH=aarch64; KIND=AppleSilicon ;;
   x86_64) PBS_ARCH=x86_64; KIND=Intel ;;

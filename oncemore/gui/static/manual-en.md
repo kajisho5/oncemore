@@ -1328,7 +1328,7 @@ menu as soon as they have read a title to its end, and drop what they have not
 shown yet. On a Blu-ray, eight seconds of black follow the title, so that it is
 the black that is cut. If that is not enough, make **Black after each title**
 longer in the disc's properties and build again (a disc made with oncemore
-1.6.32 or before has no black). See [Blu-ray](#bluray).
+1.6 has no black). See [Blu-ray](#bluray).
 
 **Why are there black bars, or a stretched picture?**
 

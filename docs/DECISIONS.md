@@ -14140,3 +14140,16 @@ the same day.
   of the app and that of CI's Linux are three major versions apart.
 
 `tests/test_ci_needs.py`.
+
+## 491. 1.6.32 and 1.6.33 are released with 2.0.0, and the app runs on the Rust engine
+
+Everything made after 1.6.31 (§482–§490, and §480, §481 of the 2.0 branch) comes in one release, 2.0.0,
+together with the engine in Rust and the new things below. Three releases one after another would have
+meant three rounds of the same tests, and for a user three updates in a week.
+
+* **Rust is the default** of `macos/build_app.sh` and of the release workflow, for a pushed tag too;
+  `ONCEMORE_ENGINE=python` still builds the app as 1.x was. CI builds both: `macos-app` with Python,
+  `macos-app-rust` with Rust.
+* **What 2.0 adds is written once, in Rust.** A project that uses a key only 2.0 knows is refused by the
+  Python engine with a message that says so, and the page shows a new control only when the engine
+  behind it has it. The Python engine stays what the Rust one is compared with, for everything 1.6 did.

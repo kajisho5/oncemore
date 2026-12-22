@@ -270,6 +270,8 @@ jobs:
         run: macos/build_app.sh
         env:
           GH_TOKEN: ${{ github.token }}
+          # (the app as 1.x was; the one that is released is macos-app-rust's: DECISIONS §491)
+          ONCEMORE_ENGINE: python
       - name: Smoke test (launch the app on a sample project)
         run: macos/smoke_test.sh dist/Oncemore.app
       - name: Icon previews (Icon Composer's renderer)
