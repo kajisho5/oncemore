@@ -3,6 +3,7 @@
     python tools/test_part.py <part> <parts> [--mac] [--list]
     python tools/test_part.py --no-skip <module>... [--list]
     python tools/test_part.py --slow [--changed | <module>...] [--list]
+    python tools/test_part.py --webkit [<module>...] [--list]
 
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -22,6 +23,9 @@ its server changed, so does every file that drives the page: a change there can
 break a test of any age (§464). Before a push:
 
     python tools/test_part.py --slow --changed
+
+The fourth form runs the files that drive the page in WebKit, the engine the
+Mac app shows its page in, in Chromium's place (§471).
 
 Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
@@ -93,6 +97,18 @@ def drives_page(module):
         return "playwright" in fh.read()
 
 
+def in_webkit():
+    """The files that drive the page in the browser ONCEMORE_TEST_BROWSER chooses
+    (TestGuiBrowser.launch): not those that start a Chromium of their own."""
+    out = []
+    for m in modules():
+        with open(os.path.join(ROOT, *m.split(".")) + ".py", encoding="utf-8") as fh:
+            own = "chromium.launch" in fh.read()
+        if m != ALONE and drives_page(m) and (m == "tests.test_gui" or not own):
+            out.append(m)
+    return out
+
+
 def changed_files(base="origin/main"):
     """The files that are not as in `base`, with those not committed yet."""
     def git(*args):
@@ -115,10 +131,11 @@ def reached(files):
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 
-def run(names, no_skip=False, workers=None, slow=0):
+def run(names, no_skip=False, workers=None, slow=0, webkit=False):
     """Run each name by itself, several at a time; the names that failed.
     `slow`: the app's answers late by up to that many milliseconds."""
-    env = dict(os.environ, ONCEMORE_TEST_SLOW=str(slow)) if slow else None
+    env = dict(os.environ, **({"ONCEMORE_TEST_SLOW": str(slow)} if slow else {}),
+               **({"ONCEMORE_TEST_BROWSER": "webkit"} if webkit else {}))
     def one(name):
         begun = time.monotonic()
         r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,
@@ -141,7 +158,7 @@ def run(names, no_skip=False, workers=None, slow=0):
 
 
 def main(argv):
-    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed")]
+    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed", "--webkit")]
     no_skip = "--no-skip" in argv
     if "--slow" in argv:
         files = changed_files() if "--changed" in argv else set()
@@ -158,6 +175,13 @@ def main(argv):
             print(f"at normal speed: {len(whole)} files", flush=True)
             failed += run(whole)
         return 1 if failed else 0
+    if "--webkit" in argv:
+        names = args or in_webkit()
+        names = [m for m in SLOW if m in names] + [m for m in names if m not in SLOW]
+        if "--list" in argv:
+            print("\n".join(names))
+            return 0
+        return 1 if run(names, webkit=True) else 0
     if no_skip:
         if not args:
             sys.exit(__doc__)

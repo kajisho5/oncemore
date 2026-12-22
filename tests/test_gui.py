@@ -920,6 +920,9 @@ class TestGuiBrowser(unittest.TestCase):
         page.locator("#save-state", has_text=re.compile("^(Saved|保存済み)$")).wait_for()
 
     def launch(self, p):
+        # (WebKit is what the Mac app shows its page in; DECISIONS §471)
+        if os.environ.get("ONCEMORE_TEST_BROWSER") == "webkit":
+            return p.webkit.launch()
         try:
             return p.chromium.launch()
         except Exception:
