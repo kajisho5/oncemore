@@ -2600,7 +2600,7 @@ function renderSidebar() {
   const enc = (id) => (S.encStatus && id in S.encStatus ? `<span class="enc ${S.encStatus[id] ? "ok" : ""}" title="${esc(t(S.encStatus[id] ? "transcoded" : "not_transcoded"))}"></span>` : `<span class="enc none"></span>`);
   const q = (S.search || "").toLowerCase(), hit = (...xs) => !q || xs.some((x) => String(x || "").toLowerCase().includes(q));
   const row = (view, id, ico, label, type, len, mark = "", extra = "") => !hit(label, id, type) ? "" :
-    `<div class="nav-item prow ${v.view === view && v.id === id ? "active" : ""}" data-view="${view}" data-id="${esc(id || "")}" ${extra}>
+    `<div class="nav-item prow ${(v.view === view && v.id === id) || (view === "settings" && v.view === "disc") ? "active" : ""}" data-view="${view}" data-id="${esc(id || "")}" ${extra}>
       <span class="c-name"><span class="ico k-${view}">${ICONS[ico] || ico}</span>${mark}<span class="name">${esc(label)}</span></span><span class="c-type">${esc(type)}</span><span class="c-len">${esc(len)}</span></div>`;
   const len = (path) => { const pr = path && S.probes[path]; return pr && pr.duration ? fmtTime(pr.duration, false) : ""; };
   const titles = (P().titles || []).map((ti) => row("title", ti.id, ti.slideshow ? "slideshow" : "timeline", ti.name || ti.id,
@@ -2637,7 +2637,7 @@ function renderSidebar() {
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
     <div class="proj-table" role="listbox" aria-label="${esc(t("project"))}">
       <div class="prow phead" aria-hidden="true"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
-      ${titles || pls || menus || media ? row("disc", "", "disc", t("disc_settings_row"), t("disc"), "") : ""}
+      ${titles || pls || menus || media ? row("settings", "", "disc", t("disc_settings_row"), t("disc"), "") : ""}
       ${titles}${pls}${menus}${gen}${media}${ups}
       ${(P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
     </div>
@@ -2650,7 +2650,7 @@ function renderSidebar() {
       <span class="spacer"></span>
       <button class="ficon" id="trash" title="${esc(t(prev ? "remove_media" : "delete_item"))}" ${prev || (LISTS[v.view] && v.id && editing()) ? "" : "disabled"}>${ICONS.trash}</button>
     </div>`);
-  sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => select(el.dataset.view, el.dataset.id)));
+  sb.querySelectorAll(".nav-item").forEach((el) => (el.onclick = () => (el.dataset.view === "settings" ? select("disc") : select(el.dataset.view, el.dataset.id))));
   rovingRows(sb, rowFocused);
   bindLinkSources(sb);
   sb.querySelectorAll(".media-item[data-media]").forEach((el) => {

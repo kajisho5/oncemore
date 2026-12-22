@@ -33,7 +33,7 @@ class TestEasy(unittest.TestCase):
             # the arrows' names in the app's language
             self.assertIn(page.evaluate("t('dir_up')"), page.locator("#inspector").inner_text())
             # the disc's settings, a row of the project's list
-            page.locator(".proj-table .nav-item[data-view=disc]").click()
+            page.locator(".proj-table .nav-item[data-view=settings]").click()
             self.assertEqual(page.evaluate("S.sel.view"), "disc")
             self.assertEqual(errors, [])
             browser.close()
