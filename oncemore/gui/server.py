@@ -42,8 +42,9 @@ API (all JSON unless noted):
   POST /api/encode_status            which titles are already transcoded
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
-  POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
-                                     check asked with that `stop_id` (its programs too; §289);
+  POST /api/sound_levels             how loud a file's sound is: LUFS, LU and dBTP (§464)
+  POST /api/stop                     {stop_id}: stop a scene detection, a measuring, an exact
+                                     preview or a check asked with that `stop_id` (its programs too; §289);
                                      one not asked yet starts stopped if asked within 60 s (§385)
   POST /api/update_check             the latest release on GitHub (only when asked: Help menu)
   POST /api/update_download          download its zip for this Mac to Downloads (checked)
@@ -111,7 +112,7 @@ from importlib import resources
 
 from .. import (__version__, build, buildqueue, burn, clipboard, clips, encode, encodepresets, graph, later, namelist,
                navscript, png4, presets, projecttemplates, scaffold, silencechapters, simulate, slideshow, scenes,
-               schemalite, settings, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
+               schemalite, settings, soundlevels, space, subtitles, templates, testdisc, tools, userstyles, usertemplates,
                web)
 from ..errors import Cancelled, OncemoreError, ProjectError, coded
 from ..project import (PROJECT_FILENAME, Adjust, build_project, clip_starts, input_limits,
@@ -352,6 +353,7 @@ class App:
         # for a short time, so the request that comes after it starts
         # stopped; §385)
         self.early_stops = {}
+        self.levels = {}         # what was measured of each file's sound (§464)
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
@@ -1648,6 +1650,25 @@ class Handler(BaseHTTPRequestHandler):
             times = scenes.detect(full, threshold, gap, start,
                                   float(end) if end is not None else None)
         self.json({"times": times})
+
+    def api_post_sound_levels(self, q):
+        """How loud the sound (stream) of a file is, kept while the file is
+        the same; one asked with a stop_id can be stopped (§464)."""
+        body = self.body_json()
+        full = self.app.resolve(body.get("path"))
+        if not os.path.isfile(full):
+            raise FileNotFoundError(body.get("path"))
+        stream = body.get("stream", 0)
+        if type(stream) is not int or not 0 <= stream < 100:
+            raise ValueError("stream is a number from 0")
+        st = os.stat(full)
+        key = (full, st.st_size, st.st_mtime_ns, stream)
+        got = self.app.levels.get(key)
+        if got is None:
+            with self._stoppable(body):
+                got = soundlevels.measure(full, stream)
+            self.app.levels[key] = got
+        self.json(got)
 
     NAMES_MAX = 10 << 20
 

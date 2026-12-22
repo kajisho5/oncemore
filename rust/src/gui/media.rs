@@ -150,6 +150,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_validate" => validate(ctx),
         "post_split_disc" => split_disc(ctx),
         "post_scenes" => scenes(ctx),
+        "post_sound_levels" => sound_levels(ctx),
         "post_chapter_rename" => chapter_rename(ctx),
         "post_names_menu_remake" => names_menu_remake(ctx),
         "post_chapters_plan" => chapters_plan(ctx),
@@ -324,6 +325,32 @@ fn scenes(ctx: &mut Ctx) -> Res<()> {
         Ok(app.cx().scenes(&full, threshold, gap, start, end)?)
     })?;
     ctx.json(&obj(vec![("times", Json::Arr(times.into_iter().map(Json::Float).collect()))]));
+    Ok(())
+}
+
+/// Handler.api_post_sound_levels (§464)
+fn sound_levels(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let full = resolve_j(app, &get(&body, "path"))?;
+    if !sys::isfile(&full) {
+        return Err(Fail::NotFound(py_str(&get(&body, "path"))));
+    }
+    let stream = match get_or(&body, "stream", Json::Int(0)) {
+        Json::Int(n) if (0..100).contains(&n) => n,
+        _ => return bad("stream is a number from 0"),
+    };
+    let key = (full.clone(), pyos::getsize(&full).unwrap_or(0), crate::encode::mtime_ns(&full), stream);
+    let kept = lock(&app.jobs).levels.iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone());
+    let got = match kept {
+        Some(v) => v,
+        None => {
+            let v = stoppable(app, &body, || Ok(app.cx().sound_levels(&full, stream)?))?;
+            lock(&app.jobs).levels.push((key, v.clone()));
+            v
+        }
+    };
+    ctx.json(&got);
     Ok(())
 }
 

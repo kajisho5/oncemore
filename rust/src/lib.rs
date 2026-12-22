@@ -52,6 +52,7 @@ pub mod iso;
 pub mod pyos;
 pub mod report;
 pub mod scenes;
+pub mod soundlevels;
 pub mod videots;
 pub mod clips;
 pub mod titlebuttons;

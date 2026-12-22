@@ -3709,6 +3709,20 @@ def _showinfo(rng, n):
     return sep.join(lines) + rng.choice(["", "\n", "  \n"])
 
 
+def soundlevels_cases(rng):
+    out = [C("soundlevels.command", p, n) for p in ["a.mp4", "ビデオ.mov", "-x.mp4"] for n in (0, 3)]
+    summary = ("[Parsed_ebur128_0 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         {} LUFS\n    Threshold: -31.1 LUFS\n\n"
+               "  Loudness range:\n    LRA:        {} LU\n    Threshold: -41.1 LUFS\n    LRA low:   -41.1 LUFS\n"
+               "    LRA high:  -21.1 LUFS\n\n  True peak:\n    Peak:      {} dBFS\n")
+    values = ["-21.1", "0.0", "-70.0", "-69.9", "20.0", "-inf", "inf", "nan", "x", "-3.1", "1e7", "+1.2", "1_0", ""]
+    for _ in range(300):
+        text = summary.format(*(rng.choice(values) for _ in range(3)))
+        out.append(C("soundlevels.read", rng.choice([text, text + text, "I: -3 LUFS\n" + text, text.replace("\n", "\r\n"),
+                                                     text.replace("    ", "\t"), text[:rng.randint(0, len(text))],
+                                                     text.replace(" LUFS", "LUFS"), text.replace("Peak", " Peak")])))
+    return out
+
+
 def scenes_cases(rng):
     out = []
     for s in ["low", "medium", "high", "Medium", "", 5, None, [], {}, "x" * 3, 0.5]:
@@ -5058,6 +5072,7 @@ MODULES = {
     "splitdisc": splitdisc_cases,
     "report": report_cases,
     "scenes": scenes_cases,
+    "soundlevels": soundlevels_cases,
     "avchd": avchd_cases,
     "isomake": isomake_cases,
     "clips": clips_cases,

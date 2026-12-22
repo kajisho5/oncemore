@@ -7,7 +7,7 @@ use oncemore_core::errors::{raise, PyErr, Result};
 use oncemore_core::json::{self, Json};
 use oncemore_core::model::Project;
 use oncemore_core::pypath::join;
-use oncemore_core::{avchd, bdmenu, clips, convertmenu, iso, psdmenu, linkfx, printables, pyos, report, scenes, slideshow, titlebuttons, videots};
+use oncemore_core::{avchd, bdmenu, clips, convertmenu, iso, psdmenu, linkfx, printables, pyos, report, scenes, slideshow, soundlevels, titlebuttons, videots};
 
 use crate::parity4::{arg, err_json, int, string};
 
@@ -339,6 +339,8 @@ pub fn call(f: &str, args: &[Json], project: Builder) -> Result<Json> {
         "report.eta" => eta_case(args)?,
         "scenes.settings" => caught(scenes::settings(&a(0), &a(1), &a(2)).map(|(t, g)| Json::Arr(vec![Json::Float(t), Json::Float(g)]))),
         "scenes.detect" => scenes_detect(args)?,
+        "soundlevels.read" => soundlevels::read(string(&a(0))?),
+        "soundlevels.command" => strs(&soundlevels::command(string(&a(0))?, int(&a(1))?)),
         "avchd.name_of" => Json::Str(avchd::name_of(string(&a(0))?)?),
         "avchd.lay_out" => {
             let root = string(&a(0))?.replace("{impl}", "rs");
