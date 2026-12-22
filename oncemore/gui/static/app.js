@@ -12701,7 +12701,7 @@ const cmdItem = (id) => {
     checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
 };
 // (a greyed command that can say why does, in its tooltip; §193)
-const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : c.why ? c.why() : whyGrey(it.id, c); return k ? t(k) : ""; };
+const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : (c.why && c.why()) || whyGrey(it.id, c); return k ? t(k) : ""; };
 // Why any other command is greyed (DECISIONS §467): no project, no menu or
 // timeline open, nothing chosen, or what the command itself needs
 function whyGrey(id, c) {
@@ -12728,6 +12728,7 @@ function whyGrey(id, c) {
       .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : "why_no_recording")])),
   }[id];
   if (own) return own();
+  if (ti && /chapter/.test(id)) return "why_no_length";      // (the timeline is still being drawn)
   if (c.when === inMenu) return "why_no_menu";
   if (c.when === inTitle) return "why_no_timeline";
   if (c.when === hasElements || c.when === oneElement || /^(align|drop_shadow|convert)/.test(id)) return !inMenu() ? "why_no_menu" : hasElements() ? "why_choose_one" : "why_choose_object";

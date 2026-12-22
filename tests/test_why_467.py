@@ -39,6 +39,10 @@ class TestWhy(unittest.TestCase):
     def test_every_greyed_command_says_why(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
+            # (a timeline just chosen: its buttons are not there yet)
+            page.evaluate("select('disc')")
+            self.assertEqual(page.evaluate("() => { S.sel = { view: 'title', id: 't1' }; return (" + SILENT + ")(); }"), [])
+            self.assertEqual(page.evaluate("() => cmdWhy(cmdItem('add_chapter'))"), "The recording is still being read.")
             for state in ("select('disc')", "select('title', 't1')", "select('menu', 'menu1')", "select('build')", "select('flow')",
                           "select('menu', 'menu1'); S.element = { kind: 'button', i: 0 }; S.sels = [S.element]; renderAll()",
                           "select('menu', 'menu1'); S.sels = [{ kind: 'button', i: 0 }, { kind: 'button', i: 1 }]; S.element = S.sels[0]; renderAll()",
