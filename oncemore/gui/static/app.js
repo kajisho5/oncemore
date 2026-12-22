@@ -3964,7 +3964,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
-      <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="5"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
+      <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="8"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
@@ -4089,8 +4089,8 @@ function renderDisc(m) {
       // (the hardware encoder: on, or no key at all; §235)
       if (key === "bluray.hardware_encoder" && p.disc.bluray && !val) delete p.disc.bluray.hardware_encoder;
       if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 1, 51, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
-      // (whole seconds from 0; empty or 5, the default, leaves no key; §488)
-      if (key === "bluray.end_black" && p.disc.bluray) { const v = inRange(val, 0, Infinity, true); if (v === undefined || v === 5) delete p.disc.bluray.end_black; else p.disc.bluray.end_black = v; }
+      // (whole seconds from 0; empty or 8, the default, leaves no key; §488)
+      if (key === "bluray.end_black" && p.disc.bluray) { const v = inRange(val, 0, Infinity, true); if (v === undefined || v === 8) delete p.disc.bluray.end_black; else p.disc.bluray.end_black = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });

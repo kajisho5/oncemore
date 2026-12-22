@@ -122,7 +122,7 @@ impl BdDisc {
             video: v.get("bluray_video").map_or("1080".into(), |x| x.to_str()),
             quality: v.get("bluray_quality").cloned().unwrap_or(Json::Int(CRF)),
             hardware: v.get("bluray_hardware").is_some_and(|x| x.truthy()),
-            end_black: v.get("bluray_end_black").map_or(5, |x| x.f() as i64),
+            end_black: v.get("bluray_end_black").map_or(8, |x| x.f() as i64),
         }
     }
 

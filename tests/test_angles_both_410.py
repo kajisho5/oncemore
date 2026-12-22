@@ -132,7 +132,7 @@ class TestBothFormats(unittest.TestCase):
     def test_blu_ray(self):
         out, warns = self.result("bluray")
         streams = sorted(os.listdir(os.path.join(out, "BDMV", "STREAM")))
-        self.assertEqual(len(streams), 3, streams)             # the title, its angle, the menu
+        self.assertEqual(len(streams), 4, streams)     # the title, its angle, the menu, the black (§488)
         said = [w for w in warns if "angle" in w]
         self.assertEqual(len(said), 1, warns)
         self.assertIn("'cam2': angle:2 picks an angle", said[0])

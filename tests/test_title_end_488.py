@@ -85,18 +85,18 @@ class TestWhichTitles(unittest.TestCase):
         self.assertEqual(bluray.black_bytes(self.of(["menu:m"], end_black=0)), 0)
 
     def test_its_bytes_are_in_the_plan(self):
-        """As much data as a Blu-ray lets pass: more than the 10 to 14 MB a
-        player was seen to cut; once for the titles that are alike."""
+        """As much data as a Blu-ray lets pass: twice the 17 MB a player was
+        seen to cut; once for the titles that are alike."""
         one = bluray.black_bytes(self.of(["menu:m"]))
-        self.assertGreater(one, 22_000_000)
-        self.assertLess(one, 30_000_000)
+        self.assertGreater(one, 2 * 17_400_000)
+        self.assertLess(one, 45_000_000)
         self.assertEqual(bluray.black_bytes(self.of(["menu:m", "stop"])), one)
-        self.assertGreater(bluray.black_bytes(self.of(["menu:m"], end_black=12)), 2 * one)
+        self.assertGreater(bluray.black_bytes(self.of(["menu:m"], end_black=20)), 2 * one)
 
     def test_whole_seconds_from_none(self):
         for n in (0, 1, 60):
             self.assertEqual(self.of(["menu:m"], end_black=n).disc.bluray_end_black, n)
-        self.assertEqual(self.of(["menu:m"]).disc.bluray_end_black, 5)
+        self.assertEqual(self.of(["menu:m"]).disc.bluray_end_black, 8)
         for bad in (-1, 2.5, "5", None):
             with self.assertRaises(ProjectError) as e:
                 self.of(["menu:m"], end_black=bad)
@@ -183,11 +183,11 @@ class TestTheSetting(unittest.TestCase):
             page.click(".nav-item[data-view=disc]")
             field = page.locator("#inspector [data-k='bluray.end_black']")
             field.wait_for()
-            self.assertEqual((field.input_value(), field.get_attribute("placeholder")), ("", "5"))
+            self.assertEqual((field.input_value(), field.get_attribute("placeholder")), ("", "8"))
             of = page.locator("#inspector label", has=page.locator("[data-k='bluray.end_black']"))
             self.assertIn("黒い画面", of.inner_text())
-            # (5 is the default and leaves no key; 0 is none at all)
-            for typed, kept in (("0", 0), ("12", 12), ("5", None), ("-3", 0), ("", None)):
+            # (8 is the default and leaves no key; 0 is none at all)
+            for typed, kept in (("0", 0), ("12", 12), ("8", None), ("-3", 0), ("", None)):
                 field.fill(typed)
                 field.press("Tab")
                 until(page, f"(S.project.disc.bluray?.end_black ?? null) === {json.dumps(kept)}")

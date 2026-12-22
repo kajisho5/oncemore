@@ -307,7 +307,7 @@ class TestDiscs(Media):
         p = self.project({"source": "media/faint.mkv", "audio": {"codec": "lpcm"}})
         bd = self.work()
         B.build_bluray(p, bd, quiet, fast=True, cache=False)
-        clip = max(glob.glob(os.path.join(bd, "BDMV", "STREAM", "*.m2ts")), key=os.path.getsize)
+        clip = os.path.join(bd, "BDMV", "STREAM", "00001.m2ts")
         self.assertEqual(stream(clip)["codec_name"], "pcm_bluray")
         self.assertEqual(stream(clip)["bits_per_raw_sample"], "24")
         self.assertEqual(stream(clip)["bit_rate"], "2304000")

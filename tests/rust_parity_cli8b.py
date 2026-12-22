@@ -43,7 +43,7 @@ def _disc(d):
     return SimpleNamespace(standard=d.get("standard", "NTSC"), fps=tuple(d.get("fps", [30000, 1001])),
                            bluray_video=d.get("bluray_video", "1080"), bluray_quality=d.get("bluray_quality", 19),
                            bluray_hardware=d.get("bluray_hardware", False),
-                           bluray_end_black=d.get("bluray_end_black", 5))
+                           bluray_end_black=d.get("bluray_end_black", 8))
 
 
 def _video(v):

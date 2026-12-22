@@ -13905,20 +13905,25 @@ The same late answers showed three more.
 A user's show of 4 hours 19 minutes ended too early on their set-top player: at 17 seconds before
 the end the picture and the sound stopped together, stood for 0.8 s, one picture of three seconds
 later was shown, and then the menu came. We have neither that disc nor that player. A disc made here in
-the same way has every picture, and libbluray reads it to the end; VLC drops the last five to seven
-pictures at the same place, the jump to the menu.
+the same way has every picture, and libbluray reads it to the end. VLC does in little what that player
+does: at the jump to the menu it drops the last five to seven pictures of the title.
 
-What we take from it, and have not proved: a player reads and decodes ahead of what it shows, and when
-the reading of a title ends it goes on to the navigation command at once and drops what it has not
-shown yet. What is lost is then an amount of data and not of time, here 10 to 14 MB, and a title of a
-low bit rate loses the more seconds by it. What a disc can do is to have something else there to lose.
+What we take from it, and have not proved for that player: a player reads and decodes ahead of what it
+shows, and when the reading of a title ends it goes on to the navigation command at once and drops what
+it has not shown yet. What is lost is then an amount of data and not of time, here some 17 MB at the
+disc's 8 Mbit/s, and a title of a low bit rate loses the more seconds by it. What a disc can do is to
+have something else there to lose.
 
-* **A title is followed by five seconds of black and silence**, as a second play item of its playlist
-  (bdmvkit's `Title.tail`), at 36 Mbit/s, near the most a Blu-ray lets pass: some 23 MB, twice what was
-  seen to be cut. A good player shows black for five seconds before the menu.
+* **A title is followed by eight seconds of black and silence**, as a second play item of its playlist
+  (bdmvkit's `Title.tail`), at 36 Mbit/s, near the most a Blu-ray lets pass: some 36 MB, twice what was
+  seen to be cut (the end of a show may have more bits than its average). A good player shows black for
+  eight seconds before the menu.
+* **VLC shows the title whole with it.** A title of 192 numbered pictures, then a menu: without the black
+  the last one shown was the 187th, with it the 192nd. So the step from one play item to the next is
+  not where such a player drops anything; the jump out of the playlist is.
 * **It is black, and still that large.** Black compresses to nothing, so the picture carries noise of one
   step round black (luma 15, 16), which no screen shows, and the encoder is told to fill its rate with
-  it. The other way, filler data between the pictures, was tried and gave 22 MB; whether a player's
+  it. The other way, filler data between the pictures, was tried and gave as much; whether a player's
   reader counts what its decoder throws away is not known, so the noise was taken.
 * **An item and not the title's own last seconds.** The title's clip stays as it was encoded or copied,
   its cache too; it works for a copied stream and for every kind of sound; one clip does for all titles
@@ -13927,7 +13932,7 @@ low bit rate loses the more seconds by it. What a disc can do is to have somethi
   several clips.
 * **Not after a title that goes on to another title** (its end action, a playlist, Play all): the black
   would stand between them. Only the last one of a playlist has it.
-* **`disc.bluray.end_black`** (*Black after a title*, in the disc's Blu-ray settings): the seconds, 5 when
+* **`disc.bluray.end_black`** (*Black after each title*, in the disc's Blu-ray settings): the seconds, 8 when
   absent, 0 for none. Its data is in the plan of the disc's room.
 * The black has no chapter of its own.
 * A DVD has nothing of the kind: none was seen to end early, and the decoder of a DVD holds 1.8 Mbit

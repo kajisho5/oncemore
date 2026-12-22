@@ -486,7 +486,7 @@ class Disc:
     bluray_video: str = "1080"    # the Blu-ray's picture: "1080" or "720" (50 / 59.94p)
     bluray_quality: int = 19      # the Blu-ray titles' x264 CRF (lower: better, bigger)
     bluray_hardware: bool = False  # the titles' picture by the Mac's encoder (§235)
-    bluray_end_black: int = 5     # seconds of black after a title that goes on to a menu (§488)
+    bluray_end_black: int = 8     # seconds of black after a title that goes on to a menu (§488)
     web_height: int = 720         # the web version's titles: lines (480, 720, 1080)
     web_quality: int = 21         # ... their x264 CRF
     web_audio_bitrate: int = 160_000   # ... their AAC sound
@@ -1643,7 +1643,7 @@ class _Builder:
             bluray_video=dd.get("bluray", {}).get("video", "1080"),
             bluray_quality=int(dd.get("bluray", {}).get("quality", 19)),
             bluray_hardware=dd.get("bluray", {}).get("hardware_encoder", False) is True,
-            bluray_end_black=int(dd.get("bluray", {}).get("end_black", 5)),
+            bluray_end_black=int(dd.get("bluray", {}).get("end_black", 8)),
             web_height=int(dd.get("web", {}).get("height", 720)),
             web_quality=int(dd.get("web", {}).get("quality", 21)),
             web_audio_bitrate=self.bitrate("disc.web.audio_bitrate",
