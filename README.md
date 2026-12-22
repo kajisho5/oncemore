@@ -280,7 +280,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   cut at its real width), then drag buttons, text and rectangles where you want them —
   Shift-click (or ⌘-click) or a box dragged around them selects several (on
   the menu or in the Layers panel; clicked again, one is taken out), with
-  align / distribute buttons, snapping guides, arrow-key nudging and ⌘D to
+  align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
   duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
   rectangle or picture has handles to resize it (Shift: keep the

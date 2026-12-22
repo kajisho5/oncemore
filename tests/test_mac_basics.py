@@ -366,11 +366,11 @@ class TestMacBasicsPage(unittest.TestCase):
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 960)
             self.assertLessEqual(page.locator("#p-right").bounding_box()["x"]
                                  + page.locator("#p-right").bounding_box()["width"], 960)
-            # a wide window: the panels as wide as before
+            # a wide window: the panels at their own widths (Properties 300, §463)
             wide = self.page(browser, viewport={"width": 1400, "height": 900})
             self.go(wide)
             self.assertAlmostEqual(wide.locator("#p-left").bounding_box()["width"], 1400 * 0.34, delta=3)
-            self.assertAlmostEqual(wide.locator("#p-right").bounding_box()["width"], 280, delta=3)
+            self.assertAlmostEqual(wide.locator("#p-right").bounding_box()["width"], 300, delta=3)
             browser.close()
 
 

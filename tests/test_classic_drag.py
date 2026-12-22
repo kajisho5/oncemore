@@ -155,6 +155,9 @@ class TestClassicDrag(unittest.TestCase):
             page.mouse.move(b1["x"] + b1["width"] + 10, b1["y"] + b1["height"] + 6, steps=6)
             page.mouse.up()
             self.assertEqual(page.locator(".stage .el.selected").count(), 2)
+            # (the menu stays where it is: the align buttons come under it, §464)
+            page.locator(".align-tools").wait_for()
+            self.assertEqual(page.locator("#stage").bounding_box(), stage)
             # a click on empty space clears it
             page.mouse.click(stage["x"] + stage["width"] - 20, stage["y"] + 20)
             self.assertEqual(page.locator(".stage .el.selected").count(), 0)

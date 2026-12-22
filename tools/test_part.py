@@ -17,7 +17,9 @@ and fails when one is skipped.
 The third form runs the tests that drive the page with the app's answers late
 and out of order, as on a busy machine (§460): a test that only passes on a
 fast one fails here. `--changed` takes the test files changed since
-origin/main; those run once without the delay too. Before a push:
+origin/main. Those run once without the delay too, and when the app's page or
+its server changed, so does every file that drives the page: a change there can
+break a test of any age (§464). Before a push:
 
     python tools/test_part.py --slow --changed
 
@@ -91,13 +93,26 @@ def drives_page(module):
         return "playwright" in fh.read()
 
 
-def changed(base="origin/main"):
-    """The test files that are not as in `base`, with those not committed yet."""
+def changed_files(base="origin/main"):
+    """The files that are not as in `base`, with those not committed yet."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout
     fork = git("merge-base", base, "HEAD").strip()
-    files = set((git("diff", "--name-only", fork) + git("ls-files", "--others", "--exclude-standard")).split("\n"))
+    return set((git("diff", "--name-only", fork) + git("ls-files", "--others", "--exclude-standard")).split("\n")) - {""}
+
+
+def changed(files):
+    """The test files among them."""
     return [m for m in modules() if m.replace(".", "/") + ".py" in files and m != ALONE]
+
+
+def reached(files):
+    """The test files to run at normal speed for these changes: those changed,
+    and all that drive the page when the page or its server changed."""
+    # (in CI its other jobs run them)
+    page = not os.environ.get("CI") and any(f.startswith("oncemore/gui/") for f in files)
+    mods = changed(files)
+    return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 
 def run(names, no_skip=False, workers=None, slow=0):
@@ -129,15 +144,19 @@ def main(argv):
     args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed")]
     no_skip = "--no-skip" in argv
     if "--slow" in argv:
-        mods = changed() if "--changed" in argv else args or modules()
+        files = changed_files() if "--changed" in argv else set()
+        mods = changed(files) if "--changed" in argv else args or modules()
         late = tests_of([m for m in mods if m != ALONE and drives_page(m)])
+        whole = reached(files)
+        whole = [m for m in SLOW if m in whole] + [m for m in whole if m not in SLOW]
         if "--list" in argv:
-            print("\n".join(late))
+            print("\n".join(late + whole))
             return 0
         print(f"answers up to {SLOW_MS} ms late: {len(late)} tests", flush=True)
         failed = run(late, slow=SLOW_MS)
-        if "--changed" in argv:
-            failed += run(tests_of(mods)) if mods else []
+        if whole:
+            print(f"at normal speed: {len(whole)} files", flush=True)
+            failed += run(whole)
         return 1 if failed else 0
     if no_skip:
         if not args:

@@ -13370,3 +13370,21 @@ Tests: `tests/test_late_462.py`.
   timeline's two times are shown whole; the last digits were cut.
 
 Tests: `tests/test_type_463.py`.
+
+## 464. A change to the page is tried by every test that drives it, before a push
+
+Four tests of 1.6.28 failed in CI, not here. Two opened a recent project by its
+place in the list (§462); they would have failed here, but the check had been run
+before that last change and only a few tests after it. The other two were in files
+nothing had changed, so `--changed` did not run them: one held the old width of
+Properties (§463), and one found a fault:
+
+* *The menu's picture moved down* when several objects were selected, because the
+  align buttons came in above it; the pointer was then on another place, and a
+  click near the picture's edge no longer cleared the selection. They come under
+  the picture now.
+* `python tools/test_part.py --slow --changed` also runs every file that drives the
+  page, at normal speed, when anything in `oncemore/gui/` changed. In CI the
+  other jobs do that. It is run after the last change, whole, not in part.
+
+Tests: `tests/test_classic_drag.py`, `tests/test_ci_needs.py`.
