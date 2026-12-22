@@ -12947,3 +12947,12 @@ build. This is that part.
 under `rust/` is in it, that no crate comes from a registry, that an archive
 lacking a file is refused, and that the workflow, the app and both READMEs
 point to it.
+
+## 444. Tests that count what a page does wait for the count
+
+`test_burn_cancel_asked_in_page_while_the_writers_go_on` failed on the macOS
+runner: 2 progress requests in 1.5 s, not 3, the machine being busy. What it
+checks is that progress goes on while the question waits, not how fast. It and
+the two like it in `tests/test_app_293.py` now wait, up to 30 s, until the page
+has asked that often, and check that the question is still open. (§439 to §443
+are on branches of their own.)
