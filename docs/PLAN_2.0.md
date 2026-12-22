@@ -54,42 +54,54 @@ the work is done twice again (it counts programs started, never seconds).
 - [ ] The app's size: what is in it and not used
 - [ ] Code nothing calls any more, once the Python engine is out of the app
 
-### What other authoring apps have and this one does not
+### Eight new things (decided 2026-12-22)
 
-Read in the manuals and product pages of eight other apps for the Mac and Windows (2026-12-22), then
-checked here in the schema and the manual. The most useful first:
+The manuals and product pages of eight other authoring apps for the Mac and Windows were read, and each thing they have was
+looked for here in the schema and the manual. What they have and oncemore does not is filled in, and three things go
+past all of them (marked *). All eight are in 2.0.0, and the film for 2.0 shows each of them; one that is dropped is
+taken out of the film too.
 
-- [ ] More ready-made menus: 4 here, 50 to 130 there, by occasion (recital, wedding, travel, birthday, seasons)
-- [ ] The title's own picture: crop, rotate, brightness, contrast and saturation. Here only pictures on a menu have
-      them (`adjust`); a video has fit or fill
-- [ ] A logo or a line of text over a title's video, with a place, a size and an opacity
-- [ ] A disc folder made elsewhere (VIDEO_TS, BDMV) burned as it is
-- [ ] Titles read back from a Blu-ray folder or image, as from a DVD
-- [ ] Music under a title's own sound, and a voice recorded over it; less noise in the sound
-- [ ] BD-R of 100 GB (with the 4K discs)
+Written once, in Rust: 2.0's app runs on the Rust engine, and the Python one stays what 1.6 was, for the parity
+tests. The schema and the page are shared. Each has page tests, engine tests on real files, both
+READMEs, the manual in ten languages, and a DECISIONS entry.
 
-What nobody else in that list does on a Mac: 4K discs with menus from one's own footage (one app does it, on Windows with a
-graphics card of its own), and 1080 at 59.94p as a plain Blu-ray (the one that offers it writes AVCHD 2.0, as planned above).
+- [ ] * **Menus from the footage.** The best still pictures of the titles (sharp, bright enough, nobody mid-blink, not
+      alike), a palette taken from them, and the calm part of the picture for the words. From them many designs by occasion
+      (recital, wedding, travel, birthday, film, sport, seasons), with fonts that may be shipped (OFL). Every one is an ordinary
+      menu afterwards: each element can be moved and changed. Others: 50 to 130 fixed designs; here 4 now
+- [ ] * **The disc is tried before it is burned.** A player's rules are played through on the finished image: every button of
+      every menu, every chapter, each title to its last picture, Return and Top Menu, sound and subtitle choices. The report says
+      what was pressed and what came, and a fault stops the burn unless the person says go on
+- [ ] * **4K discs, with menus** (below). Called experimental until somebody has seen one play on a player
+- [ ] **1080 at 59.94p**, as AVCHD 2.0 (above)
+- [ ] **The title's own picture**: crop, black bars taken off, a quarter turn and a mirror, brightness, contrast and
+      saturation, seen in the preview as on the disc. Now only pictures on a menu have them (`adjust`)
+- [ ] **Text and pictures over a title**: place, size, opacity, from when to when, moved with the mouse on the picture
+- [ ] **Sound**: music under a title that steps back where somebody speaks, a voice recorded over it, fades, less noise
+- [ ] **Discs opened again**: titles and chapters read back from a Blu-ray folder or image as from a DVD, without a second
+      encode where the format allows it (discs without copy protection only), and a disc folder made elsewhere
+      (VIDEO_TS, BDMV) burned as it is
 
-## After 2.0: 4K discs (Ultra HD Blu-ray)
+### 4K discs (Ultra HD Blu-ray), experimental
 
-Asked for by the owner; it replaces §238's "not planned" when it is built. It is a format of its own, not a
+It replaces §238's "not planned" when it is built. It is a format of its own, not a
 setting of the Blu-ray one: HEVC Main 10 at 2160p up to 59.94p, and its own version of the index, playlists and clip
-files, which bdmvkit does not write.
+files, which bdmvkit does not write yet.
 
-- [ ] First a disc of a few minutes, to learn whether it plays: BD-R 25 or 50 GB, no menu, then one menu.
-      Reports of people who burned one differ by player and by disc size: nine players and recorders that
-      played one, four recorders that did not, 100 GB discs more often refused or stuttering; one tester
-      needed an (empty) AACS folder beside BDMV, and a key frame at 0 s. No maker promises it. No player here:
-      the build goes on only after somebody has seen one play
 - [x] Tried by hand (2026-12-22): HEVC Main 10 at 3840x2160, 23.976p and 59.94p, HDR10, encoded with x265
       (`uhd-bd=1`) and laid out by a changed copy of bdmvkit (files of version 0300, stream type 0x24, video
       format 8: the values of libbluray's public header). libbluray, VLC and mpv open both titles and show
       the pictures. It says nothing about a player under a TV; the fields for HDR in the playlist and the
       clip file are not written yet
 - [ ] What can be written from public descriptions (bdmvkit's rule); there is no public specification
+- [ ] Menus on it (HDMV at 1920x1080 over the 4K picture), tried in the same players
 - [ ] HDR10 beside SDR; the sources' 10 bits kept
-- [ ] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it
+- [ ] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it.
+      Reports of people who burned one differ by player and by disc size: nine players and recorders that
+      played one, four recorders that did not, 100 GB discs more often refused or stuttering; one tester
+      needed an (empty) AACS folder beside BDMV, and a key frame at 0 s. No maker promises it. No player here
+- [ ] The encoder in the app: its own ffmpeg (`macos/build_ffmpeg.sh`) has x264 but not x265 yet. x265 goes in
+      (GPL, as the app); the Mac's own HEVC encoder is the quick choice beside it
 
 ## 3. The switch
 
