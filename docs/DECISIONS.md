@@ -12959,3 +12959,27 @@ wrong" names the menu `program` and links to it. The chapter menu's label size
 is given as 2 or more, as the schema has it (§309), not 6 to 40.
 `tests/test_manual_menus.py` checks the section, the names of the settings it
 uses against the app's own, and the links.
+
+## 442. Help: questions and answers
+
+The question of §441 ("do I need these?") is one of many: the manual says how
+each thing is made, not which of two like things to use, what may be deleted
+or what a name the app chose means. Both manuals now have "Questions and
+answers" (`{#faq}`) before "When something goes wrong": 67 questions in ten
+groups, from the issues, the release notes and the names and warnings the app
+shows. An answer starts with the answer, names the place in the app's own
+words and links to the section with the detail. It has no lists in lists, which
+the help cannot draw.
+
+What the sections lacked was put there: Quick disc, `removed/` and the hidden
+folders, Remove unused files, Convert to ordinary menus, Use for every title, a
+menu's ID, how much fits a DVD (from `encode.plan_bitrate`: the check's
+warning below 4.5 Mbit/s), Split into two discs, Fast encoding, Pause and the
+queue. What was stale was corrected: links to chapters follow when one is added
+or removed (§151), the ranges of the sound's delay and volume, a pop-up menu
+that shows more than its buttons, a subtitle track's own size (§338), and the
+Build panel's folder, which is called Destination.
+
+`tests/test_faq.py` checks that both languages have the same groups, questions
+and links, that every link of the manuals leads to a heading, that the words in
+bold are the app's own in that language, and that no list is nested.
