@@ -260,6 +260,7 @@ def _burn_one(name, a):
     return _caught({
         "check_speed": lambda: burn.check_speed(a[0]),
         "parse_hdiutil_list": lambda: burn.parse_hdiutil_list(a[0]),
+        "mac_device": lambda: burn.mac_device(a[0], a[1]),
         "failure_hint": lambda: list(burn.failure_hint(a[0], a[1])),
         "progress_of": lambda: burn.progress_of(a[0]),
         "detail_of": lambda: burn.detail_of(a[0]),

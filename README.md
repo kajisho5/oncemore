@@ -693,7 +693,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   image, a folder, a disc burned now or several copies, to the Build panel
   with the format and output chosen, or File > Burn disc image… (§318).
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
-  ⌘Z / Ctrl+Z undoes. The UI follows your browser language (English/日本語;
+  ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
+  build's log say (§476) (English/日本語;
   Edit > Preferences switches it, sets the brightness and the theme: Auto,
   the default, follows the system's light or dark appearance). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
@@ -2107,6 +2108,10 @@ By hand:
   image…** list the writers the computer reports (macOS: `hdiutil burn
   -list`; Linux: the optical drives, `/dev/sr0` …; ↻ looks again), the
   first one when none is chosen, and *Other* for a device typed by hand.
+  hdiutil is given the writer's path in the I/O Registry, never its name,
+  and nothing when it is the only one (§477). A burn that fails after a
+  build has **Burn this image again…** beside its error: nothing is built
+  again.
 * **Many copies** — build the image once, then **File > Burn disc image…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),

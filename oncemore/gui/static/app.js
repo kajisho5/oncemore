@@ -488,6 +488,7 @@ const I18N = {
     start_at: "Start at", start_at_hint: "Empty: start now. Otherwise at that time today (tomorrow if it has gone by). Keep the app open; the Mac stays awake until then, and Cancel stops the wait.",
     step_wait: "Waiting until {i}", step_wait_disc: "Waiting for a blank disc",
     err_start_at: "A start time is hours and minutes, like 22:30 on a 24-hour clock.", err_burn_test_mac: "A test write needs a Mac.",
+    burn_again: "Burn this image again…", burn_again_hint: "The disc image is made: it is written to a disc as it is, and nothing is built again.",
     bp_no_writer: "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
     bp_no_blank: "There is no blank disc in the writer, or the disc cannot be written. Insert a new blank disc (a DVD-R / DVD+R, or a BD-R for a Blu-ray image).",
     bp_too_small: "The image does not fit on this disc. A DVD image over 4.7 GB needs a dual-layer blank (DVD+R DL); a Blu-ray image over 25 GB needs a BD-R DL.",
@@ -1236,6 +1237,7 @@ const I18N = {
     start_at: "開始時刻", start_at_hint: "空欄ならすぐに始めます。時刻を入れると今日のその時刻（過ぎていれば明日）に始めます。それまでアプリを開いたままにしてください。Mac はスリープせず、キャンセルで待つのをやめます。",
     step_wait: "{i} まで待っています", step_wait_disc: "空のディスクを待っています",
     err_start_at: "開始時刻は 24 時間制の時と分で指定します（例：22:30）。", err_burn_test_mac: "テスト書き込みには Mac が必要です。",
+    burn_again: "このイメージをもう一度書き込む…", burn_again_hint: "ディスクイメージはできているので、ビルドはやり直さず、そのまま書き込みます。",
     bp_no_writer: "ドライブが見つかりません。ドライブをつないで電源を入れるか、「ドライブ」に名前を入れてください。",
     bp_no_blank: "ドライブに空のディスクが入っていないか、書き込めないディスクです。新しい空のディスク（DVD-R／DVD+R、Blu-ray のイメージなら BD-R）を入れてください。",
     bp_too_small: "イメージがこのディスクに入りきりません。4.7 GB を超える DVD のイメージには 2 層のディスク（DVD+R DL）、25 GB を超える Blu-ray のイメージには BD-R DL が要ります。",
@@ -1560,10 +1562,20 @@ function warnText(w, codes) {
 // in the engine and fails for one that is not here.
 const SAID_WHAT = [[/^text (\d+) \((['"].*['"])\)$/, (n, x) => `${n} 番目のテキスト${saidQ(x)}`], [/^button (['"].*['"])$/, (x) => `ボタン${saidQ(x)}`]];
 const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
-const saidWhat = (x) => { for (const [re, f] of SAID_WHAT) { const h = re.exec(x); if (h) return f(...h.slice(1)); } return x; };
+const saidWhat = (x) => saidBy(SAID_WHAT, x) ?? x;
 // (a place is at the head of most: the title, menu or playlist, then its field)
 const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
 const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル" };
+const saidBy = (shapes, x) => { for (const [re, say] of shapes) { const h = re.exec(x); if (h) return say(...h.slice(1)); } return null; };
+const SAID_CAPTION = [
+  [/^shown (\S+)s late/, (x) => `は ${x} 秒遅れて表示されます（前の字幕からの間が短く、文字が多すぎます）。`],
+  [/^is a picture \((.+)\), not text/, (x) => `は文字ではなく画像（${x}）なので、送りません。`],
+  [/^(\S+) character\(s\) have no closed-caption character and become spaces: (.+)$/, (n, x) => `には、クローズドキャプションで使えない文字が ${n} 個あり、空白になります：${x}`],
+  [/^line (\S+) is (\S+) characters, a caption row holds (\S+): wrapped onto (\S+) rows$/, (k, n, m, w) => `の ${k} 行目は ${n} 文字で、1 行に入る ${m} 文字を超えるため、${w} 行に折り返します。`],
+  [/^"(.+)" is (\S+) characters without a space/, (x, n) => `の「${x}」は空白なしで ${n} 文字続くので、途中で行を分けます。`],
+  [/^needs (\S+) rows, a pop-on caption shows (\S+): "(.*)" is left out$/, (n, m, x) => `は ${n} 行必要ですが、表示できるのは ${m} 行までなので、「${x}」を省きます。`],
+  [/^is written vertically/, () => "は縦書きですが、横書きで送ります。"],
+];
 const SAID_COPY = [
   [/^the video is (.+), not H\.264$/, (x) => `映像が H.264 ではなく ${x} です`],
   [/^the H\.264 profile is (.+), not High or Main$/, (x) => `H.264 のプロファイルが High か Main ではなく ${x} です`],
@@ -1579,13 +1591,13 @@ const SAID_COPY = [
   [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
 ];
 const SAID_JA = [
-  [/^(menu .+): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
-  [/^(menu .+): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
+  [/^(.+?): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
+  [/^(.+?): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
   [/^(.+): (.+) has sound and no picture; the title shows a black picture \(give it a still: .+\)$/, (p, x) => `${saidAt(p)}：「${x}」は音だけで映像がないため、画面は黒くなります。静止画を付けるか、スライドショーにしてください。`],
   [/^(.+?)\.picture: the source has a picture of its own; the still is not used$/, (p) => `${saidAt(p)}：素材に映像があるので、静止画は使いません。`],
-  [/^(.+): (.+) is HDR video; this ffmpeg has no zscale filter/, (p, x) => `${saidAt(p)}：「${x}」は HDR の映像ですが、この ffmpeg には色を変換する機能（zscale）がないため、ディスクでは眠い色になります。zimg 入りの ffmpeg を入れてください。`],
+  [/^(.+): (.+) is HDR video; this ffmpeg has no zscale filter/, (p, x) => `${saidAt(p)}：「${x}」は HDR の映像ですが、この ffmpeg には色を変換する機能（zscale）がないため、ディスクでは色が薄く見えます。zimg 入りの ffmpeg を入れてください。`],
   [/^(.+)\.captions: closed captions are for DVD and are left out here$/, (p) => `${saidAt(p)}：クローズドキャプションは DVD 用なので、入れません。`],
-  [/^(.+)\.captions: (\S+) line\(s\) skipped/, (p, n) => `${saidAt(p)}：クローズドキャプションの読めない行を ${n} 行とばしました。`],
+  [/^(.+)\.captions: cue (\d+) at (\S+): (.+)$/, (p, n, at, x) => `${saidAt(p)}：クローズドキャプションの ${n} 番目（${at}）${saidBy(SAID_CAPTION, x) ?? x}`],
   [/^(.+)\.audio\.codec: DTS only: a DVD player without a DTS decoder/, (p) => `${saidAt(p)}：音声が DTS だけです。DTS に対応していない DVD プレーヤーでは、アンプにつながない限り音が出ません（ふつうは AC-3 か LPCM の音声も入れます）。`],
   [/^(.+)\.angles: an AVCHD card leaves angles out$/, (p) => `${saidAt(p)}：AVCHD のカードにはアングルを入れられないので、省きます。`],
   [/^(.+)\.angles: this oncemore's bdmvkit writes no Blu-ray angles; they are left out here$/, (p) => `${saidAt(p)}：この版では Blu-ray のアングルを書き出せないので、省きます。`],
@@ -1594,7 +1606,7 @@ const SAID_JA = [
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) start after the end of the video and will not show$/, (p, j, n) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、映像が終わったあとの時刻なので表示されません。`],
   [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) do not fit on the picture at size (\S+) \(the first at (.+)\); they are drawn smaller$/, (p, j, n, z, at) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、サイズ ${z} では画面に収まらないので小さく描きます（最初は ${at}）。`],
   [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。「トランスコードしない」を外すと、映像を ${c} Mbit/s までにエンコードします。`],
-  [/^(.+)\.transcode: the picture is encoded for the Blu-ray anyway: (.+)$/, (p, why) => `${saidAt(p)}：そのままでは Blu-ray に入れられないので、映像をエンコードします。理由：${why.split("; ").map((x) => { for (const [re, f] of SAID_COPY) { const h = re.exec(x); if (h) return f(...h.slice(1)); } return x; }).join("、")}。`],
+  [/^(.+)\.transcode: the picture is encoded for the Blu-ray anyway: (.+)$/, (p, why) => `${saidAt(p)}：そのままでは Blu-ray に入れられないので、映像をエンコードします。理由：${why.split("; ").map((x) => saidBy(SAID_COPY, x) ?? x).join("、")}。`],
   [/^(.+)\.buttons\[(\d+)\]: ends at (\S+)s, after the title \((\S+)s\); shown to its end$/, (p, j, a, b) => `${saidAt(p)}：映像の上のボタン ${+j + 1} の終わり（${a} 秒）がタイトルの長さ（${b} 秒）を過ぎているので、最後まで表示します。`],
   [/^(playlists\[\d+\])\.order: a DVD plays the items as listed/, (p) => `${saidAt(p)}：DVD では一覧の順に再生します（シャッフルなどの順番は、Blu-ray とウェブ版だけで効きます）。`],
   [/^(.+)\.slideshow: (\S+) pictures need at least (\S+)s; the music \((\S+)s\) ends before them$/, (p, n, a, b) => `${saidAt(p)}：写真 ${n} 枚には ${a} 秒以上かかるので、音楽（${b} 秒）が先に終わります。`],
@@ -1624,7 +1636,7 @@ const SAID_JA = [
   [/^title (.+) has no recording yet: add its video$/, (x) => `タイトル${saidQ(x)}には、まだ動画がありません。動画を追加してください。`],
   [/^disc\.label normalised to (.+)$/, (x) => `ディスク名を${saidQ(x)}にしました（プレーヤーで使える文字だけにします）。`],
   [/^disc\.label (.+) is the ISO 9660 name and the one players read; a computer shows (.+)$/, (a, b) => `プレーヤーにはディスク名が${saidQ(a)}と出ます。パソコンでは${saidQ(b)}と出ます。`],
-  [/^disc\.label: a computer shows (.+?): it has (.+), which a disc's name cannot hold/, (a, b) => `パソコンではディスク名が${saidQ(a)}と出ます。${b.replace(/'/g, "")} はディスク名に使えない文字なので省きます。`],
+  [/^disc\.label: a computer shows ('[^']*'|"[^"]*")(?:, not the label as written)?: it has (.+), which a disc's name cannot hold/, (a, b) => `パソコンではディスク名が${saidQ(a)}と出ます。ディスク名に使えない文字は省きます：${b.replace(/'/g, "")}`],
   [/^disc\.label: a computer shows (.+?), not the label as written: it is more than 32 characters$/, (a) => `ディスク名が 32 文字を超えているため、パソコンでは${saidQ(a)}と出ます。`],
   [/^disc\.label: a computer shows (.+?), not the label as written: /, (a) => `ディスク名に使えない文字があるため、パソコンでは${saidQ(a)}と出ます。`],
   [/^menu (.+): what comes in comes in again each time the menu loops; set its loop point to (\S+) s or later to play it once$/, (m, x) => `メニュー${saidQ(m)}：ループするたびに、入ってくる動きも繰り返します。1 回だけにするには、ループポイントを ${x} 秒以降にしてください。`],
@@ -1658,10 +1670,7 @@ const SAID_JA = [
   [/^\s*menu font: (.+)$/, (x) => `メニューのフォント：${x}`],
   [/^Encode cache: removed (\S+) entr(?:y|ies) used longest ago \((\S+) GB\) to keep it under (\S+) GB$/, (n, a, b) => `エンコード済みの古いファイルを ${n} 個（${a} GB）消して、${b} GB 以内にしました。`],
 ];
-function saidJa(m) {
-  for (const [re, say] of SAID_JA) { const h = re.exec(m || ""); if (h) return say(...h.slice(1)); }
-  return null;
-}
+const saidJa = (m) => saidBy(SAID_JA, m || "");
 // a line of a job's log
 const logLine = (e) => `${e.level === "warn" ? "⚠ " : ""}${LANG === "en" ? e.message : warnText(e.message, S.check?.summary?.warning_codes)}`;
 function hintText(e) {
@@ -8467,9 +8476,10 @@ function renderBuild(m, jobOnly = false) {
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(warnText(w, S.check?.summary?.warning_codes || {}))}</li>`).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.image ? `<button id="burn-again" title="${esc(t("burn_again_hint"))}">${esc(t("burn_again"))}</button>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
@@ -8499,6 +8509,9 @@ function renderBuild(m, jobOnly = false) {
       if (r != null && S.job) { S.job.paused = r; renderSidebar(); }
     };
     $("#btn-check").onclick = runCheck;
+    // (the image is made: only the writing is done again, with the dialog's drive; §477)
+    const ba = $("#burn-again");
+    if (ba) ba.onclick = () => api("/api/disc_image?" + new URLSearchParams({ path: error.image })).then((info) => burnImageRun(info)).catch((e) => alert(errText(e)));
     const rv = $("#reveal");
     if (rv) rv.onclick = () => api("/api/reveal", { method: "POST", body: { path: relPath(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv) } }).catch((e) => alert(errText(e)));
   };

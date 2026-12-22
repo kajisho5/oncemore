@@ -489,6 +489,8 @@ h3 { font-size: var(--fs-sm); margin: var(--sp-4) 0 var(--sp-2); color: var(--c-
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* controls: raised grey buttons, light text fields with dark text, grey pop-up menus */
+/* (a button's words stay whole: Japanese breaks anywhere, "一時停 / 止"; §476) */
+button { word-break: keep-all; overflow-wrap: break-word; }
 button { background: var(--raised); border: 1px solid var(--c-bg-0); border-radius: var(--r-md); padding: 1px 10px;
          font-size: var(--fs-sm); color: var(--c-text); box-shadow: var(--bevel); }
 button:hover:not(:disabled) { border-color: var(--c-bg-0); background: var(--raised-hi); }
@@ -756,7 +758,7 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .build-panel { padding: var(--sp-2) var(--sp-3); overflow: auto; }
 /* (the settings keep their height while a job says how it goes: the panel scrolls; §459) */
 #sidebar > .build-panel { flex: none; overflow: visible; }
-.build-top { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.build-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
 /* Build > Add to queue (DECISIONS §237) */
 .queue-card h3 { margin-top: 0; }
 .queue-item .row { gap: var(--sp-1); }
@@ -961,6 +963,9 @@ input.off { opacity: .45; }
 /* the part of a recording a title leaves out (its start and end, §205) */
 .trim-shade { position: absolute; top: 0; bottom: 0; background: var(--c-scrim); opacity: .75; pointer-events: none; z-index: 1; }
 .timeline .trim-shade { top: 4px; bottom: 4px; }
+/* (narrow: to a second line, not out of the panel; §476) */
+.trim-row { flex-wrap: wrap; }
+.trim-row > * { flex: 0 1 auto; }
 .trim-row label { display: inline-flex; align-items: center; gap: 4px; }
 .hint.warn { color: var(--warn); }
 .join-list { margin: 4px 0 8px 18px; padding: 0; }

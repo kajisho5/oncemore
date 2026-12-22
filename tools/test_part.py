@@ -88,9 +88,13 @@ def tests_of(names):
     return sorted(out, key=lambda t: t.rsplit(".", 1)[1] not in SLOW_TESTS)
 
 
-def drives_page(module):
+def source(module):
     with open(os.path.join(ROOT, *module.split(".")) + ".py", encoding="utf-8") as fh:
-        return "playwright" in fh.read()
+        return fh.read()
+
+
+def drives_page(module):
+    return "playwright" in source(module)
 
 
 def changed_files(base="origin/main"):
@@ -110,8 +114,14 @@ def reached(files):
     """The test files to run at normal speed for these changes: those changed,
     and all that drive the page when the page or its server changed."""
     # (in CI its other jobs run them)
-    page = not os.environ.get("CI") and any(f.startswith("oncemore/gui/") for f in files)
+    files = set(files)
+    here = not os.environ.get("CI")
+    page = here and any(f.startswith("oncemore/gui/") for f in files)
     mods = changed(files)
+    # (and those that read a changed file by its name: a help page, a workflow,
+    # a style; §477)
+    read = {os.path.basename(f) for f in files if here and not f.endswith((".py", ".rs"))}
+    mods += [m for m in modules() if m not in mods and m != ALONE and any(n in source(m) for n in read)]
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 

@@ -6398,7 +6398,7 @@ as "(before the first play: no name, no button)"; reading back a list's
 label format skips an unnamed first chapter. Nothing changes without the
 option.
 
-* Tests: `tests/test_nick_1614.py` (TestFirstAtPlay, TestApp.test_names_dialog).
+* Tests: `tests/test_menus_1614.py` (TestFirstAtPlay, TestApp.test_names_dialog).
 
 ## 226. The jingle file from anywhere on the disk
 
@@ -6410,7 +6410,7 @@ into the project's media and chosen in the list. With no sound in the
 project yet the list is hidden and the hint says to choose one; Detect
 without one says the same instead of doing nothing.
 
-* Tests: `tests/test_nick_1614.py` (TestApp.test_names_dialog, a real upload).
+* Tests: `tests/test_menus_1614.py` (TestApp.test_names_dialog, a real upload).
 
 ## 227. The chapter menu's settings before its box is ticked
 
@@ -6422,7 +6422,7 @@ ticking the box when a setting is changed: ticking adds menus to the disc, a
 change that should be made on purpose, not as a side effect of typing a
 label size. A project is unchanged.
 
-* Tests: `tests/test_nick_1614.py` (TestApp.test_chapter_menu_settings).
+* Tests: `tests/test_menus_1614.py` (TestApp.test_chapter_menu_settings).
 
 ## 228. Chapter menu labels down to size 6
 
@@ -6433,7 +6433,7 @@ read and to check the preview; it is a hint, not a refusal or a warning.
 `tests/test_chapter_grid.py`'s out-of-range case for the label size is 5
 now (it was 9, the old limit's neighbour).
 
-* Tests: `tests/test_nick_1614.py` (TestLabelSize).
+* Tests: `tests/test_menus_1614.py` (TestLabelSize).
 
 ## 229. Label frames of one height on a page, or none
 
@@ -6456,7 +6456,7 @@ already reserves two lines when labels wrap, so the taller frames fit. In
 the app: *Frame round the labels* (Automatic, The same height on a page,
 Fitted to each label, None).
 
-* Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
+* Tests: `tests/test_menus_1614.py` (TestLabelFrames, the app test).
 
 ## 230. A burned disc's read-back, said to the person
 
@@ -8084,7 +8084,7 @@ still says that under 12 is hard to read on a TV. Tests that pinned 6 (and
 its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
-  refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+  refuses 1), `tests/test_menus_1614.py`, `tests/test_chapter_grid.py`.
 
 ## 310. Text sizes, styles, the chapter menu's numbers, counts and ids, freed
 
@@ -13655,3 +13655,49 @@ app; the others were the tests' own ways of asking.
   dragging in the Mac app. Every rule has both names, and a test sees to it.
 
 `tests/test_let_go_474.py`.
+
+## 476. What the engine says is in Japanese, all of it, and a button's words stay whole
+
+A user's build log had its warnings in English in a Japanese app. The engine says
+them in English for every language; the page had the Japanese of the 14 with a code
+(§196), and some 70 had none. The log showed even those as they came.
+
+* **The page knows each text.** `SAID_JA` in app.js has the shape of each and what it
+  says in Japanese, its values and places filled in (a title by its name). A warning
+  with a code keeps the words of its code. Both engines say the same English, so
+  nothing changes in them, and the command line and MCP stay English.
+* **None is missed again.** The test finds every warning and log line in the engine's
+  own source, fills in its values and shows it to the page. One without its Japanese
+  fails, one whose text cannot be found fails, and so does a shape nothing says.
+* **A button's words stay whole.** Japanese may break between any two letters, so a
+  narrow panel had "一時停 / 止". `word-break: keep-all` on every button, and the bars
+  of Build and of a title's start and end wrap to a second line.
+
+`tests/test_said_in_japanese_476.py`.
+
+## 477. The writer chosen in the app is given to hdiutil by its path
+
+On a user's Mac a burn failed with "no CD/DVD drives present" with the writer
+connected and chosen in the list. The shape of `hdiutil burn -list` had been taken
+from its man page, never seen (§199): a path at the left with `Key: Value` lines under
+it. The log showed the truth, and hdiutil itself, looked at on macOS 15.8 in CI, has
+it as `%@ %@ via %@ (%@)`: vendor and product, the bus, how far Apple supports it. The
+path in the I/O Registry is on a line of its own. `-device` looks a writer up by that
+path alone (`DRDeviceCopyDeviceForIORegistryEntryPath`); with a name, or with no
+writer connected, it says the same sentence, seen there too.
+
+* **The path is what `-device` gets**, wherever its line stands, and the name is shown
+  ("PIONEER BD-RW BDR-UD03 (USB)").
+* **The only writer is not named at all.** hdiutil uses it by itself, "Unsupported" or
+  not (its man page: any device, since 10.4). So the most common case does not hang on
+  how the list is read. With no path known for one of several, `-device` is left out.
+* **"no CD/DVD drives present" is `no_writer`**, no longer the hint to try another disc
+  at a lower speed, which would have cost a good blank.
+* **Burn this image again…** beside the error of a build: the image is made (here after
+  53 minutes), so only the writing is done again. The error carries `image` for it.
+* **Tests that read a changed file by its name are run before a push.** 1.6.30's first
+  CI run failed on the help's own questions, which `--changed` did not choose for a
+  change to the help page.
+
+Not tried: a real burn with the path of one of two writers.
+`tests/test_burn_drive_477.py`, `tests/test_ci_needs.py`.
