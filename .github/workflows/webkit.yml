@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          sw_vers
+          set +e; sw_vers
           echo "== list"; /usr/bin/hdiutil burn -list; echo "exit $?"
-          echo "== list plist"; /usr/bin/hdiutil burn -list -plist; echo "exit $?"
+          echo "== list plist"; /usr/bin/hdiutil burn -help; echo "exit $?"
           echo "== strings"; strings -a /usr/bin/hdiutil | grep -n -i "via\|IOService\|OpenFirmware\|drives present\|SupportLevel\|registry\|burning dev\|device path\|-device" | head -60
           strings -a - /usr/bin/hdiutil | grep -n "%@" | head -80
           echo "== burn, no drive"; dd if=/dev/zero of=x.iso bs=2048 count=400 2>/dev/null
