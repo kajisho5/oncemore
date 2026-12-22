@@ -1,5 +1,5 @@
 """Thumbnails that are black, and a chapter menu made ordinary menus before its
-chapters were changed (DECISIONS §464)."""
+chapters were changed (DECISIONS §465)."""
 import json
 import os
 import shutil

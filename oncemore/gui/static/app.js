@@ -708,6 +708,8 @@ const I18N = {
     as_stale: "“{m}” does not show these chapters as they are now: {l}. A name or a thumbnail was changed after the menu was made.", as_stale_pic: "“{m}” shows other pictures than the thumbnails you chose for these chapters: {l}",
     as_fix_refresh: "Show them as they are now", as_tip_refresh: "Puts the chapters' names and thumbnails on these buttons. Their places and look stay.", as_did_refresh: "Buttons put right: {n}.",
     as_fix_leave: "Leave it", as_tip_leave: "Not said again until it changes",
+    label_lines: "Enter starts another line", name_offer: "Chapter {n} is still named “{name}”.", name_offer_do: "Rename the chapter too",
+    pages_look: "The other pages of this menu look different.", pages_look_do: "Same look on all {n} pages", pages_look_hint: "Gives the other pages this page's background, music, colours and text size. Their buttons and texts stay.", pages_look_did: "All {n} pages have the same look now.",
     pic_bright: "Next bright picture", pic_bright_hint: "Goes on to the next picture in this chapter that is not dark", pic_bright_none: "No bright picture after this",
     as_btn_chapters: "CHAPTERS", as_did_button: "A button was added to “{m}”. Drag it to where you want it.", as_did_key: "The Menu key now opens the chapter menu while “{t}” plays.",
     as_did_pictures: "“{m}” is gone; the menu with pictures takes its place.", as_did_names: "The menu with pictures is gone; “{m}” takes its place.", as_did_drop: "“{m}” is off the disc.",
@@ -1431,6 +1433,8 @@ const I18N = {
     as_stale: "「{m}」のチャプター {l} が、今の内容と違います。メニューを作ったあとに、名前かサムネイルが変わりました。", as_stale_pic: "「{m}」のチャプター {l} の画像が、選んだサムネイルと違います。",
     as_fix_refresh: "今の内容にそろえる", as_tip_refresh: "チャプターの名前とサムネイルをボタンに入れ直します。位置と見た目は変わりません。", as_did_refresh: "ボタン {n} 個を、チャプターの今の内容にそろえました。",
     as_fix_leave: "このままにする", as_tip_leave: "変わるまで、もう知らせません",
+    label_lines: "Enter で改行できます", name_offer: "チャプター {n} の名前は「{name}」のままです。", name_offer_do: "チャプターの名前も変える",
+    pages_look: "このメニューのほかのページと、見た目が違います。", pages_look_do: "全 {n} ページをこの見た目にする", pages_look_hint: "このページの背景・音楽・色・文字サイズを、ほかのページにも使います。ボタンとテキストは変わりません。", pages_look_did: "全 {n} ページを同じ見た目にしました。",
     pic_bright: "次の明るい場面", pic_bright_hint: "このチャプターの中で、次に明るくなる場面へ進みます", pic_bright_none: "この先に明るい場面はありません",
     as_btn_chapters: "チャプター", as_did_button: "「{m}」にボタンを追加しました。好きな場所にドラッグしてください。", as_did_key: "「{t}」の再生中に、メニューキーでチャプターメニューが開くようにしました。",
     as_did_pictures: "「{m}」を消し、画像付きのメニューに置き換えました。", as_did_names: "画像付きのメニューをやめ、「{m}」に置き換えました。", as_did_drop: "「{m}」をディスクから外しました。",
@@ -3963,6 +3967,55 @@ function bindChapterOffer(ti) {
     editChapterLabel(ti.id, chapterEntries(ti).findIndex((c) => Math.abs(c.time - o.added) < 0.0005), go);
   };
 }
+// A button that plays a chapter and says its name was given other words on the
+// menu: the chapter's own name is offered to follow (DECISIONS §466)
+const bareWords = (x) => String(x || "").replace(/\s+/g, "");
+function offerName(b, text) {
+  const at = /^chapter:(.+):(\d+)$/.exec(b?.action || ""), ti = at && P().titles.find((x) => x.id === at[1]), c = ti && chapterEntries(ti)[Number(at[2]) - 1];
+  const was = oneLine(b?.label ?? ""), now = String(text ?? "").trim();
+  S.nameOffer = null;
+  if (!c?.name || !now || bareWords(now) === bareWords(was) || !bareWords(was).endsWith(bareWords(c.name))) return;
+  // (a number the menu put before the name is not the chapter's)
+  const head = was.length > c.name.length && was.endsWith(c.name) ? was.slice(0, -c.name.length) : "";
+  const name = head && now.startsWith(head.trim()) ? now.slice(head.trim().length).trim() : now;
+  if (name && oneLine(name) !== c.name) S.nameOffer = { button: b.id, label: now, tid: ti.id, i: Number(at[2]) - 1, was: c.name, name };
+}
+function nameOfferHtml(menu, b) {
+  const o = S.nameOffer, ti = o && P().titles.find((x) => x.id === o.tid);
+  if (!o || o.button !== b.id || String(b.label ?? "").trim() !== o.label || !ti || chapterEntries(ti)[o.i]?.name !== o.was) return "";
+  return `<div class="row ch-offer" id="name-offer"><span class="hint">${esc(t("name_offer", { n: o.i + 1, name: o.was }))}</span><button class="small primary shrink" id="name-offer-do">${esc(t("name_offer_do"))}</button>
+    <button class="small shrink" id="name-offer-no" title="${esc(t("ep_close"))}" aria-label="${esc(t("ep_close"))}">✕</button></div>`;
+}
+function bindNameOffer() {
+  const go = $("#name-offer-do"), o = S.nameOffer;
+  if (!go || !o) return;
+  go.onclick = () => { S.nameOffer = null; go.disabled = true; renameChapter(o.tid, o.i, o.name); };
+  $("#name-offer-no").onclick = () => { S.nameOffer = null; renderInspector(); };
+}
+// The pages of one menu (chapters_t1, chapters_t1-2 …) are menus of their own:
+// what makes their look, given from one to the others (DECISIONS §466)
+const PAGE_LOOK = ["background", "background_video", "background_adjust", "background_color", "audio", "still", "font_size", "text_color",
+  "highlight_color", "select_color", "normal_color", "highlight_width", "highlight_style", "theme_colors"];
+function otherPages(menu, p = P()) {
+  return menuGroup(menu.id, p).filter((id) => id !== menu.id).map((id) => (p.menus || []).find((m) => m.id === id)).filter(Boolean);
+}
+const looksAs = (a, b) => PAGE_LOOK.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+function pagesLookHtml(menu) {
+  const rest = otherPages(menu);
+  if (!rest.some((m) => !looksAs(m, menu))) return "";
+  return `<div class="row ch-offer" id="pages-look"><span class="hint">${esc(t("pages_look"))}</span><button class="small primary shrink" id="pages-look-do" title="${esc(t("pages_look_hint"))}">${esc(t("pages_look_do", { n: rest.length + 1 }))}</button></div>`;
+}
+function bindPagesLook(menu) {
+  if (!$("#pages-look-do")) return;
+  $("#pages-look-do").onclick = () => {
+    const n = otherPages(menu).length + 1;
+    commit((p) => {
+      const from = p.menus.find((m) => m.id === menu.id);
+      for (const m of otherPages(from, p)) for (const k of PAGE_LOOK) if (from[k] === undefined) delete m[k]; else m[k] = structuredClone(from[k]);
+    });
+    sayNote(t("pages_look_did", { n }));
+  };
+}
 // A chapter named `text` (a line break in it: where its label breaks on the
 // chapter menu), with `more` chapters ([{i, name}]) in the same step, and the
 // name buttons playing them, and its `poster` when given; gives the name back when it could not be done.
@@ -4049,7 +4102,7 @@ function chapterShot(ti, i, all = chapterEntries(ti), len = titleLength(ti)) {
   const off = Number(cm.thumbnail_offset ?? P().disc.thumbnail_offset ?? 1), next = all[i + 1]?.time ?? (len > c.time ? len : c.time + 2 * Math.max(1, off));
   return { auto: c.time + Math.min(off, (next - c.time) / 2), next };
 }
-// How much of a picture is not black, 0 to 1 (DECISIONS §464), kept by its
+// How much of a picture is not black, 0 to 1 (DECISIONS §465), kept by its
 // address, which changes with the file
 const LIT = new Map(), BLACK = 0.01, BRIGHT = 0.15;
 async function litShare(f) {
@@ -4120,7 +4173,7 @@ function darkLook() {
 // chapter's own: a chapter menu made ordinary menus, and chapters changed since
 // (before 1.6.27 they did not follow): [{menu, button, title, i, label, time}]
 function staleButtons(p = P()) {
-  const bare = (x) => String(x || "").replace(/\s+/g, ""), out = [];
+  const bare = bareWords, out = [];
   for (const ti of p.titles || []) {
     const all = chapterEntries(ti);
     for (const m of p.menus || []) for (const b of m.buttons || []) {
@@ -6229,12 +6282,15 @@ function renderMenu(m) {
       e2.stopPropagation();
       // (not while a Japanese input method is still turning the keys into words)
       if (imeComposing(e2)) return;
-      if (e2.key === "Escape" || (e2.key === "Enter" && k.kind === "button")) { e2.preventDefault(); node.blur(); }
+      // (a button's words end at Enter; Shift or Option with it starts a line)
+      if (e2.key === "Enter" && e2.altKey) { e2.preventDefault(); document.execCommand("insertLineBreak"); return; }
+      if (e2.key === "Escape" || (e2.key === "Enter" && k.kind === "button" && !e2.shiftKey)) { e2.preventDefault(); node.blur(); }
     };
     node.onblur = () => {
       node.onblur = node.onkeydown = null; node.contentEditable = "false"; node.classList.remove("editing");
       const v = node.innerText.replace(/\n+$/, "");
       if (v === was || !v.trim()) { renderMain(); return; }
+      if (k.kind === "button") offerName(menu.buttons[k.i], v);
       commit((p) => { const it = listOf(p.menus.find((x) => x.id === menu.id), k.kind)[k.i]; if (k.kind === "text") it.text = v; else it.label = v; });
     };
   });
@@ -7107,7 +7163,8 @@ function renderMenuInspector(el) {
     const numbered = menu.buttons.map((b, i) => [b, i]).filter(([b]) => onPage(menu, b));
     const isImage = sel.kind === "button" && it.image;
     el.innerHTML = `<h2>${sel.kind === "button" ? t("button") : t("text")}</h2>
-      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><input data-k="label" value="${esc(String(it.label ?? "").replace(/\n/g, " "))}"></label>
+      ${sel.kind === "button" ? `<label class="field"><span>${t("text")}</span><textarea data-k="label" id="label-body" rows="${Math.min(4, Math.max(1, String(it.label ?? "").split("\n").length))}" title="${esc(t("label_lines"))}">${esc(it.label ?? "")}</textarea></label>
+        ${nameOfferHtml(menu, it)}
         <label class="field"><span>${t("action")} ${whipHtml("action")}</span>${selectHtml("action", actionOptions(), it.action)}${it.action === "stop" ? `<div class="hint warn" id="link-none">${esc(t("link_none"))}</div>` : ""}</label>
         ${/^(title|chapter):/.test(it.action || "") ? `<label class="field"><span>${t("override")}</span>${selectHtml("override", [["__none__", t("override_none")], ...actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true, allowLast: true, allowScripts: false })], it.override || "__none__")}<div class="hint">${esc(t("override_hint"))}</div></label>` : ""}
         ${TRANSITION_RE.test(it.action || "") ? `<label class="field"><span>${t("transition")}</span>${selectHtml("transition", [["__none__", t("none")], ...mediaOf("video").map((x) => [x, x])], it.transition || "__none__")}<div class="hint">${esc(t("transition_hint"))}</div></label>` : ""}
@@ -7180,11 +7237,13 @@ function renderMenuInspector(el) {
       S.element = { kind: "button", i: to }; S.sels = [S.element];
       renderMain(); renderInspector();
     };
-    const at = { x: it.x, y: it.y };       // (where it was: a drawn highlight moves with it)
+    const at = { x: it.x, y: it.y }, wasBtn = sel.kind === "button" ? { ...it } : null;       // (where it was: a drawn highlight moves with it)
+    bindNameOffer();
     bindFields(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i], {
       numeric: ["x", "y", "size", "width", "height", "audio", "subtitle", "line_spacing", "transition_duration"],
       onAfter: (p, key) => {
         const o = (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i];
+        if (key === "label" && wasBtn) offerName(wasBtn, o.label);
         for (const k of ["vertical", "underline", "strikethrough"]) if (key === k && !o[k]) delete o[k];
         if (key === "vertical") { delete o.width; delete o.height; }   // (the box runs the other way)
         if (key === "align" && o.align === "left") delete o.align;
@@ -7304,7 +7363,7 @@ function renderMenuInspector(el) {
   // a value stays open to clear it, and the clash is said under the box; §333)
   const stillClash = menu.still ? ["loop_point", "fade_out", "buttons_at_loop"].filter((k) => menu[k]).map((k) => t("nl_fx_page", { id: t(k) })) : [];
   const stillOff = (k) => (menu.still && !menu[k] ? `disabled title="${esc(t("still_off_hint"))}"` : "");
-  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>
+  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>${pagesLookHtml(menu)}
     ${namesTi ? `${namesStaleHtml(namesTi.id)}<button class="small" id="names-remake" title="${esc(t("names_remake_hint"))}">${esc(t("names_remake"))}</button>` : ""}<h3></h3>
     <label class="field"><span>${t("id")}</span><input id="menu-id" value="${esc(menu.id)}"></label>
     <label class="field"><span>${t("background")}</span>${selectHtml("background", [...none, ...mediaOf("image").map((x) => [x, x])], menu.background || "__none__")}</label>
@@ -7378,6 +7437,7 @@ function renderMenuInspector(el) {
   bindUops(el, find);
   bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
+  bindPagesLook(menu);
   if (namesTi) { bindNamesStale(namesTi.id); $("#names-remake").onclick = () => remakeNames(namesTi.id); }
   $("#menu-id").onchange = (e) => {
     const nid = e.target.value.trim(), bad = idProblem(nid, menu.id, allMenuIds());
@@ -10974,7 +11034,7 @@ const ASSIST_FIX = {
     if (S.sel.view === "menu" && gone.includes(S.sel.id)) select("menu", pr.names);
     return t("as_did_names", { m: pr.names });
   },
-  // each black picture moved to the first bright one in its chapter (§464)
+  // each black picture moved to the first bright one in its chapter (§465)
   brighten: async (pr) => {
     const dir = S.dir, found = [];
     for (const x of pr.shots) {
@@ -11001,7 +11061,7 @@ const ASSIST_FIX = {
     if (rest.length) leaveAsIs({ leave: pr.leave, sig: shotsSig(rest) });
     return found.length ? t("as_did_brighten", { n: found.length }) : t("as_no_bright");
   },
-  // the buttons of a chapter menu made ordinary menus, as the chapters are now (§464)
+  // the buttons of a chapter menu made ordinary menus, as the chapters are now (§465)
   refresh: async (pr) => {
     const dir = S.dir, labels = [];
     for (const x of pr.stale.filter((y) => y.label)) {
@@ -11076,7 +11136,7 @@ function assistProblems(notes, p = P()) {
     out.push({ kind: "chapters", id: auto.id, node: `menu:${auto.id}`, title: ti.id, names, label: groupName(auto.id), warn: false,
       text: t("as_two_lists", { t: titleName(ti.id), a: names, b: groupName(auto.id) }), fixes: ["pictures", "names"] });
   }
-  // (what the menus show of the chapters: their old words or pictures, and black ones; §464)
+  // (what the menus show of the chapters: their old words or pictures, and black ones; §465)
   const stale = staleButtons(p), dark = S.dark?.of === shotsKey(autoShots(p)) ? S.dark.list : [], more = [];
   if (stale.length) {
     const m = stale[0].menu, only = stale.every((x) => !x.label) ? "as_stale_pic" : "as_stale";
