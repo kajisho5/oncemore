@@ -26,6 +26,12 @@ for name, x264 in CASES.items():
     subprocess.run(FF + ["-i", "out.m2ts", "-map", "0:v", "-c", "copy", "-tag:v", "avc1", "out.mp4"], check=True)
     a, b, src = vt("src.mp4"), vt("out.mp4"), ff("src.mp4")
     x, y = a.stdout.split(), b.stdout.split()
-    print(f"{name}: source {len(src)}, VideoToolbox source {len(x)} {'same as ffmpeg' if x == src else 'NOT as ffmpeg'}, "
-          f"VideoToolbox rewritten {len(y)} {'SAME' if y == src and y else 'DIFFERENT'}, late {pics.late}", b.stderr[-300:], flush=True)
-    if y != src: print(y[:3], src[:3], sum(p == q for p, q in zip(y, src)), flush=True)
+    pic = {}
+    for k, f in (("src", "src.mp4"), ("out", "out.mp4")):
+        raw1 = subprocess.run(FF + ["-i", f, "-frames:v", "10", "-pix_fmt", "nv12", "-f", "rawvideo", "-"], capture_output=True).stdout
+        subprocess.run(["./vt", f, k + ".yuv"], capture_output=True)
+        raw2 = open(k + ".yuv", "rb").read()
+        d = [abs(p - q) for p, q in zip(raw1[:1920 * 1080], raw2[:1920 * 1080])]
+        pic[k] = f"first luma against ffmpeg: largest difference {max(d)}, {sum(1 for v in d if v)} pixels"
+    print(f"{name}: VideoToolbox: source {len(x)}, rewritten {len(y)}, "
+          f"{sum(p == q for p, q in zip(x, y))} alike; {'SAME' if x and x == y else 'DIFFERENT'}; {pic}", flush=True)
