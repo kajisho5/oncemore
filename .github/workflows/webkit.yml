@@ -1,4 +1,4 @@
-name: hdiutil probe
+name: VideoToolbox probe
 on:
   push:
     branches: [claude/webkit-probe]
@@ -7,18 +7,12 @@ permissions:
 jobs:
   probe:
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - run: |
-          set +e; sw_vers
-          echo "== list"; /usr/bin/hdiutil burn -list; echo "exit $?"
-          echo "== list plist"; /usr/bin/hdiutil burn -help; echo "exit $?"
-          echo "== strings"; strings -a /usr/bin/hdiutil | grep -n -i "via\|IOService\|OpenFirmware\|drives present\|SupportLevel\|registry\|burning dev\|device path\|-device" | head -60
-          strings -a - /usr/bin/hdiutil | grep -n "%@" | head -80
-          echo "== burn, no drive"; dd if=/dev/zero of=x.iso bs=2048 count=400 2>/dev/null
-          /usr/bin/hdiutil burn x.iso -forceclose; echo "exit $?"
-          /usr/bin/hdiutil burn x.iso -forceclose -device "PIONEER BD-RW   BDR-UD03 via USB (DRDeviceSupportLevelUnsupported)"; echo "exit $?"
-          /usr/bin/hdiutil burn x.iso -forceclose -device "IOService:/x"; echo "exit $?"
-          echo "== drutil"; drutil list; drutil status; echo "exit $?"
-          echo "== disassembly"; otool -tV /usr/bin/hdiutil | grep -n -i "via\|drives present\|IOService\|RegistryEntry\|OpenFirmware" | head -60
-          man hdiutil | col -b | grep -n -A60 "burn image" | grep -n -i -B2 -A4 "device\|-list" | head -80
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with: { ref: claude/bd-copy-2997, path: copy }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: brew install --quiet ffmpeg
+      - run: python3 --version; python3 tools/probe_vt.py
