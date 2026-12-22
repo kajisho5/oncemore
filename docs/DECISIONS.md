@@ -13716,6 +13716,24 @@ app; the others were the tests' own ways of asking.
 
 `tests/test_let_go_474.py`.
 
+## 475. A menu's labels are measured by one ffmpeg (for 2.0.0)
+
+What makes the app faster or lighter goes in 2.0.0 (`docs/PLAN_2.0.md`, "Faster,
+smaller, nothing done twice"). The first of it:
+
+* The preview's start measured every label of every menu to know its button's area, each
+  with an ffmpeg of its own. Starting ffmpeg takes longer than drawing a label. On a disc
+  of 10 menus with 102 labels it was 102 starts before anything was seen, and on CI's
+  Mac 12 seconds.
+* `MenuBuilder._measure_together` draws the labels of a menu with one ffmpeg, a picture
+  each (`split`, a chain a label, `concat`). The masks are the same as before. What does
+  not come out so (a program that fails, a command longer than the system takes) is left
+  to `measure`, which draws one label and says what is wrong with it.
+* Python and Rust give the same command. Measured here on a busy machine: 12.7 s to 4.4 s
+  in Python for that disc's menus; what is left is Python reading the pictures.
+
+`tests/test_measured_together_475.py` counts the programs started, not seconds.
+
 ## 476. What the engine says is in Japanese, all of it, and a button's words stay whole
 
 A user's build log had its warnings in English in a Japanese app. The engine says

@@ -804,20 +804,12 @@ class MenuBuilder:
     def glyphs(self, name, text, el):
         """The glyph Mask (storage pixels) of `text` drawn as `el` places it,
         without its outline or shadow."""
-        key = (name, text, el.x, el.y, el.size, getattr(el, "font", None),
-               getattr(el, "align", None), getattr(el, "line_spacing", 0),
-               getattr(el, "bold", False), getattr(el, "italic", False),
-               getattr(el, "letter_spacing", 0), getattr(el, "kerning", True),
-               getattr(el, "width", None), getattr(el, "height", None),
-               getattr(el, "vertical", False), getattr(el, "underline", False),
-               getattr(el, "strikethrough", False))
+        key = self._glyphs_key(name, text, el)
         if key in self._glyphs:
             return self._glyphs[key]
         tools.check_cancelled()     # (the app's menu check, stopped by a newer one; §374)
-        tf = self._textfile(f"{name}.txt", text)
         W, H = self.disc.width, self.disc.height
-        vf = (self._drawtext(tf, el.x, el.y, el.size, "#FFFFFF", el,
-                             style=False) + "," + self._squeeze() + ",format=gray")
+        vf = self._glyphs_filter(name, text, el)
         cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
                f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-vf", vf, "-frames:v", "1",
                "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
@@ -827,6 +819,55 @@ class MenuBuilder:
                                   details={"output": tools.tail(p.stderr.decode("utf-8", "replace"))})
         mask = self._glyphs[key] = png4.Mask.from_gray(p.stdout[:W * H], W, H, threshold=110)
         return mask
+
+    @staticmethod
+    def _glyphs_key(name, text, el):
+        return (name, text, el.x, el.y, el.size, getattr(el, "font", None),
+                getattr(el, "align", None), getattr(el, "line_spacing", 0),
+                getattr(el, "bold", False), getattr(el, "italic", False),
+                getattr(el, "letter_spacing", 0), getattr(el, "kerning", True),
+                getattr(el, "width", None), getattr(el, "height", None),
+                getattr(el, "vertical", False), getattr(el, "underline", False),
+                getattr(el, "strikethrough", False))
+
+    def _glyphs_filter(self, name, text, el):
+        tf = self._textfile(f"{name}.txt", text)
+        return (self._drawtext(tf, el.x, el.y, el.size, "#FFFFFF", el,
+                               style=False) + "," + self._squeeze() + ",format=gray")
+
+    def _measure_together(self, menu):
+        """The glyph masks of a menu's labels, drawn by one ffmpeg, a picture
+        each, instead of one after another: starting ffmpeg takes longer than
+        drawing a label (§475). What does not come out here is left to
+        measure(), which says what is wrong with it."""
+        todo = {}
+        for b in menu.buttons:
+            if b.label and not b.image and b.highlight != "drawn":
+                name = f"{menu.id}.{b.id}.label"
+                key = self._glyphs_key(name, b.label, b)
+                if key not in self._glyphs:
+                    todo[key] = (name, b)
+        if len(todo) < 2:
+            return
+        tools.check_cancelled()
+        W, H, n = self.disc.width, self.disc.height, len(todo)
+        graph = (f"[0:v]split={n}" + "".join(f"[c{i}]" for i in range(n)) + ";"
+                 + "".join(f"[c{i}]{self._glyphs_filter(name, b.label, b)}[v{i}];"
+                           for i, (name, b) in enumerate(todo.values()))
+                 + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}")
+        cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+               f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-filter_complex", graph,
+               "-fps_mode", "passthrough", "-frames:v", str(n), "-f", "rawvideo",
+               "-pix_fmt", "gray", "pipe:1"]
+        try:
+            p = subprocess.run(cmd, cwd=self.work, capture_output=True, timeout=300)
+        except (OSError, subprocess.SubprocessError):
+            return
+        if p.returncode != 0 or len(p.stdout) != n * W * H:
+            return
+        for i, key in enumerate(todo):
+            self._glyphs[key] = png4.Mask.from_gray(p.stdout[i * W * H:(i + 1) * W * H],
+                                                    W, H, threshold=110)
 
     def image_box(self, menu_id, button, path=None):
         """(display width, height, storage width) of an image button's picture
@@ -981,6 +1022,7 @@ class MenuBuilder:
         # out, as before, so a thicker one goes over the picture's edge and
         # the button's area stays where it was (none comes to overlap another)
         out, pic = hw + 1, min(4, hw + 1)
+        self._measure_together(menu)
         # (a chapter menu's label frames as high as the page's tallest label,
         # at the same place under each picture: from the letters' tops and
         # bottoms of every label, measured from each button's y; §229)
