@@ -341,7 +341,7 @@ together, or a slideshow.
 * **The titles beside each other**: **Timeline > Compare how loud the titles
   are…** measures every title and lists them. One that is 3 or more quieter or
   louder than the others is marked. *Make them all -23 LUFS* evens out the
-  whole disc.
+  whole disc. To change just one, press its name: its *Loudness* opens.
 * **24-bit sound in LPCM**: with *Codec* LPCM, *LPCM bits* on Auto keeps a
   24-bit (or 20-bit) recording at 24 bits on a Blu-ray or a DVD; 16 or 24
   sets it. When 24-bit sound would keep the titles from fitting, or (on a
