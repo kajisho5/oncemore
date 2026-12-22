@@ -1082,6 +1082,26 @@ input.off { opacity: .45; }
 /* the pictures of the timeline, each at its own place (§472) */
 .tl-lane.video .tl-pics img { position: absolute; top: 14px; height: calc(100% - 14px); }
 /* 2.0 picture */
+.play-box { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.play-box > video { width: 100%; height: 100%; object-fit: contain; }
+.pic-bar { gap: var(--sp-2); flex-wrap: wrap; }
+.pic-say { padding: 0 var(--sp-3) var(--sp-2); min-height: 2.6em; }
+.crop-layer { position: absolute; overflow: hidden; z-index: 3; }
+.crop-frame { position: absolute; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6); outline: 1px solid rgba(255, 255, 255, .9); cursor: move; touch-action: none; }
+.crop-frame:focus-visible { outline: 2px solid var(--c-accent); }
+.crop-frame i { position: absolute; width: 20px; height: 20px; margin: -10px; }
+.crop-frame i::after { content: ""; position: absolute; inset: 5px; background: #fff; border: 1px solid #000; border-radius: 2px; }
+.crop-frame [data-h*="n"] { top: 0; } .crop-frame [data-h*="s"] { top: 100%; } .crop-frame [data-h="e"], .crop-frame [data-h="w"] { top: 50%; }
+.crop-frame [data-h$="w"] { left: 0; } .crop-frame [data-h$="e"] { left: 100%; } .crop-frame [data-h="n"], .crop-frame [data-h="s"] { left: 50%; }
+.crop-frame [data-h="nw"], .crop-frame [data-h="se"] { cursor: nwse-resize; } .crop-frame [data-h="ne"], .crop-frame [data-h="sw"] { cursor: nesw-resize; }
+.crop-frame [data-h="n"], .crop-frame [data-h="s"] { cursor: ns-resize; } .crop-frame [data-h="e"], .crop-frame [data-h="w"] { cursor: ew-resize; }
+.drop-layer { position: absolute; inset: 0; z-index: 4; cursor: crosshair; }
+.drop-layer span { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); background: rgba(0, 0, 0, .75); color: #fff; padding: 4px 10px; border-radius: 4px; pointer-events: none; }
+.look-line { display: flex; gap: var(--sp-2); align-items: center; }
+.look-line input[type="range"] { flex: 1; min-width: 60px; }
+.look-line input[type="number"] { width: 72px; flex: none; }
+.look-ends { display: flex; justify-content: space-between; padding-right: 80px; }
+.others-list { display: grid; gap: 4px; max-height: 40vh; overflow: auto; margin: var(--sp-2) 0; }
 /* 2.0 sound */
 /* 2.0 menus */
 /* 2.0 look */

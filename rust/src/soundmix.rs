@@ -48,17 +48,22 @@ pub struct Mix {
     /// None: the title's own sound is not heard
     pub own_db: Option<f64>,
     pub denoise: f64,
-    /// None: found by oncemore
-    pub speech: Option<Vec<(f64, f64)>>,
+    /// None: found by oncemore; the third: how far the songs step back there (None: as each song says)
+    pub speech: Option<Vec<Place>>,
     pub music: Vec<Piece>,
     pub voice: Vec<Piece>,
     /// None: every track gets the music and the voice (counted from 1)
     pub tracks: Option<Vec<i64>>,
+    /// each joined clip's own: its volume (None: not heard) and less noise (None: the title's)
+    pub clips: Vec<(Option<f64>, Option<f64>)>,
 }
+
+/// Where somebody speaks: from, to, and how far the songs step back there (None: as each song says)
+pub type Place = (f64, f64, Option<f64>);
 
 impl Default for Mix {
     fn default() -> Mix {
-        Mix { own_db: Some(0.0), denoise: 0.0, speech: None, music: vec![], voice: vec![], tracks: None }
+        Mix { own_db: Some(0.0), denoise: 0.0, speech: None, music: vec![], voice: vec![], tracks: None, clips: vec![] }
     }
 }
 
@@ -115,17 +120,30 @@ impl Mix {
             own_db: if v.get("own_db") == Some(&Json::Null) { None } else { Some(num(v, "own_db", 0.0)) },
             denoise: num(v, "denoise_db", 0.0),
             speech: v.get("speech").and_then(Json::as_arr).map(|a| {
-                a.iter().filter_map(|p| p.as_arr().filter(|p| p.len() == 2).map(|p| (p[0].f(), p[1].f()))).collect()
+                a.iter().filter_map(|p| p.as_arr().filter(|p| p.len() > 1).map(|p| (p[0].f(), p[1].f(), p.get(2).map(Json::f)))).collect()
             }),
             music: pieces("music", false),
             voice: pieces("voice", true),
             tracks: v.get("mix_tracks").and_then(Json::as_arr).map(|a| a.iter().map(|x| x.f() as i64).collect()),
+            clips: list(v, "clips")
+                .iter()
+                .map(|c| (if c.get("own_db") == Some(&Json::Null) { None } else { Some(num(c, "own_db", 0.0)) }, opt(c, "denoise_db")))
+                .collect(),
         };
         mix.wanted().then_some(mix)
     }
 
     pub fn wanted(&self) -> bool {
-        self.own_db != Some(0.0) || self.denoise > 0.0 || !self.music.is_empty() || !self.voice.is_empty()
+        self.own_db != Some(0.0) || self.denoise > 0.0 || !self.music.is_empty() || !self.voice.is_empty() || self.of_clips()
+    }
+
+    fn of_clips(&self) -> bool {
+        self.clips.iter().any(|c| *c != (Some(0.0), None))
+    }
+
+    /// Less noise clip by clip: one of them has its own
+    fn clip_noise(&self, k: usize) -> Option<f64> {
+        self.clips.iter().any(|c| c.1.is_some()).then(|| self.clips.get(k).and_then(|c| c.1).unwrap_or(self.denoise))
     }
 
     /// Whether the track (from 0) gets the music and the voice
@@ -215,8 +233,10 @@ pub fn picture_fade(fade: &Fade, length: f64, fps: (i64, i64), hold: bool) -> St
         if hold {
             out += ",tpad=stop_mode=clone:stop_duration=1";
         }
-        let one = fps.1 as f64 / fps.0 as f64;
-        out += &format!(",fade=t=out:st={}:d={}", sec((length - fout - one).max(0.0)), sec(fout));
+        // (whole pictures: half a second at 25 a second would leave the last one grey)
+        let fps = fps.0 as f64 / fps.1 as f64;
+        let (n, k) = ((length * fps + 1e-6).floor(), (fout * fps).round().max(1.0));
+        out += &format!(",fade=t=out:st={}:d={}", sec(((n - 1.0 - k) / fps).max(0.0)), sec(k / fps));
     }
     out
 }
@@ -773,8 +793,9 @@ impl Encoder<'_, '_> {
         // 2.5 dB off a hiss where 12 were asked)
         let nf = (floor + 20.0).clamp(-80.0, -20.0);
         let lag = self.denoise_lag()?;
+        // (what it holds back is pushed out by as much silence)
         Ok(format!(
-            ",afftdn=nr={}:nf={},atrim=start_sample={lag},asetpts=PTS-STARTPTS",
+            ",apad=pad_len={lag},afftdn=nr={}:nf={},atrim=start_sample={lag},asetpts=PTS-STARTPTS",
             py::g_any(db.clamp(0.01, 97.0)),
             py::g_any(nf)
         ))
@@ -789,9 +810,10 @@ impl Encoder<'_, '_> {
             return if has(src, *stream) { vec![(src.clone(), *stream, 0.0, shift, title.length)] } else { vec![] };
         }
         let (mut out, mut at) = (vec![], shift);
-        for c in &title.clips {
+        let muted = |k: usize| title.mix.as_ref().and_then(|m| m.clips.get(k)).is_some_and(|c| c.0.is_none());
+        for (k, c) in title.clips.iter().enumerate() {
             let d = c.duration.unwrap_or(0.0);
-            if !c.still() && has(&c.source, 0) {
+            if !c.still() && has(&c.source, 0) && !muted(k) {
                 out.push((c.source.clone(), 0, c.start, at, d));
             }
             at += d;
@@ -800,7 +822,7 @@ impl Encoder<'_, '_> {
     }
 
     /// Where somebody speaks in the title: in its own sound (what the project says, else found)
-    pub fn own_places(&mut self, title: &ETitle, probes: &Json) -> Result<Vec<(f64, f64)>> {
+    pub fn own_places(&mut self, title: &ETitle, probes: &Json) -> Result<Vec<Place>> {
         let mix = title.mix.clone().unwrap_or_default();
         if let Some(given) = mix.speech {
             return Ok(given);
@@ -812,10 +834,19 @@ impl Encoder<'_, '_> {
         let mut out = vec![];
         for (path, stream, from, at, length) in self.own_sounds(title, probes, track.unwrap_or(0)) {
             let found = self.speech(&path, stream)?.places;
-            out.extend(moved(&found, from, at, length));
+            out.extend(moved(&found, from, at, length).into_iter().map(|(a, b)| (a, b, None)));
         }
-        out.retain(|(a, b)| *b > 0.0 && *a < title.length);
+        out.retain(|(a, b, _): &Place| *b > 0.0 && *a < title.length);
         Ok(out)
+    }
+
+    /// What a joined clip's own sound goes through before it is joined; None: it is not heard
+    pub fn clip_sound(&mut self, title: &ETitle, k: usize) -> Result<Option<String>> {
+        let Some(mix) = &title.mix else { return Ok(Some(String::new())) };
+        let (db, noise) = (mix.clips.get(k).map_or(Some(0.0), |c| c.0), mix.clip_noise(k).unwrap_or(0.0));
+        let Some(db) = db else { return Ok(None) };
+        let floor = if noise > 0.0 { self.speech(&title.clips[k].source, 0)?.floor } else { 0.0 };
+        Ok(Some(self.less_noise(noise, floor)? + &volume(db)))
     }
 
     fn piece_length(&mut self, p: &Piece) -> Result<f64> {
@@ -911,7 +942,7 @@ impl Encoder<'_, '_> {
             let fades = share(p.fade_in, p.fade_out, at.end - at.start);
             let mut dips: Vec<Dip> = vec![];
             if !p.voice && p.duck > 0.0 {
-                dips = own.iter().copied().chain(voices.iter().map(|v| (v.0, v.1))).map(|(a, b)| (a, b, p.duck)).collect();
+                dips = own.iter().copied().chain(voices.iter().map(|v| (v.0, v.1, None))).map(|(a, b, d)| (a, b, d.unwrap_or(p.duck))).collect();
                 dips.retain(|(a, b, _)| *b + UP > begin && *a - DOWN < at.end);
             }
             let mut to = format!("p{n}");
@@ -970,7 +1001,9 @@ impl Encoder<'_, '_> {
         let mut out = vec![];
         let mut own = match (src, mix.own_db) {
             (Some(src), Some(db)) => {
-                let floor = if mix.denoise > 0.0 {
+                // (each clip's own was done before they were joined)
+                let denoise = if mix.clip_noise(0).is_some() { 0.0 } else { mix.denoise };
+                let floor = if denoise > 0.0 {
                     let (mut sum, mut all) = (0.0, 0.0);
                     for (path, stream, _, _, d) in self.own_sounds(title, probes, k) {
                         sum += self.speech(&path, stream)?.floor * d;
@@ -980,7 +1013,7 @@ impl Encoder<'_, '_> {
                 } else {
                     0.0
                 };
-                let less = self.less_noise(mix.denoise, floor)?;
+                let less = self.less_noise(denoise, floor)?;
                 // (adelay's silence has no times: without them the start of all that is mixed is lost)
                 let wait = if pad > 0 { format!(",adelay=delays={pad}:all=1,asetpts=N/SR/TB") } else { String::new() };
                 format!("{src},{fmt}{less}{wait}{},apad", volume(db))
@@ -1032,6 +1065,9 @@ pub fn clips_from(title: &ETitle) -> (ETitle, Vec<(f64, f64)>, String, i64) {
             break;
         }
         left -= d;
+        if let Some(m) = out.mix.as_mut().filter(|m| !m.clips.is_empty()) {
+            m.clips.remove(0);
+        }
         out.clips.remove(0);
         fades.remove(0);
     }

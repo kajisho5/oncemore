@@ -251,6 +251,7 @@ pub fn encode_title(
             fill: fit.fill,
             pad_color: fit.pad_color,
             tone_map: fit.tone_map,
+            look: title.look.clone(),
             ..FitOpts::default()
         };
         let vf = encode::fit_filter(e.t, info, &frame, &opts)?;

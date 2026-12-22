@@ -20,6 +20,7 @@ pub mod run;
 pub mod sys;
 // what 2.0 added (§491)
 // picture
+pub mod picture;
 // sound
 pub mod sound;
 // menus

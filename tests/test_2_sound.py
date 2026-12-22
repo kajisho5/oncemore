@@ -338,6 +338,45 @@ class LessNoise(Sounds):
                     levels.append(loud(x, 1.5, 2.5))
                 self.assertLess(levels[1], levels[0] - 6)
 
+    def test_the_end_is_kept(self):
+        """What a filter holds back is asked for: a click 12 ms before the end is there."""
+        d, p = self.show(3, "aevalsrc=exprs='if(between(n,143400,143447),0.7,0)':s=48000", disc={"format": "bluray"},
+                         audio={"codec": "lpcm", "denoise_db": 6})
+        x = self.hear(self.made(d, "--fast"))
+        self.assertGreater(max(abs(v) for v in x[143000:]), 0.2)
+
+
+class OfOneClip(Sounds):
+    def test_volume_mute_and_a_place_of_its_own(self):
+        """Joined clips: one louder, one not heard, and a place where the song steps back as far as is said there."""
+        d, p = self.show(3, disc={"format": "bluray"}, audio={
+            "codec": "lpcm", "speech": [[1, 2, 20], [7, 8]], "music": [{"file": "media/song.wav", "duck_db": 6}]})
+        self.sine(os.path.join(d, "media", "song.wav"), 440, 12)
+        del p["titles"][0]["source"]
+        p["titles"][0]["clips"] = [{"source": "media/film.mp4"}, {"source": "media/film.mp4", "own_db": 6}, {"source": "media/film.mp4", "own_db": None}]
+        self.write(d, p)
+        x = self.hear(self.made(d, "--fast"))
+        one, two, three = (tone(x, 300, a, a + 1) for a in (1, 4, 7))
+        self.assertAlmostEqual(two - one, 6, delta=0.1)
+        self.assertLess(three, -70)
+        still = tone(x, 440, 4, 5)
+        self.assertAlmostEqual(tone(x, 440, 1.1, 1.9) - still, -20, delta=0.2)
+        self.assertAlmostEqual(tone(x, 440, 7.1, 7.9) - still, -6, delta=0.2)
+
+    def test_less_noise_for_one(self):
+        """A hiss in both clips; less of it only where it is asked for, and the title's elsewhere when it is not."""
+        d, p = self.show(6, "anoisesrc=color=white:amplitude=0.02:sample_rate=48000:seed=1", disc={"format": "bluray"}, audio={"codec": "lpcm"})
+        del p["titles"][0]["source"]
+        p["titles"][0]["clips"] = [{"source": "media/film.mp4"}, {"source": "media/film.mp4", "denoise_db": 12}]
+        self.write(d, p)
+        x = self.hear(self.made(d, "--fast"))
+        self.assertLess(loud(x, 8, 11), loud(x, 2, 5) - 8)
+        p["titles"][0]["audio"]["denoise_db"] = 12
+        p["titles"][0]["clips"][1]["denoise_db"] = 0
+        self.write(d, p)
+        x = self.hear(self.made(d, "--fast"))
+        self.assertLess(loud(x, 2, 5), loud(x, 8, 11) - 8)
+
 
 class Fades(Sounds):
     def lumas(self, path):
@@ -359,6 +398,19 @@ class Fades(Sounds):
             with self.subTest(what):
                 d, _ = self.show(4, **film, **more)
                 self.fades(self.lumas(self.picture(self.made(d, *args))))
+
+    def test_half_a_second_at_25(self):
+        """Half a second is twelve and a half pictures there: the last picture is black all the same."""
+        d, p = self.show(3, title={"fade": {"in": 0.5, "out": 0.5}}, disc={"standard": "PAL"})
+        for name, seconds in (("a.mp4", 1.8), ("b.mp4", 1.81)):
+            with self.subTest(seconds):
+                self.ffmpeg("-f", "lavfi", "-i", f"color=c=white:s=640x360:r=25:d={seconds}", "-f", "lavfi", "-i", f"sine=duration={seconds}",
+                            "-c:v", "libx264", "-c:a", "aac", "-shortest", os.path.join(d, "media", name))
+                p["titles"][0]["source"] = f"media/{name}"
+                self.write(d, p)
+                y = self.lumas(self.picture(self.made(d)))
+                self.assertLess(max(y[0], y[-1]), 1)
+                self.assertGreater(max(y), 200)
 
     def video24(self, d, name, vf, rate):
         self.ffmpeg("-f", "lavfi", "-i", f"color=c=white:s=720x480:r={rate}:d=4", "-f", "lavfi", "-i", "sine=duration=4", *vf,

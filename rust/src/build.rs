@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use crate::errors::{issue, raise, value_error, PyErr, Result};
 use crate::json::{self, py_eq, Json};
 use crate::labels::{Font, Measure};
+use crate::look::Look;
 use crate::model::*;
 use crate::navscript::{self, Stmt};
 use crate::project::{
@@ -1586,7 +1587,9 @@ impl Builder<'_> {
             json::set(&mut audio, key, Json::Arr(kept));
         }
         if let Some(Json::Arr(places)) = audio.iter().find(|(k, _)| k == "speech").map(|(_, v)| v.clone()) {
-            let places = places.iter().map(|p| Json::Arr(arr_of(Some(p)).iter().map(moved).collect())).collect();
+            // (the third is no time: how far the songs step back there)
+            let place = |p: &Json| arr_of(Some(p)).iter().enumerate().map(|(i, v)| if i < 2 { moved(v) } else { v.clone() }).collect();
+            let places = places.iter().map(|p| Json::Arr(place(p))).collect();
             json::set(&mut audio, "speech", Json::Arr(places));
         }
         json::set(out, "audio", Json::Obj(audio));
@@ -1624,7 +1627,11 @@ impl Builder<'_> {
                     let text = format!("{w}: the end must be after the start.");
                     self.code(&w, &text, "piece_order", vec![kv("where", Json::str(&w))]);
                 }
-                out.push(Json::Arr(vec![a, b]));
+                let mut place = vec![a, b];
+                if let Some(d) = p.get(2) {
+                    place.push(time(self, &w, d)?);
+                }
+                out.push(Json::Arr(place));
             }
             mix.push(kv("speech", Json::Arr(out)));
         }
@@ -1654,6 +1661,11 @@ impl Builder<'_> {
             if !out.is_empty() {
                 mix.push(kv(key, Json::Arr(out)));
             }
+        }
+        let clips = arr_of(t.get("clips"));
+        if clips.iter().any(|c| c.get("own_db").is_some() || c.get("denoise_db").is_some()) {
+            let own = |c: &Json| Json::Obj(items(c).into_iter().filter(|(k, _)| k == "own_db" || k == "denoise_db").collect());
+            mix.push(kv("clips", Json::Arr(clips.iter().map(own).collect())));
         }
         if let Some(Json::Arr(on)) = audio.get("mix_tracks") {
             for (j, n) in on.iter().enumerate() {
@@ -1907,6 +1919,7 @@ impl Builder<'_> {
                 ));
             }
         }
+        let look = self.look(&at, t, &Look::default());
         let mut show: Option<Slideshow> = None;
         let mut clips: Vec<Clip> = Vec::new();
         let given = ["source", "slideshow", "clips"]
@@ -1956,6 +1969,7 @@ impl Builder<'_> {
                     fit: Json::Null,
                     transition: s("cut"),
                     transition_duration: 0.5,
+                    look: self.look(&cw, c, &look),
                 };
                 if is_image(&str_of(&src)) {
                     if has(c, "in") || has(c, "out") {
@@ -2215,6 +2229,7 @@ impl Builder<'_> {
             audio_peak_bps: Json::Int(0),
             lpcm_depth: 16,
             lpcm_dither: None,
+            look,
             mix: Json::Null,
             fade: Json::Null,
         };
@@ -2698,6 +2713,21 @@ impl Builder<'_> {
         }))
     }
 
+    /// A title's or a clip's own picture, over `under` (2.0, DECISIONS §492).
+    fn look(&mut self, at: &str, spec: &Json, under: &Look) -> Look {
+        self.adjust(&format!("{at}.adjust"), &getn(spec, "adjust"));
+        let look = under.over(spec);
+        if has(spec, "rotate") && getn(spec, "rotate").f() % 90.0 != 0.0 {
+            self.code(
+                &format!("{at}.rotate"),
+                "a title's picture turns by 90, 180 or 270 degrees",
+                "picture_turn",
+                vec![],
+            );
+        }
+        look
+    }
+
     fn adjust(&mut self, at: &str, spec: &Json) -> Option<Adjust> {
         if !spec.truthy() {
             return None;
@@ -2729,11 +2759,15 @@ impl Builder<'_> {
             brightness: get_or(spec, "brightness", Json::Float(0.0)),
             contrast: get_or(spec, "contrast", Json::Float(1.0)),
             saturation: get_or(spec, "saturation", Json::Float(1.0)),
+            warmth: get_or(spec, "warmth", Json::Float(0.0)).f(),
+            tint: get_or(spec, "tint", Json::Float(0.0)).f(),
         };
         let plain = a.crop.is_none()
             && py_eq(&a.brightness, &Json::Float(0.0))
             && py_eq(&a.contrast, &Json::Float(1.0))
-            && py_eq(&a.saturation, &Json::Float(1.0));
+            && py_eq(&a.saturation, &Json::Float(1.0))
+            && a.warmth == 0.0
+            && a.tint == 0.0;
         if plain {
             None
         } else {

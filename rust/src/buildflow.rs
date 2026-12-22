@@ -21,7 +21,7 @@ use crate::discimage::{self, Udf};
 use crate::encode::{self, EDisc, ETitle, PlanItem};
 use crate::errors::{issue, oncemore, raise, PyErr, Result};
 use crate::json::{self, py_eq, Json};
-use crate::model::{Disc, Menu, Project, Title};
+use crate::model::{with_look, Disc, Menu, Project, Title};
 use crate::py;
 use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
@@ -222,7 +222,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .clips
         .iter()
         .map(|c| {
-            obj(vec![
+            with_look(&c.look, obj(vec![
                 ("source", os_(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("duration", c.duration.map_or(Json::Null, Json::Float)),
@@ -230,7 +230,7 @@ pub fn etitle(t: &Title) -> ETitle {
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),
                 ("transition_duration", Json::Float(c.transition_duration)),
-            ])
+            ]))
         })
         .collect();
     let buttons = t
@@ -238,7 +238,7 @@ pub fn etitle(t: &Title) -> ETitle {
         .iter()
         .map(|b| obj(vec![("start", Json::Float(b.start)), ("end", b.end.map_or(Json::Null, Json::Float))]))
         .collect();
-    ETitle::from_json(&obj(vec![
+    ETitle::from_json(&with_look(&t.look, obj(vec![
         ("id", s(&t.id)),
         ("source", os_(&t.source)),
         ("chapters", Json::Arr(t.chapters.iter().map(|c| Json::Float(*c)).collect())),
@@ -267,7 +267,7 @@ pub fn etitle(t: &Title) -> ETitle {
         ("lpcm_dither", os_(&t.lpcm_dither)),
         ("mix", t.mix.clone()),
         ("fade", t.fade.clone()),
-    ]))
+    ])))
 }
 
 /// What the build has made of a title, as the drivers record it.
@@ -322,6 +322,9 @@ pub fn held_picture(m: &Menu) -> bool {
             || m.fade_out != 0.0
             || animated(m))
 }
+
+/// Why a title's picture cannot go on the disc as it was recorded (2.0, §492)
+const CHANGED: &str = "it is adjusted or has text or pictures over it";
 
 fn nonempty(v: &Option<String>) -> Option<&str> {
     v.as_deref().filter(|x| !x.is_empty())
@@ -1357,6 +1360,14 @@ impl<'e> Build<'e> {
                 for why in reasons {
                     issues.push(plain_issue(format!("{where_}.transcode"), format!("cannot use the picture as it is: {why}")));
                 }
+                if t.changed() {
+                    issues.push(coded(
+                        format!("{where_}.transcode"),
+                        format!("cannot use the picture as it is: {CHANGED}"),
+                        "copy_changed",
+                        vec![],
+                    ));
+                }
             }
             let t = p.titles[ti].clone();
             for j in 0..t.subtitles.len() {
@@ -2071,7 +2082,7 @@ impl<'e> Build<'e> {
         let d = disc_for(p, t);
         let mut payload: Vec<(&str, Json)> = vec![
             ("source", file_sig(t.source.as_deref())),
-            ("clips", Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect())),
+            ("clips", Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect())),
         ];
         let pk = crate::clips::picture_key(t);
         let pk: Vec<(String, Json)> = pk;
@@ -2137,6 +2148,9 @@ impl<'e> Build<'e> {
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
         }
+        if let Some(look) = crate::look::title_key(t) {
+            payload2.push(("look".into(), look));
+        }
         let mut all: Vec<(&str, Json)> = payload.drain(..).collect();
         for (k, v) in &payload2 {
             all.push((k.as_str(), v.clone()));
@@ -2172,7 +2186,7 @@ impl<'e> Build<'e> {
             if let Some(th) = &b.thumb {
                 let t = p.title(&th.title_id).unwrap();
                 let mut x = vec![
-                    Json::Arr(t.clips.iter().map(|c| crate::clips::clip_key(c, file_sig(c.source.as_deref()))).collect()),
+                    Json::Arr(t.clips.iter().map(|c| crate::look::clip_key(c, file_sig(c.source.as_deref()))).collect()),
                     match nonempty(&t.picture) {
                         Some(pic) => file_sig(Some(pic)),
                         None => Json::Null,
@@ -2181,6 +2195,9 @@ impl<'e> Build<'e> {
                 let pk = crate::clips::picture_key(t);
                 if !pk.is_empty() {
                     x.push(Json::Obj(pk));
+                }
+                if let Some(look) = crate::look::title_key(t) {
+                    x.push(Json::Arr(vec![s("look"), look]));
                 }
                 thumbs.push(Json::Arr(x));
             }
@@ -3662,6 +3679,9 @@ impl<'e> Build<'e> {
         let mut why: Vec<String> = why.as_arr().cloned().unwrap_or_default().iter().map(Json::to_str).collect();
         if !t.angles.is_empty() && angles {
             why.push("its angles need their key pictures in the same places".into());
+        }
+        if t.changed() {
+            why.push(CHANGED.into());
         }
         Ok((why, whole))
     }

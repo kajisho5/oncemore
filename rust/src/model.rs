@@ -6,6 +6,7 @@
 //! dataclass's order, as the parity driver writes Python's.
 
 use crate::json::Json;
+use crate::look::Look;
 use crate::navscript::{self, Stmt};
 use crate::project::parse_action;
 
@@ -157,6 +158,14 @@ pub struct SubtitleTrack {
     pub style: Json,
 }
 
+/// An object with the look beside it, when there is one (none: as in 1.6).
+pub fn with_look(look: &Look, mut v: Json) -> Json {
+    if let (false, Json::Obj(o)) = (look.plain(), &mut v) {
+        o.push(("look".into(), look.to_json()));
+    }
+    v
+}
+
 #[derive(Clone, Debug)]
 pub struct Clip {
     pub source: Option<String>,
@@ -168,6 +177,8 @@ pub struct Clip {
     pub fit: Json,
     pub transition: Json,
     pub transition_duration: f64,
+    /// its own over its title's (2.0, §492)
+    pub look: Look,
 }
 
 #[derive(Clone, Debug)]
@@ -360,12 +371,19 @@ pub struct Title {
     pub audio_peak_bps: Json,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    // 2.0 (DECISIONS §492)
+    pub look: Look,
     // 2.0 sound (soundmix.rs): Null for a title without them
     pub mix: Json,
     pub fade: Json,
 }
 
 impl Title {
+    /// Its picture on the disc is not the recording's own (2.0, §492).
+    pub fn changed(&self) -> bool {
+        !self.look.plain() || self.clips.iter().any(|c| !c.look.plain())
+    }
+
     /// One track's bits a second (LPCM: 96000 x the depth, 16 until a build
     /// measures the source; else the bitrate).
     pub fn track_bps(&self) -> Json {
@@ -412,7 +430,7 @@ impl Title {
             ])
         });
         let clips = arr(&self.clips, |c| {
-            obj(vec![
+            with_look(&c.look, obj(vec![
                 ("source", os(&c.source)),
                 ("start", Json::Float(c.start)),
                 ("end", of(c.end)),
@@ -421,7 +439,7 @@ impl Title {
                 ("fit", c.fit.clone()),
                 ("transition", c.transition.clone()),
                 ("transition_duration", Json::Float(c.transition_duration)),
-            ])
+            ]))
         });
         let buttons = arr(&self.buttons, |b| {
             obj(vec![
@@ -435,7 +453,7 @@ impl Title {
                 ("action", s(&b.action)),
             ])
         });
-        let mut out = obj(vec![
+        let mut out = with_look(&self.look, obj(vec![
             ("id", s(&self.id)),
             ("name", self.name.clone()),
             ("source", os(&self.source)),
@@ -487,7 +505,7 @@ impl Title {
             ("dither", self.dither.clone()),
             ("lpcm_depth", Json::Int(self.lpcm_depth)),
             ("lpcm_dither", os(&self.lpcm_dither)),
-        ]);
+        ]));
         if let Json::Obj(o) = &mut out {
             o.extend([("mix", &self.mix), ("fade", &self.fade)].into_iter().filter(|(_, v)| v.truthy()).map(|(k, v)| (k.into(), v.clone())));
         }
@@ -662,16 +680,25 @@ pub struct Adjust {
     pub brightness: Json,
     pub contrast: Json,
     pub saturation: Json,
+    /// 2.0 (DECISIONS §492): 0 leaves the picture's white as it is
+    pub warmth: f64,
+    pub tint: f64,
 }
 
 impl Adjust {
     fn to_json(&self) -> Json {
-        obj(vec![
+        let mut out = obj(vec![
             ("crop", opt(&self.crop, |c| Json::Arr(c.clone()))),
             ("brightness", self.brightness.clone()),
             ("contrast", self.contrast.clone()),
             ("saturation", self.saturation.clone()),
-        ])
+        ]);
+        // (as in 1.6 without them)
+        if let (true, Json::Obj(o)) = (self.warmth != 0.0 || self.tint != 0.0, &mut out) {
+            o.push(("warmth".into(), Json::Float(self.warmth)));
+            o.push(("tint".into(), Json::Float(self.tint)));
+        }
+        out
     }
 }
 
