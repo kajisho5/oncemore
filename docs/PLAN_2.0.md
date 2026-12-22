@@ -25,6 +25,9 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
       and 23.976p. No player here to try it on, so it is called experimental until somebody has
+- [ ] A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
+      quality is constant, so a show of 3.5 hours filled 15.6 of 25 GB with its busiest scenes held at about
+      13 Mbit/s. Two passes at that average, with the format's own peak, give those scenes the room.
 - [ ] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again: the pictures stay as they are,
       and only the stream's headers are written anew so that it is one that may hold fields
       (`frame_mbs_only_flag` 0, `field_pic_flag` 0 in each slice, `pic_struct`), as an encoder does for such a
