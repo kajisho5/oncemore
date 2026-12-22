@@ -1061,7 +1061,7 @@ name too, or use **Skip at the start**. Then make the list again. See
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
 Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
-the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. Or, while
+the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
 watching the title, move the playhead to a good picture and press **Poster** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the

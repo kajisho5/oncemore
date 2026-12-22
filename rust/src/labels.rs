@@ -293,7 +293,7 @@ impl Measure<'_> {
         if self.fits_lines(text, width, size, lines) {
             return text.to_vec();
         }
-        // (broken where a person broke it: each line cut on its own; §454)
+        // (broken where a person broke it: each line cut on its own; §455)
         let rows: Vec<&[char]> = text.split(|&c| c == '\n').collect();
         if rows.len() as i64 == lines {
             let mut out: Vec<char> = Vec::new();

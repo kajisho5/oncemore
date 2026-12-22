@@ -83,7 +83,7 @@ class TestEasy(unittest.TestCase):
             page.locator("[data-spot='2']").click()
             until(page, "document.querySelector('#ch-edit-img').naturalWidth > 0")
             # as it is: automatic, one second in; opened and closed, nothing is written
-            self.assertEqual(page.locator("#ch-edit-time").inner_text(), "00:00:05.000")
+            self.assertEqual(page.locator("#ch-edit-time").input_value(), "00:00:05.000")
             self.assertTrue(page.locator("#ch-edit-auto").is_disabled())
             page.locator("#ch-edit-ok").click()
             self.assertNotIn("poster", chapter(page, 2))
@@ -196,6 +196,65 @@ class TestEasy(unittest.TestCase):
             # its pages turned
             page.locator("[data-cm-page]").nth(1).click()
             self.assertEqual(page.evaluate("S.sel.id"), page.evaluate("generatedMenus()[1].id"))
+
+    def test_a_converted_chapter_menu_follows(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.on("dialog", lambda d: d.accept())
+            page.evaluate("convertChapterMenu('t1')")
+            until(page, "generatedMenus().length === 0")
+            button = lambda: next(b for m in self.project(page)["menus"] for b in m["buttons"] if b.get("thumbnail") and b["action"] == "chapter:t1:3")
+            # chosen beside the title: the menu's button shows it; cleared, automatic again
+            page.evaluate("select('title', 't1')")
+            page.locator("[data-seek='4']").click()
+            page.locator("[data-step='1']").first.click()
+            page.locator("[data-poster='2']").click()
+            self.assertEqual(button()["thumbnail"]["time"], 5)
+            page.locator("[data-poster='2']").click()
+            self.assertNotIn("time", button()["thumbnail"])
+            # chosen on the menu itself, with its name
+            page.evaluate("""() => { const m = S.project.menus.find((x) => x.buttons.some((b) => b.thumbnail)); select('menu', m.id);
+                S.element = {kind: 'button', i: m.buttons.findIndex((b) => b.action === 'chapter:t1:3')}; S.sels = [S.element]; renderInspector(); }""")
+            page.locator("#th-edit").click()
+            page.locator("[data-pic-step='-1']").click()
+            page.locator("#ch-edit-text").fill("03. Third")
+            page.locator("#ch-edit-ok").click()
+            until(page, "S.project.titles[1].chapters[2].name === '03. Third'")
+            self.assertEqual((button()["thumbnail"]["time"], button()["label"]), (4, "03. Third"))
+            # a poster the button does not have yet (chosen before 1.6.27): OK puts it there
+            page.evaluate("curMenu().buttons.find((b) => b.action === 'chapter:t1:3').thumbnail.time = 5.5; renderInspector()")
+            page.locator("#th-edit").click()
+            page.locator("#ch-edit-ok").click()
+            until(page, "curMenu().buttons.find((b) => b.action === 'chapter:t1:3').thumbnail.time === 4")
+            # the editor's picture is the disc's: the time in the title
+            src = page.evaluate("thumbSrc(curMenu().buttons.find((b) => b.action === 'chapter:t1:3'))")
+            self.assertIn("t=4.000", src)
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_thumbnail_played_and_typed(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            poster = "parseTime(S.project.titles[1].chapters[2].poster ?? -1)"
+            page.evaluate("select('title', 't1')")
+            page.evaluate("editChapterLabel('t1', 2, document.querySelector('#stage') || document.body)")
+            # a time typed, in full-width digits too; not a time: put back
+            page.locator("#ch-edit-time").fill("abc")
+            page.locator("#ch-edit-time").press("Tab")
+            self.assertEqual(page.locator("#ch-edit-time").input_value(), "00:00:05.000")
+            page.locator("#ch-edit-time").fill("０:04.5")
+            page.locator("#ch-edit-ok").click()
+            until(page, f"{poster} === 4.5")
+            # played: it moves, and stopped, the picture is that one
+            page.evaluate("editChapterLabel('t1', 2, document.body)")
+            page.locator("#ch-edit-play").click()
+            until(page, "document.querySelector('#ch-edit-screen video')?.currentTime > 4.7")
+            page.locator("#ch-edit-play").click()
+            self.assertEqual(page.locator("#ch-edit-screen video").count(), 0)
+            at = page.evaluate("parseTime(document.querySelector('#ch-edit-time').value)")
+            self.assertGreater(at, 4.7)
+            page.locator("#ch-edit-ok").click()
+            until(page, f"Math.abs({poster} - {at}) < 0.002")
             self.assertEqual(errors, [])
             browser.close()
 

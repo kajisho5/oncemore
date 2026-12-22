@@ -1361,7 +1361,7 @@ def _label_lines(text, width, size, disc, lines=1):
         return text
     rows = text.split("\n")
     if len(rows) == lines:
-        # (broken where a person broke it: each line cut on its own; §454)
+        # (broken where a person broke it: each line cut on its own; §455)
         return "\n".join(_fit_label(x, width, size, disc) for x in rows)
     rtl = right_to_left(text)
     text = _longest(text, lambda x: _fits_lines(("..." + x) if rtl else (x + "..."),
