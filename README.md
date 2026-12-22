@@ -301,7 +301,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   minutes, the last 30). **File > Revert to a saved version** goes back to one
   of them; Undo returns to where you were.
 * **Saving**: every edit is saved by itself, also when the window is closed
-  straight after it. A save that fails (a full disk, a drive that is gone)
+  straight after it, and Build starts with the edit made just before it (a
+  chapter's new name too). A save that fails (a full disk, a drive that is gone)
   is said in a red bar that stays until a save succeeds, and Build, Check
   and Transcode do not start meanwhile. When the project was changed
   elsewhere since the window read it (a second window, the command line, an

@@ -1611,7 +1611,7 @@ function pathText(path) {
 const S = {
   token: "", project: null, dir: "", media: [], check: null, tools: {}, platform: "",
   sel: { view: "disc" }, element: null, probes: {}, playhead: {},
-  undo: [], redo: [], saveTimer: null, saveState: "saved",
+  undo: [], redo: [], saveTimer: null, saveState: "saved", held: new Set(),
   preview: null, previewFor: null, showSafe: true, selectedMedia: null,
   job: null, jobEvents: [], uploads: {},
 };
@@ -2358,6 +2358,17 @@ function saveRequest(extra) {
   const body = JSON.stringify({ project: S.project, dir: S.dir, ...extra });
   return { body, small: new Blob([body]).size <= KEEPALIVE_BYTES };
 }
+// A change the server is asked about before it goes into the project (a
+// chapter's new name, with the buttons it is on): not saved before it is there,
+// so Save, Build and leaving the project wait for it (DECISIONS §473)
+function held(work) {
+  S.held.add(work); renderTopbar();
+  const done = () => { S.held.delete(work); renderTopbar(); };
+  work.then(done, done);
+  return work;
+}
+const heldIn = async () => { while (S.held.size) await Promise.allSettled([...S.held]); };
+const saveShown = () => (S.held.size && S.saveState === "saved" ? "unsaved" : S.saveState);
 // one save sent: the request leaves before this returns (so it can be sent
 // as the page goes), the answer is taken when it comes. A save sent after
 // it (`follows`, on leaving the page) makes its answer of no account.
@@ -2411,6 +2422,7 @@ async function save({ force = false } = {}) {
 // project wait for. Resolves false when it cannot be saved.
 async function flushSave() {
   if (!P()) return true;
+  await heldIn();
   for (let i = 0; i < 20; i++) {
     if (!S.saving && S.saveState === "saved") return true;
     if (!(await save())) return false;
@@ -2570,11 +2582,11 @@ function renderTopbar() {
   const label = P()?.disc?.label || "";
   $("#disc-name").innerHTML = P() ? `<span ${seen("disc", "seen_disc", "", label)}>${esc(label || "—")}</span>` : "";
   const st = $("#save-state");
-  st.innerHTML = P() ? `<span ${seen("file", S.saveState === "saved" ? "seen_file" : "seen_save")}>${esc(t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[S.saveState]))}</span>` : "";
+  st.innerHTML = P() ? `<span ${seen("file", saveShown() === "saved" ? "seen_file" : "seen_save")}>${esc(t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[saveShown()]))}</span>` : "";
   st.className = "save-state" + (S.saveState === "error" ? " err" : "");
   renderSaveBanner();
   // the window title names the project, with * while it has unsaved changes
-  document.title = P() ? `${label}${S.saveState === "saved" ? "" : " *"} - oncemore` : "oncemore";
+  document.title = P() ? `${label}${saveShown() === "saved" ? "" : " *"} - oncemore` : "oncemore";
 }
 // The Tools panel under the menu bar: selection, text and zoom for the menu
 // viewer, new button / rectangle, a menu from a Photoshop file, Preview.
@@ -3287,7 +3299,7 @@ const seenTitle = () => (S.sel.view === "title" ? S.sel.id : S.lastTitle);
 const SEEN = {
   disc: () => gotoDiscField("label"),
   std: () => gotoDiscField("standard"),
-  file: () => (S.saveState === "saved" ? revealProject() : saveNow()),
+  file: () => (saveShown() === "saved" ? revealProject() : saveNow()),
   folder: () => revealProject(),
   time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
     if ($("#tc-input")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
@@ -4227,7 +4239,8 @@ function bindNamesStale(tid) {
   $("#names-stale-no").onclick = () => { if (S.namesOld?.[tid]) delete S.namesOld[tid]; else S.namesKept = { ...S.namesKept, [tid]: namesStale(tid) }; renderAll(); };
 }
 const ownNumbers = (names) => names.length > 1 && names.filter((n) => nameNumber(n)).length * 2 > names.length;
-async function remakeNames(tid) {
+const remakeNames = (tid) => held(remakeNamesNow(tid));
+async function remakeNamesNow(tid) {
   const ti = P().titles.find((x) => x.id === tid), look = nlLookOf(ti), names = chapterEntries(ti).map((c) => c.name).filter(Boolean);
   // (names with numbers of their own are not numbered twice)
   if (ownNumbers(names)) look.label_format = "{name}";
@@ -4309,7 +4322,8 @@ function bindPagesLook(menu) {
 // A chapter named `text` (a line break in it: where its label breaks on the
 // chapter menu), with `more` chapters ([{i, name}]) in the same step, and the
 // name buttons playing them, and its `poster` when given; gives the name back when it could not be done.
-async function renameChapter(tid, i, text, more = [], poster = undefined) {
+const renameChapter = (...x) => held(renameChapterNow(...x));
+async function renameChapterNow(tid, i, text, more = [], poster = undefined) {
   const list0 = chapterEntries(P().titles.find((y) => y.id === tid)), before = list0[i]?.name || "";
   const todo = [{ i, name: text }, ...more].map((x) => ({ ...chapterRows(x.name), i: x.i, was: list0[x.i] })).filter((x) => x.was);
   let labels = [];
@@ -10205,7 +10219,8 @@ setInterval(syncBusy, 1000);
 window.addEventListener("beforeunload", (e) => {
   // what is not saved goes out now; a project too large to send past the
   // page's end, or one whose save failed, asks before the page goes
-  const unsaved = !saveOnLeave() || (!!S.saveProblem && !!P());
+  // (so does one the server is still being asked about: nothing to send yet)
+  const unsaved = !saveOnLeave() || S.held.size > 0 || (!!S.saveProblem && !!P());
   if (!(window.oncemoreBusy() && !IN_APP) && !unsaved) return;      // (a job: the app asks itself, in its own words)
   e.preventDefault();
   e.returnValue = "";
@@ -10271,6 +10286,7 @@ async function leaveProjectOk() {
   return confirm(`${saveProblemText()}\n${t("save_failed_leave")}`);
 }
 async function saveNow() {
+  await heldIn();
   await save();
 }
 // File > New project / Open project / Save as: a folder chooser (the page
@@ -10799,7 +10815,8 @@ async function pasteForeign(pl) {
 }
 // a title's generated chapter menu written into menus[] by the server, laid
 // out by the build's own code (DECISIONS §368); the first page is selected
-async function convertChapterMenu(tid) {
+const convertChapterMenu = (tid) => held(convertChapterMenuNow(tid));
+async function convertChapterMenuNow(tid) {
   const pages = generatedMenus().filter((g) => g.title === tid);
   if (!pages.length || !confirm(t("cm_convert_ask", { t: shortName(titleName(tid)), n: pages.length }))) return;
   const asked = askedNow();

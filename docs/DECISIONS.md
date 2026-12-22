@@ -13620,3 +13620,21 @@ was, so everything after it went off to the right.
   with the reason, at either end.
 
 `tests/test_timeline_zoom_472.py`.
+
+## 473. An edit the server is asked about is not saved before it is there
+
+With the app's answers late (§460), a chapter's new name was missing from the
+project though the window said *Saved*. The name goes into the project only once
+the server has said which buttons carry it (§167), and until then nothing was
+waiting to be saved: Build started with the old name, and a window closed in that
+moment lost the new one.
+
+* **`held()`** counts such a change as not saved until it is in the project. The
+  window says *Unsaved*, and Save, Build, Check, Transcode, opening another project
+  and quitting the Mac app wait for it first. A browser's tab, which cannot wait,
+  asks before it closes.
+* **Used for** a chapter's name (and the numbers after it), the menu of names made
+  again, and a chapter menu made ordinary menus. A file or a disc brought in has its
+  own progress and is not waited for: it can take minutes.
+
+`tests/test_held_473.py`.
