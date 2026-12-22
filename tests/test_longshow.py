@@ -188,7 +188,7 @@ class TestDiscs(unittest.TestCase):
             disc.info()
             pl = disc.playlist(1)
         self.assertEqual(len(pl["chapters"]), 120)
-        self.assertAlmostEqual(pl["duration"], 60, delta=0.2)
+        self.assertAlmostEqual(pl["duration"], 60 + 8, delta=0.2)       # (8 s of black after it, §488)
         self.assertAlmostEqual(pl["chapters"][100], 50, delta=0.05)
 
 

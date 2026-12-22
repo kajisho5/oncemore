@@ -945,6 +945,7 @@ fn program_clips(d: &Json) -> Vec<String> {
     for t in arr(g(d, "titles")) {
         add(g(t, "clip"));
         arr(g(t, "angles")).iter().for_each(&mut add);
+        add(g(t, "tail"));
     }
     arr(g(d, "menus")).iter().for_each(|m| add(g(m, "clip")));
     arr(g(d, "transitions")).iter().for_each(|kv| add(&arr(kv)[1]));

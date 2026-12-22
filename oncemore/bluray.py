@@ -429,7 +429,9 @@ def stream_video_args(fps, max_bps, fast, keys=(), disc=None, crf=None, fields=F
     elif interlaced:
         x264 += ":fake-interlaced=1:pic-struct=1"
     if filled:
-        x264 += ":cabac=1:8x8dct=1"         # (High profile, which ultrafast alone is not)
+        # (High profile, which ultrafast alone is not; one thread, as several
+        # share out a fixed rate by who is ahead: no two runs were the same)
+        x264 += ":cabac=1:8x8dct=1:threads=1"
         rate = ["-b:v", str(max_bps)]
     else:
         rate = ["-crf", "24" if fast else str(CRF if crf is None else crf)]

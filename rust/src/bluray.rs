@@ -942,7 +942,9 @@ pub fn stream_video_args(
     }
     // (filled: at max_bps throughout instead of a quality; encode_black)
     let rate = if filled {
-        x264 += ":cabac=1:8x8dct=1"; // (High profile, which ultrafast alone is not)
+        // (High profile, which ultrafast alone is not; one thread, as several
+        // share out a fixed rate by who is ahead: no two runs were the same)
+        x264 += ":cabac=1:8x8dct=1:threads=1";
         ["-b:v".to_string(), max_bps.to_str()]
     } else {
         let crf = match crf {

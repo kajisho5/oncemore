@@ -150,6 +150,17 @@ class TestTheDisc(unittest.TestCase):
         self.assertLessEqual(max(most), 18)                 # (16 is black: one or two steps, which no screen shows)
         self.assertIn("max_volume: -91.0 dB", r)
 
+    def test_it_is_the_same_each_time(self):
+        """Two builds of a project are the same disc: x264 with several
+        threads made another file of it each time."""
+        made = []
+        for k in range(3):
+            path = os.path.join(self.tmp, f"again{k}.m2ts")
+            bluray.encode_black((30000, 1001), 1, self.p.disc, path, self.tmp)
+            with open(path, "rb") as f:
+                made.append(f.read())
+        self.assertTrue(made[0] == made[1] == made[2])
+
     @unittest.skipUnless(LIBBLURAY, "libbluray not installed")
     def test_a_player_reads_it_as_the_title_s_last_part(self):
         with bluray_sim.Disc(LIBBLURAY, self.out) as disc:

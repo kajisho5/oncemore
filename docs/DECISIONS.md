@@ -13925,6 +13925,8 @@ have something else there to lose.
   step round black (luma 15, 16), which no screen shows, and the encoder is told to fill its rate with
   it. The other way, filler data between the pictures, was tried and gave as much; whether a player's
   reader counts what its decoder throws away is not known, so the noise was taken.
+* **One thread makes it.** With several, x264 shares out a fixed rate by which of them is ahead, and no two
+  runs gave the same file; two builds of a project are the same disc. It takes a few seconds, once.
 * **An item and not the title's own last seconds.** The title's clip stays as it was encoded or copied,
   its cache too; it works for a copied stream and for every kind of sound; one clip does for all titles
   of the same rate and sound tracks. It does not help with a player that cuts at the end of every
