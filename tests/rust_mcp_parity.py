@@ -270,14 +270,32 @@ def bad_streams():
 
 
 def _listing(root):
+    from oncemore.gui.server import backup_order
     from tests.rust_parity_cmdline import _listing as listing
     out, k = {}, 0
-    for path, h in listing(root).items():
+    # (oldest first as the app reads them: two of one second are X.json and
+    # X-2.json, which the letters put the other way round)
+    for path, h in sorted(listing(root).items(),
+                          key=lambda x: (os.path.dirname(x[0]), backup_order(os.path.basename(x[0])))):
         if re.match(r".*\.oncemore-backup/project-\d{8}-\d{6}(-\d+)?\.json$", path):
             k += 1
             path = os.path.join(os.path.dirname(path), f"backup{k}")
         out[path] = h
     return out
+
+
+class BackupsOfOneSecond(unittest.TestCase):
+    def test_the_same_whatever_the_clock_said(self):
+        got = []
+        for names in (("project-20261222-081900.json", "project-20261222-081900-2.json"),
+                      ("project-20261222-081900.json", "project-20261222-081901.json")):
+            with tempfile.TemporaryDirectory() as d:
+                os.makedirs(os.path.join(d, ".oncemore-backup"))
+                for n, text in zip(names, ("first", "second")):
+                    with open(os.path.join(d, ".oncemore-backup", n), "w") as f:
+                        f.write(text)
+                got.append(_listing(d))
+        self.assertEqual(got[0], got[1])
 
 
 @unittest.skipUnless(CARGO, "cargo is not installed")
