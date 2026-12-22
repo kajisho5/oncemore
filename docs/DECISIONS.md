@@ -13166,3 +13166,6 @@ opens from such a button too (Properties, right-click).
 The menu editor also drew such a button's picture at the chapter's start plus
 its time; the disc takes the time in the title, and now the editor does.
 Test: `tests/test_easy_451.py`.
+
+A project without titles is not asked the way through its disc (the server
+refuses it). Test: `tests/test_assistant.py`.

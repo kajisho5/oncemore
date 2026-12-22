@@ -10378,6 +10378,8 @@ function assistLook() {
   if (S.nav?.of === now || S.navAsked === now) return;
   S.navAsked = now;
   clearTimeout(S.navTimer);
+  // (no title yet: no way through the disc to ask for)
+  if (!(P().titles || []).length) { S.nav = { of: now, graph: null, notes: [] }; return; }
   S.navTimer = setTimeout(async () => {
     let r = null;
     try { r = await api("/api/graph", { method: "POST", body: { project: JSON.parse(now) } }); } catch (e) { /* (said by the check; asked again at the next edit) */ }

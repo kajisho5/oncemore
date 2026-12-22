@@ -127,6 +127,24 @@ class TestAssistant(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_new_project_asks_for_no_way_through(self):
+        path = os.path.join(self.dir, "project.oncemore.json")
+        with open(path, encoding="utf-8") as f:
+            project = json.load(f)
+        project.update(titles=[], menus=[], disc={"label": "NEW", "standard": "NTSC", "aspect": "16:9"})
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(project, f)
+        with sync_playwright() as p:
+            browser = test_gui.TestGuiBrowser.launch(None, p)
+            page = browser.new_page()
+            refused = []
+            page.on("response", lambda r: r.status >= 400 and refused.append(r.url.split("?")[0]))
+            page.goto(f"{self.server.base}/#token={self.server.app.token}")
+            page.locator("#assistant .as-line").wait_for(timeout=60000)
+            page.wait_for_timeout(1500)     # (asked half a second after an edit)
+            self.assertEqual(refused, [])
+            browser.close()
+
     def test_more_tells_the_disc_and_answers(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p, 960)
