@@ -19,6 +19,12 @@ import unittest
 
 from oncemore import cli, project, schemalite
 from oncemore.errors import ProjectError
+from tests import test_gui
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARGO = shutil.which("cargo")
@@ -138,6 +144,37 @@ class TestThePage(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\berr_needs_2_0: ", js)), 2)       # (English, Japanese)
         self.assertIn('const is2 = () => S.engine === "rust";', js)
         self.assertIn('S.engine = r.engine || "python";', js)
+
+
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestTheMenus(unittest.TestCase):
+    """A command marked in2 is in no menu, key or list without the Rust engine, and in all of them with it."""
+
+    def test_a_command_of_2_0(self):
+        with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
+            server = test_gui.GuiServer(d)
+            self.addCleanup(server.close)
+            server.call("/api/new", "POST", {"sample": True})
+            browser = test_gui.TestGuiBrowser.launch(self, p)
+            page = browser.new_page(locale="en-US")
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{server.base}/#token={server.app.token}")
+            page.wait_for_function("() => typeof S !== 'undefined' && !!S.project")
+            page.evaluate("""() => {
+              window.ran = 0; I18N.en.cmd_x2 = "Only in 2.0"; I18N.en.m_x2 = "All of 2.0";
+              COMMANDS.x2 = { in2: true, key: "mod+9", run: () => { window.ran += 1; } };
+              MENUBAR[0][1].unshift("x2", ["m_x2", ["x2"]]); }""")
+            looks = """(engine) => { S.engine = engine; window.ran = 0; runCommand("x2");
+              const items = menuItems(MENUBAR[0][1]).map((x) => x.label); shortcutsSheet();
+              const listed = !!document.querySelector("#modal [data-cmd=x2]"); closeModal();
+              return [items.filter((x) => /2\\.0/.test(x)), listed, window.ran]; }"""
+            for engine, want in (("python", [[], False, 0]), ("rust", [["Only in 2.0", "All of 2.0"], True, 1])):
+                self.assertEqual(page.evaluate(looks, engine), want, engine)
+                page.keyboard.press("ControlOrMeta+9")
+                self.assertEqual(page.evaluate("window.ran"), 2 * want[2], engine)
+            self.assertEqual(errors, [])
+            browser.close()
 
 
 @unittest.skipUnless(CARGO, "cargo is not installed")

@@ -2919,6 +2919,16 @@ const ICONS = {
   eyeOff: svg('<path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".45"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.4"/>'),
   mtnS: svg('<path d="M3 12l3-4 2 2 2-3 3 5z" fill="currentColor"/>'),
   mtnL: svg('<path d="M0.5 14l4.5-7 3 3.5 3-5 4.5 8.5z" fill="currentColor"/>'),
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 };
 // the panel being worked in gets an amber outline
 function markFrame() {
@@ -3602,6 +3612,8 @@ const SEEN = {
   menuid: () => { if (!$("#menu-id")) { S.element = null; S.sels = []; renderMain(); renderInspector(); } const f = $("#menu-id"); f?.scrollIntoView({ block: "center" }); f?.focus(); },
   listname: () => $('#main [data-k="name"], #inspector [data-k="name"]')?.focus(),
   source: () => gotoTitleField(seenTitle(), '[data-k="source"]'),
+  // (the list of how loud the titles are: the loudness of the one pressed; §480)
+  loud: (el) => gotoTitleField(el.dataset.id, '[data-k="audio.loudness"]'),
   clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector("input, select, button")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
   // (a sound of the title's own list, or the one sound it has)
   audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
@@ -6467,7 +6479,7 @@ function soundLevelsBox() {
     const on = all.map((x) => x.on).filter((v) => v !== null).sort((a, b) => a - b), mid = on[on.length >> 1];
     const word = (x) => (x.on === null || on.length < 2 ? "" : x.on <= mid - 3 ? t("lv_quiet") : x.on >= mid + 3 ? t("lv_loud") : "");
     $("#lv-table").innerHTML = `<table class="budget-table"><tr><th>${t("col_name")}</th><th>${t("lv_col_file")}</th><th>${t("lv_col_peak")}</th><th>${t("lv_col_disc")}</th><th></th></tr>${all.map((x) => `<tr data-lv="${esc(x.id)}">
-      <td>${esc(x.ti.name || x.ti.id)}${levelPlaces(x.ti).length > 1 ? ` <span class="hint">${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
+      <td><span ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.ti.name || x.ti.id)}>${esc(x.ti.name || x.ti.id)}</span>${levelPlaces(x.ti).length > 1 ? ` <span class="hint" ${seen("loud", "seen_edit", `data-id="${esc(x.id)}"`, x.place.path)}>${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
       <td class="mono">${!x.r ? "…" : x.r.none ? "—" : x.r.loudness == null ? "—" : levelNumber(x.r.loudness)}</td><td class="mono">${x.r?.peak != null ? levelNumber(x.r.peak) + " dB" : ""}</td>
       <td class="mono">${x.on === null ? "" : levelNumber(x.on)}</td><td class="warn">${esc([word(x), levelCopied(x.ti) ? t("lv_copied") : ""].filter(Boolean).join(LANG === "ja" ? "、" : ", "))}</td></tr>`).join("")}</table>`;
     $("#lv-said").textContent = levelJob ? levelBusyText() : on.length > 1 && all.every((x) => x.r) && !all.some(word) ? t("lv_even") : "";
@@ -10595,7 +10607,7 @@ function aboutBox() {
   $("#about-sponsor").onclick = () => openLink(SPONSOR_URL);
 }
 function shortcutsSheet() {
-  const rows = Object.entries(COMMANDS).filter(([, c]) => c.key && !c.app).map(([id, c]) => `<tr><td><span ${seen("cmd", "seen_cmd", `data-cmd="${id}"`)}>${esc(t("cmd_" + id))}</span></td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
+  const rows = Object.entries(COMMANDS).filter(([id, c]) => c.key && !c.app && cmdHere(id)).map(([id, c]) => `<tr><td><span ${seen("cmd", "seen_cmd", `data-cmd="${id}"`)}>${esc(t("cmd_" + id))}</span></td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
   openModal(`<h2>${t("cmd_shortcuts")}</h2><table class="shortcuts">${rows}
     <tr><td>${esc(t("nudge"))}</td><td class="mono">← ↑ → ↓ / ${esc(keyLabel("shift"))}</td></tr></table>`);
 }
@@ -10806,11 +10818,24 @@ const COMMANDS = {
   sponsor: { run: () => openLink(SPONSOR_URL) },
   check_updates: { run: checkUpdates },
   about: { run: aboutBox },
+  // -- 2.0 (DECISIONS §491): in2 leaves a command out of the menus, the keys and the lists without the Rust engine
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 };
 // The menu bar, in the order disc authoring people know: File, Edit, Object,
 // Menu, Timeline, View, Window, Help. [label, items]: an item is a command,
 // "-", or [label, items] for a submenu. Commands marked app: true are only in
 // the Mac app's own menu bar (it does them itself).
+// (what 2.0 adds stands in MENU_2, after the item it follows)
+const cmdHere = (id) => !COMMANDS[id].in2 || is2();
 const MENUBAR = [
   ["m_file", ["new_project", "quick_disc", "open_project", ["m_open_recent", "@recent"], "-", "save", "save_as", "revert_backup", "-", "save_project_template", "import_template", "-",
     ["m_import_as", ["import_files", "link_files", "import_menu", "import_timeline", "import_slideshow", "import_popup"]], "import_psd", "import_disc",
@@ -10838,6 +10863,27 @@ const MENUBAR = [
     "theme", "language", "-", "reload", "full_screen", "minimize", "zoom_window"]],
   ["m_help", ["help", "guide", "assistant", "shortcuts", "-", "check_updates", "sponsor", "about"]],
 ];
+// [the item it comes after, [items]], in the menu or submenu that has the item: a line for each part of 2.0
+const MENU_2 = [
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
+];
+for (const [after, items] of MENU_2) {
+  const put = (l) => {
+    const i = l.indexOf(after);
+    if (i >= 0) l.splice(i + 1, 0, ...items);
+    return i >= 0 || l.some((x) => Array.isArray(x) && Array.isArray(x[1]) && put(x[1]));
+  };
+  if (!MENUBAR.some(([, l]) => put(l))) throw new Error(`MENU_2: no ${after} in the menu bar`);
+}
 const MENU_ROLES = { m_file: "file", m_edit: "edit", m_window: "window", m_help: "help" };
 // the menu items as the page shows them (and posts them to the Mac app)
 function menuItems(ids) {
@@ -10846,10 +10892,11 @@ function menuItems(ids) {
     if (id === "-") { if (out.length && out[out.length - 1] !== "-") out.push("-"); continue; }
     if (Array.isArray(id)) {
       const [label, sub] = id, items = sub === "@recent" ? recentItems() : menuItems(sub);
+      if (!items.length) continue;       // (all of it is 2.0's, and this is not its engine)
       out.push({ label: t(label), sub: items, disabled: !items.some((x) => x !== "-" && !x.disabled) });
       continue;
     }
-    if (COMMANDS[id].app && !IN_APP) continue;
+    if ((COMMANDS[id].app && !IN_APP) || !cmdHere(id)) continue;
     const it = cmdItem(id);
     it.why = cmdWhy(it);
     out.push(it);
@@ -12574,6 +12621,8 @@ function renderAssist() {
   box.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); S.assistOpen = false; renderAssist(); $("#assistant [data-as=more]").focus(); } };
   box.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => { S.assistOpen = false; renderAssist(); guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go); }));
   box.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => { const [k, ...r] = b.dataset.node.split(":"); if (LISTS[k]) select(k, r.join(":")); }));
+  // (a line of the story or of the problems, pressed anywhere, leads where its button does; §485)
+  box.querySelectorAll(".as-story > li, .as-problems > li").forEach((li) => (li.onclick = (e) => { if (!e.target.closest("button")) li.querySelector("[data-node]")?.click(); }));
   const list = () => {
     const q = $("#as-q").value, hits = assistQuestions(q);
     S.assistQ = q;
@@ -12647,6 +12696,17 @@ const GUIDE = [
   { id: "write_out", group: "write", go: { chart: true } },
   { id: "burn_iso", group: "write", go: { cmd: "burn_image", at: "#fb-list" } },
   { id: "copies", group: "write", go: { cmd: "burn_image", burnAuto: true, at: "#fb-list", where: ["bi_copies"] } },
+  // (in2: true: only with the Rust engine; §491)
+  // 2.0 picture
+  // 2.0 sound
+  // 2.0 menus
+  // 2.0 look
+  // 2.0 check
+  // 2.0 reopen
+  // 2.0 encode
+  // 2.0 avchd
+  // 2.0 uhd
+  // 2.0 speed
 ];
 // The chart for writing out the disc: what to make, then how, then where the
 // app takes you (`go`: the Build panel with the format and output chosen, the
@@ -12801,7 +12861,7 @@ async function guideBox(tab, said) {
       ${tab === "tasks" ? `<input id="gd-search" type="search" placeholder="${esc(t("help_search"))}" aria-label="${esc(t("help_search"))}">` : ""}</div>
     <p class="hint warn" id="gd-said" ${said ? "" : "hidden"}>${esc(said || "")}</p>
     ${tab === "tasks" ? `<div class="gd-body" id="gd-tasks"><p class="hint">${esc(t("gd_tasks_hint"))}</p>
-      ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k).map(entry).join("")}</ul></section>`).join("")}
+      ${GUIDE_GROUPS.map((k) => `<section class="gd-group" data-group="${k}"><h3>${esc(t("gd_group_" + k))}</h3><ul>${GUIDE.filter((g) => g.group === k && (!g.in2 || is2())).map(entry).join("")}</ul></section>`).join("")}
       <p class="help-none" hidden>${esc(t("help_none"))}</p></div>`
     : `<div class="gd-body"><p class="hint">${esc(t("gd_chart_hint"))}</p><div class="gd-chart-wrap"><div class="gd-chart" id="gd-chart">${guideChartHtml()}</div></div></div>`}
   </div>`, "help-card");
@@ -13841,7 +13901,7 @@ function runCommand(id, via = "menu") {
 // returned (a promise for one that asks the server before its dialog opens) }
 function startCommand(id, via = "menu") {
   const c = COMMANDS[id];
-  if (!c || !c.run || (c.when && !c.when())) return null;
+  if (!c || !c.run || !cmdHere(id) || (c.when && !c.when())) return null;
   closePopups();
   return { ran: c.run(via) };
 }
@@ -13877,7 +13937,7 @@ function keyMatches(spec, e) {
 const CLIPBOARD_KEYS = ["copy", "cut", "paste"];
 function commandKeys(e) {
   for (const [id, c] of Object.entries(COMMANDS)) {
-    if (!c.key || c.app || !keyMatches(c.key, e)) continue;
+    if (!c.key || c.app || !cmdHere(id) || !keyMatches(c.key, e)) continue;
     if (CLIPBOARD_KEYS.includes(id)) return true;
     if (c.when && !c.when()) return false;
     e.preventDefault();

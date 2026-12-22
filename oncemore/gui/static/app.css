@@ -1018,6 +1018,8 @@ input.off { opacity: .45; }
 .as-panel h3 { margin: 0 0 var(--sp-2); padding: 0; border: 0; font-size: var(--fs-md); }
 .as-panel ul, .as-panel ol { margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
 .as-panel li { padding: 3px 0; }
+.as-story li, .as-problems li { cursor: pointer; }
+.as-story li:hover .linky { text-decoration: underline; }
 .as-panel .as-how { color: var(--c-text-2); }
 .as-problems li { border-top: 1px solid var(--c-line); padding: var(--sp-3) 0; }
 .as-problems p { margin: 0 0 var(--sp-2); }
