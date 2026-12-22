@@ -95,6 +95,12 @@ class GuiServer:
         self._config_was = os.environ.get("ONCEMORE_CONFIG")
         self.config = self._config_was or tempfile.mkdtemp(prefix="oncemore-config-")
         os.environ["ONCEMORE_CONFIG"] = self.config
+        # and so do the templates, styles and encode presets it saves (the last
+        # two are kept beside the templates): left in the person's library, they
+        # were in the lists of every later run (DECISIONS §470)
+        self._library = None
+        if os.environ.get("ONCEMORE_TEMPLATES") is None:
+            self._library = os.environ["ONCEMORE_TEMPLATES"] = os.path.join(self.config, "library", "templates")
         # the app's one question at start (check for updates when it starts?,
         # DECISIONS §372) answered "no" for the tests, which would otherwise
         # find it over the page; the tests of that question take this away
@@ -117,6 +123,8 @@ class GuiServer:
         else:
             self.server.shutdown()
             self.server.server_close()
+        if self._library and os.environ.get("ONCEMORE_TEMPLATES") == self._library:
+            os.environ.pop("ONCEMORE_TEMPLATES", None)
         if self._config_was is None:
             if os.environ.get("ONCEMORE_CONFIG") == self.config:
                 os.environ.pop("ONCEMORE_CONFIG", None)

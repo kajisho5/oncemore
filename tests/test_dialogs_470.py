@@ -102,7 +102,12 @@ class TestDialogs(unittest.TestCase):
     WORDS = test_seen_469.TestSeen.WORDS
 
     def ready(self, page):
-        """An encode preset and an earlier version of the project, for the dialogs that list them."""
+        """An encode preset, a project template and an earlier version of the project, for the
+        dialogs that list them."""
+        page.evaluate("saveProjectTemplateBox()")
+        page.fill("#ptpl-name", "House")
+        page.click("#ptpl-ok")
+        page.locator("#modal p", has_text="House").wait_for()
         page.evaluate("encodePresetsBox('t1')")
         page.fill("#ep-name", "Mine")
         page.click("#ep-save")
@@ -125,6 +130,11 @@ class TestDialogs(unittest.TestCase):
         else:
             page.evaluate("() => { " + js + " }")
         page.locator("#modal " + there if not there.startswith("#modal") else there).first.wait_for(timeout=60000, state="attached")
+
+    def test_what_the_tests_save_is_not_in_the_person_s_library(self):
+        from oncemore import encodepresets, userstyles, usertemplates
+        for lib in (usertemplates.library(), userstyles.library(), encodepresets.library()):
+            self.assertTrue(lib.startswith(self.server.config + os.sep), lib)
 
     def test_no_dialog_is_left_out(self):
         with open(APP_JS, encoding="utf-8") as f:

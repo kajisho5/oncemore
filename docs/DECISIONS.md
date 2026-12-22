@@ -13529,6 +13529,10 @@ What it and a reading of each dialog found:
   that a dialog comes.
 * The unit in *Add chapter points at intervals* stuck out of the dialog.
 
+The test's encode preset was saved in the library of whoever ran it, and was there
+again in the next run. The test server has a library of its own now, as it has
+preferences of its own (§187).
+
 In CI, one job stood still for half an hour while apt fetched the tools, before
 any test ran. An install is now stopped after 5 minutes and tried again, three
 times at most.

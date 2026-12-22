@@ -939,6 +939,9 @@ select.slot-empty { border-color: var(--c-warning); }
 /* the dialogs (DECISIONS §470): where a problem is, the times found and their
    picture, what a greyed button waits for, a list put in order by dragging */
 .issues .path[data-seen], .shortcuts [data-seen], .budget-table [data-seen], .log [data-seen], .found-times [data-seen] { text-decoration: underline dotted; text-underline-offset: 3px; }
+.modal-card div.field { margin: 0 0 var(--sp-2); }
+.modal-card div.field > span:first-child { display: block; font-size: var(--fs-sm); margin-bottom: 1px; }
+.modal-card div.field > span:first-child:empty { display: none; }
 .dlg-why { align-self: center; text-align: right; }
 .modal-card .row > select.shrink { width: auto; max-width: 100%; }
 .found-times { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); max-height: 110px; overflow: auto; }
