@@ -13898,4 +13898,9 @@ The same late answers showed three more.
   (the next one, as below the picture). The words of a box that cannot be ticked, such as *Italic*
   for a font without one, are greyed with the box.
 
-`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`.
+And one test was at fault and not the app: it gave the Simulator a minute to start. Every menu of the
+disc is laid out before it starts, which took longer on a computer busy with other work. The tests now
+wait for what the page says, that the disc is in or that it could not be read (`disc_in`).
+
+`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`,
+`tests/test_assistant.py`.
