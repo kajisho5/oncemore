@@ -210,9 +210,13 @@ class TestLook(Case):
             self.assertEqual(set(page.evaluate("window.__look")), {"dark"})
             page.evaluate("() => { runCommand('theme'); }")
             page.wait_for_function("() => window.__look.at(-1) === 'light'")
+            # Auto is told as Auto, whatever the system has: held to a look, the window would hide the system's
+            page.evaluate("() => { store.set('theme', 'auto'); applyTheme(); }")
+            page.wait_for_function("() => window.__look.at(-1) === 'auto'")
         with open(os.path.join(ROOT, "macos", "Oncemore", "main.swift"), encoding="utf-8") as f:
             swift = f.read()
         self.assertIn('add(self, name: "oncemoreLook")', swift)
+        self.assertIn('look == "auto" ? nil', swift)
         self.assertRegex(swift, r'message\.name == "oncemoreLook"[^}]*setLook\(')
         # its ground is the page's
         with open(os.path.join(ROOT, "oncemore", "gui", "static", "tokens.css"), encoding="utf-8") as f:

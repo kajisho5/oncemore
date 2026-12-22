@@ -10023,8 +10023,9 @@ function applyTheme() {
   if (th === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
   // the skin: Modern (default) or Classic (the classic disc authoring look)
   if (skin === "classic") document.documentElement.dataset.skin = "classic"; else delete document.documentElement.dataset.skin;
-  // (the Mac app's title bar goes with the page, not with the system)
-  window.webkit?.messageHandlers?.oncemoreLook?.postMessage(th);
+  // (the Mac app's title bar goes with the page. Auto is told as Auto: a window held to one look would tell the
+  // page that look as the system's, and Auto would never change again)
+  window.webkit?.messageHandlers?.oncemoreLook?.postMessage(store.get("theme", "dark") === "auto" ? "auto" : th);
 }
 
 // ---------------------------------------------------------------- 2.0: picture

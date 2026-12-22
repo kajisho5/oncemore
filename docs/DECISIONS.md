@@ -14222,7 +14222,8 @@ rules that are not values, so it is not 1.6 to the pixel.
 opening 2.0 would never have seen the look it was made for. A theme already
 chosen, Auto among them, is kept. The cost: who never chose, on a light Mac, sees
 the app turn dark. The Mac's title bar follows the page (`oncemoreLook`), not the
-system.
+system; with Auto the window has no look of its own, or the page in it would be
+told the window's as the system's.
 
 **One hand for the icons**, and icons where a letter or an emoji stood in
 (✕ ▲ ▼ ◎ ⇤ …). Kept as letters: the remote's keys, the build steps' ✓ and ✕, and

@@ -476,12 +476,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     }
 
     /// The window in the page's look: its title bar and its dialogs would follow the system, and a dark
-    /// page on a light Mac had a white bar over it. The ground is the page's (tokens.css, --c-bg-0).
+    /// page on a light Mac had a white bar over it. "auto": the window has none of its own, so the page inside
+    /// is told the system's. The ground is the page's (tokens.css, --c-bg-0).
     func setLook(_ look: String) {
-        let light = look == "light"
-        window.appearance = NSAppearance(named: light ? .aqua : .darkAqua)
-        window.backgroundColor = light ? NSColor(srgbRed: 0xd3 / 255.0, green: 0xd3 / 255.0, blue: 0xd7 / 255.0, alpha: 1)
-            : NSColor(srgbRed: 0x08 / 255.0, green: 0x08 / 255.0, blue: 0x09 / 255.0, alpha: 1)
+        window.appearance = look == "auto" ? nil : NSAppearance(named: look == "light" ? .aqua : .darkAqua)
+        window.backgroundColor = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+                ? NSColor(srgbRed: 0xd3 / 255.0, green: 0xd3 / 255.0, blue: 0xd7 / 255.0, alpha: 1)
+                : NSColor(srgbRed: 0x08 / 255.0, green: 0x08 / 255.0, blue: 0x09 / 255.0, alpha: 1)
+        }
     }
 
     // MARK: messages
