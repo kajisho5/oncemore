@@ -86,7 +86,8 @@ class TestAddButtonsStop(unittest.TestCase):
             return json.load(f)
 
     def state(self, page, sel):
-        return page.eval_on_selector(sel, "(b) => [b.disabled, b.dataset.limit || '', b.title]")
+        # (waited for: a part of the page drawn when its answer has come; §460)
+        return page.locator(sel).evaluate("(b) => [b.disabled, b.dataset.limit || '', b.title]")
 
     def test_title_at_its_limits(self):
         d = self.project()

@@ -2760,6 +2760,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                                 ("rect", Json::Arr(g.rect.iter().map(|x| Json::Int(*x)).collect())),
                                 ("action", Json::str(&g.action)),
                                 ("nav", g.nav.clone()),
+                                (
+                                    "label",
+                                    menu.buttons.iter().find(|b| b.id == g.id).map_or(Json::Null, |b| b.label.clone()),
+                                ),
                             ])
                         })
                         .collect(),

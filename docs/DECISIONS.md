@@ -13310,3 +13310,20 @@ made in the same second. Each had been right only while the machine was fast.
   dropped now.
 
 Tests: `tests/test_ci_needs.py`, `tests/test_app_293.py`.
+
+## 461. A name that is cut is said; one name for one thing
+
+* A chapter menu cuts a name too long for its place with "..." (§197), and only
+  a careful look at the picture showed it. Over the menu, the page now says
+  which chapters are cut, how to shorten or break a name, and has a button to
+  the label size. `/api/preview` gives each button's `label` as it is drawn, in
+  both engines; the page compares it with the chapter's name.
+* The picture of a chapter was a "thumbnail" in the menu's settings and a
+  "poster frame" in the timeline, and the folder of a build was "Destination"
+  in the Build panel and "Output folder" in the disc's properties. It is
+  *Thumbnail* and *Output folder* everywhere. The help still finds "poster
+  frame", the word of the classic apps. The project file's `poster` stays.
+* Undo and Redo changed things that were not in view, in silence. The status bar
+  names what changed, by comparing the project before and after.
+
+Tests: `tests/test_names_461.py`.

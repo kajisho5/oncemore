@@ -281,8 +281,8 @@ together, or a slideshow.
   the frame its time falls on. **Export chapters to a file…** (**Export…**)
   writes them in any of the three forms to `exports/`.
 * **Timeline > Clear all chapter points** removes them.
-* Each chapter can have a name and a **poster frame** (the picture its
-  button shows): **Timeline > Set poster frame at playhead**, **Poster** beside
+* Each chapter can have a name and a **Thumbnail** (the picture its
+  button shows, also known as a poster frame): **Timeline > Use the playhead's frame as the thumbnail**, **Thumbnail** beside
   the chapter under the title's picture, a click on the chapter in the chapter menu's picture,
   or ⌘⌥-drag from a chapter mark.
   Without one, the picture is taken 1 second after the chapter starts
@@ -403,7 +403,7 @@ Viewer**.
 * **Menu > New menu…** starts blank or from a template (classic, banner,
   minimal, setup, or one of *My templates*). **Menu > Create chapter
   index…** makes a title's chapter menu, six chapters a page, with their
-  names and poster frames.
+  names and thumbnails.
   In a title's properties, the settings of the generated chapter menu (how
   many a page, the label size, 2 or more, **Labels under the
   pictures**, untick it for larger pictures without labels;
@@ -688,8 +688,8 @@ The **Build** panel (next to Project) checks and builds the disc.
 * **File > Build** writes a **DVD** or **Blu-ray** as a disc image (`.iso`),
   a folder (`VIDEO_TS` or `BDMV`) or a burned disc, or the **Web (HTML5)**
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,
-  with its chapters), into `output/` (**Destination** in Build, or **Output
-  folder** in the disc's Properties, chooses another), with progress.
+  with its chapters), into `output/` (**Output folder**, in Build or in the
+  disc's Properties, chooses another), with progress.
 * **How much fits**: the titles of a DVD share the disc, so the longer the
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
@@ -1072,7 +1072,7 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
 the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
-watching the title, move the playhead to a good picture and press **Poster** beside the chapter.
+watching the title, move the playhead to a good picture and press **Thumbnail** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the
 disc's properties: pictures are taken 1 second after each chapter starts
@@ -1294,7 +1294,7 @@ back](#import-disc).
 
 **Where is the finished disc?**
 
-In `output/` in the project folder, unless you chose another **Destination**
+In `output/` in the project folder, unless you chose another **Output folder**
 in the Build panel. **File > Show project folder** opens it. See [Checking and
 building](#build).
 

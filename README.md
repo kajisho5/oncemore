@@ -565,7 +565,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   objects, sets the default button and the colour set and saves the menu as
   a picture; Timeline adds audio and subtitle tracks, imports text scripts
   (absolute or relative timecode), exports subtitles as SubRip or a text
-  script, sets poster frames and saves frames (exports go to `exports/`).
+  script, sets thumbnails and saves frames (exports go to `exports/`).
   From the keyboard: Tab reaches the menu bar and the panels; Enter or ↓
   opens a menu, ↑ / ↓ go through it, → / ← open and close a submenu or go to
   the menu beside it, Esc closes it; the Project panel's list is one Tab
@@ -587,7 +587,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   title is being prepared the play button is grey, and its tooltip says how
   far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in
-  the ruler), ⇧* on the keypad or ⇧⌘8 poster frame (⌘⌥-drag from a chapter
+  the ruler), ⇧* on the keypad or ⇧⌘8 thumbnail (⌘⌥-drag from a chapter
   mark: that chapter's), ⌘. / keypad + − timeline zoom, ⇧Space
   preview, ⌥⇧1–4 workspaces, ? the list (Ctrl instead of ⌘ on other systems).
 * **The menu editor**: a tools strip (selection, rotate — drag an object
@@ -663,7 +663,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the app's own chapter menu in the title's. A chapter label on two lines
   breaks before a bracket, not inside it, when the rest fits; click a chapter
   in the chapter menu's picture, or its number in the timeline, to change its thumbnail, its name and where it breaks
-  (converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
+  (names cut with "..." are said over the picture, §461;
+  converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
   the thumbnail can be chosen by playing the video, or its time typed; the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
   *Make it again from the chapters* puts the menu of names in step when chapters were added or deleted.
@@ -947,7 +948,7 @@ with `python contract/generate.py` after a contract change or a version bump; a 
   project's own; what the write leaves out of reach from the start of the
   disc is said as a warning). Before `--write` as well as with it, a
   `note:` says what else the list changes: the chapters the title has now
-  are replaced (those set by hand and their names go; a poster frame
+  are replaced (those set by hand and their names go; a chosen thumbnail
   chosen for a chapter stays with the new chapter it falls in), the disc starts on
   the menu of names and the title ends on it where nothing else was set,
   buttons and playlists that play a chapter of the title by its number now
@@ -1673,7 +1674,7 @@ frames so picture and sound meet at every join. Clip *k* starts a chapter
 unless `chapters` is given. All clips 23.976p film keep soft pulldown, all
 interlaced stay interlaced; a mix is made progressive. A clip title has one
 sound track (`audio_tracks` and `audio.passthrough` are not available).
-Menu thumbnails and poster frames pick the clip that plays at that time.
+Menu and chapter thumbnails pick the clip that plays at that time.
 
 A still picture (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, `.webp`,
 `.gif` (its first picture), `.tga`) is shown for its `duration` (default 5 s, 0.5 s or more; no `in` / `out`) and

@@ -92,6 +92,7 @@ const I18N = {
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
     cm_edit_numbers: "Renumber the {n} after it ({x})",
     cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
+    cm_cut: "Too long for the place under the picture, so cut with “...”: chapter {n}. Click one to shorten it or break it in two lines, or make the letters smaller.", cm_cut_size: "Label size…",
     cm_edit_label: "Edit the thumbnail and the name", cm_edit_tip: "Click a chapter in the picture to change its thumbnail, its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
@@ -195,7 +196,7 @@ const I18N = {
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
     hl_form: "Shape", hl_rect: "Rectangle", hl_ellipse: "Ellipse", hl_filled: "Filled", hl_drawn_hint: "Drag the dashed shape on the menu to move it, its corner to resize it. It is the button's whole highlight and the area it takes up.",
     image_hint: "An image button shows the picture instead of the text (PNG with transparency works best).",
-    chapter_name: "Name on the chapter menu", poster: "Poster", poster_hint: "Use the frame at the playhead as this chapter's thumbnail on the menu. Yellow: a frame is set. Click again at the same place to go back to automatic.",
+    chapter_name: "Name on the chapter menu", poster: "Thumbnail", poster_hint: "Use the frame at the playhead as this chapter's thumbnail on the menu. Yellow: a frame is set. Click again at the same place to go back to automatic.",
     playlists: "Playlists", playlist: "Playlist", playlist_item: "Playlist: {p}", items: "Items", add_item: "+ Item",
     from_chapter: "From chapter", to_chapter: "To chapter", to_end: "the end", playlist_end: "When it ends",
     playlist_order: "Order", order_sequential: "As listed", order_random: "Random", order_shuffle: "Shuffle",
@@ -301,7 +302,7 @@ const I18N = {
     qd_step_project: "Making the project…", qd_step_upload: "Bringing in the files…", qd_step_chapters: "Placing the chapters…", qd_step_menu: "Making the menu…",
     qd_no_video: "None of the files is a video file.", qd_stopped: "The project made so far is kept: open it from the Project panel to go on.",
     np_open_sample: "Open the sample project", advanced: "Advanced", cancel: "Cancel",
-    build_source: "Source", current_project: "Current Project", destination: "Destination", disc_info: "Disc Info",
+    build_source: "Source", current_project: "Current Project", disc_info: "Disc Info",
     settings: "Settings", size_estimate: "Estimated size", check_project: "Check Project…", new_item: "New Item", delete_item: "Delete",
     tool_import_psd: "Make a menu from a Photoshop file", preview_close: "Close the preview",
     basic: "Basic", motion: "Motion", toggle_safe: "Show Safe Area",
@@ -327,9 +328,9 @@ const I18N = {
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
     nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
-    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a poster frame stays with the chapter it falls in (Edit → Undo brings them back).",
+    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
-    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; poster frames stay with the chapter they fall in.",
+    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
     nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
@@ -399,7 +400,7 @@ const I18N = {
     utpl_use: "New menu from this template", utpl_none: "Menu > Save menu as template keeps a menu here, with its pictures, for every project.",
     utpl_hint: "The menu and copies of the files it uses (backgrounds, pictures, fonts, music) are kept in your template library, so any project can start a menu from it.",
     utpl_saved: "Saved “{n}” to the Library (My templates).",
-    chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and poster frames) and opens it.",
+    chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and thumbnails) and opens it.",
     theme_dark: "Dark", theme_light: "Light",
     theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_slideshows: "Rendering slideshows", busy_burn: "Burning a disc",
     ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed", ended_slideshows_ok: "The slideshows are rendered", ended_slideshows_fail: "Rendering the slideshows failed",
@@ -427,7 +428,7 @@ const I18N = {
     fp_stops: "{x} is played when the disc starts, but its \"When it ends\" is Stop, so the disc stops after it. To go to a menu next, set \"When it ends\" to a menu in its properties.",
     cmd_chapter_playlist: "New chapter playlist…", cmd_add_audio_track: "Add audio track…", cmd_add_subtitle_track: "Add subtitle track…",
     cmd_import_subtitles: "Import subtitles…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "Text script…", cmd_clear_chapters: "Clear all chapter points",
-    cmd_set_poster: "Set poster frame at playhead", cmd_save_frame: "Save frame as file",
+    cmd_set_poster: "Use the playhead's frame as the thumbnail", cmd_save_frame: "Save frame as file",
     cmd_zoom_fit: "Fit in window", cmd_zoom_actual: "Actual size", cmd_snap: "Snap to objects and safe area",
     cmd_show_guides: "Show guides", cmd_lock_guides: "Lock guides", cmd_clear_guides: "Clear guides", cmd_new_guide: "New guide…",
     cmd_snap_guides: "Snap to guides", cmd_rotate_180: "180°", cmd_rotate_cw: "90° CW", cmd_rotate_ccw: "90° CCW",
@@ -715,6 +716,7 @@ const I18N = {
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
+    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
@@ -811,6 +813,7 @@ const I18N = {
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
     cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
+    cm_cut: "名前が長くて「...」で切れています：チャプター {n}。画像の中のチャプターをクリックして短くするか改行を入れてください。文字を小さくする方法もあります。", cm_cut_size: "ラベルの文字サイズ…",
     cm_edit_label: "サムネイルと名前を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、サムネイルの場面・名前・改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
@@ -911,7 +914,7 @@ const I18N = {
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
     hl_form: "図形", hl_rect: "長方形", hl_ellipse: "楕円", hl_filled: "塗りつぶし", hl_drawn_hint: "メニュー上の点線の図形をドラッグで移動、角のつまみで大きさを変えます。これがボタンのハイライト全体で、ボタンの範囲にもなります。",
     image_hint: "画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。",
-    chapter_name: "チャプターメニューに出す名前", poster: "ポスターフレーム", poster_hint: "いまの再生位置の画を、このチャプターのサムネイルにします。黄色は設定済みの印です。別の位置で押すと選び直し、同じ位置でもう一度押すと自動に戻ります",
+    chapter_name: "チャプターメニューに出す名前", poster: "サムネイル", poster_hint: "いまの再生位置の画を、このチャプターのサムネイルにします。黄色は設定済みの印です。別の位置で押すと選び直し、同じ位置でもう一度押すと自動に戻ります",
     playlists: "プレイリスト", playlist: "プレイリスト", playlist_item: "プレイリスト：{p}", items: "再生する内容", add_item: "＋追加",
     from_chapter: "開始チャプター", to_chapter: "終了チャプター", to_end: "最後まで", playlist_end: "再生終了後",
     playlist_order: "再生順", order_sequential: "並び順", order_random: "ランダム", order_shuffle: "シャッフル",
@@ -1018,7 +1021,7 @@ const I18N = {
     qd_step_project: "プロジェクトを作成しています…", qd_step_upload: "ファイルを取り込んでいます…", qd_step_chapters: "チャプターを配置しています…", qd_step_menu: "メニューを作成しています…",
     qd_no_video: "動画ファイルがありません。", qd_stopped: "ここまでに作ったプロジェクトは残っています。プロジェクトパネルから続けてください。",
     np_open_sample: "サンプルプロジェクトを開く", advanced: "詳細", cancel: "キャンセル",
-    build_source: "ソース", current_project: "現在のプロジェクト", destination: "保存先", disc_info: "ディスク情報",
+    build_source: "ソース", current_project: "現在のプロジェクト", disc_info: "ディスク情報",
     settings: "設定", size_estimate: "推定サイズ", check_project: "プロジェクトをチェック…", new_item: "新規項目", delete_item: "削除",
     tool_import_psd: "Photoshop ファイルからメニューを作る", preview_close: "プレビューを閉じる",
     basic: "基本", motion: "モーション", toggle_safe: "セーフエリアを表示",
@@ -1040,9 +1043,9 @@ const I18N = {
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。ポスターフレームは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
+    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
-    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。ポスターフレームは、その時刻を含むチャプターに残ります。",
+    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
     nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
@@ -1112,7 +1115,7 @@ const I18N = {
     utpl_use: "このテンプレートから新しいメニュー", utpl_none: "メニュー > メニューをテンプレートとして保存 で、画像ごとメニューをここに保存し、どのプロジェクトでも使えます。",
     utpl_hint: "メニューと、使っているファイル（背景・画像・フォント・BGM）のコピーをテンプレートライブラリに保存します。どのプロジェクトからでもこのメニューを元に作れます。",
     utpl_saved: "「{n}」をライブラリ（マイテンプレート）に保存しました。",
-    chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
+    chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とサムネイル付き）を作って開きます。",
     theme_dark: "ダーク", theme_light: "ライト",
     theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_slideshows: "スライドショーを書き出し中", busy_burn: "ディスクに書き込み中",
     ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました", ended_slideshows_ok: "スライドショーの書き出しが終わりました", ended_slideshows_fail: "スライドショーの書き出しに失敗しました",
@@ -1140,7 +1143,7 @@ const I18N = {
     fp_stops: "{x} はディスク挿入時に再生されますが、「再生終了後」が「停止」のため、再生後にディスクが止まります。続けてメニューを表示するには、プロパティの「再生終了後」でメニューを選んでください。",
     cmd_chapter_playlist: "新規チャプタープレイリスト…", cmd_add_audio_track: "音声トラックを追加…", cmd_add_subtitle_track: "字幕トラックを追加…",
     cmd_import_subtitles: "字幕を読み込み…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "テキストスクリプト…", cmd_clear_chapters: "すべてのチャプターポイントを消去",
-    cmd_set_poster: "再生ヘッドの位置をポスターフレームに設定", cmd_save_frame: "フレームをファイルとして保存",
+    cmd_set_poster: "再生ヘッドの位置の画をサムネイルにする", cmd_save_frame: "フレームをファイルとして保存",
     cmd_zoom_fit: "ウィンドウに合わせる", cmd_zoom_actual: "実際のサイズ", cmd_snap: "オブジェクトとセーフエリアにスナップ",
     cmd_show_guides: "ガイドを表示", cmd_lock_guides: "ガイドをロック", cmd_clear_guides: "ガイドを消去", cmd_new_guide: "新規ガイド…",
     cmd_snap_guides: "ガイドにスナップ", cmd_rotate_180: "180°", cmd_rotate_cw: "90°（時計回り）", cmd_rotate_ccw: "90°（反時計回り）",
@@ -1428,6 +1431,7 @@ const I18N = {
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
+    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
@@ -2174,18 +2178,33 @@ function dropLostButtonLinks(p, had) {
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
   }
 }
-function undo() {
-  if (!S.undo.length) return;
-  S.chOffer = null; S.redo.push(JSON.stringify(S.project));
-  S.project = JSON.parse(S.undo.pop());
-  S.preview = null; scheduleSave(); renderAll();
+// what a step of Undo or Redo changed, by the names of the project's list: it
+// is often not in view (DECISIONS §461)
+function changedText(a, b) {
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = [], lists = ["titles", "menus", "playlists"];
+  for (const k of lists) {
+    const A = a[k] || [], B = b[k] || [];
+    for (const id of new Set([...B, ...A].map((x) => x.id))) {
+      const x = A.find((v) => v.id === id), y = B.find((v) => v.id === id);
+      if (!same(x, y)) out.push(t(`chg_${k}`, { n: shortName((y || x).name || id, 24) }));
+    }
+    if (!same(A, B) && !out.length) out.push(t("chg_order"));
+  }
+  const rest = (p) => Object.entries(p).filter(([k]) => !lists.includes(k));
+  if (!same(rest(a), rest(b))) out.push(t("chg_disc"));
+  return out.slice(0, 2).join(t("clip_list_sep")) + (out.length > 2 ? t("chg_more", { n: out.length - 2 }) : "");
 }
-function redo() {
-  if (!S.redo.length) return;
-  S.chOffer = null; S.undo.push(JSON.stringify(S.project));
-  S.project = JSON.parse(S.redo.pop());
+function stepTo(from, to, said) {
+  if (!from.length) return;
+  const was = S.project;
+  S.chOffer = null; to.push(JSON.stringify(was));
+  S.project = JSON.parse(from.pop());
   S.preview = null; scheduleSave(); renderAll();
+  const what = changedText(was, S.project);
+  if (what) sayNote(t(said, { what }));
 }
+function undo() { stepTo(S.undo, S.redo, "undone"); }
+function redo() { stepTo(S.redo, S.undo, "redone"); }
 // Saving (DECISIONS §192). Each save says which project it is (the folder)
 // and the revision of the file the page read; the server refuses one meant
 // for another project or made from an older revision. One save is under way
@@ -3981,6 +4000,17 @@ function drawChapterSpots() {
     el.dataset.spot = i;
     el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i].name || i + 1}`);
     el.onclick = () => editChapterLabel(ti.id, i, el);
+  }
+  // (names too long for their place: said, with the way to more room; §461)
+  const flat = (x) => String(x ?? "").replace(/\s+/g, ""), tip = $("#cm-edit-tip");
+  const cut = r.buttons.map((b) => [b, /^chapter:.+:(\d+)$/.exec(b.action || "")]).filter(([b, ch]) => {
+    const name = ch && chapterEntries(ti)[ch[1] - 1]?.name;
+    return name && String(b.label ?? "").includes("...") && flat(b.label) !== flat(name);
+  }).map(([, ch]) => Number(ch[1]));
+  $("#cm-cut")?.remove();
+  if (cut.length && tip) {
+    tip.insertAdjacentHTML("afterend", `<div class="hint warn" id="cm-cut">${esc(t("cm_cut", { n: cut.join(t("clip_list_sep")) }))} <button class="small" id="cm-cut-size">${esc(t("cm_cut_size"))}</button></div>`);
+    $("#cm-cut-size").onclick = async () => { await chapterMenuSettings(gen.title); const f = $("#inspector [data-cmn=label_size]"); f?.scrollIntoView({ block: "center" }); f?.focus(); };
   }
   // (the heading: what is over the first row of pictures)
   const h0 = 40 * H / 480;
@@ -7667,7 +7697,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("burn_speed_hint"))}</span></div>` : ""}
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
-      <label class="frow"><span class="fl">${t("destination")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
+      <label class="frow"><span class="fl">${t("output_folder")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>

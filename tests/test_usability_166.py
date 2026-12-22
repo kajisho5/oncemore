@@ -438,7 +438,7 @@ class TestApp(unittest.TestCase):
             for label in ("再生位置にチャプターを追加", "一定間隔でチャプターポイントを追加…",
                           "シーンチェンジにチャプターポイントを追加…", "名前のリストからチャプターを追加…",
                           "ソースのチャプターマーカーを読み込む", "すべてのチャプターポイントを消去",
-                          "再生ヘッドの位置をポスターフレームに設定", "前のチャプター", "次のチャプター"):
+                          "再生ヘッドの位置の画をサムネイルにする", "前のチャプター", "次のチャプター"):
                 self.assertEqual(items[label], [True, why], label)
             # a command that can be used says nothing
             self.assertEqual(items["新規プレイリスト"], [False, None])
