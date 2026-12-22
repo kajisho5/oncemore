@@ -13205,3 +13205,23 @@ plays as soon as the disc comes to it, until it is paused; a menu starts it
 afresh. The Mac app lets the page play without a press
 (`mediaTypesRequiringUserActionForPlayback`); a browser that wants one for sound
 plays it silent, and ▶ gives the sound. Test: `tests/test_easy_451.py`.
+
+## 457. CI runs several tests at a time, and fewer Mac jobs
+
+A pull request took more than an hour: each job ran its tests one after
+another (the last whole runs: 80 minutes on a Mac, 51 on Linux), and its seven
+Mac jobs waited for one another, since GitHub runs five at a time.
+
+* `tools/test_part.py` runs as many test files at a time as the machine has
+  processors, the slow ones first; `--no-skip` does so test by test for the
+  Rust comparison, and fails on a skip as the step before it did.
+* On a Mac a pull request leaves out the files that only drive the page in a
+  browser (`browser_only`). Linux runs them all, and a nightly run has them on
+  a Mac too. No test is left out of CI.
+* A pull request makes the Intel app in release.yml and the other in ci.yml,
+  not that one twice. Five Mac jobs are left, or four when the app's own files
+  did not change.
+* A newer push stops the run of the one before.
+
+`tests/test_ci_needs.py` checks the parts, the number of Mac jobs, and that a
+failure or a skip still fails a run.
