@@ -82,7 +82,8 @@ class TestTheWriter(unittest.TestCase):
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
 class TestBurnAgain(unittest.TestCase):
     def test_the_image_is_burned_again_without_a_build(self):
-        folder = tempfile.mkdtemp(prefix="oncemore-again-")
+        # (a Mac's temporary folder is a link, and the app gives the place itself)
+        folder = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-again-"))
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         server = test_gui.GuiServer(folder)
         self.addCleanup(server.close)
