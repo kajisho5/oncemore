@@ -1,3 +1,3 @@
 bdmvkit, https://github.com/kajisho5/bdmvkit (LGPL-3.0-or-later, see COPYING and COPYING.LESSER)
-copied from tag v0.13.0, commit f2f735a30686ce42b62f92de13d730e603cf3e18
-the crate rust/ only (the Rust port of the Python package bdmvkit 0.13.0), and what it reads beside it (README.md, contract/contract.json); the Python package and its tests stay upstream
+copied from commit eb62b81facd5847ffa9a0d93c6c2d0537df5ba76 (claude/formats-014)
+the crate rust/ only (the Rust port of the Python package bdmvkit 0.14.0), and what it reads beside it (README.md, contract/contract.json); the Python package and its tests stay upstream
