@@ -749,6 +749,15 @@ def burn_cases(rng, folder=None):
         B("burn", answers, {n: images[n]}, sysspec, "{root}/" + rng.choice([n, n, n, "none.iso"]), kw,
           platform=platform, which=rng.choice([{"hdiutil": "/usr/bin/hdiutil", "growisofs": "/usr/bin/growisofs"},
                                                {"growisofs": "/usr/bin/growisofs"}, {}]))
+    # a writer chosen on a Mac: the list is asked for first, and -device has
+    # the path in it, or is left out (§477)
+    for _ in range(40):
+        listed = rng.choice(HDIUTIL_LISTS)
+        lines = [x.strip() for x in listed.splitlines() if x.strip()]
+        B("burn", [{"out": listed}, rng.choice([{"out": progress}, {"rc": 1, "out": rng.choice(FAIL_TEXTS) + "\n"}])],
+          {"dvd.iso": images["dvd.iso"]}, {"devices": [], "clock": [0, 1]}, "{root}/dvd.iso",
+          {"device": rng.choice(lines + ["IOService:/a", "A B (USB)", "PIONEER BD-RW BDR-UD03 (USB)", "x"])},
+          platform="darwin", which={"hdiutil": "/usr/bin/hdiutil"})
     for _ in range(50):
         answers = [rng.choice([{"out": progress}, {"rc": 1, "out": rng.choice(FAIL_TEXTS)}, {"missing": True}])
                    for _ in range(4)]
