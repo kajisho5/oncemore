@@ -9,6 +9,7 @@ and the files of its folder."""
 import json
 import math
 import os
+import random
 import sys
 
 
@@ -589,7 +590,7 @@ def encode_cases(rng, folder=None):
         E("stream_length", [rng.choice([{"out": "0.0,0.0,0.04\n9.96,9.96,0.04\n"}, {"out": ""}, {"timeout": True},
                                         {"out": "a,b,c\n1,2\n3.5,N/A,0.5\n"}, {"out": "-5,-5,1\n"}])],
           "/m/c.m2v", rng.choice(["v:0", "a:0"]))
-    _end_cases(rng, E)
+    _end_cases(random.Random("the end of a title"), E)     # (chances of their own: the cases around them stay)
     for k in range(40):
         E("rotation", [], rng.choice([{}, {"side_data_list": [{"rotation": -90}]}, {"side_data_list": [{"rotation": 90.4}]},
                                       {"tags": {"rotate": "180"}}, {"tags": {"rotate": "x"}}, {"tags": None},

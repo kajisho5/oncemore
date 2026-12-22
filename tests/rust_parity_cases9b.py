@@ -196,11 +196,12 @@ def bdbuild_cases(rng, folder):
     add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=True),
         lambda r: [{"op": "build_bluray", "out_dir": os.path.join(r, "out")}],
         answers={"bdmenu.encode_menu": [{"raise": ["OncemoreError", "the menu could not be drawn", {"code": "x"}]}]})
-    # a title that ends before its time; the black after it that ffmpeg did not make
+    # a title that ends before its time; the black after it that ffmpeg did not make (chances of their own)
+    side = random.Random("a title cut short")
     for name, op, wrong in (("encode.check_end", "build_bluray", ["OncemoreError", "the end is missing", {"code": "title_cut_short"}]),
                             ("encode.check_end", "transcode", ["OncemoreError", "the end is missing", {"code": "source_cut_off"}]),
                             ("bluray.encode_black", "build_bluray", ["ToolFailedError", "x264 said no", {}])):
-        add(lambda r: {**_bd_project(rng, r, n_titles=1, good=True, menus=False), "playlists": []},
+        add(lambda r: {**_bd_project(side, r, n_titles=1, good=True, menus=False), "playlists": []},
             lambda r, op=op: [{"op": op, **({"out_dir": os.path.join(r, "out")} if op == "build_bluray" else {"title_ids": None})}],
             answers={name: [{"raise": wrong}]})
     add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=False),
