@@ -266,6 +266,79 @@ pub fn title_key(t: &crate::model::Title) -> Option<Json> {
     (t.clips.is_empty() && !t.look.plain()).then(|| t.look.to_json())
 }
 
+// -- black bars ---------------------------------------------------------------------
+
+/// How many places of a recording are looked at for its black bars
+const BAR_PLACES: usize = 12;
+
+/// The command that reads where the picture begins and ends at twelve places
+/// between `start` and `end`, each its own opening of the file.
+pub fn bars_command(ffmpeg: &str, path: &str, start: f64, end: f64) -> Vec<String> {
+    let mut cmd: Vec<String> = ["-hide_banner", "-nostdin", "-v", "error"].iter().map(|x| x.to_string()).collect();
+    cmd.insert(0, ffmpeg.into());
+    let (mut graph, mut all) = (String::new(), String::new());
+    for k in 0..BAR_PLACES {
+        let at = start + (end - start) * (0.05 + 0.9 * k as f64 / (BAR_PLACES - 1) as f64);
+        cmd.extend(["-ss".into(), py::fixed(at.max(0.0), 3), "-i".into(), path.into()]);
+        graph += &format!("[{k}:v:0]trim=end_frame=1,setpts={k}/TB[v{k}];");
+        all += &format!("[v{k}]");
+    }
+    // (concat of nothing for a place past the end: the others are still read)
+    graph += &format!(
+        "{all}concat=n={BAR_PLACES},format=yuv420p,cropdetect=limit=24:round=2:skip=0:reset=1,metadata=print:file=-"
+    );
+    cmd.extend(["-filter_complex".into(), graph, "-f".into(), "null".into(), "-".into()]);
+    cmd
+}
+
+/// The part of a `w` x `h` picture inside its black bars, from what
+/// bars_command printed: all that is not black in any of the places, so a
+/// dark scene can only make the cut smaller. None: no bars, or too few
+/// places with a picture to say so.
+pub fn read_bars(printed: &str, w: i64, h: i64, interlaced: bool) -> Option<[i64; 4]> {
+    let mut seen: Vec<[i64; 4]> = vec![];
+    let mut now = [None; 4];
+    for line in printed.lines() {
+        if line.starts_with("frame:") {
+            now = [None; 4];
+        }
+        let Some((key, v)) = line.strip_prefix("lavfi.cropdetect.").and_then(|l| l.split_once('=')) else { continue };
+        let Some(i) = ["x1", "x2", "y1", "y2"].iter().position(|k| *k == key) else { continue };
+        now[i] = v.trim().parse::<i64>().ok();
+        if let [Some(x1), Some(x2), Some(y1), Some(y2)] = now {
+            // (a dark picture has its edges the wrong way round)
+            if x1 < x2 && y1 < y2 {
+                seen.push([x1, x2, y1, y2]);
+            }
+            now = [None; 4];
+        }
+    }
+    if seen.len() < 3 {
+        return None;
+    }
+    let lo = |i: usize| seen.iter().map(|s| s[i]).min().unwrap_or(0);
+    let hi = |i: usize| seen.iter().map(|s| s[i]).max().unwrap_or(0) + 1;
+    let step = if interlaced { 4 } else { 2 };
+    // (inwards to an even place: half a black line stays out)
+    let (up, down) = (|v: i64, n: i64| (v + n - 1) / n * n, |v: i64, n: i64| v / n * n);
+    let small = |v: i64, side: i64| (v as f64) < side as f64 * 0.01;
+    let (mut x1, mut x2, mut y1, mut y2) = (up(lo(0), 2), down(hi(1), 2), up(lo(2), step), down(hi(3), step));
+    // (a line or two at an edge is no bar)
+    if small(x1, w) {
+        x1 = 0;
+    }
+    if small(w - x2, w) {
+        x2 = w;
+    }
+    if small(y1, h) {
+        y1 = 0;
+    }
+    if small(h - y2, h) {
+        y2 = h;
+    }
+    ((x1, y1, x2, y2) != (0, 0, w, h) && x2 > x1 && y2 > y1).then_some([x1, y1, x2 - x1, y2 - y1])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,5 +410,23 @@ mod tests {
             let [a, b, c, d] = crop_px(853, 479, [x, x / 2.0, 1.0 - x, 0.3]).unwrap();
             assert!(a % 2 == 0 && b % 2 == 0 && c % 2 == 0 && d % 2 == 0 && c >= 2 && d >= 2 && a + c <= 853 && b + d <= 479);
         }
+    }
+
+    #[test]
+    fn bars_from_what_was_printed() {
+        let f = |n: i64, x1: i64, x2: i64, y1: i64, y2: i64| {
+            format!("frame:{n} pts:{n}\nlavfi.cropdetect.x1={x1}\nlavfi.cropdetect.x2={x2}\nlavfi.cropdetect.y1={y1}\nlavfi.cropdetect.y2={y2}\nlavfi.cropdetect.w=9\n")
+        };
+        let bar = f(0, 0, 1919, 138, 941);
+        assert_eq!(read_bars(&(bar.clone() + &bar + &bar), 1920, 1080, false), Some([0, 138, 1920, 804]));
+        // a dark scene, seen smaller, and one that is black
+        let dark = f(1, 300, 800, 400, 500) + &f(2, 1919, 0, 1079, 0);
+        assert_eq!(read_bars(&(bar.clone() + &dark + &bar), 1920, 1080, false), Some([0, 138, 1920, 804]));
+        // too few pictures, and none to cut
+        assert_eq!(read_bars(&(bar.clone() + &bar), 1920, 1080, false), None);
+        let full = f(0, 2, 1919, 0, 1075);
+        assert_eq!(read_bars(&(full.clone() + &full + &full), 1920, 1080, false), None);
+        // fields are cut four lines at a time
+        assert_eq!(read_bars(&(f(0, 0, 719, 74, 501).repeat(3)), 720, 576, true), Some([0, 76, 720, 424]));
     }
 }

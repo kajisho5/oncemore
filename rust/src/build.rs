@@ -2559,7 +2559,7 @@ impl Builder<'_> {
     fn look(&mut self, at: &str, spec: &Json, under: &Look) -> Look {
         self.adjust(&format!("{at}.adjust"), &getn(spec, "adjust"));
         let look = under.over(spec);
-        if has(spec, "rotate") && look.turn % 90 != 0 {
+        if has(spec, "rotate") && getn(spec, "rotate").f() % 90.0 != 0.0 {
             self.code(
                 &format!("{at}.rotate"),
                 "a title's picture turns by 90, 180 or 270 degrees",
