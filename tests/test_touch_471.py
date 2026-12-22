@@ -75,6 +75,19 @@ class TestPages(unittest.TestCase):
         self.assertEqual([m["background"] for m in made], ["media/all.png", "media/two.png"])
         self.assertEqual([m["texts"][0]["text"] for m in made], [m.texts[0].text for m in before])
 
+    def test_an_ordinary_menu_s_pages(self):
+        d = project(False)
+        d["menus"][0].update(pages=3, background_video="media/one.mp4", background_adjust={"brightness": 0.2}, audio="media/a.wav", page_looks=[
+            None, {"background": "media/two.png", "background_color": "#112233"}, {"audio": None, "background_video": None}])
+        d["menus"][0]["buttons"][0]["action"] = "page:next"
+        a, b, c = build_project(d, "/x/project.oncemore.json", check_files=False).menus
+        name = lambda x: x and os.path.basename(x)
+        self.assertEqual([name(m.background) for m in (a, b, c)], [None, "two.png", None])
+        self.assertEqual([name(m.background_video) for m in (a, b, c)], ["one.mp4", None, None])
+        self.assertEqual([name(m.audio) for m in (a, b, c)], ["a.wav", "a.wav", None])
+        self.assertEqual(b.background_color, "#112233")
+        self.assertEqual([m.background_adjust is None for m in (a, b, c)], [False, True, True])
+
     def test_page_spec_leaves_the_settings_alone(self):
         spec = {"background_video": "v", "pages": [{"background": "b"}]}
         self.assertEqual(page_spec(spec, 0), {"background": "b"})
@@ -151,6 +164,87 @@ class TestTouch(unittest.TestCase):
             self.assertIn("All pages are the same now", page.inner_text("#statusbar"))
             page.evaluate("undo()")
             until(page, f"{self.CM}.pages[1].background === 'media/green.png'")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_an_ordinary_menu_s_page_has_its_own(self):
+        with open(os.path.join(self.dir, "project.oncemore.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        d["menus"][0]["pages"] = 2
+        d["menus"][0]["buttons"].append({"id": "two", "label": "TWO", "x": 120, "y": 320, "action": "page:next"})
+        for name, path in self.pics.items():
+            shutil.copy(path, os.path.join(self.dir, "media", name + ".png"))
+        with open(os.path.join(self.dir, "project.oncemore.json"), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("S.pages = { main: 2 }; select('menu', 'main')")
+            page.locator("#menu-scope [value=page]").check()
+            page.select_option("#cm-bg", "media/green.png")
+            until(page, "S.project.menus[0].page_looks?.[1]?.background === 'media/green.png'")
+            self.assertEqual(page.evaluate("S.project.menus[0].page_looks"), [None, {"background": "media/green.png"}])
+            until(page, "document.querySelector('#stage img.bg')?.src.includes('green.png')")
+            # page 1 has the menu's; a problem of page 2 leads back to it
+            page.evaluate("showPage(curMenu(), 1)")
+            until(page, "document.querySelector('#stage') && !document.querySelector('#stage img.bg')")
+            page.evaluate("S.menuScope = 'all'; gotoPath('menus[0].page_looks[1].background')")
+            until(page, "document.activeElement?.id === 'cm-bg' && curPage(curMenu()) === 2")
+            # the background's line in Layers leads to it as well
+            page.evaluate("document.activeElement.blur()")
+            page.locator("#layers [data-seen=menuback]").click()
+            until(page, "document.activeElement?.id === 'cm-bg'")
+            # page 1 deleted: what page 2 had is the menu's
+            page.evaluate("showPage(curMenu(), 1); deletePage()")
+            until(page, "!S.project.menus[0].pages")
+            self.assertEqual(page.evaluate("[S.project.menus[0].background, S.project.menus[0].page_looks ?? null]"), ["media/green.png", None])
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_list_s_head_sorts_it(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            rows = lambda: page.locator("#sidebar .proj-table .prow:not(.phead) .name").all_inner_texts()
+            as_is = rows()
+            head = page.locator("#sidebar .phead .c-name")
+            head.click()
+            up = rows()
+            self.assertEqual(up[0], as_is[0])                 # (the disc's settings stay first)
+            self.assertEqual(up[1:], sorted(as_is[1:], key=str.lower))
+            head = page.locator("#sidebar .phead .c-name")
+            self.assertEqual(head.get_attribute("aria-pressed"), "true")
+            head.press("Enter")
+            self.assertEqual(rows()[1:], up[:0:-1])
+            page.locator("#sidebar .phead .c-name").click()
+            self.assertEqual(rows(), as_is)
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_line_of_the_flowchart_leads_to_its_setting(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            # (each kind of line, by where it goes)
+            for line, there in [("menu:main title:t1", "S.sel.view === 'menu' && S.element?.kind === 'button' && S.element.i === 0"),
+                                ("title:t1 menu:main", "S.sel.view === 'title' && /end_action|remote_menu/.test(document.activeElement?.dataset.k)"),
+                                ("fp menu:main", "S.sel.view === 'disc' && document.activeElement?.dataset.k === 'first_play'")]:
+                page.evaluate("select('flow')")
+                a, b = line.split()
+                edge = page.locator(f"#flow path.edge[data-from='{a}'][data-to='{b}']").first
+                edge.wait_for(state="attached")
+                k = page.evaluate("([a, b]) => [...document.querySelectorAll('#flow path.edge')].findLastIndex((e) => e.dataset.from === a && e.dataset.to === b)", [a, b])
+                at = page.evaluate("""(k) => { const e = document.querySelector(`#flow [data-edge="${k}"]`), n = e.getTotalLength(), m = e.getScreenCTM();
+                    for (let i = 1; i < 60; i++) { const q = e.getPointAtLength(n * i / 60).matrixTransform(m); if (document.elementFromPoint(q.x, q.y) === e) return [q.x, q.y]; } return null; }""", k)
+                self.assertIsNotNone(at, line)
+                page.mouse.click(*at)
+                # (two lines on top of each other: which one is asked)
+                over = page.evaluate("([x, y]) => document.elementsFromPoint(x, y).filter((e) => e.matches('#flow .edge-hit:not(.idle)')).length", at) if page.locator(".popup").count() else 0
+                if over > 1:
+                    self.assertEqual(page.locator(".popup button").count(), over)
+                    page.locator(".popup button").first.click()
+                until(page, there)
+            # a button's row under a menu: that button
+            page.evaluate("select('flow')")
+            page.locator("#flow g.node[data-node='menu:main'] [data-btn='0']").first.click()
+            until(page, "S.sel.view === 'menu' && S.element?.kind === 'button' && S.element.i === 0")
             self.assertEqual(errors, [])
             browser.close()
 

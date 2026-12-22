@@ -1024,7 +1024,7 @@ impl Builder<'_> {
         let mut menus: Vec<Menu> = Vec::new();
         for (i, m) in arr_of(d.get("menus")).iter().enumerate() {
             let built = self.menu(i, m)?;
-            let pages = self.paginate(i, built)?;
+            let pages = self.paginate(i, built, m)?;
             menus.extend(pages);
         }
         let user_menu_ids: Vec<String> = menus
@@ -1195,7 +1195,45 @@ impl Builder<'_> {
         }
     }
 
-    fn paginate(&mut self, i: usize, menu: Menu) -> Result<Vec<Menu>> {
+    /// What page `n` of a menu has of its own (page_looks; §471): its
+    /// background, the video behind it, its colour and its music. A crop or a
+    /// brightness set for the menu's background is not for another one.
+    fn page_look(&mut self, at: &str, page: &mut Menu, m: &Json, n: i64) -> Result<()> {
+        let looks = m.get("page_looks");
+        let own = page_own(looks, n as usize - 1);
+        if own.is_empty() {
+            return Ok(());
+        }
+        let own_j = Json::Obj(own);
+        let mut spec: Vec<(String, Json)> = match m {
+            Json::Obj(o) => o.iter().filter(|(k, _)| k != "page_looks").cloned().collect(),
+            _ => vec![],
+        };
+        json::set(&mut spec, "pages", looks.cloned().unwrap_or(Json::Null));
+        let spec = Json::Obj(page_spec(&spec, n as usize - 1));
+        if let Some(v) = own_j.get("background") {
+            page.background = self.file(&format!("{at}.background"), v);
+        }
+        if let Some(v) = own_j.get("background_video") {
+            page.background_video = self.file(&format!("{at}.background_video"), v);
+        }
+        if let Some(v) = own_j.get("audio") {
+            page.audio = self.file(&format!("{at}.audio"), v);
+        }
+        if has(&own_j, "background") || has(&own_j, "background_video") {
+            page.background_adjust = None;
+            if !truthy(&spec, "background_video") {
+                page.background_video = None;
+            }
+        }
+        if let Some(v) = own_j.get("background_color") {
+            page.background_color = v.clone();
+        }
+        page.duration = self.themed_duration(&spec)?;
+        Ok(())
+    }
+
+    fn paginate(&mut self, i: usize, menu: Menu, m: &Json) -> Result<Vec<Menu>> {
         if menu.pages == 1 {
             return Ok(vec![menu]);
         }
@@ -1250,6 +1288,7 @@ impl Builder<'_> {
             page.shapes = menu.shapes.iter().filter(|x| on(&x.page)).cloned().collect();
             page.images = menu.images.iter().filter(|x| on(&x.page)).cloned().collect();
             page.default_button = default_button;
+            self.page_look(&format!("{at}.page_looks[{}]", n - 1), &mut page, m, n)?;
             out.push(page);
         }
         Ok(out)

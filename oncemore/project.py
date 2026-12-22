@@ -1708,7 +1708,7 @@ class _Builder:
 
         menus = []
         for i, m in enumerate(d.get("menus", [])):
-            menus.extend(self.paginate(i, self.menu(i, m, disc)))
+            menus.extend(self.paginate(i, self.menu(i, m, disc), m))
         user_menu_ids = [m.id for m in menus if not m.page_of]
 
         # first_play / default end actions need to know the menus
@@ -1790,7 +1790,7 @@ class _Builder:
         self.check_refs(project, user_menu_ids)
         return project
 
-    def paginate(self, i, menu):
+    def paginate(self, i, menu, m):
         """A menu with pages as one Menu per page: page 1 keeps the menu's id,
         page n is <id>~n. Each holds the objects of its page and those of
         every page; page:next / page:prev / page:<n> become links to the
@@ -1820,9 +1820,28 @@ class _Builder:
             ids = {b.id for b in buttons}
             out.append(dataclasses.replace(
                 menu, id=page_id(menu.id, n), page_of=menu.id, page=n, buttons=buttons,
+                **self.page_look(f"{where}.page_looks[{n - 1}]", menu, m, n),
                 texts=on(menu.texts), shapes=on(menu.shapes), images=on(menu.images),
                 default_button=menu.default_button if menu.default_button in ids else None))
         return out
+
+    def page_look(self, where, menu, m, n):
+        """What page `n` of a menu has of its own (page_looks; §471): its
+        background, the video behind it, its colour and its music. A crop or
+        a brightness set for the menu's background is not for another one."""
+        looks = m.get("page_looks") or []
+        own = (looks[n - 1] if n <= len(looks) else None) or {}
+        if not own:
+            return {}
+        spec = page_spec({**{k: v for k, v in m.items() if k != "page_looks"}, "pages": looks}, n - 1)
+        out = {k: self.file(f"{where}.{k}", own[k]) for k in ("background", "background_video", "audio") if k in own}
+        if "background" in own or "background_video" in own:
+            out["background_adjust"] = None
+            if not spec.get("background_video"):
+                out["background_video"] = None
+        if "background_color" in own:
+            out["background_color"] = own["background_color"]
+        return {**out, "duration": self.themed_duration(spec)}
 
     def unique(self, ids, where):
         seen = set()

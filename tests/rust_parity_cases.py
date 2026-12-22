@@ -4071,7 +4071,17 @@ def _paged():
             out.append(m)
     m = copy.deepcopy(SMALL)
     m["disc"]["chapter_menu"] = {"pages": [own], "background": "media/d.png"}
-    return out + [m]
+    out.append(m)
+    # an ordinary menu's pages
+    page = {"background": "media/two.png", "background_color": "#112233", "audio": "media/p.mp3"}
+    for looks in ([None, page], [{"background_video": "media/m.mp4"}, None, page], [{"background": None, "background_video": None, "audio": None}],
+                  [{}, {"background_color": "#445566"}], [None] * 5 + [page], [{"nope": 1}], [{"background_color": None}], [], None, "x",
+                  [{"background": "media/x.png", "background_video": "media/m.mp4"}]):
+        for more in ({}, {"background_video": "media/bg.mp4", "background_adjust": {"brightness": 0.2}}, {"audio": "media/a.wav", "duration": 20}):
+            m = copy.deepcopy(RICH)
+            m["menus"][0].update(page_looks=looks, **more)
+            out.append(m)
+    return out
 
 
 def convertmenu_cases(rng, folder=None):

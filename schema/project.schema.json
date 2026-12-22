@@ -1389,6 +1389,49 @@
           "default": 1,
           "description": "How many pages the menu has (Menu > Add New Page). Its texts, buttons, rectangles and pictures with a page are on that page only; the rest are on every page. Buttons go to another page with page:next, page:prev or page:<n>, and menu:<id>:<button> opens the page that holds the button. On the disc each page is a menu of its own."
         },
+        "page_looks": {
+          "type": "array",
+          "maxItems": 99,
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and background_adjust is for the menu's own background (DECISIONS §471).",
+          "items": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "background": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's still image; null: none."
+                  },
+                  "background_color": {
+                    "$ref": "#/$defs/color",
+                    "description": "This page's background color."
+                  },
+                  "background_video": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's motion background; null: none."
+                  },
+                  "audio": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's music; null: none."
+                  }
+                }
+              }
+            ]
+          }
+        },
         "background": {
           "type": [
             "string",

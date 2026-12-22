@@ -1042,7 +1042,11 @@ input.off { opacity: .45; }
 .open-list { padding: var(--sp-2); }
 .monitor.empty .open-list { text-align: center; }
 .monitor.empty .open-list .row { justify-content: center; }
-#cm-scope { margin-bottom: var(--sp-2); }
+.flow-svg .edge-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.flow-svg .edge-hit.idle { pointer-events: none; }
+.flow-svg .edge.over { opacity: 1; stroke-width: 2.6; }
+.flow-svg .edge { pointer-events: none; }
+.row.scope { margin-bottom: var(--sp-2); }
 #frame { cursor: pointer; }
 /* the pictures of the timeline, each at its own place (§472) */
 .tl-lane.video .tl-pics img { position: absolute; top: 14px; height: calc(100% - 14px); }
