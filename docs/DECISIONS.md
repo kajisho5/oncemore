@@ -12980,6 +12980,31 @@ command that checks, refused, and one run with just enough and its warning),
 `RustGuiMedia.test_no_free_space` and `test_more_than_the_disk` (the real
 disk asked for a million gigabytes), `RustMcpParity.test_no_free_space`.
 
+## 440. Rust port, step 11b: the app's own page tests on the Rust engine
+
+Until now the Rust engine was compared with Python's answer by answer. The page
+itself was driven against the Python server only. `python tools/test_part.py
+--engine <oncemore-core>` runs every file that drives the page with the Rust
+engine as its server (`EngineApp` in `tests/test_gui.py`, `ONCEMORE_TEST_ENGINE`),
+and the CI job `ubuntu-app-rust` does so on each pull request.
+
+* A test that changes the Python server from inside, or looks in it, says so and is
+  skipped there (`only_from_outside`): the change would not reach another program.
+  What such a test is about has to be covered in another way; the list is in the
+  log of the job.
+* The first whole run: 99 files, no failure that was the engine's. Three failed for
+  what the tests did: one changed the environment of a server already running, one
+  ran at a low priority already, one was a fault of the page both engines showed
+  (§467).
+* **A panic does not end the app.** The server answers each request on a thread of
+  its own, and a panic there closed the connection without a word and left the locks
+  it held unusable, so each later request that took one panicked too. A request
+  that panics is answered now with 500 and the code `internal` (`guarded`), and a
+  lock is taken whatever became of the one who held it last. A job that panicked was
+  already said to have stopped (§437).
+
+Tests: `tests/test_ci_needs.py`; `gui::tests` in `rust/src/gui/mod.rs`.
+
 ## 441. Help: a menu of names or a chapter menu
 
 A user with a chapter menu of thumbnails asked whether the menus `program` to

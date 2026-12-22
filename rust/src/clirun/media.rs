@@ -1054,7 +1054,7 @@ impl Run<'_> {
             }
             let new: Vec<Json> = now.into_iter().filter(|w| !was.contains(w)).collect();
             let app = crate::gui::App::new(&pypath::dirname(&path));
-            app.proj.lock().unwrap().path = path.clone();
+            app.proj.lock().unwrap_or_else(std::sync::PoisonError::into_inner).path = path.clone();
             let kept = crate::gui::api::backup(&app, true).map_err(|e| pypath::os_error(&e, &path))?;
             crate::gui::api::save_plain(&app, &data)?;
             let mut how = format!("Written to {path}");

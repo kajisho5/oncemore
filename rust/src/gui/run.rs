@@ -246,7 +246,7 @@ impl App {
     /// App.start_job: one job at a time, except burns of an image on writers
     /// each named and different from the others' (§232)
     pub fn start_job(self: &Arc<App>, st: Start) -> Res<Arc<Job>> {
-        let mut j = self.jobs.lock().unwrap();
+        let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         self.start_locked(&mut j, st)
     }
 
@@ -313,10 +313,10 @@ impl App {
             Err(e) => (false, Json::Null, say_error(&mut rep, e)),
         };
         {
-            let mut j = self.jobs.lock().unwrap();
+            let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let ended = jobs::clock();
             {
-                let mut end = job.out.lock().unwrap();
+                let mut end = job.out.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 end.ok = Some(ok);
                 end.cancelled = cancelled;
                 end.ended = Some(ended);
@@ -438,7 +438,7 @@ impl App {
             entry: None,
             fmt: None,
         })?;
-        *job.run.lock().unwrap() = run;
+        *job.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = run;
         Ok(job)
     }
 
@@ -485,7 +485,7 @@ impl App {
         };
         let id = sys::token_hex(4);
         {
-            let mut j = self.jobs.lock().unwrap();
+            let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if j.queue.iter().filter(|e| field(e, "state").as_str() == Some("waiting")).count() >= QUEUE_MAX {
                 return Err(Fail::oncemore(
                     format!("the queue holds at most {QUEUE_MAX} builds"),
@@ -515,7 +515,7 @@ impl App {
 
     /// App.queue_next: the first waiting build started, unless a job runs
     pub fn queue_next(self: &Arc<App>) {
-        let mut j = self.jobs.lock().unwrap();
+        let mut j = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if j.running().is_some() {
             return;
         }
@@ -1091,7 +1091,7 @@ fn queue_finished(e: &mut Vec<(String, Json)>, job: &Job, ok: bool, cancelled: b
         json::set(e, "output", buildqueue::output_of(res));
     } else {
         let err = {
-            let r = job.reporter.lock().unwrap();
+            let r = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             r.events.iter().find(|x| x.get("event").and_then(Json::as_str) == Some("error")).cloned()
         };
         json::set(e, "state", s(if cancelled { "cancelled" } else { "failed" }));

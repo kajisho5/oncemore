@@ -6,11 +6,12 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 ## 1. The app on the Rust engine gives what the Python one gives
 
 - [x] Free space asked before a build, an upload and an import (§439)
-- [ ] The app's own page tests against the Rust engine (`tools/test_part.py --engine`, §440): no failure,
+- [x] The app's own page tests against the Rust engine (`tools/test_part.py --engine`, §440): no failure,
       and the CI job `ubuntu-app-rust`
 - [ ] The tests skipped there because they change the Python server from inside: each one's behaviour
       covered by a parity test or by a program put in the real one's place
-- [ ] Panics: no input, file or stopped program ends the engine
+- [ ] Panics: no input, file or stopped program ends the engine (a request that panics is answered and
+      the server goes on, §440; what can panic is still to be gone through)
 - [ ] What only a Mac has: `hdiutil`, `drutil`, VideoToolbox, `statfs`, the updater, Finder and the
       default browser (`macos-app-rust` and `macos-rust` in CI)
 - [ ] Endpoints added since step 10c, compared with both engines

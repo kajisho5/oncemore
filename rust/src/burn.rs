@@ -82,17 +82,17 @@ pub struct Shared<'a> {
 
 impl Rep for Shared<'_> {
     fn warn(&self, message: &str) {
-        self.rep.lock().unwrap().warn(&Json::str(message));
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).warn(&Json::str(message));
     }
 
     fn step(&self, step: &str, message: &str, item: Option<&str>) {
-        self.rep.lock().unwrap().step(&Json::str(step), &Json::str(message), &opt(item));
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).step(&Json::str(step), &Json::str(message), &opt(item));
     }
 
     fn progress(&self, step: &str, fraction: f64, item: Option<&str>, detail: Option<Json>) {
         let now = (self.clock)();
         let detail = detail.unwrap_or(Json::Null);
-        self.rep.lock().unwrap().progress(now, &Json::str(step), fraction, &opt(item), &detail);
+        self.rep.lock().unwrap_or_else(std::sync::PoisonError::into_inner).progress(now, &Json::str(step), fraction, &opt(item), &detail);
     }
 }
 
@@ -773,7 +773,7 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
                     let (stop, fired, what) = (&stop, &fired, &what);
                     let item = o.item.as_deref();
                     sc.spawn(move || {
-                        let guard = stop.0.lock().unwrap();
+                        let guard = stop.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                         let (guard, _) = stop
                             .1
                             .wait_timeout_while(guard, std::time::Duration::from_secs_f64(BURNING_AFTER), |s| !*s)
@@ -814,7 +814,7 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
                 }
             })();
             if let Some(tm) = &timer {
-                *tm.stop.0.lock().unwrap() = true;
+                *tm.stop.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = true;
                 tm.stop.1.notify_all();
             }
             r

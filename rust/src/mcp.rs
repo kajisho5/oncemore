@@ -509,7 +509,7 @@ impl<'a> Server<'a> {
         }
         // App.save(data): a backup kept, the file written through a temporary one
         let app = self.app(d);
-        let _guard = app.save_lock.lock().unwrap();
+        let _guard = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let _ = gui::api::backup(app, false);
         let text = gui::api::dumps_indent(data, 2) + "\n";
         let tmp = format!("{path}.{}-{}.tmp", std::process::id(), gui::sys::token_hex(6));
@@ -756,7 +756,7 @@ impl<'a> Server<'a> {
             "build_status" => {
                 let d = self.path(&get("folder"), "folder")?;
                 let id = get("job").to_str();
-                let job = self.apps.get(&d).and_then(|a| a.jobs.lock().unwrap().get(&id));
+                let job = self.apps.get(&d).and_then(|a| a.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&id));
                 match job {
                     Some(job) => Ok(build_status(&job)),
                     None => tool("no such build (the server may have restarted: start it again)"),

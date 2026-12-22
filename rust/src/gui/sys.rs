@@ -433,7 +433,7 @@ pub fn bundled_dir() -> String {
 
 /// tools.find(name)
 pub fn find(name: &str) -> Option<String> {
-    if let Some(hit) = which_cache().lock().unwrap().get(name) {
+    if let Some(hit) = which_cache().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(name) {
         return hit.clone();
     }
     let mut path = None;
@@ -480,7 +480,7 @@ pub fn find(name: &str) -> Option<String> {
     }
     which_cache()
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .insert(name.to_string(), path.clone());
     path
 }

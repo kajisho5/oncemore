@@ -1164,7 +1164,7 @@ impl<'r> Renderer<'r> {
                                 (n, (c, x, y, None))
                             }).collect())
                         })();
-                        *results[k].lock().unwrap() = Some(r);
+                        *results[k].lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(r);
                     })
                 });
             }
@@ -1228,7 +1228,7 @@ impl<'r> Renderer<'r> {
                             break;
                         }
                         let r = match &jobs[k] {
-                            Job::Pic(r, n) => match r.lock().unwrap().take() {
+                            Job::Pic(r, n) => match r.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
                                 Some(r) => r.map(|v| vec![(*n, v)]),
                                 None => Ok(vec![]),
                             },
@@ -1245,7 +1245,7 @@ impl<'r> Renderer<'r> {
                                 ns.iter().enumerate().map(|(k, &n)| Ok((n, text(n, &out[k * size..(k + 1) * size])?))).collect()
                             })(),
                         };
-                        *results[k].lock().unwrap() = Some(r);
+                        *results[k].lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(r);
                     })
                 });
             }

@@ -507,7 +507,7 @@ pub(super) fn save(
     follows: Option<String>,
     force: bool,
 ) -> Res<String> {
-    let mut last = app.save_lock.lock().unwrap();
+    let mut last = app.save_lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let now = rev(app);
     if now.is_empty() && !std::path::Path::new(&app.dir()).is_dir() {
         return Err(Fail::Conflict {
@@ -562,7 +562,7 @@ fn job_brief(j: &jobs::Job, device: bool) -> Json {
         if let Some(d) = &j.device {
             o.push(("device".into(), Json::str(d)));
         }
-        for (k, v) in j.run.lock().unwrap().iter() {
+        for (k, v) in j.run.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter() {
             json::set(&mut o, k, v.clone());
         }
     } else if let Some(q) = &j.queue {
@@ -577,14 +577,14 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
     let (data, rev) = load_rev(at)?;
     let ffmpeg = sys::find("ffmpeg");
     {
-        let mut dt = app.drawtext.lock().unwrap();
+        let mut dt = app.drawtext.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if dt.is_none() {
             if let Some(f) = &ffmpeg {
                 *dt = Some(sys::drawtext_ok(f));
             }
         }
     }
-    let dr = app.drawtext.lock().unwrap().map_or(Json::Null, Json::Bool);
+    let dr = app.drawtext.lock().unwrap_or_else(std::sync::PoisonError::into_inner).map_or(Json::Null, Json::Bool);
     let dir = at.dir();
     let media = media(at)?;
     let checked = match &data {
@@ -592,7 +592,7 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
         None => Json::Null,
     };
     let (running, all) = {
-        let j = app.jobs.lock().unwrap();
+        let j = app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         (j.running(), j.running_all())
     };
     Ok(obj(vec![
@@ -980,7 +980,7 @@ fn post_stop(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let stop_id = py_str(&or(get(&body, "stop_id"), Json::str("")));
     let token = {
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let token = if stop_id.is_empty() {
             None
         } else {
@@ -1016,7 +1016,7 @@ fn post_chapters_plan_cancel(ctx: &mut Ctx) -> Res<()> {
         .app
         .jobs
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .plans
         .iter()
         .find(|(k, _)| *k == plan_id)
@@ -1404,7 +1404,7 @@ fn get_file(ctx: &mut Ctx) -> Res<()> {
 // -- jobs and the queue -----------------------------------------------------------------
 
 fn api_job(ctx: &mut Ctx, id: &str) -> Res<()> {
-    let job = ctx.app.jobs.lock().unwrap().get(id);
+    let job = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(id);
     let Some(job) = job else {
         ctx.fail(404, "no such job", vec![]);
         return Ok(());
@@ -1413,7 +1413,7 @@ fn api_job(ctx: &mut Ctx, id: &str) -> Res<()> {
         None => 0,
         Some(s) => py_int(&Json::str(s))?,
     };
-    let total = job.reporter.lock().unwrap().events.len() as i64;
+    let total = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).events.len() as i64;
     // (events[since:], a negative since counting from the end)
     let from = if since < 0 {
         (total + since).max(0)
@@ -1433,7 +1433,7 @@ fn post_job_cancel(ctx: &mut Ctx) -> Res<()> {
         _ => return Err(Fail::Bad("job must be a job id".into())),
     };
     let job = {
-        let j = ctx.app.jobs.lock().unwrap();
+        let j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         match job_id.filter(|s| !s.is_empty()) {
             Some(id) => j.get(&id),
             None => j.running(),
@@ -1453,7 +1453,7 @@ fn post_job_cancel(ctx: &mut Ctx) -> Res<()> {
 fn post_job_pause(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let pause = get(&body, "pause") != Json::Bool(false);
-    let Some(job) = ctx.app.jobs.lock().unwrap().running() else {
+    let Some(job) = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running() else {
         return Err(Fail::oncemore("nothing is running", "", Json::Null));
     };
     if !pause {
@@ -1478,7 +1478,7 @@ fn post_job_pause(ctx: &mut Ctx) -> Res<()> {
 /// App.queue_state()
 pub fn queue_state(app: &App) -> Json {
     let (entries, jobs) = {
-        let j = app.jobs.lock().unwrap();
+        let j = app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         (j.queue.clone(), j.jobs.clone())
     };
     let mut out = vec![];
@@ -1496,7 +1496,7 @@ pub fn queue_state(app: &App) -> Json {
             None
         };
         if let Some(job) = job {
-            let evs = job.reporter.lock().unwrap().events.clone();
+            let evs = job.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).events.clone();
             let ev = |kind: &str| {
                 evs.iter()
                     .rev()
@@ -1558,7 +1558,7 @@ fn post_queue(ctx: &mut Ctx, what: &str) -> Res<()> {
         } else {
             0
         };
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let at = j
             .queue
             .iter()
@@ -1618,7 +1618,7 @@ fn post_queue(ctx: &mut Ctx, what: &str) -> Res<()> {
             }
         }
     } else {
-        let mut j = ctx.app.jobs.lock().unwrap();
+        let mut j = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         j.queue.retain(|e| {
             e.iter()
                 .any(|(k, v)| k == "state" && matches!(v.as_str(), Some("waiting" | "running")))
@@ -1666,7 +1666,7 @@ fn post_media_remove(ctx: &mut Ctx) -> Res<()> {
             "{r} is used {uses} time(s) in the project; replace it first (File > Replace asset)"
         )));
     }
-    if app.jobs.lock().unwrap().running().is_some() {
+    if app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running().is_some() {
         return Err(Fail::Bad(
             "a build or encode is running; remove it when it is done".into(),
         ));
@@ -2180,7 +2180,7 @@ fn put_settings(ctx: &mut Ctx) -> Res<()> {
     }
     if has(&body, "low_priority") {
         s::set_low_priority(&env, &get(&body, "low_priority"))?;
-        let running = ctx.app.jobs.lock().unwrap().running();
+        let running = ctx.app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).running();
         if let Some(j) = running.filter(|j| j.kind != "burn_image") {
             j.token.set_low(get(&body, "low_priority").truthy()); // (the job running too)
         }

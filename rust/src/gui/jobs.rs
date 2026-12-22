@@ -139,26 +139,26 @@ impl Job {
     /// JobReporter.remaining()
     pub fn remaining(&self) -> Option<f64> {
         let now = self.token.clock(None);
-        self.reporter.lock().unwrap().eta.remaining(now)
+        self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).eta.remaining(now)
     }
 
     /// An event of the job (as Reporter's methods make them)
     pub fn emit(&self, obj: Vec<(String, Json)>) {
         let now = self.token.clock(None);
-        self.reporter.lock().unwrap().emit(obj, now);
+        self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner).emit(obj, now);
     }
 
     /// api_job's answer
     pub fn state(&self, since: usize) -> Json {
         let (events, total) = {
-            let r = self.reporter.lock().unwrap();
+            let r = self.reporter.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             (
                 r.events.iter().skip(since).cloned().collect::<Vec<_>>(),
                 r.events.len(),
             )
         };
         let done = self.is_done();
-        let end = self.out.lock().unwrap();
+        let end = self.out.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let left = if done { None } else { self.remaining() };
         let now = end.ended.unwrap_or_else(|| self.token.monotonic());
         let elapsed = crate::py::round_to(self.token.clock(Some(now)) - self.started, 1);

@@ -382,7 +382,7 @@ impl Cx {
         let mut quiet = Reporter::new(rep.json_mode, rep.verbose, rep.err_tty);
         if rep.sink.is_some() {
             let heard = heard.clone();
-            quiet.sink = Some(Box::new(move |d| heard.lock().unwrap().push(d)));
+            quiet.sink = Some(Box::new(move |d| heard.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(d)));
         }
         let found = self.flow(&mut quiet, p, |b, p| b.inspect(p, true, true, true, false, None));
         let found = found.map(|(infos, plan)| {
@@ -569,7 +569,7 @@ impl web::Inspect for Inspected<'_, '_> {
             rep.write_err(&q.err);
         }
         if let Some(sink) = rep.sink.as_mut() {
-            for d in std::mem::take(&mut *self.heard.lock().unwrap()) {
+            for d in std::mem::take(&mut *self.heard.lock().unwrap_or_else(std::sync::PoisonError::into_inner)) {
                 sink(d);
             }
         }
