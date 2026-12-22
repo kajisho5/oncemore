@@ -1083,7 +1083,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             align_warned: false,
             warnings: reporter.then(Vec::new),
             longest: Some(MAX_MENU_SECONDS),
-            nav_scale: (1.0, 1.0),
+            nav_scale: p.disc.hd.map_or((1.0, 1.0), |h| (h.2, h.3)),
             caches: Caches::default(),
             py312,
         })
@@ -1461,13 +1461,13 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     }
 
     /// self.ffmpeg as a command line holds it
-    fn ff(&self) -> String {
+    pub(crate) fn ff(&self) -> String {
         self.ffmpeg.clone().unwrap_or_else(|| "None".into())
     }
 
     /// tools.run(cmd, ...); with no ffmpeg, as Python's goes: the log
     /// begun with the command line, then Popen's TypeError for its None
-    fn run(&mut self, cmd: &[String], o: RunOpts) -> Result<()> {
+    pub(crate) fn run(&mut self, cmd: &[String], o: RunOpts) -> Result<()> {
         if self.ffmpeg.is_none() {
             if let Some(log) = o.log.as_deref().filter(|l| !l.is_empty()) {
                 pyos::makedirs(&dirname(log), true)?;
@@ -2063,7 +2063,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         self.probe(&path.to_str())
     }
 
-    fn encoder<T>(&mut self, f: impl FnOnce(&mut Encoder) -> Result<T>) -> Result<T> {
+    pub(crate) fn encoder<T>(&mut self, f: impl FnOnce(&mut Encoder) -> Result<T>) -> Result<T> {
         let mut cc = NoCc;
         let mut e = Encoder::new(&mut *self.t, &mut cc, &mut self.caches);
         f(&mut e)

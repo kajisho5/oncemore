@@ -970,31 +970,70 @@ impl Run<'_> {
         self.result(data, lines.join("\n"))
     }
 
-    /// `oncemore build` of a DVD, on the production Env (step 10a, §435);
-    /// a build request, --at, and the Blu-ray, AVCHD and web builds are
-    /// not ported yet
-    fn build_disc(&mut self) -> Result<i32> {
+    /// `oncemore build` (DVD, step 10a, §435; Blu-ray and AVCHD, step 10b,
+    /// §436) and `oncemore iso` (step 10b) on the production Env; a build
+    /// request, --at and the web version are not ported yet
+    fn build_disc(&mut self, iso: bool) -> Result<i32> {
+        let command = if iso { "iso" } else { "build" };
         let needs = "the build (encode, menu, the disc writers)";
         if self.str("request").is_some_and(|r| !r.is_empty()) || self.str("at").is_some_and(|a| !a.is_empty()) {
-            return not_ported("build", needs);
+            return not_ported(command, needs);
         }
         let fmt = self.str("format").filter(|f| !f.is_empty());
         let mut p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
         let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
-        if fmt != "dvd" {
-            return not_ported("build", needs);
+        if fmt == "web" {
+            return not_ported(command, needs);
         }
+        let iso_tool = self.str("iso_tool").unwrap_or_else(|| "auto".into());
+        if iso && fmt == "bluray" && iso_tool != "auto" && iso_tool != "builtin" {
+            return crate::errors::oncemore(
+                "OncemoreError",
+                "Blu-ray images are written by the built-in UDF 2.50 writer",
+                vec![("hint", s("Leave out --iso-tool."))],
+            );
+        }
+        let what = match (iso, fmt.as_str()) {
+            (true, "bluray") => "bluray_iso",
+            (true, _) => "iso",
+            (false, "bluray") => "bluray",
+            (false, "avchd") => "avchd",
+            _ => "dvd",
+        };
         let py311 = self.env.flavor.minor == 11;
         let out = self.str("output").unwrap_or_default();
         let (fast, keep, cache) = (self.flag("fast"), self.flag("keep_work"), !self.flag("no_cache"));
+        let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
         let font = self.env.font.clone();
         let cands = font_candidates(&self.env.home);
-        let res = crate::prodenv::build_dvd(&mut p, &out, &mut self.rep, fast, keep, cache, font, cands, py311)?;
-        let human = format!(
-            "VIDEO_TS written to {} ({:.2} GiB)",
-            res.get("video_ts").map(Json::to_str).unwrap_or_default(),
-            res.get("bytes").map_or(0.0, Json::f) / (1u64 << 30) as f64
-        );
+        let res = crate::prodenv::build_any(what, &mut p, &out, &mut self.rep, fast, keep, cache, &iso_tool,
+                                            build_dir.as_deref(), font, cands, py311)?;
+        let g = |k: &str| res.get(k).cloned().unwrap_or(Json::Null);
+        let gib = |k: &str| format!("{} GiB", crate::py::fixed(g(k).f() / (1u64 << 30) as f64, 2));
+        let human = match what {
+            "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso").to_str(), gib("iso_bytes")),
+            "iso" => {
+                let mut msg = format!("ISO written to {} ({}, {})", g("iso").to_str(), gib("iso_bytes"), g("iso_tool").to_str());
+                let lb = g("layer_break");
+                if lb.truthy() {
+                    let f = |k: &str| lb.get(k).cloned().unwrap_or(Json::Null).to_str();
+                    msg += &format!(
+                        "\nLayer break: sector {} (title {}, chapter {}); give it to the burning tool, as `oncemore burn` does",
+                        f("sector"),
+                        f("title"),
+                        f("chapter")
+                    );
+                }
+                msg
+            }
+            "avchd" => format!(
+                "AVCHD written to {} ({}); copy the folder PRIVATE to the root of an SD card or USB stick",
+                g("avchd").to_str(),
+                gib("bytes")
+            ),
+            "bluray" => format!("BDMV written to {} ({})", g("bdmv").to_str(), gib("bytes")),
+            _ => format!("VIDEO_TS written to {} ({})", g("video_ts").to_str(), gib("bytes")),
+        };
         self.result(res, human)
     }
 
@@ -1637,7 +1676,8 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_clean" => r.clean(),
         "cmd_cache" => r.cache(),
         "cmd_template" => r.template(),
-        "cmd_build" => r.build_disc(),
+        "cmd_build" => r.build_disc(false),
+        "cmd_iso" => r.build_disc(true),
         other => {
             let name = other.trim_start_matches("cmd_").replace('_', "-");
             let name = if name == "preview" { "preview-menu".to_string() } else { name };

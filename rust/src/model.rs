@@ -69,13 +69,22 @@ pub struct Disc {
     pub thumbnail_offset: f64,
     pub output_folder: Json,
     pub burn_speed: Json,
+    /// bdmenu.HDDisc (step 10b, §436): the HD frame's (width, height) and
+    /// the nav_scale (kx, ky) a menu drawn on it is laid out with
+    pub hd: Option<(i64, i64, f64, f64)>,
 }
 
 impl Disc {
     pub fn width(&self) -> i64 {
+        if let Some(h) = self.hd {
+            return h.0;
+        }
         standard(&self.standard).map(|s| s.0).unwrap_or(0)
     }
     pub fn height(&self) -> i64 {
+        if let Some(h) = self.hd {
+            return h.1;
+        }
         standard(&self.standard).map(|s| s.1).unwrap_or(0)
     }
     pub fn fps(&self) -> (i64, i64) {

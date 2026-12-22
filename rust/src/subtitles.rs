@@ -1088,6 +1088,87 @@ impl<'r> Renderer<'r> {
         Ok(out.into_iter().map(|d| d.unwrap_or((None, 0, 0, None))).collect())
     }
 
+    /// draw_all(cues, base, position, text, picture, workers) as the
+    /// Blu-ray subtitles call it: `text(n, rgba)` for a text cue (drawn in
+    /// groups), `picture(n, cue)` for an image script's picture, side by
+    /// side in `workers` threads; the first failure in the jobs' order is
+    /// raised (step 10b, §436)
+    pub fn draw_each<T: Send>(
+        &self,
+        cues: &[Cue],
+        base: &str,
+        position: &str,
+        text: &(dyn Fn(usize, &[u8]) -> Result<T> + Sync),
+        picture: &dyn Fn(usize, &Cue) -> Result<T>,
+    ) -> Result<Vec<Option<T>>> {
+        // (the pictures read here, one by one, before the text runs that go
+        // side by side; the jobs keep Python's order for the first failure)
+        enum Job<T> {
+            Pic(Mutex<Option<Result<T>>>, usize),
+            Text(Vec<usize>, Result<(Vec<String>, f64)>),
+        }
+        use std::sync::Mutex;
+        let mut jobs: Vec<Job<T>> = vec![];
+        for (n, c) in cues.iter().enumerate() {
+            if c.image.is_some() {
+                jobs.push(Job::Pic(Mutex::new(Some(picture(n, c))), n));
+            }
+        }
+        let texts: Vec<usize> = cues.iter().enumerate().filter(|(_, c)| c.image.is_none()).map(|(n, _)| n).collect();
+        for ns in self.text_batches(cues, &texts, self.workers) {
+            let items: Vec<(&Cue, String, String)> =
+                ns.iter().map(|&n| (&cues[n], format!("{base}_{n:05}"), position.to_string())).collect();
+            let cmd = self.many_cmd(&items);
+            jobs.push(Job::Text(ns, cmd));
+        }
+        let size = (self.disc.width * self.disc.height * 4) as usize;
+        let token = crate::tools::current_token();
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let results: Vec<std::sync::Mutex<Option<Result<Vec<(usize, T)>>>>> =
+            jobs.iter().map(|_| std::sync::Mutex::new(None)).collect();
+        let (runner, work) = (self.runner, self.work.clone());
+        std::thread::scope(|sc| {
+            for _ in 0..self.workers.max(1).min(jobs.len().max(1)) {
+                let token = token.clone();
+                let (jobs, results, next, work) = (&jobs, &results, &next, &work);
+                sc.spawn(move || {
+                    crate::tools::cancellable(token, || loop {
+                        let k = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        if k >= jobs.len() {
+                            break;
+                        }
+                        let r = match &jobs[k] {
+                            Job::Pic(r, n) => match r.lock().unwrap().take() {
+                                Some(r) => r.map(|v| vec![(*n, v)]),
+                                None => Ok(vec![]),
+                            },
+                            Job::Text(ns, cmd) => (|| -> Result<Vec<(usize, T)>> {
+                                let (cmd, t) = match cmd {
+                                    Ok(c) => c,
+                                    Err(e) => return Err(e.clone()),
+                                };
+                                crate::tools::check_cancelled()?;
+                                let (rc, out, err) = runner.run(cmd, Some(work), *t)?;
+                                if rc != 0 || out.len() < size * ns.len() {
+                                    return failed_tool("ffmpeg could not render a subtitle".into(), &err);
+                                }
+                                ns.iter().enumerate().map(|(k, &n)| Ok((n, text(n, &out[k * size..(k + 1) * size])?))).collect()
+                            })(),
+                        };
+                        *results[k].lock().unwrap() = Some(r);
+                    })
+                });
+            }
+        });
+        let mut out: Vec<Option<T>> = (0..cues.len()).map(|_| None).collect();
+        for r in results {
+            for (n, d) in r.into_inner().unwrap().unwrap_or(Ok(vec![]))? {
+                out[n] = Some(d);
+            }
+        }
+        Ok(out)
+    }
+
     /// render_picture(cue, base, position): an image script's picture in
     /// its own colours, at most three besides transparent
     pub fn render_picture(&self, cue: &Cue, position: &str) -> Result<Drawn> {

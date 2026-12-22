@@ -957,6 +957,7 @@ fn plain_disc(standard: &str, aspect: &str) -> oncemore_core::model::Disc {
         thumbnail_offset: 1.0,
         output_folder: Json::Null,
         burn_speed: Json::Null,
+        hd: None,
     }
 }
 

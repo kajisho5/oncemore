@@ -86,6 +86,12 @@ pub trait Env {
     /// probes of its plan (step 10a: the production Env, which answers
     /// the calls itself, reads them; DECISIONS §435)
     fn sees(&mut self, _p: &Project, _work: Option<&str>, _probes: &[(String, Json)]) {}
+    /// The plan of a Blu-ray build, once made (step 10b: its font, cues
+    /// and peak rate; DECISIONS §436)
+    fn sees_plan(&mut self, _plan: &Plan) {}
+    /// The project a link transition is drawn from (the HD one for a
+    /// Blu-ray), before linkfx.render (step 10b)
+    fn link_effects(&mut self, _drawn: &Project) {}
     /// The subtitle font subtitle_fit measures with (its `face`)
     fn subtitle_font(&mut self, _font: &Json) {}
 }
@@ -856,6 +862,7 @@ impl<'e> Build<'e> {
             if p.titles[ti].slideshow.is_some() {
                 let id = p.titles[ti].id.clone();
                 let log = join(&dirname(&source), &format!("{id}.log"));
+                self.env.sees(p, None, &[]);
                 self.call("slideshow.ensure", vec![("title", s(&id)), ("source", s(&source)), ("log", Json::Str(log))])?;
             }
             let mut info;
@@ -1842,6 +1849,7 @@ impl<'e> Build<'e> {
                         format!("Making transition {} of menu '{}' button '{}'", b.transition_effect.to_str(), m.id, b.id),
                         Some(&m.id.clone()),
                     );
+                    self.env.link_effects(&drawn);
                     self.call("linkfx.render", vec![("menu", s(&m.id)), ("button", s(&b.id)), ("out", s(&out)), ("font", font.clone())])?;
                 }
                 p.menus[mi].buttons[bi].transition = Some(out);

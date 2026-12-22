@@ -545,6 +545,8 @@ impl<'e> Build<'e> {
         // subtitles' pictures, made during the build)
         let all: Vec<usize> = (0..p.titles.len()).collect();
         self.plan_job(p, &infos, &plan, &all, &store, Some(out_dir), image_dir)?;
+        self.env.sees(p, Some(work), &plan.probes);
+        self.env.sees_plan(&plan);
         pyos::makedirs(&join(work, "titles"), true)?;
         let (hd, popups) = self.bd_popups(p, &plan, work, None)?;
         let mut clips: Vec<(String, String)> = vec![];

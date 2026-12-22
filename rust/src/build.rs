@@ -870,6 +870,7 @@ impl Builder<'_> {
             thumbnail_offset: float(&get_or(&dd, "thumbnail_offset", Json::Float(1.0)))?,
             output_folder: getn(&dd, "output_folder"),
             burn_speed: getn(&dd, "burn_speed"),
+            hd: None,
             subtitle_style: Json::Null,
             layer_break: None,
         };
