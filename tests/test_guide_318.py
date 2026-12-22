@@ -154,7 +154,7 @@ class TestGuideInTheApp(unittest.TestCase):
             page.click("#menubar > button:has-text('Help')")
             page.click(".popup button:has-text('What do you want to do?')")
             page.locator("#guide").wait_for()
-            ids = page.evaluate("GUIDE.map((g) => [g.id, g.go.at || null])")
+            ids = page.evaluate("GUIDE.filter((g) => !g.in2 || is2()).map((g) => [g.id, g.go.at || null])")
             self.assertEqual(page.locator("[data-guide]").count(), len(ids))
             for gid, at in ids:
                 self.guide(page)
