@@ -13975,3 +13975,21 @@ something on the way and ends without an error. The sound, padded to the title's
 * A part of a cut file that is there can be used: the warning stays, the build goes on.
 
 `tests/test_title_end_488.py`.
+
+## 490. A Mac runs every test that needs no page
+
+The black of §488 was empty with the Mac's ffmpeg, 98 kB for 8 MB, and every test here had passed. Its
+tests would have passed CI too: the Mac's job leaves out the files that drive the page in a browser
+(§457), and theirs has one test of the setting in the page beside those of the disc. 188 classes of 69
+files were left out in this way, seen on a Mac only by the nightly run, which comes after a release of
+the same day.
+
+* **What is left out is a class and not a file** (`tools/test_part.py without_page`): one that names the
+  browser, or something in its file that does (a helper, a base class, a mark). The others run on the Mac
+  with each pull request.
+* **They are run by two jobs**: half by `macos`, half by `macos-app`, which was done in two minutes.
+  GitHub gives five Mac jobs at a time, and there are five already.
+* **A build changed for what an encoder gives out is tried on a Mac before its pull request**: the ffmpeg
+  of the app and that of CI's Linux are three major versions apart.
+
+`tests/test_ci_needs.py`.
