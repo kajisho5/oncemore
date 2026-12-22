@@ -13003,6 +13003,24 @@ refused. When the change needs no words, the release notes say so in a comment
 are good; CLAUDE.md asks for them in the same change. Tests: `TestHelpPages` in
 `tests/test_site.py`.
 
+## 444. Tests that count what a page does wait for the count
+
+`test_burn_cancel_asked_in_page_while_the_writers_go_on` failed on the macOS
+runner: 2 progress requests in 1.5 s, not 3, the machine being busy. What it
+checks is that progress goes on while the question waits, not how fast. It and
+the two like it in `tests/test_app_293.py` now wait, up to 30 s, until the page
+has asked that often, and check that the question is still open. (§439 to §443
+are on branches of their own.)
+
+## 445. CI runs the suite in parts, and the Rust comparison once
+
+The macOS job took 106 minutes, 37 of them for `tests/test_rust_parity.py`,
+which ran twice: in its no-skip step and again in the whole suite. It now runs
+once, in `ubuntu-rust` and `macos-rust`, and the other test files are dealt
+out to two jobs a system by `tools/test_part.py` (36 and 27 minutes by that
+run's times). No test is left out: `tests/test_ci_needs.py` checks that the
+parts are every file, each once.
+
 ## 446. The assistant, and a flowchart that can be read
 
 A user sent the flowchart of a disc with one video, 38 chapters, a list of

@@ -24,19 +24,19 @@ class CiNeeds(unittest.TestCase):
         # the check above passes trivially if it finds no step to check
         jobs = ci_needs.ci_jobs(ci_text())
         steps = {j: len(ci_needs.NO_SKIP.findall(b)) for j, b in jobs.items()}
-        self.assertGreaterEqual(steps.get("ubuntu", 0), 1, steps)
-        self.assertGreaterEqual(steps.get("macos", 0), 1, steps)
+        self.assertGreaterEqual(steps.get("ubuntu-rust", 0), 1, steps)
+        self.assertGreaterEqual(steps.get("macos-rust", 0), 1, steps)
 
     def test_a_missing_install_is_found(self):
         # the macOS job before §424: no Playwright, so the Rust GUI test skipped
         text = ci_text()
-        start = text.index("\n  macos:\n")
+        start = text.index("\n  macos-rust:\n")
         end = text.index("\n  macos-app:\n")
         mac = text[start:end]
         without = "\n".join(l for l in mac.splitlines() if "playwright" not in l.lower())
         found = ci_needs.problems(text[:start] + without + text[end:])
-        self.assertTrue(any(f.startswith("macos:") and "playwright" in f for f in found), found)
-        self.assertFalse(any(f.startswith("ubuntu:") for f in found), found)
+        self.assertTrue(any(f.startswith("macos-rust:") and "playwright" in f for f in found), found)
+        self.assertFalse(any(f.startswith("ubuntu") for f in found), found)
 
     def test_a_missing_early_check_is_found(self):
         text = ci_text().replace("python tools/ci_needs.py tests.test_rust_parity", "true", 1)
@@ -48,13 +48,27 @@ class CiNeeds(unittest.TestCase):
         self.assertTrue(any("names no tool" in f for f in found), found)
 
     def test_the_full_suites_have_room(self):
-        # step 7 (#289): Ubuntu took 74 of its 80 minutes, and macOS was cut at
-        # 80 with the suite unfinished after 62 (§426)
+        # step 7 (#289): macOS was cut with the suite unfinished (§426)
         import re
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "macos"):
+        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-2", "macos-rust"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
-            self.assertGreaterEqual(int(m.group(1)), 130, job)
+            self.assertGreaterEqual(int(m.group(1)), 90, job)
+
+    def test_every_test_runs_once_in_the_parts(self):
+        # §445: the parts together are every test file, each once
+        import re
+        import test_part
+        jobs = ci_needs.ci_jobs(ci_text())
+        for system in ("ubuntu", "macos"):
+            ran = []
+            for name, body in jobs.items():
+                if name.split("-")[0] == system:
+                    for n, of in re.findall(r"run: python tools/test_part\.py (\d+) (\d+)", body):
+                        ran += test_part.part(int(n), int(of))
+                    if ci_needs.NO_SKIP.search(body):
+                        ran.append(test_part.ALONE)
+            self.assertEqual(sorted(ran), test_part.modules(), system)
 
     def test_reasons_include_the_imported_gui_tests(self):
         reasons = ci_needs.skip_reasons(["tests.test_rust_parity"])
