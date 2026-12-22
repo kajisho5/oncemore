@@ -1,6 +1,6 @@
 """How loud a file's sound is: its loudness (LUFS), its range (LU) and its
 highest true peak (dBTP), measured by ffmpeg's ebur128 (EBU R128), which the
-build's own loudness follows (DECISIONS §464). Nothing is written.
+build's own loudness follows (DECISIONS §480). Nothing is written.
 """
 
 import re

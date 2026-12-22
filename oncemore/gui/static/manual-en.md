@@ -334,6 +334,14 @@ together, or a slideshow.
   under -1 dBFS (in step with the picture); the check says when a volume
   after the loudness would have passed full scale. A title without sound
   is warned about if it has these settings. Not for sound copied as it is.
+* **How loud a title is, in numbers**: *Measure how loud it is* in the title's
+  Properties gives the loudness of the file's sound (LUFS), its highest peak
+  and its range, and how loud it will be on the disc. *Make it -23 LUFS* sets
+  it there. A long file takes a while to measure; it can be stopped.
+* **The titles beside each other**: **Timeline > Compare how loud the titles
+  are…** measures every title and lists them. One that is 3 or more quieter or
+  louder than the others is marked. *Make them all -23 LUFS* evens out the
+  whole disc.
 * **24-bit sound in LPCM**: with *Codec* LPCM, *LPCM bits* on Auto keeps a
   24-bit (or 20-bit) recording at 24 bits on a Blu-ray or a DVD; 16 or 24
   sets it. When 24-bit sound would keep the titles from fitting, or (on a
@@ -1305,9 +1313,8 @@ on a page and it stays on the buttons on a 4:3 TV too. See [Menus](#menus).
 
 **One title is louder than the others. Can I even them out?**
 
-Yes. Choose -23 LUFS under **Titles' loudness** in the disc's properties:
-every title is measured and brought to the same level. For one title, use its
-own **Loudness** or **Volume (dB)**. See [Sound and
+Yes. **Timeline > Compare how loud the titles are…** shows how loud each one
+is; press **Make them all -23 LUFS** there. For one title, use its own **Loudness** or **Volume (dB)**. See [Sound and
 subtitles](#audio-subtitles).
 
 **Is 5.1 sound kept?**

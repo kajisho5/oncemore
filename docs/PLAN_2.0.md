@@ -18,7 +18,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 
 ## 2. What 2.0 adds
 
-- [ ] Sound levels (`claude/sound-levels`, its plan in `docs/SOUND_LEVELS_2.0.md`)
+- [x] Sound levels (§480)
 - [ ] The dark design with yellow (direction "B"), app and site
 - [ ] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,

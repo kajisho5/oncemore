@@ -43,7 +43,7 @@ API (all JSON unless noted):
   POST /api/copy_check               {title}: whether its picture can go on a Blu-ray as it is
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
-  POST /api/sound_levels             how loud a file's sound is: LUFS, LU and dBTP (§464)
+  POST /api/sound_levels             how loud a file's sound is: LUFS, LU and dBTP (§480)
   POST /api/stop                     {stop_id}: stop a scene detection, a measuring, an exact
                                      preview or a check asked with that `stop_id` (its programs too; §289);
                                      one not asked yet starts stopped if asked within 60 s (§385)
@@ -354,7 +354,7 @@ class App:
         # for a short time, so the request that comes after it starts
         # stopped; §385)
         self.early_stops = {}
-        self.levels = {}         # what was measured of each file's sound (§464)
+        self.levels = {}         # what was measured of each file's sound (§480)
         self.proxy_slots = threading.BoundedSemaphore(self.PROXIES_AT_ONCE)
         # Help > Check for Updates (DECISIONS §145): the release last seen, and
         # the download of its zip
@@ -1654,7 +1654,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_post_sound_levels(self, q):
         """How loud the sound (stream) of a file is, kept while the file is
-        the same; one asked with a stop_id can be stopped (§464)."""
+        the same; one asked with a stop_id can be stopped (§480)."""
         body = self.body_json()
         full = self.app.resolve(body.get("path"))
         if not os.path.isfile(full):

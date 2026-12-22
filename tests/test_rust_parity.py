@@ -453,6 +453,9 @@ class RustParity(unittest.TestCase):
     def test_scenes(self):
         self.check6("scenes", {"scenes.settings": (70, 250), "scenes.detect": (100, 200)})
 
+    def test_soundlevels(self):
+        self.check6("soundlevels", {"soundlevels.command": (6, 0), "soundlevels.read": (100, 0)})
+
     def test_avchd(self):
         self.check6("avchd", {"avchd.built": (400, 0), "avchd.name_of": (10, 4), "avchd.lay_out": (30, 0)},
                     folder=True)

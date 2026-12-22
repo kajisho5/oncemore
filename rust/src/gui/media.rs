@@ -329,7 +329,7 @@ fn scenes(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
-/// Handler.api_post_sound_levels (§464)
+/// Handler.api_post_sound_levels (§480)
 fn sound_levels(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;

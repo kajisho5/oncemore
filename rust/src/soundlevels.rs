@@ -1,5 +1,5 @@
 //! oncemore.soundlevels: how loud a file's sound is, as ffmpeg's ebur128
-//! says it (§464): the command, and the three values of its summary. ffmpeg
+//! says it (§480): the command, and the three values of its summary. ffmpeg
 //! itself is the caller's, as for `scenes`.
 
 use crate::chapterfile::splitlines;

@@ -13831,3 +13831,27 @@ Each time costs a round of CI.
   too. The old test fails there now, before a push.
 
 `tests/test_ci_needs.py` (`ATemporaryFolderAsAMacs`).
+
+## 480. The app says how loud the titles are
+
+A user asked whether the app could show the sound of an MP4: its waveform and its
+loudness. The waveform was in the timeline, 22 pixels high, and *Loudness* brought a
+title to a level without ever saying what it had been.
+
+* **A title's sound is measured on request** (*Measure how loud it is* in its properties):
+  loudness, highest peak and range by ffmpeg's `ebur128`, and how loud it will be on the
+  disc with the settings it has. On request, since a long file has to be read whole. It can be
+  stopped, and what was measured is kept while the file is the same.
+* **All titles are listed beside each other** (*Timeline > Compare how loud the titles are…*, and a
+  button in the disc's properties). One that is 3 LU or more from the middle one is marked.
+  *Make them all -23 LUFS* sets the disc's loudness and takes away what the titles say themselves;
+  sound copied as it is stays. One Undo takes it back.
+* **What it will be is worked out, not measured again**: the loudness set, or the file's own, and the
+  volume after it. A limiter that has to hold peaks makes it a little less, so the page says "about".
+* **The sound's tracks are 44 pixels high**, and the waveform is under the file's name.
+* **No level meter beside the Monitor.** In a web view it needs the video's sound led through the
+  page (Web Audio), and a sound context the system holds back is silence. Nobody here has a Mac
+  to hear it on.
+
+`oncemore/soundlevels.py`, `rust/src/soundlevels.rs`, `POST /api/sound_levels`.
+`tests/test_levels_480.py`, `test_soundlevels` in `tests/test_rust_parity.py`.

@@ -105,6 +105,10 @@ class TestThePage(unittest.TestCase):
         page = self.page
         page.evaluate("select('title', 'quiet')")
         page.evaluate("commit((p) => { p.titles[2].audio = { gain_db: -1, bitrate: '256k' }; })")
+        # (the menu's command and the button in the disc's properties open the same)
+        page.evaluate("runCommand('compare_levels')")
+        until(page, "!!document.querySelector('#lv-table')")
+        page.click("#lv-ok")
         page.evaluate("select('disc')")
         page.click("#disc-levels")
         until(page, "[...document.querySelectorAll('#lv-table tr[data-lv]')].every((r) => !r.textContent.includes('…'))")
