@@ -160,7 +160,9 @@ class TestApp285(unittest.TestCase):
             frame = lambda r: "/api/frame?" in r.url and "w=160" in r.url
             page.on("request", lambda r: frame(r) and asked.append(r.url))
             page.on("requestfailed", lambda r: frame(r) and dropped.append(r.url))
+            page.evaluate("window.LEFT = []")
             for _ in range(6):                               # 2×, 4× … 64×
+                page.evaluate("LEFT.push(...document.querySelectorAll('.tl-lane.video img'))")
                 page.click("#tl-in")
                 page.wait_for_timeout(150)
             page.wait_for_timeout(1500)
@@ -170,7 +172,10 @@ class TestApp285(unittest.TestCase):
             self.assertLess(len(asked), 200, len(asked))
             # those of a zoom left before they came are dropped, not waited
             # for (1.6.17: none; the browser still waited on them seconds later)
-            self.assertGreater(len(dropped), 0)
+            self.assertEqual(page.evaluate("LEFT.filter((im) => im.getAttribute('src')).length"), 0)
+            self.assertGreater(page.evaluate("LEFT.length"), 0)
+            if page.context.browser.browser_type.name == "chromium":     # (WebKit does not say so; §506)
+                self.assertGreater(len(dropped), 0)
             self.assertEqual(errors, [])
             browser.close()
 
