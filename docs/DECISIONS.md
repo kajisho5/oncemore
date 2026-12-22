@@ -13904,8 +13904,9 @@ The same late answers showed three more.
 
 A user's show of 4 hours 19 minutes ended too early on their set-top player: at 17 seconds before
 the end the picture and the sound stopped together, stood for 0.8 s, one picture of three seconds
-later was shown, and then the menu came. The file on the disc has every picture. libbluray reads it to
-the end; VLC drops the last five to seven pictures at the same place, the jump to the menu.
+later was shown, and then the menu came. We have neither that disc nor that player. A disc made here in
+the same way has every picture, and libbluray reads it to the end; VLC drops the last five to seven
+pictures at the same place, the jump to the menu.
 
 What we take from it, and have not proved: a player reads and decodes ahead of what it shows, and when
 the reading of a title ends it goes on to the navigation command at once and drops what it has not

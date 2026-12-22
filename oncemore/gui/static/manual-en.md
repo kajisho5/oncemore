@@ -873,9 +873,9 @@ work as on the DVD, and a title's Menu-key menu becomes its pop-up menu.
 Angles go on too, but changing angle has a short break (on a DVD it has
 none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
 A title that goes back to a menu, or stops, has five seconds of black after
-it: some players go to the menu as soon as they have read a title to its end,
-and cut the last part they have not shown yet. *Black after each title* in
-the disc's Properties sets how long, and 0 leaves it out.
+it. A player was seen to go to the menu before the last seconds of a title
+were shown; with the black there, it is the black that is cut. *Black after
+each title* in the disc's Properties sets how long, and 0 leaves it out.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
@@ -1315,12 +1315,12 @@ on the menu). See [Checking and building](#build) and [Project Preview](#preview
 
 **A title goes back to the menu before its end. Why?**
 
-A player reads the disc ahead of what it shows. Some go to the menu as soon as
-they have read a title to its end, and cut what they have not shown yet. On a
-Blu-ray, five seconds of black follow the title, so that it is the black that
-is cut. If that is not enough, make **Black after each title** longer in the
-disc's properties and build again (a disc made with oncemore 1.6.32 or before
-has no black). See [Blu-ray](#bluray).
+A player reads the disc ahead of what it shows. It seems that some go to the
+menu as soon as they have read a title to its end, and drop what they have not
+shown yet. On a Blu-ray, five seconds of black follow the title, so that it is
+the black that is cut. If that is not enough, make **Black after each title**
+longer in the disc's properties and build again (a disc made with oncemore
+1.6.32 or before has no black). See [Blu-ray](#bluray).
 
 **Why are there black bars, or a stretched picture?**
 
