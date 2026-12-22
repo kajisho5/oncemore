@@ -652,7 +652,7 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 #inspector > h2:first-child { margin: 0 calc(-1 * var(--sp-3)) var(--sp-3); padding: 3px var(--sp-3); text-align: center; font-size: var(--fs-md);
   font-weight: 600; background: var(--raised); border-bottom: 1px solid var(--c-bg-0); }
 #inspector label.field { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: var(--sp-2); align-items: center; margin-bottom: 3px; }
-#inspector label.field > span:first-child { grid-column: 1; text-align: right; margin: 0; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+#inspector label.field > span:first-child { grid-column: 1; text-align: right; margin: 0; color: var(--c-text); overflow-wrap: anywhere; line-height: 1.25; display: block; }
 #inspector label.field > span:first-child::after { content: ":"; }
 #inspector label.field > span:first-child:empty::after { content: ""; }
 #inspector label.field > :not(:first-child) { grid-column: 2; min-width: 0; }
@@ -994,3 +994,12 @@ select.slot-empty { border-color: var(--c-warning); }
 .ch-edit .check { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
 .ch-edit .check[hidden] { display: none; }
 .ch-edit .check input { width: auto; flex: 0 0 auto; }
+
+/* a chapter menu the app makes: what can be done with it (§451) */
+.auto-menu { display: grid; gap: 6px; margin-top: 10px; }
+/* the chapter's picture, chosen where the menu is seen (§452) */
+#ch-edit-pic { margin: var(--sp-2) 0; }
+#ch-edit-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; margin: 4px 0; }
+#ch-edit-at { width: 100%; }
+.ch-edit .pic-row { justify-content: flex-start; align-items: center; margin-top: 4px; }
+#ch-edit-time { flex: 1; text-align: center; font-size: var(--fs-sm, 11px); }

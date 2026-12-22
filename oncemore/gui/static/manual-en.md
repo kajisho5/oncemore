@@ -283,7 +283,8 @@ together, or a slideshow.
 * **Timeline > Clear all chapter points** removes them.
 * Each chapter can have a name and a **poster frame** (the picture its
   button shows): **Timeline > Set poster frame at playhead**, **Poster** beside
-  the chapter under the title's picture, or ⌘⌥-drag from a chapter mark.
+  the chapter under the title's picture, a click on the chapter in the chapter menu's picture,
+  or ⌘⌥-drag from a chapter mark.
   Without one, the picture is taken 1 second after the chapter starts
   (**Thumbnail offset (s)** in the disc's properties changes it). **View > Show chapter names** shows the names on the
   timeline.
@@ -1058,8 +1059,11 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
-Yes. For one chapter, move the playhead to a good picture and press **Poster**
-beside the chapter. For all of them, change **Thumbnail offset (s)** in the
+Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
+the moment under **Thumbnail** with the slider or −1s, ◀, ▶ and +1s, then press **OK**. Or, while
+watching the title, move the playhead to a good picture and press **Poster** beside the chapter.
+A yellow time means that a frame is set: press at another place to choose again, and at the same
+place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the
 disc's properties: pictures are taken 1 second after each chapter starts
 unless you set another time. See [Chapters](#chapters).
 

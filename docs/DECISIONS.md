@@ -13102,3 +13102,42 @@ counting up by one; names without a number between them stay as they are, and
 the row ends at the first number that does not follow. The writing is kept (two
 digits, full-width digits), and so are line breaks. All of it is one step of
 Undo, and the buttons of a menu of names follow as they do for one name.
+
+## 451. Things that were hard to find or to understand
+
+The app was gone through as a person new to it would, and what stopped them was
+changed:
+
+* The list of links is in groups (menus, chapter menus, titles, chapters, other),
+  chapters show their names, and a menu's buttons are last.
+* A button just added stops the disc when pressed. Properties says so under the
+  link, and the assistant lists it with a way to the link.
+* The warnings of the status bar are in the app's words, one for all the pages of
+  a menu, each with a button that opens what it is about.
+* A chapter menu the app makes has actions in Properties and in its right-click
+  menu: open its settings, convert it, stop making it (what loses its link is said).
+* The project's list has a row for the disc's settings, and says which menus are
+  the pages of a menu of names. Their ids stay as they are.
+* What follows a video stands right under the title's name, and "Automatic" says
+  where it goes. The guide has it too.
+* A chapter added to a title with a menu of names, and a copied button, say what
+  they did not do.
+* Labels of Properties take two lines instead of being cut; up, down, left and
+  right are in the app's language; the menu's tab shows the menu that is open from
+  the start; a click on the menu's picture takes the Delete key from the project's
+  list; the check says that it is running.
+
+Tests: `tests/test_easy_451.py`.
+
+## 452. A chapter's thumbnail, chosen on the chapter menu
+
+A user looked for where a thumbnail is adjusted, asked what the yellow time
+beside a chapter was, and wished to do it while seeing the menu. The editor that
+opens from a chapter in the menu's picture or from its number in the timeline
+(§448) now has the picture too: a slider over the chapter, steps of a second and of a frame, and
+"Automatic". Only what was moved is written, as the chapter's `poster`.
+
+The button beside a chapter dropped the frame when pressed while one was set, so
+choosing again took two presses, the first of which looked like a mistake. It
+now takes the frame at the playhead, and goes back to automatic only when pressed at the same
+place. Its tooltip says what yellow means. Test: `tests/test_easy_451.py`.
