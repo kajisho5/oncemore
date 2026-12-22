@@ -165,8 +165,8 @@ class TestAudit263(unittest.TestCase):
             page.evaluate("() => requestPreview('main', null)")
             page.evaluate(STUB, {"/api/preview": {"delay": 50, "answer": {"image": "data:,2"}}})
             page.evaluate("() => requestPreview('main', null)")
-            page.wait_for_timeout(700)
-            self.assertEqual(page.evaluate("() => S.preview?.image"), "data:,2")
+            page.wait_for_timeout(700)                          # (the earlier one's answer is back too)
+            self.wait(page, lambda: page.evaluate("() => S.preview?.image") == "data:,2", "the later preview")
             self.assertEqual(errors, [])
             browser.close()
 

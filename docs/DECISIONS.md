@@ -13386,5 +13386,10 @@ Properties (§463), and one found a fault:
 * `python tools/test_part.py --slow --changed` also runs every file that drives the
   page, at normal speed, when anything in `oncemore/gui/` changed. In CI the
   other jobs do that. It is run after the last change, whole, not in part.
+* Two more tests failed in CI's slow run alone, where the answers' delays are drawn
+  anew each time: one played a video for 1.2 s and expected it to have got far enough,
+  one chose two files and expected them in the order chosen. They wait for the picture
+  to pass the point, and for the first file, and so do four others that waited a fixed
+  time for something to appear. A fixed wait is right only for "nothing happens".
 
 Tests: `tests/test_classic_drag.py`, `tests/test_ci_needs.py`.
