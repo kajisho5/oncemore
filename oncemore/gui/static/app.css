@@ -752,6 +752,8 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 
 /* Build: a panel in the Project frame */
 .build-panel { padding: var(--sp-2) var(--sp-3); overflow: auto; }
+/* (the settings keep their height while a job says how it goes: the panel scrolls; §459) */
+#sidebar > .build-panel { flex: none; overflow: visible; }
 .build-top { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
 /* Build > Add to queue (DECISIONS §237) */
 .queue-card h3 { margin-top: 0; }

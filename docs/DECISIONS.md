@@ -13259,3 +13259,29 @@ and names; menus, links and playing), and what was found was put right:
   of names is offered to follow; a template's empty title is offered the video.
 
 Tests: `tests/test_walk_458.py`, `tests/rust_gui_parity.py`.
+
+## 459. Files, saving and building walked through: what was wrong is said early, with the way out
+
+The second half of the walk of §458 (files, saving, checking, building).
+
+* *The project's folder moved or renamed while it is open*: a save used to be
+  answered "changed elsewhere", and the reload that offered dropped the edits.
+  It is its own answer now (`project_gone`, 409, in both engines). The edits stay in
+  the window; opening the folder where it is now puts them in again when the
+  project there is at the revision last saved here, and asks first.
+* *A video imported again under the same name* is offered to take the old one's
+  place wherever that is used. Both files stay, and it is one undo step.
+* *Replace a missing file* chose any file with the same extension. It now offers
+  only one of the same name; anything else is chosen, from the project or the Mac.
+* *A file replaced outside the app*: its time and size are noted when the window
+  loses focus and compared when it has it again; what was read of a changed
+  file is read again, and its pictures are asked for anew (`v` in their address).
+* *Chapters after the end* of a shorter video are one line for each title, with a
+  button that deletes them, instead of a line for each.
+* *A disc to burn with no drive found* is asked about before the encoding; an
+  image is offered instead.
+* A picture rate under the lowest one is said in the app's language, with the
+  button that splits the show. A result says when the project was changed after
+  it. The Build panel keeps its height while a job is shown under it.
+
+Tests: `tests/test_walk_459.py`, `tests/test_save_safety.py`.

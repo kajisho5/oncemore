@@ -9,6 +9,14 @@ const I18N = {
     add: "+ Add", add_files: "Drop files here or click to add",
     saved: "Saved", saving: "Saving…", unsaved: "Unsaved", save_error: "Save failed",
     save_failed: "The project could not be saved ({why}). Your changes are only in this window until a save succeeds.",
+    project_gone: "The project's folder is not where it was ({dir}): moved, renamed, or on a disk that is not connected. Your edits are kept in this window.",
+    project_gone_open: "Open it where it is now…", project_gone_leave: "Opened where it is now, the same project keeps the edits made here; another project does not. Go on?", edits_carried: "The edits made before were put into the project again.",
+    warn_very_low: "the picture gets only {rate} Mbit/s on average: it will look blocky. Use a DVD-9 (two layers) or split the show over two discs.",
+    past_end_n: "{n} chapters of “{t}” are after the end of the video ({end} s).", past_end_open: "Open the title", past_end_delete: "Delete them ({n})",
+    no_burner_ask: "No disc drive was found, so the disc cannot be burned here. Make a disc image (ISO) instead? It can be burned later with File › Burn image to disc.",
+    result_older: "The project was changed after this was built.", ra_choose: "Choose a file…", ra_pick: "Choose the file to use",
+    same_name_ask: "“{name}” was already in the project and is used in it.\n\nOK: use the new file wherever the old one is used.\nCancel: keep both (the new one is “{now}”).",
+    files_read_again: "Changed outside the app, and read again: {names}",
     save_conflict: "The project was changed elsewhere (another window, the command line or an agent) since this window read it. Nothing was saved from here.",
     save_other_project: "Another project was opened in another window, so this window can no longer save. Its changes were not saved.",
     save_retry: "Try again", save_reload: "Reload", save_mine: "Save this window's version",
@@ -723,6 +731,14 @@ const I18N = {
     add: "＋追加", add_files: "ここにファイルをドロップ、またはクリックして追加",
     saved: "保存済み", saving: "保存中…", unsaved: "未保存", save_error: "保存に失敗",
     save_failed: "プロジェクトを保存できませんでした（{why}）。保存できるまで、変更はこのウインドウの中にしかありません。",
+    project_gone: "プロジェクトのフォルダーが元の場所（{dir}）にありません。移動したか、名前を変えたか、ディスクがつながっていません。編集した内容はこのウインドウに残っています。",
+    project_gone_open: "今ある場所から開く…", project_gone_leave: "移動した同じプロジェクトを開くと、ここでの編集を引き継ぎます。別のプロジェクトを開くと、編集は失われます。続けますか？", edits_carried: "開く前の編集を、プロジェクトに入れ直しました。",
+    warn_very_low: "映像の平均ビットレートが {rate} Mbit/s しかなく、映像がブロック状に崩れて見えます。DVD-9（2 層）にするか、2 枚に分けてください。",
+    past_end_n: "「{t}」のチャプター {n} 個が、映像の終わり（{end} 秒）より後ろにあります。", past_end_open: "タイトルを開く", past_end_delete: "まとめて削除（{n} 個）",
+    no_burner_ask: "ディスクドライブが見つからないため、ここではディスクに書き込めません。代わりにディスクイメージ（ISO）を作りますか？ あとで「ファイル」›「イメージをディスクに書き込む」で書き込めます。",
+    result_older: "このビルドのあとに、プロジェクトを変更しています。", ra_choose: "ファイルを選ぶ…", ra_pick: "使うファイルを選んでください",
+    same_name_ask: "「{name}」はすでにプロジェクトにあり、使われています。\n\nOK：古いファイルを使っている所を、すべて新しいファイルに替えます。\nキャンセル：両方を残します（新しいほうは「{now}」）。",
+    files_read_again: "アプリの外で変更されたため、読み直しました：{names}",
     save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所（別のウインドウ、コマンドライン、エージェント）で変更されました。ここからは何も保存していません。",
     save_other_project: "別のウインドウでほかのプロジェクトが開かれたため、このウインドウからは保存できません。変更は保存されていません。",
     save_retry: "もう一度保存", save_reload: "読み込み直す", save_mine: "このウインドウの内容で保存",
@@ -1460,8 +1476,10 @@ function errText(e) {
 }
 // a check's warning in the app's language: the server gives the code and
 // values of the ones it can (summary.warning_codes, DECISIONS §196)
+const VERY_LOW_RE = /^average video bitrate is only (\S+) Mbit\/s/;
 function warnText(w, codes) {
-  const c = codes && codes[w];
+  const c = codes && codes[w], low = VERY_LOW_RE.exec(w);
+  if (low) return t("warn_very_low", { rate: low[1] });
   if (LANG === "en" || !c || !I18N.en["warn_" + c.code]) return w;
   return t("warn_" + c.code, errParams(c.params));
 }
@@ -1543,7 +1561,7 @@ async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   return data;
 }
 const imgUrl = (endpoint, params) =>
-  `/api/${endpoint}?` + new URLSearchParams({ ...params, token: S.token }).toString();
+  `/api/${endpoint}?` + new URLSearchParams({ ...params, ...(S.fileRev?.[params.path] ? { v: S.fileRev[params.path] } : {}), token: S.token }).toString();
 // a menu picture (or a video's first frame) with its adjustments, as the disc gets it
 function adjustedUrl(path, a, w, video = false) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
@@ -2260,7 +2278,7 @@ async function savedOrSay() {
 function saveProblemText() {
   const sp = S.saveProblem;
   if (!sp) return "";
-  return sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
+  return sp.code === "project_gone" ? t("project_gone", { dir: S.dir }) : sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
 }
 // a failed save: a banner that stays until a save succeeds
 function renderSaveBanner() {
@@ -2271,7 +2289,8 @@ function renderSaveBanner() {
   if (!sp) { el.innerHTML = ""; return; }
   el.innerHTML = `<span class="save-banner-text">${esc(saveProblemText())}</span><span class="spacer"></span>` +
     (sp.conflict ? `<button class="small" id="save-reload">${t("save_reload")}</button>${sp.code === "save_conflict" ? `<button class="small" id="save-mine">${t("save_mine")}</button>` : ""}`
-      : `<button class="small" id="save-retry">${t("save_retry")}</button>`);
+      : `${sp.code === "project_gone" ? `<button class="small" id="save-find">${esc(t("project_gone_open"))}</button>` : ""}<button class="small" id="save-retry">${t("save_retry")}</button>`);
+  if ($("#save-find")) $("#save-find").onclick = () => folderBox("open");
   if ($("#save-retry")) $("#save-retry").onclick = () => save();
   if ($("#save-mine")) $("#save-mine").onclick = () => { if (confirm(t("save_mine_confirm"))) save({ force: true }); };
   if ($("#save-reload")) $("#save-reload").onclick = reloadProject;
@@ -2563,10 +2582,25 @@ function idProblem(nid, current, taken) {
 }
 function showIssues(issues, title) {
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
-  openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${issues.map((i) =>
+  // chapters after the end (a shorter video put in): one line a title, with
+  // what to do about them (§459)
+  const past = new Map();
+  for (const i of issues) {
+    const at = i.code === "chapter_past_end" && /^titles\[(\d+)\]\.chapters/.exec(i.path || ""), ti = at && P()?.titles[Number(at[1])];
+    if (ti) past.set(ti.id, [...(past.get(ti.id) || []), i]);
+  }
+  const alone = issues.filter((i) => ![...past.values()].some((l) => l.includes(i)));
+  openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${[...past].map(([id, l]) =>
+    `<li>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}<div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
     `<li>${i.path ? `<span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span><br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
   // (a button for each missing file, not the first alone; §327)
+  document.querySelectorAll("#modal-body [data-past-open]").forEach((b) => (b.onclick = () => { closeModal(); select("title", b.dataset.pastOpen); }));
+  document.querySelectorAll("#modal-body [data-past-del]").forEach((b) => (b.onclick = () => {
+    const id = b.dataset.pastDel, end = Number(past.get(id)[0].params.end);
+    closeModal(); select("title", id);
+    commit((p) => { const ti = p.titles.find((x) => x.id === id); setChapters(ti, chapterEntries(ti).filter((c) => c.time < end)); });
+  }));
   document.querySelectorAll("#modal-body [data-replace]").forEach((b) => (b.onclick = () => replaceAssetBox(missing[Number(b.dataset.replace)])));
 }
 function openModal(html, cls) {
@@ -3518,11 +3552,15 @@ function bindScripts(el) {
 // ---------------------------------------------------------------- titles
 async function probe(path) {
   if (!path) return null;
-  if (!S.probes[path]) {
-    try { S.probes[path] = await api("/api/probe?" + new URLSearchParams({ path })); }
-    catch (e) { S.probes[path] = { error: errText(e) }; }
+  // (its own answer, kept or not: what was read can be dropped meanwhile; §459)
+  let r = S.probes[path];
+  if (!r) {
+    const all = S.probes;
+    try { r = await api("/api/probe?" + new URLSearchParams({ path })); }
+    catch (e) { r = { error: errText(e) }; }
+    all[path] = r;
   }
-  return S.probes[path];
+  return r;
 }
 const curTitle = () => (P().titles || []).find((x) => x.id === S.sel.id);
 // a title with nothing to build from yet (a slot of a project template, §184)
@@ -7348,6 +7386,10 @@ function uploadFiles(files) {
         const r = JSON.parse(xhr.responseText);
         if (xhr.status === 200) {
           S.media = r.media; S.selectedMedia = r.path;
+          const old = "media/" + f.name, n = r.path !== old && assetRefs().get(old);
+          if (n && r.media.some((m) => m.path === old) && confirm(t("same_name_ask", { name: f.name, now: r.path.replace(/^media\//, "") }))) {
+            commit((p) => replaceAssetRefs(p, old, r.path)); S.probes = {}; refreshEncodeStatus();
+          }
           if (S.psdAfterUpload?.delete(f.name)) mediaAction("psd", r.path);
           resolve(r.path);
         }
@@ -7441,7 +7483,7 @@ async function runCheck() {
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
       ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
     bindSplitButton();
@@ -7562,11 +7604,12 @@ function renderBuild(m, jobOnly = false) {
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
   }).join("")}</ul></div>` : ""}
   ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
+      ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
       <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
       ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
       <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
       ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
@@ -7677,6 +7720,11 @@ const relPath = (abs) => abs.startsWith(S.dir + "/") ? abs.slice(S.dir.length + 
 async function startBuild() {
   // (a second click before the server has answered starts nothing; §263)
   if (S.buildStarting) return;
+  // (said before hours of encoding, not after; §459)
+  if (S.buildKind === "disc" && ["dvd", "bluray"].includes(buildFormat()) && !S.recorder && S.drives && !S.drives.length) {
+    if (!confirm(t("no_burner_ask"))) return;
+    S.buildKind = "iso"; renderSidebar();
+  }
   S.buildStarting = true;
   if ($("#start")) $("#start").disabled = true;
   askToNotify();
@@ -7685,7 +7733,7 @@ async function startBuild() {
     if (!(await savedOrSay())) return;
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
-    S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
+    S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
   finally { S.buildStarting = false; if (S.leftTab === "build") renderSidebar(); }
@@ -9375,6 +9423,11 @@ function projectSwitched(r) {
   if (first) S.lastMenu = first.id;
   renderAll(); refreshEncodeStatus(); loadRecent();
   window.webkit?.messageHandlers?.oncemoreProject?.postMessage(S.dir);
+  const c = S.carry; S.carry = null;
+  if (c && P() && c.rev === r.rev && c.project !== JSON.stringify(S.project)) {
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, JSON.parse(c.project)); });
+    sayNote(t("edits_carried"));
+  }
 }
 async function openRecent(i) {
   const r = S.recent?.[i];
@@ -9385,7 +9438,14 @@ async function openRecent(i) {
 // before another project is opened: this one saved, or the person says
 // its unsaved changes may go
 async function leaveProjectOk() {
+  S.carry = null;
   if (!P() || await flushSave()) return true;
+  // (its folder moved: the edits go with it to where it is opened; §459)
+  if (S.saveProblem?.code === "project_gone") {
+    if (!confirm(`${saveProblemText()}\n\n${t("project_gone_leave")}`)) return false;
+    S.carry = { rev: S.rev, project: JSON.stringify(S.project) };
+    return true;
+  }
   return confirm(`${saveProblemText()}\n${t("save_failed_leave")}`);
 }
 async function saveNow() {
@@ -11982,16 +12042,20 @@ function replaceAssetBox(from) {
   const cur = from && uses.has(from) ? from : refs[0];
   openModal(`<h2>${t("cmd_replace_asset")}</h2>
     <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
-    <label class="field"><span>${t("ra_with")}</span><select id="ra-to">${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select></label>
+    <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ra-ok" class="primary" ${S.media.length ? "" : "disabled"}>OK</button></div>`);
   const upd = () => {
     $("#ra-uses").textContent = t("ra_uses", { n: uses.get($("#ra-from").value) || 0 });
-    const ext = (s) => (s.match(/\.[^.]+$/) || [""])[0].toLowerCase(), want = ext($("#ra-from").value);
-    const same = S.media.find((m) => ext(m.path) === want && m.path !== $("#ra-from").value);
-    if (same && ext($("#ra-to").value) !== want) $("#ra-to").value = same.path;
+    // (a file of the same name elsewhere is offered; any other is the person's to pick; §459)
+    const base = (x) => x.replace(/^.*\//, ""), from = $("#ra-from").value;
+    const same = S.media.find((m) => m.path !== from && base(m.path) === base(from));
+    if (same && !$("#ra-to").value) $("#ra-to").value = same.path;
+    $("#ra-ok").disabled = !$("#ra-to").value;
   };
-  $("#ra-from").onchange = upd; upd();
+  $("#ra-from").onchange = () => { $("#ra-to").value = ""; upd(); };
+  $("#ra-to").onchange = () => { $("#ra-ok").disabled = !$("#ra-to").value; }; upd();
+  $("#ra-choose").onclick = (e) => { e.preventDefault(); const was = $("#ra-from").value; pickUpload("", false, ([path]) => { if (path === was) { closeModal(); renderAll(); return; } replaceAssetBox(was); $("#ra-to").value = path; $("#ra-ok").disabled = false; }); };
   $("#ra-ok").onclick = () => {
     const a = $("#ra-from").value, b = $("#ra-to").value;
     closeModal();
@@ -12387,6 +12451,31 @@ document.addEventListener("pointerdown", (ev) => {
   }), w);
 });
 window.addEventListener("blur", closePopups);
+// A file replaced while the person was in another app: what was read of it is
+// read again (§459). Its stamps are taken on the way out and compared on the way back.
+async function fileStamps() {
+  const paths = P() ? [...assetRefs().keys()].slice(0, 200) : [];
+  const got = await Promise.all(paths.map((path) => api("/api/stat?" + new URLSearchParams({ path })).then((st) => [path, `${st.exists}:${st.mtime}:${st.bytes}`], () => null)));
+  return new Map(got.filter(Boolean));
+}
+window.addEventListener("blur", () => { S.stamps = { dir: S.dir, of: fileStamps() }; });
+window.addEventListener("focus", async () => {
+  const was = S.stamps; S.stamps = null;
+  if (!was || !P() || was.dir !== S.dir) return;
+  const before = await was.of, now = await fileStamps();
+  const changed = [...now].filter(([k, v]) => before.has(k) && before.get(k) !== v).map(([k]) => k);
+  if (!changed.length || !P() || was.dir !== S.dir) return;
+  try {
+    const r = await api("/api/state");
+    if (r.dir !== S.dir) return;
+    S.media = r.media; S.check = r.check;
+  } catch (e) { return; }
+  S.fileRev = S.fileRev || {};
+  for (const k of changed) { S.fileRev[k] = (S.fileRev[k] || 0) + 1; delete S.probes[k]; }
+  S.clipJoins = {}; S.simMenus = {}; S.preview = null;
+  sayNote(t("files_read_again", { names: changed.map((k) => k.replace(/^media\//, "")).join(", ") }));
+  renderAll(); refreshEncodeStatus();
+});
 
 $("#search").oninput = (ev) => { S.search = ev.target.value; if ((S.leftTab || "project") !== "project") { S.leftTab = "project"; renderLeft(); } else renderSidebar(); };
 function toggleTheme() { store.set("theme", themeNow() === "light" ? "dark" : "light"); applyTheme(); }

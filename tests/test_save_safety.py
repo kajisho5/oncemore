@@ -150,6 +150,19 @@ class TestSaveIdentity(Base):
         self.assertEqual(r["code"], "save_other_project")
         self.assertEqual(self.text(self.other), before)
 
+    def test_a_folder_that_moved_is_said_as_that(self):
+        st = self.state()
+        moved = st["dir"] + "-moved"
+        os.rename(st["dir"], moved)
+        try:
+            for body in ({"rev": st["rev"]}, {"force": True}):
+                code, r = self.put(st["project"], dir=st["dir"], **body)
+                self.assertEqual((code, r["code"]), (409, "project_gone"))
+                self.assertFalse(os.path.exists(st["dir"]))
+        finally:
+            os.rename(moved, st["dir"])
+        self.assertEqual(self.put(st["project"], dir=st["dir"], rev=st["rev"])[0], 200)
+
     def test_a_save_from_an_older_revision_is_refused(self):
         st = self.state()
         a = json.loads(json.dumps(st["project"]))

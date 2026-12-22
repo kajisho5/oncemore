@@ -1,0 +1,119 @@
+"""What the walk through files, saving and building found (DECISIONS §459)."""
+import json
+import os
+import shutil
+import subprocess
+import unittest
+
+from tests import test_assistant
+from tests.test_assistant import sync_playwright, until
+
+
+@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
+class TestFiles(unittest.TestCase):
+    setUp = test_assistant.TestAssistant.setUp
+    open = test_assistant.TestAssistant.open
+    project = test_assistant.TestAssistant.project
+
+    def dialogs(self, page, answer):
+        said = []
+        page.on("dialog", lambda d: (said.append(d.message), d.accept() if answer else d.dismiss()))
+        return said
+
+    def video(self, path, seconds):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=red:s=160x90:r=25:d={seconds}",
+                        "-c:v", "mpeg4", path], check=True)
+
+    def test_the_folder_moved_keeps_the_edits(self):
+        moved = self.dir + "-moved"
+        self.addCleanup(shutil.rmtree, moved, ignore_errors=True)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            said = self.dialogs(page, True)
+            self.project(page)
+            os.rename(self.dir, moved)
+            page.evaluate("commit((p) => { p.titles[1].name = 'Edited'; })")
+            page.locator("#save-find").wait_for(timeout=30000)
+            self.assertIn(self.dir, page.locator("#save-banner").inner_text())
+            self.assertFalse(os.path.exists(self.dir))
+            page.evaluate("""async (path) => { if (await leaveProjectOk()) projectSwitched(await api('/api/switch', { method: 'POST', body: { path } })); }""", moved)
+            until(page, "S.saveState === 'saved' && S.project.titles[1].name === 'Edited'")
+            self.assertEqual(len(said), 1)
+            with open(os.path.join(moved, "project.oncemore.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["titles"][1]["name"], "Edited")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_missing_video_is_not_replaced_by_a_guess(self):
+        os.remove(os.path.join(self.dir, "media", "show.mp4"))
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("replaceAssetBox()")
+            self.assertEqual(page.input_value("#ra-from"), "media/show.mp4")
+            self.assertEqual(page.input_value("#ra-to"), "")
+            self.assertTrue(page.locator("#ra-ok").is_disabled())
+            new = os.path.join(self.dir, "chosen.mp4")
+            self.video(new, 3)
+            with page.expect_file_chooser() as fc:
+                page.click("#ra-choose")
+            fc.value.set_files(new)
+            until(page, "document.querySelector('#ra-to')?.value === 'media/chosen.mp4'")
+            page.click("#ra-ok")
+            self.assertEqual(self.project(page)["titles"][1]["source"], "media/chosen.mp4")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_the_same_name_again(self):
+        folder = os.path.join(self.dir, "output")
+        os.makedirs(folder)
+        new = os.path.join(folder, "show.mp4")
+        self.video(new, 3)
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            said = self.dialogs(page, True)
+            with page.expect_file_chooser() as fc:
+                page.evaluate("pickUpload('', false, () => {})")
+            fc.value.set_files(new)
+            until(page, "S.project.titles[1].source === 'media/show-2.mp4'")
+            self.assertIn("show.mp4", said[0])
+            self.assertTrue(os.path.exists(os.path.join(self.dir, "media", "show.mp4")))
+            # chapters that are now after the end: one line, and gone in one press
+            self.project(page)
+            page.evaluate("runCheck()")
+            page.locator("[data-past-del='t1']").wait_for(timeout=60000)
+            self.assertEqual(page.locator("#modal-body .issues li").count(), 1)
+            page.locator("[data-past-del='t1']").click()
+            self.assertEqual(len(self.project(page)["titles"][1]["chapters"]), 2)
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_file_changed_outside_is_read_again(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("probe('media/show.mp4')")
+            until(page, "S.probes['media/show.mp4']?.duration > 70")
+            page.evaluate("window.dispatchEvent(new Event('blur')); S.stamps.of")
+            self.video(os.path.join(self.dir, "media", "show.mp4"), 3)
+            page.evaluate("window.dispatchEvent(new Event('focus'))")
+            until(page, "S.fileRev?.['media/show.mp4'] === 1")
+            page.evaluate("probe('media/show.mp4')")
+            until(page, "S.probes['media/show.mp4']?.duration < 4")
+            self.assertIn("v=1", page.evaluate("imgUrl('frame', { path: 'media/show.mp4', t: 0 })"))
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_no_drive_is_said_before_the_build(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            said = self.dialogs(page, False)
+            page.evaluate("S.drivesAsked = true; S.drives = []; S.buildKind = 'disc'; startBuild()")
+            self.assertEqual(len(said), 1)
+            self.assertIsNone(page.evaluate("S.job || null"))
+            # the thin picture in the app's language, with the way out of it
+            self.assertIn("2 枚", page.evaluate("warnText('average video bitrate is only 1.21 Mbit/s; expect visible compression artefacts', {})"))
+            self.assertEqual(errors, [])
+            browser.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

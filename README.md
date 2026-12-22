@@ -292,6 +292,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   frame or by its shape). Use an image or a video as the background. **Show as on the disc**
   (View > *Show the menu as on the disc*) renders the menu exactly as the disc will show it, with button hit areas.
 * ▲/▼ in the right-hand panel change the order of titles and menus.
+* **A folder moved while it is open**: the edits stay in the window, and go
+  into the project when it is opened where it is now. A video replaced outside
+  the app is read again; one imported under a name already used can take the old
+  one's place.
 * **Backups**: before a save replaces the project file, the version it
   replaces is kept in `.oncemore-backup/` next to it (at most every five
   minutes, the last 30). **File > Revert to a saved version** goes back to one

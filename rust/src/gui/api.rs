@@ -509,6 +509,13 @@ pub(super) fn save(
 ) -> Res<String> {
     let mut last = app.save_lock.lock().unwrap();
     let now = rev(app);
+    if now.is_empty() && !std::path::Path::new(&app.dir).is_dir() {
+        return Err(Fail::Conflict {
+            message: format!("the project's folder is not there any more: {}", app.dir),
+            code: Json::str("project_gone"),
+            params: Json::Null,
+        });
+    }
     let rev_read = if force { None } else { rev_read };
     if let Some(r) = rev_read {
         let followed = follows.is_some_and(|f| *last == Some((f, now.clone())));
