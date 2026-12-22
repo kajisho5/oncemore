@@ -1550,9 +1550,120 @@ const VERY_LOW_RE = /^average video bitrate is only (\S+) Mbit\/s/;
 function warnText(w, codes) {
   const c = codes && codes[w], low = VERY_LOW_RE.exec(w);
   if (low) return t("warn_very_low", { rate: low[1] });
-  if (LANG === "en" || !c || !I18N.en["warn_" + c.code]) return w;
-  return t("warn_" + c.code, errParams(c.params));
+  if (LANG === "en") return w;
+  if (c && I18N.en["warn_" + c.code]) return t("warn_" + c.code, errParams(c.params));
+  return saidJa(w) ?? w;
 }
+// What the engine says in English while it checks and builds (its warnings,
+// and the lines of a build's log), in Japanese (§476): [what it says, the
+// same in Japanese]. tests/test_said_in_japanese_476.py finds every such text
+// in the engine and fails for one that is not here.
+const SAID_WHAT = [[/^text (\d+) \((['"].*['"])\)$/, (n, x) => `${n} 番目のテキスト${saidQ(x)}`], [/^button (['"].*['"])$/, (x) => `ボタン${saidQ(x)}`]];
+const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
+const saidWhat = (x) => { for (const [re, f] of SAID_WHAT) { const h = re.exec(x); if (h) return f(...h.slice(1)); } return x; };
+// (a place is at the head of most: the title, menu or playlist, then its field)
+const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
+const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル" };
+const SAID_COPY = [
+  [/^the video is (.+), not H\.264$/, (x) => `映像が H.264 ではなく ${x} です`],
+  [/^the H\.264 profile is (.+), not High or Main$/, (x) => `H.264 のプロファイルが High か Main ではなく ${x} です`],
+  [/^the H\.264 level is (.+) \(at most 4\.1\)$/, (x) => `H.264 のレベルが ${x} です（4.1 まで）`],
+  [/^the picture is (.+), not 4:2:0 \(yuv420p\)$/, (x) => `色の形式が 4:2:0（yuv420p）ではなく ${x} です`],
+  [/^the picture is turned (.+) degrees by its metadata$/, (x) => `再生時に ${x} 度回す指定があります`],
+  [/^the picture is HDR \((.+)\), and a Blu-ray is SDR$/, (x) => `HDR（${x}）の映像です（Blu-ray は SDR）`],
+  [/^the frame is (\S+), not (\S+) with square pixels( or 1440x1080 with 4:3 pixels)?$/, (a, b) => `画面の大きさが ${b} ではなく ${a} です`],
+  [/^the frame rate is (.+), not (.+)$/, (a, b) => `フレームレートが ${b} ではなく ${a} です`],
+  [/^(.+) fps goes on a Blu-ray as 1080i, and the video is not coded for fields$/, (x) => `${x} fps は 1080i で入れる決まりですが、この映像は 1080i として記録されていません`],
+  [/^its key frames cannot be found$/, () => "キーフレームを見つけられません"],
+  [/^a group of pictures is (.+) frames long \(a key frame at least every second\)$/, (x) => `キーフレームの間隔が ${x} フレームあります（1 秒以内にします）`],
+  [/^the video bitrate is (.+) Mbit\/s \(at most 40\)$/, (x) => `映像のビットレートが ${x} Mbit/s です（40 まで）`],
+];
+const SAID_JA = [
+  [/^(menu .+): (.+) is outside the title-safe area \(x (.+) to (.+), y (.+) to (.+)\); a TV may cut it off$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}がセーフエリアの外にはみ出しています。テレビによっては端が切れます。`],
+  [/^(menu .+): (.+) is drawn partly off the picture \((.+)\); what is past the edge is not shown$/, (p, x) => `${saidAt(p)}：${saidWhat(x)}が画面からはみ出しています。はみ出した部分は映りません。`],
+  [/^(.+): (.+) has sound and no picture; the title shows a black picture \(give it a still: .+\)$/, (p, x) => `${saidAt(p)}：「${x}」は音だけで映像がないため、画面は黒くなります。静止画を付けるか、スライドショーにしてください。`],
+  [/^(.+?)\.picture: the source has a picture of its own; the still is not used$/, (p) => `${saidAt(p)}：素材に映像があるので、静止画は使いません。`],
+  [/^(.+): (.+) is HDR video; this ffmpeg has no zscale filter/, (p, x) => `${saidAt(p)}：「${x}」は HDR の映像ですが、この ffmpeg には色を変換する機能（zscale）がないため、ディスクでは眠い色になります。zimg 入りの ffmpeg を入れてください。`],
+  [/^(.+)\.captions: closed captions are for DVD and are left out here$/, (p) => `${saidAt(p)}：クローズドキャプションは DVD 用なので、入れません。`],
+  [/^(.+)\.captions: (\S+) line\(s\) skipped/, (p, n) => `${saidAt(p)}：クローズドキャプションの読めない行を ${n} 行とばしました。`],
+  [/^(.+)\.audio\.codec: DTS only: a DVD player without a DTS decoder/, (p) => `${saidAt(p)}：音声が DTS だけです。DTS に対応していない DVD プレーヤーでは、アンプにつながない限り音が出ません（ふつうは AC-3 か LPCM の音声も入れます）。`],
+  [/^(.+)\.angles: an AVCHD card leaves angles out$/, (p) => `${saidAt(p)}：AVCHD のカードにはアングルを入れられないので、省きます。`],
+  [/^(.+)\.angles: this oncemore's bdmvkit writes no Blu-ray angles; they are left out here$/, (p) => `${saidAt(p)}：この版では Blu-ray のアングルを書き出せないので、省きます。`],
+  [/^(.+)\.audio_tracks\[(\d+)\]: (.+) has (\S+) channel\(s\); the 5\.1 track will only use the front speakers$/, (p, j, x, n) => `${saidAt(p)}：「${x}」は ${n} チャンネルなので、5.1 の音声では前のスピーカーだけが鳴ります。`],
+  [/^(.+)\.subtitles\[(\d+)\]: (.+) has no cues$/, (p, j, x) => `${saidAt(p)}：字幕ファイル「${x}」に字幕がありません。`],
+  [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) start after the end of the video and will not show$/, (p, j, n) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、映像が終わったあとの時刻なので表示されません。`],
+  [/^(.+)\.subtitles\[(\d+)\]: (\S+) cue\(s\) do not fit on the picture at size (\S+) \(the first at (.+)\); they are drawn smaller$/, (p, j, n, z, at) => `${saidAt(p)}：字幕 ${+j + 1} の ${n} 個は、サイズ ${z} では画面に収まらないので小さく描きます（最初は ${at}）。`],
+  [/^(.+)\.audio: the copied picture \((\S+) Mbit\/s\) and the DTS-HD sound \(up to (\S+)\) may be more than a player reads; set transcode to encode the picture at up to (\S+) Mbit\/s$/, (p, a, b, c) => `${saidAt(p)}：そのまま使う映像（${a} Mbit/s）と DTS-HD の音声（最大 ${b} Mbit/s）を合わせると、プレーヤーが読み切れないかもしれません。「トランスコードしない」を外すと、映像を ${c} Mbit/s までにエンコードします。`],
+  [/^(.+)\.transcode: the picture is encoded for the Blu-ray anyway: (.+)$/, (p, why) => `${saidAt(p)}：そのままでは Blu-ray に入れられないので、映像をエンコードします。理由：${why.split("; ").map((x) => { for (const [re, f] of SAID_COPY) { const h = re.exec(x); if (h) return f(...h.slice(1)); } return x; }).join("、")}。`],
+  [/^(.+)\.buttons\[(\d+)\]: ends at (\S+)s, after the title \((\S+)s\); shown to its end$/, (p, j, a, b) => `${saidAt(p)}：映像の上のボタン ${+j + 1} の終わり（${a} 秒）がタイトルの長さ（${b} 秒）を過ぎているので、最後まで表示します。`],
+  [/^(playlists\[\d+\])\.order: a DVD plays the items as listed/, (p) => `${saidAt(p)}：DVD では一覧の順に再生します（シャッフルなどの順番は、Blu-ray とウェブ版だけで効きます）。`],
+  [/^(.+)\.slideshow: (\S+) pictures need at least (\S+)s; the music \((\S+)s\) ends before them$/, (p, n, a, b) => `${saidAt(p)}：写真 ${n} 枚には ${a} 秒以上かかるので、音楽（${b} 秒）が先に終わります。`],
+  [/^(.+): a DVD title has at most (\S+) chapters; chapters (\S+)-(\S+) are part of chapter \S+$/, (p, n, a, b) => `${saidAt(p)}：DVD の 1 タイトルに入るチャプターは ${n} 個までなので、${a}〜${b} 番目は ${n} 番目のチャプターに含めます。`],
+  [/^menu (.+): (\S+) buttons, more than the (\S+) a 16:9 DVD menu has/, (m, n, x) => `メニュー${saidQ(m)}のボタンは ${n} 個で、16:9 の DVD メニューの ${x} 個を超えています。4:3 のテレビでは、ハイライトがボタンからずれて表示されます。`],
+  [/^(.+): the title is (\S+) s long; it is over before it can be seen$/, (p, x) => `${saidAt(p)}：長さが ${x} 秒しかなく、見る前に終わります。`],
+  [/^(.+): (.+) has surround sound \((\S+) channels\); it is mixed to stereo/, (p, x, n) => `${saidAt(p)}：「${x}」はサラウンド（${n} チャンネル）ですが、ステレオに変換します。5.1 のまま入れるには、「チャンネル」で 5.1 を選びます。`],
+  [/^(.+)\.audio: the title has no sound, so (.+) (?:does|do) nothing$/, (p, x) => `${saidAt(p)}：音声がないため、音声の設定（${x}）は効きません。`],
+  [/^(.+)\.audio\.delay_ms: (\S+) ms moves the sound out of the title/, (p, x) => `${saidAt(p)}：${x} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。`],
+  [/^(.+)\.audio\.gain_db: (\S+) dB after the loudness takes the peaks past full scale/, (p, x) => `${saidAt(p)}：ラウドネスをそろえたあとに ${x} dB 上げると音が割れるので、-1 dBFS より下に抑えます。`],
+  [/^(.+)\.audio: 24-bit LPCM would (not let the titles fit on the disc|leave the picture less than the DVD needs of its rate), so the sound is written at 16 bits/, (p, x) => `${saidAt(p)}：LPCM を 24 ビットにすると${x.startsWith("not") ? "ディスクに収まらない" : "映像に回せるレートが足りない"}ため、16 ビットで書き込みます。`],
+  [/^disc\.bluray\.hardware_encoder: this ffmpeg has no hardware H\.264 encoder/, () => "この ffmpeg には H.264 のハードウェアエンコーダーがないため、x264 でエンコードします。"],
+  [/^(.+): goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264$/, (p) => `${saidAt(p)}：1080i で入るタイトルはハードウェアエンコーダーでは作れないため、x264 でエンコードします。`],
+  [/^title (.+): the hardware encoder wrote (\S+) slice\(s\) a picture where x264's Blu-ray settings write 4;/, (x) => `タイトル${saidQ(x)}：ハードウェアエンコーダーの映像は、x264 の Blu-ray 用の設定と細かい作りが違います。ほとんどのプレーヤーで再生できますが、厳しいものでは再生できないことがあります。`],
+  [/^(.+); (?:the disc writer will|the writer will) put the layer break in the middle(?: of the disc)?$/, () => "2 層ディスクの切り替え位置に使えるチャプターがないので、書き込みのときにディスクの真ん中に置きます。"],
+  [/^disc\.rom_files are not written to an AVCHD card$/, () => "パソコン用のファイル（DVD-ROM / BD-ROM コンテンツ）は、AVCHD のカードには入れません。"],
+  [/^(.+) is 4 GiB or more: an SDHC card \(FAT32\) cannot hold it;/, (x) => `「${x}」は 4 GiB 以上あるため、SDHC カード（FAT32）には入りません。SDXC カード（exFAT）を使うか、タイトルを短くしてください。`],
+  [/^hdiutil chooses the layer break of a dual-layer disc itself$/, () => "2 層ディスクの切り替え位置は、macOS の書き込み機能（hdiutil）が決めます。"],
+  [/^(.+) is (.+): it needs a dual-layer blank \((.+)\); a single-layer one \((.+)\) holds (.+)$/, (x, a, b, c, d) => `「${x}」は ${a} あるので、2 層のディスク（${b}）が必要です。1 層（${c}）に入るのは ${d} までです。`],
+  [/^average video bitrate is only (\S+) Mbit\/s/, (x) => `映像の平均ビットレートが ${x} Mbit/s しかなく、映像がブロック状に崩れて見えます。`],
+  [/^the picture gets (\S+) Mbit\/s on average \((\S+) hours of video on one disc\)/, (a, b) => `映像の平均ビットレートは ${a} Mbit/s です（1 枚に ${b} 時間分）。動きの速い場面が、テレビでブロック状に崩れて見えることがあります。`],
+  [/^video bitrate limited to (\S+)k by the DVD rate limit$/, (x) => `DVD の上限に合わせて、映像のビットレートを ${x}k にしました。`],
+  [/^xorriso cannot write UDF/, () => "xorriso は UDF を書けないため、このイメージはほとんどの DVD プレーヤーで開けません。genisoimage（Linux）か hdiutil（macOS）を使ってください。"],
+  [/^(\S+) writes the label (.+) only; the built-in writer gives the disc the name (.+) on a computer$/, (x, a, b) => `${x} は半角のディスク名${saidQ(a)}だけを書き込みます。パソコンで${saidQ(b)}と表示するには、oncemore の書き出し機能を使ってください。`],
+  [/^(\S+) wrote UDF volume name (.+) instead of (.+); players show the UDF name as the disc title$/, (x, a, b) => `${x} はディスク名を${saidQ(b)}ではなく${saidQ(a)}と書き込みました。プレーヤーにはこの名前が出ます。`],
+  [/^this ffmpeg's drawtext cannot align lines/, () => "この ffmpeg では文字の行をそろえられないため、段落を左ぞろえで描きます（ffmpeg 6.1 から対応）。"],
+  [/^title (.+) has no recording yet: add its video$/, (x) => `タイトル${saidQ(x)}には、まだ動画がありません。動画を追加してください。`],
+  [/^disc\.label normalised to (.+)$/, (x) => `ディスク名を${saidQ(x)}にしました（プレーヤーで使える文字だけにします）。`],
+  [/^disc\.label (.+) is the ISO 9660 name and the one players read; a computer shows (.+)$/, (a, b) => `プレーヤーにはディスク名が${saidQ(a)}と出ます。パソコンでは${saidQ(b)}と出ます。`],
+  [/^disc\.label: a computer shows (.+?): it has (.+), which a disc's name cannot hold/, (a, b) => `パソコンではディスク名が${saidQ(a)}と出ます。${b.replace(/'/g, "")} はディスク名に使えない文字なので省きます。`],
+  [/^disc\.label: a computer shows (.+?), not the label as written: it is more than 32 characters$/, (a) => `ディスク名が 32 文字を超えているため、パソコンでは${saidQ(a)}と出ます。`],
+  [/^disc\.label: a computer shows (.+?), not the label as written: /, (a) => `ディスク名に使えない文字があるため、パソコンでは${saidQ(a)}と出ます。`],
+  [/^menu (.+): what comes in comes in again each time the menu loops; set its loop point to (\S+) s or later to play it once$/, (m, x) => `メニュー${saidQ(m)}：ループするたびに、入ってくる動きも繰り返します。1 回だけにするには、ループポイントを ${x} 秒以降にしてください。`],
+  [/^(.+)\.chapters: (\S+) chapter\(s\) outside the kept part \((.+) to (.+)\) are dropped: (.+)$/, (p, n, a, b, x) => `${saidAt(p)}：使う範囲（${a}〜${b === "the end" ? "最後" : b}）の外にあるチャプター ${n} 個を省きます：${x}`],
+  [/^(.+)\.buttons: (.+) is outside the kept part and is dropped$/, (p, x) => `${saidAt(p)}：映像の上のボタン${saidQ(x)}は使う範囲の外にあるので、省きます。`],
+  [/^(.+)\.audio\.bitrate is ignored for lpcm/, (p) => `${saidAt(p)}：LPCM のビットレートは決まっているので、音声のビットレートの設定は使いません。`],
+  [/^(.+)\.audio\.bitrate is ignored for dts/, (p) => `${saidAt(p)}：DTS は元のビットレートのままなので、音声のビットレートの設定は使いません。`],
+  [/^(.+)\.audio\.bitrate (\S+)k is low for 5\.1/, (p, x) => `${saidAt(p)}：音声の ${x}k は 5.1 には低めです（384k か 448k がおすすめです）。`],
+  [/^(.+)\.audio\.(\S+) is for lpcm; it is ignored for (\S+)$/, (p, k, x) => `${saidAt(p)}：音声の設定 ${k} は LPCM 用なので、${x} では使いません。`],
+  [/^(.+)\.end_action is only used with a loop count$/, (p) => `${saidAt(p)}：「再生終了後」は、ループの回数を決めたときだけ使います。`],
+  [/^(.+): it neither moves, grows nor fades in$/, (p) => `${saidAt(p)}：動き・拡大・フェードインのどれもない動きが付いています。`],
+  [/^(.+): its key frames neither move nor fade it$/, (p) => `${saidAt(p)}：キーフレームがありますが、動きもフェードもありません。`],
+  [/^(.+)\.label_frame: "none" leaves nothing to show the selected chapter/, (p) => `${saidAt(p)}：ラベルも枠もないと、選んだチャプターが分かりません。サムネイルの枠で示します。`],
+  [/^(.+)\.margin: (\S+) puts the pictures, labels or BACK outside the title-safe area \(left out, the margin is (\S+) and keeps them in it\)$/, (p, a, b) => `${saidAt(p)}：余白 ${a} では、サムネイルやラベルや戻るボタンがセーフエリアの外に出ます。余白の指定を消すと ${b} になり、収まります。`],
+  [/^(.+)\.animated_thumbnails needs background_video; the thumbnails stay still$/, (p) => `${saidAt(p)}：動くサムネイルには動く背景が必要なので、サムネイルは止まったままです。`],
+  [/^disc\.first_play: (\S+) (.+) ends with stop, so the disc stops after it;/, (k, x) => `最初に再生する${k === "playlist" ? "プレイリスト" : "タイトル"}${saidQ(x)}の「再生終了後」が停止なので、そこでディスクが止まります。メニューへ進めるには、「再生終了後」でメニューを選んでください。`],
+  [/^disc\.layer_break is for a dual-layer disc/, () => "2 層の切り替え位置の設定は DVD-9 用なので、使いません。"],
+  [/^disc\.title_key needs at least one menu; ignored$/, () => "タイトルキーの設定にはメニューが必要なので、使いません。"],
+  [/^scripts\.(\S+) is not run by any button, time-out or end action$/, (x) => `スクリプト「${x}」は、どのボタン・時間切れ・再生終了後からも使われていません。`],
+  [/^(.+): no title has (\S+) angles \(the most is (\S+)\); a title with fewer plays its first angle$/, (p, a, b) => `${saidAt(p)}：アングルが ${a} 個あるタイトルはありません（いちばん多くて ${b} 個）。足りないタイトルでは 1 つ目のアングルを再生します。`],
+  [/^menu (.+): return_to is for a DVD; a Blu-ray remote's Return key/, (m) => `メニュー${saidQ(m)}：「戻る」キーの行き先は DVD 用です。Blu-ray ではリモコンの「戻る」キーに割り当てられないので、メニューに戻るボタンを付けてください。`],
+  [/^menu (.+), button (.+): (\S+) picks an angle, which a Blu-ray button cannot do/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでアングルを選べないので、このボタンは何もしません（リモコンのアングルキーを使います）。`],
+  [/^little free space: (.+) need about (.+) on the disk of (.+), and (.+) is free$/, (x, a, d, b) => `空き容量が少なくなっています。${x.split(", ").flatMap((y) => y.split(" and ")).map((y) => SAID_SPACE[y] || y).join("と")}に約 ${a} 必要ですが、空きは ${b} です（${d}）。`],
+  [/^the web version has the first sound track of each title only$/, () => "ウェブ版に入るのは、各タイトルの 1 つ目の音声だけです。"],
+  [/^an MP4 has the first sound track of each title only$/, () => "MP4 に入るのは、各タイトルの 1 つ目の音声だけです。"],
+  [/^title (.+): its buttons over the picture are left out of the web version/, (x) => `タイトル${saidQ(x)}：映像の上のボタンは、ウェブ版では省きます（動画は再生できます）。`],
+  [/^title (.+) subtitles\[(\d+)\]: picture subtitles are left out of the web version$/, (x, j) => `タイトル${saidQ(x)}：画像の字幕（${+j + 1}）は、ウェブ版では省きます。`],
+  [/^\s*video (\S+) Mbit\/s average, estimated (\S+) of (\S+) GiB$/, (a, b, c) => `映像は平均 ${a} Mbit/s、見込みの容量は ${c} GiB のうち ${b} GiB`],
+  [/^\s*video up to (\S+) Mbit\/s \(AVCHD\), about (\S+) GiB$/, (a, b) => `映像は最大 ${a} Mbit/s（AVCHD）、約 ${b} GiB`],
+  [/^\s*video up to (\S+) Mbit\/s, at most (\S+) of (\S+) GiB \((.+)\)$/, (a, b, c, d) => `映像は最大 ${a} Mbit/s、多くても ${c} GiB のうち ${b} GiB（${d}）`],
+  [/^\s*menu font: (.+)$/, (x) => `メニューのフォント：${x}`],
+  [/^Encode cache: removed (\S+) entr(?:y|ies) used longest ago \((\S+) GB\) to keep it under (\S+) GB$/, (n, a, b) => `エンコード済みの古いファイルを ${n} 個（${a} GB）消して、${b} GB 以内にしました。`],
+];
+function saidJa(m) {
+  for (const [re, say] of SAID_JA) { const h = re.exec(m || ""); if (h) return say(...h.slice(1)); }
+  return null;
+}
+// a line of a job's log
+const logLine = (e) => `${e.level === "warn" ? "⚠ " : ""}${LANG === "en" ? e.message : warnText(e.message, S.check?.summary?.warning_codes)}`;
 function hintText(e) {
   const f = errFields(e);
   if (LANG !== "en" && f.code && I18N.en["err_" + f.code + "_hint"]) return t("err_" + f.code + "_hint", errParams(f.params));
@@ -8343,7 +8454,7 @@ function renderBuild(m, jobOnly = false) {
     if (e.event === "progress") { progress[`${e.step}:${e.item ?? ""}`] = e.fraction; details[`${e.step}:${e.item ?? ""}`] = e; }
   }
   const result = evs.find((e) => e.event === "result"), error = evs.find((e) => e.event === "error");
-  const logs = evs.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`);
+  const logs = evs.filter((e) => e.event === "log").map(logLine);
   const d = P().disc, fmt = buildFormat(), kind = S.buildKind || "iso";
   const topHtml = `<button id="btn-check">${esc(t("check_project"))}</button><span class="spacer"></span>
       <button class="primary build-go" id="start" ${job && !job.done ? "disabled" : ""}>${job && !job.done ? t("building") : t("build")}</button>
@@ -10560,7 +10671,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
     const solo = B.lanes.length === 1;
     const anyError = B.lanes.some((L) => L.events.some((e) => e.event === "error"));
     const anyCopies = B.lanes.some((L) => L.copies);
-    const logs = B.lanes.flatMap((L) => L.events.filter((e) => e.event === "log").map((e) => `${e.level === "warn" ? "⚠ " : ""}${e.message}`));
+    const logs = B.lanes.flatMap((L) => L.events.filter((e) => e.event === "log").map(logLine));
     const off = busy ? "disabled" : "";
     const also = S.burnAlso || [];
     $("#modal-body").innerHTML = `<h2>${t("cmd_burn_image").replace(/…$/, "")}</h2>
