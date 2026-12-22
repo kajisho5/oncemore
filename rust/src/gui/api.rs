@@ -772,6 +772,9 @@ pub const PORTED: [&str; 99] = [
 /// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
 pub const NEW_IN_2: &[&str] = &[
     // picture
+    "get_title_frame",
+    "get_black_bars",
+    "get_overlay",
     // sound
     // menus
     // look
@@ -864,6 +867,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
                 super::media::dispatch,
                 // what 2.0 added, each part's in a file of its own (§491)
                 // picture
+                super::picture::dispatch,
                 // sound
                 // menus
                 // look

@@ -382,6 +382,32 @@ OK it says which files have another picture size or frame rate (they are
 converted to the title's) or no sound; ▲ there moves a file earlier. Each
 file starts a chapter.
 
+### The picture of a title, and text over it {#title-picture}
+
+Under a title's picture in the Monitor:
+
+* **Adjust picture** shows the title's *Adjust picture* settings: turn it by 90 degrees, mirror it, and
+  make it brighter, stronger in contrast or colour, warmer or cooler. **Pick something white** takes a click on
+  something that ought to be white or grey and takes the colour cast off. On a title made of clips you choose
+  the whole title or the clip at the playhead.
+* **Crop** puts a frame over the picture: drag its corners and edges, or press **Find black bars**,
+  which looks through the recording for bars that were recorded with it. **Return** crops, **Esc** leaves it as it was.
+* **＋ Text** and **＋ Picture** put a text or a picture (a logo, a photo with see-through parts) over the
+  video from the playhead on, for five seconds with a fade. Drag it to move it, drag a corner to
+  change its size, double-click a text to type. The arrow keys move it by a dot, with Shift by ten;
+  ⌘D copies it, ⌫ takes it away. Its font, colour, outline, times and fades are in Properties. A picture from the
+  Project panel can be dropped on the Monitor too.
+
+In the timeline, **Text and pictures** has a bar for each: drag the bar to move it in time, its ends to make it
+shorter or longer, and the round handles in its upper corners to make the fades. It keeps to the chapters
+and to the playhead (hold ⌘ to move it freely).
+
+The Monitor shows what the disc gets. **Use for other titles…** gives the settings, or the text, to the titles you
+tick. Each change is one step of **Edit > Undo**. A chapter's thumbnail in a menu shows the adjusted picture, without the text over it.
+
+A title that goes on the disc as it was recorded has to be encoded for any of these; oncemore asks once, before the first
+change. A slideshow has no Monitor: its pictures are adjusted in the slideshow editor.
+
 ### Buttons over a title {#title-buttons}
 
 A title can have buttons over its picture (DVD): areas the viewer selects

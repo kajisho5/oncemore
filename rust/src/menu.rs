@@ -792,6 +792,7 @@ pub fn adjust_filter(a: Option<&crate::model::Adjust>, sep: &str) -> String {
         let g = |i: usize| fixed(c.get(i).map_or(f64::NAN, Json::f), 4);
         parts.push(format!("crop=iw*{}:ih*{}:iw*{}:ih*{}", g(2), g(3), g(0), g(1)));
     }
+    parts.extend(crate::look::balance(a.warmth, a.tint));
     let same = json::py_eq(&a.brightness, &Json::Int(0))
         && json::py_eq(&a.contrast, &Json::Int(1))
         && json::py_eq(&a.saturation, &Json::Int(1));
@@ -987,7 +988,21 @@ fn edisc(d: &Disc, aspect: Option<&str>) -> EDisc {
     ]))
 }
 
-/// project.source_at(title, time)
+/// The look of what is seen at a time of the title: its clip's, or its own.
+pub fn look_at(t: &Title, time: f64) -> crate::look::Look {
+    clip_at(t, time).map_or(t.look.clone(), |k| t.clips[k].look.clone())
+}
+
+/// The clip that plays at a time of the title.
+pub fn clip_at(t: &Title, time: f64) -> Option<usize> {
+    if t.clips.is_empty() {
+        return None;
+    }
+    let durations: Vec<Json> = t.clips.iter().map(|c| c.duration.map_or(Json::Null, Json::Float)).collect();
+    let starts = crate::project::clip_starts(&durations);
+    Some(starts.iter().enumerate().filter(|(_, s)| **s <= time + 1e-6).map(|(i, _)| i).max().unwrap_or(0))
+}
+
 /// project.source_at(title, time): (file, time inside it)
 pub fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
     if t.clips.is_empty() {
@@ -1218,6 +1233,12 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             self.plain(&textfile, x, y, size, color, el, style)?
         };
         Ok(f + &self.lines(&textfile, x, y, size, color, el)?)
+    }
+
+    /// The drawtext of a text over a title (2.0, §492), its words in a file
+    pub(crate) fn title_text(&mut self, name: &str, t: &Text) -> Result<String> {
+        let tf = self.textfile(&format!("{name}.text0.txt"), &s(&t.text))?;
+        self.drawtext(&tf, &t.x, &t.y, iv(&t.size), &t.color, El::Text(t), true)
     }
 
     fn font_of(&mut self, el: El, text: &str) -> Result<Font> {
@@ -1775,7 +1796,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
     // -- turned objects ---------------------------------------------------------------
 
     /// pivot(menu_id, el, kind, i): (centre x, centre y, radius)
-    fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
+    pub(crate) fn pivot(&mut self, menu_id: &str, what: Piv) -> Result<(i64, i64, i64)> {
         let mut margin = 4i64;
         let (w, h, cx, cy): (f64, f64, f64, f64);
         match what {
@@ -2225,6 +2246,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             let disc = edisc(&self.p.disc, title.aspect.as_deref());
             let (source, at) = source_at(&title, t.time);
             let source = opt_path(&source);
+            let look = look_at(&title, t.time);
             let info = self.probe(&source)?;
             let size = ((round(iv(&t.w) as f64 * self.sx / 2.0)) * 2, iv(&t.h));
             let path = join(&self.work, &format!("{}.{}.thumb.png", menu.id, b.id));
@@ -2233,7 +2255,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 if some_text(&title.picture) {
                     let pp = title.picture.clone().unwrap();
                     let pic = self.probe(&pp)?;
-                    self.encoder(|e| e.extract_thumbnail(&pp, &pic, &disc, 0.0, size, &path, &log, Some(&fit)))?;
+                    self.encoder(|e| e.extract_thumbnail(&pp, &pic, &disc, 0.0, size, &path, &log, Some(&fit), &title.look))?;
                 } else {
                     let c = Canvas::new(size.0, size.1, 0)?;
                     self.write_png(&path, &c, &[[0, 0, 0, 255]])?;
@@ -2247,7 +2269,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 let start = py::max2(0.0, py::min2(at, dur0 - 1.0));
                 let (num, den) = self.p.disc.fps();
                 let dur = self.menu_duration(menu)?;
-                let o = FitOpts { fps: false, fill: fit.fill, pad_color: fit.pad_color.clone(), tone_map: fit.tone_map, ..Default::default() };
+                let o = FitOpts { fps: false, fill: fit.fill, pad_color: fit.pad_color.clone(), tone_map: fit.tone_map, look: look.clone(), ..Default::default() };
                 let mut vf = encode::fit_filter(self.t, &info, &disc, &o)?
                     + &format!(
                         ",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={num}/{den},tpad=stop_mode=clone:stop_duration={}",
@@ -2261,7 +2283,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 out.push(o);
                 continue;
             }
-            self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit)))?;
+            self.encoder(|e| e.extract_thumbnail(&source, &info, &disc, at, size, &path, &log, Some(&fit), &look))?;
             out.push(self.masked(menu, b, &path, size)?);
         }
         Ok(out)

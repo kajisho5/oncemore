@@ -1224,6 +1224,7 @@ pub fn encode_title(
     if !probes.iter().any(|(k, _)| *k == t.source) {
         probes.push((t.source.clone(), info.clone()));
     }
+    enc.overlays(t, &hd, work)?;
     let mut plain = t.clone();
     if t.audio_codec != "lpcm" {
         plain.audio_codec = "ac3".into();
@@ -1257,6 +1258,9 @@ pub fn encode_title(
             ivtc: encode::is_ivtc(t),
             fill: fit.fill,
             tone_map: fit.tone_map,
+            look: t.look.clone(),
+            over: enc.over.clone(),
+            length: duration,
         };
         let mut vf = encode::fit_filter(enc.t, info, &hd, &fo)?;
         if o.frames.is_some_and(|f| f != 0) {

@@ -98,6 +98,9 @@ def make(folder, fmt="dvd"):
 def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
+    d["titles"][0].update({"rotate": 180, "adjust": {"brightness": 0.1, "crop": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}},
+                           "overlays": [{"text": "Opening", "x": 90, "y": 360, "size": 30, "outline": "#000000", "start": 1, "end": 6, "fade_in": 0.5, "fade_out": 0.5},
+                                        {"file": "media/logo.png", "x": 560, "y": 40, "w": 80, "start": 0, "end": 4}]})
     # 2.0 sound
     # 2.0 menus
     # 2.0 look
@@ -125,6 +128,7 @@ VIEWS = {
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
+    "over": "select('title','t1');choosePiece('t1','overlays',0)", "overpic": "select('title','t1');choosePiece('t1','overlays',1)", "crop": "select('title','t2');cropPicture()",
     # 2.0 sound
     # 2.0 menus
     # 2.0 look

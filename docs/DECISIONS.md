@@ -14179,7 +14179,40 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 492. A title's own picture: cut, turned, brighter; text and pictures over it
 
-(2.0, picture: being made)
+In 1.6 a title went on the disc as it was recorded, only fitted to the frame:
+a phone's video on its side, bars recorded with the picture or a dark hall
+could not be put right in oncemore, and a caption or a logo needed another
+program.
+
+* **The look** of a title (`adjust`, `rotate`, `flip`; `$defs/look`) is not
+  the menus' `$defs/adjust`: the two grow apart. A clip has its own over the
+  title's, key by key. `warmth` and `tint` were added to both.
+* **The order** is one list in `fit_filter`: cut, tone map, deinterlace, turn,
+  scale, colours, bars, text and pictures, fields. A progressive picture is cut first (less
+  to work on); an interlaced one after it is made whole, as cutting at an
+  odd line would swap its fields. Colours come before the bars, which keep theirs.
+* **Text and pictures** (`overlays`) are drawn once, on black and on white; how
+  much shows through is the difference of the two. So the menus' own
+  drawing is used, and a text over a title looks as on a menu. They are
+  drawn for the frame of the disc, kept in the cache's `overlays`, and laid
+  on by ffmpeg, over a clip join too. Interlaced titles take them before the fields
+  are made, at twice the rate, so that a fade is even.
+* **What is seen is what is made**: the Monitor asks the engine for the
+  picture (`/api/title_frame`) and for each text (`/api/overlay`). While a
+  slider moves or the title plays, the page does the same sums itself.
+* A title that is copied to the disc as recorded (`transcode: false`) cannot
+  have any of it. It is asked about once, and saying yes makes both changes in one step.
+* A chapter's thumbnail shows the look and not the texts: a caption of one
+  scene would stand in its small picture as a mistake.
+* An old project gives the same commands and the same cache names as before.
+
+Tried and left: ffmpeg's `drawtext` straight in the title's filter (another
+drawing than the menus', and no fade of an outline with its letters), and
+cutting by `cropdetect` alone (it takes a dark scene for bars; places all
+through the recording are looked at and only what is black in all of them goes).
+
+Not known: how it plays on a Mac's WebKit (the filter over the playing
+video is checked in Chromium). An angle has the title's look, not its own.
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 

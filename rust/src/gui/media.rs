@@ -634,6 +634,9 @@ fn adjusted(ctx: &mut Ctx) -> Res<()> {
         brightness: within(qf(ctx, "b", 0.0)?, -1.0, 1.0),
         contrast: within(qf(ctx, "c", 1.0)?, -1000.0, 1000.0),
         saturation: within(qf(ctx, "s", 1.0)?, 0.0, 3.0),
+        // (2.0, §492)
+        warmth: within(qf(ctx, "wm", 0.0)?, -5.0, 5.0).f(),
+        tint: within(qf(ctx, "tn", 0.0)?, -5.0, 5.0).f(),
     };
     let data = app.adjusted(&full, qf(ctx, "t", 0.0)?, &a, width)?;
     picture(ctx, &data, "image/png")
