@@ -131,6 +131,25 @@ class TestFiles(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_the_build_panel_keeps_its_height_while_a_job_runs(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.set_viewport_size({"width": 1400, "height": 700})
+            page.evaluate("S.queueSeen = new Set(); select('build')")
+            page.locator("#sidebar .build-panel").wait_for()
+            size = "(() => { const e = document.querySelector('#sidebar .build-panel'); return [e.clientHeight, e.scrollHeight]; })()"
+            before = page.evaluate(size)
+            page.evaluate("""() => { S.job = { id: "j1", done: false }; S.jobNext = 0;
+              S.jobEvents = Array.from({ length: 60 }, (_, i) => ({ type: "step", message: "step " + i }));
+              renderAll(); }""")
+            now = page.evaluate(size)
+            page.screenshot(path=os.environ["SHOT"]) if os.environ.get("SHOT") else None
+            self.assertGreaterEqual(now[0], min(before[0], now[1]) - 2, (before, now))
+            self.assertGreaterEqual(now[0], now[1] - 2, "the settings are cut off")
+            page.evaluate("S.job = null")
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_no_drive_is_said_before_the_build(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
