@@ -1124,6 +1124,10 @@ fn main() {
         std::process::exit(oncemore_core::gui::main(&argv[2..]));
     }
     // -- end of step 7d --
+    // (a disc read back, for the tests: DECISIONS §491, check)
+    if argv.get(1).map(String::as_str) == Some("tried") {
+        std::process::exit(oncemore_core::tried::show::main(&argv[2..]));
+    }
     // (the command line, step 7e: DECISIONS §417)
     if let Some(code) = paritycli::entry(&argv) {
         std::process::exit(code);
