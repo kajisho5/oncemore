@@ -503,6 +503,7 @@ const I18N = {
     tc_absolute: "Absolute: the timecode is the title's", tc_relative: "Relative to", sub_offset: "Offset",
     captions: "Closed captions", cc_hint: "Line-21 captions for TVs and players with a caption decoder: an .scc caption file as it is, or a subtitle file sent as pop-on captions (32 characters a row, Latin letters). DVD only.", cc_pal: "Closed captions (line 21) are for NTSC discs.",
     sub_offset_hint: "Taken off every subtitle's time: the start of the source's own timecode (e.g. 01;00;00;00)",
+    pages_followed: "The chapter menu has fewer pages now: what linked to a page that is gone goes to its last page.",
     why_no_undo: "There is nothing to undo.", why_no_redo: "There is nothing to redo.", why_open_now: "It is open now.", why_not_found: "Its folder was not found.",
     why_transcoding: "A conversion is running.", why_all_used: "Every file in the project is used.", why_none_missing: "No file of the project is missing.", why_no_slideshow: "The project has no slideshow.",
     why_no_video: "Import a video first (File > Import as).", why_not_copied: "Nothing has been copied.", why_choose_file: "Choose an imported file, or an object made from one, first.", why_no_menu: "Open a menu first (the Menus tab).",
@@ -1235,6 +1236,7 @@ const I18N = {
     tc_absolute: "絶対：タイムコードがそのままタイトルの時間", tc_relative: "相対：基準", sub_offset: "オフセット",
     captions: "クローズドキャプション", cc_hint: "キャプションデコーダー付きのテレビやプレーヤー向けの Line 21 キャプション：.scc ファイルはそのまま、字幕ファイルはポップオン方式で送ります（1 行 32 文字、ラテン文字のみ）。DVD のみ。", cc_pal: "クローズドキャプション（Line 21）は NTSC のディスク用です。",
     sub_offset_hint: "各字幕の時間から引く値：素材自身のタイムコードの開始（例 01;00;00;00）",
+    pages_followed: "チャプターメニューのページが減ったので、無くなったページへのリンクを最後のページに付け替えました。",
     why_no_undo: "取り消せる操作はありません。", why_no_redo: "やり直せる操作はありません。", why_open_now: "今開いているプロジェクトです。", why_not_found: "フォルダーが見つかりません。",
     why_transcoding: "変換の途中です。", why_all_used: "使っていないファイルはありません。", why_none_missing: "見つからないファイルはありません。", why_no_slideshow: "プロジェクトにスライドショーがありません。",
     why_no_video: "先に動画を読み込んでください（ファイル › 読み込み）。", why_not_copied: "まだ何もコピーしていません。", why_choose_file: "先に、読み込んだファイルか、それを使ったものを選んでください。", why_no_menu: "先にメニューを開いてください（「メニュー」タブ）。",
@@ -2164,9 +2166,10 @@ function commit(fn, { render = true } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
   S.redo = []; S.chOffer = null;
-  const had = menuButtonLinks(S.project), pics = postersOf(S.project);
+  const had = menuButtonLinks(S.project), pics = postersOf(S.project), gen = generatedMenus(S.project);
   fn(S.project);
   thumbsFollow(S.project, pics);
+  pagesFollow(S.project, gen);
   dropLostButtonLinks(S.project, had);
   S.preview = null;
   scheduleSave();
@@ -2217,6 +2220,22 @@ function thumbsFollow(p, before) {
       }
     });
   }
+}
+// A chapter menu with fewer pages than before (fewer chapters, or more of them
+// on a page): what linked to a page that is gone goes to the last one (§468)
+function pagesFollow(p, before) {
+  const now = generatedMenus(p), has = new Set([...now, ...(p?.menus || [])].map((m) => m.id));
+  let moved = 0;
+  for (const g of before) {
+    if (has.has(g.id)) continue;
+    const first = before.find((x) => x.title === g.title), pages = now.filter((x) => x.title === g.title);
+    if (!pages.length || pages[0].id !== first.id) continue;      // (no chapter menu any more, or another name: the check says it)
+    const was = JSON.stringify({ ...p, flowchart: null });
+    if (p.flowchart?.positions) delete p.flowchart.positions[`menu:${g.id}`];
+    renameRefs(p, "menu", g.id, pages[pages.length - 1].id);
+    if (JSON.stringify({ ...p, flowchart: null }) !== was) moved++;
+  }
+  if (moved) sayNote(t("pages_followed"));
 }
 // "menu:<menu>:<button>" of each button the project has
 const menuButtonLinks = (p) => new Set((p?.menus || []).flatMap((m) => (m.buttons || []).map((b) => `menu:${m.id}:${b.id}`)));
@@ -4204,6 +4223,21 @@ function staleButtons(p = P()) {
 // what the person said to leave as it is, until it changes
 const leftKey = (pr) => `${S.dir}|${pr.leave}`;
 const isLeft = (pr) => (store.get("assist_left", {}) || {})[leftKey(pr)] === pr.sig;
+// a small editor under what it edits, or over it, or at its side: not on it
+// while there is room anywhere (§468)
+function placeBeside(box, r) {
+  const w = box.offsetWidth, h = box.offsetHeight, within = (x, size, all) => Math.max(4, Math.min(x, all - size - 4));
+  let x = within(r.left, w, innerWidth), y = r.bottom + 4;
+  if (y + h > innerHeight) {
+    if (r.top - h - 4 >= 4) y = r.top - h - 4;
+    else {
+      y = within(r.top, h, innerHeight);
+      if (r.right + 4 + w <= innerWidth) x = r.right + 4;
+      else if (r.left - 4 - w >= 0) x = r.left - 4 - w;
+    }
+  }
+  box.style.left = x + "px"; box.style.top = y + "px";
+}
 function editChapterLabel(tid, i, spot, button = null) {
   closeChapterEdit?.();
   const c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
@@ -4230,10 +4264,7 @@ function editChapterLabel(tid, i, spot, button = null) {
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
-  // (under it, or over it where there is no room under)
-  const under = r.bottom + 4 + box.offsetHeight <= innerHeight;
-  box.style.left = Math.max(4, Math.min(r.left, innerWidth - box.offsetWidth - 4)) + "px";
-  box.style.top = Math.max(4, under ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
+  placeBeside(box, r);
   const text = $("#ch-edit-text");
   if (pic) {
     const show = (wait) => {
@@ -4364,8 +4395,7 @@ function editMenuWord(tid, key, label, given, spot) {
   box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(label)}</label><input id="ch-edit-text" value="${esc(was)}" placeholder="${esc(given)}">
     <div class="row"><button class="small shrink" id="ch-edit-more">${esc(t("cm_open_settings"))}</button><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
-  box.style.left = Math.max(4, Math.min(r.left, innerWidth - box.offsetWidth - 4)) + "px";
-  box.style.top = Math.max(4, r.bottom + 4 + box.offsetHeight <= innerHeight ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
+  placeBeside(box, r);
   const text = $("#ch-edit-text");
   const close = () => { closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
   const save = () => {

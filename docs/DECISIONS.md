@@ -13443,3 +13443,18 @@ DVD-5 or DVD-9 was only in the disc's Properties, while the Blu-ray's size is in
 Build beside the format; the DVD's is there too now.
 
 Tests: `tests/test_why_467.py`.
+
+## 468. Links follow a chapter menu's pages, and the small editor stays off its picture
+
+A chapter menu the app makes has as many pages as its chapters need. With fewer
+chapters, or more of them on a page, the last pages go, and a button that opened
+one was left with a link to nothing: an error in the check, found late. Each edit
+now compares the pages before and after it (`pagesFollow`), and what linked to a
+page that is gone goes to the last page; the app says so, and Undo takes both
+back. A chapter menu taken away as a whole is still left to the check: there is
+no page to go to.
+
+The small editor of a chapter opened over its own thumbnail when the window had
+no room under or over it. It goes to the side then (`placeBeside`).
+
+Tests: `tests/test_follow_468.py`.

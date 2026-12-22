@@ -667,6 +667,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   there, in the timeline and in the title's list edits or deletes it, §461;
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
   a button's own text takes line breaks, can rename its chapter, and a page's look can go to all pages of its menu, §466;
+  when a chapter menu needs fewer pages, what linked to a page that is gone goes to the last one, §468;
   the thumbnail can be chosen by playing the video, its time typed, or the next bright picture taken
   (chapters whose pictures are black, and a converted menu that fell behind its chapters, are said by the assistant and put right in one press, §465); the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;

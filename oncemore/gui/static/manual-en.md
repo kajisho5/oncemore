@@ -489,6 +489,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 * On a menu of several pages, a page whose background, music, colours or text size differ from the others has the button
   **Same look on all 2 pages** (or as many as there are) in Properties: the other pages get its look.
+* When a chapter menu the app makes needs fewer pages, a button that opened
+  a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
   selects several. ⌘A selects all.
 * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
