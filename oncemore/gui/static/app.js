@@ -2895,6 +2895,7 @@ function renderSidebar() {
 // -1; ↑ / ↓ / Home / End (projectKeys) move the choice and focus goes with it, Enter opens
 // the row, Delete / Backspace deletes it (asking first). A row that had focus before the
 // list was drawn again gives it to the row chosen now.
+const TYPED = "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea";
 const PROJECT_ROWS = ".nav-item[data-view], .media-item[data-media]";
 function chosenRow(rows) {
   return (S.selectedMedia && rows.find((r) => r.dataset.media === S.selectedMedia))
@@ -4020,6 +4021,8 @@ function renderTitle(m) {
   m.querySelectorAll(".marker").forEach((el) => (el.onclick = () => seek(chapters[Number(el.dataset.ch)])));
   m.querySelectorAll("[data-tbar]").forEach((el) => (el.onclick = () => seek(Number(el.dataset.tbar))));
   $("#tc-input").onchange = (e) => seek(parseTime(e.target.value));
+  // (typed and entered: the keys are the timeline's again, as ＊ for a chapter there; §470)
+  $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
   $("#mon-next").onclick = () => jumpChapter(1);
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
@@ -13063,6 +13066,9 @@ document.addEventListener("pointerdown", (ev) => {
   S.keyMenuAt = 0;
   // (a row of the Project panel no longer takes the keys: Delete is for what is chosen on the menu; §451)
   if (ev.target.closest?.(".stage") && document.activeElement?.matches?.(PROJECT_ROWS)) document.activeElement.blur();
+  // (and one on the timeline leaves a field: its drags keep the focus where it was, so
+  // Home, the arrows and Space went on into the field; §470)
+  if (ev.target.closest?.("#tl") && !ev.target.closest(TYPED) && document.activeElement?.matches?.(TYPED)) document.activeElement.blur();
 }, true);
 document.addEventListener("contextmenu", (ev) => {
   // (the browser's own event after Shift+F10 or the ContextMenu key: the menu is open already)

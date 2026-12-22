@@ -53,7 +53,9 @@ class TestClassicTimeline(unittest.TestCase):
                         return
                     page.wait_for_timeout(50)
                 raise AssertionError(f"{what}: {now()} {chapters()}")
-            page.locator("#tl-tc").click()                       # (out of any field)
+            # out of any field: on the word over the time (the time itself is typed in since §469)
+            out = lambda: page.locator("#tl .tl-tcs > span").first.click(position={"x": 2, "y": 2})  # noqa: E731
+            out()
             mod = pagekeys.mod(page)                             # (⌘ on a Mac, Ctrl elsewhere)
             # drag in the ruler: the indicator follows
             r = page.locator("#tl-ruler").bounding_box()
@@ -76,6 +78,23 @@ class TestClassicTimeline(unittest.TestCase):
             page.keyboard.press("ArrowRight")
             page.keyboard.press("ArrowRight")
             self.assertAlmostEqual(now(), 2 / fps, places=3)
+            # the time pressed, typed and entered: the keys are the timeline's again (§470)
+            page.locator("#tl-tc").click()
+            page.wait_for_function("document.activeElement?.id === 'tc-input'")
+            page.keyboard.type("0:00:05")
+            page.keyboard.press("Enter")
+            until(lambda: abs(now() - 5) < 1e-3, "typed")
+            page.keyboard.press("Home")
+            self.assertEqual(now(), 0)
+            # and a drag in the ruler leaves the field it began in
+            page.locator("#tl-tc").click()
+            page.wait_for_function("document.activeElement?.id === 'tc-input'")
+            page.mouse.click(r["x"] + r["width"] * 0.25, r["y"] + r["height"] / 2)
+            self.assertGreater(now(), 0)
+            page.keyboard.press("Home")
+            self.assertEqual(now(), 0)
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("ArrowRight")
             # Ctrl + wheel: a frame
             r = page.locator("#tl").bounding_box()
             page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
@@ -85,7 +104,7 @@ class TestClassicTimeline(unittest.TestCase):
             until(lambda: abs(now() - 3 / fps) < 1e-3, "wheel")
             # Shift+8: a chapter at the indicator
             n = len(chapters())
-            page.locator("#tl-tc").click()
+            out()
             page.keyboard.press("End")
             page.keyboard.press("Shift+8")
             until(lambda: len(chapters()) == n + 1, "a chapter")
@@ -116,7 +135,7 @@ class TestClassicTimeline(unittest.TestCase):
             self.assertLess(chapters()[1][1], c2)
             self.assertEqual(chapters()[1][0], c1)                    # (the mark did not move)
             # zoom: Ctrl+. in, keypad − out
-            page.locator("#tl-tc").click()
+            out()
             page.keyboard.press(f"{mod}+Period")
             until(lambda: page.evaluate("S.tlZoom") == 2, "zoom in")
             page.keyboard.press("NumpadSubtract")

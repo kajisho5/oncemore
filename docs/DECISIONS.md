@@ -13529,6 +13529,13 @@ What it and a reading of each dialog found:
   that a dialog comes.
 * The unit in *Add chapter points at intervals* stuck out of the dialog.
 
+Two older tests found what §469 had done to the timeline. A finger beside a chapter's
+mark took the sound under it: a browser moves a finger to the nearest thing that
+answers the pointer, the sounds answer since then, and of the mark only its label
+did. The hover is the whole mark's now. And pressing the time puts the cursor in the
+time's field, where Home, the arrows and `*` went on after a drag in the ruler, or
+after a time typed and entered; both leave the field now.
+
 The test's encode preset was saved in the library of whoever ran it, and was there
 again in the next run. The test server has a library of its own now, as it has
 preferences of its own (§187).

@@ -1013,7 +1013,10 @@ input.off { opacity: .45; }
 .ch-edit .row { justify-content: flex-end; display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .clip-add-row { margin: var(--sp-2) 0; }
 .clip-add-row select { max-width: 100%; }
-.tl-chapter span:hover { color: var(--c-text-on-accent); background: var(--c-accent); }
+/* (the hover is the whole mark's, not its label's alone: a browser moves a finger to
+   the nearest thing that answers the pointer, and leaves out one that holds another.
+   Beside the mark it took the sound under it, which answers since §469) */
+.tl-chapter:hover span { color: var(--c-text-on-accent); background: var(--c-accent); }
 .ch-edit .check { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
 .ch-edit .check[hidden] { display: none; }
 .ch-edit .check input { width: auto; flex: 0 0 auto; }
