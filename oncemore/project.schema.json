@@ -602,7 +602,7 @@
                   },
                   "name": {
                     "type": "string",
-                    "description": "Shown on the chapter menu instead of \"Chapter n\" (cut with ... where it does not fit; any length, DECISIONS §310)."
+                    "description": "Shown on the chapter menu instead of \"Chapter n\" (cut with ... where it does not fit; any length, DECISIONS §310). A line break in it is where the label breaks into its two lines on the chapter menu, and a space everywhere else (DECISIONS §448)."
                   },
                   "poster": {
                     "$ref": "#/$defs/time",

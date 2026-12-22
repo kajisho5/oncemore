@@ -961,7 +961,7 @@ select.slot-empty { border-color: var(--c-warning); }
 .as-name { font-weight: 700; flex: none; }
 .as-text { min-width: 0; }
 .as-line .next-step { display: flex; flex: 0 1 auto; flex-wrap: nowrap; border: 0; padding: 0; background: none; min-width: 0; }
-.as-line .next-step .next-text { flex: 0 1 auto; color: var(--c-text); }
+.as-line .next-step .next-text { flex: 0 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--c-text); }
 .as-panel { position: absolute; left: 0; right: 0; top: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--sp-6); padding: var(--sp-4);
             background: var(--c-bg-2); border-bottom: 1px solid var(--c-line-strong); max-height: 60vh; overflow: auto; }
 .as-panel h3 { margin: 0 0 var(--sp-2); padding: 0; border: 0; font-size: var(--fs-md); }
@@ -980,3 +980,11 @@ select.slot-empty { border-color: var(--c-warning); }
 .flow-svg .node rect.page-n { fill: var(--c-bg-1); stroke: none; }
 .flow.lit .flow-svg .edge { opacity: .15; }
 .flow.lit .flow-svg .edge.on { opacity: 1; stroke-width: 2.4; }
+
+/* a chapter of the app's own menu, clicked in the picture (§448) */
+.ch-spot, .ch-spot:hover, .ch-spot:active, .ch-spot:focus { background: none !important; }
+.ch-spot { position: absolute; background: none; border: 1px solid transparent; border-radius: var(--r-md); padding: 0; margin: 0; cursor: text; height: auto; min-width: 0; }
+.ch-spot:hover, .ch-spot:focus-visible { border-color: var(--c-accent); background: none; outline: 1px solid var(--c-accent); }
+.ch-edit { position: absolute; z-index: 5; width: 320px; max-width: 100%; padding: var(--sp-3); background: var(--c-bg-2); color: var(--c-text); border: 1px solid var(--c-line-strong); border-radius: var(--r-lg); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.ch-edit textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.ch-edit .row { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }

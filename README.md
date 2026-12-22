@@ -654,6 +654,17 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   part about what you are working on (a menu, a title, the flowchart, the
   preview, the build). The text is `oncemore/gui/static/manual-en.md` and
   `manual-ja.md`.
+* **Colour set** (selected, pressed, normal) in a button's Properties, and for
+  the app's own chapter menu in the title's. A chapter label on two lines
+  breaks before a bracket, not inside it, when the rest fits; click a chapter
+  in the chapter menu's picture to change its name and where it breaks.
+* **Assistant**: a line under the tools, always there, with the next step or
+  what is wrong with the links and buttons that repair it (a menu nothing
+  opens, two chapter menus for one title). More shows what a viewer meets in
+  order and searches the questions of the help. No network, no AI; **×** puts
+  it away and Help > Assistant brings it back. The help is also
+  [on the site](https://kajisho5.github.io/oncemore/help/), published again
+  with every change of the manual.
 * **Help > What do you want to do?** (Shift+F1) lists tasks by what you
   want to do (chapters from a list of names or where a jingle plays, where
   thumbnails are taken, a title's chapter menu and its chapters a page, the

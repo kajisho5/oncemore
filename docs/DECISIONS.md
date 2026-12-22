@@ -12960,6 +12960,30 @@ is given as 2 or more, as the schema has it (§309), not 6 to 40.
 `tests/test_manual_menus.py` checks the section, the names of the settings it
 uses against the app's own, and the links.
 
+## 442. Help: questions and answers
+
+The question of §441 ("do I need these?") is one of many: the manual says how
+each thing is made, not which of two like things to use, what may be deleted
+or what a name the app chose means. Both manuals now have "Questions and
+answers" (`{#faq}`) before "When something goes wrong": 67 questions in ten
+groups, from the issues, the release notes and the names and warnings the app
+shows. An answer starts with the answer, names the place in the app's own
+words and links to the section with the detail. It has no lists in lists, which
+the help cannot draw.
+
+What the sections lacked was put there: Quick disc, `removed/` and the hidden
+folders, Remove unused files, Convert to ordinary menus, Use for every title, a
+menu's ID, how much fits a DVD (from `encode.plan_bitrate`: the check's
+warning below 4.5 Mbit/s), Split into two discs, Fast encoding, Pause and the
+queue. What was stale was corrected: links to chapters follow when one is added
+or removed (§151), the ranges of the sound's delay and volume, a pop-up menu
+that shows more than its buttons, a subtitle track's own size (§338), and the
+Build panel's folder, which is called Destination.
+
+`tests/test_faq.py` checks that both languages have the same groups, questions
+and links, that every link of the manuals leads to a heading, that the words in
+bold are the app's own in that language, and that no list is nested.
+
 ## 443. The help on the site, from the app's own manual
 
 The site had no help, and its install section still said that the Mac app was
@@ -12978,3 +13002,59 @@ refused. When the change needs no words, the release notes say so in a comment
 (`<!-- help: no change needed: <why> -->`). It cannot judge whether the words
 are good; CLAUDE.md asks for them in the same change. Tests: `TestHelpPages` in
 `tests/test_site.py`.
+
+## 446. The assistant, and a flowchart that can be read
+
+A user sent the flowchart of a disc with one video, 38 chapters, a list of
+names in four pages (§386) and the app's own chapter menu in five: 38 lines
+from the list to the title, a box a page, and five red boxes of a menu nothing
+opened, said five times below without a way to put it right.
+
+* **The flowchart** draws a menu made in pages as one box with its number of
+  pages, and links that go the same way as one line; its tooltip counts them.
+  "Show each page of a menu" draws them all. The lines of the box under the
+  pointer stand out. Pages are the app's own chapter menus, and `<name>-2`,
+  `-3`… when each is opened from the page before it: a menu only named alike
+  stays its own.
+* **The assistant** is a line under the tools, there on every screen: the first
+  thing wrong with the links with buttons that repair it, or the next step
+  (§167's, which was in the Project panel and is there still when the assistant
+  is put away). More opens what a viewer meets in order, every problem, what is
+  often done on this screen (the guide's tasks, §318) and the manual's
+  questions (§442), searched as one types. No network and no AI: the project,
+  the guide's table and the manual. Help > Assistant puts it away and back; the
+  choice is one of the kept preferences (§187).
+* **The repairs** of a menu nothing opens: a button on the disc's own menu, the
+  Menu key while its title plays, or doing without it. With a list of names and
+  a menu with pictures for one title, keep either: what led to the other leads
+  to it. Each is one edit that Undo takes back, and the line says what was done.
+
+The engine's notes are unchanged: a page is still an item of the check, as the
+command line needs. Tests: `tests/test_assistant.py`.
+
+## 447. A name's title stays whole on a label's second line, and the colours where the button is
+
+The same user wanted "36. A-KEY KIDS選抜 『RUN3 BLOCK』" broken before 『, not
+inside it. A label on two lines whose break falls inside brackets (『』「」（）
+【】 and the like) is now broken before the bracket when what is from it on fits
+the second line (`project._whole_bracket`, `labels.rs` the same); otherwise as
+before. §355 stays: a name is one line everywhere but there (§448).
+
+They also asked whether the yellow of the first button was the colour while
+selected, and could not find it: it was only in Menu > Edit menu colour set and
+in the menu's own Properties. The colour set is now in a button's Properties
+too, saying that every button of the menu has it, and under Chapter menu in a
+title's Properties (`auto_chapter_menu` had the keys, the app no controls).
+Tests: `tests/test_labels_447.py`.
+
+## 448. A chapter's name and its line break, edited on the chapter menu
+
+Where a label breaks is seen on the chapter menu, and its name was edited
+somewhere else, in a field of one line. A chapter clicked in the picture of the
+app's own chapter menu now opens its name there, on two lines: Enter is where
+the second starts. The project keeps the break in the chapter's `name`; it is
+where the label breaks when labels may take two lines, and a space everywhere
+else (the MP4's and the web's chapters, lists, one-line menus), as §355 has it.
+`Title.chapter_breaks` holds the two lines beside `chapter_names`, in Python and
+in Rust. Another edit of the chapters keeps it; a new name in the Monitor's list
+is one line again. Tests: `tests/test_labels_447.py`.

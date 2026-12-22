@@ -82,6 +82,7 @@ const I18N = {
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_edit_label: "Edit the name and where it breaks", cm_edit_tip: "Click a chapter in the picture to change its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
     err_no_chapter_menu: "Title \"{id}\" has no chapter menu.",
@@ -260,6 +261,7 @@ const I18N = {
     cc_bd: "This project is made for a Blu-ray: its build leaves closed captions out (they still go on a DVD).",
     scripts_bd: "This project is made for a Blu-ray, which has no navigation scripts yet: links cannot choose them, and a Blu-ray build stops on those that do (they still work on a DVD).",
     transcode_bd: "Transcode now makes the titles for the project's authoring mode: a Blu-ray project's are made as its build makes them, and the build reuses them.",
+    cs_all_buttons: "The colours while selected and pressed are the menu's: every button on it has them. “Color” above is this button's own, while it is not selected.",
     cs_dvd: "A DVD player has 16 levels of opacity.",
     order_dvd: "{o} (Blu-ray / web; a DVD plays in order)",
     animate: "Comes in", anim_on: "Comes in on a motion of its own", anim_start: "From (s)", anim_duration: "Over (s)",
@@ -744,6 +746,7 @@ const I18N = {
     cm_sel_hint: "リモコンでチャプターを選ぶと、ハイライトの色で示します。自動ではサムネイルとラベルを枠線で囲み、ラベルが 2 行になるときはラベルの枠をページ内で同じ高さにします。サムネイルの下に線を引くと、枠線はどこにも描きません。", cm_sel_off_hint: "ラベルがないので、ラベルを囲む選択肢と、ラベルの色を変える選択肢は使えません。サムネイルを枠線で囲むか、サムネイルの下に線を引くかで示します。", cm_sel_line_hint: "サムネイルのすぐ下に、サムネイルと同じ幅の線をハイライトの色で引きます。サムネイルにもラベルにも枠線を描きません。DVD、Blu-ray、Web 版のどれでも同じです。", cm_sel_kept: "前に選んだラベルの枠線はラベルを付け直したときのために残してあります。",
     cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
+    cm_edit_label: "名前と改行を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、名前と改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
     err_no_chapter_menu: "タイトル「{id}」にはチャプターメニューがありません。",
@@ -920,6 +923,7 @@ const I18N = {
     cc_bd: "このプロジェクトは Blu-ray 向けです。Blu-ray のビルドではクローズドキャプションを省きます（DVD には入ります）。",
     scripts_bd: "このプロジェクトは Blu-ray 向けで、Blu-ray にはナビゲーションスクリプトがまだありません。リンクからは選べず、選んでいるものがあると Blu-ray のビルドは止まります（DVD では動きます）。",
     transcode_bd: "「今すぐトランスコード」はプロジェクトのオーサリングモードに合わせてタイトルを作ります。Blu-ray のプロジェクトではビルドと同じ方法で作り、ビルドはそれを再利用します。",
+    cs_all_buttons: "選択中と決定時の色は、このメニューのすべてのボタンに共通です。上の「色」は、選ばれていないときのこのボタンの色です。",
     cs_dvd: "DVD プレーヤーの不透明度は 16 段階です。",
     order_dvd: "{o}（Blu-ray／Web 版。DVD は並び順に再生）",
     animate: "登場", anim_on: "動いて登場する", anim_start: "開始（秒）", anim_duration: "長さ（秒）",
@@ -1508,9 +1512,12 @@ const discH = () => (P()?.disc?.standard === "PAL" ? 576 : 480);
 const discDar = (aspect) => (aspect || P()?.disc?.aspect) === "4:3" ? 4 / 3 : 16 / 9;
 const displayW = () => Math.round((discH() * discDar()) / 2) * 2;
 // chapters are times or {time, name, poster} objects
+// (a chapter's name may hold a line break, where its label on the chapter
+// menu breaks (§448): one line everywhere else, `broken` as it is written)
+const oneLine = (x) => String(x).replace(/\r\n|[\r\n]/g, " ").trim();
 function chapterEntries(title) {
   let e = (title.chapters || []).map((c) => (typeof c === "object" && c !== null
-    ? { time: parseTime(c.time), name: c.name || "", poster: c.poster == null ? null : parseTime(c.poster) }
+    ? { time: parseTime(c.time), name: oneLine(c.name || ""), ...(/[\r\n]/.test(c.name || "") ? { broken: c.name } : {}), poster: c.poster == null ? null : parseTime(c.poster) }
     : { time: parseTime(c), name: "", poster: null })).sort((a, b) => a.time - b.time);
   const join = !title.chapters && title.clips ? clipJoinNow(title) : null;
   if (join) e = join.starts.map((time) => ({ time, name: "", poster: null }));
@@ -1705,7 +1712,7 @@ function setChapters(title, entries) {
     const time = e.time === 0 ? "00:00:00" : fmtTime(e.time);
     if (!e.name && e.poster == null) return time;
     const o = { time };
-    if (e.name) o.name = e.name;
+    if (e.name) o.name = e.broken && oneLine(e.broken) === e.name ? e.broken : e.name;
     if (e.poster != null) o.poster = fmtTime(e.poster);
     return o;
   });
@@ -2633,6 +2640,13 @@ function nextStepHtml() {
     : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
   return `<div class="next-step" id="next-step" role="note"><span class="next-text"${whole !== text ? ` title="${esc(whole)}"` : ""}>${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">×</button></div>`;
 }
+// a command that waits for the title's length (read a moment after it is
+// chosen) runs once it can, or says why not after a few seconds
+function runWhenReady(what, tries = 40) {
+  const c = COMMANDS[what];
+  if (tries && c?.when && !c.when()) { setTimeout(() => runWhenReady(what, tries - 1), 100); return; }
+  setTimeout(() => runCommand(what), 0);
+}
 const renderTips = () => { renderSidebar(); renderAssist(); };
 function bindNextStep(root) {
   root.querySelectorAll("[data-next]").forEach((b) => (b.onclick = () => {
@@ -2641,7 +2655,7 @@ function bindNextStep(root) {
     if (what === "hide") { S.nextHidden = n.id; renderTips(); return; }
     if (what === "skip") { S.nextSkipChapters = { ...S.nextSkipChapters, [n.title]: true }; renderTips(); return; }
     if (what === "check") return runCheck();
-    if (n.title) { select("title", n.title); setTimeout(() => runCommand(what), 0); return; }
+    if (n.title) { select("title", n.title); runWhenReady(what); return; }
     runCommand(what);
   }));
 }
@@ -3581,27 +3595,8 @@ function renderTitle(m) {
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
   // (a name button playing the chapter takes the new name too, DECISIONS §167)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
-    const i = Number(inp.dataset.chName), name = inp.value.trim();
-    const was = chapterEntries(P().titles.find((y) => y.id === ti.id))[i], before = was?.name || "";
-    let labels = [];
-    try {
-      labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: ti.id, chapter: i + 1, old: before, name } })).labels;
-    } catch (e) { alert(nlError(e)); inp.value = before; return; }
-    // (the chapter by its time: one added or deleted while the server
-    // answered moves the numbers; a chapter gone since is left alone)
-    const at = (p) => {
-      const x = p.titles.find((y) => y.id === ti.id), list = x && was ? chapterEntries(x) : [];
-      return { x, list, e: list.find((c) => Math.abs(c.time - was.time) < 0.0005) };
-    };
-    if (!at(P()).e) return;
-    commit((p) => {
-      const { x, list, e } = at(p);
-      e.name = name; setChapters(x, list);
-      for (const l of labels) {
-        const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
-        if (b) b.label = l.label;
-      }
-    });
+    const before = await renameChapter(ti.id, Number(inp.dataset.chName), inp.value);
+    if (before != null) inp.value = before;
   }));
   m.querySelectorAll("[data-poster]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x), e = list[Number(b.dataset.poster)];
@@ -3613,6 +3608,78 @@ function renderTitle(m) {
   renderSubEditor(ti, () => Number(scrub.value), seek);
 }
 
+// A chapter named `text` (a line break in it: where its label breaks on the
+// chapter menu), and the name buttons playing it; gives the name back when
+// it could not be done.
+async function renameChapter(tid, i, text) {
+  const rows = text.split(/\r\n|[\r\n]/).map((x) => x.trim()).filter(Boolean), name = rows.join(" ");
+  const broken = rows.length > 1 ? rows[0] + "\n" + rows.slice(1).join(" ") : undefined;
+  const was = chapterEntries(P().titles.find((y) => y.id === tid))[i], before = was?.name || "";
+  let labels = [];
+  try {
+    if (name !== before) labels = (await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: tid, chapter: i + 1, old: before, name } })).labels;
+  } catch (e) { alert(nlError(e)); return before; }
+  // (the chapter by its time: one added or deleted while the server
+  // answered moves the numbers; a chapter gone since is left alone)
+  const at = (p) => {
+    const x = p.titles.find((y) => y.id === tid), list = x && was ? chapterEntries(x) : [];
+    return { x, list, e: list.find((c) => Math.abs(c.time - was.time) < 0.0005) };
+  };
+  if (!at(P()).e) return null;
+  commit((p) => {
+    const { x, list, e } = at(p);
+    e.name = name; e.broken = broken; setChapters(x, list);
+    for (const l of labels) {
+      const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
+      if (b) b.label = l.label;
+    }
+  });
+  return null;
+}
+// The chapter menu the app makes: a chapter clicked on its picture opens its
+// name there, on the lines it is to have (DECISIONS §448)
+function drawChapterSpots() {
+  const stage = $("#stage"), gen = generatedMenus().find((g) => g.id === S.sel.id), r = S.preview;
+  if (!stage || !gen || !r?.buttons) return;
+  stage.querySelectorAll(".ch-spot").forEach((n) => n.remove());
+  const W = 720, H = discH(), ti = P().titles.find((x) => x.id === gen.title);
+  for (const b of r.buttons) {
+    const ch = /^chapter:(.+):(\d+)$/.exec(b.action || "");
+    if (!ch || ch[1] !== gen.title) continue;
+    const i = Number(ch[2]) - 1, [x0, y0, x1, y1] = b.rect, el = document.createElement("button");
+    el.className = "ch-spot"; el.dataset.spot = i; el.title = t("cm_edit_label");
+    el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i]?.name || i + 1}`);
+    el.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;width:${(x1 - x0) / W * 100}%;height:${(y1 - y0) / H * 100}%`;
+    el.onclick = () => editChapterLabel(ti.id, i, el);
+    stage.appendChild(el);
+  }
+}
+function editChapterLabel(tid, i, spot) {
+  $("#ch-edit")?.remove();
+  const stage = $("#stage"), c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
+  if (!c) return;
+  const box = document.createElement("div");
+  box.id = "ch-edit"; box.className = "ch-edit";
+  box.innerHTML = `<label for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+    <textarea id="ch-edit-text" rows="2">${esc(c.broken || c.name)}</textarea>
+    <div class="hint">${esc(t("cm_edit_hint"))}</div>
+    <div class="row"><span class="spacer"></span><button class="small" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
+  stage.appendChild(box);
+  // (beside the chapter, inside the picture)
+  const top = spot.offsetTop + spot.offsetHeight, H = stage.clientHeight, W = stage.clientWidth;
+  box.style.left = Math.max(0, Math.min(spot.offsetLeft, W - box.offsetWidth)) + "px";
+  box.style.top = Math.max(0, Math.min(top, H - box.offsetHeight)) + "px";
+  const text = $("#ch-edit-text"), close = () => { box.remove(); $(`#stage [data-spot="${i}"]`)?.focus(); };
+  const save = async () => { box.remove(); if (text.value.trim() !== (c.broken || c.name).trim()) await renameChapter(tid, i, text.value); };
+  $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
+  box.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+  };
+  text.focus(); text.select();
+}
 // ---------------------------------------------------------------- start and end (§205)
 // A title of one recording keeps the part from its start to its end (`in`,
 // `out`: the recording's times); a title made of clips sets the in or out of
@@ -4819,6 +4886,7 @@ function renderTitleInspector(el) {
         ["thumbnail_mask", "thumb_mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")]], "rectangle"]].map(([k, l, opts, d0]) =>
         `<label class="field"><span>${t(l)}</span>${selectHtml(k, opts, cmo[k] || dcm[k] || d0, `data-cms="${k}" data-default="${dcm[k] || d0}" ${noLabel(k)}`)}</label>`).join("")}
       ${cmSelectionHtml(cmo, dcm, cmLabels)}
+      <div id="cm-colours">${colourSetHtml(cmo, dcm)}</div>
       <label class="field"><span>${t("cm_page_format")}</span><input class="mono" data-cmp="page_format" value="${esc(cmo.page_format ?? "")}" placeholder="  ({p}/{pages})"><div class="hint">${esc(t("cm_page_format_hint"))}</div></label>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-to-disc" title="${esc(t(cmLook ? "cm_to_disc_hint" : "cm_to_disc_none"))}" ${cmLook ? "" : "disabled"}>${t("cm_to_disc")}</button></div>
       <div class="row"><span class="spacer"></span><button class="small" id="cm-convert" title="${esc(t("cm_convert_hint"))}">${t("cm_convert")}</button></div>
@@ -4951,6 +5019,7 @@ function renderTitleInspector(el) {
   };
   // the generated menu as ordinary menus to edit one by one (#233, §368):
   // asked first, as they no longer follow the chapters; one Undo takes it back
+  if ($("#cm-colours")) bindColourSet($("#cm-colours"), null, (k, v) => cmSet(k, v));
   if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   // (labels on or off: no key for the disc's, else the title's own; §389)
@@ -5153,9 +5222,11 @@ function renderMenu(m) {
   if (gen) {
     const ti = P().titles.find((x) => x.id === gen.title);
     m.innerHTML = `<div class="card"><div class="hint" title="${esc(t("generated_menu", { t: ti?.name || gen.title }))}">${esc(t("generated_menu", { t: shortName(ti?.name || gen.title) }))}
-      <button class="small" id="go-title">${t("go_to_title")}</button></div></div>
+      <button class="small" id="go-title">${t("go_to_title")}</button></div><div class="hint" id="cm-edit-tip">${esc(t("cm_edit_tip"))}</div></div>
       <div class="stage-wrap"><div class="stage" style="width:${w}px;height:${h}px" id="stage"></div></div>`;
     $("#go-title").onclick = () => select("title", gen.title);
+    // (the picture there was stays until the new one is drawn)
+    if (S.genShown?.id === gen.id) $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`;
     requestPreview(gen.id, null, true);
     return;
   }
@@ -5770,9 +5841,10 @@ function themed(menu, key, builtIn) {
   const own = menu?.[key], th = P()?.disc?.theme || {};
   return own != null && own !== "" ? own : th[key] != null && th[key] !== "" ? th[key] : builtIn;
 }
-function colourSetHtml(menu) {
+// (`base`: what a chapter menu takes from the disc's settings before the theme)
+function colourSetHtml(menu, base) {
   return `<h3>${t("colour_set")}</h3>${COLOUR_SET.map(([k, l, d0]) => {
-    const def = d0 && themed(null, k, d0);
+    const def = d0 && (base?.[k] || themed(null, k, d0));
     const on = def || menu[k], c = splitColour(menu[k], def || "#FFFFFF66");
     return `<label class="field" data-nobind><span>${t(l)}</span><div class="row cset">
       ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${menu[k] ? "checked" : ""} title="${esc(t("cs_normal_hint"))}">`}
@@ -5781,13 +5853,15 @@ function colourSetHtml(menu) {
       <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></div></label>`;
   }).join("")}<div class="hint">${esc(t("cs_hint"))}${isBD() ? "" : " " + esc(t("cs_dvd"))}</div>`;
 }
-function bindColourSet(root, menu) {
+function bindColourSet(root, menu, set) {
   const write = (k) => {
     const on = root.querySelector(`[data-cs-on="${k}"]`);
     const rgb = root.querySelector(`[data-cs="${k}"]`).value, pct = Number(root.querySelector(`[data-cs-a="${k}"]`).value);
+    const v = on && !on.checked ? undefined : joinColour(rgb, pct);
+    if (set) { set(k, v); return; }
     commit((p) => {
       const mm = p.menus.find((x) => x.id === menu.id);
-      if (on && !on.checked) delete mm[k]; else mm[k] = joinColour(rgb, pct);
+      if (v === undefined) delete mm[k]; else mm[k] = v;
     });
     S.preview = null; renderMain();
   };
@@ -6010,6 +6084,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
     if (!still()) return;
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
+    if (generated) { S.genShown = { id: menuId, image: r.image }; drawChapterSpots(); }
   } catch (e) {
     if (!still()) return;
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
@@ -6173,6 +6248,7 @@ function renderMenuInspector(el) {
         : `<label class="field"><span>${t("size")}</span><input type="number" data-k="size" min="2" max="576" value="${it.size || ""}" placeholder="${themed(menu, "font_size", 32)}"><div class="hint">${esc(t("size_hint"))}</div></label>
         <label class="field"><span>${t("color")}</span><input type="color" data-k="color" value="${esc(String(it.color || themed(menu, "text_color", "#FFFFFF")).slice(0, 7))}"></label>`}
       </div>
+      ${sel.kind === "button" ? `<div id="btn-colours">${colourSetHtml(menu)}<div class="hint">${esc(t("cs_all_buttons"))}</div></div>` : ""}
       ${sel.kind === "text" ? `<h3>${t("paragraph")}</h3><div class="grid2">
         <label class="field"><span>${t("para_align")}</span>${selectHtml("align", [["left", t("para_left")], ["center", t("para_center")], ["right", t("para_right")]], it.align || "left")}</label>
         <label class="field"><span>${t("line_spacing")}</span><input type="number" data-k="line_spacing" min="-576" max="576" value="${it.line_spacing || 0}"></label>
@@ -6218,6 +6294,7 @@ function renderMenuInspector(el) {
     bindTransform(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i]);
     if (sel.kind === "text") bindAnimate(el, (p) => find(p).texts[sel.i]);
     bindPage(el, (p) => (sel.kind === "button" ? find(p).buttons : find(p).texts)[sel.i]);
+    if ($("#btn-colours")) bindColourSet($("#btn-colours"), menu);
     // Number: the button moves to that place; the others close up
     if ($("#btn-number")) $("#btn-number").onchange = (e) => {
       const to = Number(e.target.value);
@@ -6674,6 +6751,7 @@ async function runCheck() {
     const s = r.summary;
     S.checkedProject = checked;           // (the next step is Build until the project changes: §199)
     if (S.leftTab !== "build") renderSidebar();
+    renderAssist();
     openModal(`<h2>✓ ${t("check_ok")}</h2>
       <p>${t("estimated")}: <b>${fmtBytes(s.estimated_bytes)}</b> ${t("of")} ${fmtBytes(s.capacity_bytes)}</p>
       ${budgetHtml(s)}

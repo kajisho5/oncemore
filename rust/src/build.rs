@@ -1526,6 +1526,7 @@ impl Builder<'_> {
         let t = &t;
         let mut chapters: Vec<f64> = Vec::new();
         let mut names: Vec<Json> = Vec::new();
+        let mut breaks: Vec<Json> = Vec::new();
         let mut posters: Vec<Option<f64>> = Vec::new();
         let built = self.built_as();
         let most = chapter_limit(&built);
@@ -1581,15 +1582,24 @@ impl Builder<'_> {
             posters.push(p);
             let n = one_line_json(&getn(&spec, "name"));
             names.push(if n.truthy() { n } else { Json::Null });
+            breaks.push(match getn(&spec, "name").as_str() {
+                Some(x) => {
+                    let two = crate::project::picture_label(x);
+                    if two.contains('\n') { Json::Str(two) } else { Json::Null }
+                }
+                None => Json::Null,
+            });
         }
         if chapters.is_empty() || chapters[0] != 0.0 {
             if !chapters.is_empty() && chapters.iter().cloned().fold(f64::INFINITY, py_min) > 0.0 {
                 chapters.insert(0, 0.0);
                 names.insert(0, Json::Null);
+                breaks.insert(0, Json::Null);
                 posters.insert(0, None);
             } else if chapters.is_empty() {
                 chapters = vec![0.0];
                 names = vec![Json::Null];
+                breaks = vec![Json::Null];
                 posters = vec![None];
             }
         }
@@ -1964,6 +1974,7 @@ impl Builder<'_> {
             web_quality: getn(t, "web_quality"),
             audio_passthrough: truthy(&audio, "passthrough") || is_dts,
             chapter_names: names,
+            chapter_breaks: breaks,
             chapter_posters: posters,
             scan: get_or(t, "scan", s("auto")),
             transcode: get_or(t, "transcode", Json::Bool(true)),
@@ -3223,7 +3234,10 @@ impl Builder<'_> {
         }
         let mut names: Vec<Vec<char>> = Vec::new();
         for ci in 0..n {
-            let given = title.chapter_names.get(ci).cloned().unwrap_or(Json::Null);
+            let given = match title.chapter_breaks.get(ci) {
+                Some(b) if b.truthy() => b.clone(),
+                _ => title.chapter_names.get(ci).cloned().unwrap_or(Json::Null),
+            };
             let text = if given.truthy() {
                 str_of(&given)
             } else {
@@ -3347,7 +3361,7 @@ impl Builder<'_> {
         if labelled
             && names
                 .iter()
-                .any(|x| ms.width(x, ls) > gi(&grid, "label_w") as f64)
+                .any(|x| x.contains(&'\n') || ms.width(x, ls) > gi(&grid, "label_w") as f64)
         {
             let mut sizes = vec![label_size.clone()];
             if !has(spec, "label_size") && json_lt(&Json::Int(18), &label_size) {
@@ -3402,6 +3416,11 @@ impl Builder<'_> {
                 label_size = size;
                 ls = label_size.f();
                 lines = 2;
+            }
+        }
+        if lines == 1 {
+            for x in names.iter_mut() {
+                x.iter_mut().filter(|c| **c == '\n').for_each(|c| *c = ' ');
             }
         }
         let label_frame = if labelled && !line {

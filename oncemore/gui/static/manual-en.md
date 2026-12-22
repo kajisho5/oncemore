@@ -36,8 +36,30 @@ task is done: see [What do you want to do?](#guide).
 6. **File > Check project** estimates the size and lists problems; **File >
    Build** writes the disc.
 
+**File > Quick disc…** does all of this in one go: drop the recordings and
+choose DVD or Blu-ray, and it makes a project with a title for each file,
+chapters, chapter menus and a top menu, then builds the disc. The project is
+an ordinary one afterwards.
+
 Everything you change is saved by itself in `project.oncemore.json` in the
 project folder. Undo (⌘Z / Ctrl+Z) goes back step by step.
+
+## Assistant {#assistant}
+
+The **Assistant** is a line under the tools, always there. It says what to do next, or what is wrong with the
+links, with buttons that repair it.
+
+* **More** opens four things: what a viewer meets in order once the disc goes in, every problem found, what is
+  often done on this screen, and a search of the questions. It looks in [Questions and answers](#faq) and the
+  rest of this help.
+* **Add a button**: a menu nothing opens gets a button on the disc's first menu.
+* **Open it with the Menu key**: the remote's Menu key opens it while its title plays.
+* **Keep only the pictures**, **Keep only the names**: when a title has two menus for choosing a chapter, one of them
+  stays. What led to the other opens the one you keep ([A menu of names or a chapter menu](#names-or-chapters)).
+* **Do without it**: the menu is taken off the disc. The chapters stay.
+
+**Undo** takes any of them back. **×** puts the assistant away; **Help > Assistant** brings it back. It uses no
+network and no AI: it looks at the project and this help only.
 
 ## What do you want to do? {#guide}
 
@@ -85,11 +107,14 @@ panels and amber timecode) and where the media cache lives.
 
 A project is a folder: `project.oncemore.json` (the disc's description),
 `media/` (your files), `output/` (built discs) and `exports/` (frames,
-menus and subtitles you save as files).
+menus and subtitles you save as files). `removed/` holds files you took out of
+the project. Two more are hidden in the Finder: `.oncemore-cache/` (encoded
+titles and menus, made again when needed) and `.oncemore-backup/`.
 
 * **File > Open project…** and **Open recent project** switch projects;
   **Save as…** copies the whole project folder to a new place and opens the
-  copy.
+  copy; built discs, the cache and the backups are not copied, and a linked
+  recording stays a link.
 * **From the Finder** (the Mac app): a project folder whose name ends in
   `.oncemore` (`Wedding.oncemore`) shows as one document, and a double-click
   opens it; *Show Package Contents* opens it as a folder. Any project folder,
@@ -162,6 +187,11 @@ project's assets; they live in `media/`.
 * **File > Replace asset…** points every use of one file to another. It is
   also how a missing file is found again: **Locate asset…** offers the
   missing ones first.
+* **Remove from project** (right-click a file in the Project panel) and **File >
+  Remove unused files…** take files the project does not use out of `media/`.
+  They are moved to `removed/` in the project folder, not deleted; move one
+  back to `media/` to have it again. A file in use is refused: replace it
+  first.
 * **File > Interpret footage…** sets a title's aspect ratio and how its
   picture is scanned (progressive, interlaced, film with pulldown, or
   telecined film to recover).
@@ -222,9 +252,12 @@ together, or a slideshow.
   look** shows page 1 of the menu with the names as they are. Closing the
   dialog stops the reading of the recording. Afterwards drag a chapter mark
   (its line or its label, with the mouse or a finger) to move it (its
-  name and its button go with it); a click on it moves the playhead there; adding or removing chapters in between
-  shifts the buttons after it, so find again with another list or setting
-  instead.
+  name and its button go with it); a click on it moves the playhead there; when you add or remove a
+  chapter in between, the other buttons keep their own chapters. A chapter you
+  add gets no button in the menu `program`, and the button of one you remove
+  plays the chapter before it, so for another number of acts find again with
+  another list or setting. A DVD title holds 99 chapters, a Blu-ray title 999;
+  a list holds 99 names.
   Tick **No menu of names** to put in only the chapters and their names: no
   menu `program` is made, and first play and the title's *When it ends* stay as
   they are (it starts ticked on a title with a chapter menu of its own).
@@ -249,8 +282,10 @@ together, or a slideshow.
   writes them in any of the three forms to `exports/`.
 * **Timeline > Clear all chapter points** removes them.
 * Each chapter can have a name and a **poster frame** (the picture its
-  button shows): **Timeline > Set poster frame at playhead**, or ⌘⌥-drag
-  from a chapter mark. **View > Show chapter names** shows the names on the
+  button shows): **Timeline > Set poster frame at playhead**, **Poster** beside
+  the chapter under the title's picture, or ⌘⌥-drag from a chapter mark.
+  Without one, the picture is taken 1 second after the chapter starts
+  (**Thumbnail offset (s)** in the disc's properties changes it). **View > Show chapter names** shows the names on the
   timeline.
 
 ### Sound and subtitles {#audio-subtitles}
@@ -276,10 +311,10 @@ together, or a slideshow.
 * A phone's **HDR** video (HLG or PQ) is tone-mapped to SDR, so it does not
   look washed out on the disc (the title's *Tone-map HDR to SDR*, on).
 * **Sound out of step, or too quiet**: in the title's Properties, *Sound
-  delay* moves the sound against the picture (positive: later, -2000 to
-  2000 ms; chapters and subtitles stay); *Loudness* brings the title to
+  delay* moves the sound against the picture (positive: later, in
+  ms; chapters and subtitles stay); *Loudness* brings the title to
   -23 LUFS (for a disc) or -16 LUFS (for the web), measured first; *Volume*
-  adds -20 to 20 dB. When either raises the sound, a limiter keeps its peaks
+  adds or takes away dB (more than 20 is rarely wanted). When either raises the sound, a limiter keeps its peaks
   under -1 dBFS (in step with the picture); the check says when a volume
   after the loudness would have passed full scale. A title without sound
   is warned about if it has these settings. Not for sound copied as it is.
@@ -376,6 +411,14 @@ Viewer**.
   line under the picture with no frame; without labels, a frame round the
   picture or the line, the choices for labels saying they need them) sit
   under its checkbox and are used once it is ticked.
+  **Use for every title** gives them to the other titles' chapter menus too.
+* The generated chapter menu follows the title's chapters by itself. To be rid
+  of it, untick its checkbox; it is not deleted from the list. **Convert to
+  ordinary menus…** (there too) turns it into menus whose buttons and texts you
+  can move one by one, but they no longer follow the chapters. A label too long
+  for one line takes two, and what still does not fit is left out with *...*.
+* A menu is listed by its **ID** (Properties). Changing it changes every link to
+  the menu.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).
@@ -486,9 +529,12 @@ shape that lights up.
 * A button's **Highlight** (Properties): its own pixels (the letters, or a
   picture's opaque pixels), a frame, a line under it, or a rectangle or
   ellipse drawn on the menu. A highlight picture can replace it.
-* **Menu > Edit menu colour set…**: the Normal colour (buttons while not
-  selected, optional), the Selected and the Activated colour, each with its
-  opacity.
+* **Colour set** (a button's Properties, or **Menu > Edit menu colour set…**):
+  the Normal colour (buttons while not selected, optional), the Selected and the
+  Activated colour, each with its opacity. Every button of the menu has them.
+* A chapter menu's colours are the **Colour set** under **Chapter menu** in the
+  title's Properties. For every menu at once, use the **Theme** in the disc's
+  Properties.
 * **View > Show highlights** shows every button as the disc will in the
   Normal, Selected or Activated state; **View > Show the menu as on the disc** renders the
   menu exactly as the disc will show it, with the buttons' hit areas.
@@ -576,8 +622,9 @@ an item you can reorder or remove). Link a button to the playlist to play it.
 On a Blu-ray, a title's Menu-key menu becomes its pop-up menu: the remote's
 Pop-up Menu key shows its buttons over the playing picture. **File > Import
 as > Pop-up menu…** makes one from a picture or a Photoshop file. A pop-up
-menu shows what lies inside each button's area; texts and pictures elsewhere
-on the menu, and its background, are left out.
+menu shows what lies inside each button's area. To show the texts, pictures and
+shapes elsewhere on the menu too, choose **All of it (but the background)** under
+**As a pop-up menu** in its properties. The background is always left out.
 
 ## Flowchart {#flowchart}
 
@@ -594,6 +641,9 @@ Title keys).
   link, so moving takes the key. The project keeps where the box goes, also
   when the item is renamed; **Edit > Undo** puts it back, and **Reset
   layout** above the chart places every box automatically again.
+
+A menu of several pages is one box ("5 pages"), and links that go the same way are one line.
+**Show each page of a menu** draws every page. Hold the pointer over a box and only its lines stand out.
 
 ## Project Preview {#preview}
 
@@ -630,8 +680,23 @@ The **Build** panel (next to Project) checks and builds the disc.
 * **File > Build** writes a **DVD** or **Blu-ray** as a disc image (`.iso`),
   a folder (`VIDEO_TS` or `BDMV`) or a burned disc, or the **Web (HTML5)**
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,
-  with its chapters), into `output/` (the Output folder in Build, or the
-  disc's Properties, chooses another), with progress.
+  with its chapters), into `output/` (**Destination** in Build, or **Output
+  folder** in the disc's Properties, chooses another), with progress.
+* **How much fits**: the titles of a DVD share the disc, so the longer the
+  show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
+  fast movement can look blocky: with stereo AC-3 sound that is after about 2
+  hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
+  a dual-layer blank. **Disc size** is in the disc's Properties.
+* **Split into two discs…** appears in the check when a DVD is too full or its
+  picture would be too thin. It makes two new projects beside this one
+  (`-disc1` and `-disc2`) and leaves this one as it is.
+* **Fast encoding** (Build) is for a trial disc: quicker, a little lower in
+  quality.
+* **Pause** holds a build or a transcode until you press **Resume**; a burn
+  cannot be paused. **Lower priority** in Preferences lets your other work go
+  first.
+* **Queue** (Build): **Add to queue** builds several projects one after another,
+  as images or folders; **Add another project…** adds one that is not open.
 * **Burn speed** (Build, when the output is a disc, and Burn disc image):
   *Automatic* leaves it to the writer; a lower speed such as 4× is often more
   reliable on cheap blanks.
@@ -796,6 +861,466 @@ Every command of the menu bar, with its shortcut:
 
 <!-- menu-reference -->
 
+## Questions and answers {#faq}
+
+Short answers to what people ask most. Each names the place in the app and
+links to the part of this help that says more.
+
+### Which one do I use? {#faq-which}
+
+**Do I need the menus called `program`, `program-2`...?**
+
+No, not if you have a chapter menu with thumbnails, or your own menu that
+leads to every act. They are the list of names that **Add chapters from a list
+of names…** makes. The chapters stay when you delete them. [A menu of names or
+a chapter menu](#names-or-chapters) says what to change first.
+
+**What are the menus called `top`, `scenes`, `menu1` or `classic1`?**
+
+Ordinary names with no special meaning. `top` is the first menu of a built-in
+preset, `scenes` its chapter menu (listed as "Chapters (title)"), and `menu1`
+or `classic1` a menu made blank or from a template. The name of a menu you
+edit is its **ID** in Properties. Change it as you like: everything that
+points to the menu is changed with it. It is not shown on the disc. See
+[Menus](#menus).
+
+**Should I use a menu of names or a chapter menu?**
+
+A chapter menu if people choose by the picture, a menu of names if they choose
+by the words. One of the two is enough. See [A menu of names or a chapter
+menu](#names-or-chapters).
+
+**Chapters in one title, or a title for each part?**
+
+Chapters, if it was filmed in one take and is watched from start to end.
+Separate titles, if each part stands alone and should go back to the menu when
+it ends: **When it ends** is set for a title, not for a chapter. See
+[Chapters](#chapters) and [Titles](#titles).
+
+**Several files: join them, play all, or a playlist?**
+
+Join them if they are one show in several files (**Join files into one
+title**). Use the link **Play all** if every title should also play one after
+another, in the order of the Timelines list. Make a playlist if only some
+titles or chapters should play, or in another order. See [Start and end, and
+files joined](#trim) and [Playlists](#playlists).
+
+**Disc image, folder or disc: which output?**
+
+**Disc image (.iso)**, if you are not sure. It is one file that you can play
+to check, burn as often as you like, and keep. Choose the folder if another
+program asks for `VIDEO_TS` or `BDMV`, and the disc if you want one copy now.
+See [Checking and building](#build).
+
+**DVD, Blu-ray, AVCHD, web or MP4?**
+
+DVD, if you do not know what people will play it on. Blu-ray, if they have a
+Blu-ray player and you want HD. AVCHD is a Blu-ray for a memory card and is
+made in the Terminal. **Web (HTML5)** keeps the menus and plays in a browser.
+**MP4 to share** is plain video with no menus. One project can be built as
+each of them: choose the format in the Build panel. See [Blu-ray](#bluray),
+[AVCHD](#avchd) and [The web version](#web).
+
+**Should I copy a recording into the project or link it?**
+
+Copy it (drop it onto the window) if there is room: the project folder then
+holds everything. Link it (**File > Import as > Link a recording…**) if it is
+too big to have twice. A linked file must stay where it is. See
+[Assets](#assets).
+
+**A still menu or a motion menu?**
+
+A still one, unless the movement matters: it takes less time to make and less
+room on the disc. A motion menu has a video behind the buttons, or thumbnails
+that play. A still menu can have music too. See [Menus](#menus).
+
+**Quick disc or a new project?**
+
+**Quick disc…** if a title for each file, chapter menus and one top menu are
+enough: it makes all of that and builds. You can change the project afterwards
+like any other. Use **New project…** if you want to lay out the menus first.
+See [Getting started](#start).
+
+### What can I delete? {#faq-delete}
+
+**What happens to the buttons when I delete a menu or a title?**
+
+Links to it become *Stop*. oncemore lists them before it deletes, and **Edit >
+Undo** brings everything back. Afterwards **File > Check project** shows what
+leads nowhere. See [Links and navigation](#links).
+
+**Why can I not delete the menu "Chapters (title) 1/5"?**
+
+Because the app makes it from the title's chapters. Untick **Generate a
+chapter menu with thumbnails** in the title's properties and all its pages go.
+See [Menus](#menus).
+
+**Does deleting a title delete my recording?**
+
+No. The file stays in `media/`. To take it out too, right-click it in the
+Project panel and choose **Remove from project**: it is moved to the folder
+`removed`, not deleted. See [Assets](#assets).
+
+**May I delete the original video after I import it?**
+
+Yes, if it was copied (dropped onto the window): the project has its own copy
+in `media/`. No, if it is marked ⇢ in the Project panel: that is a link to the
+original. See [Assets](#assets).
+
+**The project takes a lot of room. What can go?**
+
+First `.oncemore-cache` (hidden in the Finder): the next build makes it again,
+only slower. Then the discs in `output/`, if you can wait for a new build, and
+`removed/`, if you need none of those files. Keep `media/` and
+`project.oncemore.json`: without them the disc cannot be made again. Do it
+while no build is running. See [Projects and saving](#projects).
+
+### Menus and the remote {#faq-remote}
+
+**What appears first when the disc goes in?**
+
+What **When the disc starts** says in the disc's properties. On **Automatic**
+it is the first menu in the list, or the first title if there is no menu. The
+Project panel marks it with ◉. See [Links and navigation](#links).
+
+**Can a video play first, and the menu come after it?**
+
+Yes. Make the video a title, choose it under **When the disc starts**, and set
+that title's **When it ends** to your menu. If you leave *Stop* there, the
+disc stops after the video. See [Links and navigation](#links).
+
+**What happens when a title ends?**
+
+What the title's **When it ends** says. On **Automatic** it goes to the menu
+the disc starts with, or else to the first menu. A button can send the title
+it starts somewhere else: **When it ends (override)** in the button's
+properties. See [Titles](#titles).
+
+**What do the remote's Menu and Title keys do?**
+
+Both open the first menu unless you choose another. The Menu key is set for
+each title (**Menu key opens**), the Title key once for the disc (**Title /
+Top Menu key opens**). On a Blu-ray the Menu key's menu is the title's pop-up
+menu. See [Links and navigation](#links).
+
+**Why does the Return key do nothing in a menu?**
+
+Because no menu is chosen for it. On a DVD, choose one under **Return key goes
+to** in the menu's properties. A Blu-ray cannot have this, so put a back
+button on the menu. See [Menus](#menus).
+
+**The menu's music starts again and again. Can it stop?**
+
+Yes. A menu repeats until someone presses a button. Tick **Hold the picture**
+in the menu's properties: it plays once and then stays, with its buttons
+working. See [Menus](#menus).
+
+**How do I try the buttons before I burn?**
+
+With **File > Try the disc (Project Preview)**: a remote on the screen, and
+the same rules as on the disc. **View > Show the menu as on the disc** only
+shows how one menu will look. See [Project Preview](#preview).
+
+### Chapters {#faq-chapters}
+
+**Can I move a chapter?**
+
+Yes. Drag its mark on the Timeline. Its name and the buttons that play it go
+with it. The first chapter always stays at the start. See
+[Chapters](#chapters).
+
+**Can I rename a chapter after I made the menu?**
+
+Yes. Select the title and type in the field beside the chapter (**Name on the
+chapter menu**). The chapter menu and the menu of names take the new name. See
+[Chapters](#chapters).
+
+**Can I add a chapter later?**
+
+Yes, and the other buttons still play their own chapters. The chapter menu
+with thumbnails shows the new one by itself. A menu of names, or a menu you
+made, gets no button for it: add one, or make the list again. See
+[Chapters](#chapters).
+
+**How many chapters can a title have?**
+
+99 on a DVD, 999 on a Blu-ray. The numbers for titles are the same. A list of
+names holds up to 99. See [Chapters](#chapters).
+
+**The names are one act off. How do I fix it?**
+
+Look at the first name: it belongs to the very start of the recording. If
+something else comes first (an opening, an announcement), give that part a
+name too, or use **Skip at the start**. Then make the list again. See
+[Chapters](#chapters).
+
+### Pictures and letters {#faq-look}
+
+**A thumbnail is black or shows the wrong moment. Can I change it?**
+
+Yes. For one chapter, move the playhead to a good picture and press **Poster**
+beside the chapter. For all of them, change **Thumbnail offset (s)** in the
+disc's properties: pictures are taken 1 second after each chapter starts
+unless you set another time. See [Chapters](#chapters).
+
+**A chapter's label breaks in the wrong place. Can I choose where?**
+
+A break inside 『』 or ( ) is moved before the bracket when the rest fits the second line. For another place, open
+the chapter menu from the list, click the chapter in the picture, press Enter where the second line starts and
+press **OK**.
+
+**A long name is cut off with "...". What can I do?**
+
+Give it more room or a shorter name. In a chapter menu, lower **Chapters a
+page** or **Label size**; a long name already takes two lines there. In a menu
+of names, choose fewer columns under **The menu's look** when you make the
+list. See [Menus](#menus).
+
+**How large should letters be for a TV?**
+
+12 or more; larger is safer. A DVD menu is only 720 × 480 (or 720 × 576)
+pixels, so small letters blur. Look at the menu with **View > Show the menu as
+on the disc**. See [Menus](#menus).
+
+**Can I use my own font?**
+
+Yes. Add its `.ttf` or `.otf` file to the project, then choose it under **Disc
+font** in the disc's properties, or for one text in its own. Emoji cannot be
+drawn. If a font lacks a character, the build stops and says so. See [When
+something goes wrong](#trouble).
+
+**Can I move the parts of a chapter menu one by one?**
+
+Not while the app makes it. Use **Convert to ordinary menus…** in the title's
+properties; then every button and text can be moved. After that the menu no
+longer follows the chapters, so finish the chapters first. See
+[Menus](#menus).
+
+### Room and picture quality {#faq-size}
+
+**How many hours fit on a DVD?**
+
+About 2 hours on a DVD-5 and about 3 and a half on a DVD-9 before oncemore
+warns about the picture. More fits, but the longer it is, the coarser the
+picture. **File > Check project** shows it for your project. See [Checking and
+building](#build).
+
+**DVD-5 or DVD-9?**
+
+DVD-5, if it fits: that is the ordinary 4.7 GB disc. DVD-9 holds 8.5 GB and
+needs dual-layer blanks (DVD+R DL). Set **Disc size** in the disc's
+properties. See [Checking and building](#build).
+
+**It does not fit on one disc. What now?**
+
+Use DVD-9 or two discs. When a DVD is too full or its picture too coarse, the
+check shows **Split into two discs…**, which makes two new projects and leaves
+yours as it is. See [Checking and building](#build).
+
+**Why does the DVD look less sharp than my recording?**
+
+Because a DVD holds 720 × 480 (or 720 × 576) pixels, however sharp the
+recording is. For HD, make a Blu-ray. If the picture breaks into blocks when
+things move, the disc is too full: see the question above. If you ticked
+**Fast encoding**, build again without it. See [Blu-ray](#bluray).
+
+**I changed one menu. Is everything encoded again?**
+
+No. Titles and menus that did not change are used again. See [Checking and
+building](#build).
+
+### Burning and copies {#faq-burn}
+
+**Which blank discs do I buy?**
+
+DVD-R or DVD+R for a DVD-5, DVD+R DL for a DVD-9, BD-R for a Blu-ray up to 25
+GB and BD-R DL above that. Your writer must be able to burn that kind. See
+[Many copies of one disc](#copies).
+
+**Which burn speed is best?**
+
+**Automatic** is fine for good blanks. If discs fail or stutter, choose a
+slower **Burn speed**, such as 4×. See [Checking and building](#build).
+
+**Is the burned disc checked?**
+
+Yes, on a Mac: the writer reads every disc back and compares it with the
+image. The dialog says whether it matches. See [Many copies of one
+disc](#copies).
+
+**How do I make many copies?**
+
+Build a disc image once, then use **File > Burn disc image…** and **Burn
+another copy**. Several writers can burn at the same time. See [Many copies of
+one disc](#copies).
+
+**Can I burn it with another program, or on another Mac?**
+
+Yes. Give it the `.iso` and choose its command for burning a disc *image*. Do
+not copy the `.iso` onto a disc as a file: a player cannot play that. See
+[Many copies of one disc](#copies).
+
+**What do I give a duplication or pressing company?**
+
+Ask them first which form they take. If they take a disc image, give them the
+`.iso`; if a folder, build that. Burn one disc and play it all through before
+you order. **File > Print files** makes a case insert and a disc label as PDF.
+See [A case insert and a disc label](#print).
+
+### On the TV and the player {#faq-player}
+
+**The disc does not play. Where do I start?**
+
+Find out whether it is the disc or the content. Play the `.iso` with VLC. If
+that works, burn again on a good blank at a lower speed. A Blu-ray needs a
+Blu-ray player. *Player test disc* in **New project…** shows what your player
+can do. See [When something goes wrong](#trouble).
+
+**On my computer the menus and videos run on as one film. Is the disc broken?**
+
+Probably not. Some video players open an `.iso` as one long video and know
+nothing of DVD menus. Open it with VLC, or use the Project Preview. See
+[Project Preview](#preview).
+
+**Why are there black bars, or a stretched picture?**
+
+Bars appear when the recording and the disc have different shapes, such as an
+old 4:3 video on a 16:9 disc. **Another shape** in the title's properties
+fills the frame instead and cuts the edges. If people look too wide or too
+thin, the title's **Aspect ratio** is wrong. A 16:9 menu on a 4:3 TV always
+has bars above and below. See [Titles](#titles).
+
+**Why are the edges of my menu cut off on the TV?**
+
+Because a TV may hide a little of every edge. Turn on **View > Show safe
+area** and keep words and buttons inside it. See [Objects on a
+menu](#menu-objects).
+
+**NTSC or PAL?**
+
+The one used where the disc will be played; if you send it abroad, ask first.
+NTSC is 720 × 480 pixels at 29.97 frames a second, PAL 720 × 576 at 25. Set
+**TV standard** when you make the project, or in the disc's properties. See
+[Projects and saving](#projects).
+
+**Do I have to set a region code?**
+
+No. oncemore writes no region code and no copy protection. For a disc that
+goes abroad, think of NTSC or PAL instead. See [Known limits](#limits).
+
+**Why is the highlight beside the button on an old TV?**
+
+Because the page has more than 18 buttons. On a 16:9 DVD, keep to 18 or fewer
+on a page and it stays on the buttons on a 4:3 TV too. See [Menus](#menus).
+
+### Sound {#faq-sound}
+
+**One title is louder than the others. Can I even them out?**
+
+Yes. Choose -23 LUFS under **Titles' loudness** in the disc's properties:
+every title is measured and brought to the same level. For one title, use its
+own **Loudness** or **Volume (dB)**. See [Sound and
+subtitles](#audio-subtitles).
+
+**Is 5.1 sound kept?**
+
+Only if you say so. Choose **5.1 surround** under **Channels** in the title's
+settings; otherwise it is mixed to stereo, and the check tells you. Joined
+clips and MP4 or web versions have one sound track. See [Titles](#titles).
+
+**How do I put music in a menu?**
+
+Drop a sound file onto the menu, or choose it under **Music** in the menu's
+properties. The menu lasts as long as the music unless you fill in **Menu
+length (s)**. See [Menus](#menus).
+
+**The sound is ahead of the picture, or behind it. Can I move it?**
+
+Yes, with **Sound delay (ms)** in the title's properties. A positive number
+plays the sound later. See [Sound and subtitles](#audio-subtitles).
+
+### Projects and files {#faq-project}
+
+**Do I have to save?**
+
+No. Every change is saved by itself. If a save fails, a red bar at the top
+says so. See [Projects and saving](#projects).
+
+**Can I go back to how it was yesterday?**
+
+Usually. **Edit > Undo** goes back step by step while the project is open. For
+earlier, use **File > Revert to a saved version…**: the last 30 versions are
+kept. See [Projects and saving](#projects).
+
+**How do I move a project to another Mac?**
+
+Copy the whole project folder. Recordings marked ⇢ are links and do not come
+along: copy those files too, then find them on the other Mac with **File >
+Locate asset…**. See [Assets](#assets).
+
+**Can I use last year's disc for this year's show?**
+
+Yes. Open last year's project, choose **File > Save project as template…**,
+and start this year's from it: the menus and settings come along, the
+recordings do not. **Save as…** copies the project with its recordings
+instead. See [Projects and saving](#projects).
+
+**A menu template or a project template?**
+
+A menu template to use one menu again (**Save menu as template…**), a project
+template to use the whole disc's shape again (**Save project as template…**).
+See [Menus](#menus) and [Projects and saving](#projects).
+
+**I only have the disc, not the project. Can I still use it?**
+
+Yes, for a DVD: **File > Import from disc…** takes its titles and chapters
+back. The menus and subtitles do not come with them. See [A disc read
+back](#import-disc).
+
+**Where is the finished disc?**
+
+In `output/` in the project folder, unless you chose another **Destination**
+in the Build panel. **File > Show project folder** opens it. See [Checking and
+building](#build).
+
+### The app itself {#faq-app}
+
+**How do I update oncemore?**
+
+**Help > Check for Updates…**, then **Check** and **Download**. Quit oncemore,
+unzip the file, and put the new Oncemore.app in Applications in place of the
+old one. Versions before 1.5.0 cannot download it themselves: get the zip from
+oncemore's releases page on GitHub.
+
+**Are my projects kept when I update?**
+
+Yes. Projects are folders of their own, outside the app, and your settings and
+templates are not inside it either. See [Projects and saving](#projects).
+
+**Which version do I have?**
+
+Choose **Help > About oncemore**. **Help > Check for Updates…** shows it too.
+
+**What does the app ask the first time?**
+
+Three things. It starts with a new project (later it opens the last one you
+used). It asks whether to look for updates at each start; either answer is
+fine, and **Preferences…** changes it. When a long job ends while you use
+another app, the Mac asks whether oncemore may send notifications. Without
+them you only miss the message. See [Checking and building](#build).
+
+**Does oncemore send my videos or anything about me?**
+
+No. Everything is made on your Mac, and there is no account. The app connects
+only to GitHub, to look for and download updates, when you ask or if you
+turned on the check at start.
+
+**Can I use the Mac while it builds?**
+
+Yes. If it gets slow, tick **Lower priority** in **Edit > Preferences…**. A
+build can be stopped for a while with **Pause**; a burn cannot. See [Checking
+and building](#build).
+
 ## When something goes wrong {#trouble}
 
 * **A file is missing**: the Project panel lists it first; **File > Locate
@@ -820,7 +1345,8 @@ Every command of the menu bar, with its shortcut:
 * Highlights on a DVD have hard edges and one colour for each state (normal,
   selected, activated); a Blu-ray shows the same shapes in any colour and
   opacity.
-* Subtitles use one font and size for the whole disc; emoji are not drawn.
+* Subtitles use one font for the whole disc (each track can have its own size,
+  margin and alignment); emoji are not drawn.
 * Sound track *n* and subtitle track *n* have one language on the whole disc.
 * Buttons over a title are for DVD, and not yet in a title with subtitles.
-* There is no copy protection, by design.
+* There is no copy protection and no region code, by design.
