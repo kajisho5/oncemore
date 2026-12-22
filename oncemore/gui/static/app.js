@@ -554,6 +554,7 @@ const I18N = {
     // errors, check issues and navigation notes by their code (DECISIONS §189)
     err_project_not_found: "The project file is not there ({file}).", err_bad_json: "The project file cannot be read (line {line}, column {column}).",
     err_project_not_utf8: "The project file is not UTF-8 text ({file}).", err_project_unreadable: "The project file cannot be opened ({file}).",
+    err_needs_2_0: "The project uses what oncemore 2.0 added; this is the engine of 1.6.",
     err_schema_invalid: "The project has settings oncemore cannot use.", err_project_invalid: "The project has problems.",
     err_file_not_found: "File not found ({file}).", err_video_bitrate_range: "The video bitrate is from 1M to 8M.",
     err_web_audio_bitrate_range: "The sound bitrate is from 64k to 320k.", err_page_no_buttons: "Page {n} has no buttons.",
@@ -1322,6 +1323,7 @@ const I18N = {
     // errors, check issues and navigation notes by their code (DECISIONS §189)
     err_project_not_found: "プロジェクトファイルがありません（{file}）。", err_bad_json: "プロジェクトファイルを読めません（{line} 行目 {column} 文字目）。",
     err_project_not_utf8: "プロジェクトファイルが UTF-8 の文字ではありません（{file}）。", err_project_unreadable: "プロジェクトファイルを開けません（{file}）。",
+    err_needs_2_0: "oncemore 2.0 で加わった設定を使ったプロジェクトです。この 1.6 のエンジンでは使えません。",
     err_schema_invalid: "プロジェクトに oncemore が使えない設定があります。", err_project_invalid: "プロジェクトに問題があります。",
     err_file_not_found: "ファイルが見つかりません（{file}）。", err_video_bitrate_range: "映像のビットレートは 1M から 8M までです。",
     err_web_audio_bitrate_range: "音声のビットレートは 64k から 320k までです。", err_page_no_buttons: "{n} ページ目にボタンがありません。",
@@ -9961,7 +9963,10 @@ function applyState(r) {
   S.menuCheck = null; menuCheckLater();
   S.tools = r.tools; S.platform = r.platform; S.version = r.version; S.runningJob = r.job; S.runningJobs = r.jobs;
   S.limits = r.limits || null;
+  S.engine = r.engine || "python";
 }
+// What 2.0 added is made by the Rust engine alone (§491): a control for it is drawn only with that engine.
+const is2 = () => S.engine === "rust";
 async function boot() {
   const m = location.hash.match(/token=([\w-]+)/);
   if (m) { S.token = m[1]; sessionStorage.setItem("oncemore.token", S.token); history.replaceState(null, "", location.pathname); }

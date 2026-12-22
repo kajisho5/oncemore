@@ -105,7 +105,10 @@ BIN = None
 
 def setUpModule():
     global BIN
-    if not CARGO:
+    # (what 2.0 does otherwise for an old project too is left out: §491)
+    os.environ["ONCEMORE_AS_1_6"] = "1"
+    BIN = os.environ.get("ONCEMORE_RUST_BIN")       # (one built already: a developer's quick build)
+    if BIN or not CARGO:
         return
     out = subprocess.run([CARGO, "build", "--release", "--manifest-path", os.path.join(ROOT, "rust", "Cargo.toml"),
                           "--message-format=json-render-diagnostics"], capture_output=True, text=True)
@@ -118,6 +121,10 @@ def setUpModule():
             BIN = msg["executable"]
     if not BIN:
         raise RuntimeError("cargo built no oncemore-core executable")
+
+
+def tearDownModule():
+    os.environ.pop("ONCEMORE_AS_1_6", None)
 
 
 def run_both(cases):

@@ -7,6 +7,15 @@ use crate::tools::REQUIRED;
 /// oncemore.__version__ (the Python package's; tests/test_rust_parity.py
 /// compares the contract, which carries it)
 pub const VERSION: &str = "2.0.0";
+
+/// ONCEMORE_AS_1_6=1, set by the parity tests alone: what 2.0 does otherwise
+/// for an old project too (a correction, a word in an answer) is left out,
+/// so that the rest can be compared with the Python engine (DECISIONS §491)
+pub fn as_1_6() -> bool {
+    static AS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AS.get_or_init(|| std::env::var_os("ONCEMORE_AS_1_6").is_some_and(|v| v == "1"))
+}
+
 pub const SKILL_ID: &str = "oncemore";
 pub const CONTRACT_VERSION: &str = "1.0";
 

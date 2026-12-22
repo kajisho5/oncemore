@@ -945,6 +945,20 @@ def cmd_mcp(args, rep):
     return serve(args.root)
 
 
+def in_2_0(name):
+    """The handler of a command 2.0 added. The Rust engine alone has it (DECISIONS §491); it is
+    declared here too, so that both print the same help and the same contract, and this
+    one says what it needs."""
+    def run(args, rep):
+        needs_2_0(name)
+    return run
+
+
+def needs_2_0(name):
+    """Refuse a command or an option that 2.0 added."""
+    raise ProjectError(f"{name}: this needs oncemore 2.0; this is the 1.6 engine", code="needs_2_0")
+
+
 def make_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS,

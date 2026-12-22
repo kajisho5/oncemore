@@ -1534,6 +1534,12 @@ def build_project(data, path, check_files=True, slots=False, fmt=None):
     if issues:
         raise ProjectError(f"{path}: does not match the project schema", issues,
                            code="schema_invalid")
+    # (what 2.0 added is made by the Rust engine alone; this one is what 1.6 was: §491)
+    late = schemalite.newer(data, load_schema())
+    if late:
+        raise ProjectError(f"{path}: made with a newer oncemore",
+                           [{"path": p, "message": f"this needs oncemore {v}; this is the 1.6 engine"} for p, v in late],
+                           code="needs_2_0")
     b = _Builder(data, path, base, check_files, slots)
     b.fmt = fmt
     project = b.build()

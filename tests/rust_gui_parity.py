@@ -70,7 +70,17 @@ PNG = _png()
 SRT = b"1\n00:00:01,000 --> 00:00:02,000\nHello\n"
 
 
+def setUpModule():                              # (test_rust_parity has its own: §491)
+    os.environ["ONCEMORE_AS_1_6"] = "1"
+
+
+def tearDownModule():
+    os.environ.pop("ONCEMORE_AS_1_6", None)
+
+
 def build_rust():
+    if os.environ.get("ONCEMORE_RUST_BIN"):         # (one built already: a developer's quick build)
+        return os.environ["ONCEMORE_RUST_BIN"]
     out = subprocess.run([CARGO, "build", "--release", "--manifest-path", os.path.join(ROOT, "rust", "Cargo.toml"),
                           "--message-format=json-render-diagnostics"], capture_output=True, text=True)
     if out.returncode:

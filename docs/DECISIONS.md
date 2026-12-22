@@ -14153,3 +14153,17 @@ meant three rounds of the same tests, and for a user three updates in a week.
 * **What 2.0 adds is written once, in Rust.** A project that uses a key only 2.0 knows is refused by the
   Python engine with a message that says so, and the page shows a new control only when the engine
   behind it has it. The Python engine stays what the Rust one is compared with, for everything 1.6 did.
+
+How that is done, the same for every part of 2.0:
+
+* A key of the schema, or a new value of an old key (a branch of `anyOf`), carries `"since": "2.0"`. Both
+  validators pass over the word; Python then walks project and schema together (`schemalite.newer`) and
+  refuses with `needs_2_0`, naming each place.
+* `GET /api/state` of the Rust engine says `"engine": "rust"`; the page asks `is2()` before it draws a control.
+* A new endpoint is in `NEW_IN_2` of `rust/src/gui/api.rs`, a new MCP tool in `rust/src/mcp_tools_2.json`.
+  A new command or option is declared in both engines, so that the help and the contract stay one, and
+  Python's refuses it (`cli.in_2_0`, `cli.needs_2_0`).
+* An old project gives the same disc as in 1.6. Where 2.0 corrects something for it too, the correction is
+  left out under `ONCEMORE_AS_1_6=1` (`contract::as_1_6`), which only the parity tests set.
+
+`tests/test_since_491.py`.

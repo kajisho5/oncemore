@@ -5,7 +5,8 @@ Supported keywords: type, enum, const, properties, required,
 additionalProperties, propertyNames, maxProperties, items, minItems, maxItems,
 minLength, maxLength, pattern, minimum, maximum, anyOf, oneOf, $ref (local
 "#/..." only).
-Annotation keywords (description, default, title, $id, $schema) are ignored.
+Annotation keywords (description, default, title, $id, $schema, since) are ignored
+by `validate`; `newer` reads "since".
 """
 
 import json
@@ -192,6 +193,32 @@ def validate(instance, schema, root=None, path=()):
                 else:
                     errors += best
     return errors
+
+
+def newer(instance, schema, root=None, path=()):
+    """(path, version) of each thing in `instance` that the schema marks with
+    "since": a key, or a value of an old key (a branch of anyOf or oneOf). What
+    is inside one that is marked is new with it, and is not told again."""
+    root = root if root is not None else schema
+    if "since" in schema:
+        return [(_path(path), schema["since"])]
+    out = []
+    if "$ref" in schema:
+        out += newer(instance, _resolve(root, schema["$ref"]), root, path)
+    if isinstance(instance, list) and "items" in schema:
+        for i, item in enumerate(instance):
+            out += newer(item, schema["items"], root, path + (i,))
+    if isinstance(instance, dict):
+        props, extra = schema.get("properties", {}), schema.get("additionalProperties")
+        for key, value in instance.items():
+            sub = props.get(key, extra)
+            if isinstance(sub, dict):
+                out += newer(value, sub, root, path + (key,))
+    for kw in ("anyOf", "oneOf"):
+        for sub in schema.get(kw, []):
+            if not validate(instance, sub, root, path):
+                out += newer(instance, sub, root, path)
+    return list(dict.fromkeys(out))
 
 
 def _typename(v):

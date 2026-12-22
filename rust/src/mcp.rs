@@ -34,6 +34,8 @@ const META: &str = "io.modelcontextprotocol/";
 const PROJECT_FILENAME: &str = "project.oncemore.json";
 /// the tools as mcp.Server.tool_list() gives them
 const TOOLS: &str = include_str!("mcp_tools.json");
+/// The tools 2.0 added, which the Python engine does not have (DECISIONS §491)
+const TOOLS_2: &str = include_str!("mcp_tools_2.json");
 const SCHEMA: &str = include_str!("../../oncemore/project.schema.json");
 
 const INSTRUCTIONS: &str = "\
@@ -269,6 +271,9 @@ pub struct Server<'a> {
 /// The tool list, the presets' ids from the Rust presets
 pub fn tool_list() -> Json {
     let mut tools = json::parse(TOOLS).expect("mcp_tools.json");
+    if let (Json::Arr(ts), Ok(Json::Arr(more)), false) = (&mut tools, json::parse(TOOLS_2), crate::contract::as_1_6()) {
+        ts.extend(more);
+    }
     let ids = Json::Arr(
         presets::list_presets(None)
             .as_arr()

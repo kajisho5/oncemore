@@ -595,7 +595,7 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
         let j = app.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         (j.running(), j.running_all())
     };
-    Ok(obj(vec![
+    let mut o = obj(vec![
         ("version", Json::str(&app.version)),
         ("dir", Json::str(&dir)),
         ("path", Json::Str(at.path())),
@@ -626,7 +626,12 @@ pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
             "jobs",
             Json::Arr(all.iter().map(|j| job_brief(j, true)).collect()),
         ),
-    ]))
+    ]);
+    // (how the page knows that what 2.0 added can be used: §491)
+    if let (Json::Obj(o), false) = (&mut o, crate::contract::as_1_6()) {
+        o.push(("engine".into(), Json::str("rust")));
+    }
+    Ok(o)
 }
 
 /// recent_projects(): File > Open recent, newest first
@@ -763,6 +768,9 @@ pub const PORTED: [&str; 99] = [
     "post_save_as",
     "post_export",
 ];
+
+/// The endpoints 2.0 added, which the Python server does not have (DECISIONS §491)
+pub const NEW_IN_2: [&str; 0] = [];
 
 /// The handler of `name` for `method`: None when there is none (answered 404)
 pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
