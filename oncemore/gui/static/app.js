@@ -503,6 +503,13 @@ const I18N = {
     tc_absolute: "Absolute: the timecode is the title's", tc_relative: "Relative to", sub_offset: "Offset",
     captions: "Closed captions", cc_hint: "Line-21 captions for TVs and players with a caption decoder: an .scc caption file as it is, or a subtitle file sent as pop-on captions (32 characters a row, Latin letters). DVD only.", cc_pal: "Closed captions (line 21) are for NTSC discs.",
     sub_offset_hint: "Taken off every subtitle's time: the start of the source's own timecode (e.g. 01;00;00;00)",
+    why_no_undo: "There is nothing to undo.", why_no_redo: "There is nothing to redo.", why_open_now: "It is open now.", why_not_found: "Its folder was not found.",
+    why_transcoding: "A conversion is running.", why_all_used: "Every file in the project is used.", why_none_missing: "No file of the project is missing.", why_no_slideshow: "The project has no slideshow.",
+    why_no_video: "Import a video first (File > Import as).", why_not_copied: "Nothing has been copied.", why_choose_file: "Choose an imported file, or an object made from one, first.", why_no_menu: "Open a menu first (the Menus tab).",
+    why_no_psd: "This menu was not imported from Photoshop.", why_one_page: "This menu has one page.", why_no_guides: "This menu has no guides.", why_choose_button: "Click a button on the menu first.", why_is_default: "This button is already the one selected first.",
+    why_choose_text: "Click a text on the menu first.", why_choose_label: "Click a button with text on the menu first.", why_is_first: "The disc already starts with this.", why_choose_item: "Choose a title, menu, file or object first.",
+    why_choose_three: "Select three or more objects on the menu first (Shift-click).", why_choose_one: "Select one object only.", why_choose_object: "Click an object on the menu first.",
+    why_no_sub_file: "Import a subtitle file first (File > Import as).", why_no_subs: "This timeline has no subtitles.", why_not_slideshow: "Not for a slideshow.", why_not_now: "Not for what is chosen now.",
     why_no_project: "Open a project first.", why_no_timeline: "Open a timeline first (the Timelines tab).", why_slideshow: "Not for a slideshow, whose chapters are its slides.",
     why_no_recording: "This timeline has no recording yet.", why_clips: "Only for a timeline of one recording, not one made of clips.", why_no_length: "The recording is still being read.",
     why_no_chapters: "This timeline has no chapter points to clear.", why_no_titles: "The project has no timeline yet.", why_no_chaptered: "No timeline has chapter points yet.", why_join: "Choose two or more videos in the Project panel first: Cmd-click (Ctrl-click) each, in the order they are to play.",
@@ -1228,6 +1235,13 @@ const I18N = {
     tc_absolute: "絶対：タイムコードがそのままタイトルの時間", tc_relative: "相対：基準", sub_offset: "オフセット",
     captions: "クローズドキャプション", cc_hint: "キャプションデコーダー付きのテレビやプレーヤー向けの Line 21 キャプション：.scc ファイルはそのまま、字幕ファイルはポップオン方式で送ります（1 行 32 文字、ラテン文字のみ）。DVD のみ。", cc_pal: "クローズドキャプション（Line 21）は NTSC のディスク用です。",
     sub_offset_hint: "各字幕の時間から引く値：素材自身のタイムコードの開始（例 01;00;00;00）",
+    why_no_undo: "取り消せる操作はありません。", why_no_redo: "やり直せる操作はありません。", why_open_now: "今開いているプロジェクトです。", why_not_found: "フォルダーが見つかりません。",
+    why_transcoding: "変換の途中です。", why_all_used: "使っていないファイルはありません。", why_none_missing: "見つからないファイルはありません。", why_no_slideshow: "プロジェクトにスライドショーがありません。",
+    why_no_video: "先に動画を読み込んでください（ファイル › 読み込み）。", why_not_copied: "まだ何もコピーしていません。", why_choose_file: "先に、読み込んだファイルか、それを使ったものを選んでください。", why_no_menu: "先にメニューを開いてください（「メニュー」タブ）。",
+    why_no_psd: "このメニューは Photoshop から読み込んだものではありません。", why_one_page: "このメニューは 1 ページだけです。", why_no_guides: "このメニューにはガイドがありません。", why_choose_button: "先にメニューの上のボタンをクリックしてください。", why_is_default: "すでに、最初に選択されるボタンです。",
+    why_choose_text: "先にメニューの上のテキストをクリックしてください。", why_choose_label: "先にメニューの上の、文字のあるボタンをクリックしてください。", why_is_first: "すでに、ディスクの最初に再生されます。", why_choose_item: "先にタイトル・メニュー・ファイルなどを選んでください。",
+    why_choose_three: "先にメニューの上のものを 3 つ以上選んでください（Shift＋クリック）。", why_choose_one: "1 つだけ選んでください。", why_choose_object: "先にメニューの上のものをクリックしてください。",
+    why_no_sub_file: "先に字幕ファイルを読み込んでください（ファイル › 読み込み）。", why_no_subs: "このタイムラインには字幕がありません。", why_not_slideshow: "スライドショーには使えません。", why_not_now: "今選んでいるものには使えません。",
     why_no_project: "先にプロジェクトを開いてください。", why_no_timeline: "先にタイムラインを開いてください（「タイムライン」タブ）。", why_slideshow: "スライドショーでは使えません（スライドがそのままチャプターになります）。",
     why_no_recording: "このタイムラインにはまだ動画がありません。", why_clips: "1 本の動画でできたタイムラインでのみ使えます（クリップをつないだものは対象外です）。", why_no_length: "動画を読み込んでいる途中です。",
     why_no_chapters: "このタイムラインには消去するチャプターポイントがありません。", why_no_titles: "プロジェクトにまだタイムラインがありません。", why_no_chaptered: "チャプターポイントのあるタイムラインがまだありません。", why_join: "先にプロジェクトパネルで動画を 2 つ以上選んでください（Cmd／Ctrl を押しながら、再生する順にクリック）。",
@@ -7881,6 +7895,8 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("web_audio")}</span><select id="webaudio">
         ${["96k", "128k", "160k", "192k", "256k", "320k"].map((v) => `<option ${(d.web?.audio_bitrate || "160k") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("web_settings_hint"))}</span></div>` : ""}
+      ${fmt === "dvd" ? `<label class="frow"><span class="fl">${t("target")}</span><select id="dvdsize">
+        ${[["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]].map(([v, l]) => `<option value="${v}" ${(d.target || "DVD5") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
       ${fmt === "bluray" ? `<label class="frow"><span class="fl">${t("bd_size")}</span><select id="bdsize">
         ${["BD25", "BD50"].map((v) => `<option ${(d.bluray?.target || "BD25") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="frow"><span class="fl">${t("bd_picture")}</span><select id="bdvideo">
@@ -7918,6 +7934,7 @@ function renderBuild(m, jobOnly = false) {
     if (value === dflt) delete b[key]; else b[key] = value;
     if (Object.keys(b).length) d.bluray = b; else delete d.bluray;
   });
+  if ($("#dvdsize")) $("#dvdsize").onchange = (e) => commit((p) => { p.disc.target = e.target.value; if (e.target.value !== "DVD9") delete p.disc.layer_break; });
   if ($("#bdsize")) $("#bdsize").onchange = (e) => setBluray("target", e.target.value, "BD25");
   if ($("#bdvideo")) $("#bdvideo").onchange = (e) => setBluray("video", e.target.value, "1080");
   // the web version's settings, kept apart in the same way (720, 21 and 160k leave no key; §182)
@@ -12654,7 +12671,40 @@ const cmdItem = (id) => {
     checkable: !!c.on, checked: c.on ? !!c.on() : undefined, disabled: c.app ? false : c.when ? !c.when() : false, run: () => runCommand(id) };
 };
 // (a greyed command that can say why does, in its tooltip; §193)
-const cmdWhy = (it) => { const c = COMMANDS[it.id], k = it.disabled && c?.why ? c.why() : null; return k ? t(k) : ""; };
+const cmdWhy = (it) => { const c = COMMANDS[it.id], k = !it.disabled || !c ? null : c.why ? c.why() : whyGrey(it.id, c); return k ? t(k) : ""; };
+// Why any other command is greyed (DECISIONS §467): no project, no menu or
+// timeline open, nothing chosen, or what the command itself needs
+function whyGrey(id, c) {
+  if (!c.when) return null;
+  if (id === "undo") return "why_no_undo";
+  if (id === "redo") return "why_no_redo";
+  if (/^recent_/.test(id)) return S.recent?.[Number(id.slice(7)) - 1]?.exists ? "why_open_now" : "why_not_found";
+  if (!hasProject()) return "why_no_project";
+  const ti = inTitle() ? curTitle() : null, titles = P().titles || [], b = S.element?.kind === "button" ? curMenu()?.buttons?.[S.element.i] : null;
+  if (S.transcoding && /^transcode_|^render_/.test(id)) return "why_transcoding";
+  const own = {
+    remove_unused: () => "why_all_used", locate_asset: () => "why_none_missing", import_popup: () => "why_no_titles", transcode_all: () => "why_no_titles",
+    new_playlist: () => "why_no_titles", render_slideshows: () => "why_no_slideshow", new_timeline: () => "why_no_video",
+    paste: () => "why_not_copied", edit_original: () => "why_choose_file", edit_psd: () => (inMenu() ? "why_no_psd" : "why_no_menu"),
+    delete_page: () => (inMenu() ? "why_one_page" : "why_no_menu"), clear_guides: () => (inMenu() ? "why_no_guides" : "why_no_menu"),
+    set_link: () => "why_choose_button", default_button: () => (b ? "why_is_default" : "why_choose_button"),
+    convert_button: () => "why_choose_text", convert_object: () => (b && curMenu().buttons.length <= 1 ? "why_last_button" : "why_choose_label"),
+    set_first_play: () => (curItem() ? "why_is_first" : "why_choose_item"),
+    distribute_h: () => (inMenu() ? "why_choose_three" : "why_no_menu"), distribute_v: () => (inMenu() ? "why_choose_three" : "why_no_menu"),
+    add_subtitle_track: () => (ti ? "why_no_sub_file" : "why_no_timeline"),
+    export_subtitles: () => (ti ? "why_no_subs" : "why_no_timeline"), export_subtitles_script: () => (ti ? "why_no_subs" : "why_no_timeline"),
+    // (a timeline's, by what it is made of)
+    ...Object.fromEntries(["interpret_footage", "transcode_settings", "add_audio_track", "trim_start", "trim_end", "save_frame", "transcode_title", "play"]
+      .map((k) => [k, () => (!ti ? "why_no_timeline" : ti.slideshow ? "why_not_slideshow" : isSlot(ti) ? "why_no_recording" : ti.clips ? "why_clips" : "why_no_recording")])),
+  }[id];
+  if (own) return own();
+  if (c.when === inMenu) return "why_no_menu";
+  if (c.when === inTitle) return "why_no_timeline";
+  if (c.when === hasElements || c.when === oneElement || /^(align|drop_shadow|convert)/.test(id)) return !inMenu() ? "why_no_menu" : hasElements() ? "why_choose_one" : "why_choose_object";
+  if (/^(cut|copy|delete|duplicate|rename)$/.test(id)) return "why_choose_item";
+  if (/^(safe_area|exact_preview|select_all)$/.test(id)) return "why_no_menu";
+  return titles.length ? "why_not_now" : "why_no_titles";
+}
 function renderMenubar() {
   const bar = $("#menubar");
   bar.hidden = IN_APP;                        // the Mac app has its own menu bar

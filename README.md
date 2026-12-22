@@ -720,7 +720,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel's encoding column says *Encoded* / *At build* / *Used as it
   is*; the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
-* **Ways to a setting, and reasons** (§322–§327): a title's chapter-menu
+* **Ways to a setting, and reasons** (§322–§327, §467): every greyed menu
+  item says why when the pointer is over it, and DVD-5 or DVD-9 is chosen in
+  Build too. A title's chapter-menu
   *Thumbnail offset* has *Disc setting…*, and the names dialog says where
   the offset is set; + Angle and + Track say why they are greyed; the Build
   panel says what *Fast encoding* and *Encode everything again* are for and

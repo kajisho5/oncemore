@@ -13430,3 +13430,16 @@ menus too.
   *Same look on all pages* (`PAGE_LOOK`); buttons and texts stay.
 
 Tests: `tests/test_pages_466.py`.
+
+## 467. Every greyed command says why, and Build has the size of the DVD
+
+Only the commands of chapters and a few others said why they were greyed (§193);
+the rest were grey without a word. `whyGrey` gives a reason for each of them: no
+project, no menu or timeline open, nothing chosen, or what that command needs.
+The menu shows it over the item. A test walks through the app's views and fails
+for a greyed command that says nothing, so a new one has to have words.
+
+DVD-5 or DVD-9 was only in the disc's Properties, while the Blu-ray's size is in
+Build beside the format; the DVD's is there too now.
+
+Tests: `tests/test_why_467.py`.

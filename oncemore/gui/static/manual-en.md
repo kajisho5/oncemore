@@ -703,7 +703,7 @@ The **Build** panel (next to Project) checks and builds the disc.
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
   hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
-  a dual-layer blank. **Disc size** is in the disc's Properties.
+  a dual-layer blank. **Disc size** is in **Build** and in the disc's Properties.
 * **Split into two discs…** appears in the check when a DVD is too full or its
   picture would be too thin. It makes two new projects beside this one
   (`-disc1` and `-disc2`) and leaves this one as it is.
