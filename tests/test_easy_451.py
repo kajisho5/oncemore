@@ -113,11 +113,16 @@ class TestEasy(unittest.TestCase):
     def test_the_preview_plays_the_video(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
+            # (what plays is noted by the page: the opening's two seconds can be over
+            # before a slow machine is asked; §506)
+            page.evaluate("""() => { window.PLAYED = []; new MutationObserver(() => {
+                if (document.querySelector("#sim-screen video") && S.sim?.title) PLAYED.push(S.sim.title.id);
+            }).observe(document.body, { childList: true, subtree: true }); }""")
             page.evaluate("select('sim')")
             disc_in(page)
             # the opening, then on to its menu by itself; the show, by its button
-            page.locator("#sim-video").wait_for()
             until(page, "S.sim.state.domain === 'menu'")
+            self.assertEqual(set(page.evaluate("PLAYED")), {"open"})
             page.locator("#sim-screen .hit").first.wait_for(timeout=60000)
             page.locator("#sim-screen .hit").first.click()
             until(page, "S.sim.state.domain === 'title' && !!document.querySelector('#sim-video')")

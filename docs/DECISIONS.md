@@ -14160,6 +14160,8 @@ How that is done, the same for every part of 2.0:
   validators pass over the word; Python then walks project and schema together (`schemalite.newer`) and
   refuses with `needs_2_0`, naming each place.
 * `GET /api/state` of the Rust engine says `"engine": "rust"`; the page asks `is2()` before it draws a control.
+  A command marked `in2: true` in `COMMANDS` is in no menu, key or list without that engine, and so is a line
+  of the guide; `MENU_2` puts 2.0's commands into the menu bar, each after the item it belongs to.
 * A new endpoint is in `NEW_IN_2` of `rust/src/gui/api.rs`, a new MCP tool in `rust/src/mcp_tools_2.json`.
   A new command or option is declared in both engines, so that the help and the contract stay one, and
   Python's refuses it (`cli.in_2_0`, `cli.needs_2_0`).
@@ -14169,6 +14171,9 @@ How that is done, the same for every part of 2.0:
 * Its tests are `tests/test_2_*.py`, on the parts of `tests/engine20.py`. They need the engine and are skipped
   without one, so `tools/test_part.py --engine` fails when one of them skips. CI runs them on Linux, the page's
   with late answers once more (§460), and on a Mac what needs no page (§490).
+
+The list of how loud the titles are (§480) met the rule of §469 here: a title's name, or one of its files,
+pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 `tests/test_since_491.py`, `tests/test_2_engine.py`, `tests/test_ci_needs.py`.
 
@@ -14300,3 +14305,34 @@ Blu-ray, 180 33 35 on a DVD.
 ## 505. Faster, smaller, nothing done twice
 
 (2.0, speed: being made)
+
+## 506. The page is tried in the Mac app's own browser, on the app's own engine
+
+The Mac app shows its page in WebKit; every test of the page ran in Chromium. The first run in WebKit
+(99 files on a Mac) failed in eight. Two were faults of the app: a drag that began on some words chose text
+on its way and ended nowhere (§474). One compared two paths of one folder (§479). Five were the tests':
+
+* the preview's opening, two seconds long, was over before a slow machine was asked whether it played:
+  the page notes what plays, and the test asks it afterwards;
+* a finger is something only Chromium lets a test have (a Mac has none);
+* a picture given up is not reported by WebKit: what the page does is looked at, in both;
+* the inner text of a closed list is empty there, and that of a button ends with a line break.
+
+**Twelve files were never run on the Rust engine.** `--engine` looked for the files that start the app's
+server, and these borrow another file's set-up: among them the four that press everything there is (§485).
+They are found now, and `tests/test_ci_needs.py` fails for a page test that is in neither list.
+
+CI's `macos-app-rust` runs them with both, WebKit and the Rust engine, after it has built the app: the files a
+pull request changes, and all at night or when the run is started by hand. It has that place because
+GitHub gives five Mac jobs at a time (§457). Its first run stopped at once: the app's engine is built for a named
+processor, in a folder of that name, and the step looked in the usual one. A test now asks of every job that names
+an engine whether a step before it builds that file.
+
+The disk's free space was compared at two moments, and on a machine that writes all the time they never agreed in
+fifty tries: Python is asked before and after now, and Rust's answer lies between.
+
+The tests that press everything (§485) put the app back after each press, but not what the app remembers: the × of the
+assistant put it away for good, and every press after it met an empty place and was passed over. The settings go back
+too, and the whole panel is pressed.
+
+`python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.

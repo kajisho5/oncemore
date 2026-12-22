@@ -165,8 +165,8 @@ class RustParity(unittest.TestCase):
 
     def test_disk_usage(self):
         # the disk itself, asked by statvfs (statfs on macOS): the same
-        # total as Python's shutil.disk_usage, and the same free bytes when
-        # nothing was written between the two (DECISIONS §439)
+        # total as Python's shutil.disk_usage, and free bytes no further than
+        # what was written meanwhile (Python asks before and after; DECISIONS §439, §506)
         missing = ["/nothing/here", os.path.join(ROOT, "README.md", "x"), "/a\0b"]
         with tempfile.TemporaryDirectory() as tmp:
             def usage(folder):
@@ -179,12 +179,13 @@ class RustParity(unittest.TestCase):
                 with open(os.path.join(tmp, f"{k}.json"), "w", encoding="utf-8") as f:
                     json.dump([{"fn": "space.disk_usage", "args": [folder]}], f)
             for folder in folders:
-                for _ in range(50):                 # (other programs write to it too)
-                    py, rs = list(shutil.disk_usage(folder)), usage(folder)
-                    self.assertEqual(rs[0], py[0], folder)
-                    if rs == py:
+                for _ in range(50):                 # (other programs write to it too, and may delete)
+                    before, rs, after = list(shutil.disk_usage(folder)), usage(folder), list(shutil.disk_usage(folder))
+                    self.assertEqual(rs[0], before[0], folder)
+                    if all(min(b, a) <= r <= max(b, a) for b, r, a in zip(before, rs, after)):
                         break
-                self.assertEqual(rs, py, folder)
+                else:
+                    self.fail(f"{folder}: {rs} is not between {before} and {after}")
             for folder in missing:
                 with self.assertRaises((OSError, ValueError)):
                     shutil.disk_usage(folder)

@@ -234,18 +234,20 @@ class TestApp168(unittest.TestCase):
             page.mouse.up()
             self.poll(lambda: abs(self.chapter(1) - was) > 0.5, "moved by its label")
             self.assertAlmostEqual(self.chapter(1), was + 2, delta=0.2)   # (no jump)
-            # a finger, a few pixels beside the line
-            was = self.chapter(1)
-            page.locator(label).wait_for()
-            line = page.locator("#p-timeline .tl-chapter[data-tlch='1']").bounding_box()
-            x, y = line["x"] + line["width"] / 2 + 4, line["y"] + line["height"] - 4
-            cdp = page.context.new_cdp_session(page)
-            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
-            for k in range(1, 7):
-                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - k * pps / 6, "y": y}]})
-            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            self.poll(lambda: abs(self.chapter(1) - was) > 0.5, "moved by a finger")
-            self.assertAlmostEqual(self.chapter(1), was - 1, delta=0.2)
+            # a finger, a few pixels beside the line (Chromium alone lets a test have
+            # one, and a Mac has no touch screen; §506)
+            if browser.browser_type.name == "chromium":
+                was = self.chapter(1)
+                page.locator(label).wait_for()
+                line = page.locator("#p-timeline .tl-chapter[data-tlch='1']").bounding_box()
+                x, y = line["x"] + line["width"] / 2 + 4, line["y"] + line["height"] - 4
+                cdp = page.context.new_cdp_session(page)
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+                for k in range(1, 7):
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - k * pps / 6, "y": y}]})
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                self.poll(lambda: abs(self.chapter(1) - was) > 0.5, "moved by a finger")
+                self.assertAlmostEqual(self.chapter(1), was - 1, delta=0.2)
             # a click on the label: the playhead to the chapter, nothing moved
             was = self.chapter(1)
             page.locator(label).click()

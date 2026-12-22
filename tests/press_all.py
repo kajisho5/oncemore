@@ -34,7 +34,7 @@ QUIET = {
     "the television of the Simulator: its picture, the line over it, the body of the remote": ["#sim-screen > .base", "#sim-osd", "#remote"],
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
-        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", ".next-step", ".panel-foot",
+        ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", "#as-panel", ".next-step", ".panel-foot",
         ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
 
@@ -88,9 +88,25 @@ def make(folder, fmt="dvd"):
         d["titles"][3].pop("buttons")
         d["titles"][0].pop("angles")
         d["menus"].append({"id": "pop", "popup_shows": "buttons", "buttons": [{"id": "x", "label": "RESUME", "x": 60, "y": 380, "action": "title:t1"}]})
+    if test_gui.ENGINE:
+        more(d, fmt, m, ff)
     with open(os.path.join(folder, "project.oncemore.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
     return d
+
+
+def more(d, fmt, media, ff):
+    """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
+    # 2.0 picture
+    # 2.0 sound
+    # 2.0 menus
+    # 2.0 look
+    # 2.0 check
+    # 2.0 reopen
+    # 2.0 encode
+    # 2.0 avchd
+    # 2.0 uhd
+    # 2.0 speed
 
 
 def on(kind, i):
@@ -107,7 +123,21 @@ VIEWS = {
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
     "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
+    # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
+    # 2.0 picture
+    # 2.0 sound
+    # 2.0 menus
+    # 2.0 look
+    # 2.0 check
+    # 2.0 reopen
+    # 2.0 encode
+    # 2.0 avchd
+    # 2.0 uhd
+    # 2.0 speed
 }
+
+# what a view has only when an answer of the app is in: waited for, or it would be looked at without it
+THERE = {"assistant": "#as-panel .as-problems li"}
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
@@ -176,6 +206,10 @@ FRESH = r"""(js) => {
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
   S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
+  // (what the app remembers of a press goes back too, the assistant put away, a panel's width: or every press after it meets another view)
+  const kept = PREF_KEYS.filter((k) => k !== "lang" && store.get(k, null) !== null);
+  kept.forEach((k) => { localStorage.removeItem("oncemore." + k); prefSave(k, null); });
+  if (kept.length) { prefFlush(); applyTheme(); applyBrightness(); initSplitters(); }
   document.activeElement?.blur?.(); window.scrollTo(0, 0);
   (0, eval)(js); renderAll();
 }"""
@@ -185,7 +219,7 @@ class Presser:
     """One browser page on the sample, put back as it was after each press."""
 
     def __init__(self, page, server, folder):
-        self.page, self.server, self.asked = page, server, 0
+        self.page, self.server, self.asked, self.there = page, server, 0, None
         self.file = os.path.join(folder, "project.oncemore.json")
         with open(self.file, encoding="utf-8") as f:
             self.first = f.read()
@@ -215,6 +249,8 @@ class Presser:
         the app answered, every picture there (an answer still on its way draws a list or a chart anew:
         under the mouse, or after the view was looked at; a picture on its way has no height)."""
         self.page.evaluate(FRESH, js)
+        if self.there:
+            self.page.locator(self.there).first.wait_for(timeout=30000)
         self.page.wait_for_function("""([ms, answered]) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
           if (answered && (window.__waits || [...document.images].some((i) => !i.complete && i.loading !== "lazy"))) w.t = Date.now();
           if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=[quiet, answered], timeout=30000)
@@ -222,7 +258,12 @@ class Presser:
     def press(self, i, drag=False, wait=80):
         """Whether anything came of a press (or a drag) on it; None when it is not there now."""
         pg = self.page
-        at = pg.evaluate("""(i) => { const e = document.querySelector(i.path); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return r.width || r.height ? [r.x + i.dx, r.y + i.dy] : null; }""", i)
+        at = pg.evaluate("""(i) => { const e = document.querySelector(i.path); if (!e) return null; e.scrollIntoView({ block: "nearest", inline: "nearest" });
+          const r = e.getBoundingClientRect(), x = r.x + i.dx, y = r.y + i.dy; if (!r.width && !r.height) return null;
+          // (something else lies over that point now, a panel that has grown: it is not seen there. Asked as SEEN asks)
+          const st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}"; document.head.appendChild(st);
+          const hit = document.elementFromPoint(x, y); st.remove();
+          return hit && (hit === e || e.contains(hit) || hit.contains(e)) ? [x, y] : null; }""", i)
         if not at:
             return None
         x, y = at
@@ -245,7 +286,7 @@ class Presser:
 
     def dead(self, view):
         """What is pressed in the view, and which of it does nothing: [{key, words, says}] twice."""
-        js = VIEWS[view]
+        js, self.there = VIEWS[view], THERE.get(view)
         self.fresh(js, 500, True)
         # (what is marked hidden and stands there all the same: a class that says how it is laid out wins over the mark)
         self.ghosts = self.page.evaluate("() => [...document.querySelectorAll('[hidden]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.outerHTML.slice(0, 120))")
