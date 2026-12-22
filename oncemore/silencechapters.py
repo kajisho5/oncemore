@@ -1295,3 +1295,34 @@ def apply(data, title_id, result, menu_id=None, heading=None, options=None, name
     disc.setdefault("first_play", f"menu:{menu_id}")
     result["menu_id"] = menu_id
     return data
+
+
+def chapter_names(title):
+    """The names of a title's chapters as a menu of names lists them, and
+    whether its first chapter is the part before the first act (no name,
+    where another has one). A chapter without a name is "Chapter <n>"."""
+    names = [" ".join(str((c.get("name") if isinstance(c, dict) else None) or "").split())
+             for c in title.get("chapters") or []]
+    head = len(names) > 1 and not names[0] and any(names)
+    names = [n or f"Chapter {k + 1}" for k, n in enumerate(names)]
+    return names[1:] if head else names, head
+
+
+def remake(data, title_id, options=None):
+    """The title's menu of names made again from its chapters as they are
+    now (`apply` with their names): one deleted is gone from it, one added
+    or renamed is in it. The chapters themselves are not touched. Returns
+    the first page's id (DECISIONS §455)."""
+    title = next((t for t in data.get("titles") or [] if t.get("id") == title_id), None)
+    if title is None:
+        raise OncemoreError(f"no title {title_id!r} in the project")
+    if not any(names_of(m, title_id) for m in data.get("menus") or []):
+        raise OncemoreError(f"title {title_id!r} has no menu of names")
+    names, head = chapter_names(title)
+    if not names:
+        raise OncemoreError(f"title {title_id!r} has no chapters")
+    chapters = title["chapters"]
+    result = {"chapters": [0.0] * len(names), "names": names, "head": head}
+    apply(data, title_id, result, options=options)
+    title["chapters"] = chapters
+    return result["menu_id"]

@@ -30,6 +30,7 @@ Imported by tests/test_rust_parity.py, so it runs in CI's parity step,
 which fails on any skip.
 """
 
+import copy
 import json
 import os
 import re
@@ -965,6 +966,14 @@ class RustGuiMedia(unittest.TestCase):
             note("rename", self.said(server, self.ask(server, "POST", "chapter_rename", {
                 "project": made["project"], "title": "talk", "chapter": 2, "old": "Two", "name": "A much longer name"})))
             note("rename, none", self.said(server, self.ask(server, "POST", "chapter_rename", {"title": "nope"})))
+            again = copy.deepcopy(made["project"])
+            chs = next(t for t in again["titles"] if t["id"] == "talk")["chapters"]
+            del chs[1]
+            chs += [{"time": 18.5}, {"time": 19, "name": "Four\nmore"}]
+            for name, more in (("remade", {}), ("remade, options", {"menu_options": {"label_format": "{name}", "per_page": 2}}),
+                               ("remade, no title", {"title": "x"}), ("remade, bad option", {"menu_options": {"per_page": 99}})):
+                note(name, self.said(server, self.ask(server, "POST", "names_menu_remake", dict({"project": again, "title": "talk"}, **more))))
+            note("remade, no menu", self.said(server, self.ask(server, "POST", "names_menu_remake", {"project": dict(again, menus=[]), "title": "talk"})))
             note("names preview", self.said(server, self.ask(server, "POST", "names_menu_preview", names)))
             note("names preview, none", self.said(server, self.ask(server, "POST", "names_menu_preview", {"title": "x"})))
 

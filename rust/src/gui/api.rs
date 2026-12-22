@@ -655,7 +655,7 @@ pub fn recent_projects() -> Vec<Json> {
 pub const NOT_PORTED: [&str; 0] = [];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 96] = [
+pub const PORTED: [&str; 97] = [
     "get_state",
     "put_project",
     "post_new",
@@ -716,6 +716,7 @@ pub const PORTED: [&str; 96] = [
     "post_split_disc",
     "post_scenes",
     "post_chapter_rename",
+    "post_names_menu_remake",
     "post_chapters_plan",
     "post_names_menu_preview",
     "get_probe",

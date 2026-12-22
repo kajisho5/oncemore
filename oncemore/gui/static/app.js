@@ -666,6 +666,7 @@ const I18N = {
     choose_link: "Choose where it goes…",
     ctx_add_button: "Add a button",
     checking_wait: "Checking the project. This can take a while with long videos.",
+    names_stale: "The menu of names does not match the chapters now.", names_remake: "Make it again from the chapters", names_remake_hint: "The names on it become the chapters as they are now. Its look and what you added to it stay.", names_remade: "The menu of names was made again from the chapters.",
     chapter_not_in_names: "The new chapter is not in the menu of names “{m}”: add a button for it there, or make the menu again.",
     copy_same_link: "The copy goes where the first button goes: change its link in Properties.",
     gd_after_end: "Choose what happens after a video ends",
@@ -1364,6 +1365,7 @@ const I18N = {
     choose_link: "行き先を選ぶ…",
     ctx_add_button: "ボタンを追加",
     checking_wait: "プロジェクトをチェックしています。長い動画があると時間がかかります。",
+    names_stale: "名前のメニューが、今のチャプターと合っていません。", names_remake: "今のチャプターから作り直す", names_remake_hint: "メニューの名前を今のチャプターに合わせます。見た目と、自分で足したものは残ります。", names_remade: "名前のメニューを、今のチャプターから作り直しました。",
     chapter_not_in_names: "追加したチャプターは、名前のメニュー「{m}」には入っていません。そのメニューにボタンを足すか、メニューを作り直してください。",
     copy_same_link: "複製したボタンの行き先は、元のボタンと同じです。プロパティで変えられます。",
     gd_after_end: "動画が終わったあとの動きを決める",
@@ -3614,7 +3616,7 @@ function renderTitle(m) {
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
-    ${chapterOfferHtml(ti)}
+    ${chapterOfferHtml(ti)}${namesStaleHtml(ti.id)}
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
@@ -3713,10 +3715,10 @@ function renderTitle(m) {
       setChapters(x, list);
       relinkChapters(p, ti.id, (n) => (n >= k ? n + 1 : n));
     });
-    if (namesMenuOf(ti.id)) sayNote(t("chapter_not_in_names", { m: namesMenuOf(ti.id) }));
+    if (namesMenuOf(ti.id) && !namesPagesOf(ti.id).length) sayNote(t("chapter_not_in_names", { m: namesMenuOf(ti.id) }));
     S.chOffer = { tid: ti.id, added: time }; renderMain();
   };
-  bindChapterOffer(ti);
+  bindChapterOffer(ti); bindNamesStale(ti.id);
   m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
     const i = Number(b.dataset.del), was = nameNumber(chapterEntries(ti)[i].name);
     commit((p) => {
@@ -3795,6 +3797,43 @@ const numbersText = (list) => {
   const one = (x) => `${x.from}→${nameNumber(x.name).text}`, a = list[0], z = list[list.length - 1];
   return t("cm_edit_numbers", { n: list.length, x: list.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
 };
+// The menu of names against the chapters as they are now (§455): what is in it is
+// each chapter once (but a first one with no name, the part before the first act)
+function namesStale(tid) {
+  const pages = namesPagesOf(tid), ti = P().titles.find((x) => x.id === tid);
+  if (!pages.length || !ti) return false;
+  const list = chapterEntries(ti), head = list.length > 1 && !list[0].name && list.some((c) => c.name);
+  const has = pages.flatMap((m) => m.buttons.filter((b) => /^act[0-9]+$/.test(b.id || "")).map((b) => Number(b.action.split(":").pop()))).sort((a, b) => a - b);
+  const all = list.map((_, i) => i + 1), want = head ? all.slice(1) : all;
+  return String(has) !== String(want) && String(has) !== String(all) && S.namesKept?.[tid] !== String(has) + "/" + want.length ? String(has) + "/" + want.length : false;
+}
+function namesPagesOf(tid, p = P()) {
+  return (p.menus || []).filter((m) => {
+    const acts = (m.buttons || []).filter((b) => /^act[0-9]+$/.test(b.id || ""));
+    return acts.length && acts.every((b) => (b.action || "").startsWith(`chapter:${tid}:`));
+  });
+}
+const namesTitleOf = (m) => (P().titles || []).find((ti) => namesPagesOf(ti.id).includes(m));
+const namesStaleHtml = (tid) => (namesStale(tid) ? `<div class="row ch-offer" id="names-stale"><span class="hint">${esc(t("names_stale"))}</span><button class="small primary shrink" id="names-stale-do">${esc(t("names_remake"))}</button>
+    <button class="small shrink" id="names-stale-no" title="${esc(t("ep_close"))}">✕</button></div>` : "");
+function bindNamesStale(tid) {
+  if (!$("#names-stale")) return;
+  $("#names-stale-do").onclick = () => remakeNames(tid);
+  $("#names-stale-no").onclick = () => { S.namesKept = { ...S.namesKept, [tid]: namesStale(tid) }; renderAll(); };
+}
+async function remakeNames(tid) {
+  const ti = P().titles.find((x) => x.id === tid), look = nlLookOf(ti), names = chapterEntries(ti).map((c) => c.name).filter(Boolean);
+  // (names with numbers of their own are not numbered twice)
+  if (names.length && names.filter((n) => nameNumber(n)).length * 2 > names.length) look.label_format = "{name}";
+  const asked = S.project, was = JSON.stringify(asked);
+  let r;
+  try { r = await api("/api/names_menu_remake", { method: "POST", body: { project: asked, title: tid, menu_options: look } }); }
+  catch (e) { alert(nlError(e)); return; }
+  if (S.project !== asked || JSON.stringify(S.project) !== was) return;     // (changed meanwhile: not over it)
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
+  if (S.sel.view === "menu" && !allMenuIds().includes(S.sel.id)) select("menu", r.menu_id); else { S.element = null; S.sels = []; renderAll(); }
+  sayNote(t("names_remade"));
+}
 function chapterOfferHtml(ti) {
   const o = S.chOffer;
   if (!o || o.tid !== ti.id) return "";
@@ -6896,13 +6935,15 @@ function renderMenuInspector(el) {
     };
     return;
   }
+  const namesTi = namesTitleOf(menu);
   const none = [["__none__", t("none")]];
   // (a menu that holds its picture has no loop point or fade-out: those
   // fields are greyed while it does, with the reason; one that still holds
   // a value stays open to clear it, and the clash is said under the box; §333)
   const stillClash = menu.still ? ["loop_point", "fade_out", "buttons_at_loop"].filter((k) => menu[k]).map((k) => t("nl_fx_page", { id: t(k) })) : [];
   const stillOff = (k) => (menu.still && !menu[k] ? `disabled title="${esc(t("still_off_hint"))}"` : "");
-  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div><h3></h3>
+  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>
+    ${namesTi ? `${namesStaleHtml(namesTi.id)}<button class="small" id="names-remake" title="${esc(t("names_remake_hint"))}">${esc(t("names_remake"))}</button>` : ""}<h3></h3>
     <label class="field"><span>${t("id")}</span><input id="menu-id" value="${esc(menu.id)}"></label>
     <label class="field"><span>${t("background")}</span>${selectHtml("background", [...none, ...mediaOf("image").map((x) => [x, x])], menu.background || "__none__")}</label>
     <label class="field"><span>${t("background_video")}</span>${selectHtml("background_video", [...none, ...mediaOf("video").map((x) => [x, x])], menu.background_video || "__none__")}</label>
@@ -6974,6 +7015,7 @@ function renderMenuInspector(el) {
   bindUops(el, find);
   bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
+  if (namesTi) { bindNamesStale(namesTi.id); $("#names-remake").onclick = () => remakeNames(namesTi.id); }
   $("#menu-id").onchange = (e) => {
     const nid = e.target.value.trim(), bad = idProblem(nid, menu.id, allMenuIds());
     if (bad) { refuseField(e.target, bad, menu.id); return; }      // (§332)

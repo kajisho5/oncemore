@@ -56,6 +56,7 @@ API (all JSON unless noted):
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
                                      (`plan`: an id; /api/chapters_plan_cancel stops it)
+  POST /api/names_menu_remake        the menu of names made again from the title's chapters
   POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
@@ -1700,6 +1701,15 @@ class Handler(BaseHTTPRequestHandler):
                                           str(body.get("old") or ""), str(body.get("name") or ""))
         self.json({"labels": [{"menu": m, "button": b, "label": label}
                               for m, b, label in changed]})
+
+    def api_post_names_menu_remake(self, q):
+        """A title's menu of names made again from its chapters as they are
+        now (silencechapters.remake, DECISIONS §455): the whole project as
+        it would be, for the app to put in place."""
+        body = self.body_json()
+        data = copy.deepcopy(body.get("project") or self.app.load() or {})
+        menu_id = silencechapters.remake(data, str(body.get("title", "")), body.get("menu_options"))
+        self.json({"project": data, "menu_id": menu_id})
 
     def api_post_chapters_plan(self, q):
         """Chapters for a title made of one recording: at its pauses or at the

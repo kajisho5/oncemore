@@ -258,6 +258,33 @@ class TestEasy(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_the_menu_of_names_made_again(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("select('title', 't1')")
+            page.evaluate("commit((p) => { p.menus.find((m) => m.id === 'program').texts[0].text = 'SONGS'; })")
+            labels = "namesPagesOf('t1').flatMap((m) => m.buttons).filter((b) => /^act/.test(b.id)).map((b) => b.label)"
+            self.assertEqual(page.locator("#names-stale").count(), 0)
+            n = page.evaluate("S.project.titles[1].chapters.length")
+            # a chapter deleted: said, and one press makes the menu again
+            page.locator("[data-del='1']").click()
+            page.locator("#names-stale-do").click()
+            until(page, f"!document.querySelector('#names-stale')")
+            names = page.evaluate("chapterEntries(S.project.titles[1]).map((c) => c.name).filter(Boolean)")
+            self.assertGreater(len(names), 1)
+            self.assertEqual(page.evaluate(labels), names)
+            self.assertEqual(page.locator("#names-stale").count(), 0)
+            # its heading stays, and one undo brings the menu back as it was
+            self.assertEqual(page.evaluate("S.project.menus.find((m) => m.id === 'program').texts[0].text"), "SONGS")
+            page.evaluate("undo()")
+            self.assertEqual(page.evaluate(f"{labels}.length"), n)
+            # from the menu itself
+            page.evaluate("select('menu', 'program')")
+            page.locator("#names-remake").click()
+            until(page, f"{labels}.length < {n}")
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

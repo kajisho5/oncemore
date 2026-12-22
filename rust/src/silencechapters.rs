@@ -2528,3 +2528,52 @@ pub fn apply(
     json::set(obj_mut(result), "menu_id", Json::Str(menu_id));
     Ok(())
 }
+
+/// The names of a title's chapters as a menu of names lists them, and whether its
+/// first chapter is the part before the first act (§455)
+pub fn chapter_names(title: &Json) -> (Vec<Json>, bool) {
+    let mut names: Vec<String> = list(title.get("chapters"))
+        .iter()
+        .map(|c| match c.get("name") {
+            Some(n) if n.truthy() => squash(&n.to_str()),
+            _ => String::new(),
+        })
+        .collect();
+    let head = names.len() > 1 && names[0].is_empty() && names.iter().any(|n| !n.is_empty());
+    for (k, n) in names.iter_mut().enumerate() {
+        if n.is_empty() {
+            *n = format!("Chapter {}", k + 1);
+        }
+    }
+    (names.into_iter().skip(head as usize).map(Json::Str).collect(), head)
+}
+
+/// The title's menu of names made again from its chapters as they are now (§455)
+pub fn remake(fonts: &mut dyn Fonts, data: &mut Json, title_id: &Json, options: &Json, comp: bool) -> Result<Json> {
+    let titles = list(data.get("titles"));
+    let Some(ti) = titles.iter().position(|t| t.get("id").is_some_and(|i| json::py_eq(i, title_id))) else {
+        return err(format!("no title {} in the project", title_id.repr()));
+    };
+    let mut any = false;
+    for m in list(data.get("menus")) {
+        any = any || names_of(&m, title_id)?;
+    }
+    if !any {
+        return err(format!("title {} has no menu of names", title_id.repr()));
+    }
+    let (names, head) = chapter_names(&titles[ti]);
+    if names.is_empty() {
+        return err(format!("title {} has no chapters", title_id.repr()));
+    }
+    let chapters = titles[ti].get("chapters").cloned().unwrap_or(Json::Null);
+    let mut result = Json::Obj(vec![
+        ("chapters".into(), Json::Arr(vec![Json::Float(0.0); names.len()])),
+        ("names".into(), Json::Arr(names)),
+        ("head".into(), Json::Bool(head)),
+    ]);
+    apply(fonts, data, title_id, &mut result, &Json::Null, &Json::Null, options, true, comp)?;
+    if let Some(Json::Arr(a)) = obj_mut(data).iter_mut().find(|(k, _)| k == "titles").map(|(_, v)| v) {
+        json::set(obj_mut(&mut a[ti]), "chapters", chapters);
+    }
+    Ok(result.get("menu_id").cloned().unwrap_or(Json::Null))
+}

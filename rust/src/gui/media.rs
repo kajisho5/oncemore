@@ -151,6 +151,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_split_disc" => split_disc(ctx),
         "post_scenes" => scenes(ctx),
         "post_chapter_rename" => chapter_rename(ctx),
+        "post_names_menu_remake" => names_menu_remake(ctx),
         "post_chapters_plan" => chapters_plan(ctx),
         "post_names_menu_preview" => names_menu_preview(ctx),
         "get_probe" => probe(ctx),
@@ -343,6 +344,24 @@ fn chapter_rename(ctx: &mut Ctx) -> Res<()> {
         obj(vec![("menu", at(0)), ("button", at(1)), ("label", at(2))])
     });
     ctx.json(&obj(vec![("labels", Json::Arr(labels.collect()))]));
+    Ok(())
+}
+
+fn names_menu_remake(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let mut data = project_or_empty(app, &body)?;
+    let title = Json::Str(py_str(&get_or(&body, "title", s(""))));
+    let options = get(&body, "menu_options");
+    let names = data
+        .get("titles")
+        .and_then(Json::as_arr)
+        .and_then(|a| a.iter().find(|t| t.get("id") == Some(&title)))
+        .map_or(vec![], |t| sc::chapter_names(t).0);
+    let cx = app.cx();
+    let mut fonts = crate::clirun::NameFonts::new(&cx, &data, &names, &options);
+    let menu_id = sc::remake(&mut fonts, &mut data, &title, &options, !cx.py311)?;
+    ctx.json(&obj(vec![("project", data), ("menu_id", menu_id)]));
     Ok(())
 }
 
