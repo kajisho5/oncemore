@@ -139,6 +139,110 @@ impl Cx {
         )
     }
 
+    /// slideshow.apply(title, disc, encode.probe): a show fitted to its music
+    pub fn fit_slideshow(&self, p: &mut Project, ti: usize) -> Result<()> {
+        let d = buildflow::disc_for(p, &p.titles[ti]);
+        let code = crate::prodenv::slideshow_code();
+        crate::slideshow::apply(&mut p.titles[ti], &d, &mut |x| self.probe_j(x), !self.py311, &code)
+    }
+
+    /// slideshow.ensure(title, disc, log, rep), its log beside the render:
+    /// whether it was rendered now
+    pub fn ensure_slideshow(&self, p: &Project, ti: usize, rep: Option<&mut Reporter>) -> Result<bool> {
+        let t = &p.titles[ti];
+        let Some(m) = &t.slideshow else { return raise("AttributeError", "'NoneType' object has no attribute 'slides'") };
+        let show = crate::slideshow::Show::from_model(m);
+        let source = t.source.clone().unwrap_or_default();
+        let log = join(&crate::pypath::dirname(&source), &format!("{}.log", t.id));
+        let d = buildflow::disc_for(p, t);
+        self.tools(|tools| {
+            let (mut cc, mut caches) = (captions::Crate::default(), Caches::default());
+            let mut host = crate::prodenv::SlideRun { t: tools, dvdcc: &mut cc, caches: &mut caches };
+            let mut steps = rep.map(crate::prodenv::SlideSteps);
+            crate::slideshow::ensure(
+                &t.id,
+                &source,
+                &show,
+                &d,
+                &log,
+                !self.py311,
+                &mut host,
+                steps.as_mut().map(|x| x as &mut dyn crate::slideshow::SlideReporter),
+            )
+        })
+    }
+
+    /// server.render_slideshows(project, rep, ids): the slideshows (all, or
+    /// those `ids` names) that are not rendered yet, one after another, each
+    /// a step of "slideshow" with its progress (DECISIONS §281)
+    pub fn render_slideshows(&self, rep: &mut Reporter, p: &mut Project, ids: Option<&[String]>) -> Result<Json> {
+        let shows: Vec<usize> = (0..p.titles.len())
+            .filter(|i| p.titles[*i].slideshow.is_some() && ids.is_none_or(|w| w.contains(&p.titles[*i].id)))
+            .collect();
+        let mut unknown: Vec<&String> = ids.unwrap_or_default().iter().filter(|w| !shows.iter().any(|i| p.titles[*i].id == **w)).collect();
+        unknown.sort();
+        if let Some(u) = unknown.first() {
+            return crate::errors::oncemore("OncemoreError", format!("no slideshow title {}", py::repr_str(u)), vec![]);
+        }
+        let mut weights = vec![];
+        for i in &shows {
+            self.fit_slideshow(p, *i)?;
+        }
+        for i in &shows {
+            let show = crate::slideshow::Show::from_model(p.titles[*i].slideshow.as_ref().unwrap());
+            json::set(&mut weights, &p.titles[*i].id, show.duration(!self.py311)?);
+        }
+        rep.work(&s("slideshow"), &Json::Obj(weights))?;
+        let mut done = vec![];
+        for i in &shows {
+            let id = p.titles[*i].id.clone();
+            let made = self.ensure_slideshow(p, *i, Some(&mut *rep))?;
+            if !made {
+                rep.step(&s("slideshow"), &Json::Str(format!("Slideshow '{id}' already rendered")), &s(&id));
+                rep.progress(crate::prodenv::now(), &s("slideshow"), 1.0, &s(&id), &Json::Null);
+            }
+            json::set(&mut done, &id, s(if made { "rendered" } else { "cached" }));
+        }
+        Ok(obj(vec![("slideshows", Json::Obj(done))]))
+    }
+
+    /// clips.render_preview(title, disc, out, log): the clips (their
+    /// lengths found already) joined into `out`
+    pub fn clip_preview(&self, p: &Project, ti: usize, out: &str, log: &str) -> Result<()> {
+        self.tools(|t| {
+            t.require(&["ffmpeg", "ffprobe"], false, false, "auto")?;
+            pyos::makedirs(&crate::pypath::dirname(out), true)?;
+            let (mut cc, mut caches) = (captions::Crate::default(), Caches::default());
+            let mut e = Encoder::new(t, &mut cc, &mut caches);
+            // the preview is always progressive: frames are what the app
+            // shows; its sound as recorded (its delay, gain and loudness are
+            // the build's; DECISIONS §200)
+            let mut title = p.titles[ti].clone();
+            if title.video_mode.as_deref() != Some("pulldown") {
+                title.video_mode = Some("progressive".into());
+            }
+            title.audio_delay = Json::Int(0);
+            title.audio_gain = 0.0;
+            title.loudness = None;
+            let mut probes = vec![];
+            for c in &title.clips {
+                let source = c.source.clone().unwrap_or_default();
+                json::set(&mut probes, &source, e.probe(&source)?);
+            }
+            let mode = title.video_mode.clone().unwrap_or_default();
+            let d = buildflow::disc_for(p, &p.titles[ti]);
+            let (mut cmd, graph, _) =
+                e.clip_graph(&buildflow::etitle(&title), &Json::Obj(probes), &buildflow::edisc(&d), &mode, true, true, false)?;
+            let total: f64 = title.clips.iter().map(|c| c.duration.unwrap_or(0.0)).sum();
+            let tmp = format!("{out}.{}.part", pyos::pid_tid());
+            cmd.extend(["-filter_complex".to_string(), graph]);
+            cmd.extend(strs(&["-map", "[v]", "-map", "[a0]", "-c:v", "mpeg4", "-q:v", "2", "-c:a", "pcm_s16le", "-t"]));
+            cmd.extend([py::fixed(total, 3), "-f".into(), "matroska".into(), tmp.clone()]);
+            e.run_ffmpeg(&cmd, total, log, None, None, "ffmpeg (clips)", None)?;
+            pyos::replace(&tmp, out)
+        })
+    }
+
     /// `f` with a MenuBuilder of the project in `work`
     pub fn builder<R>(&self, p: &Project, work: &str, reporter: bool, f: impl FnOnce(&mut MenuBuilder) -> Result<R>) -> Result<R> {
         self.tools(|t| {

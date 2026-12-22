@@ -1,5 +1,5 @@
-//! The API's endpoints (gui/server.py's Handler.api_*): those whose work is
-//! ported, and the 501 of the others.
+//! The API's endpoints (gui/server.py's Handler.api_*) that need no program;
+//! those that read recordings, draw or build are in `media`.
 
 use std::sync::Arc;
 
@@ -20,19 +20,19 @@ pub fn py_str(v: &Json) -> String {
 }
 
 /// d.get(key) of a request's body (None: missing)
-fn get(body: &[(String, Json)], key: &str) -> Json {
+pub(super) fn get(body: &[(String, Json)], key: &str) -> Json {
     body.iter()
         .find(|(k, _)| k == key)
         .map(|(_, v)| v.clone())
         .unwrap_or(Json::Null)
 }
 
-fn has(body: &[(String, Json)], key: &str) -> bool {
+pub(super) fn has(body: &[(String, Json)], key: &str) -> bool {
     body.iter().any(|(k, _)| k == key)
 }
 
 /// d[key]: KeyError when missing
-fn item(body: &[(String, Json)], key: &str) -> Res<Json> {
+pub(super) fn item(body: &[(String, Json)], key: &str) -> Res<Json> {
     match body.iter().find(|(k, _)| k == key) {
         Some((_, v)) => Ok(v.clone()),
         None => Err(Fail::Bad(repr_str(key))),
@@ -40,7 +40,7 @@ fn item(body: &[(String, Json)], key: &str) -> Res<Json> {
 }
 
 /// v.get(key) where v may be any value: AttributeError when not a dict
-fn dict_get(v: &Json, key: &str) -> Res<Json> {
+pub(super) fn dict_get(v: &Json, key: &str) -> Res<Json> {
     match v {
         Json::Obj(_) => Ok(v.get(key).cloned().unwrap_or(Json::Null)),
         other => Err(Fail::Bad(format!(
@@ -51,7 +51,7 @@ fn dict_get(v: &Json, key: &str) -> Res<Json> {
 }
 
 /// x or y
-fn or(x: Json, y: Json) -> Json {
+pub(super) fn or(x: Json, y: Json) -> Json {
     if x.truthy() {
         x
     } else {
@@ -75,7 +75,7 @@ fn py_len(v: &Json) -> Res<i64> {
 }
 
 /// int(v) of a JSON value
-fn py_int(v: &Json) -> Res<i64> {
+pub(super) fn py_int(v: &Json) -> Res<i64> {
     match v {
         Json::Bool(b) => Ok(*b as i64),
         Json::Int(i) => Ok(*i),
@@ -95,16 +95,16 @@ fn py_int(v: &Json) -> Res<i64> {
     }
 }
 
-fn obj(pairs: Vec<(&str, Json)>) -> Json {
+pub(super) fn obj(pairs: Vec<(&str, Json)>) -> Json {
     Json::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
-fn strs(v: &[String]) -> Json {
+pub(super) fn strs(v: &[String]) -> Json {
     Json::Arr(v.iter().map(|s| Json::str(s)).collect())
 }
 
 /// An OSError of `path` as Python raises it, by its class
-fn os_fail(e: &std::io::Error, path: &str) -> Fail {
+pub(super) fn os_fail(e: &std::io::Error, path: &str) -> Fail {
     if e.kind() == std::io::ErrorKind::NotFound {
         return Fail::NotFound(path.to_string());
     }
@@ -267,7 +267,7 @@ fn sha_hex(b: &[u8]) -> String {
 }
 
 /// App.load_rev()
-fn load_rev(app: &App) -> Res<(Option<Json>, String)> {
+pub(super) fn load_rev(app: &App) -> Res<(Option<Json>, String)> {
     let mut out = (None, String::new());
     for _ in 0..3 {
         let before = rev(app);
@@ -282,7 +282,7 @@ fn load_rev(app: &App) -> Res<(Option<Json>, String)> {
 }
 
 /// App.output_dir(): disc.output_folder, else output/ (§200)
-fn output_dir(app: &App) -> Res<String> {
+pub(super) fn output_dir(app: &App) -> Res<String> {
     let saved = or(load(app)?.unwrap_or(Json::Null), Json::Obj(vec![]));
     let disc = or(dict_get(&saved, "disc")?, Json::Obj(vec![]));
     let dir = app.dir();
@@ -303,7 +303,7 @@ fn output_dir(app: &App) -> Res<String> {
 }
 
 /// App.rel(full)
-fn rel(app: &App, full: &str) -> String {
+pub(super) fn rel(app: &App, full: &str) -> String {
     crate::pypath::relpath(full, &app.dir())
 }
 
@@ -499,7 +499,7 @@ pub fn save_plain(app: &App, data: &Json) -> crate::errors::Result<String> {
 }
 
 /// App.save(data, rev, tag, follows, force): the file written, its new revision
-fn save(
+pub(super) fn save(
     app: &App,
     data: &Json,
     rev_read: Option<String>,
@@ -564,9 +564,10 @@ fn job_brief(j: &jobs::Job, device: bool) -> Json {
     Json::Obj(o)
 }
 
-/// Handler._state_of(app)
-fn state_of(app: &App) -> Res<Json> {
-    let (data, rev) = load_rev(app)?;
+/// Handler._state_of(at): what the page reads of a project, the one open
+/// (`at` is `app`) or a folder not opened yet
+pub(super) fn state_of(app: &App, at: &App) -> Res<Json> {
+    let (data, rev) = load_rev(at)?;
     let ffmpeg = sys::find("ffmpeg");
     {
         let mut dt = app.drawtext.lock().unwrap();
@@ -577,10 +578,10 @@ fn state_of(app: &App) -> Res<Json> {
         }
     }
     let dr = app.drawtext.lock().unwrap().map_or(Json::Null, Json::Bool);
-    let dir = app.dir();
-    let media = media(app)?;
+    let dir = at.dir();
+    let media = media(at)?;
     let checked = match &data {
-        Some(d) => check(app, d)?,
+        Some(d) => check(at, d)?,
         None => Json::Null,
     };
     let (running, all) = {
@@ -590,7 +591,7 @@ fn state_of(app: &App) -> Res<Json> {
     Ok(obj(vec![
         ("version", Json::str(&app.version)),
         ("dir", Json::str(&dir)),
-        ("path", Json::Str(app.path())),
+        ("path", Json::Str(at.path())),
         ("project", data.unwrap_or(Json::Null)),
         ("rev", Json::Str(rev)),
         ("media", media),
@@ -650,54 +651,11 @@ pub fn recent_projects() -> Vec<Json> {
 
 // -- the endpoints ----------------------------------------------------------------------
 
-/// The endpoints whose work needs modules not yet ported (§416)
-pub const NOT_PORTED: [&str; 42] = [
-    "get_font_faces",
-    "post_menu_check",
-    "post_validate",
-    "post_split_disc",
-    "post_scenes",
-    "post_chapter_rename",
-    "post_chapters_plan",
-    "post_names_menu_preview",
-    "get_probe",
-    "get_adjusted",
-    "get_frame",
-    "get_subtitles",
-    "put_subtitles",
-    "post_slideshow",
-    "post_clips",
-    "post_join",
-    "post_sim",
-    "post_routing",
-    "post_sim_menu",
-    "post_import_psd",
-    "post_proxy",
-    "get_proxy",
-    "post_preview",
-    "post_build",
-    "post_transcode",
-    "post_slideshows",
-    "post_encode_status",
-    "get_waveform",
-    "post_queue",
-    "post_reveal",
-    "post_update_check",
-    "post_update_download",
-    "post_update_start_check",
-    "post_open",
-    "get_drives",
-    "get_disc_titles",
-    "post_import_disc",
-    "get_disc_image",
-    "post_burn_image",
-    "post_switch",
-    "post_save_as",
-    "post_export",
-];
+/// The endpoints not ported yet: none since step 10c (§437)
+pub const NOT_PORTED: [&str; 0] = [];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 54] = [
+pub const PORTED: [&str; 96] = [
     "get_state",
     "put_project",
     "post_new",
@@ -752,6 +710,48 @@ pub const PORTED: [&str; 54] = [
     "post_paste",
     "post_update_reveal",
     "post_chapter_file",
+    "get_font_faces",
+    "post_menu_check",
+    "post_validate",
+    "post_split_disc",
+    "post_scenes",
+    "post_chapter_rename",
+    "post_chapters_plan",
+    "post_names_menu_preview",
+    "get_probe",
+    "get_adjusted",
+    "get_frame",
+    "get_subtitles",
+    "put_subtitles",
+    "post_slideshow",
+    "post_clips",
+    "post_join",
+    "post_sim",
+    "post_routing",
+    "post_sim_menu",
+    "post_import_psd",
+    "post_proxy",
+    "get_proxy",
+    "post_preview",
+    "post_build",
+    "post_transcode",
+    "post_slideshows",
+    "post_encode_status",
+    "get_waveform",
+    "post_queue",
+    "post_reveal",
+    "post_update_check",
+    "post_update_download",
+    "post_update_start_check",
+    "post_open",
+    "get_drives",
+    "get_disc_titles",
+    "post_import_disc",
+    "get_disc_image",
+    "post_burn_image",
+    "post_switch",
+    "post_save_as",
+    "post_export",
 ];
 
 /// The handler of `name` for `method`: None when there is none (answered 404)
@@ -765,7 +765,7 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         _ => format!("{}_{name}", method.to_lowercase()),
     };
     Some(match key.as_str() {
-        "get_state" => state_of(ctx.app).map(|s| ctx.json(&s)),
+        "get_state" => state_of(ctx.app, ctx.app).map(|s| ctx.json(&s)),
         "put_project" => put_project(ctx),
         "post_new" => post_new(ctx),
         "post_stop" => post_stop(ctx),
@@ -828,15 +828,11 @@ pub fn dispatch(ctx: &mut Ctx, method: &str, name: &str) -> Option<Res<()>> {
         "post_paste" => post_paste(ctx),
         "post_chapter_file" => post_chapter_file(ctx),
         "get_update_prefs" => update_prefs_of().map(|p| ctx.json(&p)),
-        // (the download is not ported: the state is the Python's first one)
-        // (nor is there a downloaded update to show)
-        "post_update_reveal" => Err(Fail::NotFound("no downloaded update".into())),
-        "get_update_status" => {
-            ctx.json(&obj(vec![("state", Json::str("idle"))]));
-            Ok(())
-        }
         k if NOT_PORTED.contains(&k) => Err(Fail::NotPorted(format!("{method} /api/{name}"))),
-        _ => {
+        k => {
+            if let Some(r) = super::media::dispatch(ctx, k) {
+                return Some(r);
+            }
             ctx.fail(
                 404,
                 "no such endpoint",
@@ -945,12 +941,8 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
     if get(&body, "preset").truthy() {
         let pid = py_str(&get(&body, "preset"));
         crate::presets::new(&pid, &app.dir(), &get(&body, "label"), &standard, &aspect, true)?;
-    } else if get(&body, "template").truthy() {
-        return Err(Fail::NotPorted("POST /api/new from a project template".into()));
-    } else if get(&body, "sample").truthy() {
-        return Err(Fail::NotPorted(
-            "POST /api/new of a sample or the player test disc".into(),
-        ));
+    } else if get(&body, "template").truthy() || get(&body, "sample").truthy() {
+        super::media::new_from(app, &body, &standard, &aspect, fmt.as_str().unwrap_or("dvd"))?;
     } else {
         let dir = app.dir();
         std::fs::create_dir_all(join(&dir, "media")).map_err(|e| os_fail(&e, &join(&dir, "media")))?;
@@ -971,7 +963,7 @@ fn post_new(ctx: &mut Ctx) -> Res<()> {
         ]);
         save(app, &data, None, None, None, false)?;
     }
-    let s = state_of(app)?;
+    let s = state_of(app, app)?;
     ctx.json(&s);
     Ok(())
 }
@@ -990,7 +982,7 @@ fn post_stop(ctx: &mut Ctx) -> Res<()> {
                 .map(|(_, t)| t.clone())
         };
         if token.is_none() && !stop_id.is_empty() {
-            let now = jobs_clock();
+            let now = jobs::clock();
             j.early_stops.retain(|(_, at)| now - at < EARLY_STOP_KEEP);
             match j.early_stops.iter_mut().find(|(k, _)| *k == stop_id) {
                 Some(e) => e.1 = now,
@@ -1007,12 +999,6 @@ fn post_stop(ctx: &mut Ctx) -> Res<()> {
     }
     ctx.json(&obj(vec![("cancelled", Json::Bool(token.is_some()))]));
     Ok(())
-}
-
-/// time.monotonic() for the stops kept
-fn jobs_clock() -> f64 {
-    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    START.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
 }
 
 fn post_chapters_plan_cancel(ctx: &mut Ctx) -> Res<()> {
@@ -1214,7 +1200,7 @@ fn post_names(ctx: &mut Ctx) -> Res<()> {
 }
 
 /// body.get("project") or self.app.load()
-fn project_or_saved(app: &App, body: &[(String, Json)]) -> Res<Json> {
+pub(super) fn project_or_saved(app: &App, body: &[(String, Json)]) -> Res<Json> {
     let p = get(body, "project");
     if p.truthy() {
         return Ok(p);
@@ -1232,7 +1218,7 @@ fn post_convert_chapter_menu(ctx: &mut Ctx) -> Res<()> {
         Json::str("")
     });
     let build = |d: &Json, p: &str, check: bool| -> crate::errors::Result<Box<crate::model::Project>> {
-        match crate::build::build_project(d, p, check, false, None, &app.schema, &app.host())? {
+        match crate::build::build_project(d, p, check, false, None, &app.schema, &app.host(d))? {
             crate::build::Built::Project(p) => Ok(p),
             crate::build::Built::Invalid {
                 message,
@@ -1259,12 +1245,13 @@ fn post_graph(ctx: &mut Ctx) -> Res<()> {
     let body = ctx.body_json()?;
     let app = ctx.app;
     let data = project_or_saved(app, &body)?;
-    let p = app.build(&data, false, false, None)?;
-    if p.titles.iter().any(|t| !t.clips.is_empty()) {
-        // (clips.apply_all measures the clips with ffprobe: encode's)
-        return Err(Fail::NotPorted(
-            "POST /api/graph of a project with titles made of clips".into(),
-        ));
+    let mut p = app.build(&data, false, false, None)?;
+    // (chapters of titles made of clips; not measured: as they are)
+    if let Err(e) = app.cx().apply_clips(&mut p) {
+        match Fail::from(e) {
+            Fail::Oncemore { .. } | Fail::Project { .. } => {}
+            f => return Err(f),
+        }
     }
     let g = crate::graph::build(&p)?;
     let seen = crate::graph::reachable(&g);
@@ -1385,7 +1372,9 @@ fn get_file(ctx: &mut Ctx) -> Res<()> {
     let ext = crate::pypath::splitext(&full).1.to_lowercase();
     if UNDRAWN_IMAGES.contains(&ext.as_str()) {
         // (App.picture: the picture made PNG by ffmpeg)
-        return Err(Fail::NotPorted("GET /api/file of a TIFF or TGA picture".into()));
+        let data = app.picture(&full)?;
+        ctx.send(200, &data, "image/png", &[]);
+        return Ok(());
     }
     let data = std::fs::read(&full).map_err(|e| os_fail(&e, &full))?;
     let ctype =
@@ -1452,7 +1441,7 @@ fn post_job_pause(ctx: &mut Ctx) -> Res<()> {
     if !pause {
         job.token.resume();
     } else if job.kind == "burn_image" || !job.token.pause() {
-        if job.token.is_cancelled() {
+        if job.token.cancelled() {
             return Err(Fail::oncemore("the job is stopping", "", Json::Null));
         }
         return Err(Fail::oncemore(
@@ -1524,7 +1513,7 @@ pub fn queue_state(app: &App) -> Json {
                 "remaining",
                 left.map_or(Json::Null, |l| crate::py::round(l).unwrap_or(Json::Null)),
             );
-            json::set(&mut e, "cancelling", Json::Bool(job.token.is_cancelled()));
+            json::set(&mut e, "cancelling", Json::Bool(job.token.cancelled()));
         }
         out.push(Json::Obj(e));
     }
@@ -1758,7 +1747,7 @@ fn get_stat(ctx: &mut Ctx) -> Res<()> {
 }
 
 /// Handler._folder_arg(value)
-fn folder_arg(value: Option<&str>) -> Res<String> {
+pub(super) fn folder_arg(value: Option<&str>) -> Res<String> {
     let v = match value {
         Some(v) if !crate::unicode::strip(v).is_empty() => crate::unicode::strip(v),
         _ => return Err(Fail::Bad("missing folder".into())),
@@ -1902,7 +1891,7 @@ fn styles_lib() -> String {
     crate::userstyles::library(&env_get, &sys::home())
 }
 
-fn presets_lib(app: &App) -> crate::encodepresets::Library<'_> {
+pub(super) fn presets_lib(app: &App) -> crate::encodepresets::Library<'_> {
     crate::encodepresets::Library {
         root: crate::encodepresets::library(&env_get, &sys::home()),
         schema: &app.schema,
@@ -1911,7 +1900,7 @@ fn presets_lib(app: &App) -> crate::encodepresets::Library<'_> {
 }
 
 /// `project or self.app.load()`, then `or {}`
-fn project_or_empty(app: &App, body: &[(String, Json)]) -> Res<Json> {
+pub(super) fn project_or_empty(app: &App, body: &[(String, Json)]) -> Res<Json> {
     let p = project_or_saved(app, body)?;
     Ok(if p.truthy() { p } else { Json::Obj(vec![]) })
 }
@@ -1959,7 +1948,7 @@ fn post_delete_template(ctx: &mut Ctx) -> Res<()> {
     Ok(())
 }
 
-fn project_templates_lib() -> String {
+pub(super) fn project_templates_lib() -> String {
     crate::projecttemplates::library(&templates_lib())
 }
 
@@ -2033,7 +2022,7 @@ fn post_import_template(ctx: &mut Ctx) -> Res<()> {
         &data,
         &app.dir(),
         &parts,
-        &app.host(),
+        &app.host(&data),
         app.py.v313(),
     )?;
     let m = media(app)?;
@@ -2172,9 +2161,11 @@ fn put_settings(ctx: &mut Ctx) -> Res<()> {
         s::set_encoder_threads(&env, &get(&body, "encoder_threads"))?;
     }
     if has(&body, "low_priority") {
-        // (the Python lowers the job running too: the Rust server's jobs
-        // start no encoder, so there is none to lower)
         s::set_low_priority(&env, &get(&body, "low_priority"))?;
+        let running = ctx.app.jobs.lock().unwrap().running();
+        if let Some(j) = running.filter(|j| j.kind != "burn_image") {
+            j.token.set_low(get(&body, "low_priority").truthy()); // (the job running too)
+        }
     }
     if has(&body, "cache_dir") {
         let path = get(&body, "cache_dir");
@@ -2240,7 +2231,7 @@ fn post_paste(ctx: &mut Ctx) -> Res<()> {
         &get(&body, "page"),
         write,
         &sys::home(),
-        &app.host(),
+        &app.host(&data),
     )?;
     let m = media(app)?;
     ctx.json(&obj(vec![("project", out), ("report", report), ("media", m)]));
@@ -2249,11 +2240,12 @@ fn post_paste(ctx: &mut Ctx) -> Res<()> {
 
 // -- a chapter file (DECISIONS §249) -------------------------------------------------------
 
-/// _chapter_fps(None, tid): the rate the title's chapters fall on frames at
-fn chapter_fps(app: &App, tid: &str) -> Res<Vec<Json>> {
-    let data = match load(app)? {
-        Some(d) if d.truthy() => d,
-        _ => Json::Obj(vec![]),
+/// _chapter_fps(data, tid): the rate the title's chapters fall on frames at,
+/// from the project as the page has it (or saved)
+pub(super) fn chapter_fps(app: &App, data: &Json, tid: &str) -> Res<Vec<Json>> {
+    let data = match data {
+        d if d.truthy() => d.clone(),
+        _ => or(load(app)?.unwrap_or(Json::Null), Json::Obj(vec![])),
     };
     let p = app.build(&data, false, false, None)?;
     let Some(t) = p.titles.iter().find(|t| t.id == tid) else {
@@ -2278,7 +2270,7 @@ fn post_chapter_file(ctx: &mut Ctx) -> Res<()> {
     let text = crate::chapterfile::decode(&raw)?;
     let (found, fmt) = crate::chapterfile::parse(&text, None)?;
     let tid = ctx.q("title").unwrap_or("").to_string();
-    let fps = chapter_fps(ctx.app, &tid)?;
+    let fps = chapter_fps(ctx.app, &Json::Null, &tid)?;
     let mut out = vec![];
     for (t, name) in &found {
         out.push(obj(vec![

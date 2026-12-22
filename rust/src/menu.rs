@@ -945,7 +945,8 @@ fn edisc(d: &Disc, aspect: Option<&str>) -> EDisc {
 }
 
 /// project.source_at(title, time)
-fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
+/// project.source_at(title, time): (file, time inside it)
+pub fn source_at(t: &Title, time: f64) -> (Option<String>, f64) {
     if t.clips.is_empty() {
         return (t.source.clone(), time);
     }

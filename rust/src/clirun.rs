@@ -11,6 +11,7 @@
 use std::cell::OnceCell;
 
 mod media;
+pub(crate) use media::NameFonts;
 
 use crate::argparse::{Flavor, Io, Namespace, Stop};
 use crate::build::{self, Built, Host};
@@ -171,17 +172,20 @@ impl Host for CliHost<'_> {
                 // (step 8d: the font found once for each disc.font, as
                 // project._LABEL_FONTS keeps it, and measured once for each
                 // text: the MCP server builds many times; DECISIONS §422)
-                if !KEEP_FONTS.with(|k| k.get()) {
+                if !KEEP_FONTS.load(std::sync::atomic::Ordering::Relaxed) {
                     let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
                     return measured(&path, &self.text);
                 }
-                let key = self.disc_font.clone();
-                let path = FOUND.with(|f| {
-                    f.borrow_mut()
-                        .entry(key)
-                        .or_insert_with(|| find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home))
-                        .clone()
-                })?;
+                let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+                let given = self.disc_font.clone();
+                let path = match kept.0.iter().find(|(k, _)| *k == given) {
+                    Some((_, p)) => p.clone(),
+                    None => {
+                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home);
+                        kept.0.push((given, p.clone()));
+                        p
+                    }
+                }?;
                 let mut h = crate::sha256::Sha256::new();
                 h.update(path.as_bytes());
                 for t in &self.text {
@@ -189,7 +193,16 @@ impl Host for CliHost<'_> {
                     h.update(t.as_bytes());
                 }
                 let key = h.hex();
-                MEASURED.with(|m| m.borrow_mut().entry(key).or_insert_with(|| measured(&path, &self.text)).clone())
+                if let Some((_, f)) = kept.1.iter().find(|(k, _)| *k == key) {
+                    return f.clone();
+                }
+                let f = measured(&path, &self.text);
+                // (a page's edits each measure other texts: the last few kept)
+                if kept.1.len() >= 16 {
+                    kept.1.remove(0);
+                }
+                kept.1.push((key, f.clone()));
+                f
             })
             .as_ref()
     }
@@ -208,15 +221,13 @@ impl Host for CliHost<'_> {
 
 // -- the menu font (menu.find_font with no text, and fontfaces.font) ------------------
 
-thread_local! {
-    /// whether this thread keeps the fonts found and measured: the MCP
-    /// server's, a long-lived process as Python's is (step 8d)
-    static KEEP_FONTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// the font found for each disc.font (step 8d)
-    static FOUND: std::cell::RefCell<std::collections::HashMap<Option<String>, Option<String>>> = Default::default();
-    /// the font measured for each path and text (step 8d)
-    static MEASURED: std::cell::RefCell<std::collections::HashMap<String, Option<labels::Font>>> = Default::default();
-}
+/// Whether the fonts found and measured are kept: in the MCP server and
+/// the app's, long-lived processes as Python's are (step 8d, step 10c)
+static KEEP_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+type Found = (Option<String>, Option<String>);
+/// the font found for each disc.font, and the fonts measured for each path
+/// and text
+static KEPT: std::sync::Mutex<(Vec<Found>, Vec<(String, Option<labels::Font>)>)> = std::sync::Mutex::new((vec![], vec![]));
 
 const MAC_FONT_NAMES: [&str; 6] = [
     "ヒラギノ角ゴシック W6.ttc",
@@ -1624,10 +1635,10 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
 
 // -- step 8d: what the MCP server runs of the command line (DECISIONS §422) --
 
-/// From now on this thread keeps the menu fonts it finds and measures, as
+/// From now on this process keeps the menu fonts it finds and measures, as
 /// a long-lived Python process keeps them (project._LABEL_FONTS).
 pub fn keep_fonts() {
-    KEEP_FONTS.with(|k| k.set(true));
+    KEEP_FONTS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// `func` run on `args` as mcp.Server.run_cli runs it: the JSON Lines its
@@ -1649,6 +1660,26 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
 pub fn build_for_mcp(env: &Env, data: &Json, path: &str, check_files: bool) -> Result<Box<Project>> {
     let r = Run { args: Namespace::default(), env, rep: Reporter::new(true, false, false) };
     r.build(data, path, check_files, None)
+}
+
+/// The menu font of the project `data` at `path`, measured for its labels,
+/// as build_project's host has it (step 10c, the app server's)
+pub(crate) fn label_font(env: &Env, data: &Json, path: &str) -> Option<labels::Font> {
+    CliHost::new(env, data, path).font().cloned()
+}
+
+/// tools.os_failure(e): (message, hint) an OSError of a job is said as, with
+/// its code and params (None: another error)
+pub(crate) fn said_os(e: &PyErr) -> Option<(String, Json)> {
+    let os = ["OSError", "FileNotFoundError", "PermissionError", "IsADirectoryError", "NotADirectoryError", "FileExistsError"];
+    if !os.contains(&e.kind.as_str()) {
+        return None;
+    }
+    let (n, path) = os_parts(&e.message)?;
+    let host = crate::tools::ProcessHost::new("");
+    let f = crate::tools::os_failure(&host, n, Some(&path))?;
+    let r = taken_apart(&f);
+    Some((r.message, Json::Obj(r.extra)))
 }
 
 // -- end of step 8d --

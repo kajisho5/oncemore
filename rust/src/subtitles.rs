@@ -115,7 +115,7 @@ pub struct Cue {
 }
 
 impl Cue {
-    fn new(start: f64, end: f64, lines: Vec<String>) -> Cue {
+    pub fn new(start: f64, end: f64, lines: Vec<String>) -> Cue {
         Cue { start, end, lines, position: None, color: None, style_color: None, image: None, area: None }
     }
 
@@ -630,6 +630,95 @@ fn decode(raw: &[u8], enc: &str) -> Option<String> {
         "cp932" => crate::codecs::cp932(raw),
         _ => Some(crate::codecs::latin1(raw)),
     }
+}
+
+/// seconds_timecode(t, standard): the timecode of a moment
+pub fn seconds_timecode(t: f64, standard: &str) -> String {
+    let (n, d, sep) = if standard == "NTSC" { (py::round_i(t * 30000.0 / 1001.0), 30, ';') } else { (py::round_i(t * 25.0), 25, ':') };
+    let mut frames = n;
+    if standard == "NTSC" {
+        // (drop frame: 17982 frames per ten minutes, 1798 in each but the
+        // first minute)
+        let (tens, rest) = (frames.div_euclid(17982), frames.rem_euclid(17982));
+        frames += 18 * tens + if rest > 1 { 2 * (rest - 2).div_euclid(1798) } else { 0 };
+    }
+    let (f, s) = (frames.rem_euclid(d), frames.div_euclid(d));
+    format!(
+        "{:02}{sep}{:02}{sep}{:02}{sep}{f:02}",
+        s.div_euclid(3600),
+        s.div_euclid(60).rem_euclid(60),
+        s.rem_euclid(60)
+    )
+}
+
+/// to_srt(cues): SubRip text
+pub fn to_srt(cues: &[Cue]) -> String {
+    let ts = |t: f64| {
+        let ms = py::round_i(t * 1000.0);
+        let (h, rem) = (ms.div_euclid(3_600_000), ms.rem_euclid(3_600_000));
+        let (m, rem) = (rem / 60_000, rem % 60_000);
+        format!("{h:02}:{m:02}:{:02},{:03}", rem / 1000, rem % 1000)
+    };
+    let mut out = vec![];
+    // (an image script's pictures have no text for SubRip)
+    for (n, c) in cues.iter().filter(|c| !c.lines.is_empty()).enumerate() {
+        let mut lines = c.lines.clone();
+        if c.position.as_deref() == Some("top") {
+            lines[0] = format!("{{\\an8}}{}", lines[0]);
+        }
+        if let Some(color) = c.color.as_deref().filter(|x| !x.is_empty()) {
+            lines = lines.iter().map(|l| format!("<font color=\"{color}\">{l}</font>")).collect();
+        }
+        out.push(format!("{}\n{} --> {}\n{}\n", n + 1, ts(c.start), ts(c.end), lines.join("\n")));
+    }
+    out.join("\n")
+}
+
+/// to_text_script(cues, standard)
+pub fn to_text_script(cues: &[Cue], standard: &str) -> String {
+    let base = |p: &str| crate::pypath::basename(p);
+    if !cues.is_empty() && cues.iter().all(|c| c.image.as_deref().is_some_and(|i| !i.is_empty()) && c.area.is_some()) {
+        return cues
+            .iter()
+            .map(|c| {
+                let area: Vec<String> = c.area.unwrap().iter().map(|v| format!("{v:03}")).collect();
+                format!(
+                    "{}\t{}\t{}\t{}\n",
+                    base(c.image.as_deref().unwrap()),
+                    seconds_timecode(c.start, standard),
+                    seconds_timecode(c.end, standard),
+                    area.join(" ")
+                )
+            })
+            .collect();
+    }
+    let mut out = vec![];
+    for (n, c) in cues.iter().enumerate() {
+        // (a picture: its file name, as an image script has it)
+        let mut lines = match c.image.as_deref().filter(|i| !i.is_empty()) {
+            Some(i) => vec![base(i)],
+            None if c.lines.is_empty() => vec![String::new()],
+            None => c.lines.clone(),
+        };
+        let rest = lines.split_off(1);
+        out.push(format!("{}\t{}\t{}\t{}", n + 1, seconds_timecode(c.start, standard), seconds_timecode(c.end, standard), lines[0]));
+        out.extend(rest);
+    }
+    out.join("\n") + "\n"
+}
+
+/// shifted(cues, offset): the cues `offset` seconds earlier
+pub fn shifted(cues: Vec<Cue>, offset: f64) -> Vec<Cue> {
+    if offset == 0.0 {
+        return cues;
+    }
+    let keep = cues.into_iter().filter(|c| c.end - offset > 0.0);
+    keep.map(|mut c| {
+        c.start = py::max2(0.0, c.start - offset);
+        c.end -= offset;
+        c
+    })
+    .collect()
 }
 
 /// load_subtitles(path, standard): the cues of a subtitle file

@@ -41,6 +41,16 @@ use crate::report::Reporter;
 use crate::tools::{ProcessHost, Tools};
 use crate::{menu, py, pyos, subtitles};
 
+/// slideshow._CODE: what the renders' names hold of the code that made
+/// them; Python's own, as build_project's host has it, so that a show
+/// fitted to its music keeps the name the app and the command line give it
+/// (the two write the same ffmpeg command; §437)
+pub fn slideshow_code() -> String {
+    let mut h = crate::sha256::Sha256::new();
+    h.update(include_bytes!("../../oncemore/slideshow.py"));
+    h.hex()[..12].to_string()
+}
+
 /// time.monotonic(): seconds since the first ask
 pub fn now() -> f64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
@@ -454,9 +464,7 @@ impl Env for ProdEnv<'_, '_> {
         h.hex()[..16].to_string()
     }
     fn slideshow_code(&mut self) -> String {
-        let mut h = crate::sha256::Sha256::new();
-        h.update(include_str!("slideshow.rs").as_bytes());
-        h.hex()[..12].to_string()
+        slideshow_code()
     }
     fn cache_dir(&mut self, base: &str) -> String {
         crate::settings::cache_dir(&crate::settings::ProcessEnv, base).unwrap_or_else(|_| join(base, ".oncemore-cache"))
@@ -639,24 +647,27 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &[String]) -> Re
 // -- step 10b (§436): the slideshows, the link transitions and the Blu-ray ----------
 
 /// encode.run_ffmpeg for slideshow.render
-struct SlideRun<'x, 'h> {
-    t: &'x mut Tools<'h>,
-    dvdcc: &'x mut captions::Crate,
-    caches: &'x mut crate::encode::Caches,
+pub(crate) struct SlideRun<'x, 'h> {
+    pub(crate) t: &'x mut Tools<'h>,
+    pub(crate) dvdcc: &'x mut captions::Crate,
+    pub(crate) caches: &'x mut crate::encode::Caches,
 }
 
 impl crate::slideshow::SlideHost for SlideRun<'_, '_> {
-    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str) -> Result<()> {
+    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str, on_progress: crate::slideshow::OnProgress) -> Result<()> {
         let mut e = crate::encode::Encoder::new(&mut *self.t, &mut *self.dvdcc, &mut *self.caches);
-        e.run_ffmpeg(args, duration.f(), log, None, None, what, None)
+        e.run_ffmpeg(args, duration.f(), log, on_progress, None, what, None)
     }
 }
 
-struct SlideSteps<'x>(&'x mut Reporter);
+pub(crate) struct SlideSteps<'x>(pub(crate) &'x mut Reporter);
 
 impl crate::slideshow::SlideReporter for SlideSteps<'_> {
     fn step(&mut self, step: &str, message: &str, item: &str) {
         self.0.step(&s(step), &s(message), &s(item));
+    }
+    fn progress(&mut self, step: &str, fraction: f64, item: &str) {
+        self.0.progress(now(), &s(step), fraction, &s(item), &Json::Null);
     }
 }
 

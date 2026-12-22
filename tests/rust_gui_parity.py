@@ -17,8 +17,9 @@ and an empty config folder (both are put back between them), so the two
 see the same history. The programs (ffmpeg, the font list) are kept out of
 PATH, so neither asks them anything.
 
-The handlers that need modules not ported yet answer 501 with the code
-`not_ported` from the Rust server; that is checked for each of them.
+Every handler is wired (§437): test_every_handler_is_ported goes through
+them all, and RustGuiMedia compares those that read recordings, draw and
+build, with ffmpeg and a font.
 
 The existing browser tests (tests/test_gui.py and the other *_gui tests)
 start the Python server in the test's own process and read its App object,
@@ -587,32 +588,30 @@ class RustGuiParity(unittest.TestCase):
         self.assertEqual(got[0], got[1])
         self.assertIn(b'"time": 1.234', got[0])
 
-    def test_unported_handlers_answer_501(self):
-        # every handler of the Python server is either wired or answers 501
+    def test_every_handler_is_ported(self):
+        # every handler of the Python server is wired to a Rust port, none
+        # answers 501 (§437), and each asks for the token first
         names = re.findall(r"^    def api_(\w+)\(self", open(os.path.join(ROOT, "oncemore", "gui", "server.py"),
                                                               encoding="utf-8").read(), re.M)
         src = open(os.path.join(ROOT, "rust", "src", "gui", "api.rs"), encoding="utf-8").read()
         ported = set(re.findall(r'"(\w+)"', src.split("pub const PORTED", 1)[1].split("];", 1)[0]))
-        missing = [n for n in names if n not in ported and n != "job"]
-        self.assertGreater(len(missing), 35)
+        self.assertEqual([n for n in names if n not in ported and n != "job"], [])
+        self.assertIn("pub const NOT_PORTED: [&str; 0]", src)
         self.reset()
         server = self.start(True, "c")
         try:
-            for name in missing:
+            for name in names:
                 method, _, rest = name.partition("_")
-                body = b"{}"
-                data = (f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
-                        f"X-Oncemore-Token: {server.token}\r\nContent-Length: 2\r\n\r\n").encode() + body
-                answer = server.raw(data)
-                head, _, payload = answer.partition(b"\r\n\r\n")
-                self.assertTrue(head.startswith(b"HTTP/1.0 501 Not Implemented\r\n"), (name, head))
-                got = json.loads(payload)
-                self.assertEqual(got["code"], "not_ported", name)
-                self.assertEqual(got["params"], {"endpoint": f"{method.upper()} /api/{rest}"})
-                self.assertIn("not ported to the Rust server", got["error"])
-            # (and without the token, refused first, as every endpoint)
-            answer = server.raw(f"POST /api/build HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n\r\n".encode())
-            self.assertTrue(answer.startswith(b"HTTP/1.0 401 "), answer[:100])
+                if name == "job":
+                    method, rest = "get", "jobs/x"
+                answer = server.raw(f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                                    "\r\n".encode())
+                self.assertTrue(answer.startswith(b"HTTP/1.0 401 "), (name, answer[:100]))
+                if name == "post_update_check":
+                    continue                    # (the network: only when a person asks)
+                answer = server.raw(f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                                    f"X-Oncemore-Token: {server.token}\r\nContent-Length: 2\r\n\r\n{{}}".encode())
+                self.assertRegex(answer[:13], rb"^HTTP/1\.0 (200|4\d\d) ", (name, answer[:300]))
         finally:
             server.close()
 
