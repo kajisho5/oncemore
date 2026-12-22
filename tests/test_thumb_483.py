@@ -129,6 +129,30 @@ class TestThumbnailOnTheStage(unittest.TestCase):
         until(self.page, "!('label' in S.project.menus[0].buttons[1])")
         self.assertEqual(self.button(1)["thumbnail"]["time"], 12)
 
+    def test_its_scene_before_the_length_is_known(self):
+        # a big file, just opened: the range was its first second, and a time typed past it was lost (§487)
+        held, time = [], "document.querySelector('#ch-edit-time').value"
+        self.page.route("**/api/probe?*", lambda r: held.append(r))
+        self.page.evaluate("() => { S.probes = {}; }")
+        self.page.mouse.dblclick(*self.middle(".stage .thumb-pv[data-thumb='1']"))
+        self.page.locator("#ch-edit").wait_for()
+
+        def typed(what):
+            self.page.fill("#ch-edit-time", what)
+            self.page.locator("#ch-edit-time").dispatch_event("change")
+            return self.page.evaluate(time)
+        self.assertEqual(typed("00:00:12.000"), self.page.evaluate("fmtTime(12)"))
+        # the length comes in, 20 s: the last picture is as far as it goes
+        self.assertTrue(held)
+        for route in held:
+            route.continue_()
+        until(self.page, "Number(document.querySelector('#ch-edit-at').max) > 19")
+        self.assertEqual(self.page.evaluate(time), self.page.evaluate("fmtTime(12)"))
+        typed("00:01:00")
+        self.page.click("#ch-edit-ok")
+        until(self.page, "S.project.menus[0].buttons[1].thumbnail.time > 12")
+        self.assertAlmostEqual(self.button(1)["thumbnail"]["time"], 20 - 1001 / 30000, 2)
+
     def test_a_button_of_only_a_picture(self):
         pic = ".stage .thumb-pv[data-thumb='2']"
         self.page.mouse.click(*self.middle(pic))

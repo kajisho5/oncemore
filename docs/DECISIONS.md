@@ -13884,4 +13884,18 @@ fault, twice.
   panel in use from then on. Home opened the first item of the list, an arrow key the next title.
   Drawing it again no longer changes which panel is in use.
 
-`tests/test_classic_timeline.py`.
+The same late answers showed three more.
+
+* **The scene of a thumbnail (§483), chosen before the length of the video is known**, could only be
+  taken from the video's first second; a later time that was typed was lost. The window now takes any
+  time until the length comes in, and the last picture is then as far as it goes.
+* **The press test (§485) looked and pressed too early.** It waits now until the page has drawn
+  nothing for half a second and the app has answered every question, before it lists what is seen.
+* With that it saw what it had missed, and these answer now: **the words of a note under the
+  flowchart** (only the name in front of them opened the item), **the name of a slideshow's music**
+  (shows the file in the list, as the other names of files do), **the number and the empty places of
+  a clip's row** (go to the clip, as its name does), and **the angle on the Simulator's picture**
+  (the next one, as below the picture). The words of a box that cannot be ticked, such as *Italic*
+  for a font without one, are greyed with the box.
+
+`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`.

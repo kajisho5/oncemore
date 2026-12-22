@@ -25,7 +25,8 @@ READY = bool(sync_playwright and shutil.which("ffmpeg"))
 QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
-        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber"],
+        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber",
+        ".align-tools", "#sim-status", "#sim-status > b", ".unused-label"],
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#tools > .sep", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", ".next-step", ".panel-foot",
@@ -137,9 +138,10 @@ SEEN = r"""([quiet, skip]) => {
     const [x, y] = pts[0], hit = document.elementFromPoint(x, y), says = getComputedStyle(hit).cursor;
     const key = [name(e.parentElement?.parentElement), name(e.parentElement), name(e)].filter(Boolean).join(" > ");
     if (out.has(key)) continue;
-    // (what is chosen already, and what is greyed, changes nothing when it is pressed again)
-    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv"), grey = !!hit.closest(":disabled, [aria-disabled=true]");
-    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
+    // (what is chosen already, and what is greyed, changes nothing when it is pressed again; the words of a
+    // box that cannot be ticked are greyed too, or they look as if they could be pressed)
+    const already = !!hit.closest(".active, .on, .selected, .sel, [aria-pressed=true], [aria-selected=true], [aria-checked=true]") && !hit.closest(".stage .el, .stage .thumb-pv"), of = hit.closest("label"), grey = !!hit.closest(":disabled, [aria-disabled=true]") || !!of?.control?.disabled && parseFloat(getComputedStyle(of).opacity) < 1;
+    out.set(key, { x, y, path: path.join(" > "), dx: x - r.x, dy: y - r.y, key, says, already, grey, words: own.replace(/\s+/g, " ").slice(0, 40), quiet: !/^(auto|default|text)$/.test(says) ? "" : e.localName === "td" && !own ? "the rule under a row of a table" : Object.keys(quiet).find((why) => e.matches(quiet[why].join(","))) || "" });
   }
   return [...out.values()];
 }"""
@@ -179,6 +181,8 @@ class Presser:
         # (a file asked for, a folder opened in the Finder: an answer the page itself does not show)
         page.on("filechooser", lambda c: self._heard())
         page.on("request", lambda r: self._heard() if r.method == "POST" and "/api/project" not in r.url else None)
+        page.add_init_script("""(() => { const ask = window.fetch; window.__waits = 0;
+          window.fetch = (...a) => { window.__waits += 1; return ask(...a).finally(() => { window.__waits -= 1; }); }; })();""")
         self.open()
 
     def open(self):
@@ -193,11 +197,14 @@ class Presser:
     def _heard(self):
         self.asked += 1
 
-    def fresh(self, js, quiet=250):
-        """The view as it opens, with the page come to rest."""
+    def fresh(self, js, quiet=250, answered=False):
+        """The view as it opens, with the page come to rest; `answered`: and every question it asked
+        the app answered (an answer still on its way draws a list or a chart anew: under the mouse,
+        or after the view was looked at)."""
         self.page.evaluate(FRESH, js)
-        self.page.wait_for_function("""(ms) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
-          if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=quiet, timeout=20000)
+        self.page.wait_for_function("""([ms, answered]) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
+          if (answered && window.__waits) w.t = Date.now();
+          if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=[quiet, answered], timeout=30000)
 
     def press(self, i, drag=False, wait=80):
         """Whether anything came of a press (or a drag) on it; None when it is not there now."""
@@ -226,7 +233,7 @@ class Presser:
     def dead(self, view):
         """What is pressed in the view, and which of it does nothing: [{key, words, says}] twice."""
         js = VIEWS[view]
-        self.fresh(js, 500)
+        self.fresh(js, 500, True)
         found = [i for i in self.page.evaluate(SEEN, [QUIET, "" if view in WHOLE else EVERYWHERE]) if not i["quiet"] and not i["already"] and not i["grey"]]
         out, clean = [], True
         for i in found:
@@ -241,7 +248,7 @@ class Presser:
                 # (once more in the app opened anew, and waited for: a zoom left by another press, or a
                 # slow machine, is not a dead button)
                 self.open()
-                self.fresh(js, 500)
+                self.fresh(js, 500, True)
                 clean = self.press(i, drag, 800) is False
                 if clean:
                     out.append(i)

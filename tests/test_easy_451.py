@@ -210,7 +210,7 @@ class TestEasy(unittest.TestCase):
             button = lambda: next(b for m in self.project(page)["menus"] for b in m["buttons"] if b.get("thumbnail") and b["action"] == "chapter:t1:3")
             # chosen beside the title: the menu's button shows it; cleared, automatic again
             page.evaluate("select('title', 't1')")
-            page.locator("[data-seek='4']").click()
+            page.locator(".chapter-list .t[data-seek='4']").click()
             page.locator("[data-step='1']").first.click()
             page.locator("[data-poster='2']").click()
             self.assertEqual(button()["thumbnail"]["time"], 5)

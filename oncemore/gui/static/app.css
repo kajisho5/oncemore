@@ -26,6 +26,8 @@ button {
 }
 button:hover { border-color: var(--c-line-strong); }
 button:disabled { opacity: .45; cursor: default; }
+/* (the words of a box that cannot be ticked look it, as the box does; §487) */
+label:has(> input:disabled), label:has(> select:disabled) { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--c-text-on-accent); border-color: var(--accent); font-weight: 600; }
 button.danger { color: var(--err); }
 button.icon { padding: 4px 8px; min-width: 30px; }
@@ -284,7 +286,8 @@ table.cues select { min-width: 92px; }
 table.clips { width: 100%; border-collapse: collapse; margin: 8px 0; }
 table.clips td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.clips td.n { color: var(--c-text-2); width: 1.5em; }
-table.clips td.src { width: 100%; cursor: pointer; overflow-wrap: anywhere; }
+table.clips td.src { width: 100%; overflow-wrap: anywhere; }
+table.clips tr.goes { cursor: pointer; }
 table.clips input.mono { width: 112px; font-family: var(--font-mono); }
 table.clips td.act { white-space: nowrap; }
 .template-list .template { text-align: left; padding: 10px 12px; }
@@ -317,7 +320,8 @@ table.clips td.act { white-space: nowrap; }
 .flow-svg .nl { fill: var(--text); font-size: max(13px, var(--fs-md)); font-weight: 600; }
 .flow-svg .ns { fill: var(--muted); font-size: max(11px, var(--fs-xs)); }
 .issues li.warning .path { color: var(--err); }
-.issues .path[data-node] { cursor: pointer; text-decoration: underline; }
+.issues li[data-node] { cursor: pointer; }
+.issues li[data-node] .path { text-decoration: underline; }
 
 /* disc simulator */
 .sim-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }

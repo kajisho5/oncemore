@@ -1982,8 +1982,9 @@ function bindClipEditor(m, ti, seek) {
       const j = i + Number(b.dataset.cmv); [x.clips[i], x.clips[j]] = [x.clips[j], x.clips[i]];
     })));
     row.querySelector("[data-crm]").onclick = () => edit((x) => { x.clips.splice(i, 1); });
+    // (its name, its number and the empty places of its row: all are the clip; §487)
     const go = row.querySelector("[data-cseek]");
-    if (go && seek) go.onclick = () => seek(Number(go.dataset.cseek));
+    if (go && seek) { row.classList.add("goes"); row.onclick = (e) => { if (!e.target.closest("input, select, button, label")) seek(Number(go.dataset.cseek)); }; }
   });
   dragReorder([...m.querySelectorAll("tr[data-clip]")].map((el) => ({ el, at: Number(el.dataset.clip) })),
     (a, b) => edit((x) => spliceMove(x.clips, a, b)));
@@ -4743,12 +4744,13 @@ function placeBeside(box, r) {
 }
 // The picture of a small window, where in the title it is taken: moved to, stepped, typed, or
 // stopped at while the title plays (a chapter's, and a button's thumbnail; §452, §455, §483).
-// span: {from, till, auto, poster}, seconds of the title; poster null: automatic
+// span: {from, till, auto, poster}, seconds of the title; poster null: automatic; till Infinity:
+// the video's length is not known yet (a big file just opened), and comes while the window is open
 const PIC_FPS = () => (P().disc.standard === "PAL" ? 25 : 30000 / 1001);
 function pictureHtml({ from, till, auto, poster }, more = "") {
   const at = poster ?? auto, fps = PIC_FPS();
   return `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
-      <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, till)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
+      <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, Number.isFinite(till) ? till : at)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
       <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
       <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>
       <div class="row pic-row"><button class="small shrink" id="ch-edit-bright" title="${esc(t("pic_bright_hint"))}">${esc(t("pic_bright"))}</button></div>${more}</div>`;
@@ -4757,18 +4759,27 @@ function pictureHtml({ from, till, auto, poster }, more = "") {
 function bindPicture(box, ti, { from, till, auto, poster }) {
   let at = poster ?? auto, timer = null, video = null, asked = 0, where = () => at, stopVideo = () => {}, readTime = () => {};
   const show = (wait) => {
+    if (!Number.isFinite(till)) $("#ch-edit-at").max = Math.max(from, at);
     $("#ch-edit-at").value = at; $("#ch-edit-time").value = fmtTime(at); $("#ch-edit-auto").disabled = poster == null;
     clearTimeout(timer);
     timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 320 }); }, wait);
   };
   const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
+  // (the range was the first second of the video until then, and a time typed past it was lost; §487)
+  const known = Number.isFinite(till) ? null : Promise.resolve(ti.clips ? clipJoin(ti) : probe(ti.source)).then((r) => {
+    if (!box.isConnected || !(r?.duration > 0)) return;
+    till = Math.max(from, r.duration - 1 / PIC_FPS());
+    $("#ch-edit-at").max = Math.max(till, at);
+    if (poster != null && at > till) go(till);
+  }, () => {});
   $("#ch-edit-at").oninput = (e) => go(Number(e.target.value));
   box.querySelectorAll("[data-pic-step]").forEach((b) => (b.onclick = () => go(at + Number(b.dataset.picStep))));
   $("#ch-edit-auto").onclick = () => { stopVideo(); poster = null; at = auto; show(0); };
   $("#ch-edit-bright").onclick = async (e) => {
     const b = e.currentTarget, was = at;
     stopVideo(); b.disabled = true;
-    const x = await brighterAt(ti, at, till, () => box.isConnected && at === was);
+    await known;
+    const x = Number.isFinite(till) ? await brighterAt(ti, at, till, () => box.isConnected && at === was) : null;
     b.disabled = false;
     if (!box.isConnected || at !== was) return;
     if (x == null) b.textContent = t("pic_bright_none"); else go(x);
@@ -4829,7 +4840,7 @@ function editChapterLabel(tid, i, spot, button = null) {
   const ti = P().titles.find((x) => x.id === tid), all = chapterEntries(ti), len = titleLength(ti);
   const { auto, next } = chapterShot(ti, i, all, len);
   const at = c.poster ?? auto, pic = !ti.slideshow && !!frameAt(ti, at);
-  const span = { from: Math.min(c.time, at), till: Math.max(next - 1 / PIC_FPS(), at), auto, poster: c.poster };
+  const span = { from: Math.min(c.time, at), till: all[i + 1] || len > 0 ? Math.max(next - 1 / PIC_FPS(), at) : Infinity, auto, poster: c.poster };
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
@@ -4965,7 +4976,7 @@ function editThumbnail() {
   closeChapterEdit?.();
   const menu = curMenu().id, id = b.id, ti = P().titles.find((x) => x.id === b.action.split(":")[1]), len = titleLength(ti);
   const auto = thumbAt(b), poster = b.thumbnail.time != null ? parseTime(b.thumbnail.time) : null, at = poster ?? auto;
-  const span = { from: 0, till: Math.max(len > 0 ? len - 1 / PIC_FPS() : 0, at), auto, poster }, pic = !ti.slideshow && !!frameAt(ti, at);
+  const span = { from: 0, till: len > 0 ? Math.max(len - 1 / PIC_FPS(), at) : Infinity, auto, poster }, pic = !ti.slideshow && !!frameAt(ti, at);
   const box = document.createElement("div"), words = b.label || "";
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
   box.innerHTML = `<div class="ch-edit-top"><label id="ch-edit-head" for="ch-edit-text">${esc(t("thumb_words"))}</label></div>
@@ -5339,7 +5350,7 @@ function renderSlideshow(m, ti) {
     <div class="grid2" style="margin-top:12px${manual ? ";display:none" : ""}">
       <label class="field"><span>${t("ss_transition")}</span>${selectHtml("transition", transitionOptions(), sh.transition || "crossfade", 'id="ss-tr"')}</label>
       <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" step="0.1" value="${sh.transition_duration || 1}"><div class="hint">${esc(t("ss_td_hint"))}</div></label>
-      <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono">${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}">✕</button></div>`).join("")}
+      <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}">✕</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
         <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : greyed("why_no_music")}> ${t("fit_to_music")}</label>
         <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
@@ -5632,12 +5643,13 @@ async function renderFlow(m) {
     };
     el.onpointerenter = () => edgeEls[k].classList.add("over"); el.onpointerleave = () => edgeEls[k].classList.remove("over");
   });
-  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.filter((x) => rep(x.path) === x.path || !r.notes.some((y) => y.code === x.code && y.path === rep(x.path))).map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}" title="${esc(x.path)}">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
+  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.filter((x) => rep(x.path) === x.path || !r.notes.some((y) => y.code === x.code && y.path === rep(x.path))).map((x) => `<li class="${x.level}" data-node="${esc(x.path)}" title="${esc(x.path)}"><span class="path">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
   const open = (node) => {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
     else if (kind === "fp" || kind === "title_key") select("disc");
   };
+  // (the whole of a note, not its first words only; §487)
   m.querySelectorAll("#flow-notes [data-node]").forEach((g) => (g.onclick = () => open(g.dataset.node)));
   // Alt-drag (⌥ on a Mac) moves a box: plain drag already links (below), the way the
   // pick whip works everywhere else, so moving takes the key (§350). Kept in the
@@ -5918,12 +5930,12 @@ async function renderSimScreen() {
     // the buttons over the title shown now: the selected one lit in its colour
     const [sw, sh] = ti.size || [720, 480];
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
-    const angleNow = (way = "") => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
+    const angleNow = (way) => (ti.angles > 1 ? ` · <span class="sim-angle-now" ${way}>${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "");
     const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
     const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
     scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
       ${simButtonsHtml(ti, sw, sh, s.button)}
-      <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow()}</div>`;
+      <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow(seen("simangle", "sim_angle_key"))}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
     st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter" ${own.id ? seen("simchapter", "seen_edit", `data-id="${esc(ti.id)}"`) : ""}>${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow(seen("simangle", "sim_angle_key"))} · ${esc(flags)}
