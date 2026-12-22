@@ -301,6 +301,28 @@ impl Cx {
         })
     }
 
+    /// soundlevels.measure(path, stream)
+    pub fn sound_levels(&self, path: &str, stream: i64) -> Result<Json> {
+        self.tools(|t| {
+            t.require(&["ffmpeg"], false, false, "auto")?;
+            let mut cmd = vec![t.find("ffmpeg").unwrap_or_default()];
+            cmd.extend(crate::soundlevels::command(path, stream));
+            let mut sp = tools::Spawn::new(cmd);
+            sp.stdin = tools::Io::DevNull;
+            sp.stdout = tools::Io::DevNull;
+            sp.stderr = tools::Io::Pipe;
+            sp.timeout = Some(Json::Int(7200));
+            let r = tools::popen(t.host, &sp, None)?;
+            tools::finished()?;
+            let err = String::from_utf8_lossy(&r.err).into_owned();
+            if r.rc != Some(0) {
+                let details = obj(vec![("output", Json::Str(crate::scenes::tail(&err, 25)))]);
+                return crate::errors::oncemore("OncemoreError", "no sound to measure", vec![("details", details), ("code", s("no_sound"))]);
+            }
+            Ok(crate::soundlevels::read(&err))
+        })
+    }
+
     /// menu.drawtext_probe()
     pub fn drawtext_probe(&self, t: &mut Tools) -> Result<Json> {
         let no = |detail: &str| Ok(obj(vec![("ok", Json::Bool(false)), ("detail", s(detail))]));

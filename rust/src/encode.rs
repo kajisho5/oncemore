@@ -395,7 +395,7 @@ pub struct Encoder<'a, 'h> {
 /// (run_ffmpeg's `through`).
 pub type Through<'f> = &'f mut dyn FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()>;
 
-fn mtime_ns(p: &str) -> i128 {
+pub fn mtime_ns(p: &str) -> i128 {
     std::fs::metadata(p)
         .ok()
         .and_then(|m| m.modified().ok())

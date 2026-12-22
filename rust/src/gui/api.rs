@@ -722,6 +722,7 @@ pub const PORTED: [&str; 98] = [
     "post_validate",
     "post_split_disc",
     "post_scenes",
+    "post_sound_levels",
     "post_chapter_rename",
     "post_names_menu_remake",
     "post_chapters_plan",

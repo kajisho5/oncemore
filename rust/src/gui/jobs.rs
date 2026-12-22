@@ -200,6 +200,8 @@ pub struct Jobs {
     pub plans: Vec<(String, Arc<CancelToken>)>,
     /// stops that came before what they stop (§385)
     pub early_stops: Vec<(String, f64)>,
+    /// what was measured of each file's sound (§464)
+    pub levels: Vec<((String, i64, i128, i64), Json)>,
 }
 
 pub const JOBS_KEPT: usize = 20;
