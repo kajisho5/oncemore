@@ -3,78 +3,96 @@
    raw values (tests/test_gui.py checks that every var() used is defined).
    See docs/DESIGN.md. */
 
-/* Two skins share the layout. Modern (the default): dark neutral panels on a
-   darker ground, dark fields, flat controls, blue for the panel in use and
-   for timecode. Classic (Edit > Preferences > Skin, :root[data-skin=classic]
-   below): the look of the classic disc authoring apps — mid-grey panels,
-   light text fields with dark text, raised controls, amber outline and amber
-   timecode. Both stay neutral grey so pictures read true. --ui-b is the
-   Brightness preference, added to every grey. */
+/* 2.0's look: near-black panels on a black ground, one hue. Yellow says two
+   things and nothing else:
+     a solid yellow button    the one next step (--primary-*)
+     a yellow line or wash    what is chosen    (--c-ui, --c-bg-3)
+   Keyboard focus is white, so it is never taken for what is chosen.
+   Two skins share the layout: Modern (the default, here) and Classic
+   (Edit > Preferences > Skin, :root[data-skin=classic] below), which keeps the
+   values it had in 1.6. The greys around a picture are neutral, so pictures
+   read true. --ui-b is the Brightness preference, added to every grey. */
 :root {
   --ui-b: 0%;
   /* -- surfaces */
-  --c-bg-0: hsl(0 0% calc(8% + var(--ui-b)));      /* gaps between frames */
-  --c-bg-1: hsl(0 0% calc(14% + var(--ui-b)));     /* panels */
-  --c-bg-2: hsl(0 0% calc(11% + var(--ui-b)));     /* tab strips, bars */
-  --c-bg-3: hsl(214 45% calc(30% + var(--ui-b)));  /* selected rows */
-  --c-bg-4: hsl(0 0% calc(20% + var(--ui-b)));     /* raised: headers, buttons */
-  --c-bg-5: hsl(0 0% calc(24% + var(--ui-b)));     /* track headers, hover */
-  --c-field: hsl(0 0% calc(9% + var(--ui-b)));     /* text fields */
-  --c-field-border: hsl(0 0% calc(43% + var(--ui-b)));
-  --c-text-field: #e6e6e6;
-  --c-line: hsl(0 0% calc(7% + var(--ui-b)));      /* separators (darker than panels) */
-  --c-line-strong: hsl(0 0% calc(30% + var(--ui-b)));
+  --c-bg-0: hsl(240 5% calc(3.5% + var(--ui-b)));    /* gaps between frames */
+  --c-bg-1: hsl(240 5% calc(8% + var(--ui-b)));      /* panels */
+  --c-bg-2: hsl(240 5% calc(6% + var(--ui-b)));      /* tab strips, bars */
+  --c-bg-3: hsl(49 55% calc(11% + var(--ui-b)));     /* chosen rows: a yellow wash */
+  --c-bg-4: hsl(240 5% calc(14% + var(--ui-b)));     /* raised: buttons, headers */
+  --c-bg-5: hsl(240 5% calc(19% + var(--ui-b)));     /* a raised thing under the pointer */
+  --c-hover: hsl(240 5% calc(12% + var(--ui-b)));    /* a row under the pointer */
+  --c-surround: hsl(0 0% calc(5% + var(--ui-b)));    /* around a picture: no tint at all */
+  --c-field: hsl(240 5% calc(5% + var(--ui-b)));     /* text fields */
+  --c-field-border: hsl(240 4% calc(44% + var(--ui-b)));
+  --c-text-field: #ededf0;
+  --c-line: hsl(240 5% calc(15% + var(--ui-b)));     /* separators (lighter than panels) */
+  --c-edge: hsl(240 5% calc(15% + var(--ui-b)));     /* the edge of a frame, a button, a dialog */
+  --c-etch: transparent;                             /* the light side of an engraved line (Classic) */
+  --c-line-strong: hsl(240 4% calc(28% + var(--ui-b)));
   --c-scrim: rgba(0, 0, 0, .6);
-  --c-active-panel: #3d8bfd;                        /* outline of the panel in use */
-  --c-timecode: #5aa9ff;
-  --c-clip: #3f6c9b;                                /* video clips on a timeline */
-  --c-clip-head: #3f71a4;
-  --c-clip-audio: #387a63;
+  --c-active-panel: hsl(240 4% calc(45% + var(--ui-b)));  /* outline of the panel in use */
+  --c-timecode: #ededf0;
+  --c-clip: #1f4f3b;                                 /* a title's clips: the titles' green */
+  --c-clip-head: #296950;
+  --c-clip-audio: #1d4d60;                           /* the sound's teal */
+  --c-clip-sub: #63315a;                             /* the subtitles' pink */
   --c-clip-text: #f2f2f2;
-  --c-playhead: #f0544f;
+  --c-playhead: #ff615a;
 
   /* -- text */
-  --c-text: #e6e6e6;
-  --c-text-2: #9d9d9d;      /* secondary: labels, hints */
+  --c-text: #ededf0;
+  --c-text-2: #a6a6ad;      /* secondary: labels, hints */
   --c-text-on-accent: #111111;
-  --c-text-on-ui: #ffffff;
+  --c-text-on-ui: #111111;
   --c-text-on-danger: #111111;         /* text on c-danger fills */
 
-  /* -- the interface's own selection / focus / primary action */
-  --c-ui: #3170dd;
-  --c-ui-soft: #2c4f7c;
+  /* -- what is chosen: lines (c-ui), washes (c-bg-3), the chart's ends (c-ui-soft) */
+  --c-ui: #ffd400;
+  --c-ui-soft: #3d3300;
+  --c-check: #d9d9de;                  /* a ticked box: a setting, not a choice of what to work on */
 
   /* -- the accent is the default DVD highlight colour */
   --c-accent: #ffd400;
   --c-accent-2: #ff5a00;    /* "selected" / activated */
   --c-accent-text: #ffd400;            /* the accent as text on panels */
-  --c-focus: #4c9bf0;
+  --c-focus: #ffffff;                  /* the keyboard's place */
+  --primary-bg: var(--c-accent);       /* the one next step */
+  --primary-hover: #ffe04d;
+  --primary-press: #e0ba00;
+  --primary-line: transparent;
+  --primary-text: var(--c-text-on-accent);
 
   /* -- status */
-  --c-success: #3ccf8e;
-  --c-warning: #f5b942;
-  --c-danger: #ff5f6d;
+  --c-success: #46d194;
+  --c-warning: #ffab5e;     /* orange: a warning is never the yellow of the next step */
+  --c-danger: #ff6b76;
 
   /* -- object kinds: the same colour everywhere (project panel, flowchart,
         timeline, layers) */
-  --c-kind-menu: #ffd400;
+  --c-kind-menu: #dccb9a;   /* straw: beside the yellow of what is chosen, not the same */
   --c-kind-title: #4cc38a;
   --c-kind-playlist: #b48cff;
   --c-kind-remote: #6aa9ff;
   --c-kind-audio: #4fb6d8;
   --c-kind-subtitle: #e58bd0;
-  --c-kind-chapter: #ff8a3d;
+  --c-kind-chapter: #ff8a5c;
 
   /* -- the brand (logo, app icon, the New Project banner): the same in every
         skin and theme; not for the interface's own surfaces */
   --brand-highlight: #ffd400;
   --brand-activated: #ff5a00;
-  --brand-ink: #181b22;
+  --brand-ink: #0b0b0d;
   --brand-paper: #f2f2f2;
 
-  /* -- picture areas stay black in both themes; editor overlays */
+  /* -- picture areas stay black in both themes; editor overlays. A chosen
+        object has a white line with a dark edge and yellow handles: a yellow
+        line would look like a highlight of the disc */
   --c-picture: #000000;
   --c-on-picture: #ffffff;
+  --c-select-line: #ffffff;
+  --c-select-edge: rgba(0, 0, 0, .65);
+  --c-handle: #ffd400;
   --c-guide: #ff3dbb;       /* snapping guides */
   --c-menu-guide: #00a8ff;  /* guides placed on a menu (View > New Guide) */
   --c-hit: #00e5ff;         /* button hit areas */
@@ -89,7 +107,10 @@
   --fs-md: 14px;
   --fs-lg: 15px;
   --fs-xl: 18px;
-  --lh: 1.35;
+  --fw-med: 500;            /* a tab, a chosen row's name */
+  --fw-strong: 600;         /* headings, the next step */
+  --lh: 1.35;               /* one line: rows, fields, buttons */
+  --lh-text: 1.5;           /* sentences: hints, dialogs */
 
   /* -- spacing (4 px grid) */
   --sp-1: 2px;
@@ -101,39 +122,55 @@
   --sp-7: 32px;
 
   /* -- shape */
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-field: 4px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-field: 6px;
   --r-pill: 999px;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
-  --shadow-2: 0 6px 22px rgba(0, 0, 0, .55);
+  --shadow-2: 0 16px 48px rgba(0, 0, 0, .6);
   /* -- controls: flat in Modern, raised in Classic */
   --raised: var(--c-bg-4);
   --raised-hi: var(--c-bg-5);
   --bevel: none;
   --field-shadow: none;
+  --on-bg: var(--c-bg-3);              /* a tool or a small button that is on */
+  --on-text: var(--c-accent-text);
+  --on-shadow: none;
+  --ctl-h: 24px;                       /* a button, a field, a pop-up list: 24 px or more to press */
+  --row-h: 24px;                       /* a row of a list */
+
+  /* -- headings: of a list's columns, of a group, of Properties (quiet words in Modern, raised bars in Classic) */
+  --head-bg: var(--c-bg-1);
+  --head-text: var(--c-text-2);
+  --label-text: var(--c-text-2);       /* the name of a field: quieter than what is in it */
+  --label-w: 104px;                    /* the names of the fields in Properties, right-aligned */
+  --field-gap: 6px;                    /* between two fields under each other */
 
   /* -- workspace */
-  --panel-head-h: 30px;
-  --foot-h: 30px;
+  --gap: 6px;                          /* round the frames, as wide as a splitter between them */
+  --bar-h: 34px;                       /* the Tools panel */
+  --panel-head-h: 32px;
+  --foot-h: 32px;
   --left-w: 34vw;
   --right-w: 300px;
   --timeline-h: 30vh;
-  --splitter: 4px;
+  --splitter: 6px;
 
   /* -- motion */
   --dur-fast: 120ms;
   --dur-med: 200ms;
+  --dur-flash: 1200ms;                 /* "here": the setting a search or a task took you to */
 
   color-scheme: dark;
 }
 
-/* less motion when the system asks for it */
+/* less motion when the system asks for it (what flashes stays lit, still; app.css) */
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur-med: 0ms; }
 }
 
+/* Classic: every value it had in 1.6 */
 :root[data-skin="classic"] {
   --c-bg-0: hsl(0 0% calc(13% + var(--ui-b)));
   --c-bg-1: hsl(0 0% calc(34% + var(--ui-b)));
@@ -141,86 +178,136 @@
   --c-bg-3: hsl(213 18% calc(42% + var(--ui-b)));
   --c-bg-4: hsl(0 0% calc(40% + var(--ui-b)));
   --c-bg-5: hsl(0 0% calc(42% + var(--ui-b)));
+  --c-hover: hsl(0 0% calc(37% + var(--ui-b)));
+  --c-surround: var(--c-bg-1);
   --c-field: hsl(0 0% calc(66% + var(--ui-b)));
   --c-field-border: hsl(0 0% calc(13% + var(--ui-b)));
   --c-text-field: #111111;
   --c-line: hsl(0 0% calc(18% + var(--ui-b)));
+  --c-edge: var(--c-bg-0);
+  --c-etch: var(--c-bg-4);
   --c-line-strong: hsl(0 0% calc(48% + var(--ui-b)));
   --c-active-panel: #e8ac05;
   --c-timecode: #f0c676;
   --c-clip: #d6bcd3;
   --c-clip-head: #b48daf;
   --c-clip-audio: #c49abd;
+  --c-clip-sub: #e58bd0;
   --c-clip-text: #1b1b1b;
   --c-playhead: #e03a2f;
   --c-text: #f0f0f0;
   --c-text-2: #cccccc;
+  --c-text-on-ui: #ffffff;
   --c-ui: #3b77c7;
+  --c-ui-soft: #61779a;
+  --c-check: #3b77c7;
+  --c-success: #3ccf8e;
+  --c-warning: #f5b942;
   --c-danger: #ffbbc1;
   --c-focus: #6bacf3;
+  --c-select-line: #6bacf3;
+  --c-select-edge: transparent;
+  --c-handle: #6bacf3;
+  --primary-bg: var(--raised-hi);
+  --primary-hover: var(--raised-hi);
+  --primary-press: var(--c-bg-2);
+  --primary-line: var(--c-bg-0);
+  --primary-text: var(--c-text);
+  --c-kind-menu: #ffd400;
   --c-kind-playlist: #b994ff;
-  --c-ui-soft: #61779a;
+  --c-kind-chapter: #ff8a3d;
   --fs-2xs: 10px;
   --fs-xs: 10px;
   --fs-sm: 11px;
   --fs-md: 12px;
   --fs-lg: 13px;
   --fs-xl: 16px;
+  --fw-med: 400;
+  --lh-text: 1.4;
   --r-sm: 2px;
   --r-md: 3px;
   --r-lg: 5px;
   --r-field: 0;
+  --shadow-2: 0 6px 22px rgba(0, 0, 0, .55);
   --raised: linear-gradient(var(--c-bg-4), var(--c-bg-1));
   --raised-hi: linear-gradient(var(--c-bg-5), var(--c-bg-4));
   --bevel: inset 0 1px 0 rgba(255, 255, 255, .1);
   --field-shadow: inset 1px 1px 0 rgba(0, 0, 0, .25);
+  --on-bg: var(--c-bg-0);
+  --on-text: var(--c-text);
+  --on-shadow: inset 0 1px 3px rgba(0, 0, 0, .6);
+  --ctl-h: 0px;
+  --row-h: 19px;
+  --head-bg: var(--raised);
+  --head-text: var(--c-text);
+  --label-text: var(--c-text);
+  --label-w: 92px;
+  --field-gap: 3px;
+  --gap: 2px;
+  --bar-h: 30px;
   --panel-head-h: 22px;
   --foot-h: 26px;
   --splitter: 3px;
 }
 
 :root[data-theme="light"] {
-  --c-bg-0: #a9a9a9;
-  --c-bg-1: #d6d6d6;
-  --c-bg-2: #c8c8c8;
-  --c-bg-3: #b9cfe9;
-  --c-bg-4: #bdbdbd;
-  --c-bg-5: #b0b0b0;
-  --c-field: #f6f6f6;
+  --c-bg-0: #d3d3d7;
+  --c-bg-1: #f3f3f5;
+  --c-bg-2: #e8e8eb;
+  --c-bg-3: #fbe99a;
+  --c-bg-4: #ffffff;
+  --c-bg-5: #e2e2e6;
+  --c-hover: #e9e9ed;
+  --c-surround: #c4c4c4;
+  --c-field: #ffffff;
   --c-text-field: #111111;
-  --c-field-border: #787878;
-  --c-active-panel: #2a6fc4;
-  --c-timecode: #1a52a3;
-  --c-clip: #9dbde2;
-  --c-clip-head: #7aa3d2;
-  --c-clip-audio: #94c9b4;
+  --c-field-border: #808087;
+  --c-line: #d4d4d9;
+  --c-edge: #c2c2c8;
+  --c-etch: transparent;
+  --c-line-strong: #92929a;
+  --c-active-panel: #808087;
+  --c-timecode: #1a1a1c;
+  --c-clip: #bfe3d0;
+  --c-clip-head: #97cfb3;
+  --c-clip-audio: #b3dae8;
+  --c-clip-sub: #ecc4e2;
   --c-clip-text: #111111;
   --c-playhead: #cf2a1e;
-  --c-line: #9c9c9c;
-  --c-line-strong: #7d7d7d;
-  --c-scrim: rgba(30, 34, 40, .55);
-  --c-text: #1a1a1a;
-  --c-text-2: #4d4d4d;
-  --c-accent: #c79a00;
+  --c-scrim: rgba(30, 34, 40, .5);
+  --c-text: #1a1a1c;
+  --c-text-2: #4f4f57;
+  --c-accent: #ffd400;
   --c-accent-2: #d84a00;
-  --c-accent-text: #695100;
+  --c-accent-text: #665000;
   --c-text-on-accent: #111111;
   --c-text-on-danger: #ffffff;
   --c-text-on-ui: #ffffff;
-  --c-ui: #2a6fc4;
-  --c-ui-soft: #b9cfe9;
-  --c-focus: #2f6fdb;
+  --c-ui: #856800;
+  --c-ui-soft: #fff0b0;
+  --c-check: #4a4a50;
+  --c-focus: #1a1a1c;
+  --primary-bg: var(--c-accent);
+  --primary-hover: #ffde3d;
+  --primary-press: #e6bf00;
+  --primary-line: #856800;
+  --primary-text: var(--c-text-on-accent);
+  --on-bg: var(--c-bg-3);
+  --on-text: var(--c-text);
+  --c-select-line: #ffffff;
+  --c-select-edge: rgba(0, 0, 0, .65);
+  --c-handle: #ffd400;
   --c-success: #12603d;
-  --c-warning: #704d09;
+  --c-warning: #7a4300;
   --c-danger: #a0212e;
-  --c-kind-menu: #957300;
-  --c-kind-title: #208857;
+  --c-kind-menu: #7c6a34;
+  --c-kind-title: #1f8354;
   --c-kind-playlist: #7a4fd6;
   --c-kind-remote: #2f6fdb;
-  --c-kind-audio: #1d7f9f;
+  --c-kind-audio: #1b7a99;
   --c-kind-subtitle: #b8479f;
-  --c-kind-chapter: #c45918;
+  --c-kind-chapter: #bd4a1c;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .12);
-  --shadow-2: 0 8px 28px rgba(0, 0, 0, .18);
+  --shadow-2: 0 16px 48px rgba(0, 0, 0, .22);
   color-scheme: light;
 }
