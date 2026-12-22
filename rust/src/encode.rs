@@ -2582,8 +2582,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
             + &format!(
                 ",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
             );
+        let ffmpeg = self.t.find("ffmpeg");
         let cmd = vec![
-            program(self.t, "ffmpeg")?,
+            ffmpeg.clone().unwrap_or_else(|| "None".into()),
             "-hide_banner".into(),
             "-nostdin".into(),
             "-y".into(),
@@ -2597,6 +2598,15 @@ impl<'a, 'h> Encoder<'a, 'h> {
             vf,
             out_path.into(),
         ];
+        if ffmpeg.is_none() {
+            // (as Python's goes: the log begun with the command line, then
+            // Popen's TypeError for its None)
+            if !log.is_empty() {
+                pyos::makedirs(&pypath::dirname(log), true)?;
+                pyos::write(log, tools::command_line(&cmd).as_bytes())?;
+            }
+            return raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType");
+        }
         tools::run(
             self.t,
             &cmd,

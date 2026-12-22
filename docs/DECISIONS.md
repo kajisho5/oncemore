@@ -13822,7 +13822,8 @@ nobody could have told which one it was.
   the list.
 
 `tests/test_lines_484.py`, `tests/test_thumb_483.py`; buttons with lines in
-`tests/rust_parity_cases8a.py`.
+`tests/rust_parity_cases8a.py`. Those cases came upon one the two sides did apart: with no ffmpeg
+found, a thumbnail's log is begun before the error, and the Rust side left it out.
 
 ## 485. What is seen is pressed, by a test
 
@@ -13898,7 +13899,12 @@ The same late answers showed three more.
   (the next one, as below the picture). The words of a box that cannot be ticked, such as *Italic*
   for a font without one, are greyed with the box.
 
-`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`.
+And one test was at fault and not the app: it gave the Simulator a minute to start. Every menu of the
+disc is laid out before it starts, which took longer on a computer busy with other work. The tests now
+wait for what the page says, that the disc is in or that it could not be read (`disc_in`).
+
+`tests/test_classic_timeline.py`, `tests/test_thumb_483.py`, `tests/press_all.py`,
+`tests/test_assistant.py`.
 
 ## 488. Black after a title on a Blu-ray
 
