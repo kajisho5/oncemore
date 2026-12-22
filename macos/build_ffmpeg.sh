@@ -62,17 +62,17 @@ if [ "$(uname -s)" = Darwin ]; then FFMPEG_CONFIGURE+=(--enable-videotoolbox); f
 # the engine uses belongs here (tests/test_bundled_ffmpeg.py compares).
 FILTERS="
   adelay aeval aevalsrc afade afftdn aformat alimiter alphaextract
-  alphamerge amix amultiply anullsrc apad aresample areverse asetnsamples
-  asetpts asplit atrim bandpass blend bwdif color colorchannelmixer
-  colorcorrect colorkey concat crop cropdetect decimate drawbox drawtext
-  ebur128 eq fade fieldmatch format fps gblur geq hflip highpass hue
-  interlace loop loudnorm lowpass lutyuv metadata movie null overlay pad pan
-  rotate scale select sendcmd setdar setfield setparams setpts setsar
-  showwavespic sidechaincompress sidedata silencedetect silenceremove sine
-  split testsrc2 threshold tonemap tpad transpose trim vflip volume vstack
-  xfade yadif zoompan zscale
+  alphamerge amix amultiply anull anullsrc apad aresample areverse
+  asetnsamples asetpts asplit atrim bandpass blend bwdif color
+  colorchannelmixer colorcorrect colorkey concat crop cropdetect decimate
+  drawbox drawtext ebur128 eq fade fieldmatch format fps gblur geq hflip
+  highpass hue interlace loop loudnorm lowpass lutyuv metadata movie null
+  overlay pad pan rotate scale select sendcmd setdar setfield setparams
+  setpts setsar showwavespic sidechaincompress sidedata silencedetect
+  silenceremove sine split testsrc2 threshold tonemap tpad transpose trim
+  vflip volume volumedetect vstack xfade yadif zoompan zscale
 "
-ENCODERS="aac ac3 flac libx264 libx265 mjpeg mpeg2video pcm_bluray pcm_dvd pcm_s16be
+ENCODERS="aac ac3 flac libx264 libx265 mjpeg mpeg2video pcm_bluray pcm_dvd pcm_f32le pcm_s16be
   pcm_s16le pcm_s24le png"
 if [ "$(uname -s)" = Darwin ]; then ENCODERS="$ENCODERS h264_videotoolbox hevc_videotoolbox"; fi
 BSFS="dca_core dump_extra filter_units h264_metadata h264_mp4toannexb hevc_metadata
