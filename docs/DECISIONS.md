@@ -14248,6 +14248,7 @@ How that is done, the same for every part of 2.0:
 and ffprobe on x86-64). It showed that zimg's file for pkg-config has to name `libm` there. With 9.0.2: the mastering
 data given to x265 is in the stream once, also when the source has its own; `scale` keeps
 the place of the colour samples when told (`in_chroma_loc=3:out_chroma_loc=3`, numbers and not names).
+Of the filters for a picture's colours `eq` alone still goes down to 8 bits; `colorcorrect`, `lutyuv` and `hue` keep 10.
 **Not tried**: the build on a Mac, how long it takes there and how big it gets, and VideoToolbox itself. CI's Macs do the first.
 
 `tests/test_bundled_ffmpeg.py`.

@@ -66,11 +66,11 @@ FILTERS="
   asetpts asplit atrim bandpass blend bwdif color colorchannelmixer
   colorcorrect colorkey concat crop cropdetect decimate drawbox drawtext
   ebur128 eq fade fieldmatch format fps gblur geq hflip highpass hue
-  interlace loop loudnorm lowpass metadata movie null overlay pad pan rotate
-  scale select sendcmd setdar setfield setparams setpts setsar showwavespic
-  sidechaincompress sidedata silencedetect silenceremove sine split testsrc2
-  threshold tonemap tpad transpose trim vflip volume vstack xfade yadif
-  zoompan zscale
+  interlace loop loudnorm lowpass lutyuv metadata movie null overlay pad pan
+  rotate scale select sendcmd setdar setfield setparams setpts setsar
+  showwavespic sidechaincompress sidedata silencedetect silenceremove sine
+  split testsrc2 threshold tonemap tpad transpose trim vflip volume vstack
+  xfade yadif zoompan zscale
 "
 ENCODERS="aac ac3 flac libx264 libx265 mjpeg mpeg2video pcm_bluray pcm_dvd pcm_s16be
   pcm_s16le pcm_s24le png"
