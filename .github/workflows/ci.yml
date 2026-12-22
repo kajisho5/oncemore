@@ -108,6 +108,8 @@ jobs:
         run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: python tools/test_part.py --no-skip tests.test_rust_parity
+      - name: The Rust core's own tests
+        run: cargo test --release --lib --manifest-path rust/Cargo.toml
 
   # the app's own tests with the Rust engine in the Python server's place (§440)
   ubuntu-app-rust:
@@ -219,6 +221,8 @@ jobs:
         run: python tools/ci_needs.py tests.test_rust_parity
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: python tools/test_part.py --no-skip tests.test_rust_parity
+      - name: The Rust core's own tests
+        run: cargo test --release --lib --manifest-path rust/Cargo.toml
 
   macos-app:
     timeout-minutes: 45   # the first build of the app's ffmpeg, before the cache

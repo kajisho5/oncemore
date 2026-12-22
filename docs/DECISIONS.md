@@ -13003,6 +13003,9 @@ and the CI job `ubuntu-app-rust` does so on each pull request.
   lock is taken whatever became of the one who held it last. A job that panicked was
   already said to have stopped (§437).
 
+* **The Rust core's own tests** (`cargo test`, 54 of them) were never run in CI. They
+  are now, on Linux and on macOS.
+
 Tests: `tests/test_ci_needs.py`; `gui::tests` in `rust/src/gui/mod.rs`.
 
 ## 441. Help: a menu of names or a chapter menu

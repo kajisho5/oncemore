@@ -101,10 +101,17 @@ class CiNeeds(unittest.TestCase):
         found = ci_needs.problems(ci_text(), reasons_of=lambda mods: ["needs frobnicate"])
         self.assertTrue(any("names no tool" in f for f in found), found)
 
+    def test_the_rust_cores_own_tests_run(self):
+        # (they were written and never run in CI until §440)
+        jobs = ci_needs.ci_jobs(ci_text())
+        for job in ("ubuntu-rust", "macos-rust"):
+            self.assertIn("cargo test --release --lib --manifest-path rust/Cargo.toml", jobs[job], job)
+        self.assertIn("test_part.py --engine rust/target/release/oncemore-core", jobs["ubuntu-app-rust"])
+
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-rust"):
+        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "ubuntu-app-rust", "macos", "macos-rust"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
             self.assertGreaterEqual(int(m.group(1)), 90, job)
 
