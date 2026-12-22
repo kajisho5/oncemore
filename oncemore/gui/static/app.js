@@ -11580,7 +11580,8 @@ function timelineKeys(e) {
 function projectKeys(e) {
   if (S.activeFrame !== "left" || (S.leftTab || "project") !== "project" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
   const sb = $("#sidebar"), onRow = !!document.activeElement?.matches?.(PROJECT_ROWS) && sb.contains(document.activeElement);
-  const rows = [...sb.querySelectorAll(PROJECT_ROWS)];
+  // (the disc's settings are the disc at the top again: passed over, or ↓ would stay between the two)
+  const rows = [...sb.querySelectorAll(PROJECT_ROWS)].filter((r) => r.dataset.view !== "settings");
   if ((e.key === "Home" || e.key === "End") && !(onRow && rows.length)) { e.preventDefault(); sb.scrollTop = e.key === "Home" ? 0 : sb.scrollHeight; return true; }
   if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) || !rows.length) return false;
   e.preventDefault();
