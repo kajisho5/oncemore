@@ -615,7 +615,7 @@ struct CurlReply {
     reason: String,
     headers: Vec<(String, String)>,
     body: Vec<u8>,
-    child: std::process::Child,
+    child: crate::children::Kid,
     out: std::process::ChildStdout,
     done: bool,
 }
@@ -646,7 +646,7 @@ impl Reply for CurlReply {
                     })?;
                     if !status.success() {
                         let mut err = String::new();
-                        if let Some(mut e) = self.child.stderr.take() {
+                        if let Some(mut e) = self.child.child.stderr.take() {
                             let _ = e.read_to_string(&mut err);
                         }
                         return raise("OSError", curl_reason(status.code(), &err));
@@ -696,14 +696,13 @@ impl Fetch for Curl {
         use std::io::Read;
         let mac = cfg!(target_os = "macos") && pyos::isfile(MAC_CERTS);
         let args = curl_args(req, mac);
-        let mut child = std::process::Command::new(&args[0])
-            .args(&args[1..])
+        let mut c = std::process::Command::new(&args[0]);
+        c.args(&args[1..])
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        let mut out = child.stdout.take().unwrap();
+            .stderr(std::process::Stdio::piped());
+        let mut child = crate::children::spawn(&mut c).map_err(|e| e.to_string())?;
+        let mut out = child.child.stdout.take().unwrap();
         let mut data: Vec<u8> = vec![];
         let mut buf = [0u8; 4096];
         loop {
@@ -746,7 +745,7 @@ impl Fetch for Curl {
         }
         let status = child.wait().map_err(|e| e.to_string())?;
         let mut err = String::new();
-        if let Some(mut e) = child.stderr.take() {
+        if let Some(mut e) = child.child.stderr.take() {
             let _ = e.read_to_string(&mut err);
         }
         Err(curl_reason(status.code(), &err))

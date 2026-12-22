@@ -501,12 +501,9 @@ pub fn install_hint() -> String {
 
 /// tools.has_drawtext(): whether this ffmpeg lists the drawtext filter
 pub fn has_drawtext(ffmpeg: &str) -> bool {
-    let Ok(out) = std::process::Command::new(ffmpeg)
-        .args(["-hide_banner", "-filters"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-    else {
+    let mut c = std::process::Command::new(ffmpeg);
+    c.args(["-hide_banner", "-filters"]).stderr(std::process::Stdio::null());
+    let Ok(out) = crate::children::output(&mut c) else {
         return false;
     };
     String::from_utf8_lossy(&out.stdout).lines().any(|l| {
@@ -543,8 +540,8 @@ pub fn drawtext_ok(ffmpeg: &str) -> bool {
         return false;
     }
     let _ = std::fs::write(join(&dir, "t.txt"), "Ag");
-    let out = std::process::Command::new(ffmpeg)
-        .args([
+    let mut c = std::process::Command::new(ffmpeg);
+    c.args([
             "-hide_banner",
             "-nostdin",
             "-v",
@@ -561,9 +558,8 @@ pub fn drawtext_ok(ffmpeg: &str) -> bool {
         ))
         .args(["-frames:v", "1", "-f", "rawvideo", "pipe:1"])
         .current_dir(&dir)
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output();
+        .stderr(std::process::Stdio::null());
+    let out = crate::children::output(&mut c);
     crate::pyos::rmtree(&dir);
     matches!(out, Ok(o) if o.status.success() && o.stdout.iter().any(|&b| b > 128))
 }
@@ -602,12 +598,9 @@ pub struct SysFc;
 impl crate::fontfaces::Fc for SysFc {
     fn list(&self, family: &str) -> Option<std::result::Result<String, ()>> {
         let fc = which("fc-list")?;
-        match std::process::Command::new(fc)
-            .args([format!(":family={family}"), "file".to_string()])
-            .stdin(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .output()
-        {
+        let mut c = std::process::Command::new(fc);
+        c.args([format!(":family={family}"), "file".to_string()]).stderr(std::process::Stdio::null());
+        match crate::children::output(&mut c) {
             Ok(out) => Some(Ok(String::from_utf8_lossy(&out.stdout).into_owned())),
             Err(_) => Some(Err(())),
         }

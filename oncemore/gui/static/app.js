@@ -1627,7 +1627,7 @@ const saidQ = (x) => `「${String(x).replace(/^(['"])([\s\S]*)\1$/, "$2")}」`;
 const saidWhat = (x) => saidBy(SAID_WHAT, x) ?? x;
 // (a place is at the head of most: the title, menu or playlist, then its field)
 const saidAt = (x) => { const p = pathText(x); return p === x ? x : p; };
-const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル" };
+const SAID_SPACE = { "the encoded titles": "エンコードしたタイトル", "the menus": "メニュー", "the disc folder": "ディスクのフォルダー", "the disc image": "ディスクイメージ", "the imported file": "読み込むファイル" };
 const saidBy = (shapes, x) => { for (const [re, say] of shapes) { const h = re.exec(x); if (h) return say(...h.slice(1)); } return null; };
 const SAID_CAPTION = [
   [/^shown (\S+)s late/, (x) => `は ${x} 秒遅れて表示されます（前の字幕からの間が短く、文字が多すぎます）。`],
@@ -1724,7 +1724,7 @@ const SAID_JA = [
   [/^(.+): no title has (\S+) angles \(the most is (\S+)\); a title with fewer plays its first angle$/, (p, a, b) => `${saidAt(p)}：アングルが ${a} 個あるタイトルはありません（いちばん多くて ${b} 個）。足りないタイトルでは 1 つ目のアングルを再生します。`],
   [/^menu (.+): return_to is for a DVD; a Blu-ray remote's Return key/, (m) => `メニュー${saidQ(m)}：「戻る」キーの行き先は DVD 用です。Blu-ray ではリモコンの「戻る」キーに割り当てられないので、メニューに戻るボタンを付けてください。`],
   [/^menu (.+), button (.+): (\S+) picks an angle, which a Blu-ray button cannot do/, (m, b) => `メニュー${saidQ(m)}のボタン${saidQ(b)}：Blu-ray ではボタンでアングルを選べないので、このボタンは何もしません（リモコンのアングルキーを使います）。`],
-  [/^little free space: (.+) need about (.+) on the disk of (.+), and (.+) is free$/, (x, a, d, b) => `空き容量が少なくなっています。${x.split(", ").flatMap((y) => y.split(" and ")).map((y) => SAID_SPACE[y] || y).join("と")}に約 ${a} 必要ですが、空きは ${b} です（${d}）。`],
+  [/^little free space: (.+) needs? about (.+) on the disk of (.+), and (.+) is free$/, (x, a, d, b) => `空き容量が少なくなっています。${x.split(", ").flatMap((y) => y.split(" and ")).map((y) => SAID_SPACE[y] || y).join("と")}に約 ${a} 必要ですが、空きは ${b} です（${d}）。`],
   [/^the web version has the first sound track of each title only$/, () => "ウェブ版に入るのは、各タイトルの 1 つ目の音声だけです。"],
   [/^an MP4 has the first sound track of each title only$/, () => "MP4 に入るのは、各タイトルの 1 つ目の音声だけです。"],
   [/^title (.+): its buttons over the picture are left out of the web version/, (x) => `タイトル${saidQ(x)}：映像の上のボタンは、ウェブ版では省きます（動画は再生できます）。`],

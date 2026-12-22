@@ -791,8 +791,12 @@ The **Build** panel (next to Project) checks and builds the disc.
   titles still to encode (in the media cache) and the folder and image
   (in `output/`), as the bit budget estimates them. When a disk has less
   than that, the build stops at once and says how much is needed and how
-  much is free; with less than 10 % to spare it warns. Importing a file
-  checks the space for it too.
+  much is free; with less than 10 % to spare it warns. A title that is
+  already encoded is not counted again, and a video used as it is counts
+  at its own size. What is left is checked again after each title, so a
+  disk that something else fills stops the build with the same message.
+  A media cache on another disk than the project needs room for the titles
+  on both. Importing a file checks the space for it too.
 * While a job runs the Mac does not go to sleep by itself, and quitting or
   closing the window asks first. When the job ends in the background, a
   notification says so (allow notifications for Oncemore in System Settings)
@@ -1252,6 +1256,19 @@ things move, the disc is too full: see the question above. If you ticked
 Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
 title's properties. The line below it says whether your file can go on so. For
 what to export, see [Without encoding again](#bd-copy).
+
+**I quit while a build was running. Is something left behind?**
+
+No. The encoding stops with oncemore, also when it was paused, and what was
+half written is removed. Titles that were finished are kept and used by the
+next build. See [Checking and building](#build).
+
+**How much free space does a build need?**
+
+About the size of the disc for the encoded titles and once more for the
+image; for a DVD also once for its folder. oncemore works it out and says it before it
+starts when there is too little. A second build needs less, because the
+titles are kept. See [Checking and building](#build).
 
 **I changed one menu. Is everything encoded again?**
 

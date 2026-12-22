@@ -14203,11 +14203,62 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 498. Nothing keeps running when the app is gone
 
-(2.0, encode: being made)
+The app asks "A build is running. Quit and stop it?", then sent the engine SIGTERM. The engine had nothing that
+listened, so it died and ffmpeg went on for hours, or stayed paused for ever. The same after a crash, a Force Quit, a
+`kill` of a command, and when the program that asks the MCP server went away.
+
+* **One place starts programs**: `rust/src/children.rs`. `spawn` and `output` stand for std's and keep the process id
+  until the program was waited for; the id leaves the list in the moment in which it is freed, under one lock, so no
+  signal reaches a program that got the same number later. What opens a window (the browser, the Finder, a file's own
+  program) is the person's and is started past it; a test counts those.
+* **`end_all`**: nothing new is started; SIGTERM, then SIGCONT, to every program (a paused one does not act on
+  SIGTERM alone; in this order it does not run on for a moment); every job's controls are cancelled, so what is half
+  written goes as when the person stops it (§188); SIGKILL after two seconds; a second more for the jobs to tidy.
+* **Signals**: SIGTERM, SIGINT and SIGHUP, for the server, a command and MCP alike; the exit status is 128 + the
+  signal. A second one ends at once, after a SIGKILL to all. `nohup` is respected. A command that is told to stop says
+  "interrupted", as with Ctrl-C.
+* **The app is gone without a word**: macOS cannot be asked to end a program with its parent. The app holds a pipe that
+  is the engine's standard input (`gui --lifeline`) and never writes to it; however the app goes, `kill -9` too, the
+  engine reads the end of it and calls `end_all`. The programs get /dev/null and not that pipe.
+* **The engine is gone without a word**: with `--lifeline` it leads a group of processes, and the app signals the
+  group when the engine ended, however it did. On Quit the app waits up to four seconds for the engine.
+* **A burn** ends too, as it does with Stop: quitting asked first. After a crash of the app its disc is spoiled.
+
+*Tried* on Linux with a real build: each signal, running and paused; the app killed with -9; the engine killed with -9
+and its group signalled as main.swift does it; a command whose encoder was paused; MCP. main.swift was not compiled
+here (no Swift): `macos/smoke_test.sh` checks on a Mac that the engine ends when the app quits and when it is killed.
+
+*Not possible*: ending the encoder when the app and the engine are both killed with -9 in the same moment. The next
+start removes the marks they left in the cache.
+
+`tests/test_2_encode.py` (NothingLeftRunning).
 
 ## 499. The free space asked for is what is needed
 
-(2.0, encode: being made)
+A build asks for free space before it encodes (§188). It asked for too much: each title in the media cache and again
+in the disc's folder, though the second is a hard link of the first; on a Blu-ray the titles that were encoded already
+too; and a video used as it is, in Matroska, at the rate of its whole file, so that a film with lossless sound counted
+double. In one place it asked for too little: a Blu-ray title was written with its padding and then a second time
+without it, both on the disk at once.
+
+* **A named pipe** (`rust/src/pipe.rs`) between ffmpeg and what takes the padding out, as the Python engine has. A title
+  is on the disk once and is written once. `mkfifo` is called through FFI; a disk without named pipes gets the old way.
+  The engine holds an end for writing itself until ffmpeg is done, so the reader ends also when ffmpeg never opened
+  the pipe. When both sides fail, the one that failed first is the cause and is what is said.
+* **`space::needs`**, a pure function, gives the folders and their bytes: the cache, the titles that are not in it, and
+  the menus where the disc's folder does not hold the same files; the
+  disc's folder, its menus and other files; the image, the whole disc. A DVD's folder is asked for the whole disc: its VOB
+  files are written from the titles and are no links of them. A title with subtitles or buttons on a DVD counts once
+  more for each copy that they are put into. Whether a file can be linked from the cache into the folder is tried with
+  an empty one; if not (two disks), every title counts there too.
+* **After each title** what is left is asked for again. A disk that something else fills stops the build between two
+  titles with the sentence, and what is encoded stays in the cache.
+* **`source_video_bps`**: a picture whose rate the file does not name is the file's rate less its sound, when every track
+  names its own; never under half the file's. FLAC in Matroska names none but in the notes of the program that wrote
+  the file (`BPS`); they are taken when all of them together make the file's rate within a tenth, because such notes stay
+  behind when a file is encoded again. The plan uses the same number, so more discs fit.
+* A budget is the most a disc can take, so the number stays "about".
+* A project built as 1.6 (`contract::as_1_6`) asks and writes as before; the Python engine is not changed.
 
 ## 500. The colours of an HD video that names none
 

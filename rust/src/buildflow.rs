@@ -398,11 +398,13 @@ pub struct Build<'e> {
     /// the cache entries a job used (_job.used), when one runs
     used: Option<Vec<String>>,
     serial: i64,
+    /// what the build still needs room for (§499)
+    room: Option<crate::space::Room>,
 }
 
 impl<'e> Build<'e> {
     pub fn new(env: &'e mut dyn Env) -> Build<'e> {
-        Build { env, probes: vec![], versions: vec![], used: None, serial: 0 }
+        Build { env, probes: vec![], versions: vec![], used: None, serial: 0, room: None }
     }
 
     fn call(&mut self, name: &str, args: Vec<(&str, Json)>) -> Result<Json> {
@@ -2949,6 +2951,35 @@ impl<'e> Build<'e> {
             })
             .collect();
         self.env.report("work", vec![s("encode"), Json::Obj(dedup(work))]);
+        if !crate::contract::as_1_6() {
+            let bd = plan.d.get("max_bps").is_some();
+            let titles: Vec<crate::space::TitleRoom> = p
+                .titles
+                .iter()
+                .enumerate()
+                .map(|(i, t)| crate::space::TitleRoom {
+                    bytes: pair(&sizes, &t.id).map_or(0, |n| n.f() as i64),
+                    angles: t.angles.len() as i64,
+                    cached: !todo.contains(&i),
+                    done: false,
+                    copies: if bd { 0 } else { !t.subtitles.is_empty() as i64 + !t.buttons.is_empty() as i64 },
+                })
+                .collect();
+            // (the build's work folder, on the disk of the disc's own folder)
+            let linked = out_dir.filter(|o| !o.is_empty()).is_none_or(|o| crate::space::links(store, o));
+            let room = crate::space::Room {
+                titles,
+                disc: plan.get("estimated_bytes").f() as i64,
+                linked,
+                moved: bd,
+                store: store.into(),
+                out: out_dir.map(String::from),
+                image: image_dir.map(String::from),
+            };
+            self.space_check(room.needs())?;
+            self.room = Some(room);
+            return Ok(());
+        }
         let n = add_all(
             todo.iter().map(|&i| mul(pair(&sizes, &p.titles[i].id).unwrap_or(&Json::Int(0)), 1 + p.titles[i].angles.len() as i64)),
             self.compensated(),
@@ -2962,6 +2993,27 @@ impl<'e> Build<'e> {
         }
         self.space_check(needs)?;
         Ok(())
+    }
+
+    /// Title `i` is made: is there room for the rest? (Something else may have filled the disk meanwhile.)
+    fn room_left(&mut self, i: usize) -> Result<()> {
+        let Some(room) = self.room.as_mut() else { return Ok(()) };
+        if let Some(t) = room.titles.get_mut(i) {
+            t.done = true;
+        }
+        let needs = room.needs();
+        self.space_check(needs).map(|_| ())
+    }
+
+    /// The room for titles encoded ahead: the cache's, and the biggest one's where it is made, unless that is linked into
+    /// the cache (§499)
+    fn room_ahead(&mut self, store: &str, total: Json, most: Json) -> Result<()> {
+        let tmp = self.env.gettempdir();
+        let mut needs = vec![(store.to_string(), total, "the encoded titles".to_string())];
+        if crate::contract::as_1_6() || !crate::space::links(&tmp, store) {
+            needs.push((tmp, most, "the title being encoded".into()));
+        }
+        self.space_check(needs).map(|_| ())
     }
 
     /// _remove_on_failure(path, err): the error, its log moved out of `path`
@@ -3128,7 +3180,7 @@ impl<'e> Build<'e> {
         let mut angle_files: Vec<(String, Json)> = vec![];
         let mut palettes: Vec<(String, Json)> = vec![];
         pyos::makedirs(&join(work, "titles"), true)?;
-        for t in p.titles.clone() {
+        for (i, t) in p.titles.clone().into_iter().enumerate() {
             let tinfo = pair(&infos, &t.id).cloned().unwrap_or(Json::Null);
             let mut versions = vec![(t.clone(), tinfo.clone())];
             for (k, path) in t.angles.iter().enumerate() {
@@ -3224,6 +3276,7 @@ impl<'e> Build<'e> {
                     }
                 }
             }
+            self.room_left(i)?;
         }
 
         self.step("author", "Writing VIDEO_TS (vtskit)".into(), None)?;
@@ -3515,11 +3568,7 @@ impl<'e> Build<'e> {
             Some(m) if !cmp_gt(&x, &m) => Some(m),
             _ => Some(x),
         });
-        let tmp = self.env.gettempdir();
-        self.space_check(vec![
-            (cache.clone(), total, "the encoded titles".into()),
-            (tmp, most.unwrap_or(int(0)), "the title being encoded".into()),
-        ])?;
+        self.room_ahead(&cache, total, most.unwrap_or(int(0)))?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
         self.env.sees(p, Some(&work), &plan.probes);

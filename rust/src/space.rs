@@ -93,7 +93,10 @@ pub fn disk_usage(_path: &str) -> Option<(i64, i64, i64)> {
 /// shutil.disk_usage(path).free. $ONCEMORE_TEST_FREE_SPACE, a number of
 /// bytes, answers in its place: the parity tests' full disk.
 pub fn free(path: &str) -> Option<i64> {
-    if let Some(n) = std::env::var("ONCEMORE_TEST_FREE_SPACE").ok().and_then(|v| v.parse().ok()) {
+    // ("@file": the number is in the file, for a disk that fills while something runs)
+    let told = std::env::var("ONCEMORE_TEST_FREE_SPACE").ok();
+    let told = told.and_then(|v| v.strip_prefix('@').map_or(Some(v.clone()), |f| std::fs::read_to_string(f).ok()));
+    if let Some(n) = told.and_then(|v| v.trim().parse().ok()) {
         return Some(n);
     }
     disk_usage(path).map(|x| x.2)
@@ -102,6 +105,82 @@ pub fn free(path: &str) -> Option<i64> {
 /// check([(folder, n, what)]) of this computer, with no reporter
 pub fn check_here(folder: &str, n: i64, what: &str) -> Result<()> {
     check(&[(folder.to_string(), Json::Int(n), what.to_string())], &crate::build::Disk, &mut vec![]).map(|_| ())
+}
+
+/// One title of a disc, as far as the room it takes goes
+pub struct TitleRoom {
+    /// what it takes on the disc, at the most
+    pub bytes: i64,
+    /// its other angles, each of about that size
+    pub angles: i64,
+    /// it is in the media cache
+    pub cached: bool,
+    /// it is made, copies and all: it takes no more
+    pub done: bool,
+    /// the copies of it that the build makes in its work folder (a DVD's subtitles and buttons are put in one)
+    pub copies: i64,
+}
+
+/// What a build needs room for, kept while it runs: asked again after each title (§499)
+pub struct Room {
+    pub titles: Vec<TitleRoom>,
+    /// the whole disc
+    pub disc: i64,
+    /// `needs`' own two
+    pub linked: bool,
+    pub moved: bool,
+    pub store: String,
+    pub out: Option<String>,
+    pub image: Option<String>,
+}
+
+impl Room {
+    pub fn needs(&self) -> Vec<(String, Json, String)> {
+        needs(&self.titles, self.disc, self.linked, self.moved, (&self.store, self.out.as_deref(), self.image.as_deref()))
+    }
+}
+
+/// The room a disc needs, as (folder, bytes, what): `disc` its whole size; `linked`: a file of the media cache can be
+/// in the disc's folder too without taking room twice; `moved`: the encoded titles become the disc's own files (a
+/// Blu-ray), else they are written into others (a DVD) (DECISIONS §499)
+pub fn needs(
+    titles: &[TitleRoom],
+    disc: i64,
+    linked: bool,
+    moved: bool,
+    (store, out, image): (&str, Option<&str>, Option<&str>),
+) -> Vec<(String, Json, String)> {
+    let sum = |f: &dyn Fn(&TitleRoom) -> i64| titles.iter().map(f).fold(0i64, i64::saturating_add);
+    // (a title that is in the cache may still lack its angles: they are counted)
+    let encoded = sum(&|t| if t.done { 0 } else { t.bytes * (t.angles + !t.cached as i64) });
+    let all = sum(&|t| if t.done { 0 } else { t.bytes * (1 + t.angles) });
+    let others = (disc - sum(&|t| t.bytes)).max(0);
+    let mut out_bytes = if moved { others } else { disc + sum(&|t| if t.done { 0 } else { t.bytes * t.copies * (1 + t.angles) }) };
+    if !linked {
+        out_bytes += all;
+    }
+    let mut v = vec![(store.to_string(), Json::Int(encoded), "the encoded titles".to_string())];
+    // (the menus are kept in the cache too; what a Blu-ray's folder has of them is the same files)
+    if others > 0 && !(moved && linked) {
+        v.push((store.to_string(), Json::Int(others), "the menus".into()));
+    }
+    if let Some(o) = out.filter(|o| !o.is_empty()) {
+        v.push((o.to_string(), Json::Int(out_bytes), "the disc folder".into()));
+    }
+    if let Some(o) = image.filter(|o| !o.is_empty()) {
+        v.push((o.to_string(), Json::Int(disc), "the disc image".into()));
+    }
+    v
+}
+
+/// Whether a file of `from` can be linked into `to` (the same disk, and one that has hard links): tried with an empty one
+pub fn links(from: &str, to: &str) -> bool {
+    let name = format!(".oncemore-link-{}", crate::pyos::pid_tid());
+    let (a, b) = (crate::pypath::join(from, &name), crate::pypath::join(to, &format!("{name}-2")));
+    let ok = std::fs::write(&a, b"").and_then(|_| std::fs::hard_link(&a, &b)).is_ok();
+    let _ = std::fs::remove_file(&a);
+    let _ = std::fs::remove_file(&b);
+    ok
 }
 
 /// gb(n)
@@ -174,11 +253,13 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
             continue;
         };
         let what = d.what.join(" and ");
+        let one = d.what.len() == 1 && !what.ends_with("titles") && !crate::contract::as_1_6();
+        let need = if one { "needs" } else { "need" };
         if free < d.needed {
             return crate::errors::oncemore(
                 "OncemoreError",
                 format!(
-                    "not enough free space: {what} need about {} on the disk of {}, and {} is free",
+                    "not enough free space: {what} {need} about {} on the disk of {}, and {} is free",
                     gb(d.needed as f64),
                     d.folder,
                     gb(free as f64)
@@ -205,7 +286,7 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
         }
         if (free as f64) < d.needed as f64 * (1.0 + MARGIN) {
             warnings.push(format!(
-                "little free space: {what} need about {} on the disk of {}, and {} is free",
+                "little free space: {what} {need} about {} on the disk of {}, and {} is free",
                 gb(d.needed as f64),
                 d.folder,
                 gb(free as f64)
@@ -222,6 +303,43 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
 
 #[cfg(test)]
 mod tests {
+    use super::{needs, TitleRoom};
+
+    /// what each folder needs, all that is in it together
+    fn sum(v: Vec<(String, crate::json::Json, String)>) -> Vec<(String, i64)> {
+        let mut out: Vec<(String, i64)> = vec![];
+        for (f, n, _) in v {
+            match out.iter_mut().find(|(k, _)| *k == f) {
+                Some((_, m)) => *m += n.f() as i64,
+                None => out.push((f, n.f() as i64)),
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_title_is_counted_once() {
+        let t = |bytes, cached, angles, copies| TitleRoom { bytes, cached, angles, copies, done: false };
+        let at = |s: &str, o: &str, i: &str, v: [i64; 3]| vec![(s.to_string(), v[0]), (o.to_string(), v[1]), (i.to_string(), v[2])];
+        let titles = [t(100, false, 0, 0), t(40, true, 0, 0)];
+        let to = ("cache", Some("out"), Some("image"));
+        // a Blu-ray: the title to encode, the menus, the image; a cached title nothing
+        assert_eq!(sum(needs(&titles, 150, true, true, to)), at("cache", "out", "image", [100, 10, 150]));
+        // no links: every title and the menus in the disc's folder too
+        assert_eq!(sum(needs(&titles, 150, false, true, to)), at("cache", "out", "image", [110, 150, 150]));
+        // a DVD's files are written from the titles
+        assert_eq!(sum(needs(&titles, 150, true, false, to)), at("cache", "out", "image", [110, 150, 150]));
+        assert_eq!(sum(needs(&titles, 150, false, false, to)), at("cache", "out", "image", [110, 290, 150]));
+        // after a title: what is left
+        let after = [TitleRoom { done: true, ..t(100, false, 0, 1) }, t(40, false, 0, 0)];
+        assert_eq!(sum(needs(&after, 150, false, true, to)), at("cache", "out", "image", [40, 50, 150]));
+        // subtitles are put in a copy; angles are files of their own
+        assert_eq!(sum(needs(&[t(100, true, 1, 1)], 110, true, false, ("cache", Some("out"), None)))[..], [
+            ("cache".to_string(), 110),
+            ("out".to_string(), 310)
+        ]);
+    }
+
     /// The sizes the C headers give the structs
     #[test]
     #[cfg(any(all(target_os = "linux", target_pointer_width = "64"), target_os = "macos"))]
