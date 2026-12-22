@@ -1031,8 +1031,8 @@ with it. The first chapter always stays at the start. See
 
 **Can I rename a chapter after I made the menu?**
 
-Yes. Select the title and type in the field beside the chapter (**Name on the
-chapter menu**). The chapter menu and the menu of names take the new name. See
+Yes. Click the chapter's number in the timeline, or the chapter in the chapter menu's picture, and type the name.
+When the number at its start changes, the numbers after it can move with it. The chapter menu and the menu of names take the new name. See
 [Chapters](#chapters).
 
 **Can I add a chapter later?**

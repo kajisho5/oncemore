@@ -99,6 +99,21 @@ class TestColoursInProperties(unittest.TestCase):
             page.mouse.click(700, 8)
             test_assistant.until(page, "S.project.titles[1].chapters[2].name === 'Third\\none'")
             self.assertEqual(page.locator("#ch-edit").count(), 0)
+            # a chapter named with a number that is taken: the numbers after it follow, in one step (§450)
+            page.evaluate("""commit((q) => { const x = q.titles[1], l = chapterEntries(x);
+                ['01. a', '', '02. b', 'interval', '03. c\\nd', '10. e'].forEach((n, k) => { l[k].name = oneLine(n); l[k].broken = n.includes('\\n') ? n : undefined; });
+                setChapters(x, l); })""")
+            page.locator(".tl-chapter[data-tlch='1'] span").click(position={"x": 4, "y": 6})
+            self.assertTrue(page.locator("#ch-edit-follow").is_hidden())
+            page.locator("#ch-edit-text").fill("02. new")
+            self.assertTrue(page.locator("#ch-edit-numbers").is_checked())
+            self.assertIn("02→03 … 03→04", page.inner_text("#ch-edit-follow"))
+            page.click("#ch-edit-ok")
+            test_assistant.until(page, "S.project.titles[1].chapters[1].name === '02. new'")
+            names = [c.get("name") if isinstance(c, dict) else None for c in self.project(page)["titles"][1]["chapters"][:6]]
+            self.assertEqual(names, ["01. a", "02. new", "03. b", "interval", "04. c\nd", "10. e"])
+            page.evaluate("undo()")
+            self.assertEqual(self.project(page)["titles"][1]["chapters"][2]["name"], "02. b")
             # a title made of clips while its timeline waits for the video: the old drawing stops
             page.evaluate("""async () => {
                 const ti = S.project.titles[1], drawing = renderTimeline(), source = ti.source;

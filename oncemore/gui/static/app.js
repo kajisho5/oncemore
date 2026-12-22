@@ -3719,7 +3719,7 @@ function editChapterLabel(tid, i, spot) {
     if (!follow.length) return;
     const a = follow[0], z = follow[follow.length - 1], one = (x) => `${x.from}→${nameNumber(x.name).text}`;
     $("#ch-edit-follow span").textContent = t("cm_edit_numbers", { n: follow.length, x: follow.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
-    if (!touched) $("#ch-edit-numbers").checked = nameNumber(a.name).n > Number(a.from.normalize("NFKC"));
+    if (!touched) $("#ch-edit-numbers").checked = text.value.trim() !== written && nameNumber(a.name).n > Number(a.from.normalize("NFKC"));
   };
   $("#ch-edit-numbers").onchange = () => { touched = true; };
   text.oninput = numbers; numbers();

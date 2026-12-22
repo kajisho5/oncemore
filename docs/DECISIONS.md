@@ -13097,7 +13097,7 @@ A chapter added between numbered names ("19. …", "20. …") left every later
 name to be renumbered by hand. The editor of a name (§448) looks at the number
 the name starts with and offers to make the row of numbers after it follow:
 "20→21 … 36→37". It is ticked when that number is already taken by the next
-name, and not when a gap would be closed, which may be meant. A row is numbers
+name by what was typed, and not when a gap would be closed, which may be meant. A row is numbers
 counting up by one; names without a number between them stay as they are, and
 the row ends at the first number that does not follow. The writing is kept (two
 digits, full-width digits), and so are line breaks. All of it is one step of
