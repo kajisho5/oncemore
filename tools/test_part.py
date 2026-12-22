@@ -3,6 +3,7 @@
     python tools/test_part.py <part> <parts> [--mac] [--list]
     python tools/test_part.py --no-skip <module>... [--list]
     python tools/test_part.py --slow [--changed | <module>...] [--list]
+    python tools/test_part.py --engine <oncemore-core> [<module>...] [--list]
 
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -22,6 +23,10 @@ its server changed, so does every file that drives the page: a change there can
 break a test of any age (§464). Before a push:
 
     python tools/test_part.py --slow --changed
+
+The fourth form runs the files that start the app's server with the Rust engine
+(rust/target/release/oncemore-core) in its place (§440). A test that changes or
+looks at the inside of the Python server is skipped there and says so.
 
 Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
@@ -115,10 +120,18 @@ def reached(files):
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 
-def run(names, no_skip=False, workers=None, slow=0):
+def asks_server(module):
+    """A file whose tests start the app's server (tests.test_gui.GuiServer)."""
+    with open(os.path.join(ROOT, *module.split(".")) + ".py", encoding="utf-8") as fh:
+        return re.search(r"GuiServer\(", fh.read()) is not None
+
+
+def run(names, no_skip=False, workers=None, slow=0, engine=None):
     """Run each name by itself, several at a time; the names that failed.
-    `slow`: the app's answers late by up to that many milliseconds."""
-    env = dict(os.environ, ONCEMORE_TEST_SLOW=str(slow)) if slow else None
+    `slow`: the app's answers late by up to that many milliseconds.
+    `engine`: the Rust engine's program, asked in the Python server's place."""
+    env = dict(os.environ, **({"ONCEMORE_TEST_SLOW": str(slow)} if slow else {}),
+               **({"ONCEMORE_TEST_ENGINE": engine} if engine else {}))
     def one(name):
         begun = time.monotonic()
         r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,
@@ -141,8 +154,19 @@ def run(names, no_skip=False, workers=None, slow=0):
 
 
 def main(argv):
-    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed")]
+    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed", "--engine")]
     no_skip = "--no-skip" in argv
+    if "--engine" in argv:
+        if not args:
+            sys.exit(__doc__)
+        engine, mods = os.path.abspath(args[0]), args[1:] or [m for m in modules() if asks_server(m)]
+        mods = [m for m in SLOW if m in mods] + [m for m in mods if m not in SLOW]
+        if "--list" in argv:
+            print("\n".join(mods))
+            return 0
+        if not os.path.isfile(engine):
+            sys.exit(f"no engine: {engine}")
+        return 1 if run(mods, engine=engine) else 0
     if "--slow" in argv:
         files = changed_files() if "--changed" in argv else set()
         mods = changed(files) if "--changed" in argv else args or modules()

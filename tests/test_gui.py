@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.parse
@@ -35,8 +36,28 @@ except ImportError:  # pragma: no cover - optional dev dependency
 
 # ONCEMORE_TEST_ENGINE: the path of the Rust engine (rust/'s oncemore-core).
 # With it GuiServer starts that program instead of the Python server, so the
-# tests of the app run against it (tests/test_rust_app.py; DECISIONS §440)
+# tests of the app run against it (tools/test_part.py --engine; DECISIONS §440)
 ENGINE = os.environ.get("ONCEMORE_TEST_ENGINE")
+
+
+def only_from_outside():
+    """With the Rust engine a test that replaces a part of the Python package
+    (mock.patch) would change nothing in the program it talks to: it is
+    skipped, and says which part. What it checks of the Rust engine is in the
+    parity tests, which give both the same programs and answers."""
+    enter = mock._patch.__enter__
+
+    def checked(self):
+        target = self.getter()
+        name = target.__name__ if isinstance(target, types.ModuleType) else getattr(target, "__module__", None) or ""
+        if not name.startswith("tests"):
+            raise unittest.SkipTest(f"changes the Python server from inside ({name}.{self.attribute})")
+        return enter(self)
+    mock._patch.__enter__ = checked
+
+
+if ENGINE:
+    only_from_outside()
 
 
 class EngineApp:
@@ -103,7 +124,7 @@ class GuiServer:
             os.environ["ONCEMORE_UPDATE_AT_START"] = "0"
         self.engine = None
         if ENGINE:
-            self.engine = self.app = EngineApp(directory)
+            self.engine = self.app = self.server = EngineApp(directory)
         else:
             self.server, self.app = make_server(directory)
             slow_answers(self.server)
