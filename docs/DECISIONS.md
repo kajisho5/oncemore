@@ -13393,3 +13393,158 @@ Properties (§463), and one found a fault:
   time for something to appear. A fixed wait is right only for "nothing happens".
 
 Tests: `tests/test_classic_drag.py`, `tests/test_ci_needs.py`.
+
+## 465. Black thumbnails, and a converted menu that fell behind, said and put right in one press
+
+A user's chapters start in the dark, so their pictures on the menu were black, and
+each one had to be stepped to by hand. The same user's chapter menu had been made
+ordinary menus before 1.6.27, when buttons did not follow their chapters: what was
+chosen since is still not on them (§454 only follows new changes).
+
+* *Black pictures* (`darkLook`): the automatic picture of each chapter a menu shows
+  is read once, 96 pixels wide, a moment after an edit, one at a time. Black is less
+  than 1 % of its dots brighter than 40 of 255 in any colour. The assistant names the
+  chapters; **Choose bright pictures** (`brighterAt`) takes the first picture with
+  15 % of its dots lit, looked for up to 200 s into the chapter, else the brightest
+  that is not black. A thumbnail a person chose is never asked about. A chapter
+  with nothing bright is left, and not asked about again.
+* *In the chapter's editor*, **Next bright picture** goes on to it from where it is.
+* *Buttons behind their chapters* (`staleButtons`): a button with a chapter's picture
+  whose words or time are not the chapter's. **Show them as they are now** puts both
+  on, the words fitted as a rename does (`/api/chapter_rename`).
+* *Leave it* keeps what a person did on purpose (`assist_left`), until it changes.
+
+The page does all of it with what the server already answers.
+
+Tests: `tests/test_dark_465.py`.
+
+## 466. A menu's own buttons: lines, the chapter's name, and one look on all pages
+
+What a chapter's editor does on the app's own chapter menu was asked of ordinary
+menus too.
+
+* *Lines.* A button's text is a box of lines in Properties; before, it was one line,
+  and any change there took the breaks out of a label that had them. On the menu,
+  Shift+Enter or Option+Enter starts a line and Enter ends, as before.
+* *The chapter's name.* A button that says its chapter's name and is given other
+  words offers to rename the chapter with it (`offerName`); a number the menu put
+  before the name is not taken into it. Nothing is asked about a button that said
+  something else.
+* *Pages.* The pages of one menu are menus of their own, so a colour, background or
+  music changed on one was not on the others. When they differ, Properties offers
+  *Same look on all pages* (`PAGE_LOOK`); buttons and texts stay.
+
+Tests: `tests/test_pages_466.py`.
+
+## 467. Every greyed command says why, and Build has the size of the DVD
+
+Only the commands of chapters and a few others said why they were greyed (§193);
+the rest were grey without a word. `whyGrey` gives a reason for each of them: no
+project, no menu or timeline open, nothing chosen, or what that command needs.
+The menu shows it over the item. A test walks through the app's views and fails
+for a greyed command that says nothing, so a new one has to have words.
+
+DVD-5 or DVD-9 was only in the disc's Properties, while the Blu-ray's size is in
+Build beside the format; the DVD's is there too now.
+
+Tests: `tests/test_why_467.py`.
+
+## 468. Links follow a chapter menu's pages, and the small editor stays off its picture
+
+A chapter menu the app makes has as many pages as its chapters need. With fewer
+chapters, or more of them on a page, the last pages go, and a button that opened
+one was left with a link to nothing: an error in the check, found late. Each edit
+now compares the pages before and after it (`pagesFollow`), and what linked to a
+page that is gone goes to the last page; the app says so, and Undo takes both
+back. A chapter menu taken away as a whole is still left to the check: there is
+no page to go to.
+
+The small editor of a chapter opened over its own thumbnail when the window had
+no room under or over it. It goes to the side then (`placeBeside`).
+
+Tests: `tests/test_follow_468.py`.
+
+## 469. What is seen can be pressed
+
+A person using the app saw a name or a time, pressed it, and nothing happened;
+where to change it had to be known. Such places had been put right as each was
+reported (§448, §452, §455). They are now looked for by a test: on each of ten
+views, in both languages, every text that shows a value of the project (a name, a
+file, a time, a folder) and is not a control, a row or something to drag fails it.
+
+It found, and these lead to where the thing is changed:
+
+* the disc's name at the top and in Build, and *Saved* and the project's folder,
+  which show the project file in its folder (or save now, when it is not saved);
+* under the Monitor, the title's name and its video or clips, the time on the
+  picture and the number of the chapter in view;
+* in the timeline, the time, the length (it goes to the end), the names of the
+  tracks, and the sounds. The two times were underlined like something to press;
+* Build's output folder, and the menus and titles *Try the disc* went through;
+* the box of what is chosen in the project's list: it opened the disc's settings
+  whatever it showed. The name leads to that item's name, and the picture with
+  the play mark plays the title. Other items have no play mark;
+* the empty part of a chapter menu's picture: the menu's background.
+
+`data-seen` marks such a text (`seen()`), and `SEEN` has the way of each. It works
+with Enter and Space too. The headings of the project's list do not sort it.
+
+The same test found that leaving a title while it played raised an error in the
+page: the player, taken away, still wrote its time. The time is kept now, and
+nothing else is touched.
+
+Tests: `tests/test_seen_469.py`.
+
+## 470. The dialogs, walked too
+
+§469 looked at the views and not into the dialogs. Every function that opens a
+dialog is now in a list in the test, which opens each one in both languages (46
+of them, some in more than one state) and fails on a value that cannot be
+pressed, a greyed button without its reason, something that sticks out of the
+dialog, and an error in the page. The test also reads `app.js`, so a dialog that
+is added and not listed fails it.
+
+What it and a reading of each dialog found:
+
+* **An OK that is grey says what it waits for**, in words beside it (`data-why`,
+  `sayWhyOff`): choose a file in the list first, press Find first, and so on. The
+  words go when the button can be pressed.
+* The ordinary views had greyed buttons without a reason too (the first row's ▲,
+  *Add a track* of a title made of clips, *Animated thumbnails* without a motion
+  background, *Reset layout*, …). Each has it as its tooltip (`greyed()`).
+* **A problem leads to its place**: the lines of the check, of *Build* and of the
+  warnings go to the field, button, chapter or track they are about (`gotoPath`).
+* **A keyboard shortcut in the list is done when it is pressed**; one that cannot be
+  done now says why, and the list stays open.
+* **The times and names found** by *Add chapter points at scene changes* and *Add
+  chapters from a list of names* show the picture at that time.
+* The titles in the check's table and in its picture of the rates open the title;
+  the files a command wrote show themselves in their folder; an earlier version, an
+  encode preset and a split disc can be pressed by name, not by their button only.
+* Files to be joined are put in order by dragging as well as with ▲.
+* A normal colour, or a subtitle's colour, was greyed until the box beside it was
+  ticked. Choosing the colour ticks it.
+* *Interpret footage*, *Transcode settings* and *Colour set* name what they are
+  about in their heading. A heading no longer ends in "…", which in a menu says
+  that a dialog comes.
+* The unit in *Add chapter points at intervals* stuck out of the dialog.
+
+Two older tests found what §469 had done to the timeline. A finger beside a chapter's
+mark took the sound under it: a browser moves a finger to the nearest thing that
+answers the pointer, the sounds answer since then, and of the mark only its label
+did. The hover is the whole mark's now. And pressing the time puts the cursor in the
+time's field, where Home, the arrows and `*` went on after a drag in the ruler, or
+after a time typed and entered; both leave the field now.
+
+A name that can be pressed had lost its whole text: where a long one is cut, its
+tooltip said only what a press does. It says the name first, then that.
+
+The test's encode preset was saved in the library of whoever ran it, and was there
+again in the next run. The test server has a library of its own now, as it has
+preferences of its own (§187).
+
+In CI, one job stood still for half an hour while apt fetched the tools, before
+any test ran. An install is now stopped after 5 minutes and tried again, three
+times at most.
+
+Tests: `tests/test_dialogs_470.py`, `tests/test_ci_needs.py`.

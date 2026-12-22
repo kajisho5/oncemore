@@ -65,6 +65,14 @@ class LiveChecks(_Sample):
         self.assertEqual(self.s.call("/api/menu_check", "POST", {})[1]["warnings"], r["warnings"])
 
 
+# the texts that can be pressed (§469) that their place cuts, and whose title does not have them whole
+CUT = """() => [...document.querySelectorAll("[data-seen]")].filter((e) => e.offsetParent && e.textContent.trim())
+  .filter((e) => { for (let x = e, k = 0; x && k < 2; x = x.parentElement, k++)
+    if (x.scrollWidth > x.clientWidth + 1 && x.clientWidth && getComputedStyle(x).textOverflow === "ellipsis") return true; return false; })
+  .filter((e) => !e.title.includes(e.textContent.trim().slice(0, 40)))
+  .map((e) => e.dataset.seen + ": " + e.textContent.trim().slice(0, 60))"""
+
+
 @unittest.skipUnless(PLAYWRIGHT, "playwright not installed")
 @unittest.skipUnless(MEDIA_TOOLS, "needs ffmpeg with drawtext")
 class LongNamesInTheApp(_Sample):
@@ -110,7 +118,9 @@ class LongNamesInTheApp(_Sample):
                         self.assertEqual(m["seen"], m["rows"], m)
                         # the name under the Monitor: one line, whole in its title
                         self.assertLessEqual(m["meta"], 1.5 * m["metaLine"], m)
-                        self.assertEqual(m["metaTitle"], name)
+                        self.assertEqual(m["metaTitle"].split("\n")[0], name)
+                        # (and so is every text that can be pressed and is cut; §470)
+                        self.assertEqual(page.evaluate(CUT), [])
                         # the status bar: the menu text off the picture, said
                         page.wait_for_selector("#st-warnings", timeout=120000)
                         page.click("#st-warnings")

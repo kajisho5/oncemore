@@ -101,6 +101,14 @@ class CiNeeds(unittest.TestCase):
         found = ci_needs.problems(ci_text(), reasons_of=lambda mods: ["needs frobnicate"])
         self.assertTrue(any("names no tool" in f for f in found), found)
 
+    def test_an_install_that_hangs_is_tried_again(self):
+        # (apt-get stood still for 30 min in one job while every other had passed; §470)
+        for job, text in ci_needs.ci_jobs(ci_text()).items():
+            for line in text.splitlines():
+                if "apt-get" in line and not line.strip().startswith("#"):
+                    self.assertTrue(line.strip().startswith("again apt-get"), f"{job}: {line}")
+            self.assertEqual("again apt-get" in text, "sudo timeout -k 10 300" in text, job)
+
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
         jobs = ci_needs.ci_jobs(ci_text())

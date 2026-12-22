@@ -57,6 +57,11 @@ links, with buttons that repair it.
 * **Keep only the pictures**, **Keep only the names**: when a title has two menus for choosing a chapter, one of them
   stays. What led to the other opens the one you keep ([A menu of names or a chapter menu](#names-or-chapters)).
 * **Do without it**: the menu is taken off the disc. The chapters stay.
+* **Choose bright pictures**: shown when chapters start in the dark and their pictures on the menu are black. The first
+  bright picture in each of them becomes its thumbnail. Thumbnails you chose stay.
+* **Show them as they are now**: shown when a chapter menu was converted to ordinary menus and a chapter's name or
+  thumbnail is another one now than on its button. The buttons keep their places and look.
+* **Leave it**: for what you did on purpose. It is not said again until it changes.
 
 **Undo** takes any of them back. **×** puts the assistant away; **Help > Assistant** brings it back. It uses no
 network and no AI: it looks at the project and this help only.
@@ -93,6 +98,16 @@ The window follows the classic disc authoring layout:
 * in the middle, **Monitor · Menu Viewer · Flowchart**, with the
   **Timeline** across the bottom;
 * on the right, **Properties** and **Library · Layers**.
+
+**To change something you see, press it.** The disc's name, a title's name and
+video under the Monitor, the timeline's time, track names and sounds, the
+number of a chapter, Build's output folder and others lead to where they are
+changed. The picture with ▶ over the project's list plays the title chosen.
+
+The dialogs do the same: a line of the problems the check found leads to where it
+is put right, and the time of a chapter found shows the picture there. A greyed
+button of a dialog says beside it what it waits for, and one of a panel says it
+when the pointer is held over it.
 
 Panels are resized by dragging their edges. **Window > Workspace** switches
 between the default layout, the flowchart, the Project Preview and the build
@@ -482,6 +497,10 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 ### Objects on a menu {#menu-objects}
 
+* On a menu of several pages, a page whose background, music, colours or text size differ from the others has the button
+  **Same look on all 2 pages** (or as many as there are) in Properties: the other pages get its look.
+* When a chapter menu the app makes needs fewer pages, a button that opened
+  a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
   selects several. ⌘A selects all.
 * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
@@ -510,6 +529,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   it as the disc will; **Reset** puts it back.
 * **Object > Drop shadow and stroke…** adds a shadow and an outline.
   **Convert to button** and **Convert to object** change what an object is.
+* A button's words end at Enter; Shift-Enter starts another line, and so does Enter in the button's text in
+  Properties. When a button says its chapter's name and you change it, **Rename the chapter too** is offered.
 * Double-click a text or a button's words to type them in place (Esc ends
   it). Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
   the pointer, to pick one that is covered.
@@ -694,7 +715,7 @@ The **Build** panel (next to Project) checks and builds the disc.
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
   hours on a DVD-5 (4.7 GB) and 3 and a half on a DVD-9 (8.5 GB). A DVD-9 needs
-  a dual-layer blank. **Disc size** is in the disc's Properties.
+  a dual-layer blank. **Disc size** is in **Build** and in the disc's Properties.
 * **Split into two discs…** appears in the check when a DVD is too full or its
   picture would be too thin. It makes two new projects beside this one
   (`-disc1` and `-disc2`) and leaves this one as it is.
@@ -1070,8 +1091,9 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
-Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
-the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
+Yes. When chapters are black, the **Assistant** at the top says which, and **Choose bright pictures** puts them all
+right. For one chapter, open the chapter menu, click the chapter in the picture and choose
+the moment under **Thumbnail** with the slider, the buttons for 3 seconds, 1 second and one frame or **Next bright picture**, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
 watching the title, move the playhead to a good picture and press **Thumbnail** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the

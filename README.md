@@ -666,7 +666,10 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (names cut with "..." are said over the picture, and a chapter's right-click menu
   there, in the timeline and in the title's list edits or deletes it, §461;
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
-  the thumbnail can be chosen by playing the video, or its time typed; the heading, BACK, PREV and NEXT are edited there too.
+  a button's own text takes line breaks, can rename its chapter, and a page's look can go to all pages of its menu, §466;
+  when a chapter menu needs fewer pages, what linked to a page that is gone goes to the last one, §468;
+  the thumbnail can be chosen by playing the video, its time typed, or the next bright picture taken
+  (chapters whose pictures are black, and a converted menu that fell behind its chapters, are said by the assistant and put right in one press, §465); the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
   *Make it again from the chapters* puts the menu of names in step when chapters were added or deleted.
 * **Assistant**: a line under the tools, always there, with the next step or
@@ -718,7 +721,20 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel's encoding column says *Encoded* / *At build* / *Used as it
   is*; the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
-* **Ways to a setting, and reasons** (§322–§327): a title's chapter-menu
+* **The dialogs too** (§470): an OK that is grey says beside it what it waits for.
+  A problem in the check's list leads to the field, button or chapter it is about,
+  a shortcut in the list of shortcuts is done when pressed, the times and names
+  found for chapters show the picture at that time, and files to be joined are put
+  in order by dragging.
+* **What is seen can be pressed** (§469): a name, a time, a file or a folder
+  shown anywhere leads to where it is changed: the disc's name at the top and
+  in Build, a title's name and video under the Monitor, the timeline's time,
+  length, tracks and sounds, the chapter's number, Build's output folder, the
+  project's folder, and what *Try the disc* went through. The empty part of a
+  chapter menu's picture opens its background's settings.
+* **Ways to a setting, and reasons** (§322–§327, §467): every greyed menu
+  item says why when the pointer is over it, and DVD-5 or DVD-9 is chosen in
+  Build too. A title's chapter-menu
   *Thumbnail offset* has *Disc setting…*, and the names dialog says where
   the offset is set; + Angle and + Track say why they are greyed; the Build
   panel says what *Fast encoding* and *Encode everything again* are for and

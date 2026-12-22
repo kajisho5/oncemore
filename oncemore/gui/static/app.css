@@ -147,7 +147,9 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .tl-chapter { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-kind-chapter); cursor: ew-resize; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tl-chapter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; width: 12px; }
 .tl-chapter span { position: absolute; top: 2px; left: 4px; font-size: var(--fs-2xs); color: var(--c-kind-chapter); white-space: nowrap; cursor: ew-resize; }
-.tl-chapter.first, .tl-chapter.first span { cursor: default; }
+.tl-chapter.first { cursor: default; }
+.tl-chapter.first span { cursor: pointer; }
+.tl-empty .tc-amber { text-decoration: none; }
 .tl-chapter.dragging { z-index: 3; }
 .tl-poster-drag { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--focus); z-index: 3; pointer-events: none; }
 .tl-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-danger); z-index: 4; pointer-events: none; }
@@ -603,7 +605,7 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 .proj-preview .tplay { position: absolute; left: 4px; bottom: 3px; color: var(--c-text); opacity: .85; display: inline-flex; }
 .proj-preview .tplay svg { width: 11px; height: 11px; }
 .proj-preview .info { display: flex; flex-direction: column; gap: 0; min-width: 0; color: var(--c-text); }
-.proj-preview .info b { color: var(--c-text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-preview .info b { align-self: flex-start; max-width: 100%; color: var(--c-text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj-preview.active .thumb { border-color: var(--c-active-panel); }
 .proj-table { flex: 1; overflow: auto; font-size: var(--fs-sm); background: var(--c-bg-1); }
 .prow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 72px; align-items: center; height: 19px; padding: 0 var(--sp-2) 0 var(--sp-3);
@@ -928,7 +930,26 @@ select.slot-empty { border-color: var(--c-warning); }
 /* the chapter menu's heading, reached from the button at the top of a title's Properties */
 #inspector h3.flash { animation: flash 1.2s ease-out; }
 /* a disc field reached from a setting that overrides it (§322) */
-#inspector .field.flash { animation: flash 1.2s ease-out; }
+#inspector .field.flash, #inspector .row.flash { animation: flash 1.2s ease-out; }
+/* what is seen can be pressed (§469) */
+[data-seen], .stage.gen { cursor: pointer; }
+[data-seen]:hover, .tl-label[data-seen]:hover b { text-decoration: underline; text-underline-offset: 2px; }
+.tl-label[data-seen]:hover, .tl-clip[data-seen]:hover { text-decoration: none; }
+[data-seen]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the dialogs (DECISIONS §470): where a problem is, the times found and their
+   picture, what a greyed button waits for, a list put in order by dragging */
+.issues .path[data-seen], .shortcuts [data-seen], .budget-table [data-seen], .log [data-seen], .found-times [data-seen] { text-decoration: underline dotted; text-underline-offset: 3px; }
+.modal-card div.field { margin: 0 0 var(--sp-2); }
+.modal-card div.field > span:first-child { display: block; font-size: var(--fs-sm); margin-bottom: 1px; }
+.modal-card div.field > span:first-child:empty { display: none; }
+.dlg-why { align-self: center; text-align: right; }
+.modal-card .row > select.shrink { width: auto; max-width: 100%; }
+.found-times { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); max-height: 110px; overflow: auto; }
+.log [data-seen].on, .found-times [data-seen].on { background: var(--accent); color: var(--c-text-on-accent); }
+.found-pic img { display: block; max-width: 100%; max-height: 200px; margin-top: var(--sp-2); border-radius: var(--r-sm); }
+input.off { opacity: .45; }
+.join-list li[draggable] { cursor: grab; }
+.join-list li.drop-on { outline: 2px solid var(--accent); }
 @keyframes flash { from { background: var(--accent); color: var(--c-text-on-accent); } to { background: transparent; } }
 
 /* the names dialog's look: page 1 of the menu as it will be (DECISIONS §204) */
@@ -992,7 +1013,10 @@ select.slot-empty { border-color: var(--c-warning); }
 .ch-edit .row { justify-content: flex-end; display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .clip-add-row { margin: var(--sp-2) 0; }
 .clip-add-row select { max-width: 100%; }
-.tl-chapter span:hover { color: var(--c-text-on-accent); background: var(--c-accent); }
+/* (the hover is the whole mark's, not its label's alone: a browser moves a finger to
+   the nearest thing that answers the pointer, and leaves out one that holds another.
+   Beside the mark it took the sound under it, which answers since §469) */
+.tl-chapter:hover span { color: var(--c-text-on-accent); background: var(--c-accent); }
 .ch-edit .check { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
 .ch-edit .check[hidden] { display: none; }
 .ch-edit .check input { width: auto; flex: 0 0 auto; }
