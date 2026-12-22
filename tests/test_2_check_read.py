@@ -695,6 +695,19 @@ class ABluray(Built):
                         o.write(i.read(n))
         self.assertEqual(self.tried("bluray", disc)["playlists"], self.tried("bluray", self.iso)["playlists"])
         self.damaged(disc, 300)
+        # the same as a camera writes it on its card: names of eight and three letters
+        card = os.path.join(self.folder(), "PRIVATE", "AVCHD", "BDMV")
+        for top, _, names in os.walk(os.path.join(disc, "BDMV")):
+            for n in names:
+                rel = os.path.relpath(os.path.join(top, n), os.path.join(disc, "BDMV")).upper()
+                for a, b in (("MOVIEOBJECT", "MOVIEOBJ"), (".BDMV", ".BDM"), (".MPLS", ".MPL"), (".CLPI", ".CPI"), (".M2TS", ".MTS")):
+                    rel = rel.replace(a, b)
+                os.makedirs(os.path.dirname(os.path.join(card, rel)), exist_ok=True)
+                os.link(os.path.join(top, n), os.path.join(card, rel))
+        want, got = self.tried("bluray", disc), self.tried("bluray", os.path.dirname(os.path.dirname(os.path.dirname(card))))
+        self.assertEqual(got.pop("folder"), "PRIVATE/AVCHD/BDMV")
+        want.pop("folder")
+        self.assertEqual(got, want)
         # the copies in BACKUP
         with open(os.path.join(disc, "BDMV", "index.bdmv"), "wb") as f:
             f.write(b"INDX0200")

@@ -10,6 +10,8 @@ use crate::errors::Result;
 
 /// Longer than any IFO can be (its tables hold 99 titles, 999 chapters, and the address maps of 9 GB).
 const MAX_IFO: u64 = 32 << 20;
+/// Titles of a disc, and so of a set.
+const MAX_TITLES: usize = 99;
 /// Cells in all program chains of one table: more is a table that points at itself again and again.
 const MAX_CELLS: usize = 500_000;
 
@@ -370,7 +372,11 @@ pub fn parse_manager(file: &str, d: &[u8]) -> Result<Manager> {
     }
     let mut titles = vec![];
     if let Some(t) = table(&d, 0xC4, "the list of titles")? {
-        for k in 0..t.u16(0)? as usize {
+        let n = t.u16(0)? as usize;
+        if n > MAX_TITLES {
+            return damaged(file, format!("it lists {n} titles, and a disc has {MAX_TITLES} at most"));
+        }
+        for k in 0..n {
             let e = t.part(8 + 12 * k, 12, "the list of titles")?;
             titles.push(Title {
                 kind: e.u8(0)?,
@@ -561,6 +567,9 @@ fn listed(t: &Part, number: u8) -> Result<Vec<ListedChain>> {
 
 fn chapters(t: &Part, chains: &[ListedChain]) -> Result<Vec<Vec<(u16, u16)>>> {
     let n = t.u16(0)? as usize;
+    if n > MAX_TITLES {
+        return damaged(t.file, format!("it lists {n} titles, and a disc has {MAX_TITLES} at most"));
+    }
     let end = t.u32(4)? as usize + 1;
     let mut starts = vec![];
     for k in 0..n {
@@ -1248,6 +1257,19 @@ mod tests {
         for unknown in [0x8000_0000_0000_0000, 0xFFFF_FFFF_FFFF_FFFF, 0x00A1_0030_0001_0001, 0x2003_0000_0000_0001, 0x7F00_0000_0001_0000] {
             assert_eq!(c(unknown), None, "{unknown:016x}");
         }
+    }
+
+    #[test]
+    fn a_list_of_too_many_titles_is_damage() {
+        // the smallest manager: its list of titles in the second sector
+        let mut d = vec![0u8; 3 * 2048];
+        d[..12].copy_from_slice(b"DVDVIDEO-VMG");
+        d[0xC7] = 1;
+        assert!(parse_manager("x", &d).unwrap().titles.is_empty());
+        d[2048..2050].copy_from_slice(&99u16.to_be_bytes());
+        assert_eq!(parse_manager("x", &d).unwrap().titles.len(), 99);
+        d[2048..2050].copy_from_slice(&256u16.to_be_bytes());
+        assert_eq!(super::super::code_of(&parse_manager("x", &d).unwrap_err()), "disc_damaged");
     }
 
     #[test]
