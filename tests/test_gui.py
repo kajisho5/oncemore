@@ -1389,7 +1389,10 @@ class TestGuiBrowser(unittest.TestCase):
             with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                    "oncemore", "gui", "static", "app.js"), encoding="utf-8") as f:
                 js = f.read()
-            commands = set(re.findall(r"^  (\w+): [{a-zA-Z]", js[js.index("const COMMANDS = {"):js.index("// The menu bar, in the order")], re.M))
+            table = js[js.index("const COMMANDS = {"):js.index("// The menu bar, in the order")]
+            commands = set(re.findall(r"^  (\w+): [{a-zA-Z]", table, re.M))
+            if not ENGINE:             # (what only 2.0's engine does is not offered here; §491)
+                commands -= set(re.findall(r"^  (\w+): .*\bin2: true", table, re.M))
             flat = lambda items: [y for x in items if x != "-" for y in ([x] + flat(x.get("sub", [])))]  # noqa: E731
             for lang, titles in (("en", ["File", "Edit", "Object", "Menu", "Timeline", "View", "Window", "Help"]),
                                  ("ja", ["ファイル", "編集", "オブジェクト", "メニュー", "タイムライン", "表示", "ウィンドウ", "ヘルプ"])):

@@ -1053,6 +1053,8 @@ input.off { opacity: .45; }
 .as-panel h3 { margin: 0 0 var(--sp-2); padding: 0; border: 0; font-size: var(--fs-md); }
 .as-panel ul, .as-panel ol { margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
 .as-panel li { padding: 3px 0; }
+.as-story li, .as-problems li { cursor: pointer; }
+.as-story li:hover .linky { text-decoration: underline; }
 .as-panel .as-how { color: var(--c-text-2); }
 .as-problems li { border-top: 1px solid var(--c-line); padding: var(--sp-3) 0; }
 .as-problems p { margin: 0 0 var(--sp-2); }
@@ -1161,12 +1163,6 @@ input.off { opacity: .45; }
   .guide-flash, #inspector h3.flash, #inspector .field.flash, #inspector .row.flash, .trim-box.flash { animation: lit 2.4s steps(1); }
   .spinner { animation: none; }
 }
-/* 2.0 check */
-/* 2.0 reopen */
-/* 2.0 encode */
-/* 2.0 avchd */
-/* 2.0 uhd */
-/* 2.0 speed */
 #outpath { min-width: 0; overflow-wrap: anywhere; }
 /* (the smallest window: New Project whole, its answer in sight) */
 @media (max-height: 660px) {
@@ -1176,3 +1172,9 @@ input.off { opacity: .45; }
   .np-dialog .np-info { margin-top: 0; }
   .np-dialog .dlg-buttons { margin-top: var(--sp-3); }
 }
+/* 2.0 check */
+/* 2.0 reopen */
+/* 2.0 encode */
+/* 2.0 avchd */
+/* 2.0 uhd */
+/* 2.0 speed */
