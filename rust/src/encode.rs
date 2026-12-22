@@ -11,6 +11,7 @@ use crate::captions::{self, Dvdcc};
 use crate::clips::FILM_FPS;
 use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
+use crate::look::Look;
 use crate::project::{self, Shown};
 use crate::py;
 use crate::pypath;
@@ -56,6 +57,8 @@ pub struct EClip {
     pub fit: Option<String>,
     pub transition: String,
     pub transition_duration: f64,
+    /// its own over its title's (2.0, §492)
+    pub look: Look,
 }
 
 impl EClip {
@@ -94,6 +97,8 @@ pub struct ETitle {
     pub dither: Option<String>,
     pub lpcm_depth: i64,
     pub lpcm_dither: Option<String>,
+    /// the look of a title of one recording (2.0, §492)
+    pub look: Look,
 }
 
 fn opt_str(v: Option<&Json>) -> Option<String> {
@@ -138,6 +143,7 @@ impl ETitle {
                     fit: opt_str(c.get("fit")),
                     transition: opt_str(c.get("transition")).unwrap_or_else(|| "cut".into()),
                     transition_duration: c.get("transition_duration").map_or(0.5, |x| x.f()),
+                    look: Look::from_json(c.get("look")),
                 })
                 .collect(),
             video_mode: opt_str(v.get("video_mode")),
@@ -157,6 +163,7 @@ impl ETitle {
             dither: opt_str(v.get("dither")),
             lpcm_depth: v.get("lpcm_depth").map_or(16, |x| x.f() as i64),
             lpcm_dither: opt_str(v.get("lpcm_dither")),
+            look: Look::from_json(v.get("look")),
         }
     }
 
@@ -1062,15 +1069,21 @@ pub struct FitOpts {
     pub ivtc: bool,
     pub fill: bool,
     pub tone_map: bool,
+    pub look: Look,
 }
 
 impl Default for FitOpts {
     fn default() -> FitOpts {
-        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true }
+        FitOpts { pad_color: "black".into(), fps: true, mode: "progressive".into(), ivtc: false, fill: false, tone_map: true, look: Look::default() }
     }
 }
 
 impl FitOpts {
+    pub fn with_look(mut self, look: &Look) -> FitOpts {
+        self.look = look.clone();
+        self
+    }
+
     fn with_fit(mut self, f: &Fit) -> FitOpts {
         self.fill = f.fill;
         self.pad_color = f.pad_color.clone();
@@ -1081,8 +1094,9 @@ impl FitOpts {
 
 /// fit_filter(info, disc, ...): the -vf chain to the disc's format
 pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Result<String> {
+    let look = o.look.steps(info, o.ivtc)?;
     let mut crop = String::new();
-    let mut info = info.clone();
+    let mut info = look.info;
     if o.fill {
         let (c, i2) = fill_crop(&info, disc.dar)?;
         crop = c;
@@ -1092,7 +1106,7 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
     let (iw, ih) = (need(&info, "width")?.clone(), need(&info, "height")?.clone());
     let (w, h, px, py_) = fit_geometry(fl(&iw)?, fl(&ih)?, sar, disc.width, disc.height, disc.dar)?;
     let (num, den) = disc.fps;
-    let mut parts: Vec<String> = vec![];
+    let mut parts: Vec<String> = look.first;
     if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
@@ -1116,11 +1130,13 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
             parts.push(format!("fps={n}/{d}"));
         }
     }
+    parts.extend(look.turned);
     if !crop.is_empty() {
         parts.push(crop.trim_end_matches(',').to_string());
     }
     let matrix = disc.matrix.clone().unwrap_or_else(|| "bt601".into());
     parts.push(format!("scale={w}:{h}:flags=bicubic:out_color_matrix={matrix}:out_range=tv"));
+    parts.extend(look.colour);
     if (w, h) != (disc.width, disc.height) {
         parts.push(format!("pad={}:{}:{px}:{py_}:color={}", disc.width, disc.height, o.pad_color));
     }
@@ -2044,13 +2060,18 @@ impl<'a, 'h> Encoder<'a, 'h> {
             }
             if video {
                 let frames = py::round_i(dur * num as f64 / den as f64);
-                let fit = if c.still() {
+                let fit = if c.still() && !c.look.plain() {
+                    // (a look of its own is cut and turned before it is filled)
+                    let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
+                    let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), fill, look: c.look.clone(), ..Default::default() };
+                    fit_filter(self.t, &info, disc, &o)?
+                } else if c.still() {
                     let fill = c.fit.clone().filter(|f| !f.is_empty()).unwrap_or_else(|| title.fit.clone()) == "fill";
                     let (crop, pic) = if fill { fill_crop(&info, disc.dar)? } else { (String::new(), info.clone()) };
                     let o = FitOpts { mode: mode.into(), pad_color: tf.pad_color.clone(), ..Default::default() };
                     crop + &fit_filter(self.t, &pic, disc, &o)?
                 } else {
-                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&tf);
+                    let o = FitOpts { mode: mode.into(), ivtc: is_ivtc(title), look: c.look.clone(), ..Default::default() }.with_fit(&tf);
                     fit_filter(self.t, &info, disc, &o)?
                 };
                 let mut fade = String::new();
@@ -2343,7 +2364,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
             inputs.extend(still_input(info, disc.fps, duration, (disc.width, disc.height))?);
             vin = format!("{}:v:0", inputs.iter().filter(|a| *a == "-i").count() - 1);
         }
-        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), ..Default::default() }.with_fit(&title_fit(title));
+        let o = FitOpts { mode: mode.clone(), ivtc: is_ivtc(title), look: title.look.clone(), ..Default::default() }.with_fit(&title_fit(title));
         let mut video = vec!["-map".to_string(), vin, "-vf".into(), fit_filter(self.t, info, disc, &o)?];
         video.extend(self.video_args(title, disc, video_bps, target, &mode)?);
         if let Some(f) = frames.filter(|f| *f != 0) {
@@ -2567,6 +2588,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         out_path: &str,
         log: &str,
         fit: Option<&Fit>,
+        look: &Look,
     ) -> Result<String> {
         let end = match info.get("duration").filter(|d| d.truthy()) {
             Some(d) => fl(d)?,
@@ -2574,7 +2596,7 @@ impl<'a, 'h> Encoder<'a, 'h> {
         };
         let t = py::max2(0.0, py::min2(time, end - 0.2));
         let (w, h) = size;
-        let mut o = FitOpts { fps: false, ..Default::default() };
+        let mut o = FitOpts { fps: false, look: look.clone(), ..Default::default() };
         if let Some(f) = fit {
             o = o.with_fit(f);
         }

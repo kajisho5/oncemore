@@ -1257,6 +1257,7 @@ pub fn encode_title(
             ivtc: encode::is_ivtc(t),
             fill: fit.fill,
             tone_map: fit.tone_map,
+            look: t.look.clone(),
         };
         let mut vf = encode::fit_filter(enc.t, info, &hd, &fo)?;
         if o.frames.is_some_and(|f| f != 0) {

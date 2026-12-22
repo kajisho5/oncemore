@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use crate::errors::{issue, raise, value_error, PyErr, Result};
 use crate::json::{self, py_eq, Json};
 use crate::labels::{Font, Measure};
+use crate::look::Look;
 use crate::model::*;
 use crate::navscript::{self, Stmt};
 use crate::project::{
@@ -1763,6 +1764,7 @@ impl Builder<'_> {
                 ));
             }
         }
+        let look = self.look(&at, t, &Look::default());
         let mut show: Option<Slideshow> = None;
         let mut clips: Vec<Clip> = Vec::new();
         let given = ["source", "slideshow", "clips"]
@@ -1812,6 +1814,7 @@ impl Builder<'_> {
                     fit: Json::Null,
                     transition: s("cut"),
                     transition_duration: 0.5,
+                    look: self.look(&cw, c, &look),
                 };
                 if is_image(&str_of(&src)) {
                     if has(c, "in") || has(c, "out") {
@@ -2071,6 +2074,7 @@ impl Builder<'_> {
             audio_peak_bps: Json::Int(0),
             lpcm_depth: 16,
             lpcm_dither: None,
+            look,
         };
         let changed: Vec<&str> = ["delay_ms", "gain_db", "loudness"]
             .into_iter()
@@ -2551,6 +2555,21 @@ impl Builder<'_> {
         }))
     }
 
+    /// A title's or a clip's own picture, over `under` (2.0, DECISIONS §492).
+    fn look(&mut self, at: &str, spec: &Json, under: &Look) -> Look {
+        self.adjust(&format!("{at}.adjust"), &getn(spec, "adjust"));
+        let look = under.over(spec);
+        if has(spec, "rotate") && look.turn % 90 != 0 {
+            self.code(
+                &format!("{at}.rotate"),
+                "a title's picture turns by 90, 180 or 270 degrees",
+                "picture_turn",
+                vec![],
+            );
+        }
+        look
+    }
+
     fn adjust(&mut self, at: &str, spec: &Json) -> Option<Adjust> {
         if !spec.truthy() {
             return None;
@@ -2582,11 +2601,15 @@ impl Builder<'_> {
             brightness: get_or(spec, "brightness", Json::Float(0.0)),
             contrast: get_or(spec, "contrast", Json::Float(1.0)),
             saturation: get_or(spec, "saturation", Json::Float(1.0)),
+            warmth: get_or(spec, "warmth", Json::Float(0.0)).f(),
+            tint: get_or(spec, "tint", Json::Float(0.0)).f(),
         };
         let plain = a.crop.is_none()
             && py_eq(&a.brightness, &Json::Float(0.0))
             && py_eq(&a.contrast, &Json::Float(1.0))
-            && py_eq(&a.saturation, &Json::Float(1.0));
+            && py_eq(&a.saturation, &Json::Float(1.0))
+            && a.warmth == 0.0
+            && a.tint == 0.0;
         if plain {
             None
         } else {
