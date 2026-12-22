@@ -1,0 +1,24 @@
+"""What is seen in the app does something when it is pressed (DECISIONS §485): the titles, the disc,
+the flowchart and the Simulator, each thing drawn pressed with a real mouse (tests/press_all.py)."""
+import unittest
+
+from tests import press_all
+
+
+@unittest.skipUnless(press_all.READY, "needs playwright and ffmpeg")
+class TestTitlesPressed(press_all.Pressed, unittest.TestCase):
+    def test_titles(self):
+        self.every("t1", "t2")
+
+    def test_pictures_and_buttons_over_a_title(self):
+        self.every("t3", "t4")
+
+    def test_disc_and_lists(self):
+        self.every("disc", "best", "chmenu", "second")
+
+    def test_flowchart_and_simulator(self):
+        self.every("flow", "sim")
+
+
+if __name__ == "__main__":
+    unittest.main()

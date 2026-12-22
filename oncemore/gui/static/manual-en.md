@@ -357,7 +357,9 @@ A recital recording often has minutes of empty stage before and after the
 show. Under a title's picture, **Set start here** and **Set end here** keep
 only the part between them (or type the times; **Keep all** takes them
 away; **Timeline > Set start at playhead / Set end at playhead** do the
-same). The monitor still shows the whole recording, with the part left out
+same). They are below what a small window shows of the Monitor: **Start and
+end** in the title's Properties, which also says what is kept now, and
+**Timeline > Start and End…** go there. The monitor still shows the whole recording, with the part left out
 shaded on its timeline and in the Timeline panel. Chapters, buttons and
 subtitles keep the recording's times; the ones outside the kept part are
 named under the buttons and are dropped when the disc is built. Only the

@@ -1,5 +1,5 @@
-"""What is seen in the app does something when it is pressed (DECISIONS §485): every view of a
-project with everything in it, each thing drawn pressed with a real mouse (tests/press_all.py)."""
+"""What is seen in the app does something when it is pressed (DECISIONS §485): a menu and all that can
+be on it, each thing drawn pressed with a real mouse (tests/press_all.py)."""
 import json
 import os
 import shutil
@@ -8,12 +8,7 @@ import unittest
 
 from oncemore import project as project_module
 
-from tests import press_all, test_gui
-
-try:
-    from playwright.sync_api import sync_playwright
-except ImportError:
-    sync_playwright = None
+from tests import press_all
 
 # what a project can say that puts nothing of its own on the screen to press: it changes how a thing
 # in the sample looks or behaves, or is a field of the properties, which are pressed as they are
@@ -53,62 +48,21 @@ class TestTheSample(unittest.TestCase):
             self.assertEqual(shown & not_new, set(), kind)
 
 
-@unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
-class TestPressed(unittest.TestCase):
-    FMT = "dvd"
-
-    @classmethod
-    def setUpClass(cls):
-        cls.folder = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-press-"))
-        press_all.make(cls.folder, cls.FMT)
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.folder, ignore_errors=True)
-
-    def presser(self, p):
-        server = test_gui.GuiServer(self.folder)
-        self.addCleanup(server.close)
-        browser = test_gui.TestGuiBrowser.launch(self, p)
-        page = browser.new_page(viewport={"width": 1500, "height": 1000}, locale="ja-JP")
-        self.errors = []
-        page.on("pageerror", lambda e: self.errors.append(str(e)))
-        return browser, press_all.Presser(page, server, self.folder)
-
-    def every(self, *views):
-        # (with the app's answers late, tools/test_part.py --slow: the first view of each lot; the run without presses all)
-        if os.environ.get("ONCEMORE_TEST_SLOW"):
-            views = views[:1]
-        with sync_playwright() as p:
-            browser, q = self.presser(p)
-            dead = []
-            for view in views:
-                found, nothing = q.dead(view)
-                self.assertGreater(len(found), 20, view)      # (the view opened, and was looked at)
-                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}" for i in nothing]
-            self.assertEqual(dead, [], "\nseen, and nothing happens when pressed:\n" + "\n".join(dead))
-            self.assertEqual(self.errors, [])
-            browser.close()
-
+@unittest.skipUnless(press_all.READY, "needs playwright and ffmpeg")
+class TestMenusPressed(press_all.Pressed, unittest.TestCase):
     def test_menu(self):
         self.every("main", "routing", "text", "shape")
 
-    def test_menu_objects(self):
-        self.every("thumb", "image", "button", "drawn", "bare", "many")
+    def test_pictures(self):
+        self.every("thumb", "image", "button")
 
-    def test_titles(self):
-        self.every("t1", "t2", "t3", "t4")
-
-    def test_the_rest(self):
-        self.every("disc", "best", "chmenu", "second", "flow", "sim")
-
-    def test_panels(self):
-        self.every("build", "library", "menus", "timelines", "assistant")
+    def test_highlights_and_several(self):
+        self.every("drawn", "bare", "many")
 
     def test_an_object_is_what_is_drawn_of_it(self):
         """Each thing drawn of an object on the menu's stage chooses that object when it is pressed,
         and moves it when it is dragged: its words, its picture, its thumbnail, its drawn highlight."""
-        with sync_playwright() as p:
+        with press_all.sync_playwright() as p:
             browser, q = self.presser(p)
             page = q.page
             q.fresh(press_all.VIEWS["main"], 500)
@@ -135,25 +89,6 @@ class TestPressed(unittest.TestCase):
             self.assertEqual(wrong, [])
             self.assertEqual(self.errors, [])
             browser.close()
-
-
-class TestPressedOnABluray(TestPressed):
-    FMT = "bluray"
-
-    def test_menu(self):
-        self.every("main", "pop")
-
-    def test_menu_objects(self):
-        self.every("thumb", "drawn")
-
-    def test_titles(self):
-        self.every("t1", "t4")
-
-    def test_the_rest(self):
-        self.every("disc", "flow")
-
-    def test_panels(self):
-        self.every("build")
 
 
 if __name__ == "__main__":

@@ -245,7 +245,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
-  the show is left out. The preview still shows the whole recording, the part
+  the show is left out. *Start and end* in the title's Properties, and
+  Timeline > Start and End…, go to them. The preview still shows the whole recording, the part
   left out shaded on both timelines; chapters outside the kept part are said
   to be dropped. On a title made of clips the same buttons set the in or out
   of the clip at the playhead; a still picture has none (its seconds are its

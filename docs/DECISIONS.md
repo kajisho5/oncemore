@@ -13801,7 +13801,9 @@ nobody could have told which one it was.
 * **The stage draws what the disc draws**: the Selected colour on the button chosen first
   and the Normal colour on the others, as each one's highlight is (letters, a line, a frame,
   a picture's own pixels, a drawn shape). `buttonLook` in `app.js` says for the page what
-  `_layout` in `menu.py` says for the disc.
+  `_layout` in `menu.py` says for the disc. A thumbnail with no words, or only spaces, has no
+  letters to light up: a frame round the picture, whatever its look (the disc had it since §389,
+  the page showed nothing).
 * **A colour picked for Normal is whole.** Its box was off at 40 %, and a colour picked then
   kept the 40 %.
 * **Said when it cannot be told**: when the button selected looks like the others,
@@ -13819,7 +13821,8 @@ nobody could have told which one it was.
 * **Show the menu as on the disc** starts on the menu's default button, not on the first in
   the list.
 
-`tests/test_lines_484.py`; buttons with lines in `tests/rust_parity_cases8a.py`.
+`tests/test_lines_484.py`, `tests/test_thumb_483.py`; buttons with lines in
+`tests/rust_parity_cases8a.py`.
 
 ## 485. What is seen is pressed, by a test
 
@@ -13835,14 +13838,35 @@ on had no thumbnail.
   in the app opened anew. What does nothing then is a fault.
 * **Plain words and the empty parts of panels are on a list with the reason** (`QUIET`), and
   never when the pointer over them says they can be pressed.
+* **The window is high enough for the whole of every panel.** What had to be scrolled to was
+  not looked at: a chapter's number was found only on a Blu-ray project, whose panel is
+  shorter.
 * **The sample must hold everything.** A property added to the schema's menus, buttons,
   texts, pictures, titles, playlists or slideshows fails the test until it is in the sample
   or is said to put nothing new on the screen.
 * **Each part drawn of an object chooses and moves that object**: its words, its picture,
   its thumbnail, its drawn highlight.
 * **Found and put right**: a drawn highlight on the menu; the chapters listed in the left
-  panel with a menu open; the menu's name with an object chosen; *No problems* in the status
-  bar (it checks now); the names of the timeline's two times; the assistant's warning and
-  its *3 more*. What was deleted has *Undo* beside the words that say so.
+  panel with a menu open, and their numbers in a title's own list; the picture of a title's
+  other angles in the timeline; the menu's name with an object chosen; *No problems* in the
+  status bar (it checks now); the names of the timeline's two times; the chapter and the
+  angle in the Simulator's line; the assistant's warning and its *3 more*. What was deleted
+  has *Undo* beside the words that say so.
 
-`tests/test_press_all_485.py`.
+`tests/test_press_menus_485.py`, `tests/test_press_titles_485.py`,
+`tests/test_press_panels_485.py`, `tests/test_press_bluray_485.py` (four files, so that CI runs them
+at the same time).
+
+## 486. A title's start and end are reached from its Properties
+
+A user looked for a way to end a title earlier and did not find one. *Start and end* (§205's part
+of a recording) is under the picture in the Monitor, and in a window of an ordinary height it is
+below what the Monitor shows: nothing says that there is more to scroll to.
+
+* **The title's Properties have *Start and end***, beside its video: a button that says what is kept
+  now ("All of it", a time to a time, or clip by clip) and goes to the fields, which are lit.
+* **Timeline > Start and End…** does the same, above *Set start at playhead*; so do *What do you want
+  to do?* and the assistant, under the words a person would look for: a part of a video.
+* The fields stay where they are, beside the picture they are set from.
+
+`tests/test_trim_486.py`.

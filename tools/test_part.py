@@ -46,7 +46,8 @@ SLOW_MS = 700
 # Started first, so that none of them is what everything waits for at the end
 SLOW = ["tests." + m for m in (
     "test_e2e", "test_gui", "test_bughunt_168", "test_silencechapters", "test_easy_451",
-    "test_mac_rust_engine", "test_testdisc", "test_hunt_179a", "test_menus_subs_197", "test_press_all_485")]
+    "test_mac_rust_engine", "test_testdisc", "test_hunt_179a", "test_menus_subs_197", "test_press_menus_485",
+    "test_press_titles_485", "test_press_panels_485", "test_press_bluray_485")]
 SLOW_TESTS = ("test_ported_commands", "test_libs", "test_arguments", "test_build_dvd",
               "test_build8f", "test_startup_options", "test_simulator_and_names")
 

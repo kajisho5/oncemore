@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from oncemore import menu, project
 from tests import test_gui
 from tests.test_assistant import until
 
@@ -148,6 +149,22 @@ class TestThumbnailOnTheStage(unittest.TestCase):
         self.near(self.button(2)["thumbnail"], {"x": 90}, 1)
         self.near(self.button(1)["thumbnail"], {"x": 90}, 1)
 
+    def test_a_picture_alone_shows_it_is_chosen(self):
+        # it has no letters to light up: a frame round the picture, whatever its look says, as the
+        # disc draws it (TestAPictureAlone); a label of only spaces is no label
+        for look in ("underline", "shape", "frame"):
+            for label in (None, " ", "\u3000"):
+                with self.subTest(look=look, label=label):
+                    self.page.evaluate("""([look, label]) => { const m = S.project.menus[0], b = m.buttons[2]; m.highlight_color = '#FF0000';
+                        b.highlight = look; if (label === null) delete b.label; else b.label = label;
+                        S.element = { kind: 'button', i: 0 }; S.sels = [S.element]; m.default_button = 'play'; renderMain(); }""", [look, label])
+                    pic = self.page.locator(".stage .thumb-pv[data-thumb='2']")
+                    self.assertNotIn("lit", pic.get_attribute("class").split())
+                    self.page.evaluate("() => { S.project.menus[0].default_button = 'bare'; S.element = { kind: 'button', i: 2 }; S.sels = [S.element]; renderMain(); }")
+                    self.assertIn("lit", pic.get_attribute("class").split())
+                    seen = pic.evaluate("(e) => { const c = getComputedStyle(e), a = getComputedStyle(e, '::after'); return [c.boxShadow, c.outlineColor, c.borderColor, a.borderColor, a.boxShadow].join(' | '); }")
+                    self.assertIn("rgb(255, 0, 0)", seen)
+
     def test_no_black_beside_it(self):
         # 160 x 60: the disc's whole picture stands in the middle, black either side
         self.page.mouse.click(*self.middle(".stage .thumb-pv[data-thumb='2']"))
@@ -163,6 +180,34 @@ class TestThumbnailOnTheStage(unittest.TestCase):
         th = self.button(0)["thumbnail"]
         self.assertEqual((th["w"], th["h"]), (144, 96))
         self.assertEqual(self.page.locator("#th-bars").count(), 0)
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class TestAPictureAlone(unittest.TestCase):
+    """A thumbnail button with no words shows on the disc that it is chosen: a frame round the
+    picture, for every look a highlight can have."""
+
+    def test_the_disc_frames_it(self):
+        with tempfile.TemporaryDirectory(prefix="oncemore-thumb-") as d:
+            os.makedirs(os.path.join(d, "media"))
+            os.makedirs(os.path.join(d, "work"))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=320x180:r=25:d=2", "-f", "lavfi", "-i", "sine=440:duration=2",
+                            "-c:v", "mpeg4", "-c:a", "aac", os.path.join(d, "media", "one.mp4")], check=True)
+            for form in ("dvd", "bluray"):
+                for look in ("underline", "shape", "frame"):
+                    for label in (None, " ", "\u3000", " \n "):
+                        with self.subTest(form=form, look=look, label=label):
+                            b = {"id": "bare", "x": 400, "y": 253, "action": "title:t1", "highlight": look, "thumbnail": {"x": 362, "y": 150, "w": 160, "h": 90}}
+                            if label is not None:
+                                b["label"] = label
+                            p = project.build_project({"version": 1, "disc": {"label": "X", "standard": "NTSC", "aspect": "16:9", "format": form, "first_play": "menu:m1"},
+                                                       "titles": [{"id": "t1", "source": "media/one.mp4", "end_action": "menu:m1"}],
+                                                       "menus": [{"id": "m1", "buttons": [b]}]}, os.path.join(d, "project.oncemore.json"), check_files=True)
+                            (g,) = menu.MenuBuilder(p, os.path.join(d, "work")).layout(p.menus[0])
+                            ((kind, (x0, y0, x1, y1)),) = g.shape
+                            self.assertEqual(kind, "frame")
+                            self.assertTrue(x0 < 362 and y0 < 150 and x1 > 362 + 160 and y1 > 150 + 90, g.shape)
+                            self.assertTrue(x0 >= 362 - 8 and y0 >= 150 - 8 and x1 <= 362 + 168 and y1 <= 150 + 98, g.shape)
 
 
 if __name__ == "__main__":

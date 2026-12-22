@@ -7,18 +7,29 @@ Here everything that is drawn is found first, whatever it says of itself, and th
 """
 import json
 import os
+import shutil
 import subprocess
+import tempfile
+
+from tests import test_gui
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+READY = bool(sync_playwright and shutil.which("ffmpeg"))
 
 # what may do nothing when pressed: words that explain or name, and the empty parts of the panels.
 # Never one whose pointer says it can be pressed (see dead())
 QUIET = {
     "words that explain, name or count": [
         ".hint", "h2", "h3", "legend", ".seg-label", ".sub-head", ".layer-group", ".muted", ".fl", "label", "label > span", "div.field > span", ".empty",
-        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", "#sim-chapter", ".tl-empty span", ".monitor.empty .tc-amber"],
+        ".as-name", ".as-text", ".as-text > b", ".next-text", ".job-ask-text", "p", "#pv-title", "#cm-page", ".tl-empty span", ".monitor.empty .tc-amber"],
     "the empty part of a panel, a bar or a list": [
         "#topbar", "#menurow", "#toolbar", "#tools > .sep", "#layout", ".panel", ".frame", ".panel-head", ".panel-body", ".tabbar", ".monitor", ".monitor-bar",
         ".monitor-extra", ".viewer-bar", ".tl-head", ".tl-body", "#tl", ".tl-row", ".tl-tcs", ".card", ".proj-table", ".phead", ".as-line", "#assistant", ".next-step", ".panel-foot",
-        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".group", ".row", "hr", ".sim-screen"],
+        ".job-ask", ".fw-title", ".fw-body", ".chapter-list li", "#flow", "svg.flow-svg", ".stage-wrap", ".insp-foot", "#statusbar", "#stage", "#stage > .bg", ".tl-empty .tl-ruler", ".group", ".row", "hr", ".sim-screen"],
 }
 
 
@@ -89,11 +100,17 @@ VIEWS = {
     "library": "select('menu','main');document.querySelector('[data-tab=library],[data-ptab=library]')?.click()", "pop": "select('menu','pop')",
     "menus": "select('menu','main');S.leftTab='menus';renderSidebar()", "timelines": "select('menu','main');S.lastTitle='t1';S.leftTab='timelines';renderSidebar()",
     "assistant": "select('menu','main');S.assistOpen=true;renderAssist()",
+    "untitled": "S.lastTitle=null;select('playlist','best')",        # (no title opened yet: the empty timeline)
 }
 
 # the same in every view: pressed in these three, and left alone in the rest
 EVERYWHERE = "#topbar, #toolbar, #tools, #statusbar, #sidebar"
 WHOLE = ("disc", "t1", "main")
+
+# how many things a view shows at least, where they are fewer than in the others
+FEW = {"untitled": 8}
+# (the flowchart draws itself a second time when its panel has its size: an answer to nothing)
+REST = {"flow": 350, "build": 350}
 
 # everything drawn, one of each kind: the point to press, how it looks, and what its pointer says.
 # (for the asking alone every element takes the pointer, or what lets it through would not be found)
@@ -142,7 +159,7 @@ FRESH = r"""(js) => {
   try { closeChapterEdit?.(); } catch (e) {}
   try { closeModal(); closePopups(); } catch (e) {}
   document.querySelectorAll(".ch-edit").forEach((x) => x.remove());
-  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false;
+  S.leftTab = "project"; S.rightTab = "layers"; S.assistOpen = false; S.tlZoom = 1; S.menuZoom = 0; S.showRouting = false; S.tool = "select"; S.preview = null; S.element = null; S.sels = []; S.playhead = {}; S.playing = false; S.lastTitle = "t1";
   if (JSON.stringify(S.project) !== window.__orig) { S.project = JSON.parse(window.__orig); }
   document.activeElement?.blur?.(); window.scrollTo(0, 0);
   (0, eval)(js); renderAll();
@@ -157,7 +174,8 @@ class Presser:
         self.file = os.path.join(folder, "project.oncemore.json")
         with open(self.file, encoding="utf-8") as f:
             self.first = f.read()
-        page.on("dialog", lambda d: d.dismiss())
+        # (what is not saved yet is left behind; any other question is answered No)
+        page.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else d.dismiss())
         # (a file asked for, a folder opened in the Finder: an answer the page itself does not show)
         page.on("filechooser", lambda c: self._heard())
         page.on("request", lambda r: self._heard() if r.method == "POST" and "/api/project" not in r.url else None)
@@ -178,7 +196,7 @@ class Presser:
     def fresh(self, js, quiet=250):
         """The view as it opens, with the page come to rest."""
         self.page.evaluate(FRESH, js)
-        self.page.wait_for_function("""(ms) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true }); }
+        self.page.wait_for_function("""(ms) => { const w = window.__rest ||= {}; if (!w.obs) { w.t = Date.now(); w.obs = new MutationObserver(() => { w.t = Date.now(); }); w.obs.observe(document.body, { subtree: true, childList: true, characterData: true }); }
           if (Date.now() - w.t < ms) return false; w.obs.disconnect(); w.obs = null; return true; }""", arg=quiet, timeout=20000)
 
     def press(self, i, drag=False, wait=80):
@@ -215,7 +233,7 @@ class Presser:
             # (what says it is dragged is dragged; the rest is pressed)
             drag = "resize" in i["says"] or i["says"] in ("grab", "move", "crosshair")
             if not clean:
-                self.fresh(js, 60)
+                self.fresh(js, REST.get(view, 60))
             clean = self.press(i, drag) is False
             if clean and drag:
                 clean = self.press(i) is False
@@ -228,3 +246,44 @@ class Presser:
                 if clean:
                     out.append(i)
         return found, out
+
+
+class Pressed:
+    """The views pressed, for the tests/test_press_*_485.py: four files, which run
+    at the same time."""
+    FMT = "dvd"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = os.path.realpath(tempfile.mkdtemp(prefix="oncemore-press-"))
+        make(cls.folder, cls.FMT)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder, ignore_errors=True)
+
+    def presser(self, p):
+        server = test_gui.GuiServer(self.folder)
+        self.addCleanup(server.close)
+        browser = test_gui.TestGuiBrowser.launch(self, p)
+        # (a window this high has the whole of every list and panel in it: what would have to be
+        # scrolled to is looked at too)
+        page = browser.new_page(viewport={"width": 1500, "height": 2600}, locale="ja-JP")
+        self.errors = []
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        return browser, Presser(page, server, self.folder)
+
+    def every(self, *views):
+        # (with the app's answers late, tools/test_part.py --slow: the first view of each lot; the run without presses all)
+        if os.environ.get("ONCEMORE_TEST_SLOW"):
+            views = views[:1]
+        with sync_playwright() as p:
+            browser, q = self.presser(p)
+            dead = []
+            for view in views:
+                found, nothing = q.dead(view)
+                self.assertGreater(len(found), FEW.get(view, 12), view)      # (the view opened, and was looked at)
+                dead += [f"{view}: {i['key']} “{i['words']}” ({i['says']}) at {i['x']},{i['y']}" for i in nothing]
+            self.assertEqual(dead, [], "\nseen, and nothing happens when pressed:\n" + "\n".join(dead))
+            self.assertEqual(self.errors, [])
+            browser.close()

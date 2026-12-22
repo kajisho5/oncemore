@@ -53,8 +53,11 @@ class TestClassicTimeline(unittest.TestCase):
                         return
                     page.wait_for_timeout(50)
                 raise AssertionError(f"{what}: {now()} {chapters()}")
-            # out of any field: on the word over the time (the time itself is typed in since §469)
-            out = lambda: page.locator("#tl .tl-tcs > span").first.click(position={"x": 2, "y": 2})  # noqa: E731
+            # out of any field: on the empty place between the two times (the times are pressed since
+            # §469, the words over them since §485)
+            def out():
+                a, b = (page.locator("#tl .tl-tcs > span").nth(k).bounding_box() for k in (0, 1))
+                page.mouse.click((a["x"] + a["width"] + b["x"]) / 2, a["y"] + a["height"] / 2)
             out()
             mod = pagekeys.mod(page)                             # (⌘ on a Mac, Ctrl elsewhere)
             # drag in the ruler: the indicator follows
