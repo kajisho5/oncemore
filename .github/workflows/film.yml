@@ -17,7 +17,7 @@ jobs:
       jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@v6
-      - run: python3 -m pip install --quiet --user numpy pillow fonttools uharfbuzz brotli
+      - run: python3 -m pip install --quiet --user numpy pillow fonttools uharfbuzz brotli skia-pathops
       - run: bash ci/kit.sh
       - id: plan
         run: |
