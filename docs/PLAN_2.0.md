@@ -111,8 +111,9 @@ files, which bdmvkit does not write yet.
       Reports of people who burned one differ by player and by disc size: nine players and recorders that
       played one, four recorders that did not, 100 GB discs more often refused or stuttering; one tester
       needed an (empty) AACS folder beside BDMV, and a key frame at 0 s. No maker promises it. No player here
-- [ ] The encoder in the app: its own ffmpeg (`macos/build_ffmpeg.sh`) has x264 but not x265 yet. x265 goes in
-      (GPL, as the app); the Mac's own HEVC encoder is the quick choice beside it
+- [ ] The encoder in the app: x265 (GPL, as the app) is built into its own ffmpeg (`macos/build_ffmpeg.sh`), with
+      zimg for HDR, and the Mac's own encoders are switched on (§504). Not used yet; the Mac's own HEVC encoder is
+      the quick choice beside it
 
 ## 3. The switch
 
