@@ -13394,3 +13394,21 @@ chosen since is still not on them (§454 only follows new changes).
 The page does all of it with what the server already answers.
 
 Tests: `tests/test_dark_465.py`.
+
+## 466. A menu's own buttons: lines, the chapter's name, and one look on all pages
+
+What a chapter's editor does on the app's own chapter menu was asked of ordinary
+menus too.
+
+* *Lines.* A button's text is a box of lines in Properties; before, it was one line,
+  and any change there took the breaks out of a label that had them. On the menu,
+  Shift+Enter or Option+Enter starts a line and Enter ends, as before.
+* *The chapter's name.* A button that says its chapter's name and is given other
+  words offers to rename the chapter with it (`offerName`); a number the menu put
+  before the name is not taken into it. Nothing is asked about a button that said
+  something else.
+* *Pages.* The pages of one menu are menus of their own, so a colour, background or
+  music changed on one was not on the others. When they differ, Properties offers
+  *Same look on all pages* (`PAGE_LOOK`); buttons and texts stay.
+
+Tests: `tests/test_pages_466.py`.
