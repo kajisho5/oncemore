@@ -1,0 +1,166 @@
+use crate::math::*;
+use std::collections::HashMap;
+pub type P2 = [f32; 2];
+#[derive(Clone, Copy)] pub enum Seg { L(P2), Q(P2, P2) }
+#[derive(Clone, Default)] pub struct Glyph { pub adv: f32, pub con: Vec<(P2, Vec<Seg>)> }
+pub struct Font { pub em: f32, pub cap: f32, pub xh: f32, pub g: HashMap<u32, Glyph>, pub k: HashMap<(u32, u32), f32> }
+#[derive(Clone, Copy)] pub struct V { pub p: V3, pub n: V3 }
+#[derive(Default)] pub struct Tris { pub v: Vec<V3>, pub n: Vec<V3>, pub i: Vec<[u32; 3]> }
+
+fn area(c: &[P2]) -> f32 { let n = c.len(); (0..n).map(|i| { let (a, b) = (c[i], c[(i + 1) % n]); a[0] * b[1] - b[0] * a[1] }).sum::<f32>() * 0.5 }
+pub fn inside(c: &[P2], p: P2) -> bool {
+    let n = c.len(); let mut r = false;
+    for i in 0..n { let (a, b) = (c[i], c[(i + 1) % n]); if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] { r = !r } }
+    r
+}
+impl Font {
+    pub fn load(path: &str) -> Font {
+        let s = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let mut f = Font { em: 1000., cap: 700., xh: 500., g: HashMap::new(), k: HashMap::new() };
+        let mut it = s.lines();
+        while let Some(l) = it.next() {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            match w.first() {
+                Some(&"em") => { f.em = w[1].parse().unwrap(); f.cap = w[2].parse().unwrap(); f.xh = w[3].parse().unwrap(); }
+                Some(&"k") => { f.k.insert((w[1].parse().unwrap(), w[2].parse().unwrap()), w[3].parse().unwrap()); }
+                Some(&"g") => {
+                    let mut g = Glyph { adv: w[2].parse().unwrap(), con: vec![] };
+                    for _ in 0..w[3].parse::<usize>().unwrap() {
+                        let c: Vec<&str> = it.next().unwrap().split_whitespace().collect();
+                        let n = |i: usize| c[i].parse::<f32>().unwrap();
+                        let (mut i, mut st, mut seg) = (0, [0., 0.], vec![]);
+                        while i < c.len() { match c[i] {
+                            "M" => { st = [n(i + 1), n(i + 2)]; i += 3 }
+                            "L" => { seg.push(Seg::L([n(i + 1), n(i + 2)])); i += 3 }
+                            "Q" => { seg.push(Seg::Q([n(i + 1), n(i + 2)], [n(i + 3), n(i + 4)])); i += 5 }
+                            _ => i += 1 } }
+                        g.con.push((st, seg));
+                    }
+                    f.g.insert(w[1].parse().unwrap(), g);
+                }
+                _ => {}
+            }
+        }
+        f
+    }
+    /// each letter's left edge (in font units) and the whole width; `track`: added between letters
+    pub fn layout(&self, s: &str, track: f32) -> (Vec<(u32, f32)>, f32) {
+        let (mut x, mut out, mut last) = (0., vec![], 0);
+        for ch in s.chars() { let c = ch as u32;
+            if last != 0 { x += self.k.get(&(last, c)).copied().unwrap_or(0.) + track }
+            out.push((c, x)); x += self.g.get(&c).map(|g| g.adv).unwrap_or(self.em * 0.3); last = c; }
+        (out, x)
+    }
+    /// the outline of a letter as closed lines: outer ones counter-clockwise, holes clockwise
+    pub fn lines(&self, c: u32, fine: f32) -> Vec<Vec<P2>> {
+        let Some(g) = self.g.get(&c) else { return vec![] };
+        let mut out: Vec<Vec<P2>> = g.con.iter().map(|(st, segs)| {
+            let mut p = vec![*st]; let mut a = *st;
+            for s in segs { match *s {
+                Seg::L(b) => { p.push(b); a = b }
+                Seg::Q(q, b) => {
+                    let dd = ((a[0] - 2. * q[0] + b[0]).powi(2) + (a[1] - 2. * q[1] + b[1]).powi(2)).sqrt();
+                    let n = ((dd / self.em * 60. * fine).sqrt().ceil() as usize).clamp(1, 16);
+                    for k in 1..=n { let t = k as f32 / n as f32; let u = 1. - t;
+                        p.push([u * u * a[0] + 2. * u * t * q[0] + t * t * b[0], u * u * a[1] + 2. * u * t * q[1] + t * t * b[1]]) }
+                    a = b
+                } } }
+            let mut o: Vec<P2> = vec![]; for x in p { if o.last().map_or(true, |l| (l[0] - x[0]).hypot(l[1] - x[1]) > self.em * 3e-3) { o.push(x) } }
+            while o.len() > 1 && (o[0][0] - o[o.len() - 1][0]).hypot(o[0][1] - o[o.len() - 1][1]) <= self.em * 3e-3 { o.pop(); }
+            o
+        }).filter(|c| c.len() > 2).collect();
+        let deep: Vec<usize> = (0..out.len()).map(|i| (0..out.len()).filter(|&j| j != i && inside(&out[j], out[i][0])).count()).collect();
+        for i in 0..out.len() { if (area(&out[i]) > 0.) != (deep[i] % 2 == 0) { out[i].reverse() } }
+        out
+    }
+    /// one letter as a solid: capitals `size` high, `depth` thick, edges rounded by `bev`; its origin at the baseline
+    pub fn solid(&self, c: u32, size: f32, depth: f32, bev: f32, out: &mut Tris, dx: f32) {
+        let k = size / self.cap; let con: Vec<Vec<P2>> = self.lines(c, 5.).iter().map(|c| c.iter().map(|p| [p[0] * k, p[1] * k]).collect()).collect();
+        if con.is_empty() { return }
+        // normals: of each edge, and where two edges meet round
+        const K: usize = 3;
+        let half = depth * 0.5;
+        let mut inset: Vec<Vec<P2>> = vec![];
+        for c in &con {
+            let n = c.len();
+            let en: Vec<P2> = (0..n).map(|i| { let (a, b) = (c[i], c[(i + 1) % n]); let (x, y) = (b[1] - a[1], a[0] - b[0]); let l = x.hypot(y).max(1e-9); [x / l, y / l] }).collect();
+            let mit: Vec<P2> = (0..n).map(|i| { let (a, b) = (en[(i + n - 1) % n], en[i]); let d = (1. + a[0] * b[0] + a[1] * b[1]).max(0.35); [(a[0] + b[0]) / d, (a[1] + b[1]) / d] }).collect();
+            let vn = |i: usize, e: usize| -> P2 { let (a, b) = (en[(i + n - 1) % n], en[i]); if a[0] * b[0] + a[1] * b[1] > 0.80 { let (x, y) = (a[0] + b[0], a[1] + b[1]); let l = x.hypot(y); [x / l, y / l] } else { en[e] } };
+            // rings from the back cap over the wall to the front cap
+            let mut ring: Vec<(f32, f32, f32, f32)> = vec![];               // (inset, z, normal out, normal z)
+            for j in 0..=K { let a = (K - j) as f32 / K as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), -half + bev - bev * a.sin(), a.cos(), -a.sin())) }
+            for j in 0..=K { let a = j as f32 / K as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), half - bev + bev * a.sin(), a.cos(), a.sin())) }
+            for i in 0..n { let i2 = (i + 1) % n; let (n0, n1) = (vn(i, i), vn(i2, i));
+                let b0 = out.v.len() as u32;
+                for r in &ring {
+                    for (q, nn) in [(i, n0), (i2, n1)] {
+                        out.v.push(v(c[q][0] - mit[q][0] * r.0 + dx, c[q][1] - mit[q][1] * r.0, r.1)); out.n.push(v(nn[0] * r.2, nn[1] * r.2, r.3).norm());
+                    }
+                }
+                for j in 0..ring.len() as u32 - 1 { let b = b0 + j * 2; out.i.push([b, b + 1, b + 3]); out.i.push([b, b + 3, b + 2]); }
+            }
+            inset.push((0..n).map(|i| [c[i][0] - mit[i][0] * bev, c[i][1] - mit[i][1] * bev]).collect());
+        }
+        // the caps: each outer line with the holes that lie in it
+        let hole: Vec<bool> = con.iter().map(|c| area(c) < 0.).collect();
+        for i in 0..con.len() { if hole[i] { continue }
+            let hs: Vec<usize> = (0..con.len()).filter(|&j| hole[j] && inside(&con[i], con[j][0])).collect();
+            // (a hole of an island in a hole belongs to the island)
+            let hs: Vec<usize> = hs.into_iter().filter(|&j| !(0..con.len()).any(|m| m != i && !hole[m] && inside(&con[i], con[m][0]) && inside(&con[m], con[j][0]))).collect();
+            let mut pts: Vec<P2> = con[i].clone(); let mut pos: Vec<P2> = inset[i].clone();
+            let mut poly: Vec<usize> = (0..pts.len()).collect();
+            let mut hs: Vec<(f32, usize)> = hs.into_iter().map(|j| (con[j].iter().fold(f32::MIN, |a, p| a.max(p[0])), j)).collect();
+            hs.sort_by(|a, b| b.0.total_cmp(&a.0));
+            for (_, j) in hs { let base = pts.len(); pts.extend(&con[j]); pos.extend(&inset[j]); bridge(&pts, &mut poly, base, con[j].len()) }
+            let tr = ears(&pts, poly);
+            for (z, nz) in [(half, 1f32), (-half, -1.)] { let b = out.v.len() as u32;
+                for p in &pos { out.v.push(v(p[0] + dx, p[1], z)); out.n.push(v(0., 0., nz)) }
+                for t in &tr { out.i.push(if nz > 0. { [b + t[0] as u32, b + t[1] as u32, b + t[2] as u32] } else { [b + t[0] as u32, b + t[2] as u32, b + t[1] as u32] }) } }
+        }
+    }
+    /// words as one solid, their middle at x = 0; returns the width
+    pub fn words(&self, s: &str, size: f32, depth: f32, bev: f32, track: f32, out: &mut Tris) -> f32 {
+        let k = size / self.cap; let (l, w) = self.layout(s, track * self.em);
+        for (c, x) in l { self.solid(c, size, depth, bev, out, (x - w * 0.5) * k) }
+        w * k
+    }
+}
+fn cross(o: P2, a: P2, b: P2) -> f32 { (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]) }
+fn intri(a: P2, b: P2, c: P2, p: P2) -> bool { cross(a, b, p) >= 0. && cross(b, c, p) >= 0. && cross(c, a, p) >= 0. }
+/// cut a hole into the line round it
+fn bridge(pts: &[P2], poly: &mut Vec<usize>, base: usize, n: usize) {
+    let m = (0..n).max_by(|&a, &b| pts[base + a][0].total_cmp(&pts[base + b][0])).unwrap(); let mp = pts[base + m];
+    let (mut best, mut at) = (f32::MAX, usize::MAX); let mut ip = mp; let l = poly.len();
+    for i in 0..l { let (a, b) = (pts[poly[i]], pts[poly[(i + 1) % l]]);
+        if (a[1] <= mp[1] && b[1] >= mp[1]) || (a[1] >= mp[1] && b[1] <= mp[1]) {
+            let x = if (b[1] - a[1]).abs() < 1e-12 { a[0].min(b[0]) } else { a[0] + (mp[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) };
+            if x >= mp[0] - 1e-6 && x < best && b[1] > a[1] - 1e-12 { best = x; ip = [x, mp[1]]; at = if a[0] > b[0] { i } else { (i + 1) % l } } } }
+    if at == usize::MAX { at = (0..l).min_by(|&a, &b| { let d = |i: usize| (pts[poly[i]][0] - mp[0]).hypot(pts[poly[i]][1] - mp[1]); d(a).total_cmp(&d(b)) }).unwrap(); }
+    else {
+        let p = pts[poly[at]]; let (mut ba, mut bi) = (f32::MAX, at);
+        for i in 0..l { let q = pts[poly[i]]; if q == p || q[0] < mp[0] { continue }
+            let t = if p[1] < mp[1] { intri(mp, p, ip, q) } else { intri(mp, ip, p, q) };
+            if t { let a = ((q[1] - mp[1]).abs()) / (q[0] - mp[0]).max(1e-9); if a < ba { ba = a; bi = i } } }
+        at = bi;
+    }
+    let mut ins: Vec<usize> = (0..=n).map(|k| base + (m + k) % n).collect(); ins.push(poly[at]);
+    let tail = poly.split_off(at + 1); poly.extend(ins); poly.extend(tail);
+}
+fn ears(pts: &[P2], mut p: Vec<usize>) -> Vec<[usize; 3]> {
+    let mut out = vec![]; let mut guard = 0;
+    while p.len() > 3 {
+        let n = p.len(); let mut cut = usize::MAX; let mut bestq = -1f32;
+        for i in 0..n {
+            let (a, b, c) = (pts[p[(i + n - 1) % n]], pts[p[i]], pts[p[(i + 1) % n]]);
+            let ar = cross(a, b, c); if ar <= 1e-12 { continue }
+            if (0..n).any(|j| { let q = pts[p[j]]; q != a && q != b && q != c && intri(a, b, c, q) }) { continue }
+            let q = ar / ((a[0] - c[0]).powi(2) + (a[1] - c[1]).powi(2) + 1e-9); if q > bestq { bestq = q; cut = i; if n > 160 { break } }
+        }
+        if cut == usize::MAX { // nothing is an ear any more: the flattest corner goes
+            cut = (0..n).min_by(|&i, &j| { let f = |i: usize| cross(pts[p[(i + n - 1) % n]], pts[p[i]], pts[p[(i + 1) % n]]).abs(); f(i).total_cmp(&f(j)) }).unwrap(); guard += 1; if guard > 400 { break }
+        } else { out.push([p[(cut + n - 1) % n], p[cut], p[(cut + 1) % n]]) }
+        p.remove(cut);
+    }
+    if p.len() == 3 { out.push([p[0], p[1], p[2]]) }
+    out
+}
