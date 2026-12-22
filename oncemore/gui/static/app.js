@@ -3537,7 +3537,7 @@ function renderMain() {
 function openListHtml(view) {
   const list = view === "title" ? (P()?.titles || []).map((x) => [x.id, x.name || x.id]) : (P()?.menus || []).map((x) => [x.id, menuName(x.id)]);
   return `<div class="row">${list.slice(0, 8).map(([id, name]) => `<button class="small shrink" data-open-view="${view}" data-open-id="${esc(id)}" title="${esc(name)}">${esc(shortName(name))}</button>`).join("")
-    || (view === "title" ? `<button class="small shrink" data-open-view="files">${esc(t("add_files"))}</button>` : `<button class="small shrink" data-open-view="new-menu">${esc(t("add_menu_short"))}</button>`)}</div>`;
+    || (view === "title" ? `<button class="primary shrink" data-open-view="files">${esc(t("add_files"))}</button>` : `<button class="small shrink" data-open-view="new-menu">${esc(t("add_menu_short"))}</button>`)}</div>`;
 }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest?.("[data-open-view]"), v = b?.dataset.openView;

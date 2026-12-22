@@ -70,7 +70,12 @@ class TestLook(Case):
             page.mouse.move(0, 0)
             page.click("#np-empty")
             page.wait_for_function("() => S.project && !document.querySelector('.np-dialog')")
-            self.assertLessEqual(len(page.evaluate(YELLOWS)), 1)
+            # an empty project: its first file is the next step, with the Build panel open too
+            first = page.inner_text("[data-open-view=files]")
+            self.yellow(page, first)
+            self.open(page, "S.leftTab = 'build'; renderSidebar()")
+            page.wait_for_selector("button.build-go")
+            self.yellow(page, first)
         with self.page(self.serve(self.dir)) as page:
             for name in ("t1", "main", "button", "build", "flow", "assistant"):
                 self.open(page, press_all.VIEWS[name])

@@ -96,7 +96,7 @@ for a button too small to press.
 | It is | It takes | It looks |
 |---|---|---|
 | the answer of a dialog | `button.primary` in `.dlg-buttons` (or `.actions`), last, at the right; `disabled` until it can be pressed | solid yellow |
-| the next step anywhere else | nothing: the assistant (`.as-line`), a job's question (`.job-ask`), a chapter being edited (`.ch-edit`) and Build (`button.build-go`) have it, and `app.css` keeps all but one quiet | solid yellow |
+| the next step anywhere else | nothing: the assistant (`.as-line`), a job's question (`.job-ask`), a chapter being edited (`.ch-edit`), the first file of an empty project (`.open-list`) and Build (`button.build-go`) have it, and `app.css` keeps all but one quiet | solid yellow |
 | the main button of a panel or a section | `button.primary`, anywhere else | a stronger grey: quiet by itself |
 | any other button | `button`; `.small` in a row or beside a field | grey |
 | one that deletes | `.danger` | red words |

@@ -511,17 +511,19 @@ button:active:not(:disabled) { background: var(--c-bg-2); box-shadow: inset 0 1p
 button.primary { background: var(--raised-hi); border-color: var(--c-edge); color: var(--c-text); font-weight: var(--fw-strong); }
 button.primary:hover:not(:disabled) { border-color: var(--c-line-strong); }
 /* the one next step on the screen: a dialog's answer, what the assistant says to do, Build */
-:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step) button.primary:not(:disabled), button.build-go.primary:not(:disabled) {
+:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step, .open-list) button.primary:not(:disabled), button.build-go.primary:not(:disabled) {
   background: var(--primary-bg); border-color: var(--primary-line); color: var(--primary-text); }
-:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step) button.primary:hover:not(:disabled), button.build-go.primary:hover:not(:disabled) {
+:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step, .open-list) button.primary:hover:not(:disabled), button.build-go.primary:hover:not(:disabled) {
   background: var(--primary-hover); border-color: var(--primary-line); }
-:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step) button.primary:active:not(:disabled), button.build-go.primary:active:not(:disabled) {
+:is(.dlg-buttons, .actions, .job-ask, .ch-edit, .as-line, .next-step, .open-list) button.primary:active:not(:disabled), button.build-go.primary:active:not(:disabled) {
   background: var(--primary-press); }
-/* (never two of them: the assistant's Build gives way to the panel's own, and the panel's to any other step) */
+/* (never two of them: the assistant's Build gives way to the panel's own, and the panel's to any other step; the first file of an empty project, to what the assistant says) */
 body:has(#start.build-go:not(:disabled)) :is(.as-line, .next-step) button.primary[data-next="ws_build"]:not(:disabled),
 body:has(:is(.as-line, .next-step) button.primary:not([data-next="ws_build"])) button.build-go.primary:not(:disabled),
 body:has(:is(.job-ask, .ch-edit) button.primary) :is(.as-line, .next-step) button.primary:not(:disabled),
-body:has(:is(.job-ask, .ch-edit) button.primary) button.build-go.primary:not(:disabled) {
+body:has(:is(.job-ask, .ch-edit) button.primary) button.build-go.primary:not(:disabled),
+body:has(.open-list button.primary) button.build-go.primary:not(:disabled),
+body:has(:is(.as-line, .next-step, .job-ask, .ch-edit) button.primary) .open-list button.primary:not(:disabled) {
   background: var(--raised-hi); border-color: var(--c-edge); color: var(--c-text); }
 button.danger { color: var(--c-danger); }
 button.small { padding: 0 7px; font-size: var(--fs-xs); }
