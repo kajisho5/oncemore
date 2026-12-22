@@ -7842,7 +7842,7 @@ async function pollJob() {
 // Build > Add to queue (DECISIONS §237): builds of this project or others,
 // kept by the server and run one after another; the page follows them (and
 // picks them up again when it is opened again) and says when each ends
-S.queue = []; S.queueSeen = null; S.queueTimer = null;
+S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
   const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
@@ -7856,6 +7856,7 @@ function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" 
 // the queue as the server has it: each build that has ended since it was
 // last read is told once (the first read only takes note of them)
 function queueShow(q) {
+  S.queueShown++;
   const first = S.queueSeen === null;
   S.queueSeen = S.queueSeen || new Set();
   for (const e of q) {
@@ -7872,7 +7873,10 @@ function queueShow(q) {
   if (queueBusy()) S.queueTimer = setTimeout(loadQueue, 1000);
 }
 async function loadQueue() {
-  try { queueShow((await api("/api/queue")).queue); }
+  // (an answer asked for before a newer list was shown says nothing any more:
+  // it took a build just added off the page; §460)
+  const asked = S.queueShown;
+  try { const q = (await api("/api/queue")).queue; if (asked === S.queueShown) queueShow(q); }
   catch (e) { console.error(e); clearTimeout(S.queueTimer); S.queueTimer = setTimeout(loadQueue, 3000); }
 }
 function queueEnded(e) {

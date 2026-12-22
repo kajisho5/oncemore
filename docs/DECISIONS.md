@@ -13302,5 +13302,9 @@ made in the same second. Each had been right only while the machine was fast.
   at night.
 * It does not find what depends on the clock or on the Mac: two backups of one
   second have their own test (`BackupsOfOneSecond`).
+* What the first run of all page tests found was the app's own: the queue's list,
+  asked for before a build was added and answered after it, took that build off
+  the page and stopped following it. An answer older than what is shown is
+  dropped now.
 
-Tests: `tests/test_ci_needs.py`.
+Tests: `tests/test_ci_needs.py`, `tests/test_app_293.py`.
