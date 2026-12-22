@@ -747,6 +747,174 @@ impl<'a, 'h> Encoder<'a, 'h> {
         }
         Ok(end.filter(|e| *e != 0.0))
     }
+
+    // -- what was encoded, against what was asked (DECISIONS §489) ---------------
+
+    /// The first value of each line ffprobe prints for `args` on `path`
+    fn first_values(&mut self, path: &str, args: &[&str]) -> Result<Vec<Option<f64>>> {
+        let mut cmd = vec![program(self.t, "ffprobe")?];
+        cmd.extend(strs(&["-v", "error"]));
+        cmd.extend(strs(args));
+        cmd.extend(strs(&["-of", "csv=p=0", path]));
+        let (_, out, _) = tools::capture(self.t.host, &cmd, true, None)?;
+        String::from_utf8_lossy(&out)
+            .split_whitespace()
+            .map(|x| float_pos(Some(&Json::str(x.split(',').next().unwrap_or("")))))
+            .collect()
+    }
+
+    /// picture_length(path): seconds from the first picture of an encoded
+    /// title to the end of its last
+    pub fn picture_length(&mut self, path: &str) -> Result<Option<f64>> {
+        let v = self.first_values(path, &["-select_streams", "v:0", "-show_entries", "stream=duration"])?;
+        Ok(v.first().copied().flatten())
+    }
+
+    /// _last_picture(path, start, end): when the last picture between them begins
+    pub fn last_picture(&mut self, path: &str, start: f64, end: f64) -> Result<Option<f64>> {
+        // (the file's own clock may start anywhere)
+        let first = self.first_values(path, &["-show_entries", "format=start_time"])?;
+        let first = first.first().copied().flatten().unwrap_or(0.0);
+        let mut back = 10.0;
+        loop {
+            let at = py::max2(start, end - back);
+            let span = format!("{}%{}", f3(first + at)?, f3(first + end)?);
+            let times =
+                self.first_values(path, &["-select_streams", "v:0", "-read_intervals", &span, "-show_entries", "packet=pts_time"])?;
+            let times: Vec<f64> =
+                times.into_iter().flatten().map(|x| x - first).filter(|x| start <= *x && *x < end).collect();
+            if !times.is_empty() || at <= start {
+                return Ok(times.into_iter().reduce(f64::max));
+            }
+            back *= 4.0;
+        }
+    }
+
+    /// check_end(title, info, out_path): stop when the encoded title ends
+    /// before the title does and its files have more (name: the title's)
+    pub fn check_end(&mut self, title: &ETitle, name: &str, info: &Json, out_path: &str) -> Result<()> {
+        let want = need(info, "duration")?.f();
+        let Some(got) = self.picture_length(out_path)? else { return Ok(()) };
+        if want - got <= END_SLACK {
+            return Ok(());
+        }
+        let parts: Vec<(&str, f64, f64)> = if !title.clips.is_empty() {
+            let moving = title.clips.iter().filter(|c| !c.still());
+            moving.map(|c| (c.source.as_str(), c.start, c.duration.unwrap_or(f64::NAN))).collect()
+        } else if info.get("still").is_some() {
+            vec![]
+        } else {
+            vec![(title.source.as_str(), 0.0, want)]
+        };
+        let (at, end) = (crate::chapterfile::clock(got, 1)?, crate::chapterfile::clock(want, 1)?);
+        let id = py::repr_str(&title.id);
+        let facts = |file: Option<&str>| {
+            let mut v = vec![("title".to_string(), Json::str(name)), ("at".into(), Json::str(&at)), ("end".into(), Json::str(&end))];
+            v.extend(file.map(|f| ("file".to_string(), Json::str(f))));
+            Json::Obj(v)
+        };
+        for (path, _, _) in &parts {
+            if cut_off(path) != 0 {
+                let file = crate::pypath::basename(path);
+                return oncemore(
+                    "OncemoreError",
+                    format!(
+                        "title {id}: {file} is cut off (a copy or a download that stopped), so its picture ends at {at} \
+                         and not at {end}"
+                    ),
+                    vec![
+                        ("hint", Json::str("Copy the file again, or set where the title ends before the missing part.")),
+                        ("code", Json::str("source_cut_off")),
+                        ("params", facts(Some(&file))),
+                    ],
+                );
+            }
+        }
+        let mut missing = 0.0;
+        for (path, start, length) in &parts {
+            let last = self.last_picture(path, *start, start + length)?;
+            missing += length - last.map_or(0.0, |x| x - start);
+        }
+        if want - got - missing > END_SLACK {
+            return oncemore(
+                "OncemoreError",
+                format!(
+                    "title {id}: its picture was encoded up to {at} and its file goes on to {end}, so the end would be \
+                     missing on the disc"
+                ),
+                vec![
+                    (
+                        "hint",
+                        Json::str(
+                            "Build it again. When it stops at the same place, the file cannot be read there: play that \
+                             place, and export the file again.",
+                        ),
+                    ),
+                    ("code", Json::str("title_cut_short")),
+                    ("params", facts(None)),
+                ],
+            );
+        }
+        Ok(())
+    }
+}
+
+/// Seconds a title's picture may end early (a few pictures; a rounded time)
+pub const END_SLACK: f64 = 0.5;
+const MP4_BOXES: [&[u8; 4]; 9] = [b"ftyp", b"moov", b"mdat", b"moof", b"wide", b"free", b"skip", b"pnot", b"uuid"];
+
+/// cut_off(path): how many bytes the file lacks by its own account (an MP4's
+/// or MOV's boxes, or a Matroska file's segment, go past its end)
+pub fn cut_off(path: &str) -> i128 {
+    lacking(path).unwrap_or(0)
+}
+
+fn lacking(path: &str) -> Option<i128> {
+    use std::io::{Read, Seek, SeekFrom};
+    let number = |b: &[u8]| b.iter().fold(0i128, |n, x| (n << 8) | i128::from(*x));
+    let size = i128::from(std::fs::metadata(path).ok()?.len());
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut read = |at: i128, n: u64| -> Option<Vec<u8>> {
+        let mut out = vec![];
+        f.seek(SeekFrom::Start(u64::try_from(at).ok()?)).ok()?;
+        f.by_ref().take(n).read_to_end(&mut out).ok()?;
+        Some(out)
+    };
+    let head = read(0, 64)?;
+    let known = |kind: &[u8]| MP4_BOXES.iter().any(|k| kind == &k[..]);
+    if head.get(4..8).is_some_and(known) {
+        let (mut at, mut kind) = (0, vec![]);
+        while at + 8 <= size {
+            let b = read(at, 16)?;
+            let mut n = number(b.get(..4)?);
+            kind = b.get(4..8)?.to_vec();
+            if n == 1 && b.len() == 16 {
+                n = number(&b[8..]);
+            }
+            if n < 8 {
+                return None; // (0: up to the end of the file)
+            }
+            at += n;
+        }
+        // (some cameras add data of their own at the end, which is no box)
+        return Some(if known(&kind) { (at - size).max(0) } else { 0 });
+    }
+    if head.starts_with(b"\x1a\x45\xdf\xa3") {
+        // (an EBML length at `at`, None when unknown; where it ends)
+        let length = |at: usize| -> Option<(Option<i128>, usize)> {
+            let width = 1 + head.get(at)?.leading_zeros() as usize;
+            let all = (1i128 << (7 * width)) - 1;
+            let value = number(&head[at..(at + width).min(head.len())]) & all;
+            Some(((value != all).then_some(value), at + width))
+        };
+        let (n, at) = length(4)?;
+        let at = at + usize::try_from(n?).ok()?;
+        if head.get(at..at + 4) == Some(b"\x18\x53\x80\x67") {
+            let (n, at) = length(at + 4)?;
+            return Some((at as i128 + n? - size).max(0));
+        }
+    }
+    None
 }
 
 // -- geometry --------------------------------------------------------------------
@@ -2414,8 +2582,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
             + &format!(
                 ",scale=iw*sar:ih,setsar=1,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
             );
+        let ffmpeg = self.t.find("ffmpeg");
         let cmd = vec![
-            program(self.t, "ffmpeg")?,
+            ffmpeg.clone().unwrap_or_else(|| "None".into()),
             "-hide_banner".into(),
             "-nostdin".into(),
             "-y".into(),
@@ -2429,6 +2598,15 @@ impl<'a, 'h> Encoder<'a, 'h> {
             vf,
             out_path.into(),
         ];
+        if ffmpeg.is_none() {
+            // (as Python's goes: the log begun with the command line, then
+            // Popen's TypeError for its None)
+            if !log.is_empty() {
+                pyos::makedirs(&pypath::dirname(log), true)?;
+                pyos::write(log, tools::command_line(&cmd).as_bytes())?;
+            }
+            return raise("TypeError", "expected str, bytes or os.PathLike object, not NoneType");
+        }
         tools::run(
             self.t,
             &cmd,

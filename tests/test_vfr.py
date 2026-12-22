@@ -145,7 +145,7 @@ class TestVariableFrameRate(unittest.TestCase):
         build.build_bluray(p, out, report.Reporter(out=io.StringIO(), err=io.StringIO()), fast=True,
                            cache=False)
         # the title's clip (the menu's is a short still)
-        clip = max(glob.glob(os.path.join(out, "BDMV", "STREAM", "*.m2ts")), key=os.path.getsize)
+        clip = os.path.join(out, "BDMV", "STREAM", "00001.m2ts")
         self.check(clip)
 
 

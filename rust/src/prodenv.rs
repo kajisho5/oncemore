@@ -224,6 +224,13 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 e.encode_title(&et, &info, &disc, &bps, &out, &work, two, Some(&mut prog), Some(&probes), frames)
                     .map(Json::Str)
             }
+            "encode.check_end" => {
+                let t = self.title(&str_of("title").unwrap_or_default(), arg(a, "source"))?;
+                let name = if t.name.truthy() { t.name.to_str() } else { t.id.clone() };
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.check_end(&etitle(&t), &name, arg(a, "info"), &str_of("out").unwrap_or_default())?;
+                Ok(Json::Null)
+            }
             "menu.disc_font" => {
                 let p = self.p()?;
                 let text = menu::menu_text(p)?;
@@ -927,6 +934,17 @@ impl ProdEnv<'_, '_> {
                 Ok(Json::Str(bluray::encode_transition(&mut e, &path, arg(a, "info"), &d, arg(a, "bps"),
                                                        &str_of("out").unwrap_or_default(), &work, arg(a, "fast").truthy(),
                                                        Some(&mut prog))?))
+            }
+            "bluray.encode_black" => {
+                let d = self.bd_disc()?;
+                let fps = arg(a, "fps").as_arr().map_or(d.fps, |v| (v[0].f() as i64, v[1].f() as i64));
+                let work = self.work.clone().unwrap_or_default();
+                let cap = match arg(a, "cap") { Json::Null => None, v => Some(v.f() as i64) };
+                let rep = &mut *self.rep;
+                let mut prog = |f: f64| rep.progress(now(), &s("author"), f, &Json::Null, &Json::Null);
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                Ok(Json::Str(bluray::encode_black(&mut e, fps, arg(a, "tracks").f() as i64, &d,
+                                                  &str_of("out").unwrap_or_default(), &work, cap, Some(&mut prog))?))
             }
             "bdmenu.encode_menu" | "bdmenu.popup_stream" => {
                 let p = self.p()?.clone();

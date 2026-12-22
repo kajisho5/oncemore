@@ -511,9 +511,11 @@ class TestBlurayBuild(unittest.TestCase):
         self.assertEqual(two["pg"], [])
         self.assertEqual(two["video"], [(0x1B, 6, 1)])           # 1080p 23.976 (film)
         self.assertEqual(two["audio"], [(0x80, 3, "und")])       # LPCM stereo
-        self.assertAlmostEqual(two["duration"], 4, delta=3 * 1001 / 24000)
-        # the playlist: title two, then chapter 2 of title one (2 s)
-        self.assertAlmostEqual(pl["duration"], two["duration"] + 2, delta=0.1)
+        # (it stops: 8 s of black after it, as after the last of play all; title one goes on. §488)
+        black = 8 * 1001 / 1000
+        self.assertAlmostEqual(two["duration"], 4 + black, delta=3 * 1001 / 24000)
+        # the playlist: title two, then chapter 2 of title one (2 s), which is not its end
+        self.assertAlmostEqual(pl["duration"], two["duration"] - black + 2, delta=0.1)
         self.assertEqual(len(pl["chapters"]), 3)
         self.assertAlmostEqual(every["duration"], one["duration"] + two["duration"], delta=0.05)
         self.assertEqual(len(every["chapters"]), 5)

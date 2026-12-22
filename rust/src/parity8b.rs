@@ -201,7 +201,7 @@ fn bluray_one(name: &str, x: &[Json], comp: bool) -> Result<Json> {
         "stream_video_args" => {
             let keys: Vec<f64> = arr(&x(3)).iter().map(|k| k.f()).collect();
             let crf = x(5);
-            strs(&bluray::stream_video_args(pair(&x(0)), &x(1), x(2).truthy(), &keys, &s(&x(4)), Some(&crf), x(6).truthy())?)
+            strs(&bluray::stream_video_args(pair(&x(0)), &x(1), x(2).truthy(), &keys, &s(&x(4)), Some(&crf), x(6).truthy(), x(7).truthy())?)
         }
         "video_args" => strs(&bluray::video_args(&title(&x(0)), &disc(&x(1)), &x(2), x(3).truthy())?),
         "hardware_blocked" => bluray::hardware_blocked(&title(&x(0)), &disc(&x(1)))?.map_or(Json::Null, Json::str),
@@ -263,7 +263,7 @@ fn bluray_world(w: &mut World, args: &[Json]) -> Result<Json> {
     let mut caches = encode::Caches::default();
     let mut progress: Vec<Json> = vec![];
     let mut on = |f: f64| progress.push(Json::Float(f));
-    let wants = matches!(name.as_str(), "encode_title" | "encode_transition") && x(7).truthy();
+    let wants = matches!(name.as_str(), "encode_title" | "encode_transition" | "encode_black") && x(7).truthy();
     let r = {
         let mut t = Tools::new(w);
         let r: Result<Json> = (|| {
@@ -304,6 +304,13 @@ fn bluray_world(w: &mut World, args: &[Json]) -> Result<Json> {
                         x(6).truthy(),
                         if wants { Some(&mut on) } else { None },
                     )?)
+                }
+                "encode_black" => {
+                    let mut e = Encoder::new(&mut t, &mut cc, &mut caches);
+                    let cap = (!matches!(x(5), Json::Null)).then(|| i(&x(5)));
+                    let on = if wants { Some(&mut on as &mut dyn FnMut(f64)) } else { None };
+                    let d = disc(&x(2));
+                    Json::Str(bluray::encode_black(&mut e, pair(&x(0)), i(&x(1)), &d, &s(&x(3)), &s(&x(4)), cap, on)?)
                 }
                 other => return raise("KeyError", format!("'{other}'")),
             })
@@ -349,6 +356,7 @@ fn parts_of(v: &Json, at: &dyn Fn(&Json) -> Json) -> Parts {
             .into_iter()
             .map(|(k, l)| (k, arr(&l).iter().map(s).collect()))
             .collect(),
+        tails: pairs(&g("tails"), at).into_iter().map(|(k, x)| (k, s(&x))).collect(),
     }
 }
 
@@ -435,6 +443,25 @@ fn enc_program(p: &bdmvkit::program::Program) -> Json {
                             ("popup_buttons", buttons(&t.popup_buttons)),
                             ("hold", Json::Bool(t.hold)),
                             ("angles", Json::Arr(t.angles.iter().map(|x| clip(x)).collect())),
+                            ("tail", os(&t.tail)),
+                            (
+                                "tail_audio",
+                                t.tail_audio.as_ref().map_or(Json::Null, |l| {
+                                    Json::Arr(
+                                        l.iter()
+                                            .map(|x| {
+                                                Json::Arr(vec![
+                                                    Json::Int(x.coding),
+                                                    Json::Int(x.channels),
+                                                    Json::str(&x.lang),
+                                                    Json::Bool(x.default),
+                                                    Json::Int(x.rate),
+                                                ])
+                                            })
+                                            .collect(),
+                                    )
+                                }),
+                            ),
                         ])
                     })
                     .collect(),
@@ -526,6 +553,8 @@ fn piece(v: &Json) -> bdmvkit::nav::Piece {
         still,
         uo: i(&g("uo")) as u64,
         angles: arr(&g("angles")).iter().map(s).collect(),
+        tail: None,
+        marked: true,
     }
 }
 
@@ -565,6 +594,15 @@ fn nav_case(p: &Project, titles: &[BdTitle], op: &str, x: &[Json]) -> Result<Jso
                 Json::Arr(list.into_iter().map(|(k, i, e)| Json::Arr(vec![Json::Str(k), i, os(&e)])).collect()),
                 Json::Obj(numbers.into_iter().map(|(k, v)| (k, Json::Int(v))).collect()),
             ]))
+        }
+        "black" => {
+            let cap = a(x, 0);
+            let cap = (!matches!(cap, Json::Null)).then(|| i(&cap));
+            let black = bluray::black_titles(p, titles)?;
+            let of = |(id, rate, langs): (String, (i64, i64), Vec<String>)| {
+                (id, Json::Arr(vec![Json::Arr(vec![Json::Int(rate.0), Json::Int(rate.1)]), strs(&langs)]))
+            };
+            Ok(Json::Arr(vec![Json::Obj(black.into_iter().map(of).collect()), Json::Int(bluray::black_bytes(p, titles, cap)?)]))
         }
         "navigation" => {
             let menus: Vec<(String, (bool, i64))> =

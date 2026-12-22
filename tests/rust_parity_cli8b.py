@@ -42,7 +42,8 @@ def _disc(d):
     """A project.Disc's parts the Blu-ray build reads."""
     return SimpleNamespace(standard=d.get("standard", "NTSC"), fps=tuple(d.get("fps", [30000, 1001])),
                            bluray_video=d.get("bluray_video", "1080"), bluray_quality=d.get("bluray_quality", 19),
-                           bluray_hardware=d.get("bluray_hardware", False))
+                           bluray_hardware=d.get("bluray_hardware", False),
+                           bluray_end_black=d.get("bluray_end_black", 8))
 
 
 def _video(v):
@@ -122,7 +123,8 @@ def _bluray_one(name, a):
         "rewrite": lambda: _rewrite(*a),
         "key_times": lambda: bluray.key_times(a[0], tuple(a[1])),
         "picture_mode": lambda: bluray.picture_mode(T(a[0]), D(a[1])),
-        "stream_video_args": lambda: bluray.stream_video_args(tuple(a[0]), a[1], a[2], a[3], V(a[4]), a[5], a[6]),
+        "stream_video_args": lambda: bluray.stream_video_args(tuple(a[0]), a[1], a[2], a[3], V(a[4]), a[5], a[6],
+                                                                a[7]),
         "video_args": lambda: bluray.video_args(T(a[0]), D(a[1]), a[2], a[3]),
         "hardware_blocked": lambda: bluray.hardware_blocked(T(a[0]), D(a[1])),
         "hardware_video_args": lambda: bluray.hardware_video_args(T(a[0]), D(a[1]), a[2]),
@@ -160,6 +162,8 @@ def _bluray_world(w, name, *a):
             probes=I(a[8]), sups=tuple(a[9]), popup=a[10], frames=a[11]),
         "encode_transition": lambda: bluray.encode_transition(
             a[0], I(a[1]), D(a[2]), a[3], a[4], a[5], fast=a[6], on_progress=progress() if a[7] else None),
+        "encode_black": lambda: bluray.encode_black(
+            tuple(a[0]), a[1], D(a[2]), a[3], a[4], a[5], progress() if a[7] else None),
     }[name]
     return {"result": _caught(f), **side}
 
@@ -174,7 +178,7 @@ def _with_extras(p, extras):
 def _parts(parts):
     parts = parts or {}
     return (parts.get("clips"), parts.get("menus"), tuple(parts.get("popups", [])), parts.get("transitions"),
-            parts.get("angles"))
+            parts.get("angles"), parts.get("tails"))
 
 
 def _built(f):
@@ -207,6 +211,8 @@ def _nav(p, op, *a):
         if op == "disc_titles":
             titles, numbers = bluray.disc_titles(p)
             return [[list(t) for t in titles], numbers]
+        if op == "black":
+            return [_plain(bluray.black_titles(p)), bluray.black_bytes(p, a[0])]
         if op == "navigation":
             menus = None if a[0] is None else {k: tuple(v) for k, v in a[0].items()}
             objects, first, top = bluray.navigation(p, menus)
@@ -231,13 +237,14 @@ def _write_bdmv(root, blobs, data, facts, extras, parts, move_out):
 
     def at(v):
         return v if v is None or os.path.isabs(v) else os.path.join(root, v)
-    clips, menus, popups, transitions, angles = _parts(parts)
+    clips, menus, popups, transitions, angles, tails = _parts(parts)
     clips = {k: at(v) for k, v in (clips or {}).items()}
     menus = {k: dict(v, m2ts=at(v.get("m2ts"))) for k, v in (menus or {}).items()}
     transitions = {k: at(v) for k, v in (transitions or {}).items()}
     angles = {k: [at(x) for x in v] for k, v in (angles or {}).items()}
+    tails = {k: at(v) for k, v in (tails or {}).items()}
     r = _caught(lambda: bluray.write_bdmv(p, clips, os.path.join(root, move_out), menus, popups, transitions,
-                                          angles))
+                                          angles, tails))
     return w7._free({"result": r, "files": _digests(root)}, root)
 
 

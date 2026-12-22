@@ -15,6 +15,7 @@ sides), a project, its operations and the answers. Needs ffmpeg.
 import copy
 import json
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -364,6 +365,12 @@ def dvdbuild_cases(rng, folder):
     add(lambda r: _project(rng, r, n_titles=1, menus=False),
         lambda r: [{"op": "build", "out_dir": os.path.join(r, "out")}],
         answers={"videots.write": [{"raise": ["VtsError", "a cell too long"]}]})
+    # a title whose picture ends before its time (chances of their own: the cases after them stay)
+    side = random.Random("a title cut short")
+    for op in ("build", "transcode"):
+        add(lambda r: _project(side, r, n_titles=1, menus=False),
+            lambda r, op=op: [{"op": op, **({"out_dir": os.path.join(r, "out")} if op == "build" else {"title_ids": None})}],
+            answers={"encode.check_end": [{"raise": ["OncemoreError", "the end is missing", {"code": "title_cut_short"}]}]})
     add(lambda r: _project(rng, r, n_titles=1, menus=False),
         lambda r: [{"op": "build", "out_dir": os.path.join(r, "out")}], env={"free": 1000})
     # the image's lock: held by a process that is there, or left by one gone

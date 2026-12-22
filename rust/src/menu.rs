@@ -518,10 +518,16 @@ impl El<'_> {
         matches!(self, El::Text(t) if t.vertical)
     }
     fn underline(&self) -> bool {
-        matches!(self, El::Text(t) if t.underline)
+        match self {
+            El::Text(t) => t.underline,
+            El::Button(b) => b.underline,
+        }
     }
     fn strikethrough(&self) -> bool {
-        matches!(self, El::Text(t) if t.strikethrough)
+        match self {
+            El::Text(t) => t.strikethrough,
+            El::Button(b) => b.strikethrough,
+        }
     }
     /// getattr(el, "text", "")
     fn own_text(&self) -> String {
@@ -2022,7 +2028,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 }
                 (x0, y0) = (x0.min(frame[0]), y0.min(frame[1]));
                 (x1, y1) = (x1.max(frame[2]), y1.max(frame[3]));
-            } else if hl == "underline" {
+            } else if hl == "underline" && !b.underline {
+                // (one with a line of its own lights that one, no second line; §484)
                 let ul = [x0, y1 + 3, x1, y1 + 3 + hw];
                 shapes.push(Sh::Fill(ul));
                 y1 = ul[3];

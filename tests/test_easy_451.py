@@ -3,7 +3,7 @@ import shutil
 import unittest
 
 from tests import test_assistant
-from tests.test_assistant import sync_playwright, until
+from tests.test_assistant import disc_in, sync_playwright, until
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")
@@ -114,8 +114,9 @@ class TestEasy(unittest.TestCase):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
             page.evaluate("select('sim')")
+            disc_in(page)
             # the opening, then on to its menu by itself; the show, by its button
-            page.locator("#sim-video").wait_for(timeout=60000)
+            page.locator("#sim-video").wait_for()
             until(page, "S.sim.state.domain === 'menu'")
             page.locator("#sim-screen .hit").first.wait_for(timeout=60000)
             page.locator("#sim-screen .hit").first.click()
@@ -210,7 +211,7 @@ class TestEasy(unittest.TestCase):
             button = lambda: next(b for m in self.project(page)["menus"] for b in m["buttons"] if b.get("thumbnail") and b["action"] == "chapter:t1:3")
             # chosen beside the title: the menu's button shows it; cleared, automatic again
             page.evaluate("select('title', 't1')")
-            page.locator("[data-seek='4']").click()
+            page.locator(".chapter-list .t[data-seek='4']").click()
             page.locator("[data-step='1']").first.click()
             page.locator("[data-poster='2']").click()
             self.assertEqual(button()["thumbnail"]["time"], 5)

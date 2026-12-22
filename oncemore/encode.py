@@ -14,6 +14,7 @@ from fractions import Fraction
 from . import settings, tools
 from .errors import OncemoreError, ProjectError, ToolFailedError
 from . import captions, pulldown
+from .chapterfile import clock
 from .project import FILM_FPS, button_times, chapter_points, gop_limits, title_fps
 
 # Upper limits we allow ourselves (DVD-Video allows 9.8 Mbit/s video and
@@ -190,6 +191,111 @@ def _stream_length(path, stream):
             e = max(f[0], f[1]) + f[2]
             end = e if end is None or e > end else end
     return end or None
+
+
+# -- what was encoded, against what was asked (DECISIONS §489) --
+
+END_SLACK = 0.5          # seconds a title's picture may end early (a few pictures; a rounded time)
+MP4_BOXES = (b"ftyp", b"moov", b"mdat", b"moof", b"wide", b"free", b"skip", b"pnot", b"uuid")
+
+
+def cut_off(path):
+    """How many bytes the file `path` lacks by its own account: a copy or a
+    download that stopped (0: none, or it does not say). An MP4's or MOV's
+    boxes, or a Matroska file's segment, then go past its end."""
+    def number(b):
+        return int.from_bytes(b, "big")
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            head = f.read(64)
+            if head[4:8] in MP4_BOXES:
+                at, kind = 0, b""
+                while at + 8 <= size:
+                    f.seek(at)
+                    box = f.read(16)
+                    n, kind = number(box[:4]), box[4:8]
+                    if n == 1 and len(box) == 16:
+                        n = number(box[8:])
+                    if n < 8:                   # (0: up to the end of the file)
+                        return 0
+                    at += n
+                # (some cameras add data of their own at the end, which is no box)
+                return max(0, at - size) if kind in MP4_BOXES else 0
+            if head[:4] == b"\x1a\x45\xdf\xa3":
+                def length(at):
+                    """(an EBML length at `at`, where it ends); None: unknown."""
+                    width = 9 - head[at].bit_length()
+                    value = number(head[at:at + width]) & ((1 << 7 * width) - 1)
+                    return None if value == (1 << 7 * width) - 1 else value, at + width
+                n, at = length(4)
+                at += n
+                if head[at:at + 4] == b"\x18\x53\x80\x67":
+                    n, at = length(at + 4)
+                    return 0 if n is None else max(0, at + n - size)
+    except (OSError, IndexError, TypeError):
+        pass
+    return 0
+
+
+def picture_length(path):
+    """Seconds from the first picture of an encoded title (a program or
+    transport stream) to the end of its last: ffprobe reads the end of such a
+    file for it. None when it gives none."""
+    p = subprocess.run([tools.find("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
+    # (a transport stream's streams are listed again under its program: the first line)
+    return _float((p.stdout.split() or [""])[0].strip(","))
+
+
+def _last_picture(path, start, end):
+    """When the last picture of `path` between `start` and `end` (seconds
+    from the start of the file) begins, or None: its packets, from a little
+    before `end`, then from further back."""
+    def ask(*args):
+        p = subprocess.run([tools.find("ffprobe"), "-v", "error", *args, "-of", "csv=p=0", path],
+                           capture_output=True, text=True)
+        return [_float(x.split(",")[0]) for x in p.stdout.split()]
+    # (the file's own clock may start anywhere)
+    first = (ask("-show_entries", "format=start_time") or [None])[0] or 0.0
+    back = 10.0
+    while True:
+        at = max(start, end - back)
+        times = [x - first for x in
+                 ask("-select_streams", "v:0", "-read_intervals", f"{first + at:.3f}%{first + end:.3f}",
+                     "-show_entries", "packet=pts_time") if x is not None and start <= x - first < end]
+        if times or at <= start:
+            return max(times, default=None)
+        back *= 4
+
+
+def check_end(title, info, out_path):
+    """Stop when the encoded title `out_path` ends before the title does and
+    its files have more: the end would be missing on the disc. (A file whose
+    sound goes on after its picture is no such case.)"""
+    want, got = info["duration"], picture_length(out_path)
+    if got is None or want - got <= END_SLACK:
+        return
+    parts = [(c.source, c.start, c.duration) for c in title.clips if not c.still] \
+        if title.clips else [] if "still" in info else [(title.source, 0.0, want)]
+    where = {"title": title.name or title.id, "at": clock(got, 1), "end": clock(want, 1)}
+    for path, _, _ in parts:
+        if cut_off(path):
+            raise OncemoreError(
+                f"title {title.id!r}: {os.path.basename(path)} is cut off (a copy or a download that "
+                f"stopped), so its picture ends at {where['at']} and not at {where['end']}",
+                hint="Copy the file again, or set where the title ends before the missing part.",
+                code="source_cut_off", params={**where, "file": os.path.basename(path)})
+    missing = 0.0
+    for path, start, length in parts:
+        last = _last_picture(path, start, start + length)
+        missing += length - (last - start if last is not None else 0.0)
+    if want - got - missing > END_SLACK:
+        raise OncemoreError(
+            f"title {title.id!r}: its picture was encoded up to {where['at']} and its file goes on to "
+            f"{where['end']}, so the end would be missing on the disc",
+            hint="Build it again. When it stops at the same place, the file cannot be read there: play "
+                 "that place, and export the file again.", code="title_cut_short", params=where)
 
 
 def _chapters(info):

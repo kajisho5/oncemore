@@ -195,9 +195,10 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      # (the files that only drive the page in a browser run on Linux, and here at night)
+      # (the tests that only drive the page in a browser run on Linux, and here at night;
+      # the job macos-app has the other half, §490)
       - name: Unit + end-to-end tests (ISO via hdiutil)
-        run: python tools/test_part.py 1 1 ${{ github.event_name != 'schedule' && '--mac' || '' }}
+        run: python tools/test_part.py 1 2 ${{ github.event_name != 'schedule' && '--mac' || '' }}
       # this Mac's answers for the harness's builds (§387): added to
       # tests/golden/manifest.json with `python tools/golden.py merge FILE`
       - name: Reference outputs for this ffmpeg (tools/golden.py)
@@ -235,7 +236,7 @@ jobs:
         run: cargo test --release --lib --manifest-path rust/Cargo.toml
 
   macos-app:
-    timeout-minutes: 45   # the first build of the app's ffmpeg, before the cache
+    timeout-minutes: 90   # the first build of the app's ffmpeg, before the cache; half of the tests
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -283,6 +284,23 @@ jobs:
           name: Oncemore-macOS-arm64
           path: dist/Oncemore-*.zip
           if-no-files-found: error
+      # The other half of the tests on a Mac (§490). Here, as the app is done in two
+      # minutes and GitHub runs five Mac jobs at a time (§457).
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install external tools (Homebrew)
+        run: brew install ffmpeg-full xorriso libdvdnav libbluray
+      - name: Browser test dependencies (Playwright, test-only)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+      - name: Rust toolchain (the Rust port of the core in rust/, DECISIONS §396)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Unit + end-to-end tests, the other half
+        run: python tools/test_part.py 2 2 ${{ github.event_name != 'schedule' && '--mac' || '' }}
 
   # The app on the Rust engine (ONCEMORE_ENGINE=rust; DECISIONS §418): the
   # same build without Python, the Rust binary in its place. Its smoke test

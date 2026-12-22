@@ -145,8 +145,13 @@ class RustParity(unittest.TestCase):
         self.assertEqual(len(b), len(cases))
         for case, x, y in zip(cases, a, b):
             if x != y:
+                # (from a little before the first difference: a long answer
+                # begins the same on both sides)
+                k = next((i for i, (p, q) in enumerate(zip(x, y)) if p != q), min(len(x), len(y)))
+                k = max(0, k - 200)
                 self.fail(f"{module}: the implementations differ on\n  {json.dumps(case)[:500]}\n"
-                          f"  Python: {x[:500].decode()}\n  Rust:   {y[:500].decode()}")
+                          f"  Python, from {k}: {x[k:k + 500].decode('utf-8', 'replace')}\n"
+                          f"  Rust, from {k}:   {y[k:k + 500].decode('utf-8', 'replace')}")
         # (the bytes, not only the lines: the same newlines, nothing after)
         self.assertEqual(py.stdout, rs.stdout)
         return py
@@ -519,6 +524,7 @@ class RustParity(unittest.TestCase):
     def test_encode(self):
         self.check7a("encode", {
             "probe": (17, 78), "hdr": (32, 0), "stream_length": (32, 0), "rotation": (32, 0),
+            "cut_off": (38, 0), "picture_length": (32, 0), "last_picture": (38, 0), "check_end": (100, 20),
             "chapters": (32, 0), "float": (32, 0), "ratio": (24, 7), "fit_geometry": (64, 0),
             "video_mode": (64, 0), "is_ivtc": (64, 0), "fill_crop": (64, 0), "pad_color": (64, 0),
             "title_fit": (64, 0), "tone_map_filter": (64, 0), "fit_filter": (64, 0), "is_film": (64, 0),
@@ -623,6 +629,9 @@ class RustParity(unittest.TestCase):
         """check6(module, least, folder=True), and the lines Python printed."""
         import random
         with tempfile.TemporaryDirectory() as tmp:
+            # (its real path: a pasted file is a link to one of these, and each
+            # driver names its own folder "{root}" only as the case spells it)
+            tmp = os.path.realpath(tmp)
             cases = rust_parity_cases.MODULES[module](random.Random(f"{module}-393"), tmp)
             py = self.check(module, cases)
         counts = {}
