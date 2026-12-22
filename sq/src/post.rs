@@ -1,7 +1,7 @@
 use crate::{font::Font, math::*, rt::Out};
 use std::ffi::{c_char, c_int, c_void, CString};
-#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32, pub halo: f32, pub low: f32, pub lowr: f32 }
-pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0., halo: 0.05, low: 0., lowr: 0.75 };
+#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32, pub halo: f32, pub low: f32, pub lowr: f32, pub split: f32 }
+pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0., halo: 0.05, low: 0., lowr: 0.75, split: 0.65 };
 /// words over the picture; x, y (the baseline) and size (of the capitals) on a 1920 x 1080 frame; al: -1 from x, 0 round x, 1 up to x
 #[derive(Clone)] pub struct Label { pub f: usize, pub s: String, pub x: f32, pub y: f32, pub size: f32, pub track: f32, pub col: V3, pub a: f32, pub al: i8 }
 
@@ -66,7 +66,8 @@ pub fn finish(o: &Out, lk: &Look, labels: &[Label], fonts: &[Font], w: usize, h:
         c = c * (1. - lk.bloom) + bl.at(u * bl.w as f32, w0 * bl.h as f32) * lk.bloom;
         if lk.streak > 0. { let s = st.at(u * st.w as f32, w0 * st.h as f32); c += s * v(1., 0.86, 0.55) * lk.streak; } if sh.w > 1 { c += sh.at(u * sh.w as f32, w0 * sh.h as f32) }
         c = c * ((1. - lk.vig * smooth(0.12, 0.95, rr)) * (1. - lk.low * smooth(0.72, 0.96, w0) * (1. - lk.lowr * smooth(0.30, 0.62, u)))) * lk.tint; if lk.flash > 0. { let q = lk.flash; c = c * (1. + q * 5.) + v(1., 0.90, 0.72) * (0.9 * q * q + 0.10 * q) }
-        let l = c.lum(); c = (V3::ONE * l + (c - V3::ONE * l) * lk.sat).max(V3::O); let m = c.maxc(); if m > 0. { let h = c * (film(m) / m); let p1 = v(film(c.x), film(c.y), film(c.z)); let w = smooth(1.6, 14., m); c = mix3(mix3(h, p1, 0.22), V3::ONE * film(m), w * 0.80); } c = c * lk.fade; *p = v(srgb(c.x), srgb(c.y), srgb(c.z)); });
+        // a print's colours: what is dark a little cold, what is light a little warm
+        let l = c.lum(); let c1 = mix3(v(0.89, 0.985, 1.14), v(1.02, 1.0, 0.965), smooth(-6.0, 0.3, (l + 1e-5).log2())); c = c * mix3(V3::ONE, c1, lk.split); let l = c.lum(); c = (V3::ONE * l + (c - V3::ONE * l) * lk.sat).max(V3::O); let m = c.maxc(); if m > 0. { let h = c * (film(m) / m); let p1 = v(film(c.x), film(c.y), film(c.z)); let w = smooth(1.6, 14., m); c = mix3(mix3(h, p1, 0.22), V3::ONE * film(m), w * 0.80); } c = c * lk.fade; *p = v(srgb(c.x), srgb(c.y), srgb(c.z)); });
     let mut out = if (w, h) == (a.w, a.h) { a } else { let mut b = Img::new(w, h); let (kx, ky) = (aw / w as f32, ah / h as f32);
         rows(&mut b, th, |y, r| { let cr = |t: f32| [((-0.5 * t + 1.) * t - 0.5) * t, (1.5 * t - 2.5) * t * t + 1., ((-1.5 * t + 2.) * t + 0.5) * t, (0.5 * t - 0.5) * t * t]; let sy = (y as f32 + 0.5) * ky - 0.5; let fy = sy.floor(); let wy = cr(sy - fy);
             for (x, p) in r.iter_mut().enumerate() { let sx = (x as f32 + 0.5) * kx - 0.5; let fx = sx.floor(); let wx = cr(sx - fx); let mut c = V3::O; for j in 0..4 { let mut q = V3::O; for i in 0..4 { q += a.px(fx as i32 - 1 + i as i32, fy as i32 - 1 + j as i32) * wx[i] } c += q * wy[j] } *p = c } }); b };

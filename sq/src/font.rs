@@ -78,6 +78,8 @@ impl Font {
         let k = size / self.cap; let con: Vec<Vec<P2>> = self.lines(c, 5.).iter().map(|c| c.iter().map(|p| [p[0] * k, p[1] * k]).collect()).collect();
         if !con.is_empty() { extrude(&con, depth, bev, out, dx) }
     }
+    /// words as one solid with soft edges
+    pub fn soft(&self, s: &str, size: f32, depth: f32, bev: f32, bz: f32, track: f32, out: &mut Tris) -> f32 { let k = size / self.cap; let (l, w) = self.layout(s, track * self.em); for (c, x) in l { let con: Vec<Vec<P2>> = self.lines(c, 3.).iter().map(|c| c.iter().map(|p| [p[0] * k, p[1] * k]).collect()).collect(); if !con.is_empty() { extrude2(&con, depth, bev, bz, 6, out, (x - w * 0.5) * k) } } w * k }
     /// words as one solid, their middle at x = 0; returns the width
     pub fn words(&self, s: &str, size: f32, depth: f32, bev: f32, track: f32, out: &mut Tris) -> f32 {
         let k = size / self.cap; let (l, w) = self.layout(s, track * self.em);
@@ -86,9 +88,11 @@ impl Font {
     }
 }
 /// outlines (outer ones counter-clockwise, holes clockwise) made `depth` thick along z, the edges round
-pub fn extrude(con: &[Vec<P2>], depth: f32, bev: f32, out: &mut Tris, dx: f32) {
+pub fn extrude(con: &[Vec<P2>], depth: f32, bev: f32, out: &mut Tris, dx: f32) { extrude2(con, depth, bev, bev, 3, out, dx) }
+/// the same with an edge that goes `bev` into the face and `bz` down the side, in k steps
+pub fn extrude2(con: &[Vec<P2>], depth: f32, bev: f32, bz: f32, kk: usize, out: &mut Tris, dx: f32) {
         // normals: of each edge, and where two edges meet round
-        const K: usize = 3;
+        let kq = bz / bev.max(1e-6);
         let half = depth * 0.5;
         let mut inset: Vec<Vec<P2>> = vec![];
         for c in con {
@@ -98,8 +102,8 @@ pub fn extrude(con: &[Vec<P2>], depth: f32, bev: f32, out: &mut Tris, dx: f32) {
             let vn = |i: usize, e: usize| -> P2 { let (a, b) = (en[(i + n - 1) % n], en[i]); if a[0] * b[0] + a[1] * b[1] > 0.80 { let (x, y) = (a[0] + b[0], a[1] + b[1]); let l = x.hypot(y); [x / l, y / l] } else { en[e] } };
             // rings from the back cap over the wall to the front cap
             let mut ring: Vec<(f32, f32, f32, f32)> = vec![];               // (inset, z, normal out, normal z)
-            for j in 0..=K { let a = (K - j) as f32 / K as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), -half + bev - bev * a.sin(), a.cos(), -a.sin())) }
-            for j in 0..=K { let a = j as f32 / K as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), half - bev + bev * a.sin(), a.cos(), a.sin())) }
+            for j in 0..=kk { let a = (kk - j) as f32 / kk as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), -half + bz - bz * a.sin(), a.cos() * kq, -a.sin())) }
+            for j in 0..=kk { let a = j as f32 / kk as f32 * std::f32::consts::FRAC_PI_2; ring.push((bev * (1. - a.cos()), half - bz + bz * a.sin(), a.cos() * kq, a.sin())) }
             for i in 0..n { let i2 = (i + 1) % n; let (n0, n1) = (vn(i, i), vn(i2, i));
                 let b0 = out.v.len() as u32;
                 for r in &ring {

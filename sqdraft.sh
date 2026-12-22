@@ -1,0 +1,4 @@
+# sqdraft.sh <binary> <from s> <to s> <parts> <out name> [spp] [size] [fps] [size out]: a small square moving picture, in parts side by side
+cd /tmp/claude-0/s/917731324191/scratchpad/pv4; B=$1; F=${8:-15}; O=$5; W=${7:-240}; Q=${9:-480}; A=$(python3 -c "print(round($2*$F))"); Z=$(python3 -c "print(round($3*$F))"); N=$4; python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1],True)" draft/$O; mkdir -p draft/$O
+for i in $(seq 0 $((N-1))); do s=$((A+(Z-A)*i/N)); e=$((A+(Z-A)*(i+1)/N)); echo "file 'p$i.mkv'" >> draft/$O/list; (nice -n 19 $B range $s $e --fps $F --shutter 0.5 --root . --spp ${6:-2} --rough 0.06 -w $W -h $W --ow $Q --oh $Q -t 1 2> draft/$O/p$i.log | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s ${Q}x${Q} -r $F -i - -c:v libx264 -qp 14 -preset ultrafast -threads 1 draft/$O/p$i.mkv) & done; wait
+ffmpeg -nostdin -v error -y -f concat -safe 0 -i draft/$O/list -c copy draft/$O/v.mkv; echo "done $(date -u +%H:%M:%S)"

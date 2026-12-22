@@ -1,4 +1,4 @@
-use crate::{font::*, math::*, post::*, rt::*};
+use crate::{font::*, maps::*, math::*, post::*, rt::*};
 use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2 as QP, PI, TAU};
 pub struct Hero { pub kind: String, pub title: String, pub sub: String, pub py: String, pub rs: String, pub n: f32, pub ns: String }
@@ -26,7 +26,7 @@ fn hand(t: f32) -> V3 { v(wob(t * 1.1, 41), wob(t * 0.9, 42), wob(t * 0.7, 43)) 
 fn toss(i: u32, p: V3, u: V3, r: f32, t: f32) -> (V3, M3) { let (mut p, mut u, mut left, mut rest) = (p, u, t.max(0.), 0.); const G: f32 = 9.8;
     for _ in 0..7 { let d = (u.y * u.y + 2. * G * (p.y - r).max(0.)).sqrt(); let tf = (u.y + d) / G; if left < tf { p = p + u * left - V3::Y * (0.5 * G * left * left); left = 0.; break } p = p + u * tf; p.y = r; u = v(u.x * 0.62, d * 0.36, u.z * 0.62); left -= tf; rest += tf; if u.y < 0.12 { break } }
     if left > 0. { p.y = r; let k = 0.12 * (1. - (-left * 8.).exp()); p = p + v(u.x, 0., u.z) * k } let _ = rest; let end = 0.55 + 0.75 * hf2(i, 71) + u.y.abs() * 0.; let e = out_cubic((t / end).min(1.)); let q = (2. + (hf2(i, 72) * 4.).floor()) * QP * if hf2(i, 73) > 0.5 { 1. } else { -1. }; (p, M3::ry(hf2(i, 74) * TAU + 2.5 * e).mm(&M3::rx(q * e))) }
-pub fn gloss() -> Mat { mat(YEL, 0., 0.38).coat(1., 0.045).kind(4) }
+pub fn gloss() -> Mat { mat(YEL * v(1., 1.02, 1.), 0.12, 0.33).coat(1., 0.035).kind(4).gem(0.07, 0.010).emit(YEL * 0.05) }
 pub fn black() -> Mat { mat(v(0.013, 0.013, 0.014), 0., 0.35).coat(1., 0.05).kind(6) }
 fn stone(b: f32) -> Mat { mat(v(b, b, b * 1.03), 0., 0.7).kind(3).bev(0.006) }
 const DISC: Mat = mat(v(0.86, 0.87, 0.90), 1., 0.13).kind(1);
@@ -37,13 +37,18 @@ impl Scene {
     fn lab(&mut self, f: usize, s: &str, x: f32, y: f32, size: f32, track: f32, col: V3, a: f32, al: i8) { self.labels.push(Label { f, s: s.into(), x, y, size, track, col, a, al }) }
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, col: V3, a: f32) { self.labels.push(Label { f: RECT, s: String::new(), x, y, size: w, track: h, col, a, al: -1 }) }
 }
-fn base(c: Cam) -> Scene { Scene { objs: vec![], lights: vec![], cam: c, env: Env { top: v(0.003, 0.0035, 0.005), mid: v(0.010, 0.009, 0.009), bot: V3::O, band: 6. },
+fn base(c: Cam) -> Scene { Scene { objs: vec![], lights: vec![], cam: c, env: Env { top: v(0.003, 0.0035, 0.005), mid: v(0.010, 0.009, 0.009), bot: V3::O, band: 6., k: v(0.20, 0.205, 0.215), ..ENV },
     floor: Some(Floor { y: 0., mat: mat(v(0.011, 0.011, 0.012), 0., 0.30).coat(1., 0.11), tile: 0., smudge: 0.7 }), fog: (v(0.006, 0.0055, 0.005), 0.02), vol: 0., wind: V3::O, depth: 5, look: LOOK, labels: vec![] } }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Shot { Planet, Python, Cracks, Burst, Rust, Claims, Hero(usize), Scale, Cases, Zero, City, List, New(usize), App, Logo }
 /// the film: from which bar each shot runs
 pub const FILM: [(f32, Shot); 31] = [(0., Shot::Planet), (2., Shot::Python), (4., Shot::Cracks), (6., Shot::Burst), (8., Shot::Rust), (9., Shot::Claims), (10., Shot::Hero(0)), (11., Shot::Hero(1)), (12., Shot::Hero(2)), (13., Shot::Hero(3)), (14., Shot::Hero(4)), (15., Shot::Hero(5)), (16., Shot::Hero(6)), (17., Shot::Hero(7)), (18., Shot::Hero(8)), (19., Shot::Hero(9)), (20., Shot::Scale), (22., Shot::Cases), (26., Shot::Zero), (28., Shot::City), (31., Shot::List), (34., Shot::New(0)), (36., Shot::New(1)), (38., Shot::New(2)), (40., Shot::New(3)), (42., Shot::New(4)), (44., Shot::New(5)), (46., Shot::New(6)), (48., Shot::New(7)), (50., Shot::App), (52., Shot::Logo)];
 pub const LEN: f32 = 59. * BAR;
 pub fn shot(t: f32) -> (Shot, f32) { let b = t / BAR + 1e-4; let s = FILM.iter().rev().find(|s| s.0 <= b).unwrap(); (s.1, s.0 * BAR) }
+
+/// the studio each shot stands in: which, how bright, turned by how much, and how much of it the floor mirrors
+fn sky(sh: Shot) -> (i8, f32, f32, f32) { match sh { Shot::Planet => (ROOF, 0.05, 0.4, 0.), Shot::Python => (ROUND, 0.10, 1.9, 0.2), Shot::Cracks => (ROUND, 0.10, 2.3, 0.2), Shot::Burst => (ROUND, 0.08, 1.2, 0.2), Shot::Rust => (WARM, 0.12, 1.6, 0.25), Shot::Claims => (WARM, 0.14, 2.0, 0.25),
+    Shot::Hero(i) => (WARM, 0.20, 1.6 + 0.23 * (i % 5) as f32, 0.25), Shot::Scale => (WARM, 0.18, 1.8, 0.25), Shot::Cases => (ROUND, 0.12, 1.6, 0.2), Shot::Zero => (ROUND, 0.035, 2.4, 0.2), Shot::City => (ROOF, 0.035, 0.6, 0.2), Shot::List => (ROOF, 0.035, 0.8, 0.25),
+    Shot::New(i) => (WARM, 0.20, 1.7 + 0.21 * (i % 5) as f32, 0.25), Shot::App => (WARM, 0.18, 1.6, 0.25), Shot::Logo => (WARM, 0.20, 1.6, 0.25) } }
 
 impl Kit {
     fn add(&mut self, n: &str, t: Tris, w: f32) { self.id.insert(n.into(), (self.mesh.len() as u16, w)); self.mesh.push(Mesh::new(&t)); }
@@ -59,7 +64,7 @@ impl Kit {
         // RUST, a letter each: a block of two by two
         { let f = &k.font[A150]; let z = CAP / f.cap; let adv: Vec<f32> = "RUST".chars().map(|c| f.g[&(c as u32)].adv * z).collect(); let col = [adv[0].max(adv[2]), adv[1].max(adv[3])]; let all = col[0] + col[1] + GAP; let cx = [-all * 0.5 + col[0] * 0.5, all * 0.5 - col[1] * 0.5]; k.half = all * 0.5; for (i, c) in "RUST".chars().enumerate() { let mut t = Tris::default(); k.font[A150].solid(c as u32, CAP, 0.74, 0.055, &mut t, -adv[i] * 0.5); k.rx[i] = cx[i % 2]; k.add(&format!("L{i}"), t, adv[i]) } }
         k.text("rewritten", 7, "REWRITTEN", 0.35, 0.10, 0.012, 0.02); k.text("2.", A150, "2.", 1.0, 0.42, 0.045, 0.0); k.text("oncemore", ARX, "oncemore", 0.30, 0.09, 0.012, 0.0);
-        for i in 0..k.hero.len() { let s = format!("{}×", k.hero[i].ns); k.text(&format!("n{i}"), 1, &s, 0.62, 0.22, 0.026, 0.005) }
+        for i in 0..k.hero.len() { let s = format!("{}×", k.hero[i].ns); let mut t = Tris::default(); let w = k.font[1].soft(&s, 0.62, 0.22, 0.060, 0.034, 0.005, &mut t); k.add(&format!("n{i}"), t, w) }
         for (i, w) in SUBS.iter().enumerate() { let tc = 2 + i * 7 + (i * i) % 5; let mut x = Tris::default(); let l = format!("00:{:02}:{:02}   {}", tc / 60, tc % 60, w); let wd = k.font[ARX].words(&l, 0.025, 0.004, 0.0008, 0.02, &mut x); for p in &mut x.v { p.x += wd * 0.5 } k.add(&format!("s{i}"), x, wd) }
         for i in 0..k.parts.len() + 1 { let (a, b) = if i < k.parts.len() { (format!("{:.1}×", k.parts[i].0), k.parts[i].1.clone()) } else { (format!("{:.1}×", k.all), "All cases".into()) };
             let w: Vec<&str> = b.split(' ').collect(); let two = b.len() > 15 && w.len() > 1; let cut = if two { (1..w.len()).min_by_key(|&j| (w[..j].join(" ").len() as i32 - w[j..].join(" ").len() as i32).abs()).unwrap() } else { w.len() }; let p = print((&k.font[ARC], &k.font[ARC]), 768, &a, (&w[..cut].join(" "), &w[cut..].join(" "))); k.prints.push(p) }
@@ -89,7 +94,7 @@ impl Kit {
     fn say(&self, s: &mut Scene, f: usize, w: &str, x: f32, y: f32, size: f32, track: f32, col: V3, t: f32, t0: f32, t1: f32, al: i8) { let fo = &self.font[f]; let k = size / fo.cap; let (l, wd) = fo.layout(w, track * fo.em); let x0 = x - match al { -1 => 0., 0 => wd * k * 0.5, _ => wd * k };
         for (i, (c, lx)) in l.iter().enumerate() { let ti = t0 + i as f32 * 0.011; let a = smooth(ti, ti + 0.07, t) * (1. - smooth(t1 - 0.10, t1, t)); let dy = (1. - out_expo((t - ti) / 0.32)) * size * 0.7; s.lab(f, &char::from_u32(*c).unwrap().to_string(), x0 + lx * k, y + dy, size, 0., col, a, -1) } }
     fn stage(&self, s: &mut Scene, keep: impl Fn(V3) -> bool, glow: impl Fn(V3) -> f32, b: V3) { for (p, id) in &self.pits { if keep(*p) { let g = glow(*p); s.put(Shape::Mesh(*id), *p, M3 { a: V3::Z, b: V3::X, c: V3::Y }, V3::ONE, mat(b, 1., 0.30).coat(0.5, 0.10).emit(v(10., 5.0, 0.30) * g)) } } }
-    pub fn draw(&self, sh: Shot, t: f32) -> Scene { match sh { Shot::Planet => self.planet(t), Shot::Python => self.python(t), Shot::Cracks => self.cracks(t), Shot::Burst => self.burst(t), Shot::Rust => self.rust(t), Shot::Claims => self.claims(t), Shot::Hero(i) => self.station(i, t), Shot::Scale => self.scale(t), Shot::Cases => self.cases(t), Shot::Zero => self.zero(t), Shot::City => self.city(t, 0.), Shot::List => self.city(t, 1.), Shot::New(i) => self.news(i, t), Shot::App => self.app(t), Shot::Logo => self.logo(t) } }
+    pub fn draw(&self, sh: Shot, t: f32) -> Scene { let mut s = match sh { Shot::Planet => self.planet(t), Shot::Python => self.python(t), Shot::Cracks => self.cracks(t), Shot::Burst => self.burst(t), Shot::Rust => self.rust(t), Shot::Claims => self.claims(t), Shot::Hero(i) => self.station(i, t), Shot::Scale => self.scale(t), Shot::Cases => self.cases(t), Shot::Zero => self.zero(t), Shot::City => self.city(t, 0.), Shot::List => self.city(t, 1.), Shot::New(i) => self.news(i, t), Shot::App => self.app(t), Shot::Logo => self.logo(t) }; let (m, k, r, f) = sky(sh); s.env.map = m; s.env.k = v(1., 1.02, 1.06) * k; s.env.rot = r + 0.10 * t; s.env.floor = f; s }
 
     /// two lines at the foot of the picture: a large one and a smaller one under it
     fn foot(&self, s: &mut Scene, a: &str, za: f32, b: &str, zb: f32, t: f32, t0: f32, t1: f32) { let za = (952. / width(&self.font[ARX], a, 1., 0.)).min(za); let g = if b.is_empty() { 0. } else { zb + za.min(80.) * 0.34 }; self.say(s, ARX, a, MX, 952. - g, za, 0.0, WHITE, t, t0, t1, -1); if !b.is_empty() { self.say(s, ARX, b, MX, 952., zb, 0.0, WHITE, t, t0 + 0.05, t1, -1) } }
@@ -100,7 +105,7 @@ impl Kit {
         s.put(Shape::Disc(0.0), sun, M3::rx(QP), v(0.030, 0.0005, 0.030), mat(V3::O, 0., 1.).emit(v(150., 92., 26.) * (0.35 + 0.65 * k)).kind(2).noshade()); s.lights.push(Light { p: sun, u: v(0.026, 0., 0.), v: v(0., 0.026, 0.), e: v(900., 520., 110.) * (0.3 + 0.7 * k), two: true, see: false, vol: 0., soft: 0. });
         s.lamp(v(0.05 + 0.25 * k, 1.55, -1.30 + 0.20 * k), v(1.25, 0., 0.), v(0., 0., 0.015), v(125., 121., 116.), 0.); s.lamp(v(-0.5, 1.35, 0.75), v(0.9, 0., 0.), v(0., 0., 0.013), v(64., 62., 58.), 0.);
         for i in 0..900u32 { let a = hf2(i, 1) * TAU; let r = 0.16 + 0.82 * hf2(i, 2).sqrt(); let z = 0.0004 + 0.0011 * hf2(i, 3).powi(4); let q = M3::ry(t * 0.25).mul(v(a.cos() * r, 0.006 + z, a.sin() * r)); s.bx(q, M3::rot(hv(i), 2.), v(z, z, z * (1. + 5. * (hf2(i, 4) > 0.9) as u32 as f32)), mat(v(0.7, 0.68, 0.64), 0., 0.8)) }
-        s.env = Env { top: v(0.0010, 0.0010, 0.0014), mid: v(0.022, 0.012, 0.002) * (0.3 + 0.7 * k), bot: v(0.002, 0.001, 0.), band: 9. }; s.look.bloom = 0.15; s.look.streak = 0.15; s.look.exp = 1.2; s.look.vig = 0.50; s.look.fade = mix(0.35, 1., smooth(0., 0.5, t)); s.look.flash = 0.7 * in_cubic((t - 3.02) / 0.18);
+        s.env = Env { top: v(0.0010, 0.0010, 0.0014), mid: v(0.022, 0.012, 0.002) * (0.3 + 0.7 * k), bot: v(0.002, 0.001, 0.), band: 9., ..ENV }; s.look.bloom = 0.15; s.look.streak = 0.15; s.look.exp = 1.2; s.look.vig = 0.50; s.look.fade = mix(0.35, 1., smooth(0., 0.5, t)); s.look.flash = 0.7 * in_cubic((t - 3.02) / 0.18);
         self.foot(&mut s, "SAME DISC.", 82., "", 0., t, 0.30, 1.58); self.foot(&mut s, "NEW ENGINE.", 82., "", 0., t, 1.62, 2.95); s
     }
     fn pycam(&self) -> Cam { let zf = 4. * self.vc; let x = self.vx + 0.05; fit(cam(v(-1.75, 0.26, 5.0), v(0.0, 1.02, 0.), 0.025, 43., 0.012, 0.), &[v(-x, 0.4, zf), v(x, 0.4, zf), v(-x, 1.8, zf), v(x, 1.8, zf), v(-x, 1.0, -zf), v(x, 1.0, -zf)], 96., 984.) }

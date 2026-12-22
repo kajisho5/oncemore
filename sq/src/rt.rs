@@ -1,16 +1,18 @@
-use crate::{bvh::*, font::Tris, math::*};
+use crate::{bvh::*, font::Tris, maps::*, math::*};
 use std::f32::consts::PI;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Shape { Box, Mesh(u16), Disc(f32) }
 /// kind: 0 as it says, 1 a disc's data side, 2 only light
-#[derive(Clone, Copy)] pub struct Mat { pub base: V3, pub metal: f32, pub rough: f32, pub coat: f32, pub crough: f32, pub emit: V3, pub kind: u8, pub bev: f32, pub shade: bool, pub par: V3, pub print: u16 }
-pub const fn mat(base: V3, metal: f32, rough: f32) -> Mat { Mat { base, metal, rough, coat: 0., crough: 0.1, emit: V3::O, kind: 0, bev: 0., shade: true, par: V3::O, print: 0 } }
+#[derive(Clone, Copy)] pub struct Mat { pub base: V3, pub metal: f32, pub rough: f32, pub coat: f32, pub crough: f32, pub emit: V3, pub kind: u8, pub bev: f32, pub shade: bool, pub par: V3, pub print: u16, pub f0: f32, pub wave: f32 }
+pub const fn mat(base: V3, metal: f32, rough: f32) -> Mat { Mat { base, metal, rough, coat: 0., crough: 0.1, emit: V3::O, kind: 0, bev: 0., shade: true, par: V3::O, print: 0, f0: 0.04, wave: 0. } }
 impl Mat {
     pub const fn coat(mut self, c: f32, r: f32) -> Mat { self.coat = c; self.crough = r; self }
     pub const fn emit(mut self, e: V3) -> Mat { self.emit = e; self }
     pub const fn bev(mut self, b: f32) -> Mat { self.bev = b; self }
     pub const fn kind(mut self, k: u8) -> Mat { self.kind = k; self }
+    /// a clear coat that mirrors more, on a face that is not quite even
+    pub const fn gem(mut self, f0: f32, wave: f32) -> Mat { self.f0 = f0; self.wave = wave; self }
     pub const fn noshade(mut self) -> Mat { self.shade = false; self }
     pub const fn par(mut self, p: V3) -> Mat { self.par = p; self }
     pub const fn print(mut self, n: usize) -> Mat { self.print = n as u16 + 1; self }
@@ -38,7 +40,9 @@ pub fn xf(p: V3, m: M3, s: V3) -> Xf { Xf { m: M3 { a: m.a * s.x, b: m.b * s.y, 
 #[derive(Clone, Copy)] pub struct Obj { pub shape: Shape, pub x: Xf, pub mat: Mat }
 #[derive(Clone, Copy)] pub struct Light { pub p: V3, pub u: V3, pub v: V3, pub e: V3, pub two: bool, pub see: bool, pub vol: f32, pub soft: f32 }
 #[derive(Clone, Copy)] pub struct Cam { pub p: V3, pub at: V3, pub roll: f32, pub fov: f32, pub lens: f32, pub focus: f32, pub up: V3 }
-#[derive(Clone, Copy)] pub struct Env { pub top: V3, pub mid: V3, pub bot: V3, pub band: f32 }
+/// what is round everything: a dark that turns a little lighter at the horizon (all the camera sees of it), and the light of a photographed studio: which, how strong (its mean), turned by how much, and how much of it the floor gets
+#[derive(Clone, Copy)] pub struct Env { pub top: V3, pub mid: V3, pub bot: V3, pub band: f32, pub map: i8, pub k: V3, pub rot: f32, pub floor: f32 }
+pub const ENV: Env = Env { top: V3::O, mid: V3::O, bot: V3::O, band: 6., map: ROUND, k: V3::O, rot: 0., floor: 0.25 };
 #[derive(Clone, Copy)] pub struct Floor { pub y: f32, pub mat: Mat, pub tile: f32, pub smudge: f32 }
 #[derive(Clone)] pub struct Scene { pub objs: Vec<Obj>, pub lights: Vec<Light>, pub cam: Cam, pub env: Env, pub floor: Option<Floor>, pub fog: (V3, f32), pub vol: f32, pub wind: V3, pub depth: u32, pub look: crate::post::Look, pub labels: Vec<crate::post::Label> }
 
@@ -62,11 +66,19 @@ impl Mesh {
 #[inline(always)] fn invert(m: &M3) -> M3 { let (r0, r1, r2) = (m.b.cross(m.c), m.c.cross(m.a), m.a.cross(m.b)); let k = 1. / m.a.dot(r0); M3 { a: r0 * k, b: r1 * k, c: r2 * k } }
 impl Inst { #[inline(always)] fn at(&self, time: f32) -> (M3, V3) { if !self.mov { (self.inv, self.p) } else { (self.inv.lerp(&self.inv1, time), mix3(self.p, self.p1, time)) } } }
 #[derive(Clone, Copy)] struct Hit { id: u32, tri: u32, a: f32, b: f32, n: V3 }
-const FLOOR: u32 = u32::MAX;
-struct CamX { p: V3, r: V3, u: V3, f: V3, k: f32, lens: f32, focus: f32 }
+pub const FLOOR: u32 = u32::MAX; pub const SKY: u32 = u32::MAX - 1;
+pub struct First { pub id: Vec<u32>, pub q: Vec<V3>, pub z: Vec<f32>, pub xf: Vec<(M3, V3)>, pub cam: CamX, pub win: (f32, f32, f32, f32) }
+#[derive(Clone)] pub struct CamX { p: V3, r: V3, u: V3, f: V3, k: f32, lens: f32, focus: f32 }
+impl CamX {
+    fn mid(&self, o: &CamX) -> CamX { let m = |a: V3, b: V3| (a + b) * 0.5; CamX { p: m(self.p, o.p), r: m(self.r, o.r), u: m(self.u, o.u), f: m(self.f, o.f), k: (self.k + o.k) * 0.5, lens: 0., focus: self.focus } }
+    fn ray(&self, x: f32, y: f32, w: usize, h: usize) -> V3 { let a = w as f32 / h as f32; (self.r * ((x / w as f32 * 2. - 1.) * a * self.k) + self.u * ((1. - y / h as f32 * 2.) * self.k) + self.f).norm() }
+    /// where on a w x h picture a point is seen, and how far away
+    pub fn see(&self, p: V3, far: bool, w: usize, h: usize) -> Option<(f32, f32, f32)> { let d = if far { p } else { p - self.p }; let z = d.dot(self.f); if z < 1e-3 { return None } let a = w as f32 / h as f32; let k = 1. / (z * self.k); Some(((d.dot(self.r) * k / a + 1.) * 0.5 * w as f32, (1. - d.dot(self.u) * k) * 0.5 * h as f32, if far { 1e6 } else { d.len() })) }
+    pub fn near(&self, o: &CamX) -> bool { (self.p - o.p).len() < 2.5 && self.f.dot(o.f) > 0.93 }
+}
 fn camx(c: &Cam) -> CamX { let f = (c.at - c.p).norm(); let r0 = f.cross(c.up).norm(); let u0 = r0.cross(f); let (s, k) = c.roll.sin_cos();
     CamX { p: c.p, r: r0 * k + u0 * s, u: u0 * k - r0 * s, f, k: (c.fov.to_radians() * 0.5).tan(), lens: c.lens, focus: if c.focus > 0. { c.focus } else { (c.at - c.p).len() } } }
-pub struct World<'a> { inst: Vec<Inst>, mat: Vec<Mat>, tlas: Bvh, mesh: &'a [Mesh], print: &'a [Print], pic: &'a [Pic], pix: f32, s: &'a Scene, c0: CamX, c1: CamX }
+pub struct World<'a> { inst: Vec<Inst>, mat: Vec<Mat>, tlas: Bvh, mesh: &'a [Mesh], print: &'a [Print], pic: &'a [Pic], mp: &'a Maps, sky: Option<&'a Sky>, pix: f32, pub win: (f32, f32, f32, f32), s: &'a Scene, c0: CamX, c1: CamX }
 #[inline(always)] fn tri4(o: V3, d: V3, b: &T4, tm: f32) -> Option<(f32, f32, f32, u32)> { use std::arch::x86_64::*; unsafe {
     let g = |k: usize| _mm_load_ps(b.v[k].as_ptr()); let s1 = |x: f32| _mm_set1_ps(x); let (dx, dy, dz) = (s1(d.x), s1(d.y), s1(d.z)); let (ax, ay, az, bx, by, bz) = (g(3), g(4), g(5), g(6), g(7), g(8));
     let (px, py, pz) = (_mm_fmsub_ps(dy, bz, _mm_mul_ps(dz, by)), _mm_fmsub_ps(dz, bx, _mm_mul_ps(dx, bz)), _mm_fmsub_ps(dx, by, _mm_mul_ps(dy, bx)));
@@ -94,20 +106,20 @@ pub struct World<'a> { inst: Vec<Inst>, mat: Vec<Mat>, tlas: Bvh, mesh: &'a [Mes
 #[inline(always)] fn g1(a2: f32, nv: f32) -> f32 { 2. * nv / (nv + (a2 + (1. - a2) * nv * nv).sqrt()) }
 #[inline(always)] fn vis(a2: f32, nl: f32, nv: f32) -> f32 { 0.5 / (nl * (a2 + (1. - a2) * nv * nv).sqrt() + nv * (a2 + (1. - a2) * nl * nl).sqrt()) }
 fn vndf(w: V3, a: f32, u: (f32, f32)) -> V3 { let s = v(a * w.x, a * w.y, w.z).norm(); let ph = 2. * PI * u.0; let z = (1. - u.1) * (1. + s.z) - s.z; let k = sat(1. - z * z).sqrt(); let h = v(k * ph.cos(), k * ph.sin(), z) + s; v(a * h.x, a * h.y, h.z.max(1e-6)).norm() }
-struct Bsdf { diff: V3, f0: V3, ab: f32, ac: f32, coat: f32, pc: f32, pb: f32, pd: f32 }
+struct Bsdf { cf: f32, diff: V3, f0: V3, ab: f32, ac: f32, coat: f32, pc: f32, pb: f32, pd: f32 }
 impl Bsdf {
     fn new(m: &Mat, nv: f32) -> Bsdf {
         let f0 = mix3(v(0.04, 0.04, 0.04), m.base, m.metal); let diff = m.base * (1. - m.metal);
-        let fc = m.coat * (0.04 + 0.96 * p5(1. - nv)); let fb = f0 + (V3::ONE - f0) * p5(1. - nv);
+        let fc = m.coat * (m.f0 + (1. - m.f0) * p5(1. - nv)); let fb = f0 + (V3::ONE - f0) * p5(1. - nv);
         let (a, b, c) = (fc * 1.2, (1. - fc) * fb.maxc(), (1. - fc) * diff.maxc()); let k = 1. / (a + b + c).max(1e-6);
-        Bsdf { diff, f0, ab: (m.rough * m.rough).max(0.0015), ac: (m.crough * m.crough).max(0.0015), coat: m.coat, pc: a * k, pb: b * k, pd: c * k }
+        Bsdf { cf: m.f0, diff, f0, ab: (m.rough * m.rough).max(0.0015), ac: (m.crough * m.crough).max(0.0015), coat: m.coat, pc: a * k, pb: b * k, pd: c * k }
     }
     #[inline(always)] fn eval(&self, o: V3, i: V3) -> (V3, f32) {
         let (nl, nv) = (i.z, o.z); if nl <= 0. || nv <= 0. { return (V3::O, 0.) }
         let h = (o + i).norm(); let vh = o.dot(h).max(0.); let f = p5(1. - vh); let (b2, c2) = (self.ab * self.ab, self.ac * self.ac);
         let db = dggx(b2, h.z); let fb = self.f0 + (V3::ONE - self.f0) * f;
         let mut r = fb * (db * vis(b2, nl, nv)) + self.diff * ((1. - fb.maxc()) / PI); let mut p = self.pb * g1(b2, nv) * db / (4. * nv) + self.pd * nl / PI;
-        if self.coat > 0. { let dc = dggx(c2, h.z); let kc = 1. - self.coat * (0.04 + 0.96 * p5(1. - nv)); r = r * kc; let s = self.coat * (0.04 + 0.96 * f) * dc * vis(c2, nl, nv); r = r + v(s, s, s); p += self.pc * g1(c2, nv) * dc / (4. * nv); }
+        if self.coat > 0. { let dc = dggx(c2, h.z); let kc = 1. - self.coat * (self.cf + (1. - self.cf) * p5(1. - nv)); r = r * kc; let s = self.coat * (self.cf + (1. - self.cf) * f) * dc * vis(c2, nl, nv); r = r + v(s, s, s); p += self.pc * g1(c2, nv) * dc / (4. * nv); }
         (r * nl, p)
     }
     fn sample(&self, o: V3, s: &mut Smp) -> V3 {
@@ -116,31 +128,38 @@ impl Bsdf {
         else { let h = vndf(o, if k < self.pd + self.pb { self.ab } else { self.ac }, u); h * (2. * o.dot(h)) - o }
     }
 }
-/// what a mould, a brush or the weather leaves on a thing: changes its material at q (in units of the scene, from its middle) and gives the slope of its surface there
-fn skin(m: &mut Mat, q: V3, near: bool) -> V3 {
-    if !near { match m.kind { 3 => { m.base = m.base * 0.86; return V3::O } 4 | 6 => { m.crough *= 1.5; return V3::O } 7 => return V3::O, _ => {} } }
-    fn slope(q: V3, e: f32, f: impl Fn(V3) -> f32) -> V3 { let c = f(q); v(f(q + V3::X * e) - c, f(q + V3::Y * e) - c, f(q + V3::Z * e) - c) * (1. / e) }
+/// a real surface laid over a thing from the side it faces: what it is like at q, and which way it slopes there (as the gradient of its height)
+#[inline(always)] fn lay(t: &Tex, q: V3, n: V3, size: f32, foot: f32, r: (f32, f32)) -> (Skin, V3) { let k = n.abs(); let j = 0.10 * (r.1 - 0.5); let z = 1. / size;
+    let (x, y, a, b) = if k.z + j >= k.x && k.z >= k.y + j { (V3::X, V3::Y, q.x, q.y) } else if k.y >= k.x + j { (V3::X, V3::Z, q.x, q.z) } else { (V3::Z, V3::Y, q.z, q.y) }; let s = t.at(a * z, -b * z, foot * z, r.0); (s, -(x * s.sx + y * s.sy)) }
+/// a roughness when the slopes inside a pixel vary by var
+#[inline(always)] fn wider(rough: f32, var: f32) -> f32 { let a = rough * rough; (a * a + 2. * var).sqrt().sqrt().min(1.) }
+#[inline(always)] fn both(a: f32, b: f32, c: f32) -> f32 { (a * a + b * b + c * c).sqrt() }
+/// what a mould, a brush, a hand or the weather leaves on a thing: changes its material at q (in units of the scene, from its middle; it faces n there) and gives the slope of its surface
+fn skin(mp: &Maps, m: &mut Mat, q: V3, n: V3, foot: f32, near: bool, r: (f32, f32)) -> V3 {
+    if m.kind == 2 { return V3::O } if !near { match m.kind { 3 => { m.base = m.base * 0.92; return V3::O } 5 => {} _ => { m.crough = m.crough * 1.25 + 0.03; return V3::O } } }
+    let q = if m.kind == 5 { q } else { q + if m.print > 0 { V3::O } else { m.par } }; let tx = &mp.tex;
     match m.kind {
-        3 => { let q = q + m.par; let a = fbm(q * 6.5, 4); let s = fbm(q * v(1.6, 0.6, 1.6) + v(3., 1., 7.), 3); let pore = |q: V3| smooth(0.80, 0.88, noise(q * 31.)) + 0.6 * smooth(0.84, 0.9, noise(q * 73.)); let o = pore(q);
-            m.base = m.base * ((0.50 + 0.85 * a) * (0.62 + 0.75 * s) * (0.90 + 0.2 * noise(q * 140.)) * (1. - 0.55 * o.min(1.))); m.rough = 0.82 - 0.3 * a;
-            slope(q, 0.004, |q| 0.010 * fbm(q * 16., 3) + 0.0016 * noise(q * 90.) - 0.007 * pore(q)) }
-        4 | 6 => { let q = q + m.par; let (c, s) = (0.83, 0.56); let hair = |q: V3| { let r = v(q.x * c + q.y * s, q.y * c - q.x * s, q.z); smooth(0.90, 0.97, noise(v(r.x * 330., r.y * 5., r.z * 5.))) * smooth(0.45, 0.7, noise(q * 3.3)) + smooth(0.93, 0.98, noise(v(q.x * 6., q.y * 420., q.z * 6. + 9.))) * smooth(0.5, 0.75, noise(q * 2.7 + v(5., 5., 5.))) };
-            let k = hair(q); let hand = smooth(0.42, 0.8, fbm(q * 2.4 + v(8., 0., 0.), 4)); m.crough = m.crough * (1. + 1.6 * hand) + 0.16 * k; m.base = m.base * (0.94 + 0.12 * noise(q * 5.));
-            slope(q, 0.002, |q| 0.00055 * noise(q * 38.)) + v(1., 0.7, 0.2) * (0.05 * k) }
+        3 => { let (c, gc) = lay(&tx[STONE], q, n, 1.9, foot, r); let (c2, g2) = lay(&tx[STONE], v(q.y, q.z, q.x) + v(0.3, 0.7, 0.1), v(n.y, n.z, n.x), 0.62, foot, r); let a = fbm(q * 1.9 + v(3., 1., 7.), 3);
+            m.base = m.base * (c.c * (0.62 / 0.118) + c2.c * (0.30 / 0.118)) * (0.62 + 0.72 * a); m.rough = wider((m.rough * (0.35 + 0.85 * c.r) + 0.10 * (0.5 - a)).clamp(0.2, 1.), c.var * 2. + c2.var); gc * 1.5 + v(g2.z, g2.x, g2.y) * 0.8 }
         5 => { let w = q + v(m.par.z, 0., 0.); let edge = w.x + 0.30 * (fbm(w * 4.5, 4) - 0.5) - m.par.x; let e = m.emit; m.emit = V3::O;
-            if edge < 0. { let p = m.par; m.kind = 4; m.par = v(p.z, 0., 0.); let g = skin(m, q, near); m.kind = 5; m.par = p; if edge > -0.035 { m.emit = e * (1. + edge / 0.035) } return g }
-            let r = smooth(0.38, 0.62, fbm(w * 3.1, 5) + 0.10 * (noise(w * 48.) - 0.5)); let deep = fbm(w * 9., 4);
-            m.base = mix3(v(0.055, 0.050, 0.048), mix3(v(0.20, 0.055, 0.012), v(0.46, 0.19, 0.055), deep), r); m.metal = 0.85 * (1. - r); m.rough = mix(0.36, 0.92, r); m.coat = 0.;
+            if edge < 0. { let p = m.par; m.kind = 4; m.par = v(p.z, 0., 0.); let g = skin(mp, m, q, n, foot, near, r); m.kind = 5; m.par = p; if edge > -0.035 { m.emit = e * (1. + edge / 0.035) } return g }
+            let k = smooth(0.36, 0.58, fbm(w * 3.1, 5) + 0.10 * (noise(w * 48.) - 0.5)); let (c, gc) = lay(&tx[RUST], w, n, 1.15, foot, r); let (c2, g2) = lay(&tx[RUST], v(w.y, w.z, w.x) + v(0.4, 0.2, 0.8), v(n.y, n.z, n.x), 0.47, foot, r);
+            m.base = mix3(v(0.060, 0.054, 0.050), (c.c * 1.25 + c2.c * 0.75) * v(1.15, 1.12, 1.0), k); m.metal = 0.85 * (1. - k); m.rough = wider(mix(0.34, 0.20 + 0.80 * c.r, k), c.var * 2.); m.coat = 0.;
             let hot = m.par.y; if hot > 0. { let k = hot * (0.35 + 0.9 * fbm(w * 6. + v(0., hot * 2., 0.), 3)); m.emit = v(9., 2.3 + 1.4 * hot, 0.12) * (k * k) } if edge < 0.03 { m.emit += e * (1. - edge / 0.03) } if !near { return V3::O }
-            slope(w, 0.004, |q| 0.020 * fbm(q * 9., 4) * r + 0.004 * fbm(q * 40., 2)) }
-        7 => { let q = q + m.par; let k = noise(v(q.x * 4., q.y * 4., q.z * 260.)) + 0.5 * noise(v(q.x * 9., q.y * 260., q.z * 9.)); m.rough = m.rough * (0.7 + 0.5 * k); m.base = m.base * (0.85 + 0.2 * k); v(0., 0.05 * (noise(v(q.x * 5., q.y * 300., q.z * 5.)) - 0.5), 0.05 * (noise(v(q.x * 5., q.y * 5., q.z * 300.)) - 0.5)) }
-        _ => V3::O,
+            gc * (1.9 * k) + v(g2.z, g2.x, g2.y) * (0.9 * k) }
+        7 => { let (b, gb) = lay(&tx[BRUSH], q, n, 0.95, foot, r); let (f, _) = lay(&tx[FINGER], q + v(0.4, 0.1, 0.6), n, 1.7, foot, r); let (s, gs) = lay(&tx[SCRATCH], v(q.z, q.x, q.y), v(n.z, n.x, n.y), 1.15, foot, r); let hand = smooth(0.14, 0.52, f.m); let hair = smooth(0.06, 0.35, s.m);
+            m.base = m.base * (0.55 + b.c.lum() * (0.45 / 0.296)) * (1. - 0.10 * hand); m.rough = wider(m.rough * (0.40 + b.r * (0.62 / 0.47)) * (1. + 0.55 * hand) + 0.10 * hair, b.var * 6.); gb * 2.4 + v(gs.y, gs.z, gs.x) * 0.45 }
+        _ => { let big = m.kind == 4 || m.kind == 6; let (f, _) = lay(&tx[FINGER], q + v(0.37, 0.11, 0.7), n, if big { 1.9 } else { 1.5 }, foot, r); let (s, gs) = lay(&tx[SCRATCH], v(q.y, q.z, q.x) + v(0.2, 0.6, 0.9), v(n.y, n.z, n.x), 1.3, foot, r); let (o, go) = lay(&tx[STONE], q, n, 0.36, foot, r);
+            let hand = smooth(0.13, 0.52, f.m); let hair = smooth(0.06, 0.35, s.m); let k = if m.wave > 0.015 { 0.30 } else if big { 1. } else { 0.75 };
+            if m.coat > 0. { m.crough = wider(both(m.crough, 0.21 * hand * k, 0.30 * hair * k), (s.var * 0.16 + o.var * 0.0012) * k) } m.rough = (m.rough * (0.94 + 0.22 * hand) + if m.coat > 0. { 0. } else { 0.16 * hair }).min(1.); m.base = m.base * (0.96 + 0.08 * noise(q * 5.)) * (1. - 0.05 * hand);
+            let g = v(gs.z, gs.x, gs.y) * (0.42 * k) + go * (0.032 + 0.10 * (1. - m.coat) * m.rough); if m.wave > 0. { let f = |q: V3| noise(q * 3.1) + 0.45 * noise(q * 7.3 + v(5., 2., 8.)); let e = 0.02; let c = f(q); g + v(f(q + V3::X * e) - c, f(q + V3::Y * e) - c, f(q + V3::Z * e) - c) * (m.wave / e) } else { g } }
     }
 }
 /// the colour of light of a wavelength (nm), as the eye and the screen take it
 fn wave(l: f32) -> V3 { let g = |c: f32, w: f32| (-((l - c) / w).powi(2)).exp(); v(g(612., 42.) + 0.28 * g(438., 22.), 0.95 * g(543., 40.), 1.1 * g(456., 28.)) }
 #[inline(always)] fn cl(c: V3, m: f32) -> V3 { let x = c.maxc(); if !c.ok() { V3::O } else if x > m { c * (m / x) } else { c } }
-impl Env { #[inline(always)] pub fn at(&self, d: V3) -> V3 { let y = d.y; if y >= 0. { mix3(self.mid, self.top, 1. - (-y * self.band).exp()) } else { mix3(self.mid, self.bot, 1. - (y * self.band).exp()) } } }
+impl Env { #[inline(always)] fn turn(&self, d: V3, k: f32) -> V3 { let (s, c) = (self.rot * k).sin_cos(); v(d.x * c + d.z * s, d.y, d.z * c - d.x * s) }
+    #[inline(always)] pub fn at(&self, d: V3) -> V3 { let y = d.y; if y >= 0. { mix3(self.mid, self.top, 1. - (-y * self.band).exp()) } else { mix3(self.mid, self.bot, 1. - (y * self.band).exp()) } } }
 impl Light {
     #[inline(always)] fn n(&self) -> V3 { self.u.cross(self.v).norm() }
     #[inline(always)] fn area(&self) -> f32 { 4. * self.u.cross(self.v).len() }
@@ -149,10 +168,11 @@ impl Light {
     #[inline(always)] fn hit(&self, o: V3, d: V3) -> Option<(f32, f32, f32)> { let n = self.n(); let c = -d.dot(n); if c.abs() < 1e-5 || (c < 0. && !self.two) { return None } let t = (self.p - o).dot(n) / d.dot(n); if t < 1e-4 { return None }
         let q = o + d * t - self.p; let (a, b) = (q.dot(self.u) / self.u.dot(self.u), q.dot(self.v) / self.v.dot(self.v)); if a.abs() <= 1. && b.abs() <= 1. { Some((t, c.abs(), self.g(a, b))) } else { None } }
 }
-pub struct Out { pub w: usize, pub h: usize, pub c: Vec<f32>, pub a: Vec<f32>, pub n: Vec<f32> }
+/// a picture as drawn: light, colour of the things, which way they face, and how many samples each point has
+pub struct Out { pub w: usize, pub h: usize, pub c: Vec<f32>, pub a: Vec<f32>, pub n: Vec<f32>, pub s: Vec<f32> }
 #[derive(Clone, Copy)] struct Ptr(*mut f32); unsafe impl Send for Ptr {} unsafe impl Sync for Ptr {}
 impl<'a> World<'a> {
-    pub fn new(s0: &'a Scene, s1: &Scene, mesh: &'a [Mesh], print: &'a [Print], pic: &'a [Pic], h: usize) -> World<'a> {
+    pub fn new(s0: &'a Scene, s1: &Scene, mesh: &'a [Mesh], print: &'a [Print], pic: &'a [Pic], mp: &'a Maps, win: (f32, f32, f32, f32)) -> World<'a> {
         let mut inst = Vec::with_capacity(s0.objs.len()); let mut mat = Vec::with_capacity(s0.objs.len()); let mut bx = Vec::with_capacity(s0.objs.len());
         for (a, b) in s0.objs.iter().zip(&s1.objs) {
             // (a part put elsewhere while the shutter is open did not fly there: no blur, and it is where it is seen)
@@ -162,7 +182,7 @@ impl<'a> World<'a> {
             let e = (w.hi - w.lo).maxc() * 1e-5 + 1e-6; w.lo = w.lo - v(e, e, e); w.hi = w.hi + v(e, e, e);
             bx.push(w); mat.push(a.mat); inst.push(Inst { shape: a.shape, mov: a.x != b.x, shade: a.mat.shade, inv: invert(&a.x.m), p: a.x.p, inv1: invert(&b.x.m), p1: b.x.p });
         }
-        let tlas = build(&bx, 1); let c0 = camx(&s0.cam); World { inst, mat, tlas, mesh, print, pic, pix: c0.k * 2. / h as f32, s: s0, c0, c1: if (s0.cam.p - s1.cam.p).len() > 3. || (s0.cam.at - s0.cam.p).norm().dot((s1.cam.at - s1.cam.p).norm()) < 0.9 { camx(&s0.cam) } else { camx(&s1.cam) } }
+        let tlas = build(&bx, 1); let c0 = camx(&s0.cam); World { inst, mat, tlas, mesh, print, pic, mp, sky: if s0.env.map >= 0 && s0.env.k.maxc() > 0. { Some(&mp.sky[s0.env.map as usize]) } else { None }, pix: c0.k * 2. / win.3, win, s: s0, c0, c1: if (s0.cam.p - s1.cam.p).len() > 3. || (s0.cam.at - s0.cam.p).norm().dot((s1.cam.at - s1.cam.p).norm()) < 0.9 { camx(&s0.cam) } else { camx(&s1.cam) } }
     }
     fn near(&self, o: V3, d: V3, time: f32, t: &mut f32) -> Option<Hit> {
         let mut h = None;
@@ -192,7 +212,7 @@ impl<'a> World<'a> {
         let thick = 0.25 + 1.5 * fbm(p * 0.8 + self.s.wind, 3); cl(q.e * (q.g(a, b) * thick * q.vol * self.s.vol * c * q.area() * ls.len() as f32 / (r2 * pdf * 4. * PI)), 6.)
     }
     fn path(&self, mut o: V3, mut d: V3, time: f32, s: &mut Smp, alb: &mut V3, nor: &mut V3) -> V3 {
-        let sc = self.s; let mut l = V3::O; let mut tp = V3::ONE; let mut pdf = -1f32; let mut far = 0f32;
+        let sc = self.s; let mut l = V3::O; let mut tp = V3::ONE; let mut pdf = -1f32; let mut far = 0f32; let mut fl = 1f32;
         for b in 0..sc.depth {
             let lim = if b == 0 { 60. } else { 9. };
             let mut t = 1e6; let h = self.near(o, d, time, &mut t);
@@ -201,11 +221,13 @@ impl<'a> World<'a> {
                 l += cl(tp * q.e * (w * g), lim); if b == 0 { *alb = V3::ONE } } } }
             if b == 0 && sc.vol > 0. { l += self.air(o, d, t, time, s) }
             if b == 0 && sc.fog.1 > 0. { let k = (-(t.min(400.)) * sc.fog.1).exp(); l += sc.fog.0 * (1. - k); tp = tp * k; }
-            let Some(h) = h else { l += cl(tp * sc.env.at(d), lim); break };
+            let Some(h) = h else { let mut e = sc.env.at(d); if b > 0 { if let Some(k) = self.sky { let q = sc.env.turn(d, 1.); let pe = k.pdf(q); e += k.at(q) * sc.env.k * (fl * pdf * pdf / (pdf * pdf + pe * pe)) } } l += cl(tp * e, lim); break };
             let mut p = o + d * t; far += t;
             let (mut m, ng, mut ns, extra);
             if h.id == FLOOR { let f = sc.floor.as_ref().unwrap(); m = f.mat; ng = V3::Y; ns = ng; p.y = f.y; extra = None;
                 if f.smudge > 0. { let k = fbm(v(p.x * 0.9, 0., p.z * 0.9), 4); let k2 = noise(v(p.x * 7., 3., p.z * 7.)); m.rough = (m.rough * (1. + f.smudge * (k * 2.4 - 1.) + f.smudge * 0.25 * (k2 - 0.5))).clamp(0.02, 1.); m.base = m.base * (0.75 + 0.5 * k); let hair = smooth(0.90, 0.97, noise(v((p.x * 0.8 + p.z * 0.6) * 90., 1., (p.z * 0.8 - p.x * 0.6) * 1.7))) * smooth(0.45, 0.7, noise(v(p.x * 1.1, 4., p.z * 1.1))); m.crough = m.crough * (0.7 + 0.9 * k) + 0.10 * hair; }
+                if b == 0 || pdf > 30. { let r = (s.r(), s.r()); let foot = far * self.pix / (-d.y).max(0.04).sqrt(); let (k, gk) = lay(&self.mp.tex[SCRATCH], v(p.x * 0.8 + p.z * 0.6, 0., p.z * 0.8 - p.x * 0.6), V3::Y, 2.3, foot, r); let (u, gu) = lay(&self.mp.tex[FLAKE], v(p.z, 0., p.x), V3::Y, 3.7, foot, r); let (_, gw) = lay(&self.mp.tex[STONE], p, V3::Y, 2.9, foot, r); let hair = smooth(0.06, 0.40, k.m); let dust = smooth(0.16, 0.75, u.m) * f.smudge;
+                    m.crough = wider(both(m.crough, 0.16 * hair, 0.22 * dust), k.var * 0.05); m.base = m.base + V3::ONE * (0.045 * dust); m.coat *= 1. - 0.5 * dust; let g = gk * 0.22 + gu * (0.10 * f.smudge) + gw * 0.018; ns = (ns - v(g.x, 0., g.z)).norm() }
                 if f.tile > 0. { let g = |x: f32| { let q = x / f.tile; ((q - q.round()).abs()) * f.tile }; let e = g(p.x).min(g(p.z)); if e < 0.012 { m.base = m.base * 0.25; m.rough = 0.9; m.coat = 0. } }
             } else { let i = &self.inst[h.id as usize]; m = self.mat[h.id as usize]; let (inv, ip) = i.at(time); let mut ln = h.n; extra = match i.shape {
                     Shape::Mesh(k) => { let e = &self.mesh[k as usize]; let q = h.tri as usize; ln = e.t[q][1].cross(e.t[q][2]); let n = &e.n[q]; ns = inv.mul(n[0] * (1. - h.a - h.b) + n[1] * h.a + n[2] * h.b).norm(); None }
@@ -224,51 +246,59 @@ impl<'a> World<'a> {
                     Shape::Disc(_) => { ns = inv.mul(ln).norm(); let q = inv.tmul(p - ip); let r = q.x.hypot(q.z); Some((r, inv.mul(v(q.x / r, 0., q.z / r)).norm(), ln.y)) } };
                 ng = inv.mul(ln).norm(); }
             let ng = if ng.dot(d) > 0. { -ng } else { ng }; if ns.dot(ng) < 0. { ns = -ns }
-            if m.kind >= 3 && h.id != FLOOR { let i = &self.inst[h.id as usize]; let (inv, ip) = i.at(time); let sz = v(1. / inv.a.len(), 1. / inv.b.len(), 1. / inv.c.len()); let q = inv.tmul(p - ip) * sz;
-                let g = skin(&mut m, q, b == 0 || pdf > 30.); let g = inv.a.norm() * g.x + inv.b.norm() * g.y + inv.c.norm() * g.z; ns = (ns - (g - ns * g.dot(ns))).norm(); if ns.dot(ng) < 0.02 { ns = (ns + ng * (0.05 - ns.dot(ng))).norm() } }
+            if h.id != FLOOR && m.kind != 1 && m.kind != 2 { let i = &self.inst[h.id as usize]; let (inv, ip) = i.at(time); let sz = v(1. / inv.a.len(), 1. / inv.b.len(), 1. / inv.c.len()); let q = inv.tmul(p - ip) * sz;
+                let near = b == 0 || pdf > 30.; let ln = v(ng.dot(inv.a.norm()), ng.dot(inv.b.norm()), ng.dot(inv.c.norm())); let g = skin(self.mp, &mut m, q, ln, far * self.pix / (-ng.dot(d)).max(0.06).sqrt(), near, if near { (s.r(), s.r()) } else { (0., 0.) }); let g = inv.a.norm() * g.x + inv.b.norm() * g.y + inv.c.norm() * g.z; ns = (ns - (g - ns * g.dot(ns))).norm(); if ns.dot(ng) < 0.02 { ns = (ns + ng * (0.05 - ns.dot(ng))).norm() } }
             if ns.dot(d) > -0.01 { ns = (ns - d * (ns.dot(d) + 0.02)).norm(); }
             let mut grate = None;
             if m.kind == 1 { let (r, rd, side) = extra.unwrap(); if side != 0. {
                 if r < 0.19 || r > 0.975 { m = mat(v(0.03, 0.032, 0.036), 0., 0.12).coat(1., 0.05) }
                 else if r < 0.36 { let ring = (r - 0.275).abs() < 0.007; m = mat(if ring { v(0.30, 0.30, 0.32) } else { v(0.15, 0.15, 0.165) }, 1., if ring { 0.42 } else { 0.24 }).coat(1., 0.05) }
-                else { let burnt = r < 0.80; m.base = m.base * if burnt { 0.80 } else { 1. } * (1.06 - 0.16 * noise(v(r * 900., 2., 0.)) - 0.10 * noise(v(r * 160., 5., 0.))); let t = rd.cross(ns).norm(); grate = Some((rd, t)); m.coat = 1.; m.crough = 0.035 + 0.05 * smooth(0.45, 0.85, fbm((p - V3::O) * 5., 3)); if (r - 0.80).abs() < 0.0015 || (r - 0.372).abs() < 0.002 { m.base = m.base * 0.5 } } } }
-            if b == 0 { *alb = if m.emit.maxc() > 0. { cl(m.emit, 1.) } else { mix3(m.base, V3::ONE, 0.04 * m.coat) }; *nor = ns; }
+                else { let burnt = r < 0.80; m.base = m.base * if burnt { 0.80 } else { 1. } * (1.06 - 0.16 * noise(v(r * 900., 2., 0.)) - 0.10 * noise(v(r * 160., 5., 0.))); let t = rd.cross(ns).norm(); grate = Some((rd, t)); m.coat = 1.; m.crough = 0.035; if b == 0 || pdf > 30. { let i = &self.inst[h.id as usize]; let (inv, ip) = i.at(time); let q = inv.tmul(p - ip) * (1. / inv.a.len()); let rr = (s.r(), s.r()); let foot = far * self.pix / (-ng.dot(d)).max(0.06).sqrt(); let (k, gk) = lay(&self.mp.tex[SCRATCH], q, V3::Y, 1.6, foot, rr); let (f, _) = lay(&self.mp.tex[FINGER], q, V3::Y, 2.2, foot, rr); m.crough = wider(both(m.crough, 0.13 * smooth(0.16, 0.55, f.m), 0.20 * smooth(0.06, 0.35, k.m)), k.var * 0.05); let g = inv.a.norm() * gk.x + inv.c.norm() * gk.z; ns = (ns - g * 0.18).norm() } if (r - 0.80).abs() < 0.0015 || (r - 0.372).abs() < 0.002 { m.base = m.base * 0.5 } } } }
+            if b == 0 { *alb = cl(m.emit + mix3(m.base, V3::ONE, 0.04 * m.coat), 1.); *nor = ns; }
             if m.emit.maxc() > 0. { l += cl(tp * m.emit, lim); if m.kind == 2 { break } }
             let (fx, fy) = frame(ns); let wo = v(-d.dot(fx), -d.dot(fy), (-d.dot(ns)).max(0.001)); let bs = Bsdf::new(&m, wo.z);
             let eps = 1e-4 * (1. + p.abs().maxc() * 0.2); let q0 = p + ng * eps;
             // (every lamp is weighed; only the ones that count are asked whether something stands in between)
-            let mut cand = [(0f32, V3::O, V3::O, 0f32); 24]; let mut nc = 0; let mut sum = 0f32;
+            let mut cand = [(0f32, V3::O, V3::O, 0f32); 25]; let mut nc = 0; let mut sum = 0f32;
             for q in sc.lights.iter().take(24) { let u = s.r2(); let (la, lb) = (u.0 * 2. - 1., u.1 * 2. - 1.); let lp = q.p + q.u * la + q.v * lb; let w = lp - q0; let r2 = w.dot(w); let r = r2.sqrt(); let w = w * (1. / r);
                 let c = -w.dot(q.n()); let c = if q.two { c.abs() } else { c }; if c <= 1e-4 || w.dot(ng) <= 0. { continue }
                 let wi = v(w.dot(fx), w.dot(fy), w.dot(ns)); let (mut f, pb) = bs.eval(wo, wi); let pl = r2 / (c * q.area());
                 f = f * (pl * pl / (pl * pl + pb * pb));
                 if let Some((rd, tt)) = grate { let hh = w - d; let (hr, ht) = (hh.dot(rd).abs(), hh.dot(tt)); let g = (-(ht / 0.075).powi(2)).exp(); if g > 1e-3 { let mut c = V3::O; for k in 1..4 { let k = k as f32; c += wave(1050. * hr / k) * (1. / k) } f += c * (g * 1.5 * wi.z.max(0.)) } }
                 let c = tp * f * q.e * (q.g(la, lb) / pl); let y = c.maxc(); if !(y > 1e-6) { continue } cand[nc] = (y, w, c, r); nc += 1; sum += y; }
+            let lk = if h.id == FLOOR || m.kind == 6 { sc.env.floor } else { 1. };
+            if let Some(k) = self.sky { let q = k.pick(s.r2(), s.r2()); let w = sc.env.turn(q, -1.); if w.dot(ng) > 0. { let wi = v(w.dot(fx), w.dot(fy), w.dot(ns)); let (f, pb) = bs.eval(wo, wi); let pe = k.pdf(q); let c = tp * f * k.at(q) * sc.env.k * (lk * pe / (pe * pe + pb * pb)); let y = c.maxc(); if y > 1e-6 { cand[nc] = (y, w, c, 1e5); nc += 1; sum += y } } }
             let asks = if b == 0 { 2 } else { 1 };
             if nc <= asks { for c in &cand[..nc] { if !self.dark(q0, c.1, time, c.3 * 0.999) { l += cl(c.2, lim) } } }
             else { for _ in 0..asks { let mut x = s.r() * sum; let mut k = 0; while k + 1 < nc && x >= cand[k].0 { x -= cand[k].0; k += 1 } let c = &cand[k]; if !self.dark(q0, c.1, time, c.3 * 0.999) { l += cl(c.2 * (sum / (c.0 * asks as f32)), lim) } } }
             let wi = bs.sample(wo, s); if wi.z <= 0. { break } let (f, pp) = bs.eval(wo, wi); if pp <= 1e-8 { break }
             d = (fx * wi.x + fy * wi.y + ns * wi.z).norm(); if d.dot(ng) <= 0. { break }
-            tp = tp * f * (1. / pp); pdf = pp; o = q0;
+            tp = tp * f * (1. / pp); pdf = pp; o = q0; fl = lk;
             if b >= 1 { let k = tp.maxc().min(0.95); if s.r() > k { break } tp = tp * (1. / k); }
         }
         l
     }
+    /// what the camera sees first at each point, sharp, in the middle of the time the shutter is open: the thing, where on it (in its own space; on the floor and far away in the scene's), and how far
+    pub fn first(&self, w: usize, h: usize, th: usize) -> First { let mut o = First { id: vec![SKY; w * h], q: vec![V3::O; w * h], z: vec![1e6; w * h], xf: self.inst.iter().map(|i| { let (m, p) = i.at(0.5); (invert(&m), p) }).collect(), cam: self.c0.mid(&self.c1), win: self.win };
+        { let n = h.div_ceil(th * 4).max(1); let mut jobs: Vec<_> = o.id.chunks_mut(w * n).zip(o.q.chunks_mut(w * n)).zip(o.z.chunks_mut(w * n)).enumerate().collect(); jobs.reverse(); let q = std::sync::Mutex::new(jobs); let c = &o.cam; let q = &q; let (ox, oy, fw, fh) = self.win;
+        std::thread::scope(|s| for _ in 0..th { s.spawn(move || loop { let Some((k, ((id, qq), z))) = q.lock().unwrap().pop() else { break }; for i in 0..id.len() { let (x, y) = (i % w, k * n + i / w); let d = c.ray(x as f32 + ox + 0.5, y as f32 + oy + 0.5, fw as usize, fh as usize); let mut t = 1e6; match self.near(c.p, d, 0.5, &mut t) { Some(e) => { let p = c.p + d * t; id[i] = e.id; z[i] = t; qq[i] = if e.id == FLOOR { p } else { let (m, ip) = self.inst[e.id as usize].at(0.5); m.tmul(p - ip) } } None => { qq[i] = d } } } }); }); } o }
+    /// where one thing ends and another begins (and the points beside it): there each point is asked more often
+    pub fn edges(q: &First, w: usize, h: usize) -> Vec<bool> { let mut e = vec![false; w * h]; for y in 0..h { for x in 0..w { let i = y * w + x; let a = q.id[i]; if x + 1 < w && q.id[i + 1] != a { e[i] = true; e[i + 1] = true } if y + 1 < h && q.id[i + w] != a { e[i] = true; e[i + w] = true } } } e }
     /// half the samples everywhere, the rest where the picture is still rough
-    pub fn render(&self, w: usize, h: usize, spp: u32, rough: f32, seed: u32, threads: usize) -> (Out, f32) {
-        let mut o = Out { w, h, c: vec![0.; w * h * 3], a: vec![0.; w * h * 3], n: vec![0.; w * h * 3] }; let ex = self.s.look.exp;
-        let (pc, pa, pn) = (Ptr(o.c.as_mut_ptr()), Ptr(o.a.as_mut_ptr()), Ptr(o.n.as_mut_ptr())); let next = AtomicUsize::new(0); let asp = w as f32 / h as f32; const T: usize = 8; let (tw, thh) = (w.div_ceil(T), h.div_ceil(T)); let all = std::sync::atomic::AtomicU64::new(0);
+    pub fn render(&self, w: usize, h: usize, spp: u32, rough: f32, seed: u32, threads: usize, edge: &[bool], more: u32) -> (Out, f32) {
+        let mut o = Out { w, h, c: vec![0.; w * h * 3], a: vec![0.; w * h * 3], n: vec![0.; w * h * 3], s: vec![0.; w * h] }; let ex = self.s.look.exp;
+        let (pc, pa, pn, ps) = (Ptr(o.c.as_mut_ptr()), Ptr(o.a.as_mut_ptr()), Ptr(o.n.as_mut_ptr()), Ptr(o.s.as_mut_ptr())); let next = AtomicUsize::new(0); let (ox, oy, fw, fh) = self.win; let asp = fw / fh; const T: usize = 8; let (tw, thh) = (w.div_ceil(T), h.div_ceil(T)); let all = std::sync::atomic::AtomicU64::new(0);
         let one = |x: usize, y: usize, i: u32| { let px = (y * w + x) as u32; let mut s = Smp::new(px, i, seed); let j = s.r2(); let u = s.r2(); let time = (hf2(s.h, 90) + (i as f32 + 0.5) * 0.618_034).fract();
             let (c0, c1) = (&self.c0, &self.c1); let m = |a: V3, b: V3| mix3(a, b, time); let k = mix(c0.k, c1.k, time);
-            let (sx, sy) = (((x as f32 + j.0) / w as f32 * 2. - 1.) * asp * k, (1. - (y as f32 + j.1) / h as f32 * 2.) * k);
+            let (sx, sy) = (((x as f32 + ox + j.0) / fw * 2. - 1.) * asp * k, (1. - (y as f32 + oy + j.1) / fh * 2.) * k);
             let (r, up, f) = (m(c0.r, c1.r), m(c0.u, c1.u), m(c0.f, c1.f)); let mut o = m(c0.p, c1.p); let mut d = r * sx + up * sy + f;
             if c0.lens > 0. { let ph = 2. * PI * u.1; let seg = 2. * PI / 7.; let blade = (seg * 0.5).cos() / ((ph % seg) - seg * 0.5).cos(); let rr = u.0.sqrt() * mix(c0.lens, c1.lens, time) * mix(1., blade, 0.75); let fd = mix(c0.focus, c1.focus, time); let q = r * (rr * ph.cos() * 0.72) + up * (rr * ph.sin() * 1.1); d = d * fd - q; o = o + q; }
             let (mut al, mut no) = (V3::O, V3::O); let l = self.path(o, d.norm(), time, &mut s, &mut al, &mut no); (l, al, no) };
-        std::thread::scope(|sc| { for _ in 0..threads { let (pc, pa, pn, next, one, all) = (pc, pa, pn, &next, &one, &all); sc.spawn(move || { let (pc, pa, pn) = (pc, pa, pn); let mut cnt = 0u64; loop { let q = next.fetch_add(1, Ordering::Relaxed); if q >= tw * thh { break } let (x0, y0) = (q % tw * T, q / tw * T); let (x1, y1) = ((x0 + T).min(w), (y0 + T).min(h));
+        std::thread::scope(|sc| { for _ in 0..threads { let (pc, pa, pn, ps, next, one, all) = (pc, pa, pn, ps, &next, &one, &all); sc.spawn(move || { let (pc, pa, pn, ps) = (pc, pa, pn, ps); let mut cnt = 0u64; loop { let q = next.fetch_add(1, Ordering::Relaxed); if q >= tw * thh { break } let (x0, y0) = (q % tw * T, q / tw * T); let (x1, y1) = ((x0 + T).min(w), (y0 + T).min(h));
             let mut acc = [(V3::O, V3::O, V3::O, 0f32); T * T]; let n0 = (spp / 2).max(3); let mut go = |from: u32, to: u32| for y in y0..y1 { for x in x0..x1 { let e = &mut acc[(y - y0) * T + x - x0]; for i in from..to { let (l, a, n) = one(x, y, i); e.0 += l; e.1 += a; e.2 += n; let k = l.lum() * ex; e.3 += k * k } } };
             go(0, n0); drop(go); let k = 1. / n0 as f32; let np = ((x1 - x0) * (y1 - y0)) as f32; let mut er = 0f32; for y in y0..y1 { for x in x0..x1 { let e = &acc[(y - y0) * T + x - x0]; let mu = e.0.lum() * ex * k; let var = (e.3 * k - mu * mu).max(0.) * k; let g = 0.5 / ((mu + 0.004).sqrt() * (1. + mu).powf(1.5)); er += var * g * g } } let er = (er / np).sqrt();
-            let n1 = ((er / rough).powi(2) * n0 as f32).clamp(n0 as f32, spp as f32 * 2.) as u32; let mut go = |from: u32, to: u32| for y in y0..y1 { for x in x0..x1 { let e = &mut acc[(y - y0) * T + x - x0]; for i in from..to { let (l, a, n) = one(x, y, i); e.0 += l; e.1 += a; e.2 += n } } }; if n1 > n0 { go(n0, n1) } cnt += n1 as u64 * np as u64;
-            let k = 1. / n1 as f32; for y in y0..y1 { for x in x0..x1 { let a = &acc[(y - y0) * T + x - x0]; let e = (y * w + x) * 3; for (p, q) in [(pc, a.0), (pa, a.1), (pn, a.2)] { unsafe { *p.0.add(e) = q.x * k; *p.0.add(e + 1) = q.y * k; *p.0.add(e + 2) = q.z * k; } } } } } all.fetch_add(cnt, Ordering::Relaxed); }); } });
+            let n1 = ((er / rough).powi(2) * n0 as f32).clamp(n0 as f32, spp as f32 * 2.) as u32; let mut go = |from: u32, to: u32| for y in y0..y1 { for x in x0..x1 { let e = &mut acc[(y - y0) * T + x - x0]; for i in from..to { let (l, a, n) = one(x, y, i); e.0 += l; e.1 += a; e.2 += n } } }; if n1 > n0 { go(n0, n1) } cnt += n1 as u64 * np as u64; let mut nn = [n1; T * T]; if more > 0 { for y in y0..y1 { for x in x0..x1 { if edge[y * w + x] { let k = (y - y0) * T + x - x0; let e = &mut acc[k]; for i in n1..n1 + more { let (l, a, n) = one(x, y, i); e.0 += l; e.1 += a; e.2 += n } nn[k] = n1 + more; cnt += more as u64 } } } }
+            for y in y0..y1 { for x in x0..x1 { let a = &acc[(y - y0) * T + x - x0]; let n1 = nn[(y - y0) * T + x - x0]; let k = 1. / n1 as f32; unsafe { *ps.0.add(y * w + x) = n1 as f32 } let e = (y * w + x) * 3; for (p, q) in [(pc, a.0), (pa, a.1), (pn, a.2)] { unsafe { *p.0.add(e) = q.x * k; *p.0.add(e + 1) = q.y * k; *p.0.add(e + 2) = q.z * k; } } } } } all.fetch_add(cnt, Ordering::Relaxed); }); } });
         (o, all.load(Ordering::Relaxed) as f32 / (w * h) as f32)
     }
 }

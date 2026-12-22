@@ -48,3 +48,16 @@
   shot is composed again for the square: the subject fills the width, words are big enough to read on a phone (the
   smallest line about 13 pt at 390 pt wide, that is 40 px of 1200), nothing sits where the player's controls and
   the time are (bottom 90 px, corners).
+
+
+## Rendering, second round (the user: "raise the whole pipeline to AAA level, whatever of it a film can use", 2026-12-22)
+
+Everything below holds for every shot and every thing in it.
+
+* Light: photographed studios (HDRI, CC0, polyhaven.com: wooden_studio_05, _17, _19, ferndale_studio_07), sampled by how bright they are, weighed against the surface's own sampling. One table (`sky()` in shots.rs) says which studio each shot stands in, how bright, turned how, and how much of it floors and black stages mirror. The camera never sees the studio itself.
+* Surfaces: real ones (CC0, ambientcg.com: fingerprints, scratches, brushed metal, concrete, rust, flakes) give the slope, the roughness and the colour of every material (`skin()` in rt.rs). What gets too small to see makes the surface rougher instead of disappearing.
+* Yellow things: enamel over a little metal, a coat that mirrors more, faces not quite even, wide round edges on the numbers.
+* Between frames: each frame is helped by the two before and the two after it (`settle.rs`), followed point by point, only where it is the same thing in the same light as far as the noise lets one say. Edges get eight more samples.
+* Print: ACES-like curve by the largest channel with a share by channel; darks a little cold, lights a little warm (`split`).
+* Already physical before: reflections, contact shadows, blur of what moves, depth of field with seven blades, light in the air.
+* Credits needed: none (CC0), but the repository's README says where they come from.
