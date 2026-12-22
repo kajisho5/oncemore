@@ -54,6 +54,23 @@ the work is done twice again (it counts programs started, never seconds).
 - [ ] The app's size: what is in it and not used
 - [ ] Code nothing calls any more, once the Python engine is out of the app
 
+### What other authoring apps have and this one does not
+
+Read in the manuals and product pages of eight other apps for the Mac and Windows (2026-12-22), then
+checked here in the schema and the manual. The most useful first:
+
+- [ ] More ready-made menus: 4 here, 50 to 130 there, by occasion (recital, wedding, travel, birthday, seasons)
+- [ ] The title's own picture: crop, rotate, brightness, contrast and saturation. Here only pictures on a menu have
+      them (`adjust`); a video has fit or fill
+- [ ] A logo or a line of text over a title's video, with a place, a size and an opacity
+- [ ] A disc folder made elsewhere (VIDEO_TS, BDMV) burned as it is
+- [ ] Titles read back from a Blu-ray folder or image, as from a DVD
+- [ ] Music under a title's own sound, and a voice recorded over it; less noise in the sound
+- [ ] BD-R of 100 GB (with the 4K discs)
+
+What nobody else in that list does on a Mac: 4K discs with menus from one's own footage (one app does it, on Windows with a
+graphics card of its own), and 1080 at 59.94p as a plain Blu-ray (the one that offers it writes AVCHD 2.0, as planned above).
+
 ## After 2.0: 4K discs (Ultra HD Blu-ray)
 
 Asked for by the owner; it replaces §238's "not planned" when it is built. It is a format of its own, not a
@@ -61,8 +78,9 @@ setting of the Blu-ray one: HEVC Main 10 at 2160p up to 59.94p, and its own vers
 files, which bdmvkit does not write.
 
 - [ ] First a disc of a few minutes, to learn whether it plays: BD-R 25 or 50 GB, no menu, then one menu.
-      Reports of people who burned one differ by player and by disc size (Panasonic mostly yes, Sony by
-      model and up to about 66 GB; some want 25 or 50 GB only), and no maker promises it. No player here:
+      Reports of people who burned one differ by player and by disc size: nine players and recorders that
+      played one, four recorders that did not, 100 GB discs more often refused or stuttering; one tester
+      needed an (empty) AACS folder beside BDMV, and a key frame at 0 s. No maker promises it. No player here:
       the build goes on only after somebody has seen one play
 - [x] Tried by hand (2026-12-22): HEVC Main 10 at 3840x2160, 23.976p and 59.94p, HDR10, encoded with x265
       (`uhd-bd=1`) and laid out by a changed copy of bdmvkit (files of version 0300, stream type 0x24, video
