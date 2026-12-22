@@ -1,23 +1,24 @@
-name: WebKit
+name: hdiutil probe
 on:
   push:
     branches: [claude/webkit-probe]
+permissions:
+  contents: read
 jobs:
-  page:
-    timeout-minutes: 20
-    runs-on: macos-latest
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Install external tools (Homebrew)
-        run: brew install ffmpeg-full
-      - name: Browser test dependencies (Playwright, test-only)
-        run: |
-          python -m pip install playwright==1.56.0
-          python -m playwright install webkit
-      - name: The app's page in WebKit, the Mac app's engine
-        run: |
-          export ONCEMORE_TEST_BROWSER=webkit
-          for c in drag flow sim words; do echo "######## $c"; python -m tests.webkit_probe $c 2>&1 || true; done
+      - run: |
+          sw_vers
+          echo "== list"; /usr/bin/hdiutil burn -list; echo "exit $?"
+          echo "== list plist"; /usr/bin/hdiutil burn -list -plist; echo "exit $?"
+          echo "== strings"; strings -a /usr/bin/hdiutil | grep -n -i "via\|IOService\|OpenFirmware\|drives present\|SupportLevel\|registry\|burning dev\|device path\|-device" | head -60
+          strings -a - /usr/bin/hdiutil | grep -n "%@" | head -80
+          echo "== burn, no drive"; dd if=/dev/zero of=x.iso bs=2048 count=400 2>/dev/null
+          /usr/bin/hdiutil burn x.iso -forceclose; echo "exit $?"
+          /usr/bin/hdiutil burn x.iso -forceclose -device "PIONEER BD-RW   BDR-UD03 via USB (DRDeviceSupportLevelUnsupported)"; echo "exit $?"
+          /usr/bin/hdiutil burn x.iso -forceclose -device "IOService:/x"; echo "exit $?"
+          echo "== drutil"; drutil list; drutil status; echo "exit $?"
+          echo "== disassembly"; otool -tV /usr/bin/hdiutil | grep -n -i "via\|drives present\|IOService\|RegistryEntry\|OpenFirmware" | head -60
+          man hdiutil | col -b | grep -n -A60 "burn image" | grep -n -i -B2 -A4 "device\|-list" | head -80
