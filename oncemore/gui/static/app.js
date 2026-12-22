@@ -94,6 +94,16 @@ const I18N = {
     seen_disc: "The disc's name: change it", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
     seen_end: "Go to the end", seen_ch: "This chapter's name and thumbnail", seen_name: "Change the name", seen_source: "Choose the video", seen_clips: "Change the clips",
     seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder",
+    seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
+    seen_media: "Only this file", seen_open_disc: "Open this project",
+    why_first: "It is the first.", why_last: "It is the last.", why_only_clip: "A title made of clips has one at least.", why_only_picture: "A slideshow has one picture at least.",
+    why_no_video2: "Import another video first.", why_no_music: "Choose music first.", why_not_moved: "No box was moved by hand.", why_needs_motion: "Choose a motion background first.", why_none_hidden: "Nothing is hidden.",
+    why_choose_layer: "Choose a layer first (and there must be another to hide).", why_bars: "Only with bars: choose another Fit.", why_tbtn_subs: "A title has either subtitles or buttons over its video.", why_tbtn_bd: "For a DVD only.",
+    why_dlg_file: "Choose a file in the list first.", why_dlg_image: "Choose a disc image (.iso) first.", why_dlg_disc: "Open the folder or image of a disc and tick a title.",
+    why_dlg_newfile: "Choose the new file first.", why_dlg_video: "Choose a recording first.", why_dlg_picture: "Choose a picture first.", why_dlg_tick: "Tick what to bring in.",
+    why_dlg_find: "Press “{b}” first.", why_dlg_nothing: "Nothing to add: change the settings and press “{b}” again.", why_dlg_wait: "Wait until this is done.",
+    why_dlg_burning: "A disc is being written.", why_dlg_env: "Set by the environment variable {v}.", why_at_none: "This file has no sound to add.", why_at_all: "All the sounds of this file are here already.",
+    why_join_ok: "Only files with a picture can be joined.", why_bi_auto: "Not with a test write.", why_nl_first: "The first name is where the recording starts.",
     seen_edit: "Open it to edit", seen_back: "The background, look and music of this menu",
     cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
     cm_cut: "Too long for the place under the picture, so cut with “...”: chapter {n}. Click one to shorten it or break it in two lines, or make the letters smaller.", cm_cut_size: "Label size…",
@@ -837,6 +847,16 @@ const I18N = {
     seen_disc: "ディスクの名前を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
     seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える",
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える",
+    seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
+    seen_media: "このファイルだけを選ぶ", seen_open_disc: "このプロジェクトを開く",
+    why_first: "いちばん上です。", why_last: "いちばん下です。", why_only_clip: "クリップは 1 つ以上必要です。", why_only_picture: "画像は 1 枚以上必要です。",
+    why_no_video2: "先に別の動画を読み込んでください。", why_no_music: "先に音楽を選んでください。", why_not_moved: "手で動かした箱はありません。", why_needs_motion: "先に背景の動画を選んでください。", why_none_hidden: "非表示のものはありません。",
+    why_choose_layer: "先にレイヤーを 1 つ選んでください（ほかに隠すものが必要です）。", why_bars: "黒帯が出る合わせ方のときだけ使います。", why_tbtn_subs: "字幕と動画の上のボタンは、どちらか一方だけ使えます。", why_tbtn_bd: "DVD だけの機能です。",
+    why_dlg_file: "先に、一覧からファイルを選んでください。", why_dlg_image: "先に、ディスクイメージ（.iso）を選んでください。", why_dlg_disc: "ディスクのフォルダーかイメージを開き、タイトルに印を付けてください。",
+    why_dlg_newfile: "先に、新しいファイルを選んでください。", why_dlg_video: "先に、録画を選んでください。", why_dlg_picture: "先に、画像を選んでください。", why_dlg_tick: "読み込むものに印を付けてください。",
+    why_dlg_find: "先に「{b}」を押してください。", why_dlg_nothing: "追加できるものがありません。設定を変えて、もう一度「{b}」を押してください。", why_dlg_wait: "終わるまでお待ちください。",
+    why_dlg_burning: "ディスクに書き込んでいます。", why_dlg_env: "環境変数 {v} で決まっています。", why_at_none: "このファイルには、追加できる音声がありません。", why_at_all: "このファイルの音声は、すべて追加済みです。",
+    why_join_ok: "映像のあるファイルだけをつなげられます。", why_bi_auto: "テスト書き込みでは使えません。", why_nl_first: "最初の名前は、録画の始まりです。",
     seen_edit: "開いて編集", seen_back: "このメニューの背景・見た目・音楽",
     cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
     cm_cut: "名前が長くて「...」で切れています：チャプター {n}。画像の中のチャプターをクリックして短くするか改行を入れてください。文字を小さくする方法もあります。", cm_cut_size: "ラベルの文字サイズ…",
@@ -1725,7 +1745,7 @@ function clipEditorHtml(ti, join) {
         <td>${i + 1 < list.length ? `${selectHtml("transition", [["cut", t("clip_cut")], ["fade", t("clip_fade")]], c.transition || "cut", `data-ctr title="${esc(t("clip_join"))}"`)}${c.transition === "fade"
           ? ` <input type="number" class="mono" data-ctd min="0.1" step="0.1" style="width:60px" value="${c.transition_duration ?? ""}" placeholder="0.5" title="${esc(t("clip_fade_secs"))}">` : ""}${list.length > 2
           ? ` <button class="small" data-ctall title="${esc(t("clip_join_all_hint"))}">${t("apply_all_short")}</button>` : ""}` : ""}</td>
-        <td class="act"><button class="small" data-cmv="-1" ${i ? "" : "disabled"}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : "disabled"}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : "disabled"}>✕</button></td></tr>`;
+        <td class="act"><button class="small" data-cmv="-1" ${i ? "" : greyed("why_first")}>▲</button><button class="small" data-cmv="1" ${i + 1 < list.length ? "" : greyed("why_last")}>▼</button><button class="small danger" data-crm ${list.length > 1 ? "" : greyed("why_only_clip")}>✕</button></td></tr>`;
     }).join("")}</tbody></table>
     <div class="row"><span class="spacer"></span>${add}</div>`;
 }
@@ -2164,7 +2184,7 @@ const orderHtml = (hint) => `<div class="row" style="margin:10px 0 4px">
 function bindOrder(el, listName, id) {
   el.querySelectorAll("[data-move]").forEach((b) => {
     const list = P()[listName] || [], i = list.findIndex((x) => x.id === id), j = i + Number(b.dataset.move);
-    if (i < 0 || j < 0 || j >= list.length) { b.disabled = true; return; }
+    if (i < 0 || j < 0 || j >= list.length) { b.disabled = true; b.title = t(j < 0 ? "why_first" : "why_last"); return; }
     b.onclick = () => commit((p) => { const l = p[listName]; [l[i], l[j]] = [l[j], l[i]]; });
   });
 }
@@ -2654,7 +2674,7 @@ function renderStatus() {
   const sw = $("#st-warnings");
   if (sw) sw.onclick = sw.onkeydown = (ev) => {
     if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
-    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li>${esc(x.text)} <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`);
+    openModal(`<h2>${esc(t("warnings"))}</h2><ul class="issues">${lost.map((x, i) => `<li><span ${seen("press", "seen_path")}>${esc(x.text)}</span> <button class="small" data-warn-go="${i}">${esc(t("open"))}</button></li>`).join("")}${rest.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`);
     document.querySelectorAll("#modal-body [data-warn-go]").forEach((b) => (b.onclick = () => {
       const x = lost[Number(b.dataset.warnGo)];
       closeModal(); select(x.kind === "chapters" ? "menu" : x.kind, x.id);
@@ -2700,8 +2720,8 @@ function showIssues(issues, title) {
   }
   const alone = issues.filter((i) => ![...past.values()].some((l) => l.includes(i)));
   openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${[...past].map(([id, l]) =>
-    `<li>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}<div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
-    `<li>${i.path ? `<span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span><br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
+    `<li><span ${seen("press", "seen_path")}>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}</span><div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
+    `<li>${i.path ? `${pathHtml(i.path)}<br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
   // (a button for each missing file, not the first alone; §327)
   document.querySelectorAll("#modal-body [data-past-open]").forEach((b) => (b.onclick = () => { closeModal(); select("title", b.dataset.pastOpen); }));
@@ -2724,7 +2744,8 @@ function openModal(html, cls) {
     S.modalFrom = a && a !== document.body && !a.closest?.(".popup") ? a : popupFrom();
   }
   modalGone();                 // (the dialog shown before is replaced)
-  $("#modal-body").innerHTML = html; $("#modal .modal-card").classList.remove("help-card", "fixed-buttons"); $("#modal").hidden = false;
+  // (a dialog's heading is its command's name without the "…" that says a dialog comes)
+  $("#modal-body").innerHTML = html.replace(/^(\s*<h2>[^<]*?)…(?=<\/h2>)/, "$1"); $("#modal .modal-card").classList.remove("help-card", "fixed-buttons"); $("#modal").hidden = false;
   if (cls) $("#modal .modal-card").classList.add(cls);
   // (focus in the dialog, not left on the app behind it, which Tab reached
   // and changed while a dialog was waiting to put its result in; §155)
@@ -3217,14 +3238,98 @@ const SEEN = {
     if ($("#main .chapter-list")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
   out: () => { const f = $("#outfolder"); f?.focus(); f?.select(); },
   open: (el) => select(el.dataset.view, el.dataset.id),
+  // (in the dialogs; DECISIONS §470)
+  path: (el) => gotoPath(el.dataset.path),
+  cmd: (el) => runCommand(el.dataset.cmd),
+  releases: () => openLink(RELEASES_URL),
+  media: (el) => { S.selectedMedia = el.dataset.path; S.mediaSels = [el.dataset.path]; renderSidebar(); renderInspector(); },
+  reveal: (el) => api("/api/reveal", { method: "POST", body: { path: el.dataset.path } }).catch((e) => alert(errText(e))),
+  // (the words of a row whose button does it)
+  press: (el) => (el.dataset.press ? $(el.dataset.press) : el.closest("tr, li, .ep-row")?.querySelector("button"))?.click(),
+  // (a time found: its picture, under the list it stands in)
+  frame: (el) => {
+    const ti = P().titles.find((x) => x.id === el.dataset.id), f = ti && frameAt(ti, Number(el.dataset.t)), list = el.closest(".log, .found-times");
+    if (!f || !list) return;
+    let pic = list.nextElementSibling;
+    if (!pic?.classList.contains("found-pic")) { list.insertAdjacentHTML("afterend", '<div class="found-pic"><img alt=""></div>'); pic = list.nextElementSibling; }
+    list.querySelectorAll("[data-seen=frame]").forEach((x) => x.classList.toggle("on", x === el));
+    pic.querySelector("img").src = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 480 });
+    pic.scrollIntoView({ block: "nearest" });
+  },
 };
+// (these do their work in the dialog; the others lead out of it, so it closes)
+const SEEN_STAYS = ["reveal", "press", "frame", "releases"];
+// Where a problem's path (titles[0].source, menus[1].buttons[2], disc.label) is
+// put right: pathPlace, what it is in, or null when it is nowhere in the project
+function pathPlace(path) {
+  const p = P(), s = String(path || ""), at = (list, m, k) => (m[1] !== undefined ? (list || [])[+m[1]] : (list || []).find((x) => x.id === m[k]));
+  let m, x;
+  if (!p) return null;
+  if ((m = /^titles\[(\d+)\]|^title:([\w-]+)/.exec(s)) && (x = at(p.titles, m, 2))) return { view: "title", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^menus\[(\d+)\]|^menu:([\w-]+)/.exec(s)) && (x = at(p.menus, m, 2))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^menu '([^']*)'/.exec(s)) && (x = (p.menus || []).find((y) => y.id === m[1]))) return { view: "menu", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^playlists\[(\d+)\]|^playlist:([\w-]+)/.exec(s)) && (x = at(p.playlists, m, 2))) return { view: "playlist", id: x.id, rest: s.slice(m[0].length) };
+  if ((m = /^disc(?=\.|$)/.exec(s))) return { view: "disc", rest: s.slice(4) };
+  return null;
+}
+function gotoPath(path) {
+  const to = pathPlace(path);
+  if (!to) return;
+  const f = /^\.([a-z_]+)(?:\[(\d+)\])?/.exec(to.rest) || [], key = f[1], i = f[2];
+  if (to.view === "disc") { gotoDiscField(key || "label"); return; }
+  if (to.view === "title") {
+    if (key === "chapters" || key === "clips") { select("title", to.id); SEEN[key](); return; }
+    gotoTitleField(to.id, key === "audio_tracks" && i ? `[data-track="${i}"]` : key === "subtitles" && i ? `[data-sub="${i}"]` : key === "angles" ? "#add-angle"
+      : key === "auto_chapter_menu" ? "#cm-bg" : `[data-k="${key || "name"}"]`);
+    return;
+  }
+  select(to.view, to.id);
+  const kind = Object.keys(KIND_LIST).find((k) => KIND_LIST[k] === key);
+  if (to.view !== "menu" || !kind || i === undefined) return;
+  const x = curMenu()[key]?.[+i];
+  if (!x) return;
+  if (!onPage(curMenu(), x)) (S.pages = S.pages || {})[to.id] = x.page || 1;
+  S.element = { kind, i: +i }; S.sels = [S.element]; renderMain(); renderInspector();
+}
+const pathHtml = (path) => `<span class="path" title="${esc(path)}" ${pathPlace(path) ? `data-seen="path" data-path="${esc(path)}" role="button" tabindex="0"` : ""}>${esc(pathText(path))}</span>`;
+// What a greyed button of a dialog waits for, said beside it (DECISIONS §470):
+// data-why has the words; they are there while the button is greyed
+function sayWhyOff() {
+  const root = $("#modal-body");
+  for (const b of root.querySelectorAll("[data-why]")) {
+    const why = b.disabled ? b.dataset.why : "";
+    if (b.title !== why) b.title = why;
+  }
+  for (const bar of root.querySelectorAll(".dlg-buttons")) {
+    const b = [...bar.querySelectorAll("button[data-why]")].find((x) => x.disabled && !x.hidden), said = [...bar.querySelectorAll(".hint:not(.dlg-why)")].some((x) => x.textContent.trim());
+    let line = bar.querySelector(".dlg-why");
+    if (!b || said) { line?.remove(); continue; }
+    const gap = bar.querySelector(".spacer"), after = !!gap && b.compareDocumentPosition(gap) & Node.DOCUMENT_POSITION_FOLLOWING;
+    if (!line) { line = document.createElement("span"); line.className = "hint dlg-why"; b.insertAdjacentElement(after ? "afterend" : "beforebegin", line); }
+    if (line.textContent !== b.dataset.why) line.textContent = b.dataset.why;
+  }
+}
+new MutationObserver(sayWhyOff).observe($("#modal-body"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "hidden", "data-why"] });
+// (a control that cannot be used now, and why: §470)
+const greyed = (k) => `disabled title="${esc(t(k))}"`;
+const whyFind = (k, b) => t(k, { b: t(b) });
 const pressSeen = (ev) => {
   const el = ev.target.closest?.("[data-seen]");
   if (!el || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
   ev.preventDefault(); ev.stopPropagation();
   closePopups();
   // (what is drawn again takes this text away: with the focus on it, the drawing would wait for a moment)
-  if (el.contains(document.activeElement)) document.activeElement.blur();
+  if (el.contains(document.activeElement) && !el.closest("#modal")) document.activeElement.blur();
+  if (el.closest("#modal") && !SEEN_STAYS.includes(el.dataset.seen)) {
+    // (a command that cannot be used now says why in its row, and the list stays)
+    const c = el.dataset.seen === "cmd" && COMMANDS[el.dataset.cmd];
+    if (c && c.when && !c.when()) {
+      el.closest("td").querySelector(".hint")?.remove();
+      el.insertAdjacentHTML("afterend", `<div class="hint warn">${esc(cmdWhy({ id: el.dataset.cmd, disabled: true }) || t("why_not_now"))}</div>`);
+      return;
+    }
+    S.modalFrom = null; closeModal();
+  }
   SEEN[el.dataset.seen]?.(el);
 };
 // (before what it stands in is pressed, and before Space plays the title)
@@ -3389,7 +3494,7 @@ function quickDiscBox(dropped) {
     <div class="field"><span>${t("col_chapters")}</span><div class="row"><select id="qd-ch" class="shrink">${opt("interval", t("qd_every"), last.ch)}${opt("scenes", t("qd_scenes"), last.ch)}</select>
       <input id="qd-n" type="number" min="1" step="1" value="${last.n}" class="shrink" style="width:70px" aria-label="${esc(t("ci_every"))}"> <span id="qd-unit">${t("ci_minutes")}</span></div></div>
     <label class="field"><span></span><label><input type="checkbox" id="qd-burn" ${last.burn ? "checked" : ""}> ${esc(t("qd_burn"))}</label></label>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="qd-go" class="primary" disabled>${esc(t("qd_make"))}</button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="qd-go" class="primary" disabled data-why="${esc(t("why_dlg_video"))}">${esc(t("qd_make"))}</button></div>`);
   const mode = () => document.querySelector("input[name=qd-mode]:checked")?.value || "dvd";
   const loc = (x) => (x && typeof x === "object" ? x[LANG] || x.en : x) || "";
   // (a preset fits when it has a title for each file, of the format chosen)
@@ -3400,7 +3505,7 @@ function quickDiscBox(dropped) {
   };
   const show = () => {
     if (!$("#qd-go")) return;
-    $("#qd-files").textContent = files.length ? files.map((f) => f.name).join(", ") : t("qd_drop");
+    $("#qd-files").innerHTML = files.length ? `<span ${seen("press", "qd_choose", 'data-press="#qd-choose"')}>${esc(files.map((f) => f.name).join(", "))}</span>` : esc(t("qd_drop"));
     const sel = $("#qd-preset"), was = sel.value;
     sel.innerHTML = opt("", t("new_project_basic"), was) + fits().map((x) => opt(x.id, loc(x.name), was)).join("");
     describe();
@@ -4706,7 +4811,7 @@ async function encodePresetsBox(titleId) {
   const draw = (note = "") => {
     openModal(`<h2>${t("ep_title")}</h2><p class="hint">${esc(t("ep_hint"))}</p>
       <div class="ep-list" id="ep-list">${presets.length ? presets.map((pr, i) => `<div class="ep-row" data-ep="${i}">
-        <span class="ep-name"><b>${esc(pr.name)}</b><br><span class="hint">${esc(encodePresetSummary(pr.settings))}</span></span>
+        <span class="ep-name"><b ${seen("press", "seen_apply")}>${esc(pr.name)}</b><br><span class="hint">${esc(encodePresetSummary(pr.settings))}</span></span>
         <button class="small" data-ep-apply>${t("ep_apply")}</button><button class="small" data-ep-all>${t("ep_apply_all")}</button>
         <button class="small" data-ep-export>${t("ep_export")}</button><button class="small danger" data-ep-del title="${esc(t("ep_delete"))}">✕</button></div>`).join("")
         : `<p class="hint" id="ep-none">${esc(t("ep_none"))}</p>`}</div>
@@ -4758,7 +4863,7 @@ function slideshowPickBox(images) {
     <div class="row" data-nobind><button class="small" id="ss-pick-all">${t("ss_pick_all")}</button><button class="small" id="ss-pick-none">${t("ss_pick_none")}</button></div>
     <div class="lib-grid ss-pick-grid" id="ss-pick-grid">${images.map((x, i) => `<button class="lib-item ss-pick" data-pick="${i}" aria-pressed="true" title="${esc(base(x))}">
       <img src="${imgUrl("file", { path: x })}" alt=""><span class="ss-pick-n"></span><span class="ss-pick-name">${esc(base(x))}</span></button>`).join("")}</div>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="ss-pick-cancel">${t("cancel")}</button><button class="primary" id="ss-pick-ok"></button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="ss-pick-cancel">${t("cancel")}</button><button class="primary" id="ss-pick-ok" data-why="${esc(t("why_dlg_picture"))}"></button></div>`);
   const update = () => {
     $("#modal").querySelectorAll("[data-pick]").forEach((b) => {
       const at = order.indexOf(images[Number(b.dataset.pick)]);
@@ -4804,7 +4909,7 @@ function renderSlideshow(m, ti) {
         <div class="row">${selectHtml("sfit", [["", t("fit_own")], ["fit", t("fit_fit")], ["fill", t("fit_fill")]], s.fit || "", `data-f="fit" title="${esc(t("fit"))}"`)}</div>
         ${manual ? "" : `<div class="row">${selectHtml("spz", [["", t("pz_own")], ["on", t("pz_on")], ["in", t("pz_in_pic")], ["out", t("pz_out_pic")], ["off", t("pz_off")]], slidePz(s), `data-f="pan_zoom" title="${esc(t("pan_zoom"))}"`)}</div>`}
         ${i + 1 < slides.length && !manual ? `<div class="row">${selectHtml("str", [["", t("tr_own")], ...transitionOptions()], s.transition || "", `data-f="transition" title="${esc(t("tr_next"))}"`)}</div>` : ""}
-        <div class="row"><button class="small" data-mv="-1" ${i ? "" : "disabled"}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : "disabled"}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : "disabled"}>✕</button></div></div>`).join("")}
+        <div class="row"><button class="small" data-mv="-1" ${i ? "" : greyed("why_first")}>◀</button><button class="small" data-mv="1" ${i + 1 < slides.length ? "" : greyed("why_last")}>▶</button><button class="small danger" data-rm ${slides.length > 1 ? "" : greyed("why_only_picture")}>✕</button></div></div>`).join("")}
       <div class="slide add">${selectHtml("addimg", [["", t("ss_add_picture")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-add"')}</div></div>
     <label style="display:block;margin-top:12px"><input type="checkbox" id="ss-manual" ${manual ? "checked" : ""}> ${t("advance_manual")}</label>
     ${manual ? `<label class="field" title="${esc(t("manual_seconds_hint"))}"><span>${t("manual_seconds")}</span><input type="number" id="ss-manual-s" min="0.5" step="0.5" style="width:90px" value="${sh.manual_seconds ?? ""}" placeholder="1"></label>` : ""}
@@ -4813,7 +4918,7 @@ function renderSlideshow(m, ti) {
       <label class="field"><span>${t("transition_duration")}</span><input type="number" id="ss-td" min="0.1" step="0.1" value="${sh.transition_duration || 1}"><div class="hint">${esc(t("ss_td_hint"))}</div></label>
       <div class="field"><span>${t("music")}</span><div>${music.map((x, i) => `<div class="row ss-music"><span class="mono">${esc(x.replace(/^media\//, ""))}</span><span class="spacer"></span><button class="small danger" data-rmmusic="${i}">✕</button></div>`).join("")}
         ${selectHtml("addmusic", [["", t("add_music")], ...mediaOf("audio").map((x) => [x, x.replace(/^media\//, "")])], "", 'id="ss-audio"')}
-        <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : "disabled"}> ${t("fit_to_music")}</label>
+        <label><input type="checkbox" id="ss-fitaudio" ${sh.fit_to_audio ? "checked" : ""} ${music.length ? "" : greyed("why_no_music")}> ${t("fit_to_music")}</label>
         <label class="row" title="${esc(t("audio_fade_hint"))}">${t("audio_fade")} <input type="number" id="ss-afade" min="0" step="0.5" style="width:70px" value="${sh.audio_fade ?? ""}" placeholder="2" ${music.length ? "" : "disabled"}> s</label></div></div>
       <label class="field"><span></span><span><label><input type="checkbox" id="ss-pz" ${sh.pan_zoom ? "checked" : ""}> ${t("pan_zoom")}</label>
         ${sh.pan_zoom ? `<span class="row">${t("pz_amount")} <input type="number" id="ss-pza" min="0.1" max="900" step="1" style="width:60px" title="${esc(t("pz_amount_hint"))}" value="${typeof sh.pan_zoom === "object" && sh.pan_zoom.amount != null ? Math.round(sh.pan_zoom.amount * 1000) / 10 : ""}" placeholder="10"> % ${selectHtml("pzd", [["alternate", t("pz_alternate")], ["in", t("pz_in")], ["out", t("pz_out")]], (typeof sh.pan_zoom === "object" && sh.pan_zoom.direction) || "alternate", 'id="ss-pzd"')}</span>` : ""}</span></label>
@@ -4946,7 +5051,7 @@ async function renderFlow(m) {
   const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
-    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : "disabled"}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : greyed("why_not_moved")}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   let r;
   try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
@@ -5568,7 +5673,7 @@ function anglesHtml(ti) {
       ${selectHtml("angle", vids.map((v) => [v, v.replace(/^media\//, "")]), a)}
       <button class="small shrink" data-angle-up="${i}" ${i ? "" : "disabled"} title="▲">▲</button>
       <button class="small danger shrink" data-del-angle="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0)}>${t("add_angle")}</button>
+    <button class="small" id="add-angle" ${limitAttrs("angles", angles.length, ok && vids.length > 0, ok ? "why_no_video2" : "why_clips")}>${t("add_angle")}</button>
     ${limitNote("angles", angles.length)}
     ${full("angles", angles.length) ? "" : !ok ? `<div class="hint" id="angle-why">${esc(t("angles_none"))}</div>`
       : !vids.length ? `<div class="hint" id="angle-why">${esc(t("angles_no_video"))}</div>` : ""}`;
@@ -5614,7 +5719,7 @@ function titleButtonsHtml(ti) {
         <span class="shrink hint">${t("tbtn_to")}</span><input class="mono" data-k="end" value="${b.end == null ? "" : esc(fmtTime(Number(b.end)))}" placeholder="${esc(t("tbtn_to_end"))}">
         <button class="small shrink" data-here="end" title="${esc(t("tbtn_here"))}">⏱</button></div>
       <div class="row">${["x", "y", "width", "height"].map((k) => `<input type="number" min="0" class="shrink" style="width:64px" data-k="${k}" value="${b[k]}" title="${k}">`).join("")}</div></div>`).join("")}
-    <button class="small" id="add-tbtn" ${limitAttrs("title_buttons", list.length, !subs && !isBD())}>${t("tbtn_add")}</button>
+    <button class="small" id="add-tbtn" ${limitAttrs("title_buttons", list.length, !subs && !isBD(), subs ? "why_tbtn_subs" : "why_tbtn_bd")}>${t("tbtn_add")}</button>
     ${limitNote("title_buttons", list.length)}
     ${list.length ? `<div class="row" style="margin-top:6px" data-nobind>
       <label class="shrink">${t("tbtn_hl")} <input type="color" data-tbtn-color="highlight" value="${esc((cols.highlight || "#FFD400").slice(0, 7))}"></label>
@@ -5802,7 +5907,7 @@ function renderTitleInspector(el) {
     ${ti.slideshow || ti.clips ? "" : `<label class="field"><span></span><label><input type="checkbox" id="ti-copy" ${ti.transcode === false ? "checked" : ""}> ${t("no_transcode")}</label><div class="hint">${esc(t("no_transcode_hint"))}</div></label>`}
     ${ti.transcode === false ? "" : `<label class="field"><span>${t("scan")}</span>${selectHtml("scan", scanOptions(ti), ti.scan || "__none__")}<div class="hint">${esc(t("scan_hint"))}</div></label>`}
     ${ti.transcode === false || ti.slideshow ? "" : `<label class="field"><span>${t("pic_fit")}</span>${selectHtml("fit", [["__none__", t("fit_fit")], ["fill", t("fit_fill")]], ti.fit || "__none__", 'id="ti-fit"')}<div class="hint">${esc(t("pic_fit_hint"))}</div></label>
-    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? "disabled" : ""}></label>
+    <label class="field"><span>${t("bars_color")}</span><input type="color" id="ti-bars" data-k="background_color" style="width:44px" value="${esc((ti.background_color || "#000000").toLowerCase())}" ${ti.fit === "fill" && !ti.clips ? greyed("why_bars") : ""}></label>
     <label class="field"><span></span><label><input type="checkbox" data-k="tone_map" id="ti-tonemap" ${ti.tone_map === false ? "" : "checked"}> ${t("tone_map")}</label><div class="hint">${esc(t("tone_map_hint"))}</div></label>`}
     <label class="field"><span>${t("menu_key")}</span>${selectHtml("remote_menu", [["__none__", t("first_menu")], ...allMenuIds().map((id) => [id, t("menu_item", { m: menuName(id) })])], ti.remote_menu || "__none__")}<div class="hint" ${isBD() ? "" : "hidden"}>${esc(t("menu_key_hint"))}</div></label>
     <h3>${t("audio")}</h3>
@@ -5825,7 +5930,7 @@ function renderTitleInspector(el) {
         ${selectHtml("lang", langs, tr.lang || "", 'class="shrink" style="width:90px"')}
         <label class="shrink" title="${esc(t("audio_default_hint"))}"><input type="checkbox" data-k="default" ${tr.default ? "checked" : ""}> ${t("audio_default")}</label>
         <button class="small danger shrink" data-del-track="${i}">✕</button></div>`).join("")}
-    <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips)}>${t("add_track")}</button>
+    <button class="small" id="add-track" ${limitAttrs("audio_tracks", tracks.length, !ti.clips, "why_clips")}>${t("add_track")}</button>
     ${limitNote("audio_tracks", tracks.length)}
     ${ti.clips && !full("audio_tracks", tracks.length) ? `<div class="hint" id="track-why">${esc(t("tracks_clips"))}</div>` : ""}
     ${anglesHtml(ti)}
@@ -5841,14 +5946,14 @@ function renderTitleInspector(el) {
         <div class="row" style="margin:0 0 10px" data-sub="${i}" data-nobind>
         ${selectHtml("position", [["bottom", t("sub_bottom")], ["top", t("sub_top")]], s.position || "bottom", 'class="shrink" style="width:90px"')}
         <label class="shrink"><input type="checkbox" data-k="has_color" ${s.color ? "checked" : ""}> ${t("sub_color")}</label>
-        <input type="color" class="shrink" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}" ${s.color ? "" : "disabled"}></div>
+        <input type="color" class="shrink${s.color ? "" : " off"}" style="width:44px" data-k="color" value="${esc(s.color || "#ffffff")}"></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint">${t("sub_offset")}</span>
         <input class="mono" data-k="offset" value="${esc(s.offset ?? "")}" placeholder="0" title="${esc(t("sub_offset_hint"))}"></div>
         <div class="row" style="margin:-6px 0 10px" data-sub="${i}" data-nobind><span class="shrink hint" title="${esc(t("sub_own_look_hint"))}">${t("sub_own_look")}</span>
         <input type="number" class="shrink" style="width:64px" data-k="style.size" min="2" max="576" value="${s.style?.size ?? ""}" placeholder="${P().disc.subtitle_style?.size ?? (P().disc.standard === "PAL" ? 36 : 30)}" title="${esc(t("size"))}">
         <input type="number" class="shrink" style="width:64px" data-k="style.margin" min="0" max="575" value="${s.style?.margin ?? ""}" placeholder="${P().disc.subtitle_style?.margin ?? (P().disc.standard === "PAL" ? 43 : 36)}" title="${esc(t("sub_margin"))}">
         ${selectHtml("style.align", [["", t("sub_align_disc")], ["center", t("para_center")], ["left", t("para_left")], ["right", t("para_right")]], s.style?.align || "", 'class="shrink"')}</div>`).join("")}
-    <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0)}>${t("add_sub")}</button>
+    <button class="small" id="add-sub" ${limitAttrs("subtitles", subs.length, mediaOf("subtitle").length > 0, "why_no_sub_file")}>${t("add_sub")}</button>
     ${limitNote("subtitles", subs.length)}
     <h3>${t("captions")}</h3>
     <div class="row" style="margin:6px 0 4px" data-nobind>
@@ -5866,7 +5971,7 @@ function renderTitleInspector(el) {
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(String(themed(cmo, "background_color", dcm.background_color || "#101820")).slice(0, 7))}"></span></label>
       <label class="field"><span>${t("music")}</span>${selectHtml("cmaudio", [["__none__", dcm.audio ? `${t("auto")} (${dcm.audio.split("/").pop()})` : t("none")], ...mediaOf("audio").map((v) => [v, v])], cmo.audio || "__none__", 'id="cm-audio"')}</label>
       <label class="field"><span>${t("motion_bg")}</span>${selectHtml("cmbg", [["__none__", t("none")], ...mediaOf("video").map((v) => [v, v])], cmo.background_video || "__none__", 'id="cm-bgv"')}</label>
-      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
+      <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : greyed("why_needs_motion")}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
         ["prev_label", "cm_prev_label", "PREV"], ["next_label", "cm_next_label", "NEXT"]].map(([k, l, ph]) =>
         `<label class="field"><span>${t(l)}</span><input data-cm="${k}" value="${esc(cmo[k] || "")}" placeholder="${esc(dcm[k] || ph)}" ${noLabel(k)}></label>`).join("")}
@@ -6181,8 +6286,8 @@ function renderPlaylist(m) {
         ${selectHtml("tid", titles.map((x) => [x.id, x.name || x.id]), it.tid)}
         <label class="shrink">${t("from_chapter")} ${selectHtml("a", chs, String(it.a), 'class="shrink"')}</label>
         <label class="shrink">${t("to_chapter")} ${selectHtml("b", [["0", t("to_end")], ...chs], String(it.b && it.b < n ? it.b : 0), 'class="shrink"')}</label>
-        <button class="small shrink" data-item-move="-1" ${i ? "" : "disabled"}>▲</button>
-        <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : "disabled"}>▼</button>
+        <button class="small shrink" data-item-move="-1" ${i ? "" : greyed("why_first")}>▲</button>
+        <button class="small shrink" data-item-move="1" ${i + 1 < pl.items.length ? "" : greyed("why_last")}>▼</button>
         <button class="small danger shrink" data-item-del ${pl.items.length > 1 ? "" : "disabled"}>✕</button></div>`;
     }).join("")}
     <button class="small" id="add-item" ${titles.length ? "" : "disabled"}>${t("add_item")}</button>
@@ -6863,8 +6968,8 @@ function colourSetHtml(menu, base) {
     const on = def || menu[k], c = splitColour(menu[k], def || "#FFFFFF66");
     return `<label class="field" data-nobind><span>${t(l)}</span><div class="row cset">
       ${def ? "" : `<input type="checkbox" class="shrink" data-cs-on="${k}" ${menu[k] ? "checked" : ""} title="${esc(t("cs_normal_hint"))}">`}
-      <input type="color" class="shrink" data-cs="${k}" value="${c.rgb}" ${on ? "" : "disabled"}>
-      <input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : "disabled"} title="${esc(t("opacity"))}">
+      <input type="color" class="shrink${on ? "" : " off"}" data-cs="${k}" value="${c.rgb}">
+      <input type="range" min="0" max="100" step="1" data-cs-a="${k}" value="${c.pct}" ${on ? "" : 'class="off"'} title="${esc(t("opacity"))}">
       <span class="shrink pct mono" data-cs-p="${k}">${c.pct}%</span></div></label>`;
   }).join("")}<div class="hint">${esc(t("cs_hint"))}${isBD() ? "" : " " + esc(t("cs_dvd"))}</div>`;
 }
@@ -6880,10 +6985,12 @@ function bindColourSet(root, menu, set) {
     });
     S.preview = null; renderMain();
   };
-  root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => write(x.dataset.cs)));
+  // (a colour or its opacity set turns it on: it was greyed until the box beside it was ticked; §470)
+  const turnOn = (k) => { const on = root.querySelector(`[data-cs-on="${k}"]`); if (on) on.checked = true; root.querySelectorAll(`[data-cs="${k}"], [data-cs-a="${k}"]`).forEach((x) => x.classList.remove("off")); };
+  root.querySelectorAll("[data-cs]").forEach((x) => (x.onchange = () => { turnOn(x.dataset.cs); write(x.dataset.cs); }));
   root.querySelectorAll("[data-cs-a]").forEach((x) => {
     x.oninput = () => { root.querySelector(`[data-cs-p="${x.dataset.csA}"]`).textContent = `${x.value}%`; };
-    x.onchange = () => write(x.dataset.csA);
+    x.onchange = () => { turnOn(x.dataset.csA); write(x.dataset.csA); };
   });
   root.querySelectorAll("[data-cs-on]").forEach((x) => (x.onchange = () => write(x.dataset.csOn)));
 }
@@ -7587,15 +7694,30 @@ async function joinFilesBox(order, typed) {
   const name = (x) => x.replace(/^media\//, "");
   const note = (n) => t(n.code, { file: name(n.file), size: (n.size || "").replace("x", "×"), fps: n.fps ?? "?", to_size: (n.to_size || "").replace("x", "×"), to_fps: n.to_fps ?? "?" });
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
-    <ol class="join-list">${paths.map((x, i) => `<li class="mono">${esc(name(x))} <button class="small" data-join-up="${i}" ${i ? "" : "disabled"} title="${esc(t("join_up"))}" aria-label="${esc(t("join_up"))}">▲</button></li>`).join("")}</ol>
+    <ol class="join-list">${paths.map((x, i) => `<li class="mono" draggable="true" data-join="${i}">${esc(name(x))} <button class="small" data-join-up="${i}" ${i ? "" : "disabled"} title="${esc(t("join_up"))}" aria-label="${esc(t("join_up"))}">▲</button></li>`).join("")}</ol>
     ${r.notes.length ? `<ul class="join-notes">${r.notes.map((n) => `<li class="hint ${n.code === "join_no_video" ? "warn" : ""}" data-note="${esc(n.code)}">${esc(note(n))}</li>`).join("")}</ul>` : `<div class="hint" data-note="none">${esc(t("join_same"))}</div>`}
     <label class="field"><span>${t("name")}</span><input id="join-name" value="${esc(typed ?? name(paths[0]).replace(/\.[^.]+$/, ""))}"></label>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"}>OK</button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="join-ok" class="primary" ${r.ok ? "" : "disabled"} data-why="${esc(t("why_join_ok"))}">OK</button></div>`);
   document.querySelectorAll("[data-join-up]").forEach((b) => (b.onclick = () => {
     const i = Number(b.dataset.joinUp), next = paths.slice();
     [next[i - 1], next[i]] = [next[i], next[i - 1]];
     joinFilesBox(next, $("#join-name").value);
   }));
+  // (a file dragged onto another takes its place)
+  let dragged = null;
+  document.querySelectorAll("[data-join]").forEach((li) => {
+    li.ondragstart = (ev) => { dragged = Number(li.dataset.join); ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", name(paths[dragged])); };
+    li.ondragover = (ev) => { if (dragged !== null) { ev.preventDefault(); li.classList.add("drop-on"); } };
+    li.ondragleave = () => li.classList.remove("drop-on");
+    li.ondragend = () => { dragged = null; };
+    li.ondrop = (ev) => {
+      if (dragged === null) return;
+      ev.preventDefault(); ev.stopPropagation(); li.classList.remove("drop-on");
+      const to = Number(li.dataset.join), next = paths.slice();
+      next.splice(to, 0, ...next.splice(dragged, 1));
+      if (to !== dragged) joinFilesBox(next, $("#join-name").value);
+    };
+  });
   $("#join-ok").onclick = () => {
     const title = $("#join-name").value.trim();
     closeModal();
@@ -7612,7 +7734,7 @@ async function renderMediaInspector(el) {
   const several = mediaChoice();
   if (several.length > 1) {
     const vids = joinChoice();
-    el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono">${esc(x.replace(/^media\//, ""))}</li>`).join("")}</ol>
+    el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono"><span ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span></li>`).join("")}</ol>
       <button class="primary" id="join-files" ${vids.length >= 2 ? "" : "disabled"}>${t("cmd_join_files")}</button><div class="hint">${esc(t("join_hint"))}</div>
       <button id="each-title" ${vids.length ? "" : "disabled"}>${t("add_each_title")}</button>`;
     $("#join-files", el).onclick = joinFilesBox;
@@ -7787,8 +7909,8 @@ function limitOf(k) {
 }
 function full(k, n) { return n >= limitOf(k); }
 function limitText(k) { return t("limit_reached", { n: limitOf(k) }); }
-function limitAttrs(k, n, enabled = true) {
-  return full(k, n) ? `disabled data-limit="${k}" title="${esc(limitText(k))}"` : enabled ? "" : "disabled";
+function limitAttrs(k, n, enabled = true, why = "") {
+  return full(k, n) ? `disabled data-limit="${k}" title="${esc(limitText(k))}"` : enabled ? "" : why ? greyed(why) : "disabled";
 }
 function limitNote(k, n) { return full(k, n) ? `<div class="hint warn" data-limit-note="${k}">${esc(limitText(k))}</div>` : ""; }
 function refuseAtLimit(k, n) {
@@ -7852,7 +7974,7 @@ async function splitDisc() {
   if (!(await savedOrSay())) return;
   if (late()) return;
   openModal(`<h2>${esc(t("split_disc").replace(/…$/, ""))}</h2><p>${esc(t("split_ask"))}</p>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="split-cancel">${esc(t("cancel"))}</button><button id="split-go" class="primary">${esc(t("split_go"))}</button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="split-cancel">${esc(t("cancel"))}</button><button id="split-go" class="primary" data-why="${esc(t("why_dlg_wait"))}">${esc(t("split_go"))}</button></div>`);
   $("#split-cancel").onclick = closeModal;
   $("#split-go").onclick = async () => {
     const go = $("#split-go");
@@ -7862,7 +7984,7 @@ async function splitDisc() {
       const c = r.cut;
       const where = c.kind === "title" ? t("split_where_title", { title: c.after }) : t("split_where_chapter", { title: c.title, time: fmtTime(c.at, false) });
       openModal(`<h2>✓ ${esc(t("split_done"))}</h2><p>${esc(where)}</p>
-        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono">${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
+        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono" ${seen("press", "seen_open_disc", `data-press='.split-open[data-i="${i}"]'`)}>${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
         ${r.notes.length ? `<h3>${t("warnings")}</h3><ul class="issues">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
         <div class="dlg-buttons"><span class="spacer"></span>${r.discs.map((d, i) => `<button class="split-open" data-i="${i}">${esc(t("split_open", { n: i + 1 }))}</button>`).join("")}<button id="split-close" class="primary">${esc(t("ok"))}</button></div>`);
       $("#split-close").onclick = closeModal;
@@ -7882,13 +8004,13 @@ function budgetHtml(s) {
   const parts = [...b.titles.map((x, i) => ({ cls: `title${i % 2 ? " alt" : ""}`, bytes: x.bytes, name: x.name || x.id })),
     { cls: "menus", bytes: b.menus, name: t("budget_menus") }, { cls: "other", bytes: b.other, name: t("budget_other") }];
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
-  const row = (name, len, video, audio, bytes, extra = "") => `<tr><td>${esc(name)}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
+  const row = (name, len, video, audio, bytes, extra = "", id = null) => `<tr><td>${id == null ? esc(name) : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`)}>${esc(name)}</span>`}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
   return `<div class="budget" id="budget" role="img" aria-label="${esc(t("budget"))}">${parts.filter((x) => x.bytes > 0).map((x) =>
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
     ${rateTimelineHtml(s)}
     <table class="budget-table mono"><tr><th>${t("col_name")}</th><th>${t("col_length")}</th><th>${t("budget_video")}</th><th>${t("budget_audio")}</th><th>${t("budget_size")}</th><th>${t("budget_share")}</th><th></th></tr>
       ${b.titles.map((x) => row(x.name || x.id, `${x.seconds.toFixed(1)}s`, `${(x.video_bps / 1e6).toFixed(2)}`, `${Math.round(x.audio_bps / 1000)}k`, x.bytes,
-        `<td class="muted">${info[x.id] ? `${info[x.id].chapters.length} ch · ${esc(info[x.id].audio)}` : ""}</td>`)).join("")}
+        `<td class="muted">${info[x.id] ? `${info[x.id].chapters.length} ch · ${esc(info[x.id].audio)}` : ""}</td>`, x.id)).join("")}
       ${b.menus ? row(t("budget_menus"), "", "", "", b.menus) : ""}
       ${b.other ? row(t("budget_other"), "", "", "", b.other) : ""}
       ${row(t("budget_free"), "", "", "", b.free)}</table>`;
@@ -7905,7 +8027,7 @@ function rateTimelineHtml(s) {
   const bars = ts.map((x, i) => {
     const x0 = X(x.start ?? 0), w = Math.max(1, X(x.seconds)), tip = `${x.name || x.id} · ${fmtTime(x.seconds, false)} · ${(x.video_bps / 1e6).toFixed(2)} + ${Math.round(x.audio_bps / 1000)}k`;
     const ticks = ((info[x.id] || {}).chapters || []).filter((c) => c > 0 && c < x.seconds).map((c) => `<line class="rt-ch" x1="${(x0 + X(c)).toFixed(1)}" x2="${(x0 + X(c)).toFixed(1)}" y1="${H}" y2="${H + 6}"/>`).join("");
-    return `<g class="rt-title${i % 2 ? " alt" : ""}" data-rt="${esc(x.id)}"><title>${esc(tip)}</title>
+    return `<g class="rt-title${i % 2 ? " alt" : ""}" data-rt="${esc(x.id)}" data-seen="open" data-view="title" data-id="${esc(x.id)}"><title>${esc(tip)}</title>
       <rect class="rt-video" x="${x0.toFixed(1)}" y="${Y(x.video_bps).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - Y(x.video_bps)).toFixed(1)}"/>
       <rect class="rt-audio" x="${x0.toFixed(1)}" y="${Y(x.video_bps + x.audio_bps).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y(x.video_bps) - Y(x.video_bps + x.audio_bps)).toFixed(1)}"/>${ticks}</g>`;
   }).join("");
@@ -7942,7 +8064,7 @@ function renderBuild(m, jobOnly = false) {
       ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
   ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
       ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li>${pathHtml(i.path)} ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
       ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
   ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
@@ -8533,7 +8655,7 @@ function renderLayers() {
   for (const k of ["button", "text", "image", "shape"]) listOfKind(k).forEach((x, i) => { if (onPage(menu, x)) onThis.push([k, i, x]); });
   const anyHidden = onThis.some(([, , x]) => x.hidden), anyOther = onThis.some(([k, i, x]) => !x.hidden && !sel(k, i));
   const picked = onThis.some(([k, i]) => sel(k, i));
-  body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : "disabled"}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : "disabled"}>${esc(t("layers_hide_others"))}</button></div>
+  body.innerHTML = `<div class="layer-bulk"><button class="small" id="layers-show-all" ${anyHidden ? "" : greyed("why_none_hidden")}>${esc(t("layers_show_all"))}</button> <button class="small" id="layers-hide-others" ${picked && anyOther ? "" : greyed("why_choose_layer")}>${esc(t("layers_hide_others"))}</button></div>
     ${paged ? `<div class="layer-group">${esc(t("page_of", { n: curPage(menu), m: pagesOf(menu) }))}</div>` : ""}
     <div class="layer-group">${t("buttons")} (${count(bs)})</div>${rows(bs, (b, i) => row("button", i, b.image ? "▣" : b.label ? "◉" : "⬚", (b.label || b.id) + every(b), linkName(b.action), bs.length))}
     ${count(ts) ? `<div class="layer-group">${t("texts")} (${count(ts)})</div>${rows(ts, (x, i) => row("text", i, "T", x.text + every(x), "", ts.length))}` : ""}
@@ -8612,7 +8734,7 @@ async function renderTimeline() {
     // the Timeline panel stays in its place, empty, as long as no timeline is open
     S.tl = null;
     if (!P()) return;
-    $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" disabled>${esc(t("no_timelines"))}</button></div><span class="spacer"></span>`;
+    $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" ${greyed("why_no_timeline")}>${esc(t("no_timelines"))}</button></div><span class="spacer"></span>`;
     $("#tl").innerHTML = `<div class="tl-empty"><div class="tl-row"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:</span><span>${esc(t("tc_source"))}:</span></span><div class="tl-track tl-ruler"></div></div></div>`;
     return;
   }
@@ -8834,12 +8956,12 @@ function preferencesBox() {
       <button class="small shrink" id="pref-cache-set">${t("cache_use")}</button><button class="small shrink" id="pref-cache-def">${t("cache_in_project_short")}</button></div>
       <div class="hint" id="pref-cache-hint">${esc(t("cache_hint"))}</div></label>
     <label class="field"><span>${t("cache_limit")}</span>
-      <div class="row"><input id="pref-cache-limit" type="number" min="0" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
+      <div class="row"><input id="pref-cache-limit" data-why="${esc(t("why_dlg_env", { v: "ONCEMORE_CACHE_LIMIT" }))}" type="number" min="0" step="1"><span class="shrink">${t("cache_limit_unit")}</span>
       <button class="small shrink" id="pref-cache-limit-def">${t("default")}</button></div>
       <div class="hint" id="pref-cache-limit-hint"></div></label>
     <h3>${t("jobs_heading")}</h3>
     <label class="field"><span>${t("enc_threads")}</span>
-      <div class="row"><input id="pref-threads" type="number" min="0" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
+      <div class="row"><input id="pref-threads" data-why="${esc(t("why_dlg_env", { v: "ONCEMORE_THREADS" }))}" type="number" min="0" step="1" placeholder="0"><span class="shrink" id="pref-threads-unit"></span></div>
       <div class="hint">${esc(t("enc_threads_hint"))}</div></label>
     <label class="field"><span></span><label><input type="checkbox" id="pref-low"> ${t("low_priority")}</label><div class="hint">${esc(t("low_priority_hint"))}</div></label>
     <h3>${t("updates_heading")}</h3>
@@ -9429,12 +9551,12 @@ function revealProject() {
   api("/api/reveal", { method: "POST", body: { path: "project.oncemore.json" } }).catch((e) => alert(errText(e)));
 }
 function aboutBox() {
-  openModal(`<h2>oncemore</h2><p>${esc(t("about_text"))}</p><p class="hint">${esc(S.version || "")} · GPL-3.0</p>
+  openModal(`<h2>oncemore</h2><p>${esc(t("about_text"))}</p><p class="hint"><span ${seen("releases", "open_releases")}>${esc(S.version || "")}</span> · GPL-3.0</p>
     <p>${esc(t("sponsor_text"))}</p><div class="dlg-buttons"><span class="spacer"></span><button id="about-sponsor">${esc(t("cmd_sponsor"))}</button></div>`);
   $("#about-sponsor").onclick = () => openLink(SPONSOR_URL);
 }
 function shortcutsSheet() {
-  const rows = Object.entries(COMMANDS).filter(([, c]) => c.key && !c.app).map(([id, c]) => `<tr><td>${esc(t("cmd_" + id))}</td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
+  const rows = Object.entries(COMMANDS).filter(([, c]) => c.key && !c.app).map(([id, c]) => `<tr><td><span ${seen("cmd", "seen_cmd", `data-cmd="${id}"`)}>${esc(t("cmd_" + id))}</span></td><td class="mono">${esc(keyLabel(c.key))}</td></tr>`).join("");
   openModal(`<h2>${t("cmd_shortcuts")}</h2><table class="shortcuts">${rows}
     <tr><td>${esc(t("nudge"))}</td><td class="mono">← ↑ → ↓ / ${esc(keyLabel("shift"))}</td></tr></table>`);
 }
@@ -9877,7 +9999,7 @@ async function burnImageBox() {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint" id="bi-info"></div>
     <div class="hint">${esc(t("fb_hint_burn"))}</div>
-    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("ok")}</button></div>`);
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_image"))}">${t("ok")}</button></div>`);
   let cur = null, asked = 0, chosen = null;
   // (an answer that comes after the dialog was closed, or replaced, writes
   // into nothing: the dialog it was asked for is gone; §366)
@@ -9981,7 +10103,7 @@ async function linkFilesBox(start) {
     <label class="field"><span>${t("folder")}</span><div class="row"><input id="fb-path" class="mono"><button class="small shrink" id="fb-up" title="${esc(t("fb_up"))}">↑</button><button class="small shrink" id="fb-home">${t("fb_home")}</button></div></label>
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint warn" id="lk-warn">${esc(t("link_warn"))}</div>
-    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("link_ok")}</button></div>`);
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_file"))}">${t("link_ok")}</button></div>`);
   const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, chosen = null;
   const link = async (path) => {
@@ -10084,7 +10206,7 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
       <div class="hint">${esc(t("bi_hint"))} ${esc(t("burn_speed_hint"))}</div>
       <label class="field"><span></span><span><input type="checkbox" id="bi-test" ${S.burnTest ? "checked" : ""} ${off}> ${esc(t("bi_test"))}</span></label>
       ${S.burnTest ? `<div class="hint" id="bi-test-hint">${esc(t("bi_test_hint"))}</div>` : ""}
-      <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off}> ${esc(t("bi_auto"))}</span></label>
+      <label class="field"><span></span><span><input type="checkbox" id="bi-auto" ${S.burnAuto ? "checked" : ""} ${S.burnTest ? "disabled" : off} data-why="${esc(t(S.burnTest ? "why_bi_auto" : "why_dlg_burning"))}"> ${esc(t("bi_auto"))}</span></label>
       ${S.burnAuto && !S.burnTest ? `<label class="field"><span>${t("bi_copies")}</span><input type="number" id="bi-copies" min="1" step="1" style="width:90px" value="${S.burnCopies || 2}" title="${esc(t("copies_hint"))}" ${off}></label>` : ""}
       <label class="field"><span>${t("start_at")}</span><input type="time" id="bi-at" value="${esc(S.burnAt || "")}" ${off}></label>
       <div class="hint">${esc(t("start_at_hint"))}</div>
@@ -10092,9 +10214,9 @@ function burnImageRun(info, copies = 0, job = null, more = [], run = {}) {
         : `<div class="bi-lanes" id="bi-lanes">${B.lanes.map((L, i) => `<div class="bi-lane card" data-lane="${i}"><div class="row"><b>${esc(driveName(L.device))}</b><span class="spacer"></span>${laneBusy(L) ? `<button class="small bi-cancel" data-lane="${i}" ${L.job.cancelling ? "disabled" : ""}>${t(L.job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}</div>${laneHtml(L, false)}</div>`).join("")}</div>`}
       ${logs.length ? `<div class="log">${esc(logs.join("\n"))}</div>` : ""}
       ${busy ? `<p class="hint" id="bi-no-pause">${esc(t("burn_no_pause"))}</p>` : ""}
-      <div class="dlg-buttons"><button id="bi-choose" ${off}>${t("bi_choose")}</button><span class="spacer"></span>
+      <div class="dlg-buttons"><button id="bi-choose" ${off} data-why="${esc(t("why_dlg_burning"))}">${t("bi_choose")}</button><span class="spacer"></span>
         ${busy && solo ? `<button id="cancel-job" ${B.lanes[0].job.cancelling ? "disabled" : ""}>${t(B.lanes[0].job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
-        <button id="bi-go" class="primary" ${off}>${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
+        <button id="bi-go" class="primary" ${off} data-why="${esc(t("why_dlg_burning"))}">${t(anyError ? "bi_again" : anyCopies ? "bi_another" : "bi_go")}</button></div>`;
     bindDriveField("bi-device", render);
     $("#bi-speed").onchange = (e) => (S.burnSpeed = e.target.value);
     $("#bi-choose").onclick = () => burnImageBox();
@@ -10202,7 +10324,7 @@ function titleFieldsBox(which) {
       <label class="field"><span>${t("codec")}</span>${selectHtml("audio.codec", [...(dA.codec ? [["__none__", t("disc_audio_codec_own", { c: dA.codec === "lpcm" ? "LPCM" : "AC-3" })]] : []), ["ac3", "AC-3"], ["lpcm", "LPCM"], ["dts", t("dts_copy")]], own.codec || (dA.codec ? "__none__" : "ac3"))}${audio.codec === "dts" ? `<div class="hint">${esc(t("dts_hint"))}</div>` : ""}</label>
       <label class="field"><span>${t("bitrate")}</span>${selectHtml("audio.bitrate", [["128k", "128k"], ["192k", "192k"], ["224k", "224k"], ["256k", "256k"], ["384k", "384k"], ["448k", "448k"]], audio.bitrate || (audio.channels === 6 ? "448k" : "192k"), audio.codec === "lpcm" || audio.codec === "dts" ? "disabled" : "")}</label>
       <label class="field"><span>${t("channels")}</span>${selectHtml("audio.channels", [["2", t("stereo")], ["6", t("surround")]], String(audio.channels || (audio.codec === "dts" ? 6 : 2)), audio.codec === "lpcm" ? "disabled" : "")}</label>`;
-  openModal(`<h2>${t("cmd_" + which)}</h2><div class="hint">${esc(ti.name || ti.id)}</div>${body}
+  openModal(`<h2>${t("cmd_" + which).replace(/…$/, "")}: ${esc(ti.name || ti.id)}</h2>${body}
     <div class="dlg-buttons"><span class="spacer"></span><button id="tf-ok" class="primary">OK</button></div>`);
   const root = $("#modal-body"), id = ti.id, find = (p) => p.titles.find((x) => x.id === id);
   bindFields(root, find, {
@@ -10481,7 +10603,7 @@ function setDefaultButton() {
 }
 function colourSetBox() {
   const menu = curMenu();
-  openModal(`<h2>${t("cmd_colour_set")}</h2><div class="hint">${esc(menu.id)}</div>${colourSetHtml(menu)}
+  openModal(`<h2>${t("cmd_colour_set").replace(/…$/, "")}: ${esc(menu.id)}</h2>${colourSetHtml(menu)}
     <div class="dlg-buttons"><span class="spacer"></span><button id="cs-ok" class="primary">OK</button></div>`);
   bindColourSet($("#modal-body"), menu);
   $("#cs-ok").onclick = closeModal;
@@ -10499,7 +10621,7 @@ async function importDiscBox() {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="field"><span>${t("dk_titles")}</span><div id="dk-titles" class="hint">${esc(t("dk_none"))}</div></div>
     <div class="hint">${esc(t("dk_hint"))}</div>
-    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("dk_ok")}</button></div>`);
+    <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled data-why="${esc(t("why_dlg_disc"))}">${t("dk_ok")}</button></div>`);
   const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, disc = null;
   const look = async (path) => {
@@ -10556,7 +10678,7 @@ async function importDiscBox() {
     if (!putAnswer(asked, r.project)) return;
     S.media = r.media; renderSidebar();
     if (gone()) return sayNote(t("dk_done"));      // (another dialog is in use)
-    openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p>${esc(`${x.id} (${x.source}): ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
+    openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p><span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(x.id)}"`)}>${esc(`${x.id} (${x.source})`)}</span>${esc(`: ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
   };
   await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
 }
@@ -10574,7 +10696,7 @@ async function exportFile(body) {
     }
     S.media = r.media; renderSidebar();
     if (late()) return sayNote(`${t("exported_to")} ${paths.join(", ")}`);
-    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono">${esc(x)}</p>`).join("")}
+    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono"><span ${seen("reveal", "seen_reveal", `data-path="${esc(x)}"`)}>${esc(x)}</span></p>`).join("")}
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
     $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {
@@ -10606,7 +10728,7 @@ function addAudioTrackBox() {
     <label class="field"><span>${t("source")}</span>${selectHtml("source", [["", `${ti.source} (${t("this_title")})`], ...mediaOf("audio").map((a) => [a, a]), ...mediaOf("video").filter((v) => v !== ti.source).map((v) => [v, v])], "", 'id="at-src"')}</label>
     <label class="field"><span>${t("stream")}</span><span id="at-stream-box"><input type="number" min="0" id="at-stream" value="${(ti.audio_tracks || []).filter((x) => !x.source).length || 0}"></span></label>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", LANGS, "", 'id="at-lang"')}</label>
-    <div class="dlg-buttons"><button id="at-all" disabled>${t("at_add_all")}</button><span class="spacer"></span><button id="at-ok" class="primary">OK</button></div>`);
+    <div class="dlg-buttons"><button id="at-all" disabled data-why="${esc(t("why_dlg_wait"))}">${t("at_add_all")}</button><span class="spacer"></span><button id="at-ok" class="primary">OK</button></div>`);
   const find = (p) => p.titles.find((y) => y.id === ti.id);
   // (the tracks the title has now: none listed is stream 0 of its own video)
   const have = () => (find(P()).audio_tracks || [{}]).map((x) => `${x.source || ""}#${x.stream || 0}`);
@@ -10618,14 +10740,14 @@ function addAudioTrackBox() {
     if (!$("#at-src") || $("#at-src").value !== src) return;           // (another source chosen since)
     streams = (info && !info.error && info.audio) || [];
     const box = $("#at-stream-box");
-    if (!streams.length) { $("#at-all").disabled = true; box.querySelector("#at-pick")?.remove(); return; }
+    if (!streams.length) { $("#at-all").disabled = true; $("#at-all").dataset.why = t("why_at_none"); box.querySelector("#at-pick")?.remove(); return; }
     const used = have(), first = streams.findIndex((_, k) => !used.includes(`${src}#${k}`));
     // (the number stays, for a stream the probe does not list; the list sets it)
     box.querySelector("#at-pick")?.remove();
     box.insertAdjacentHTML("beforeend", ` ${selectHtml("pick", [["", t("at_stream_pick")], ...streams.map((a, k) => [String(k), t("at_stream_item", { n: k, c: (a.codec || "?").toUpperCase(), ch: a.channels || "?" })
       + (used.includes(`${src}#${k}`) ? ` ${t("at_stream_used")}` : "")])], "", 'id="at-pick"')}`);
     $("#at-pick").onchange = (e) => { if (e.target.value !== "") $("#at-stream").value = e.target.value; };
-    $("#at-all").disabled = first < 0;
+    $("#at-all").disabled = first < 0; $("#at-all").dataset.why = t("why_at_all");
   };
   $("#at-src").onchange = fill;
   fill();
@@ -10657,7 +10779,7 @@ function addSubtitleTrack(tid, file, lang, offset) {
 // timecode is the title's (absolute) or counted from a start of its own
 function textScriptBox(tid, file) {
   openModal(`<h2>${t("script_import")}</h2><div class="hint">${esc(t("script_hint"))}</div>
-    <label class="field"><span>${t("file")}</span><span>${esc(file.replace(/^media\//, ""))}</span></label>
+    <div class="field"><span>${t("file")}</span><span ${seen("reveal", "seen_reveal", `data-path="${esc(file)}"`)}>${esc(file.replace(/^media\//, ""))}</span></div>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", LANGS, "", 'id="ts-lang"')}</label>
     <label class="field"><span></span><label><input type="radio" name="tsmode" value="abs" checked> ${t("tc_absolute")}</label></label>
     <label class="field"><span></span><span class="row"><label class="shrink"><input type="radio" name="tsmode" value="rel"> ${t("tc_relative")}</label>
@@ -10817,7 +10939,7 @@ function updateNotesHtml(notes, open) {
 }
 // the "check at start" checkbox, in this dialog and in Preferences
 function updateAtStartHtml(id) {
-  return `<label class="field"><span></span><label><input type="checkbox" id="${id}"> ${esc(t("up_at_start"))}</label><div class="hint">${esc(t("up_at_start_hint"))}</div></label>`;
+  return `<label class="field"><span></span><label><input type="checkbox" id="${id}" data-why="${esc(t("why_dlg_env", { v: "ONCEMORE_UPDATE_AT_START" }))}"> ${esc(t("up_at_start"))}</label><div class="hint">${esc(t("up_at_start_hint"))}</div></label>`;
 }
 function wireUpdateAtStart(id) {
   const box = () => $("#" + id);
@@ -10830,7 +10952,7 @@ function checkUpdates() {
     ${updateAtStartHtml("up-at-start")}
     <div id="up-result" class="hint"></div>
     <div class="dlg-buttons"><button id="open-releases">${esc(t("open_releases"))}</button><span class="spacer"></span>
-      <button id="up-download" hidden>${esc(t("up_download"))}</button><button id="up-check" class="primary">${esc(t("up_check"))}</button></div>`);
+      <button id="up-download" hidden>${esc(t("up_download"))}</button><button id="up-check" class="primary" data-why="${esc(t("why_dlg_wait"))}">${esc(t("up_check"))}</button></div>`);
   wireUpdateAtStart("up-at-start");
   $("#open-releases").onclick = () => { openLink(RELEASES_URL); closeModal(); };
   const out = (html) => { if ($("#up-result")) $("#up-result").innerHTML = html; };
@@ -11714,7 +11836,7 @@ async function backupsBox() {
   if (late()) return;
   const when = (s) => new Date(s * 1000).toLocaleString(LANG === "ja" ? "ja-JP" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
-    ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td>${esc(when(b.time))}</td>
+    ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td><span ${seen("press", "seen_revert")}>${esc(when(b.time))}</span></td>
       <td class="hint">${esc(t("backup_counts", { t: b.titles, m: b.menus }))}</td><td class="mono">${esc(fmtBytes(b.bytes))}</td>
       <td><button class="small" data-backup="${esc(b.name)}">${t("revert")}</button></td></tr>`).join("")}</table>`
       : `<p class="hint">${esc(t("no_backups"))}</p>`}`);
@@ -11784,7 +11906,7 @@ async function importTemplateBox() {
       <label><input type="checkbox" id="imp-titles"> ${esc(t("imp_titles"))}</label></div></div>
     <div id="imp-what" class="imp-what"></div>
     <div class="hint">${esc(t("imp_hint"))}</div>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled>OK</button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled data-why="${esc(t("why_dlg_wait"))}">OK</button></div>`);
   const body = (write) => ({ template: $("#imp-tpl").value, project: S.project, menus: $("#imp-menus").checked,
     disc: $("#imp-disc").checked, titles: $("#imp-titles").checked, write });
   const what = $("#imp-what"), gone = () => !what.isConnected;      // (closed, or another dialog is there; §462)
@@ -11805,7 +11927,7 @@ async function importTemplateBox() {
     if (skipped.length) lines.push(`<p><b>${esc(t("imp_skipped"))}</b>: ${skipped.map((x) => esc(`${x.disc || x.title}${x.key ? "." + x.key : ""} → ${x.value}`)).join(", ")}</p>`);
     const any = rp.menus.length || rp.disc.length || rp.titles.length;
     $("#imp-what").innerHTML = any ? lines.join("") : `<p class="hint">${esc(t("imp_nothing"))}</p>`;
-    $("#imp-ok").disabled = !any;
+    $("#imp-ok").disabled = !any; $("#imp-ok").dataset.why = t("why_dlg_tick");
   };
   for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
   $("#imp-ok").onclick = async () => {
@@ -11991,8 +12113,8 @@ function chaptersAtScenes() {
     <label class="field"><span>${t("sc_threshold")}</span><input id="sc-threshold" type="number" min="0.05" max="0.95" step="0.05" value="${last.threshold ?? ""}" placeholder="${t("sc_threshold_ph")}" style="width:90px"><div class="hint">${esc(t("sc_threshold_hint"))}</div></label>
     <label class="field"><span>${t("sc_gap")}</span><input id="sc-gap" type="number" min="1" step="1" value="${last.gap}" style="width:90px" title="${esc(t("sc_gap_hint"))}"></label>
     <label class="field"><span></span><label><input type="checkbox" id="sc-replace" checked> ${esc(t("ci_replace"))}</label></label>
-    <div class="hint" id="sc-preview">${esc(t("sc_hint"))}</div>
-    <div class="dlg-buttons"><button id="sc-find">${t("sc_find")}</button><span class="spacer"></span><button id="sc-ok" class="primary" disabled>OK</button></div>`);
+    <div class="hint" id="sc-preview">${esc(t("sc_hint"))}</div><div class="found-times" id="sc-times"></div>
+    <div class="dlg-buttons"><button id="sc-find">${t("sc_find")}</button><span class="spacer"></span><button id="sc-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "sc_find"))}">OK</button></div>`);
   let found = null;
   // what to look at: the source, or each clip (where it plays on the title's timeline)
   const parts = () => {
@@ -12020,9 +12142,12 @@ function chaptersAtScenes() {
   S.onModalGone = () => { asked++; stopLooking(); };
   const reset = () => {
     const had = found !== null || looking !== null;
-    asked++; stopLooking(); found = null; $("#sc-ok").disabled = true; $("#sc-find").disabled = false;
+    asked++; stopLooking(); found = null; $("#sc-ok").disabled = true; $("#sc-ok").dataset.why = whyFind("why_dlg_find", "sc_find"); $("#sc-find").disabled = false; showTimes();
     $("#sc-preview").textContent = t(had ? "sc_changed" : "sc_hint");
   };
+  // (the times found, each with its picture when pressed; §470)
+  const showTimes = () => { $("#sc-times").innerHTML = (found || []).map((x) => `<span class="mono" ${seen("frame", "seen_frame", `data-id="${esc(ti.id)}" data-t="${x}"`)}>${fmtTime(x, false)}</span>`).join(" ");
+    $("#sc-times").nextElementSibling?.matches(".found-pic") && $("#sc-times").nextElementSibling.remove(); };
   ["#sc-level", "#sc-gap", "#sc-threshold"].forEach((s) => ($(s).onchange = reset));
   $("#sc-replace").onchange = () => { if (found) $("#sc-preview").textContent = foundText(); };
   $("#sc-find").onclick = async () => {
@@ -12042,8 +12167,8 @@ function chaptersAtScenes() {
       if (mine !== asked || !$("#sc-ok")) return;
       found = lists.flat().sort((a, b) => a - b);
       S.scLast = { level, gap, threshold: th };
-      $("#sc-preview").textContent = foundText();
-      $("#sc-ok").disabled = !found.length;
+      $("#sc-preview").textContent = foundText(); showTimes();
+      $("#sc-ok").disabled = !found.length; $("#sc-ok").dataset.why = whyFind("why_dlg_nothing", "sc_find");
     } catch (e) {
       if (mine !== asked) return;
       stopLooking();           // (the other clips' looks too)
@@ -12300,7 +12425,7 @@ function chaptersFromList() {
       <label class="field"><span>${t("nl_columns")}</span>${selectHtml("nlcols", [["", "2"], ["1", "1"], ["3", "3"]], String((last.menu || {}).columns || ""), 'data-nl="columns"')}</label>
       <div class="hint">${esc(t("nl_look_preview"))}</div><div class="nl-look-pv"><img id="nl-look-img" alt="${esc(t("nl_look_preview"))}"></div><div class="hint" id="nl-look-msg"></div></details>
     <div class="hint" id="nl-preview"></div></div>
-    <div class="dlg-buttons"><button id="nl-find">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled>OK</button></div>`, "fixed-buttons");
+    <div class="dlg-buttons"><button id="nl-find" data-why="${esc(t("why_dlg_wait"))}">${t("nl_find")}</button><span class="spacer"></span><button id="nl-ok" class="primary" disabled data-why="${esc(whyFind("why_dlg_find", "nl_find"))}">OK</button></div>`, "fixed-buttons");
   // (answered: what Find said is in the preview, so a change says why it
   // went; §323)
   let found = null, asked = 0, reading = null, answered = false;
@@ -12322,7 +12447,7 @@ function chaptersFromList() {
     $("#nl-noattack-why").hidden = !off;
     const open0 = headOff();
     box.innerHTML = list.map((n, i) =>
-      `<div><label><input type="checkbox" data-nlmark="${i}"${set.has(i) ? " checked" : ""}${(i || open0) && !off ? "" : " disabled"}> ${esc(t("nl_noattack_one"))}</label> <span class="mono">${String(i + 1).padStart(2, "0")}</span> ${esc(n)}${i || open0 ? "" : ` <span class="hint">${esc(t("nl_noattack_first"))}</span>`}</div>`).join("");
+      `<div><label><input type="checkbox" data-nlmark="${i}"${set.has(i) ? " checked" : ""}${(i || open0) && !off ? "" : ` disabled${off ? "" : ` title="${esc(t("why_nl_first"))}"`}`}> ${esc(t("nl_noattack_one"))} <span class="mono">${String(i + 1).padStart(2, "0")}</span> ${esc(n)}</label>${i || open0 ? "" : ` <span class="hint">${esc(t("nl_noattack_first"))}</span>`}</div>`).join("");
   };
   $("#nl-noattack-list").onchange = (ev) => {
     const i = Number(ev.target.dataset.nlmark || NaN);
@@ -12421,7 +12546,7 @@ function chaptersFromList() {
       const r = await api("/api/export", { method: "POST", body: { kind: "names_template" } });
       S.media = r.media; renderSidebar();
       if (!at.isConnected) return;
-      at.innerHTML = `${esc(t("exported_to"))} <span class="mono" id="nl-saved-path">${esc(r.path)}</span> <button class="small" id="nl-saved-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>`;
+      at.innerHTML = `${esc(t("exported_to"))} <span class="mono" id="nl-saved-path" ${seen("reveal", "seen_reveal", `data-path="${esc(r.path)}"`)}>${esc(r.path)}</span> <button class="small" id="nl-saved-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>`;
       $("#nl-saved-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
     } catch (e) { if (at.isConnected) at.textContent = errText(e); }
   };
@@ -12465,7 +12590,7 @@ function chaptersFromList() {
         where: (x.where || []).map((w) => w.playlist != null ? t("nl_fx_playlist", { id: w.playlist }) : t("nl_fx_button", { menu: w.menu, button: w.button })).join(t("nl_fx_sep")),
         pages: (x.pages || []).map((g) => t("nl_fx_page", { id: g })).join(t("nl_fx_sep")) }));
       $("#nl-preview").innerHTML = `${esc(t(found.menu_id ? "nl_found" : "nl_found_only", { n: found.chapters.length }))}<pre class="log">${found.chapters.map((c, i) =>
-        `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}`).join("\n")}</pre>`
+        `<span ${seen("frame", "seen_frame", `data-id="${esc(ti.id)}" data-t="${c.time}"`)}>${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}</span>`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
       $("#nl-ok").disabled = false;
       box.scrollIntoView({ block: "nearest" });
@@ -12540,7 +12665,7 @@ function replaceAssetBox(from) {
     <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
     <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_hint"))}</div>
-    <div class="dlg-buttons"><span class="spacer"></span><button id="ra-ok" class="primary" ${S.media.length ? "" : "disabled"}>OK</button></div>`);
+    <div class="dlg-buttons"><span class="spacer"></span><button id="ra-ok" class="primary" ${S.media.length ? "" : "disabled"} data-why="${esc(t("why_dlg_newfile"))}">OK</button></div>`);
   const upd = () => {
     $("#ra-uses").textContent = t("ra_uses", { n: uses.get($("#ra-from").value) || 0 });
     // (a file of the same name elsewhere is offered; any other is the person's to pick; §459)

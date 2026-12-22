@@ -721,6 +721,11 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel's encoding column says *Encoded* / *At build* / *Used as it
   is*; the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
+* **The dialogs too** (§470): an OK that is grey says beside it what it waits for.
+  A problem in the check's list leads to the field, button or chapter it is about,
+  a shortcut in the list of shortcuts is done when pressed, the times and names
+  found for chapters show the picture at that time, and files to be joined are put
+  in order by dragging.
 * **What is seen can be pressed** (§469): a name, a time, a file or a folder
   shown anywhere leads to where it is changed: the disc's name at the top and
   in Build, a title's name and video under the Monitor, the timeline's time,

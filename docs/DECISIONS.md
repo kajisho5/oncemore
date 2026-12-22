@@ -13494,3 +13494,43 @@ page: the player, taken away, still wrote its time. The time is kept now, and
 nothing else is touched.
 
 Tests: `tests/test_seen_469.py`.
+
+## 470. The dialogs, walked too
+
+§469 looked at the views and not into the dialogs. Every function that opens a
+dialog is now in a list in the test, which opens each one in both languages (46
+of them, some in more than one state) and fails on a value that cannot be
+pressed, a greyed button without its reason, something that sticks out of the
+dialog, and an error in the page. The test also reads `app.js`, so a dialog that
+is added and not listed fails it.
+
+What it and a reading of each dialog found:
+
+* **An OK that is grey says what it waits for**, in words beside it (`data-why`,
+  `sayWhyOff`): choose a file in the list first, press Find first, and so on. The
+  words go when the button can be pressed.
+* The ordinary views had greyed buttons without a reason too (the first row's ▲,
+  *Add a track* of a title made of clips, *Animated thumbnails* without a motion
+  background, *Reset layout*, …). Each has it as its tooltip (`greyed()`).
+* **A problem leads to its place**: the lines of the check, of *Build* and of the
+  warnings go to the field, button, chapter or track they are about (`gotoPath`).
+* **A keyboard shortcut in the list is done when it is pressed**; one that cannot be
+  done now says why, and the list stays open.
+* **The times and names found** by *Add chapter points at scene changes* and *Add
+  chapters from a list of names* show the picture at that time.
+* The titles in the check's table and in its picture of the rates open the title;
+  the files a command wrote show themselves in their folder; an earlier version, an
+  encode preset and a split disc can be pressed by name, not by their button only.
+* Files to be joined are put in order by dragging as well as with ▲.
+* A normal colour, or a subtitle's colour, was greyed until the box beside it was
+  ticked. Choosing the colour ticks it.
+* *Interpret footage*, *Transcode settings* and *Colour set* name what they are
+  about in their heading. A heading no longer ends in "…", which in a menu says
+  that a dialog comes.
+* The unit in *Add chapter points at intervals* stuck out of the dialog.
+
+In CI, one job stood still for half an hour while apt fetched the tools, before
+any test ran. An install is now stopped after 5 minutes and tried again, three
+times at most.
+
+Tests: `tests/test_dialogs_470.py`, `tests/test_ci_needs.py`.

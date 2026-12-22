@@ -104,6 +104,11 @@ video under the Monitor, the timeline's time, track names and sounds, the
 number of a chapter, Build's output folder and others lead to where they are
 changed. The picture with ▶ over the project's list plays the title chosen.
 
+The dialogs do the same: a line of the problems the check found leads to where it
+is put right, and the time of a chapter found shows the picture there. A greyed
+button of a dialog says beside it what it waits for, and one of a panel says it
+when the pointer is held over it.
+
 Panels are resized by dragging their edges. **Window > Workspace** switches
 between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**
