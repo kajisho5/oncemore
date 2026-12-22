@@ -800,9 +800,10 @@ class RustParity(unittest.TestCase):
         # these places alone, each counted: tools (7a), update (7b), the GUI
         # server's jobs, opener and ffmpeg (7d), the command line's font
         # list (7e) and the GUI's font family lookup, fc-list, for a saved
-        # style (9c); DECISIONS §417, §430)
+        # style (9c); DECISIONS §417, §430. The question whether ffmpeg draws
+        # text goes through tools: §505)
         src = os.path.join(ROOT, "rust", "src")
-        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 3}
+        runs = {"update.rs": 1, "tools.rs": 1, "clirun.rs": 1, "gui/jobs.rs": 2, "gui/mod.rs": 1, "gui/sys.rs": 2}
         seen = {}
         for folder, _, names in os.walk(src):
             for name in sorted(names):

@@ -83,6 +83,8 @@ pub struct Spawn {
     /// Python starts it with subprocess.run, not tools.popen: a job's Stop
     /// and Pause leave it alone (it is waited for)
     pub alone: bool,
+    /// its output is taken as it comes (`each`), and not given again at the end: pictures, more than memory should hold
+    pub passing: bool,
 }
 
 impl Spawn {
@@ -99,6 +101,7 @@ impl Spawn {
             watch: None,
             stall: None,
             alone: false,
+            passing: false,
         }
     }
 }
@@ -128,6 +131,10 @@ pub trait Host: Env {
     fn bundled_dir(&self) -> String;
     /// (platform.system(), release(), machine(), the Python version)
     fn uname(&self) -> [String; 4];
+    /// Whether what its programs answer is kept (kept.rs, §505): the real ones' only
+    fn keeps(&self) -> bool {
+        false
+    }
     /// Run a program to its end. `each` is given its stdout (a pipe) as it
     /// comes. Err: an OSError starting it (FileNotFoundError: not there).
     fn spawn(&mut self, s: &Spawn, each: Option<&mut dyn FnMut(&[u8])>) -> Result<Ran>;
@@ -1432,6 +1439,10 @@ fn mode_allows(p: &str, _bits: u32) -> bool {
 }
 
 impl Host for ProcessHost {
+    fn keeps(&self) -> bool {
+        true
+    }
+
     fn isfile(&self, p: &str) -> bool {
         crate::pyos::isfile(p)
     }
@@ -1487,6 +1498,16 @@ impl Host for ProcessHost {
                 });
             }
         }
+        // (answered before, of files that have not changed: §505)
+        let asking = match crate::kept::asked(s) {
+            crate::kept::Asked::Kept(r) => {
+                if let Some(cb) = each {
+                    cb(&r.out);
+                }
+                return Ok(r);
+            }
+            crate::kept::Asked::Start(a) => a,
+        };
         let mut c = Command::new(&s.cmd[0]);
         c.args(&s.cmd[1..]);
         if let Some(d) = &s.cwd {
@@ -1541,7 +1562,9 @@ impl Host for ProcessHost {
                         if let Some(cb) = each.as_deref_mut() {
                             cb(&chunk);
                         }
-                        out.extend_from_slice(&chunk);
+                        if !s.passing {
+                            out.extend_from_slice(&chunk);
+                        }
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
                     Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
@@ -1559,7 +1582,9 @@ impl Host for ProcessHost {
                     if let Some(cb) = each.as_deref_mut() {
                         cb(&chunk);
                     }
-                    out.extend_from_slice(&chunk);
+                    if !s.passing {
+                        out.extend_from_slice(&chunk);
+                    }
                 }
                 err.extend(erx.iter().flatten());
                 break Some(st.code().map_or(-9, |c| c as i64));
@@ -1577,7 +1602,11 @@ impl Host for ProcessHost {
             }
         };
         watched.over(rc.unwrap_or(-9));
-        Ok(Ran { rc, out, err, stalled })
+        let ran = Ran { rc, out, err, stalled };
+        if let Some(a) = asking {
+            a.answered(&ran);
+        }
+        Ok(ran)
     }
 
     fn monotonic(&self) -> f64 {

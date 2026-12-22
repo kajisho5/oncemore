@@ -1,9 +1,9 @@
 //! oncemore.pulldown: soft 3:2 pulldown on an MPEG-2 video stream, and
 //! progressive pictures flagged in an interlaced sequence in a program
 //! stream (DECISIONS §196), both by editing header bits in place. The
-//! Python module's docstring says why. A file is read whole, patched, and
-//! the bytes changed written back (Python maps it and the map writes back
-//! what changed; the bytes left are the same, also when the program
+//! Python module's docstring says why. A file is mapped, patched in the map,
+//! and the bytes changed written back (Python's map writes back what
+//! changed; the bytes left are the same, also when the program
 //! stream turns out broken halfway).
 
 use crate::errors::{raise, value_error, Result};
@@ -69,8 +69,57 @@ fn soft_pulldown_at(b: &mut [u8], touched: &mut Vec<usize>) -> i64 {
     pictures
 }
 
-fn read(path: &str) -> Result<Vec<u8>> {
-    std::fs::read(path).or_else(|e| os_error(e, path))
+/// The file's bytes to look at and change: a private map (§505), of which only what is changed takes memory, and
+/// which changes nothing in the file; an empty file's are none.
+struct Bytes {
+    at: *mut u8,
+    len: usize,
+}
+
+fn read(path: &str) -> Result<Bytes> {
+    use std::os::unix::io::AsRawFd;
+    extern "C" {
+        fn mmap(at: *mut u8, len: usize, prot: i32, flags: i32, fd: i32, from: i64) -> *mut u8;
+    }
+    let (f, len) = std::fs::File::open(path)
+        .and_then(|f| f.metadata().map(|m| (f, m.len() as usize)))
+        .or_else(|e| os_error(e, path))?;
+    if len == 0 {
+        return Ok(Bytes { at: std::ptr::NonNull::dangling().as_ptr(), len });
+    }
+    // SAFETY: a new private map (2) of an open file, to read and write (3); given back in Drop
+    let at = unsafe { mmap(std::ptr::null_mut(), len, 3, 2, f.as_raw_fd(), 0) };
+    if at as isize == -1 {
+        return os_error(std::io::Error::last_os_error(), path);
+    }
+    Ok(Bytes { at, len })
+}
+
+impl std::ops::Deref for Bytes {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        // SAFETY: `len` bytes, this map's alone while it lives
+        unsafe { std::slice::from_raw_parts(self.at, self.len) }
+    }
+}
+
+impl std::ops::DerefMut for Bytes {
+    fn deref_mut(&mut self) -> &mut [u8] {
+        // SAFETY: as above
+        unsafe { std::slice::from_raw_parts_mut(self.at, self.len) }
+    }
+}
+
+impl Drop for Bytes {
+    fn drop(&mut self) {
+        extern "C" {
+            fn munmap(at: *mut u8, len: usize) -> i32;
+        }
+        if self.len > 0 {
+            // SAFETY: the map made in read
+            unsafe { munmap(self.at, self.len) };
+        }
+    }
 }
 
 /// The bytes at `touched` written back into the file (as a writable map

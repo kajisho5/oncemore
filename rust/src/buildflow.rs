@@ -3707,8 +3707,12 @@ fn menu_vob_fits(menu_files: &[(String, Json)], transitions: &[(String, Json)]) 
 
 /// picture_count(mpg): the pictures of an encoded title's program stream
 pub fn picture_count(mpg: &str) -> Result<i64> {
-    let data = std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?;
-    match vtskit::ps::scan(&data) {
+    // (mapped: a title is gigabytes, §505; what cannot be, as an empty file, is read)
+    let data = match vtskit::mapped::Buffer::map(mpg) {
+        Ok(m) => m,
+        Err(_) => vtskit::mapped::Buffer::Mem(std::fs::read(mpg).or_else(|e| crate::lpcmfix::os_error(e, mpg))?),
+    };
+    match vtskit::ps::scan(data.base()) {
         Ok(st) => Ok(st.pictures.len() as i64),
         Err(e) => raise("VtsError", format!("{e:?}")),
     }

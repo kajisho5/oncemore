@@ -501,15 +501,11 @@ pub fn install_hint() -> String {
 
 /// tools.has_drawtext(): whether this ffmpeg lists the drawtext filter
 pub fn has_drawtext(ffmpeg: &str) -> bool {
-    let Ok(out) = std::process::Command::new(ffmpeg)
-        .args(["-hide_banner", "-filters"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-    else {
+    let cmd = [ffmpeg, "-hide_banner", "-filters"].map(String::from);
+    let Ok((_, out, _)) = crate::tools::capture(&mut crate::tools::ProcessHost::new(""), &cmd, false, None) else {
         return false;
     };
-    String::from_utf8_lossy(&out.stdout).lines().any(|l| {
+    String::from_utf8_lossy(&out).lines().any(|l| {
         let mut w = l.split_whitespace();
         w.next().is_some() && w.next() == Some("drawtext")
     })

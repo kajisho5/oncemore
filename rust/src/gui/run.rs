@@ -565,7 +565,11 @@ impl App {
         }
         // (its Fractions as text, as the Python App keeps them)
         let info = crate::buildflow::default_str(&self.cx().probe(full)?);
-        lock(&kept.probes).insert(key, info.clone());
+        let mut all = lock(&kept.probes);
+        if all.len() >= 2000 {
+            all.clear(); // (their files' old states too: asked for again as they are needed)
+        }
+        all.insert(key, info.clone());
         Ok(info)
     }
 
