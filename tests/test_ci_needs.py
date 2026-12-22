@@ -64,8 +64,13 @@ class SlowMachine(unittest.TestCase):
         page = [m for m in test_part.modules() if m != test_part.ALONE and test_part.drives_page(m)]
         with mock.patch.dict(os.environ):
             os.environ.pop("CI", None)
-            self.assertEqual(sorted(test_part.reached({"oncemore/gui/static/app.js"})), page)
-            self.assertEqual(test_part.reached({"docs/DECISIONS.md", "tests/test_faq.py"}), ["tests.test_faq"])
+            found = test_part.reached({"oncemore/gui/static/app.js"})
+            self.assertEqual([m for m in page if m not in found], [])
+            # (and what reads a changed file by its name: a help page's
+            # questions were first checked in CI for 1.6.30; §477)
+            self.assertIn("tests.test_faq", test_part.reached({"oncemore/gui/static/manual-ja.md"}))
+            self.assertEqual(len(found), len(set(found)))
+            self.assertEqual(test_part.reached({"oncemore/menu.py", "tests/test_faq.py"}), ["tests.test_faq"])
             os.environ["CI"] = "true"     # (its other jobs run them)
             self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
 

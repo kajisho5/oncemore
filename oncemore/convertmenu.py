@@ -27,7 +27,7 @@ import json
 import os
 
 from .errors import OncemoreError
-from .project import DEFAULT_BG, build_project, read_json, resolve_project_path
+from .project import DEFAULT_BG, build_project, page_spec, read_json, resolve_project_path
 
 MAX_MENU_ID = 100      # characters of a menu's own id (the schema's; DECISIONS §310)
 
@@ -149,8 +149,8 @@ def convert(data, title_id, path):
             code="convert_id_long", params={"id": title_id, "menu": long_ids[0],
                                             "max": MAX_MENU_ID})
     theme = disc.get("theme") or {}
-    entries = [_menu_entry(before.menu(mid), full, theme, before.disc.thumbnail_offset)
-               for mid in ids]
+    entries = [_menu_entry(before.menu(mid), page_spec(full, p), theme, before.disc.thumbnail_offset)
+               for p, mid in enumerate(ids)]
     had_menus = bool(data.get("menus"))
     del ti["auto_chapter_menu"]
     data.setdefault("menus", []).extend(entries)

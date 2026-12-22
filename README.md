@@ -301,7 +301,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   minutes, the last 30). **File > Revert to a saved version** goes back to one
   of them; Undo returns to where you were.
 * **Saving**: every edit is saved by itself, also when the window is closed
-  straight after it. A save that fails (a full disk, a drive that is gone)
+  straight after it, and Build starts with the edit made just before it (a
+  chapter's new name too). A save that fails (a full disk, a drive that is gone)
   is said in a red bar that stays until a save succeeds, and Build, Check
   and Transcode do not start meanwhile. When the project was changed
   elsewhere since the window read it (a second window, the command line, an
@@ -487,7 +488,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
   pages, turned with buttons to the next, previous or a given page; a
   heading or background shape can be on every page. Each page is a menu of
-  its own on the disc.
+  its own on the disc, and can have a background, a colour, music and a
+  motion background of its own (`page_looks`, §471).
 * **Layer break** (Disc panel, DVD-9): the chapter where a dual-layer disc
   goes on to its second layer, or the first one past the middle of the disc.
   The built-in ISO writer puts it on an ECC block, `oncemore iso` reports its
@@ -588,7 +590,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in
   the ruler), ⇧* on the keypad or ⇧⌘8 thumbnail (⌘⌥-drag from a chapter
-  mark: that chapter's), ⌘. / keypad + − timeline zoom, ⇧Space
+  mark: that chapter's), ⌘. / keypad + − timeline zoom (around the playhead, which stays in view; §472), ⇧Space
   preview, ⌥⇧1–4 workspaces, ? the list (Ctrl instead of ⌘ on other systems).
 * **The menu editor**: a tools strip (selection, rotate — drag an object
   around its centre, text — click where it goes, zoom, new button /
@@ -609,7 +611,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
   or the disc's first play) to a title, menu or playlist in the project panel
-  or the flowchart. In the **flowchart**, drag from one item to another to link
+  or the flowchart: what you let go on is what it links to (§474). In the **flowchart**, drag from one item to another to link
   them (first play, *When it ends*, or — from one of the buttons listed under a
   menu, or after picking it — a menu's button); a title, menu or playlist
   dragged in from the project panel links by where it lands (the disc: first
@@ -668,6 +670,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
   a button's own text takes line breaks, can rename its chapter, and a page's look can go to all pages of its menu, §466;
   when a chapter menu needs fewer pages, what linked to a page that is gone goes to the last one, §468;
+  its background, colour, music, motion background, heading and colours are set where they are seen, for all its pages or for one, with *Import…* beside every list of files, §471;
   the thumbnail can be chosen by playing the video, its time typed, or the next bright picture taken
   (chapters whose pictures are black, and a converted menu that fell behind its chapters, are said by the assistant and put right in one press, §465); the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
@@ -690,7 +693,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   image, a folder, a disc burned now or several copies, to the Build panel
   with the format and output chosen, or File > Burn disc image… (§318).
 * Everything is saved automatically to `my-disc/project.oncemore.json`;
-  ⌘Z / Ctrl+Z undoes. The UI follows your browser language (English/日本語;
+  ⌘Z / Ctrl+Z undoes. The UI follows your browser language, with what a check and a
+  build's log say (§476) (English/日本語;
   Edit > Preferences switches it, sets the brightness and the theme: Auto,
   the default, follows the system's light or dark appearance). Preferences
   are kept in `prefs.json` in the config folder (`ONCEMORE_CONFIG`), so they
@@ -1321,6 +1325,15 @@ heading between the margins, each label under the middle of its picture),
 `ellipse`, as a button's `thumbnail.mask`). In the app, the title's
 Properties > Chapter menu has every one of these, the thumbnail offset and
 the menu's length too.
+
+`pages` gives one page something of its own, over the settings above: a list
+in the pages' order, `null` for a page with nothing of its own, else an object
+with any of `title`, `background`, `background_color`, `background_video`,
+`audio`, `duration`, `highlight_color`, `select_color`, `normal_color` and
+`text_color` (`null` for no background, video or music). A page with a picture
+of its own does not take the menu's video. An ordinary menu with `pages` has
+the same as `page_looks` (`background`, `background_color`,
+`background_video`, `audio`). DECISIONS §471.
 
 **Converting a chapter menu to ordinary menus.** The settings above apply
 to every page and every chapter at once. To move one button, change one
@@ -2095,6 +2108,10 @@ By hand:
   image…** list the writers the computer reports (macOS: `hdiutil burn
   -list`; Linux: the optical drives, `/dev/sr0` …; ↻ looks again), the
   first one when none is chosen, and *Other* for a device typed by hand.
+  hdiutil is given the writer's path in the I/O Registry, never its name,
+  and nothing when it is the only one (§477). A burn that fails after a
+  build has **Burn this image again…** beside its error: nothing is built
+  again.
 * **Many copies** — build the image once, then **File > Burn disc image…**
   in the app burns it again and again: choose the `.iso` (the chooser opens
   on `output/`, and shows its size and whether it is a DVD or a Blu-ray),

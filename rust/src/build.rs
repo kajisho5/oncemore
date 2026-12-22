@@ -452,8 +452,35 @@ const STILL_DEFAULT: f64 = 5.0;
 const MANUAL_SECONDS: f64 = 1.0;
 const MIN_BUTTON_GAP: f64 = 1.0;
 const LPCM_DITHERS: [&str; 4] = ["triangular", "triangular_hp", "shibata", "none"];
-const CM_OWN_KEYS: [&str; 5] = ["id", "title", "back", "return_to", "thumbnail_offset"];
+const CM_OWN_KEYS: [&str; 6] = ["id", "title", "back", "return_to", "thumbnail_offset", "pages"];
 const TRANSITION_ACTIONS: [&str; 5] = ["menu", "title", "chapter", "playlist", "playall"];
+
+/// A chapter menu's settings for page `p` (from 0): its own over the menu's
+/// (auto_chapter_menu.pages; §471). A page with a picture of its own does not
+/// take the menu's video, which would cover it.
+pub fn page_spec(spec: &[(String, Json)], p: usize) -> Vec<(String, Json)> {
+    let own = page_own(spec.iter().find(|(k, _)| k == "pages").map(|(_, v)| v), p);
+    let mut out: Vec<(String, Json)> = spec.iter().filter(|(k, _)| k != "pages").cloned().collect();
+    let has = |k: &str| own.iter().any(|(x, _)| x == k);
+    if own.iter().any(|(k, v)| k == "background" && v.truthy()) && !has("background_video") {
+        out.retain(|(k, _)| k != "background_video");
+    }
+    for (k, v) in own {
+        json::set(&mut out, &k, v);
+    }
+    out
+}
+
+/// What page `p` has of its own in `pages`
+fn page_own(pages: Option<&Json>, p: usize) -> Vec<(String, Json)> {
+    match pages {
+        Some(Json::Arr(a)) => match a.get(p) {
+            Some(Json::Obj(o)) => o.clone(),
+            _ => vec![],
+        },
+        _ => vec![],
+    }
+}
 
 /// max(len(t.angles) for t in project.titles), 0 without titles
 fn most_angles(project: &crate::model::Project) -> i64 {
@@ -997,7 +1024,7 @@ impl Builder<'_> {
         let mut menus: Vec<Menu> = Vec::new();
         for (i, m) in arr_of(d.get("menus")).iter().enumerate() {
             let built = self.menu(i, m)?;
-            let pages = self.paginate(i, built)?;
+            let pages = self.paginate(i, built, m)?;
             menus.extend(pages);
         }
         let user_menu_ids: Vec<String> = menus
@@ -1168,7 +1195,45 @@ impl Builder<'_> {
         }
     }
 
-    fn paginate(&mut self, i: usize, menu: Menu) -> Result<Vec<Menu>> {
+    /// What page `n` of a menu has of its own (page_looks; §471): its
+    /// background, the video behind it, its colour and its music. A crop or a
+    /// brightness set for the menu's background is not for another one.
+    fn page_look(&mut self, at: &str, page: &mut Menu, m: &Json, n: i64) -> Result<()> {
+        let looks = m.get("page_looks");
+        let own = page_own(looks, n as usize - 1);
+        if own.is_empty() {
+            return Ok(());
+        }
+        let own_j = Json::Obj(own);
+        let mut spec: Vec<(String, Json)> = match m {
+            Json::Obj(o) => o.iter().filter(|(k, _)| k != "page_looks").cloned().collect(),
+            _ => vec![],
+        };
+        json::set(&mut spec, "pages", looks.cloned().unwrap_or(Json::Null));
+        let spec = Json::Obj(page_spec(&spec, n as usize - 1));
+        if let Some(v) = own_j.get("background") {
+            page.background = self.file(&format!("{at}.background"), v);
+        }
+        if let Some(v) = own_j.get("background_video") {
+            page.background_video = self.file(&format!("{at}.background_video"), v);
+        }
+        if let Some(v) = own_j.get("audio") {
+            page.audio = self.file(&format!("{at}.audio"), v);
+        }
+        if has(&own_j, "background") || has(&own_j, "background_video") {
+            page.background_adjust = None;
+            if !truthy(&spec, "background_video") {
+                page.background_video = None;
+            }
+        }
+        if let Some(v) = own_j.get("background_color") {
+            page.background_color = v.clone();
+        }
+        page.duration = self.themed_duration(&spec)?;
+        Ok(())
+    }
+
+    fn paginate(&mut self, i: usize, menu: Menu, m: &Json) -> Result<Vec<Menu>> {
         if menu.pages == 1 {
             return Ok(vec![menu]);
         }
@@ -1223,6 +1288,7 @@ impl Builder<'_> {
             page.shapes = menu.shapes.iter().filter(|x| on(&x.page)).cloned().collect();
             page.images = menu.images.iter().filter(|x| on(&x.page)).cloned().collect();
             page.default_button = default_button;
+            self.page_look(&format!("{at}.page_looks[{}]", n - 1), &mut page, m, n)?;
             out.push(page);
         }
         Ok(out)
@@ -3181,7 +3247,6 @@ impl Builder<'_> {
             None => default_menu.clone(),
         };
         let fmt = str_of(&get_or(spec, "label_format", s("Chapter {n}")));
-        let color = get_or(spec, "text_color", self.themed("text_color"));
         let hh = disc.height();
         let ww = disc.width();
         let mut per_page = get_or(spec, "chapters_per_page", Json::Int(CHAPTERS_PER_PAGE));
@@ -3468,15 +3533,14 @@ impl Builder<'_> {
         for p in 2..=pages.len() {
             ids.push(format!("{base_id}_{p}"));
         }
-        let heading = match spec.get("title") {
-            Some(Json::Str(h)) => Json::str(&one_line(h)),
-            Some(other) => other.clone(),
-            None => match &title.name {
-                Json::Str(h) => Json::str(&one_line(h)),
-                other => other.clone(),
-            },
+        // (a page's own background, music, heading and colours, over the
+        // menu's; one past the last page waits for the chapters to reach it; §471)
+        let whole: Vec<(String, Json)> = match spec {
+            Json::Obj(o) => o.clone(),
+            _ => vec![],
         };
-        if truthy(spec, "animated_thumbnails") && !truthy(spec, "background_video") {
+        let own_pages: Vec<Json> = (0..pages.len()).map(|p| Json::Obj(page_spec(&whole, p))).collect();
+        if truthy(spec, "animated_thumbnails") && !own_pages.iter().any(|x| truthy(x, "background_video")) {
             self.warn_once(format!(
                 "{}.animated_thumbnails needs background_video; the thumbnails stay still",
                 at(&["animated_thumbnails", "background_video"])
@@ -3492,6 +3556,24 @@ impl Builder<'_> {
         let mut out = Vec::new();
         for (p, chaps) in pages.iter().enumerate() {
             let mut buttons: Vec<Button> = Vec::new();
+            let page = &own_pages[p];
+            let given = page_own(spec.get("pages"), p);
+            let place = |key: &str| -> String {
+                if given.iter().any(|(k, _)| k == key) {
+                    format!("{}.pages[{p}].{key}", at(&["pages"]))
+                } else {
+                    format!("{}.{key}", at(&[key]))
+                }
+            };
+            let color = get_or(page, "text_color", self.themed("text_color"));
+            let heading = match page.get("title") {
+                Some(Json::Str(h)) => Json::str(&one_line(h)),
+                Some(other) => other.clone(),
+                None => match &title.name {
+                    Json::Str(h) => Json::str(&one_line(h)),
+                    other => other.clone(),
+                },
+            };
             let labels: Vec<Vec<char>> = if labelled {
                 let texts: Vec<Vec<char>> = chaps.iter().map(|&ci| names[ci].clone()).collect();
                 ms.fit_apart(&texts, label_w as f64, ls, lines)
@@ -3651,29 +3733,23 @@ impl Builder<'_> {
                     )
                 }
             };
-            let background_video = self.file(
-                &format!("{}.background_video", at(&["background_video"])),
-                &getn(spec, "background_video"),
-            );
-            let background = self.file(
-                &format!("{}.background", at(&["background"])),
-                &getn(spec, "background"),
-            );
-            let audio = self.file(&format!("{}.audio", at(&["audio"])), &getn(spec, "audio"));
+            let background_video = self.file(&place("background_video"), &getn(page, "background_video"));
+            let background = self.file(&place("background"), &getn(page, "background"));
+            let audio = self.file(&place("audio"), &getn(page, "audio"));
             out.push(Menu {
                 id: ids[p].clone(),
                 background_video,
                 background,
                 background_color: get_or(
-                    spec,
+                    page,
                     "background_color",
                     self.themed_or("background_color", s(DEFAULT_BG)),
                 ),
                 audio,
-                duration: self.themed_duration(spec)?,
-                highlight_color: get_or(spec, "highlight_color", self.themed("highlight_color")),
-                select_color: get_or(spec, "select_color", self.themed("select_color")),
-                normal_color: getn(spec, "normal_color"),
+                duration: self.themed_duration(page)?,
+                highlight_color: get_or(page, "highlight_color", self.themed("highlight_color")),
+                select_color: get_or(page, "select_color", self.themed("select_color")),
+                normal_color: getn(page, "normal_color"),
                 highlight_width: self.themed("highlight_width"),
                 themed_width: true,
                 texts: vec![Text::plain(

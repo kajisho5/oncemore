@@ -165,7 +165,7 @@ class TestApp285(unittest.TestCase):
                 page.wait_for_timeout(150)
             page.wait_for_timeout(1500)
             shown = page.evaluate("document.querySelectorAll('.tl-lane.video img').length")
-            self.assertEqual(shown, 200)                     # (the strip has its 200 pictures)
+            self.assertEqual(shown, 201)                     # (the strip has all its pictures: 200, and the one it starts in; §472)
             # those in view and near it, fewer than one strip (1.6.17 asked for 757)
             self.assertLess(len(asked), 200, len(asked))
             # those of a zoom left before they came are dropped, not waited

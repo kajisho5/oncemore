@@ -71,7 +71,9 @@ class Faq(unittest.TestCase):
                 for q, a in pairs:
                     for bold in re.findall(r"\*\*([^*]+)\*\*", a):
                         for part in bold.split(" > "):
-                            self.assertIn(part, words, (lang, gid, q))
+                            # (a word with a number in it is said with one: "Only page 2")
+                            self.assertIn(part if part in words else re.sub(r"\d+", "{n}", part),
+                                          words, (lang, gid, q))
 
     def test_only_what_the_help_can_draw(self):
         # (helpSections in app.js has no lists in lists: an indented "* " is

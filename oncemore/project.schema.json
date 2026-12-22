@@ -382,6 +382,67 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "pages": {
+          "type": "array",
+          "maxItems": 999,
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video. A title's own; not in disc.chapter_menu (DECISIONS §471).",
+          "items": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "This page's heading."
+                  },
+                  "background": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "background_color": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "background_video": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's motion background; null for none."
+                  },
+                  "audio": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "duration": {
+                    "type": "number",
+                    "minimum": 1,
+                    "description": "The menu's loop length in seconds; at most 1800 on a DVD (DECISIONS §181, §317)."
+                  },
+                  "highlight_color": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "select_color": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "normal_color": {
+                    "$ref": "#/$defs/color"
+                  },
+                  "text_color": {
+                    "$ref": "#/$defs/color"
+                  }
+                }
+              }
+            ]
+          }
+        },
         "id": {
           "$ref": "#/$defs/id",
           "description": "Menu id. Default: chapters_<title id>. Extra pages get _2, _3, ..."
@@ -449,7 +510,10 @@
           "description": "The menu's loop length in seconds; at most 1800 on a DVD (DECISIONS §181, §317)."
         },
         "background_video": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Motion background for the chapter menu."
         },
         "animated_thumbnails": {
@@ -1324,6 +1388,49 @@
           "maximum": 99,
           "default": 1,
           "description": "How many pages the menu has (Menu > Add New Page). Its texts, buttons, rectangles and pictures with a page are on that page only; the rest are on every page. Buttons go to another page with page:next, page:prev or page:<n>, and menu:<id>:<button> opens the page that holds the button. On the disc each page is a menu of its own."
+        },
+        "page_looks": {
+          "type": "array",
+          "maxItems": 99,
+          "description": "What each page has of its own, in the pages' order, over this menu's settings: null for a page with nothing of its own. A picture of a page's own is not covered by the menu's background_video, and background_adjust is for the menu's own background (DECISIONS §471).",
+          "items": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "background": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's still image; null: none."
+                  },
+                  "background_color": {
+                    "$ref": "#/$defs/color",
+                    "description": "This page's background color."
+                  },
+                  "background_video": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's motion background; null: none."
+                  },
+                  "audio": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "This page's music; null: none."
+                  }
+                }
+              }
+            ]
+          }
         },
         "background": {
           "type": [

@@ -466,7 +466,7 @@ LPCM_BITS = ("auto", 16, 24)
 DITHERS = ("triangular", "triangular_hp", "shibata", "none")
 
 # a chapter menu's keys that are one title's alone: never in disc.chapter_menu (§338)
-CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset")
+CM_OWN_KEYS = ("id", "title", "back", "return_to", "thumbnail_offset", "pages")
 
 @dataclass
 class Disc:
@@ -1128,6 +1128,19 @@ def _page_format_ok(fmt):
 _BREAKS = re.compile(r"\r\n|[\n\r\t\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 
+def page_spec(spec, p):
+    """A chapter menu's settings for page `p` (from 0): its own over the
+    menu's (auto_chapter_menu.pages; §471). A page with a picture of its own
+    does not take the menu's video, which would cover it."""
+    pages = spec.get("pages") or []
+    own = (pages[p] if p < len(pages) else None) or {}
+    out = {k: v for k, v in spec.items() if k != "pages"}
+    if own.get("background") and "background_video" not in own:
+        out.pop("background_video", None)
+    out.update(own)
+    return out
+
+
 def one_line(text):
     """A name as one line: a line break or tab in it a space, and the spaces
     at its ends left out. Names (a title's, a chapter's, a button's label,
@@ -1695,7 +1708,7 @@ class _Builder:
 
         menus = []
         for i, m in enumerate(d.get("menus", [])):
-            menus.extend(self.paginate(i, self.menu(i, m, disc)))
+            menus.extend(self.paginate(i, self.menu(i, m, disc), m))
         user_menu_ids = [m.id for m in menus if not m.page_of]
 
         # first_play / default end actions need to know the menus
@@ -1777,7 +1790,7 @@ class _Builder:
         self.check_refs(project, user_menu_ids)
         return project
 
-    def paginate(self, i, menu):
+    def paginate(self, i, menu, m):
         """A menu with pages as one Menu per page: page 1 keeps the menu's id,
         page n is <id>~n. Each holds the objects of its page and those of
         every page; page:next / page:prev / page:<n> become links to the
@@ -1807,9 +1820,28 @@ class _Builder:
             ids = {b.id for b in buttons}
             out.append(dataclasses.replace(
                 menu, id=page_id(menu.id, n), page_of=menu.id, page=n, buttons=buttons,
+                **self.page_look(f"{where}.page_looks[{n - 1}]", menu, m, n),
                 texts=on(menu.texts), shapes=on(menu.shapes), images=on(menu.images),
                 default_button=menu.default_button if menu.default_button in ids else None))
         return out
+
+    def page_look(self, where, menu, m, n):
+        """What page `n` of a menu has of its own (page_looks; §471): its
+        background, the video behind it, its colour and its music. A crop or
+        a brightness set for the menu's background is not for another one."""
+        looks = m.get("page_looks") or []
+        own = (looks[n - 1] if n <= len(looks) else None) or {}
+        if not own:
+            return {}
+        spec = page_spec({**{k: v for k, v in m.items() if k != "page_looks"}, "pages": looks}, n - 1)
+        out = {k: self.file(f"{where}.{k}", own[k]) for k in ("background", "background_video", "audio") if k in own}
+        if "background" in own or "background_video" in own:
+            out["background_adjust"] = None
+            if not spec.get("background_video"):
+                out["background_video"] = None
+        if "background_color" in own:
+            out["background_color"] = own["background_color"]
+        return {**out, "duration": self.themed_duration(spec)}
 
     def unique(self, ids, where):
         seen = set()
@@ -2719,7 +2751,6 @@ class _Builder:
         base_id = spec.get("id", f"chapters_{title.id}")
         back = spec.get("back", default_menu)
         fmt = spec.get("label_format", "Chapter {n}")
-        color = spec.get("text_color", self.themed("text_color"))
         H = disc.height
         k = H / 480
         per_page = spec.get("chapters_per_page", CHAPTERS_PER_PAGE)
@@ -2839,8 +2870,10 @@ class _Builder:
         nav_y = nav_row(H, nav_size, tall)
         pages = [list(range(s, min(s + per_page, n))) for s in range(0, n, per_page)]
         ids = [base_id] + [f"{base_id}_{p}" for p in range(2, len(pages) + 1)]
-        heading = one_line(spec.get("title", title.name))
-        if spec.get("animated_thumbnails") and not spec.get("background_video"):
+        # (a page's own background, music, heading and colours, over the
+        # menu's; one past the last page waits for the chapters to reach it; §471)
+        own_pages = [page_spec(spec, p) for p in range(len(pages))]
+        if spec.get("animated_thumbnails") and not any(x.get("background_video") for x in own_pages):
             self.warn(f"{at('animated_thumbnails', 'background_video')}.animated_thumbnails "
                       "needs background_video; the thumbnails stay still")
         still = self.still_menu(at("still", "fade_out", "loop_point", "buttons_at_loop"),
@@ -2848,6 +2881,14 @@ class _Builder:
         out = []
         for p, chaps in enumerate(pages):
             buttons = []
+            page = own_pages[p]
+            given = (spec.get("pages") or [])[p:p + 1]
+            given = given[0] if given and given[0] else {}
+
+            def place(key, p=p, given=given):
+                return f"{at('pages')}.pages[{p}].{key}" if key in given else f"{at(key)}.{key}"
+            color = page.get("text_color", self.themed("text_color"))
+            heading = one_line(page.get("title", title.name))
             # (two names cut to the same label keep their ends; §193)
             labels = _fit_apart([names[ci] for ci in chaps], grid["label_w"], label_size,
                                 disc, lines) if labelled else [""] * len(chaps)
@@ -2919,16 +2960,15 @@ class _Builder:
                 hx = max(left, round(left + (disc.width - 2 * left - w) / 2))
             out.append(Menu(
                 id=ids[p],
-                background_video=self.file(f"{at('background_video')}.background_video",
-                                           spec.get("background_video")),
-                background=self.file(f"{at('background')}.background", spec.get("background")),
-                background_color=spec.get("background_color",
+                background_video=self.file(place("background_video"), page.get("background_video")),
+                background=self.file(place("background"), page.get("background")),
+                background_color=page.get("background_color",
                                           self.themed("background_color", DEFAULT_BG)),
-                audio=self.file(f"{at('audio')}.audio", spec.get("audio")),
-                duration=self.themed_duration(spec),
-                highlight_color=spec.get("highlight_color", self.themed("highlight_color")),
-                select_color=spec.get("select_color", self.themed("select_color")),
-                normal_color=spec.get("normal_color"),
+                audio=self.file(place("audio"), page.get("audio")),
+                duration=self.themed_duration(page),
+                highlight_color=page.get("highlight_color", self.themed("highlight_color")),
+                select_color=page.get("select_color", self.themed("select_color")),
+                normal_color=page.get("normal_color"),
                 highlight_width=self.themed("highlight_width"),
                 themed_width=True,
                 texts=[Text(shown + page_label, hx, heading_y(H), heading_size, color)],

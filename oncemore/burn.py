@@ -90,28 +90,55 @@ def command(iso, device=None, layer_break=None, speed=None, test=False):
     return [exe, "-dvd-compat", *lb, *sp, "-Z", f"{device}={iso}"]
 
 
+# hdiutil's list (§477): a line for each writer, "<vendor> <product> via <bus>
+# (<how far Apple supports it>)", and the path in the I/O Registry that
+# -device takes on a line of its own. -device looks a writer up by that path
+# alone: given anything else it says "no CD/DVD drives present".
+MAC_PATH = re.compile(r"IO[A-Za-z]+:/")
+MAC_NAME = re.compile(r"(.+) via (\S+) \(\w+\)")
+
+
 def parse_hdiutil_list(text):
-    """The writers in the output of `hdiutil burn -list`. Its man page says
-    the list gives each device by a path `-device` takes; the shape read here
-    is a line starting at the left for each device (its path) and indented
-    `Key: Value` lines under it (Vendor, Product, ...). Not observed on a Mac
-    here: a line the shape does not fit is left out, and the app's free text
-    stays for a writer not listed (DECISIONS §199)."""
+    """The writers in the output of `hdiutil burn -list`: "device" is the path
+    -device takes (the writer's own line when the list gives no path: `burn`
+    then leaves -device out), "name" what to show. Indented `Key: Value` lines
+    (Vendor, Product), as read before 1.6.30, name a writer too."""
     out = []
     for line in text.splitlines():
-        if not line.strip():
+        said = line.strip()
+        if not said:
             continue
-        if not line[:1].isspace():
-            out.append({"device": line.strip(), "info": {}})
-        elif out and ":" in line:
-            key, _, value = line.strip().partition(":")
+        if MAC_PATH.match(said):
+            if out and not out[-1]["path"]:
+                out[-1]["path"] = said
+            else:
+                out.append({"line": said, "path": said, "info": {}})
+        elif not line[:1].isspace():
+            out.append({"line": said, "path": "", "info": {}})
+        elif out and ":" in said:
+            key, _, value = said.partition(":")
             out[-1]["info"][key.strip().lower()] = value.strip()
     drives = []
     for d in out:
-        info = d["info"]
-        name = " ".join(x for x in (info.get("vendor"), info.get("product")) if x)
-        drives.append({"device": d["device"], "name": name or d["device"]})
+        info, m = d["info"], MAC_NAME.fullmatch(d["line"])
+        name = " ".join(x for x in (info.get("vendor"), info.get("product")) if x) or \
+            (f"{' '.join(m[1].split())} ({m[2]})" if m else d["line"])
+        drives.append({"device": d["path"] or d["line"], "name": name})
     return drives
+
+
+def mac_device(device, found):
+    """What -device is given for the writer `device`, chosen from the list
+    `found` or named by hand: its path; None, to leave -device out, when it is
+    the only writer there is (hdiutil then uses it, whatever the list says of
+    it) or when no path is known for it."""
+    if not device:
+        return None
+    named = [d for d in found if device in (d["device"], d["name"])]
+    if named and len(found) == 1:
+        return None
+    path = named[0]["device"] if named else device
+    return path if "/" in path else None
 
 
 def drives(sysfs="/sys/block", run=None):
@@ -234,8 +261,8 @@ def check_size(iso, kind, rep=None):
 # words any burner uses, not messages copied from one; a log that matches
 # none gets the general hint. Checked in this order (the first match wins).
 PROBLEMS = [
-    # no writer: "no device", "no burner", "no drive", "could not find ... device"
-    ("no_writer", r"\bno (?:device|burner|drive|writer|recorder)s?\b|"
+    # no writer: "no device", "no burner", "no CD/DVD drives present", "could not find ... device"
+    ("no_writer", r"\bno (?:cd/dvd )?(?:device|burner|drive|writer|recorder)s?\b|"
                   r"(?:could not|couldn't|unable to) find (?:a |the |any )?"
                   r"(?:device|burner|drive|writer|recorder)",
      "No disc writer was found. Connect the writer (and switch it on), or name it as the "
@@ -384,7 +411,8 @@ def burn(iso, rep, device=None, log=None, layer_break="auto", speed=None, test=F
     if layer_break and tools.is_macos():
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself")
     # (test only when asked: the call is otherwise as before)
-    cmd = command(iso, device, layer_break, speed, **({"test": True} if test else {}))
+    writer = mac_device(device, drives()) if device and tools.is_macos() else device
+    cmd = command(iso, writer, layer_break, speed, **({"test": True} if test else {}))
     what = ("Test write (the laser off)" if test else "Burning the disc") + \
         (f" ({item})" if item else "")
     deadline = None if not wait_blank else time.monotonic() + wait_blank
@@ -455,7 +483,7 @@ def _run(cmd, iso, device, rep, log, item):
             "Burning was stopped before the end: the disc may be unusable",
             hint="Try the disc in a player or a computer; if it does not play, throw it away "
                  "and burn the image again on a new blank disc.",
-            details={"problem": "burn_stopped"}) from e
+            details={"problem": "burn_stopped", "image": iso}) from e
     except ToolFailedError as e:
         # (the raw output stays: the log file and its tail; a hint is added)
         text = e.details.get("output") or ""
@@ -474,7 +502,7 @@ def _run(cmd, iso, device, rep, log, item):
         problem, hint = failure_hint(text, e.details.get("log"))
         # (the burn is what failed, whatever the writer's words: §198)
         message = e.message if e.code in (None, "tool_failed") else "burning the disc failed"
-        raise ToolFailedError(message, hint=hint, details=dict(e.details, problem=problem),
+        raise ToolFailedError(message, hint=hint, details=dict(e.details, problem=problem, image=iso),
                               code="burn_failed", params={"problem": problem}) from e
 
 

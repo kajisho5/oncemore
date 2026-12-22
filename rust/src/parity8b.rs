@@ -618,7 +618,8 @@ fn burn_one(name: &str, x: &[Json]) -> Result<Json> {
     let x = |k: usize| a(x, k);
     Ok(match name {
         "check_speed" => burn::check_speed(&x(0))?.map_or(Json::Null, |v| v.json()),
-        "parse_hdiutil_list" => burn::parse_hdiutil_list(&s(&x(0))),
+        "parse_hdiutil_list" => burn::parse_hdiutil_list(&s(&x(0)))?,
+        "mac_device" => burn::mac_device(x(0).as_str(), &x(1)).map_or(Json::Null, Json::Str),
         "failure_hint" => {
             let (p, h) = burn::failure_hint(&s(&x(0)), &x(1))?;
             Json::Arr(vec![Json::Str(p), Json::Str(h)])
