@@ -9,7 +9,7 @@ const I18N = {
     add: "+ Add", add_files: "Drop files here or click to add",
     saved: "Saved", saving: "Saving…", unsaved: "Unsaved", save_error: "Save failed",
     save_failed: "The project could not be saved ({why}). Your changes are only in this window until a save succeeds.",
-    project_gone: "The project's folder is not where it was ({dir}): moved, renamed, or on a disk that is not connected. Your edits are kept in this window.",
+    err_project_gone: "The project's folder is not where it was ({dir}): moved, renamed, or on a disk that is not connected. Your edits are kept in this window.",
     project_gone_open: "Open it where it is now…", project_gone_leave: "Opened where it is now, the same project keeps the edits made here; another project does not. Go on?", edits_carried: "The edits made before were put into the project again.",
     warn_very_low: "the picture gets only {rate} Mbit/s on average: it will look blocky. Use a DVD-9 (two layers) or split the show over two discs.",
     past_end_n: "{n} chapters of “{t}” are after the end of the video ({end} s).", past_end_open: "Open the title", past_end_delete: "Delete them ({n})",
@@ -731,7 +731,7 @@ const I18N = {
     add: "＋追加", add_files: "ここにファイルをドロップ、またはクリックして追加",
     saved: "保存済み", saving: "保存中…", unsaved: "未保存", save_error: "保存に失敗",
     save_failed: "プロジェクトを保存できませんでした（{why}）。保存できるまで、変更はこのウインドウの中にしかありません。",
-    project_gone: "プロジェクトのフォルダーが元の場所（{dir}）にありません。移動したか、名前を変えたか、ディスクがつながっていません。編集した内容はこのウインドウに残っています。",
+    err_project_gone: "プロジェクトのフォルダーが元の場所（{dir}）にありません。移動したか、名前を変えたか、ディスクがつながっていません。編集した内容はこのウインドウに残っています。",
     project_gone_open: "今ある場所から開く…", project_gone_leave: "移動した同じプロジェクトを開くと、ここでの編集を引き継ぎます。別のプロジェクトを開くと、編集は失われます。続けますか？", edits_carried: "開く前の編集を、プロジェクトに入れ直しました。",
     warn_very_low: "映像の平均ビットレートが {rate} Mbit/s しかなく、映像がブロック状に崩れて見えます。DVD-9（2 層）にするか、2 枚に分けてください。",
     past_end_n: "「{t}」のチャプター {n} 個が、映像の終わり（{end} 秒）より後ろにあります。", past_end_open: "タイトルを開く", past_end_delete: "まとめて削除（{n} 個）",
@@ -2278,7 +2278,7 @@ async function savedOrSay() {
 function saveProblemText() {
   const sp = S.saveProblem;
   if (!sp) return "";
-  return sp.code === "project_gone" ? t("project_gone", { dir: S.dir }) : sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
+  return sp.code === "project_gone" ? t("err_project_gone", { dir: S.dir }) : sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
 }
 // a failed save: a banner that stays until a save succeeds
 function renderSaveBanner() {
@@ -7590,7 +7590,18 @@ function renderBuild(m, jobOnly = false) {
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
       ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
       <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button>`;
-  const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
+  // (what came last is on top: a disc of many titles has more steps than the panel shows; §459)
+  const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
+      ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
+      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+  ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     // (the step a job failed or was stopped in is not done: ✕ at its last progress; §266)
     const failed = i === steps.length - 1 && !!job && job.done && (job.ok === false || !!error);
@@ -7604,17 +7615,7 @@ function renderBuild(m, jobOnly = false) {
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
-  }).join("")}</ul></div>` : ""}
-  ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
-      ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
-      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
-      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
-      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
-      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
-      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+  }).reverse().join("")}</ul></div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   const bindJob = () => {
     $("#start").onclick = startBuild;
@@ -7634,6 +7635,7 @@ function renderBuild(m, jobOnly = false) {
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
+    <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
@@ -7677,8 +7679,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
-  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>
-  <div id="build-job" style="display:contents">${jobHtml}</div>`;
+  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
   $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)

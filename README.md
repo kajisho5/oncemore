@@ -2153,6 +2153,7 @@ By hand:
   never removes the first one's work. The app runs one job at a time (burns on several writers
   are the exception, above) and says which one
   runs (a build, a transcode or a burn). While a build runs, the Build panel
+  shows it under its buttons, the step under way first (§459), and
   redraws only its buttons and the build's progress, so a field being typed
   in or a list left open there stays as it is. Build and Burn clicked twice
   before the server answers start one job (§263), and the step a job failed

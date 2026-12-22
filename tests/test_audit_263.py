@@ -190,7 +190,7 @@ class TestAudit263(unittest.TestCase):
                   div.remove();
                 }
                 S.job = null; S.jobEvents = []; return out; }""")
-            self.assertEqual(marks[0], [["✓", "", "100%"], ["✕", "step-failed", "40%"]])
+            self.assertEqual(marks[0], [["✕", "step-failed", "40%"], ["✓", "", "100%"]])
             self.assertEqual(marks[1], [["✓", "", "100%"], ["✓", "", "100%"]])
             self.assertEqual(errors, [])
             browser.close()

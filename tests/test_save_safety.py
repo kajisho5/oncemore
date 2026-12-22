@@ -158,6 +158,7 @@ class TestSaveIdentity(Base):
             for body in ({"rev": st["rev"]}, {"force": True}):
                 code, r = self.put(st["project"], dir=st["dir"], **body)
                 self.assertEqual((code, r["code"]), (409, "project_gone"))
+                self.assertEqual(r["params"], {"dir": st["dir"]})
                 self.assertFalse(os.path.exists(st["dir"]))
         finally:
             os.rename(moved, st["dir"])

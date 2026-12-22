@@ -600,7 +600,7 @@ class App:
             if not now and not os.path.isdir(self.dir):
                 # (moved, renamed, or its disk gone: not a change made elsewhere; §459)
                 raise SaveConflict(f"the project's folder is not there any more: {self.dir}",
-                                   code="project_gone")
+                                   code="project_gone", params={"dir": self.dir})
             if force:
                 rev = None
             if rev is not None and rev != now and not (

@@ -513,7 +513,7 @@ pub(super) fn save(
         return Err(Fail::Conflict {
             message: format!("the project's folder is not there any more: {}", app.dir()),
             code: Json::str("project_gone"),
-            params: Json::Null,
+            params: obj(vec![("dir", Json::Str(app.dir()))]),
         });
     }
     let rev_read = if force { None } else { rev_read };

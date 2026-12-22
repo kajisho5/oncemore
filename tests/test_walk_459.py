@@ -140,12 +140,22 @@ class TestFiles(unittest.TestCase):
             size = "(() => { const e = document.querySelector('#sidebar .build-panel'); return [e.clientHeight, e.scrollHeight]; })()"
             before = page.evaluate(size)
             page.evaluate("""() => { S.job = { id: "j1", done: false }; S.jobNext = 0;
-              S.jobEvents = Array.from({ length: 60 }, (_, i) => ({ type: "step", message: "step " + i }));
+              S.jobEvents = Array.from({ length: 60 }, (_, i) => ({ event: "step", step: "encode", item: "t" + i, message: "step " + i }));
               renderAll(); }""")
             now = page.evaluate(size)
             page.screenshot(path=os.environ["SHOT"]) if os.environ.get("SHOT") else None
             self.assertGreaterEqual(now[0], min(before[0], now[1]) - 2, (before, now))
             self.assertGreaterEqual(now[0], now[1] - 2, "the settings are cut off")
+            # how the job goes is seen without scrolling, right under the buttons
+            self.assertGreater(page.locator("#build-job").evaluate("(e) => e.offsetHeight"), 0)
+            top = page.locator("#build-job").evaluate("(e) => [e.getBoundingClientRect().top, document.querySelector('#sidebar').getBoundingClientRect().bottom]")
+            self.assertLess(top[0], top[1] - 100)
+            # with more steps than fit, the one under way is on top, and so is how it ended
+            self.assertIn("t59", page.locator("#build-job .steps li").first.inner_text())
+            page.evaluate("""() => { S.job.done = true; S.job.ok = false;
+              S.jobEvents.push({ event: "error", message: "no" }); renderAll(); }""")
+            seen = page.locator("#build-error-head").evaluate("(e) => e.getBoundingClientRect().bottom")
+            self.assertLess(seen, top[1])
             page.evaluate("S.job = null")
             self.assertEqual(errors, [])
             browser.close()

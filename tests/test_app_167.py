@@ -276,7 +276,7 @@ class TestApp167(unittest.TestCase):
                 {event: 'step', step: 'menu', item: 'chapters', message: "Rendering menu 'chapters'"}];
                 select('build'); }""")
             steps = page.locator("ul.steps .label span[title]").all_inner_texts()
-            self.assertEqual(steps, ["タイトル「Sample Title A」をエンコード", "メニュー「チャプター（Sample Title A）」を作成"])
+            self.assertEqual(steps, ["メニュー「チャプター（Sample Title A）」を作成", "タイトル「Sample Title A」をエンコード"])
             # the flowchart's arrows: names and Japanese, no ids
             page.evaluate("S.job = null; window.oncemoreCommand('ws_flow')")
             page.wait_for_selector("#flow svg", timeout=120000)

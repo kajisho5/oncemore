@@ -13282,7 +13282,9 @@ The second half of the walk of §458 (files, saving, checking, building).
   image is offered instead.
 * A picture rate under the lowest one is said in the app's language, with the
   button that splits the show. A result says when the project was changed after
-  it. The Build panel keeps its height while a job is shown under it.
+  it. The Build panel keeps its height while a job is shown in it, and
+  the job is right under its buttons, not below the settings: the step under
+  way first, how it ended above the steps.
 * A path typed in *Import from disc*, *Link files* or *Burn image to disc* before
   the first folder had been listed was replaced by that folder's path. It stays.
 
