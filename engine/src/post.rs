@@ -1,7 +1,7 @@
 use crate::{font::Font, math::*, rt::Out};
 use std::ffi::{c_char, c_int, c_void, CString};
-#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32 }
-pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0. };
+#[derive(Clone, Copy)] pub struct Look { pub exp: f32, pub bloom: f32, pub streak: f32, pub shaft: Option<(f32, f32, f32, f32)>, pub ca: f32, pub vig: f32, pub grain: f32, pub sat: f32, pub tint: V3, pub fade: f32, pub flash: f32, pub halo: f32, pub low: f32, pub lowr: f32 }
+pub const LOOK: Look = Look { exp: 1., bloom: 0.10, streak: 0.05, shaft: None, ca: 0.0012, vig: 0.42, grain: 0.022, sat: 1.06, tint: V3::ONE, fade: 1., flash: 0., halo: 0.05, low: 0., lowr: 0.75 };
 /// words over the picture; x, y (the baseline) and size (of the capitals) on a 1920 x 1080 frame; al: -1 from x, 0 round x, 1 up to x
 #[derive(Clone)] pub struct Label { pub f: usize, pub s: String, pub x: f32, pub y: f32, pub size: f32, pub track: f32, pub col: V3, pub a: f32, pub al: i8 }
 
@@ -42,7 +42,7 @@ impl Img {
     fn half(&self, th: usize) -> Img { let mut o = Img::new(self.w.div_ceil(2), self.h.div_ceil(2)); rows(&mut o, th, |y, r| for (x, p) in r.iter_mut().enumerate() { let (cx, cy) = (x as f32 * 2. + 1., y as f32 * 2. + 1.); *p = (self.at(cx - 1., cy - 1.) + self.at(cx + 1., cy - 1.) + self.at(cx - 1., cy + 1.) + self.at(cx + 1., cy + 1.)) * 0.25 }); o }
 }
 fn film(x: f32) -> f32 { let x = x.max(0.); ((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)).min(1.) }
-fn srgb(x: f32) -> f32 { let x = sat(x); if x <= 0.0031308 { x * 12.92 } else { 1.055 * x.powf(1. / 2.4) - 0.055 } }
+pub fn srgb(x: f32) -> f32 { let x = sat(x); if x <= 0.0031308 { x * 12.92 } else { 1.055 * x.powf(1. / 2.4) - 0.055 } }
 pub fn finish(o: &Out, lk: &Look, labels: &[Label], fonts: &[Font], w: usize, h: usize, frame: u32, th: usize) -> Vec<u8> {
     let mut a = Img { w: o.w, h: o.h, d: (0..o.w * o.h).map(|i| { let c = v(o.c[i * 3], o.c[i * 3 + 1], o.c[i * 3 + 2]); if c.ok() { c.max(V3::O) * lk.exp } else { V3::O } }).collect() };
     // light spilling round what is bright: halves of halves, added up again
@@ -52,7 +52,9 @@ pub fn finish(o: &Out, lk: &Look, labels: &[Label], fonts: &[Font], w: usize, h:
         rows(d, th, |y, row| for (x, p) in row.iter_mut().enumerate() { let (cx, cy) = ((x as f32 + 0.5) * kx, (y as f32 + 0.5) * ky); let b = (s.at(cx - 0.7, cy - 0.7) + s.at(cx + 0.7, cy - 0.7) + s.at(cx - 0.7, cy + 0.7) + s.at(cx + 0.7, cy + 0.7)) * 0.25; *p = *p * 0.42 + b * 0.62; }); }
     let bright = |c: V3, k: f32| { let m = c.maxc(); if m > k { c * ((m - k) / m) } else { V3::O } };
     // a lens's streak across what is brightest
-    let mut st = quarter.clone(); if lk.streak > 0. { let ww = st.w; rows(&mut st, th, |_, r| { for p in r.iter_mut() { *p = bright(*p, 1.6) } let g = 0.982f32; let mut acc = V3::O; let mut t = vec![V3::O; ww]; for x in 0..ww { acc = acc * g + r[x] * (1. - g); t[x] = acc } acc = V3::O; for x in (0..ww).rev() { acc = acc * g + r[x] * (1. - g); t[x] += acc } r.copy_from_slice(&t) }); }
+    let mut st = quarter.clone(); if lk.streak > 0. { let ww = st.w; rows(&mut st, th, |_, r| { for p in r.iter_mut() { let b = bright(*p, 1.6); *p = b * (1. / (1. + 0.10 * b.maxc())) } let g = 0.974f32; let mut acc = V3::O; let mut t = vec![V3::O; ww]; for x in 0..ww { acc = acc * g + r[x] * (1. - g); t[x] = acc } acc = V3::O; for x in (0..ww).rev() { acc = acc * g + r[x] * (1. - g); t[x] += acc } r.copy_from_slice(&t) }); }
+    // light that came back from the film's base: a small red glow round what is bright
+    let mut ha = ps[0].clone(); { let q = &quarter; let (kx, ky) = (q.w as f32 / ha.w as f32, q.h as f32 / ha.h as f32); rows(&mut ha, th, |y, r| for (x, p) in r.iter_mut().enumerate() { *p = bright(q.at((x as f32 + 0.5) * kx, (y as f32 + 0.5) * ky), 1.1) }); }
     // light in the air, drawn from a point of the picture
     let mut sh = Img::new(1, 1); if let Some((cx, cy, k, len)) = lk.shaft { let q = &quarter; sh = Img::new(q.w, q.h); let (cx, cy) = (cx * q.w as f32, cy * q.h as f32);
         rows(&mut sh, th, |y, r| for (x, p) in r.iter_mut().enumerate() { let (px, py) = (x as f32 + 0.5, y as f32 + 0.5); let j = hf2(x as u32 + frame, y as u32); let mut c = V3::O; let mut g = 1.; let mut s = 0.; for i in 0..36 { let t = (i as f32 + j) / 36. * len; c += bright(q.at(px + (cx - px) * t, py + (cy - py) * t), 0.7) * g; s += g; g *= 0.955 } *p = c * (k / s) }); }
@@ -60,16 +62,34 @@ pub fn finish(o: &Out, lk: &Look, labels: &[Label], fonts: &[Font], w: usize, h:
     rows(&mut a, th, |y, r| for (x, p) in r.iter_mut().enumerate() {
         let (u, w0) = ((x as f32 + 0.5) / aw, (y as f32 + 0.5) / ah); let (dx, dy) = ((u - 0.5) * asp, w0 - 0.5); let rr = dx * dx + dy * dy; let k = lk.ca * rr * 4.;
         let mut c = if k > 0. { let g = |m: f32| src.at((0.5 + (u - 0.5) * m) * aw, (0.5 + (w0 - 0.5) * m) * ah); v(g(1. + k).x, p.y, g(1. - k).z) } else { *p };
+        if lk.halo > 0. { let g = ha.at(u * ha.w as f32, w0 * ha.h as f32); c += v(1., 0.28, 0.05) * (g.lum().min(6.) * lk.halo) }
         c = c * (1. - lk.bloom) + bl.at(u * bl.w as f32, w0 * bl.h as f32) * lk.bloom;
         if lk.streak > 0. { let s = st.at(u * st.w as f32, w0 * st.h as f32); c += s * v(1., 0.86, 0.55) * lk.streak; } if sh.w > 1 { c += sh.at(u * sh.w as f32, w0 * sh.h as f32) }
-        c = c * (1. - lk.vig * smooth(0.12, 0.95, rr)) * lk.tint; c = c + V3::ONE * lk.flash;
+        c = c * ((1. - lk.vig * smooth(0.12, 0.95, rr)) * (1. - lk.low * smooth(0.72, 0.96, w0) * (1. - lk.lowr * smooth(0.30, 0.62, u)))) * lk.tint; if lk.flash > 0. { let q = lk.flash; c = c * (1. + q * 5.) + v(1., 0.90, 0.72) * (0.9 * q * q + 0.10 * q) }
         let l = c.lum(); c = (V3::ONE * l + (c - V3::ONE * l) * lk.sat).max(V3::O); let m = c.maxc(); if m > 0. { let h = c * (film(m) / m); let p1 = v(film(c.x), film(c.y), film(c.z)); let w = smooth(1.6, 14., m); c = mix3(mix3(h, p1, 0.22), V3::ONE * film(m), w * 0.80); } c = c * lk.fade; *p = v(srgb(c.x), srgb(c.y), srgb(c.z)); });
     let mut out = if (w, h) == (a.w, a.h) { a } else { let mut b = Img::new(w, h); let (kx, ky) = (aw / w as f32, ah / h as f32);
         rows(&mut b, th, |y, r| { let cr = |t: f32| [((-0.5 * t + 1.) * t - 0.5) * t, (1.5 * t - 2.5) * t * t + 1., ((-1.5 * t + 2.) * t + 0.5) * t, (0.5 * t - 0.5) * t * t]; let sy = (y as f32 + 0.5) * ky - 0.5; let fy = sy.floor(); let wy = cr(sy - fy);
             for (x, p) in r.iter_mut().enumerate() { let sx = (x as f32 + 0.5) * kx - 0.5; let fx = sx.floor(); let wx = cr(sx - fx); let mut c = V3::O; for j in 0..4 { let mut q = V3::O; for i in 0..4 { q += a.px(fx as i32 - 1 + i as i32, fy as i32 - 1 + j as i32) * wx[i] } c += q * wy[j] } *p = c } }); b };
     if lk.grain > 0. { rows(&mut out, th, |y, r| for (x, p) in r.iter_mut().enumerate() { let s = (y * w + x) as u32 ^ hash(frame); let g = hf2(s, 1) + hf2(s, 2) - 1.; let l = p.lum(); *p = *p + V3::ONE * (g * lk.grain * (0.35 + 1.2 * (l * (1. - l)).max(0.))) }); }
-    let k = h as f32 / 1080.; for l in labels { if l.a > 0.003 { label(&mut out, l, &fonts[l.f], k) } }
+    let k = h as f32 / 1080.; for l in labels { if l.a > 0.003 { if l.f == RECT { rect(&mut out, l, k) } else { label(&mut out, l, &fonts[l.f], k) } } }
     out.d.iter().flat_map(|c| { let q = |x: f32| (sat(x) * 255. + 0.5) as u8; [q(c.x), q(c.y), q(c.z)] }).collect()
+}
+/// a label that is a plate: x, y its corner, size wide and track high
+pub const RECT: usize = 999;
+fn rect(o: &mut Img, l: &Label, k: f32) { let (x0, y0, x1, y1) = (l.x * k, l.y * k, (l.x + l.size) * k, (l.y + l.track) * k); let cv = |a: f32, b: f32, i: i32| ((i as f32 + 1.).min(b) - (i as f32).max(a)).clamp(0., 1.);
+    for y in y0.floor().max(0.) as i32..(y1.ceil() as i32).min(o.h as i32) { for x in x0.floor().max(0.) as i32..(x1.ceil() as i32).min(o.w as i32) { let c = cv(x0, x1, x) * cv(y0, y1, y) * l.a; let q = &mut o.d[y as usize * o.w + x as usize]; *q = mix3(*q, l.col, c) } } }
+/// a print of a part of the program: how many times, and its name in one line or two
+pub fn print(fonts: (&Font, &Font), n: usize, times: &str, name: (&str, &str)) -> crate::rt::Print {
+    let mut o = Img::new(n, n); let k = n as f32 / 1.15; let mut put = |s: &str, f: &Font, size: f32, track: f32, y: f32, z: f32, col: V3| label(&mut o, &Label { f: 0, s: s.into(), x: n as f32 * 0.5, y: y * n as f32, size: size * z * k, track, col, a: 1., al: 0 }, f, 1.);
+    let w = width(fonts.0, times, 0.40, 0.); put(times, fonts.0, 0.40, 0., 0.574, (1.04 / w).min(1.), V3::X); let w = width(fonts.1, name.0, 0.092, 0.012).max(width(fonts.1, name.1, 0.092, 0.012)); let z = (1.04 / w).min(1.);
+    if name.1.is_empty() { put(name.0, fonts.1, 0.092, 0.012, 0.809, z, V3::Y) } else { put(name.0, fonts.1, 0.092, 0.012, 0.752, z, V3::Y); put(name.1, fonts.1, 0.092, 0.012, 0.883, z, V3::Y) }
+    crate::rt::Print::new(n, o.d.iter().map(|c| [(sat(c.x) * 255. + 0.5) as u8, (sat(c.y) * 255. + 0.5) as u8]).collect())
+}
+/// the cap of a key: a word or two in the middle
+pub fn keycap(f: &Font, n: usize, a: &str, b: &str) -> crate::rt::Print {
+    let mut o = Img::new(n, n); let k = n as f32; let z = (0.76 / width(f, a, 0.15, 0.0).max(width(f, b, 0.15, 0.0))).min(1.) * 0.15; let mut put = |s: &str, y: f32| label(&mut o, &Label { f: 0, s: s.into(), x: k * 0.5, y: y * k, size: z * k, track: 0., col: V3::Y, a: 1., al: 0 }, f, 1.);
+    if b.is_empty() { put(a, 0.5 + z * 0.5) } else { put(a, 0.5 - z * 0.28); put(b, 0.5 + z * 1.28) }
+    crate::rt::Print::new(n, o.d.iter().map(|c| [(sat(c.x) * 255. + 0.5) as u8, (sat(c.y) * 255. + 0.5) as u8]).collect())
 }
 pub fn width(f: &Font, s: &str, size: f32, track: f32) -> f32 { f.layout(s, track * f.em).1 * size / f.cap }
 fn label(o: &mut Img, l: &Label, f: &Font, k: f32) {

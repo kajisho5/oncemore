@@ -76,12 +76,22 @@ impl Font {
     /// one letter as a solid: capitals `size` high, `depth` thick, edges rounded by `bev`; its origin at the baseline
     pub fn solid(&self, c: u32, size: f32, depth: f32, bev: f32, out: &mut Tris, dx: f32) {
         let k = size / self.cap; let con: Vec<Vec<P2>> = self.lines(c, 5.).iter().map(|c| c.iter().map(|p| [p[0] * k, p[1] * k]).collect()).collect();
-        if con.is_empty() { return }
+        if !con.is_empty() { extrude(&con, depth, bev, out, dx) }
+    }
+    /// words as one solid, their middle at x = 0; returns the width
+    pub fn words(&self, s: &str, size: f32, depth: f32, bev: f32, track: f32, out: &mut Tris) -> f32 {
+        let k = size / self.cap; let (l, w) = self.layout(s, track * self.em);
+        for (c, x) in l { self.solid(c, size, depth, bev, out, (x - w * 0.5) * k) }
+        w * k
+    }
+}
+/// outlines (outer ones counter-clockwise, holes clockwise) made `depth` thick along z, the edges round
+pub fn extrude(con: &[Vec<P2>], depth: f32, bev: f32, out: &mut Tris, dx: f32) {
         // normals: of each edge, and where two edges meet round
         const K: usize = 3;
         let half = depth * 0.5;
         let mut inset: Vec<Vec<P2>> = vec![];
-        for c in &con {
+        for c in con {
             let n = c.len();
             let en: Vec<P2> = (0..n).map(|i| { let (a, b) = (c[i], c[(i + 1) % n]); let (x, y) = (b[1] - a[1], a[0] - b[0]); let l = x.hypot(y).max(1e-9); [x / l, y / l] }).collect();
             let mit: Vec<P2> = (0..n).map(|i| { let (a, b) = (en[(i + n - 1) % n], en[i]); let d = (1. + a[0] * b[0] + a[1] * b[1]).max(0.35); [(a[0] + b[0]) / d, (a[1] + b[1]) / d] }).collect();
@@ -117,14 +127,14 @@ impl Font {
                 for p in &pos { out.v.push(v(p[0] + dx, p[1], z)); out.n.push(v(0., 0., nz)) }
                 for t in &tr { out.i.push(if nz > 0. { [b + t[0] as u32, b + t[1] as u32, b + t[2] as u32] } else { [b + t[0] as u32, b + t[2] as u32, b + t[1] as u32] }) } }
         }
-    }
-    /// words as one solid, their middle at x = 0; returns the width
-    pub fn words(&self, s: &str, size: f32, depth: f32, bev: f32, track: f32, out: &mut Tris) -> f32 {
-        let k = size / self.cap; let (l, w) = self.layout(s, track * self.em);
-        for (c, x) in l { self.solid(c, size, depth, bev, out, (x - w * 0.5) * k) }
-        w * k
-    }
 }
+/// round shapes: points of an arc
+pub fn arc(o: &mut Vec<P2>, x: f32, y: f32, r: f32, a0: f32, a1: f32, n: usize) { for i in 0..=n { let a = a0 + (a1 - a0) * i as f32 / n as f32; o.push([x + r * a.cos(), y + r * a.sin()]) } }
+pub fn circle(r: f32, n: usize) -> Vec<P2> { (0..n).map(|i| { let a = i as f32 / n as f32 * std::f32::consts::TAU; [r * a.cos(), r * a.sin()] }).collect() }
+pub fn hole(mut c: Vec<P2>) -> Vec<P2> { c.reverse(); c }
+/// a plate w x h, its corners round by r
+pub fn plate(w: f32, h: f32, r: f32) -> Vec<P2> { use std::f32::consts::{FRAC_PI_2 as Q, PI}; let (x, y) = (w * 0.5 - r, h * 0.5 - r); let mut o = vec![]; arc(&mut o, x, y, r, 0., Q, 8); arc(&mut o, -x, y, r, Q, PI, 8); arc(&mut o, -x, -y, r, PI, PI + Q, 8); arc(&mut o, x, -y, r, PI + Q, 2. * PI, 8);
+    let mut d: Vec<P2> = vec![]; for p in o { if d.last().map_or(true, |l| (l[0] - p[0]).hypot(l[1] - p[1]) > 1e-4) { d.push(p) } } while d.len() > 2 && (d[0][0] - d[d.len() - 1][0]).hypot(d[0][1] - d[d.len() - 1][1]) <= 1e-4 { d.pop(); } d }
 fn cross(o: P2, a: P2, b: P2) -> f32 { (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]) }
 fn intri(a: P2, b: P2, c: P2, p: P2) -> bool { cross(a, b, p) >= 0. && cross(b, c, p) >= 0. && cross(c, a, p) >= 0. }
 /// cut a hole into the line round it

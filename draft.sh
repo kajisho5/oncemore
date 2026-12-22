@@ -1,0 +1,4 @@
+# draft.sh <binary> <from s> <to s> <parts> <out name>: a small moving picture, 30 a second, in parts side by side
+cd /tmp/claude-0/s/917731324191/scratchpad/pv4; B=$1; A=$(python3 -c "print(round($2*30))"); Z=$(python3 -c "print(round($3*30))"); N=$4; O=$5; mkdir -p draft/$O; rm -f draft/$O/*.mkv draft/$O/list
+for i in $(seq 0 $((N-1))); do s=$((A+(Z-A)*i/N)); e=$((A+(Z-A)*(i+1)/N)); echo "file 'p$i.mkv'" >> draft/$O/list; (nice -n 15 $B range $s $e --fps 30 --root . --spp ${6:-5} --rough 0.05 -w ${7:-480} -h ${8:-270} --ow 960 --oh 540 -t 1 2> draft/$O/p$i.log | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 960x540 -r 30 -i - -c:v libx264 -qp 12 -preset veryfast draft/$O/p$i.mkv) & done; wait
+ffmpeg -v error -y -f concat -safe 0 -i draft/$O/list -c copy draft/$O/v.mkv; echo "done $(date -u +%H:%M:%S)"

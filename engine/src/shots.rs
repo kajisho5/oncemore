@@ -1,117 +1,148 @@
 use crate::{font::*, math::*, post::*, rt::*};
 use std::collections::HashMap;
-pub struct Kit { pub font: Vec<Font>, pub mesh: Vec<Mesh>, id: HashMap<&'static str, (u16, f32)>, vox: Vec<(V3, u32)>, vc: f32, parts: Vec<(f32, String)> }
-pub const YEL: V3 = v(1.0, 0.56, 0.003);
-const WHITE: V3 = v(0.96, 0.96, 0.94); const GREY: V3 = v(0.55, 0.55, 0.56);
-const FONTS: [&str; 7] = ["any150", "any100", "arcx", "arcxm", "arcc", "mono", "monob"];
-const A150: usize = 0; const ARX: usize = 2; const ARM: usize = 3; const ARC: usize = 4; const MONO: usize = 5; const MONOB: usize = 6;
-fn cam(p: V3, at: V3, roll: f32, fov: f32, lens: f32, focus: f32) -> Cam { Cam { p, at, roll, fov, lens, focus } }
-fn lit(p: V3, u: V3, w: V3, e: V3, vol: f32) -> Light { Light { p, u, v: w, e, two: true, see: false, vol } }
-fn put(s: &mut Scene, shape: Shape, p: V3, m: M3, h: V3, mat: Mat) { s.objs.push(Obj { shape, x: xf(p, m, h), mat }) }
-fn lab(f: usize, s: &str, x: f32, y: f32, size: f32, track: f32, col: V3, a: f32, al: i8) -> Label { Label { f, s: s.into(), x, y, size, track, col, a, al } }
+use std::f32::consts::{FRAC_PI_2 as QP, PI, TAU};
+pub struct Hero { pub kind: String, pub title: String, pub sub: String, pub py: String, pub rs: String, pub n: f32, pub ns: String }
+pub struct Kit { pub font: Vec<Font>, pub mesh: Vec<Mesh>, pub prints: Vec<Print>, pub pics: Vec<Pic>, keys: usize, id: HashMap<String, (u16, f32)>, vox: Vec<(V3, u32)>, vc: f32, vx: f32, pub parts: Vec<(f32, String)>, hero: Vec<Hero>, pits: Vec<(V3, u16)>, rx: [f32; 4], arcs: Vec<usize>, lines: String }
+pub const YEL: V3 = v(1.0, 0.53, 0.002); const YS: V3 = v(1.0, 0.815, 0.07); const WHITE: V3 = v(0.96, 0.96, 0.94); const GREY: V3 = v(0.56, 0.56, 0.57); const HOT: V3 = v(1.0, 0.50, 0.035);
+const FONTS: [&str; 7] = ["any150", "any100", "arcx", "arcxm", "arcc", "mono", "monob"]; const A150: usize = 0; const ARX: usize = 2; const ARM: usize = 3; const ARC: usize = 4; const MONO: usize = 5; const MONOB: usize = 6;
+pub const BAR: f32 = 1.6;
+fn cam(p: V3, at: V3, roll: f32, fov: f32, lens: f32, focus: f32) -> Cam { Cam { p, at, roll, fov, lens, focus, up: V3::Y } }
 /// where a point lands on the 1920 x 1080 frame, and how many pixels one unit has there
 fn proj(c: &Cam, p: V3) -> Option<(f32, f32, f32)> { let f = (c.at - c.p).norm(); let r0 = f.cross(V3::Y).norm(); let u0 = r0.cross(f); let (s, k) = c.roll.sin_cos(); let (r, u) = (r0 * k + u0 * s, u0 * k - r0 * s); let d = p - c.p; let z = d.dot(f); if z < 0.05 { return None } let t = 540. / ((c.fov.to_radians() * 0.5).tan() * z); Some((960. + d.dot(r) * t, 540. - d.dot(u) * t, t)) }
-/// moves a camera along its own direction and sideways until the points lie between two columns of the frame
+/// moves a camera back and sideways until the points lie between two columns of the frame
 fn fit(mut c: Cam, pts: &[V3], x0: f32, x1: f32) -> Cam { for _ in 0..14 { let (mut a, mut b, mut u, mut n) = (f32::MAX, f32::MIN, 0., 0.); for p in pts { if let Some((x, _, t)) = proj(&c, *p) { a = a.min(x); b = b.max(x); u += t; n += 1. } } let k = ((b - a) / (x1 - x0)).clamp(0.7, 1.4); let d = c.p - c.at; let f = (c.at - c.p).norm(); let r = f.cross(V3::Y).norm(); let mv = r * (((a + b) - (x0 + x1)) * 0.5 / (u / n)); c.p = c.at + d * k + mv; c.at = c.at + mv; c.p.y = c.p.y.max(0.14); } c }
-fn base(c: Cam) -> Scene { Scene { objs: vec![], lights: vec![], cam: c, env: Env { top: v(0.003, 0.0035, 0.005), mid: v(0.010, 0.009, 0.009), bot: V3::O, band: 6. },
-    floor: Some(Floor { y: 0., mat: mat(v(0.011, 0.011, 0.012), 0., 0.30).coat(1., 0.13), tile: 0., smudge: 0.7 }), fog: (v(0.006, 0.0055, 0.005), 0.02), vol: 0., depth: 5, look: LOOK, labels: vec![] } }
+fn fit_len(c: &Cam) -> f32 { (c.at - c.p).len() }
+/// a smooth way through points in time, at rest at both ends
+fn key(t: f32, k: &[(f32, V3)]) -> V3 { let n = k.len(); if t <= k[0].0 { return k[0].1 } if t >= k[n - 1].0 { return k[n - 1].1 } let i = (0..n - 1).find(|&i| t < k[i + 1].0).unwrap(); let m = |j: usize| if j == 0 || j == n - 1 { V3::O } else { (k[j + 1].1 - k[j - 1].1) / (k[j + 1].0 - k[j - 1].0) };
+    let h = k[i + 1].0 - k[i].0; let s = (t - k[i].0) / h; let (s2, s3) = (s * s, s * s * s); k[i].1 * (2. * s3 - 3. * s2 + 1.) + m(i) * (h * (s3 - 2. * s2 + s)) + k[i + 1].1 * (3. * s2 - 2. * s3) + m(i + 1) * (h * (s3 - s2)) }
+fn hit(t: f32, t0: f32, k: f32) -> f32 { if t < t0 { 0. } else { (-(t - t0) * k).exp() } }
+fn jolt(t: f32, t0: f32, amp: f32, s: u32) -> V3 { v(wob(t * 27., s), wob(t * 33., s + 1), wob(t * 24., s + 2)) * (amp * hit(t, t0, 8.5)) }
+fn hand(t: f32) -> V3 { v(wob(t * 1.1, 41), wob(t * 0.9, 42), wob(t * 0.7, 43)) * 0.012 }
+/// a thing thrown over the floor: where it is and how it lies after t seconds (it ends on a flat side)
+fn toss(i: u32, p: V3, u: V3, r: f32, t: f32) -> (V3, M3) { let (mut p, mut u, mut left, mut rest) = (p, u, t.max(0.), 0.); const G: f32 = 9.8;
+    for _ in 0..7 { let d = (u.y * u.y + 2. * G * (p.y - r).max(0.)).sqrt(); let tf = (u.y + d) / G; if left < tf { p = p + u * left - V3::Y * (0.5 * G * left * left); left = 0.; break } p = p + u * tf; p.y = r; u = v(u.x * 0.62, d * 0.36, u.z * 0.62); left -= tf; rest += tf; if u.y < 0.12 { break } }
+    if left > 0. { p.y = r; let k = 0.12 * (1. - (-left * 8.).exp()); p = p + v(u.x, 0., u.z) * k } let _ = rest; let end = 0.55 + 0.75 * hf2(i, 71) + u.y.abs() * 0.; let e = out_cubic((t / end).min(1.)); let q = (2. + (hf2(i, 72) * 4.).floor()) * QP * if hf2(i, 73) > 0.5 { 1. } else { -1. }; (p, M3::ry(hf2(i, 74) * TAU + 2.5 * e).mm(&M3::rx(q * e))) }
+pub fn gloss() -> Mat { mat(YEL, 0., 0.38).coat(1., 0.045).kind(4) }
+pub fn black() -> Mat { mat(v(0.013, 0.013, 0.014), 0., 0.35).coat(1., 0.05).kind(6) }
+fn stone(b: f32) -> Mat { mat(v(b, b, b * 1.03), 0., 0.7).kind(3).bev(0.006) }
 const DISC: Mat = mat(v(0.86, 0.87, 0.90), 1., 0.13).kind(1);
-fn gloss() -> Mat { mat(YEL, 0., 0.38).coat(1., 0.05) }
+impl Scene {
+    fn put(&mut self, shape: Shape, p: V3, m: M3, h: V3, mat: Mat) { self.objs.push(Obj { shape, x: xf(p, m, h), mat }) }
+    fn bx(&mut self, p: V3, m: M3, h: V3, mat: Mat) { self.put(Shape::Box, p, m, h, mat) }
+    fn lamp(&mut self, p: V3, u: V3, w: V3, e: V3, vol: f32) { self.lights.push(Light { p, u, v: w, e, two: true, see: false, vol, soft: 0.75 }) }
+    fn lab(&mut self, f: usize, s: &str, x: f32, y: f32, size: f32, track: f32, col: V3, a: f32, al: i8) { self.labels.push(Label { f, s: s.into(), x, y, size, track, col, a, al }) }
+    fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, col: V3, a: f32) { self.labels.push(Label { f: RECT, s: String::new(), x, y, size: w, track: h, col, a, al: -1 }) }
+}
+fn base(c: Cam) -> Scene { Scene { objs: vec![], lights: vec![], cam: c, env: Env { top: v(0.003, 0.0035, 0.005), mid: v(0.010, 0.009, 0.009), bot: V3::O, band: 6. },
+    floor: Some(Floor { y: 0., mat: mat(v(0.011, 0.011, 0.012), 0., 0.30).coat(1., 0.11), tile: 0., smudge: 0.7 }), fog: (v(0.006, 0.0055, 0.005), 0.02), vol: 0., wind: V3::O, depth: 5, look: LOOK, labels: vec![] } }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Shot { Planet, Python, Cracks, Burst, Rust, Claims, Hero(usize), Scale, Cases, Zero, City, List, New(usize), Logo }
+/// the film: from which bar each shot runs
+pub const FILM: [(f32, Shot); 30] = [(0., Shot::Planet), (2., Shot::Python), (4., Shot::Cracks), (6., Shot::Burst), (8., Shot::Rust), (9., Shot::Claims), (10., Shot::Hero(0)), (11., Shot::Hero(1)), (12., Shot::Hero(2)), (13., Shot::Hero(3)), (14., Shot::Hero(4)), (15., Shot::Hero(5)), (16., Shot::Hero(6)), (17., Shot::Hero(7)), (18., Shot::Hero(8)), (19., Shot::Hero(9)), (20., Shot::Scale), (22., Shot::Cases), (26., Shot::Zero), (28., Shot::City), (31., Shot::List), (34., Shot::New(0)), (36., Shot::New(1)), (38., Shot::New(2)), (40., Shot::New(3)), (42., Shot::New(4)), (44., Shot::New(5)), (46., Shot::New(6)), (48., Shot::New(7)), (50., Shot::Logo)];
+pub const LEN: f32 = 52. * BAR;
+pub fn shot(t: f32) -> (Shot, f32) { let b = t / BAR + 1e-4; let s = FILM.iter().rev().find(|s| s.0 <= b).unwrap(); (s.1, s.0 * BAR) }
+
 impl Kit {
+    fn add(&mut self, n: &str, t: Tris, w: f32) { self.id.insert(n.into(), (self.mesh.len() as u16, w)); self.mesh.push(Mesh::new(&t)); }
+    fn text(&mut self, n: &str, f: usize, s: &str, size: f32, depth: f32, bev: f32, tr: f32) { let mut t = Tris::default(); let w = self.font[f].words(s, size, depth, bev, tr, &mut t); self.add(n, t, w) }
+    fn solid(&mut self, n: &str, con: &[Vec<P2>], depth: f32, bev: f32) { let mut t = Tris::default(); extrude(con, depth, bev, &mut t, 0.); self.add(n, t, 0.) }
     pub fn new(root: &str) -> Kit {
-        let font: Vec<Font> = FONTS.iter().map(|f| Font::load(&format!("{root}/fonts/{f}.txt"))).collect();
-        let (mut mesh, mut id) = (vec![], HashMap::new());
-        for (n, s, f, depth, bev, tr) in [("RUST", "RUST", A150, 0.62, 0.05, 0.012), ("13", "13.0×", A150, 0.34, 0.035, 0.0), ("0", "0", A150, 0.5, 0.05, 0.), ("2.0", "2.0", A150, 0.4, 0.04, 0.01)] {
-            let mut t = Tris::default(); let w = font[f].words(s, 1., depth, bev, tr, &mut t); id.insert(n, (mesh.len() as u16, w)); mesh.push(Mesh::new(&t)); }
+        let font: Vec<Font> = FONTS.iter().map(|f| Font::load(&format!("{root}/fonts/{f}.txt"))).collect(); let rd = |f: &str| std::fs::read_to_string(format!("{root}/data/{f}")).unwrap();
+        let parts: Vec<(f32, String)> = rd("parts.txt").lines().filter_map(|l| { let (a, b) = l.split_once(' ')?; Some((a.parse().ok()?, b.to_string())) }).collect();
+        let hero = rd("heroes.txt").lines().filter(|l| !l.is_empty()).map(|l| { let w: Vec<&str> = l.split('|').collect(); Hero { kind: w[0].into(), title: w[1].into(), sub: w[2].into(), py: w[3].into(), rs: w[4].into(), n: w[5].parse().unwrap(), ns: w[5].into() } }).collect();
+        let mut k = Kit { font, mesh: vec![], prints: vec![], pics: vec![], keys: 0, id: HashMap::new(), vox: vec![], vc: 1. / 17., vx: 0., parts, hero, pits: vec![], rx: [0.; 4], arcs: vec![], lines: rd("lines.txt").trim().into() };
+        // how many cases each part has, one after another
+        { let c: Vec<usize> = std::fs::read_to_string(format!("{root}/data/cases.txt")).map(|s| s.lines().filter_map(|l| l.split(' ').next()?.parse().ok()).collect()).unwrap_or_else(|_| (0..63u32).map(|i| (200. + 3000. * hf2(i, 6).powi(3)) as usize).collect()); let all: usize = c.iter().sum(); let mut a = 0; for x in c { a += x; k.arcs.push((a as f64 / all as f64 * CASES as f64) as usize) } }
+        // RUST, a letter each, as the word stands
+        { let (l, w) = k.font[A150].layout("RUST", 0.012 * k.font[A150].em); let z = 1.18 / k.font[A150].cap; for (i, (c, x)) in l.iter().enumerate() { let adv = k.font[A150].g[c].adv; let mut t = Tris::default(); k.font[A150].solid(*c, 1.18, 0.74, 0.055, &mut t, -adv * 0.5 * z); k.rx[i] = (x + adv * 0.5 - w * 0.5) * z; k.add(&format!("L{i}"), t, adv * z) } }
+        k.text("rewritten", A150, "REWRITTEN", 0.29, 0.09, 0.011, 0.02); k.text("2.", A150, "2.", 1.0, 0.42, 0.045, 0.0); k.text("oncemore", ARX, "oncemore", 0.30, 0.09, 0.012, 0.0);
+        for i in 0..k.hero.len() { let s = format!("{}×", k.hero[i].ns); k.text(&format!("n{i}"), 1, &s, 0.62, 0.22, 0.026, 0.005) }
+        for (i, w) in SUBS.iter().enumerate() { let tc = 2 + i * 7 + (i * i) % 5; let mut x = Tris::default(); let l = format!("00:{:02}:{:02}   {}", tc / 60, tc % 60, w); let wd = k.font[ARX].words(&l, 0.025, 0.004, 0.0008, 0.02, &mut x); for p in &mut x.v { p.x += wd * 0.5 } k.add(&format!("s{i}"), x, wd) }
+        for i in 0..k.parts.len() + 1 { let (a, b) = if i < k.parts.len() { (format!("{:.1}×", k.parts[i].0), k.parts[i].1.clone()) } else { ("5.0×".into(), "All cases".into()) };
+            let w: Vec<&str> = b.split(' ').collect(); let two = b.len() > 12 && w.len() > 1; let cut = if two { (1..w.len()).min_by_key(|&j| (w[..j].join(" ").len() as i32 - w[j..].join(" ").len() as i32).abs()).unwrap() } else { w.len() }; let p = print((&k.font[ARC], &k.font[ARX]), 1024, &a, (&w[..cut].join(" "), &w[cut..].join(" "))); k.prints.push(p) }
+        // pictures, menus made of them, and what is on the keys
+        for n in ["concert", "sea", "city", "hills", "candles", "ballet", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7"] { let d = std::fs::read(format!("{root}/data/pics/{n}.ppm")).unwrap_or_else(|_| std::fs::read(format!("{root}/data/pics/concert.ppm")).unwrap()); let mut it = d.splitn(4, |c| *c == b'\n'); it.next(); let wh = String::from_utf8_lossy(it.next().unwrap()).into_owned(); it.next(); let (w, h) = wh.split_once(' ').unwrap(); k.pics.push(Pic::new(w.parse().unwrap(), h.parse().unwrap(), it.next().unwrap())) }
+        k.keys = k.prints.len(); for l in KEYS { let (a, b) = l.split_once(' ').unwrap_or((l, "")); let p = keycap(&k.font[ARX], 512, a, b); k.prints.push(p) }
+        k.text("your", ARX, "YOUR", 0.085, 0.03, 0.005, 0.02); k.text("logo", ARX, "LOGO", 0.085, 0.03, 0.005, 0.02); k.text("act", ARX, "Act two", 0.15, 0.03, 0.006, 0.0); k.text("waltz", ARM, "The big waltz", 0.072, 0.016, 0.003, 0.01);
+        // the pits of a disc: three to eleven beats of its clock long
+        for l in 3..=11 { k.solid(&format!("pit{l}"), &[plate(l as f32 * 0.052, 0.105, 0.05)], 0.05, 0.018) }
+        for j in -24i32..=24 { let mut z = -8. + hf2(j as u32, 1) * 0.6; let mut i = 0u32; while z < 11. { let l = 3 + (hf2(j as u32 ^ 0x55, 100 + i) * 8.99) as i32; let g = 3 + (hf2(j as u32 ^ 0x55, 5000 + i) * 6.99) as i32; let w = l as f32 * 0.052; let id = k.id[&format!("pit{l}")].0; k.pits.push((v(j as f32 * 0.235, 0.012, z + w * 0.5), id)); z += w + g as f32 * 0.052; i += 1 } }
+        // round things and plates
+        k.solid("cyl", &[circle(1., 56)], 2., 0.10); k.solid("coin", &[circle(1., 72)], 0.12, 0.03);
+        { let mut w = vec![circle(1., 72), hole(circle(0.80, 60))]; w.push(circle(0.26, 36)); w.push(hole(circle(0.11, 24))); k.solid("rim", &w, 0.20, 0.03); }
+        { let n = 18; let (a, g) = (TAU / n as f32, 0.020); let mut c = vec![]; arc(&mut c, 0., 0., 1.25, g / 1.25, a - g / 1.25, 6); let mut d = vec![]; arc(&mut d, 0., 0., 0.42, g / 0.42, a - g / 0.42, 6); d.reverse(); c.extend(d); k.solid("sector", &[c], 1., 0.02); { let mut c = vec![]; arc(&mut c, 0., 0., 1.0, g, a - g, 6); let mut d = vec![]; arc(&mut d, 0., 0., 0.40, g / 0.40, a - g / 0.40, 6); d.reverse(); c.extend(d); k.solid("sec", &[c], 1., 0.018); } k.solid("ring", &[circle(1.25, 96), hole(circle(0.42, 64))], 1., 0.02); }
+        k.solid("panel", &[plate(0.96, 0.54, 0.035)], 0.05, 0.010); k.solid("strip", &[plate(1.30, 0.20, 0.045)], 0.07, 0.014); k.solid("knob", &[plate(0.30, 0.055, 0.02)], 0.02, 0.005);
+        // the mark of the app: an arrow round a dot
+        { let mut c = vec![]; arc(&mut c, 0., 0., 0.79, QP, QP + 290f32.to_radians(), 60); let mut d = vec![]; arc(&mut d, 0., 0., 0.53, QP, QP + 290f32.to_radians(), 48); d.reverse(); c.extend(d); k.solid("mark", &[c, vec![[-0.02, 0.96], [-0.02, 0.36], [0.34, 0.66]], circle(0.18, 32)], 0.22, 0.03); }
+        k.solid("flag", &[vec![[0., 0.], [0.34, 0.11], [0., 0.22]]], 0.03, 0.006); k.solid("check", &[vec![[-0.30, 0.02], [-0.12, -0.18], [0.32, 0.26], [0.20, 0.38], [-0.12, 0.06], [-0.19, 0.13]]], 0.16, 0.022);
         // PYTHON in cubes
-        let vc = 1. / 17.; let mut vox = vec![]; { let f = &font[1]; let (l, w) = f.layout("PYTHON", 0.03 * f.em); let k = 1. / f.cap;
-            for (li, (c, x)) in l.iter().enumerate() { let con = f.lines(*c, 2.); let adv = f.g[c].adv * k; let x0 = (x - w * 0.5) * k; for iy in 0..17 { for ix in 0..(adv / vc) as i32 + 1 { let q = [(ix as f32 + 0.5) * vc / k, (iy as f32 + 0.5) * vc / k];
-                if con.iter().filter(|c| inside(c, q)).count() % 2 == 1 { for iz in 0..7 { vox.push((v(x0 + (ix as f32 + 0.5) * vc, (iy as f32 + 0.5) * vc, (iz as f32 - 3.) * vc), li as u32)) } } } } } }
-        let parts = std::fs::read_to_string(format!("{root}/data/parts.txt")).unwrap().lines().filter_map(|l| { let (a, b) = l.split_once(' ')?; Some((a.parse().ok()?, b.to_string())) }).collect();
-        Kit { font, mesh, id, vox, vc, parts }
+        { let vc = k.vc; let f = &k.font[1]; let (l, w) = f.layout("PYTHON", 0.03 * f.em); let z = 1. / f.cap; let mut o = vec![]; for (li, (c, x)) in l.iter().enumerate() { let con = f.lines(*c, 2.); let adv = f.g[c].adv * z; let x0 = (x - w * 0.5) * z; for iy in 0..17 { for ix in 0..(adv / vc) as i32 + 1 { let q = [(ix as f32 + 0.5) * vc / z, (iy as f32 + 0.5) * vc / z]; if con.iter().filter(|c| inside(c, q)).count() % 2 == 1 { for iz in 0..7 { o.push((v(x0 + (ix as f32 + 0.5) * vc, (iy as f32 + 0.5) * vc, (iz as f32 - 3.) * vc), li as u32)) } } } } } k.vx = o.iter().fold(0f32, |a, p| a.max(p.0.x.abs())); k.vox = o; }
+        k
     }
-    fn word(&self, s: &mut Scene, n: &str, p: V3, m: M3, k: f32, mt: Mat) -> f32 { let (i, w) = self.id[n]; put(s, Shape::Mesh(i), p, m, v(k, k, k), mt); w * k }
-    /// f: frames of the film (30 a second, 48 a bar)
-    pub fn scene(&self, f: f32) -> Scene { let bar = (f / 48.) as i32 + 1; let t = f / 30.;
-        match bar { ..=2 => self.planet(t), 3..=4 => self.python(t - 3.2, 0.), 5..=6 => self.python(t - 6.4, 1.), 7..=8 => self.burst(t - 9.6), 9..=10 => self.rust(t - 12.8), 11..=22 => self.row(t - 16.), 23..=26 => self.cases(t - 35.2), 27..=28 => self.zero(t - 41.6), 29..=32 => self.city(t - 44.8), 33..=34 => self.wall(t - 51.2), _ => self.logo(t - 54.4) } }
+    fn me(&self, s: &mut Scene, n: &str, p: V3, m: M3, h: V3, mt: Mat) { s.put(Shape::Mesh(self.id[n].0), p, m, h, mt) }
+    /// words over the picture, letter after letter, from t0 to t1
+    fn say(&self, s: &mut Scene, f: usize, w: &str, x: f32, y: f32, size: f32, track: f32, col: V3, t: f32, t0: f32, t1: f32, al: i8) { let fo = &self.font[f]; let k = size / fo.cap; let (l, wd) = fo.layout(w, track * fo.em); let x0 = x - match al { -1 => 0., 0 => wd * k * 0.5, _ => wd * k };
+        for (i, (c, lx)) in l.iter().enumerate() { let ti = t0 + i as f32 * 0.011; let a = smooth(ti, ti + 0.07, t) * (1. - smooth(t1 - 0.10, t1, t)); let dy = (1. - out_expo((t - ti) / 0.32)) * size * 0.7; s.lab(f, &char::from_u32(*c).unwrap().to_string(), x0 + lx * k, y + dy, size, 0., col, a, -1) } }
+    fn stage(&self, s: &mut Scene, keep: impl Fn(V3) -> bool, glow: impl Fn(V3) -> f32, b: V3) { for (p, id) in &self.pits { if keep(*p) { let g = glow(*p); s.put(Shape::Mesh(*id), *p, M3 { a: V3::Z, b: V3::X, c: V3::Y }, V3::ONE, mat(b, 1., 0.30).coat(0.5, 0.10).emit(v(10., 5.0, 0.30) * g)) } } }
+    pub fn draw(&self, sh: Shot, t: f32) -> Scene { match sh { Shot::Planet => self.planet(t), Shot::Python => self.python(t), Shot::Cracks => self.cracks(t), Shot::Burst => self.burst(t), Shot::Rust => self.rust(t), Shot::Claims => self.claims(t), Shot::Hero(i) => self.station(i, t), Shot::Scale => self.scale(t), Shot::Cases => self.cases(t), Shot::Zero => self.zero(t), Shot::City => self.city(t, 0.), Shot::List => self.city(t, 1.), Shot::New(i) => self.news(i, t), Shot::Logo => self.logo(t) } }
 
     fn planet(&self, t: f32) -> Scene {
-        let k = smooth(0., 3.2, t); let mut s = base(cam(v(-0.16 + 0.06 * k, 0.50 - 0.06 * k, 0.34), v(0.02, -0.02, -0.78), -0.07, 54., 0.004, 0.9)); s.floor = None; s.fog.1 = 0.; s.depth = 4;
-        put(&mut s, Shape::Disc(0.125), V3::O, M3::ry(0.4), v(1., 0.006, 1.), DISC);
-        s.lights.push(Light { p: v(0.16, -0.012 + 0.030 * k, -1.35), u: v(0.055, 0., 0.), v: v(0., 0.018, 0.), e: v(1300., 780., 160.), two: true, see: true, vol: 0. });
-        s.lights.push(lit(v(0.05, 1.55, -1.12), v(1.25, 0., 0.), v(0., 0., 0.016), v(105., 102., 98.), 0.)); s.lights.push(lit(v(-0.5, 1.35, 0.75), v(0.9, 0., 0.), v(0., 0., 0.014), v(60., 58., 55.), 0.));
-        s.env = Env { top: v(0.0010, 0.0010, 0.0014), mid: v(0.022, 0.012, 0.002), bot: v(0.002, 0.001, 0.), band: 9. }; s.look.bloom = 0.15; s.look.streak = 0.16; s.look.exp = 1.2; s.look.vig = 0.55;
-        s.labels.push(lab(ARX, "SAME DISC.", 110., 960., 46., 0.02, WHITE, 1., -1)); s
+        let p = key(t, &[(-0.6, v(-0.42, 0.045, 0.16)), (1.2, v(-0.24, 0.24, 0.34)), (2.45, v(-0.10, 0.45, 0.33)), (3.3, v(0.045, -0.02, -0.52))]); let at = key(t, &[(-0.6, v(0.10, -0.01, -1.0)), (1.2, v(0.05, -0.02, -0.86)), (2.45, v(0.02, -0.03, -0.78)), (3.3, v(0.075, -0.10, -0.84))]);
+        let mut s = base(cam(p + hand(t) * 0.12, at, mix(-0.16, -0.05, smooth(0., 2.6, t)), 52., 0.0045, mix(0.42, 0.9, smooth(0., 1.6, t)) * mix(1., 0.4, smooth(2.6, 3.2, t)))); s.floor = None; s.fog.1 = 0.; s.depth = 4; let k = smooth(0., 2.8, t);
+        s.put(Shape::Disc(0.125), V3::O, M3::ry(0.4 + t * 0.25), v(1., 0.006, 1.), DISC); let sun = v(0.17, -0.022 + 0.045 * k, -1.42);
+        s.put(Shape::Disc(0.0), sun, M3::rx(QP), v(0.030, 0.0005, 0.030), mat(V3::O, 0., 1.).emit(v(150., 92., 26.) * (0.35 + 0.65 * k)).kind(2).noshade()); s.lights.push(Light { p: sun, u: v(0.026, 0., 0.), v: v(0., 0.026, 0.), e: v(900., 520., 110.) * (0.3 + 0.7 * k), two: true, see: false, vol: 0., soft: 0. });
+        s.lamp(v(0.05 + 0.25 * k, 1.55, -1.30 + 0.20 * k), v(1.25, 0., 0.), v(0., 0., 0.015), v(125., 121., 116.), 0.); s.lamp(v(-0.5, 1.35, 0.75), v(0.9, 0., 0.), v(0., 0., 0.013), v(64., 62., 58.), 0.);
+        for i in 0..900u32 { let a = hf2(i, 1) * TAU; let r = 0.16 + 0.82 * hf2(i, 2).sqrt(); let z = 0.0004 + 0.0011 * hf2(i, 3).powi(4); let q = M3::ry(t * 0.25).mul(v(a.cos() * r, 0.006 + z, a.sin() * r)); s.bx(q, M3::rot(hv(i), 2.), v(z, z, z * (1. + 5. * (hf2(i, 4) > 0.9) as u32 as f32)), mat(v(0.7, 0.68, 0.64), 0., 0.8)) }
+        s.env = Env { top: v(0.0010, 0.0010, 0.0014), mid: v(0.022, 0.012, 0.002) * (0.3 + 0.7 * k), bot: v(0.002, 0.001, 0.), band: 9. }; s.look.bloom = 0.15; s.look.streak = 0.15; s.look.exp = 1.2; s.look.vig = 0.55; s.look.fade = mix(0.45, 1., smooth(0., 0.35, t)); s.look.flash = 3.0 * in_cubic((t - 3.05) / 0.15);
+        self.say(&mut s, ARX, "SAME DISC.", 110., 960., 50., 0.02, WHITE, t, 0.30, 1.58, -1); self.say(&mut s, ARX, "NEW ENGINE.", 110., 960., 50., 0.02, WHITE, t, 1.62, 2.9, -1); s
     }
-    fn python(&self, t: f32, hot: f32) -> Scene {
-        let (x0, x1) = (self.vox.iter().fold(9., |a: f32, p| a.min(p.0.x)) - 0.05, self.vox.iter().fold(-9., |a: f32, p| a.max(p.0.x)) + 0.05); let zf = 4. * self.vc;
-        let mut c = fit(cam(v(-2.2, 0.17, 4.6), v(0.0, 0.62, 0.), 0.03, 40., 0.012, 0.), &[v(x0, 0.5, zf), v(x1, 0.5, zf), v(x0, 0.5, -zf), v(x1, 0.5, -zf)], 150., 1770.); c.p = c.p + v(0.22 * t, 0., -0.10 * t); let mut s = base(c); let h = self.vc * 0.5; let open = hot * smooth(0., 3.2, t + 0.8);
-        for (i, (p, l)) in self.vox.iter().enumerate() { let r = hv(i as u32 * 3 + 1); let g = hf2(i as u32, 5); let layer = p.z.abs() / self.vc;
-            if hot > 0. && layer < 1.5 { if layer < 0.5 { put(&mut s, Shape::Box, *p, M3::I, v(h * 0.99, h * 0.99, h), mat(YEL, 0., 0.5).emit(v(11., 5.2, 0.35) * (open * open)).kind(2)) } continue }
-            let crack = noise(*p * v(3.1, 4.3, 0.) + v(*l as f32 * 9., 0., 3.)); let big = smooth(0.52, 0.80, crack); let push = open * (0.012 + 0.30 * big * (0.3 + g)); let d = v(r.x * 0.30 * push, r.y * 0.30 * push, p.z.signum() * push);
-            let c = 0.13 + 0.13 * hf2(i as u32, 9); let sh = 0.985 - 0.06 * open * hf2(i as u32, 15);
-            put(&mut s, Shape::Box, *p + d + v(0., 0.001, r.z * 0.006), M3::rot(r, 1.5 * push), v(h * sh, h * sh, h * 0.985), mat(v(c, c, c * 1.03), 0., 0.62).bev(0.006)); }
-        s.lights.push(lit(v(1.2, 3.1, -3.4), v(3.4, 0., 0.), v(0., 0.5, 0.5), v(4.4, 4.7, 5.4) * (1. - 0.6 * hot), 0.7)); s.lights.push(lit(v(-4.8, 2.8, 3.0), v(0., 0.9, 0.), v(0.7, 0., 0.7), v(9.5, 10., 11.) * (1. - 0.75 * hot), 0.));
-        s.vol = 0.05; s.look.vig = 0.6; s.look.bloom = 0.10 + 0.05 * hot; s.look.streak = 0.04 + 0.04 * hot; if hot > 0. { s.look.shaft = Some((0.55, 0.50, 0.40 * open, 0.40)) }
-        if hot == 0. { s.labels.push(lab(MONO, "oncemore 1.x", 110., 140., 20., 0.02, GREY, 1., -1)) } s
+    fn pycam(&self) -> Cam { let zf = 4. * self.vc; let x = self.vx + 0.05; fit(cam(v(-2.2, 0.17, 4.6), v(0.0, 0.62, 0.), 0.03, 40., 0.012, 0.), &[v(-x, 0.5, zf), v(x, 0.5, zf), v(-x, 0.5, -zf), v(x, 0.5, -zf)], 150., 1770.) }
+    fn python(&self, t: f32) -> Scene {
+        let c = self.pycam(); let d = fit_len(&c); let p = key(t, &[(-0.35, v(1.0, 0.95, 11.6)), (0.5, v(0.25, 0.20, 7.9)), (1.45, c.p), (3.6, c.p + v(0.40, 0.03, -0.30))]); let at = key(t, &[(-0.35, v(0.6, -0.6, 7.0)), (0.5, v(0.1, 0.26, 3.6)), (1.45, c.at), (3.6, c.at)]); let mut s = base(cam(p + hand(t) * 0.8, at, mix(-0.10, 0.03, smooth(0., 1.4, t)), mix(52., 40., smooth(0.2, 1.5, t)), 0.014, mix(3.2, d, smooth(0.2, 1.4, t)))); let h = self.vc * 0.5;
+        for (i, (p, _)) in self.vox.iter().enumerate() { let r = hv(i as u32 * 3 + 1); let e = p.z.abs() / (3. * self.vc); s.bx(*p + v(0., 0.001, r.z * 0.005 * e), M3::I, v(h * 0.988, h * 0.988, h * 0.988), stone(0.42 * (0.72 + 0.5 * hf2(i as u32, 9))).par(*p)); }
+        self.stage(&mut s, |p| p.x.abs() > self.vx + 0.12 || p.z.abs() > 0.45, |_| 0., v(0.26, 0.265, 0.28)); let k = smooth(0.3, 3.2, t); let near = t >= BAR; if near { let u = (t - BAR) / BAR; let p = mix3(v(-2.30, 0.30, 0.98), v(-1.30, 0.40, 0.86), u) + hand(t) * 0.5; s.cam = cam(p, p + v(1.0, 0.10, -0.60), -0.06, 42., 0.017, 0.95); s.lamp(v(mix(-1.0, 1.4, u), 1.9, 0.62), v(0.30, 0., 0.), v(0., 0.05, 0.10), v(46., 48., 54.), 0.) }
+        s.lamp(v(mix(-3.2, 2.6, k), 3.1, -3.4), v(3.2, 0., 0.), v(0., 0.5, 0.5), v(6.2, 6.7, 7.8), 0.8); s.lamp(v(-4.8, 2.8, 3.0), v(0., 0.9, 0.), v(0.7, 0., 0.7), v(15., 16., 18.), 0.); s.lamp(v(3.2, 0.6, 6.5), v(0.5, 0., 0.2), v(0., 0.25, 0.), v(3., 3.2, 3.8), 0.);
+        s.vol = 0.055; s.wind = v(t * 0.22, 0., t * 0.1); s.look.vig = 0.6; s.look.tint = v(0.95, 1.0, 1.07); s.look.sat = 0.85; s.look.flash = 3.0 * (1. - out_cubic(t / 0.22)); s.look.halo = 0.03; s.cam.p = s.cam.p + jolt(t, BAR, 0.010, 7);
+        self.say(&mut s, ARX, "oncemore 1.x", 110., 168., 50., 0.0, WHITE, t, 1.62, 3.2, -1); self.say(&mut s, ARM, "The engine: Python", 110., 226., 22., 0.01, GREY, t, 1.70, 3.2, -1); s
+    }
+    fn cracks(&self, t: f32) -> Scene {
+        let c = self.pycam(); let k = smooth(0.2, 3.2, t); let build = in_cubic((t - 1.5) / 1.7); let mut s = base(Cam { p: c.p + v(0.40, 0.03, -0.30) + v(0.5, 0.10, -0.95) * k + jolt(t, 0., 0.07, 3) + v(wob(t * 22., 5), wob(t * 26., 6), 0.) * (0.030 * build) + hand(t), at: c.at + v(0.12, 0.02, 0.) * k + v(wob(t * 21., 8), wob(t * 25., 9), 0.) * (0.022 * build), ..c }); s.cam.roll += 0.02 * wob(t * 17., 4) * build; if (1.6..2.8).contains(&t) { let u = (t - 1.6) / 1.2; let sh = v(wob(t * 22., 5), wob(t * 26., 6), wob(t * 24., 7)) * (0.012 + 0.030 * build); let p = mix3(v(0.95, 0.24, 1.25), v(0.55, 0.30, 1.02), u) + sh; s.cam = cam(p, p + v(-0.62, 0.30, -1.0), 0.10, 46., 0.018, 0.95) }
+        let h = self.vc * 0.5; let open = 0.36 * out_expo(t / 0.22) + 0.10 * lin(0.3, 1.6, t) + 0.62 * build;
+        for (i, (p, l)) in self.vox.iter().enumerate() { let r = hv(i as u32 * 3 + 1); let g = hf2(i as u32, 5); let layer = p.z.abs() / self.vc; if layer < 1.5 { if layer < 0.5 { s.bx(*p, M3::I, v(h * 0.99, h * 0.99, h), mat(YEL, 0., 0.5).emit(v(13., 6.0, 0.40) * (open * open * (0.75 + 0.5 * noise(*p * 5. + v(0., -t * 3., 0.))))).kind(2)) } continue }
+            let crack = noise(*p * v(3.1, 4.3, 0.) + v(*l as f32 * 9., 0., 3.)); let big = smooth(0.52, 0.80, crack); let push = open * (0.012 + 0.34 * big * (0.3 + g)); let j = 0.004 * build * wob(t * 30. + g * 50., i as u32); let d = v(r.x * 0.30 * push + j, r.y * 0.30 * push + j, p.z.signum() * push); let sh = 0.985 - 0.06 * open * hf2(i as u32, 15);
+            s.bx(*p + d + v(0., 0.001, r.z * 0.005), M3::rot(r, 1.6 * push), v(h * sh, h * sh, h * 0.985), stone(0.42 * (0.72 + 0.5 * hf2(i as u32, 9))).par(*p)); }
+        // light runs along the tracks, towards us, on the beats
+        let pulses = [(0.0f32, 1.0f32), (1.6, 0.6), (2.0, 0.7), (2.4, 0.8), (2.6, 0.9), (2.8, 1.0), (2.9, 1.0), (3.0, 1.0)]; self.stage(&mut s, |p| p.x.abs() > self.vx + 0.12 || p.z.abs() > 0.45, |p| { let d = (p.z.abs() - 0.4).max(0.) + (p.x.abs() - self.vx).max(0.); let mut g = 0.; for (t0, a) in pulses { if t > t0 { let f = (t - t0) * 6.5; let w = (d - f) / 0.35; g += a * if w > 0. { (-w * w * 6.).exp() } else { (w * 0.55).exp() } * (-(t - t0) * 0.9).exp() } } g.min(1.4) * (0.45 + 0.55 * hf2((p.x * 40.) as i32 as u32, 3)) }, v(0.30, 0.29, 0.29));
+        for i in 0..520u32 { let u = (hf2(i, 1) + t * (0.25 + 0.5 * hf2(i, 2))).fract(); let x = (hf2(i, 3) * 2. - 1.) * self.vx; let p = v(x + 0.25 * wob(t * 1.3 + hf2(i, 6) * 40., i) * u, hf2(i, 4) * 0.8 + u * 1.5, (hf2(i, 5) - 0.35) * 2.6 * u + 0.25 * (hf2(i, 7) - 0.5)); let z = (0.0022 + 0.004 * hf2(i, 8).powi(3)) * open.min(1.); s.bx(p, M3::rot(hv(i), t * 5.), v(z, z, z), mat(V3::O, 0., 1.).emit(v(34., 13., 0.8) * (1. - u) * (0.4 + 0.6 * wob(t * 14., i).abs())).kind(2).noshade()) }
+        for x in [-2.2f32, -1.3, -0.4, 0.5, 1.4, 2.2] { s.lamp(v(x, 0.5, 0.30), v(0.30, 0., 0.), v(0., 0.4, 0.), v(9., 4.4, 0.35) * (open * open), 0.9) }
+        s.lamp(v(2.6, 3.1, -3.4), v(3.2, 0., 0.), v(0., 0.5, 0.5), v(4., 4.3, 5.), 0.5); s.lamp(v(-4.8, 2.8, 3.0), v(0., 0.9, 0.), v(0.7, 0., 0.7), v(5.5, 6., 7.), 0.);
+        s.vol = 0.05; s.wind = v(0.7 + t * 0.3, t * 0.2, 0.3); s.look.vig = 0.6; s.look.bloom = 0.13; s.look.streak = 0.07; s.look.shaft = Some((0.53, 0.50, 0.42 * open, 0.42)); s.look.halo = 0.08; s.look.tint = mix3(v(0.95, 1.0, 1.07), V3::ONE, open.min(1.)); s.look.flash = 0.5 * hit(t, 0., 14.) + 4.0 * in_cubic((t - 3.0) / 0.2); s
     }
     fn burst(&self, t: f32) -> Scene {
-        let c = v(-0.1, 0.62, 0.); let tt = if t < 0.8 { t } else { 0.8 + (t - 0.8) * 0.06 }; let mut s = base(cam(v(-1.9 + 0.12 * t, 0.42, 4.3), v(0.05, 0.72, 0.), -0.05, 46., 0.022, 3.6)); let h = self.vc * 0.5;
-        for (i, (p, _)) in self.vox.iter().enumerate() { let r = hv(i as u32 * 7 + 3); let g = hf2(i as u32, 21); let o = *p - c; let d = v(o.x * 0.55, o.y * 0.9, o.z * 3.2 + r.z * 0.25) + r * 0.35; let sp = 1.0 + 3.0 * g * g; let k = out_expo(tt * 1.1) * sp * 0.85;
-            let q = *p + d * k + v(0., 0.25 * k - 0.35 * tt * tt * g, 0.); let q = v(q.x, q.y.max(h), q.z); let cc = 0.05 + 0.06 * hf2(i as u32, 9); let z = h * (0.45 + 0.75 * hf2(i as u32, 33));
-            put(&mut s, Shape::Box, q, M3::rot(r, k * 2.6 * (0.3 + g)), v(z, z, z), mat(v(cc, cc, cc * 1.05), 0.1, 0.42).coat(0.6, 0.18).bev(0.005)); }
-        s.lights.push(Light { p: v(c.x + 0.05, c.y + 0.05, -1.3), u: v(0.34, 0., 0.), v: v(0., 0.34, 0.), e: v(6.5, 3.2, 0.25), two: true, see: true, vol: 3.2 }); s.lights.push(lit(v(-4., 3., 3.), v(0., 0.9, 0.), v(0.7, 0., 0.7), v(12., 13., 15.), 0.));
-        s.vol = 0.05; s.look.shaft = Some((0.50, 0.50, 0.40, 0.6)); s.look.bloom = 0.12; s.look.streak = 0.05; s.labels.push(lab(ARX, "REWRITTEN.", 960., 583., 86., 0.06, WHITE, smooth(0.5, 0.8, t), 0)); s
+        let back = in_cubic((t - 2.72) / 0.48); let tt = (0.36 * out_expo(t / 0.42) + 0.030 * t) * (1. - back); let a = mix(-0.50, 0.62, smooth(-0.6, 3.4, t)); let r = mix(4.7, 3.7, smooth(0., 3.2, t)) - 0.9 * back; let ce = v(0., 0.70, 0.); let mut s = base(cam(ce + v(a.sin() * r, mix(-0.30, 0.10, smooth(0., 3., t)), a.cos() * r) + jolt(t, 0., 0.12, 21) + hand(t), ce + v(0.0, 0.02, 0.), mix(-0.07, 0.05, smooth(0., 3.2, t)), 44., 0.026, 3.72)); let h = self.vc * 0.5; let c = v(-0.1, 0.62, 0.);
+        let wd = r - 3.72 - 0.10 * (t - 0.8).max(0.); for (i, (p, _)) in self.vox.iter().enumerate() { let i = i as u32; let r = hv(i * 7 + 3); let g = hf2(i, 21); let o = *p - c; let d = v(o.x * 0.55, o.y * 0.9, o.z * 3.4 + r.z * 0.30) + r * 0.36; let sp = 1.0 + 3.2 * g * g; let k = tt * sp * 7.2; let mut q = *p + d * k * 0.42 + v(0., 0.10 * k - 0.35 * tt * tt * g, 0.); if q.y < h { q.y = h + 0.6 * (h - q.y) * hf2(i, 77) }
+            // (nothing in front of the word)
+            let ya = a * 0.8; let dq = q.x * ya.sin() + q.z * ya.cos(); if dq > wd - 0.08 && (q.x * ya.cos() - q.z * ya.sin()).abs() < 2.6 && (q.y - 0.70).abs() < 0.30 && hf2(i, 90) < 0.95 { q.y = if q.y > 0.70 { q.y + 0.42 } else { (q.y - 0.36).max(h) } }
+            let z = h * (0.45 + 0.85 * hf2(i, 33)); let heat = back * (0.6 + 0.8 * g); s.bx(q, M3::rot(r, k * 1.15 * (0.3 + g) + t * 0.10), v(z, z, z), stone(0.36 * (0.7 + 0.6 * hf2(i, 9))).par(*p).bev(0.004).emit(v(9., 2.8, 0.15) * (heat * heat))); }
+        for i in 0..900u32 { let d = v(hf2(i, 1) * 2. - 1., hf2(i, 2) * 1.5 - 0.45, hf2(i, 3) * 2. - 1.).norm(); let sp = 1.5 + 9. * hf2(i, 4).powi(2); let p = c + d * (0.3 + sp * tt * 1.25); let l = 0.006 + 0.05 * hf2(i, 5) * (hit(t, 0., 5.) + 0.12); let (a, b) = frame(d); let w = 0.0016 + 0.0022 * hf2(i, 6); s.bx(v(p.x, p.y.max(0.01), p.z), M3 { a, b, c: d }, v(w, w, l), mat(V3::O, 0., 1.).emit(v(46., 17., 1.1) * (0.10 + 0.9 * hit(t, 0., 2.2) + back) * (0.3 + 0.7 * hf2(i, 7))).kind(2).noshade()) }
+        let wt = lin(0.72, 0.80, t) * (1. - lin(2.70, 2.76, t)); let sc = mix(1.35, 1., out_expo((t - 0.72) / 0.35)) + 0.02 * (t - 0.8); let ya = a * 0.80; self.me(&mut s, "rewritten", v(ya.sin() * wd, 0.56 - 20. * (1. - wt).round(), ya.cos() * wd), M3::ry(ya), v(sc, sc, sc), mat(v(0.92, 0.92, 0.90), 0., 0.35).coat(1., 0.08).emit(v(0.62, 0.61, 0.58)));
+        let glow = 0.55 + 1.6 * hit(t, 0., 4.) + 5. * back; s.lights.push(Light { p: v(c.x + 0.05, c.y + 0.05, -1.5), u: v(0.32, 0., 0.), v: v(0., 0.32, 0.), e: v(8.5, 4.0, 0.30) * glow, two: true, see: false, vol: 3.4, soft: 0.9 }); s.lamp(v(-4., 3., 3.), v(0., 0.9, 0.), v(0.7, 0., 0.7), v(17., 18., 20.), 0.); s.lamp(v(4.2, 2.6, 2.4), v(0., 0.8, 0.), v(0.6, 0., -0.6), v(9., 7.6, 5.4), 0.); s.lamp(v(0., 4.2, -2.6), v(2.4, 0., 0.), v(0., 0.3, 0.4), v(12., 7., 1.6), 0.25);
+        self.stage(&mut s, |p| p.z.abs() > 0.45, |_| 0.02 * hit(t, 0., 2.), v(0.28, 0.27, 0.26)); s.vol = 0.05; s.wind = v(1.5 + 0.2 * t, 0.4, 0.); s.look.shaft = Some((0.50, 0.50, 0.38, 0.6)); s.look.bloom = 0.12; s.look.streak = 0.05; s.look.halo = 0.07; s.look.flash = 4.5 * hit(t, 0., 16.) + 5. * in_cubic((t - 3.08) / 0.12); s
     }
+    fn rustcam(&self, t: f32) -> Cam { let w = (self.rx[3] - self.rx[0]) * 0.5 + self.id["L3"].1 * 0.5; let mut c = fit(cam(v(-2.0, 0.16, 3.6), v(0.0, 0.62, 0.), 0.035, 43., 0.016, 0.), &[v(-w, 0.6, 0.37), v(w, 0.6, 0.37), v(w, 0.6, -0.37)], 115., 1740.); c.p = c.p + v(0.30 * t, 0.0, -0.16 * t); c }
     fn rust(&self, t: f32) -> Scene {
-        let w = self.id["RUST"].1 * 0.59; let mut c = fit(cam(v(-2.0, 0.16, 3.6), v(0.0, 0.62, 0.), 0.035, 43., 0.016, 0.), &[v(-w, 0.6, 0.36), v(w, 0.6, 0.36), v(w, 0.6, -0.36)], 95., 1825.); c.p = c.p + v(0.16 * t, 0., -0.08 * t); let mut s = base(c); self.word(&mut s, "RUST", v(0., 0.0, 0.), M3::ry(0.), 1.18, gloss());
-        for i in 0..260u32 { let r = hv(i * 5 + 2); let g = hf2(i, 3); let a = hf2(i, 4) * 6.283; let d = 1.2 + 3.6 * g; let z = 0.012 + 0.04 * hf2(i, 6).powi(3); let p = v(a.cos() * d * 1.3, z, a.sin() * d * 0.8 + 0.4); if p.z.abs() < 0.5 && p.x.abs() < 2.9 { continue } let cc = 0.04 + 0.05 * g; put(&mut s, Shape::Box, p, M3::ry(r.x * 3.), v(z, z, z), mat(v(cc, cc, cc), 0.1, 0.4).coat(0.6, 0.2).bev(0.004)); }
-        s.lights.push(lit(v(-1.6, 3.4, 2.6), v(1.9, 0., 0.), v(0., 0.35, 0.5), v(22., 20.6, 18.6), 0.)); s.lights.push(lit(v(7.4, 2.0, 2.6), v(0., 1.2, 0.), v(0.2, 0., -0.5), v(9., 7., 4.4), 0.)); s.lights.push(lit(v(0., 2.7, -3.4), v(4.2, 0., 0.), v(0., 0.14, 0.1), v(9., 4.9, 0.9), 0.55)); s.lights.push(lit(v(-5.4, 0.9, 1.2), v(0., 0.8, 0.), v(0.1, 0., 0.25), v(12., 13., 15.), 0.));
-        s.vol = 0.05; s.look.vig = 0.5; s.look.bloom = 0.10; s.look.streak = 0.07; s
+        const L: [f32; 4] = [0.0, 0.2, 0.4, 0.6]; let mut c = self.rustcam(t); for (i, t0) in L.iter().enumerate() { let j = jolt(t, *t0, if i == 0 { 0.11 } else { 0.07 }, 60 + i as u32 * 5); c.p = c.p + j; c.at = c.at + j * 0.6 } c.p.y = c.p.y.max(0.08); c.at = c.at + jolt(t, 0.8, 0.02, 90); let mut s = base(c); let hw = self.rx[3] + self.id["L3"].1 * 0.5 + 0.45; let front = mix(-hw, hw, in_out((t - 0.78) / 0.40)); let paint = hit(t, 0.80, 3.);
+        for i in 0..4 { let d = t - L[i]; let y = if d < 0. { -d * 42. } else { 0.055 * (-d * 11.).exp() * (d * 30.).sin().abs() }; let z = if d < 0. { 0. } else { 0.035 * (-d * 9.).exp() * (d * 34.).sin() }; self.me(&mut s, &format!("L{i}"), v(self.rx[i], y, 0.), M3::rz(z), V3::ONE, gloss().kind(5).par(v(front, 1.25 * hit(t, L[i], 1.9) + if d < 0. { 1.25 } else { 0. }, self.rx[i])).emit(v(60., 34., 5.))); }
+        for i in 0..760u32 { let l = (i % 4) as usize; let a = hf2(i, 4) * TAU; let p = v(self.rx[l] + a.cos() * 0.62, 0.03, a.sin() * 0.45); let sp = 0.7 + 3.6 * hf2(i, 5).powi(2); let z = 0.007 + 0.036 * hf2(i, 6).powi(4); let d = t - L[l]; let (q, m) = toss(i, p, v(a.cos() * sp, 1.0 + 3.6 * hf2(i, 7) * hf2(i, 9), a.sin() * sp + 0.5), z, d); let q = if d < 0. { v(q.x, -1., q.z) } else { q }; s.bx(q, m, v(z, z, z), stone(0.20).par(hv(i) * 9.).bev(0.004).emit(v(7., 2., 0.1) * (hit(t, L[l], 3.5) * hf2(i, 8).powi(2)))) }
+        for i in 0..1100u32 { let l = (i % 4) as usize; let d = (t - L[l]).max(0.); let a = hf2(i, 1) * TAU; let u = v(a.cos(), 0.35 + 1.1 * hf2(i, 2), a.sin() + 0.35).norm() * (2.0 + 6.5 * hf2(i, 3).powi(2)); let p = v(self.rx[l] + a.cos() * 0.6, 0.02, a.sin() * 0.42) + u * d - V3::Y * (4.9 * d * d); let w = u - V3::Y * (9.8 * d); let k = w.norm(); let (x, y) = frame(k); let life = 0.30 + 0.5 * hf2(i, 4); let on = if t < L[l] { 0. } else { (1. - d / life).max(0.) }; let p = if p.y < 0. { v(p.x, 0.004, p.z) } else { p }; s.bx(p, M3 { a: x, b: y, c: k }, v(0.0018, 0.0018, 0.004 + w.len() * 0.0065) * on.min(1.).max(0.01), mat(V3::O, 0., 1.).emit(v(70., 26., 2.) * on).kind(2).noshade()) }
+        self.stage(&mut s, |p| p.z.abs() > 0.62, |p| { let mut g = 0.; for (i, t0) in L.iter().enumerate() { if t > *t0 { let d = ((p.x - self.rx[i]).powi(2) + p.z * p.z).sqrt() - 0.4; let f = (t - t0) * 9.; let w = (d - f) / 0.4; g += 0.55 * if w > 0. { (-w * w * 6.).exp() } else { (w * 0.8).exp() } * (-(t - t0) * 2.6).exp() } } g }, v(0.30, 0.28, 0.24));
+        let hot = 1. - smooth(0.75, 1.15, t); s.lamp(v(-1.6, 3.4, 2.6), v(1.9, 0., 0.), v(0., 0.35, 0.5), v(34., 31.6, 28.) * mix(1., 0.35, hot), 0.); s.lamp(v(7.4, 2.0, 2.6), v(0., 1.2, 0.), v(0.2, 0., -0.5), v(10., 8., 5.), 0.); s.lamp(v(0., 2.7, -3.4), v(4.2, 0., 0.), v(0., 0.14, 0.1), v(11., 5.6, 0.9), 0.7); s.lamp(v(-5.4, 0.9, 1.2), v(0., 0.8, 0.), v(0.1, 0., 0.25), v(13., 14., 16.), 0.); s.lamp(v(front.clamp(-hw, hw), 0.7, 0.75), v(0.05, 0., 0.), v(0., 0.6, 0.), v(60., 34., 6.) * (paint * lin(0.78, 0.8, t)), 0.3);
+        s.vol = 0.05; s.wind = v(2.2, t * 0.5, 0.); s.look.vig = 0.5; s.look.bloom = 0.11; s.look.streak = 0.06; s.look.halo = 0.07; s.look.flash = 1.6 * hit(t, 0., 13.) + 0.35 * hit(t, 0.8, 9.); s.look.exp = 1.1; s
     }
-    fn row(&self, t: f32) -> Scene {
-        let mut s = base(cam(v(-2.75 + 0.12 * t, 0.60, 3.3), v(0.40, 0.50, -0.35), 0.0, 38., 0.016, 3.5)); let m = M3::rz(std::f32::consts::FRAC_PI_2); let turn = |a: f32| M3::ry(a).mm(&m);
-        for i in 0..13 { let x = -0.95 + i as f32 * 0.345; put(&mut s, Shape::Disc(0.125), v(x, 0.62, -0.9 - i as f32 * 0.02), turn(0.62).mm(&M3::ry(i as f32 * 0.7)), v(0.62, 0.0045, 0.62), DISC); }
-        put(&mut s, Shape::Disc(0.125), v(-1.55, 0.40, 0.85), turn(0.62), v(0.40, 0.0045, 0.40), mat(v(0.16, 0.16, 0.165), 0.2, 0.55).coat(0.3, 0.3));
-        self.word(&mut s, "13", v(0.86, 0., 0.62), M3::ry(-0.40), 0.52, gloss());
-        s.lights.push(lit(v(-2.6, 3.0, 0.4), v(0.5, 0., 0.3), v(0.1, 0.3, -0.3), v(26., 25., 23.), 0.)); s.lights.push(lit(v(1.4, 2.9, -2.7), v(2.8, 0., 0.), v(0., 0.15, 0.1), v(17., 10., 2.4), 0.)); s.lights.push(lit(v(3.9, 1.6, 2.6), v(0.4, 0., -0.4), v(0., 0.9, 0.), v(9., 8.6, 8.), 0.));
-        s.look.vig = 0.5; s.look.streak = 0.06; let x = 110.; s.labels.push(lab(ARX, "MENU RENDERING", x, 168., 44., 0.01, WHITE, 1., -1)); s.labels.push(lab(ARM, "In the time Python makes one, Rust makes thirteen.", x, 222., 19., 0.01, GREY, 1., -1));
-        s.labels.push(lab(MONOB, "PYTHON", x, 930., 20., 0.04, GREY, 1., -1)); s.labels.push(lab(ARX, "13.8 s", x, 985., 36., 0., GREY, 1., -1)); s.labels.push(lab(MONOB, "RUST", x + 300., 930., 20., 0.04, YEL_S, 1., -1)); s.labels.push(lab(ARX, "1.06 s", x + 300., 985., 36., 0., YEL_S, 1., -1)); s
-    }
-    fn grains(&self, s: &mut Scene, done: f32, amp: f32, t: f32) { const N: usize = 57063; let (r0, r1) = (0.30f32, 2.0f32); let g = ((r1 * r1 - r0 * r0) * std::f32::consts::PI / N as f32).sqrt(); let (mut n, mut k) = (0usize, 0); let h = g * 0.40;
-        while n < N { let r = r0 + (k as f32 + 0.5) * g; let c = ((6.28318 * r / g).round() as usize).min(N - n).max(1); for j in 0..c { let a = (j as f32 + 0.5 * (k % 2) as f32) / c as f32 * 6.28318; let i = (n + j) as u32; let (sa, ca) = a.sin_cos();
-                let wv = amp * (0.5 + 0.5 * (r * 7.5 - t * 3.2 + 0.9 * (a * 3.).sin()).sin()) * smooth(0.3, 0.7, r); let on = i as f32 / N as f32; let late = lin(0., 0.10, done - on * 0.9); let up = (1. - late).powi(2) * (0.25 + 0.9 * hf2(i, 7));
-                let q = 0.35 + 0.65 * hf2(i, 8); let m = if late > 0. { mat(YEL * (0.55 + 0.45 * q), 0., 0.35).coat(1., 0.10) } else { mat(v(0.03, 0.03, 0.032), 0., 0.4).coat(0.8, 0.2) }; let hh = h * (1. + wv * 18.);
-                put(s, Shape::Box, v(ca * r, hh + if late > 0. { up } else { 0. }, sa * r), M3::ry(-a), v(h, hh, h), m); } n += c; k += 1; } }
-    fn cases(&self, t: f32) -> Scene {
-        let k = lin(0., 6.0, t); let mut s = base(cam(v(-1.05 + 0.1 * t, 0.62, 1.95), v(0.05, 0.0, -0.05), 0.06, 40., 0.02, 1.75)); self.grains(&mut s, k, 0.055, t);
-        s.lights.push(lit(v(2.0, 2.0, -2.4), v(1.4, 0., 0.5), v(0., 0.3, 0.2), v(11., 9.6, 7.4), 0.)); s.lights.push(lit(v(2.8, 1.2, 0.2), v(0., 0.6, 0.), v(0.1, 0., 0.5), v(16., 11., 5.), 0.)); s.lights.push(lit(v(-2.9, 1.3, 1.0), v(0., 0.5, 0.), v(0.3, 0., 0.4), v(8., 9., 11.), 0.));
-        s.look.vig = 0.55; let n = (57063. * k) as i32; s.labels.push(lab(ARX, &format!("{},{:03}", n / 1000, n % 1000), 110., 930., 96., 0., WHITE, 1., -1)); s.labels.push(lab(ARM, "cases run through both engines", 114., 984., 21., 0.01, WHITE, 1., -1)); s
-    }
-    fn zero(&self, t: f32) -> Scene {
-        let mut s = base(cam(v(-0.5 + 0.1 * t, 0.78, 3.1), v(0., 0.50, 0.), 0., 40., 0.018, 0.)); self.grains(&mut s, 2., 0.02, t); let (_, w) = self.id["0"]; let _ = w; self.word(&mut s, "0", v(0., 0.06, 0.), M3::ry(-0.12), 0.98, mat(v(0.93, 0.93, 0.92), 0., 0.3).coat(1., 0.05));
-        s.lights.push(lit(v(-1.4, 2.8, 1.6), v(1.2, 0., 0.), v(0., 0.3, 0.4), v(15., 14.6, 14.), 0.)); s.lights.push(lit(v(2.7, 1.2, -1.0), v(0., 1.0, 0.), v(0.3, 0., 0.3), v(26., 15., 3.), 0.)); s.lights.push(lit(v(0., 2.2, -3.0), v(3.2, 0., 0.), v(0., 0.2, 0.1), v(12., 8., 2.), 0.));
-        s.labels.push(lab(ARX, "DIFFERENCES", 960., 985., 52., 0.22, WHITE, 1., 0)); s
-    }
-    fn city(&self, t: f32) -> Scene {
-        let n = self.parts.len() as f32; let sp = 0.60; let u = t / 6.4; let i0 = 3.0 + u * (n - 7.0); let x = i0 * sp; let rise = smooth(0.62, 1.0, u); let mut s = base(cam(v(x - 1.55, 0.34 + 0.25 * rise, 2.35 + 1.5 * rise), v(x + 0.55, 0.62 + 1.0 * rise, 0.), 0.02, 50., 0.010, 2.9)); s.fog = (v(0.0085, 0.0075, 0.006), 0.05); const K: f32 = 0.16;
-        for (i, (r, name)) in self.parts.iter().rev().enumerate() { let cx = i as f32 * sp; if (cx - x).abs() > 9. { continue } let h = r * K * 0.5; put(&mut s, Shape::Box, v(cx, h, 0.), M3::I, v(0.20, h, 0.20), gloss().bev(0.012));
-            put(&mut s, Shape::Box, v(cx - 0.02, K * 0.5, 0.52), M3::I, v(0.13, K * 0.5, 0.09), mat(v(0.12, 0.12, 0.125), 0., 0.5).coat(0.5, 0.25).bev(0.008));
-            if let Some((px, py, q)) = proj(&s.cam, v(cx, 2. * h + 0.085, 0.)) { let d = (v(cx, 0.5, 0.) - s.cam.p).len(); let a = smooth(1.2, 1.8, d) * (1. - smooth(4.0, 5.0, d)); if a > 0. { s.labels.push(lab(ARC, &format!("{r:.1}×"), px, py - 0.058 * q, 0.125 * q, 0., YEL_S, a, 0)); s.labels.push(lab(ARM, name, px, py, 0.034 * q, 0., WHITE, a, 0)); } } }
-        s.lights.push(lit(v(x - 1.5, 3.2, 2.8), v(2.6, 0., 0.), v(0., 0.4, 0.5), v(17., 16., 14.6), 0.)); s.lights.push(lit(v(x + 1.5, 2.4, -2.6), v(4.5, 0., 0.), v(0., 0.25, 0.1), v(12., 7.4, 2.2), 0.)); s.lights.push(lit(v(x + 7.5, 2.2, 3.4), v(0., 1.2, 0.), v(0.3, 0., -0.6), v(6., 5., 3.6), 0.)); s.look.vig = 0.5; s.look.bloom = 0.08; s
-    }
-    fn wall(&self, t: f32) -> Scene {
-        let mut s = base(cam(v(0., 0., 10.4), v(0., 0., 0.), 0., 40., 0., 0.)); s.floor = None; s.fog.1 = 0.; let (cw, ch) = (1.30f32, 1.30f32); let hit = |i: usize| out_back(lin(0., 0.35, t - 0.012 * i as f32 + 0.35), 1.2);
-        for i in 0..50 { let (c, r) = (i % 10, i / 10); let (x, y) = ((c as f32 - 4.5) * cw, (2. - r as f32) * ch); let k = hit(i); let big = i < 4; put(&mut s, Shape::Box, v(x, y, -0.2 - (1. - k) * 2.), M3::rx((1. - k) * 1.6), v(cw * 0.47, ch * 0.47, 0.10), if big { gloss() } else { mat(v(0.016, 0.016, 0.018), 0., 0.3).coat(1., 0.09) }.bev(0.02));
-            let (num, name) = if i < self.parts.len() { (format!("{:.1}×", self.parts[i].0), self.parts[i].1.clone()) } else { ("5.0×".into(), "All cases".into()) }; let (px, py, u) = proj(&s.cam, v(x, y, -0.1)).unwrap(); let a = smooth(0.85, 1., k); let (c1, c2) = if big { (v(0.02, 0.02, 0.02), v(0.05, 0.04, 0.02)) } else { (YEL_S, v(0.80, 0.80, 0.80)) };
-            s.labels.push(lab(ARC, &num, px, py + 0.10 * u, 0.36 * u, 0., c1, a, 0)); let sz = 0.090 * u; let w = width(&self.font[ARM], &name, sz, 0.); let sz = sz.min(sz * cw * 0.84 * u / w); s.labels.push(lab(ARM, &name, px, py + 0.40 * u, sz, 0., c2, a, 0)); }
-        s.lights.push(lit(v(-3. + 2. * t, 5.5, 5.5), v(4.2, 0., 0.), v(0., 0.5, 0.5), v(15., 14.4, 13.4), 0.)); s.lights.push(lit(v(8.5, -1., 4.), v(0., 3., 0.), v(0.5, 0., 0.7), v(4., 2.5, 0.7), 0.)); s.lights.push(lit(v(-8.5, 0., 4.), v(0., 3., 0.), v(0.5, 0., -0.7), v(2.4, 2.6, 3.), 0.)); s.look.vig = 0.35; s.look.bloom = 0.06; s
-    }
-    fn logo(&self, t: f32) -> Scene {
-        let mut s = base(cam(v(0.9 - 0.05 * t, 0.62, 4.6), v(0.25, 0.60, 0.), 0., 32., 0.012, 0.)); let m = M3::rz(std::f32::consts::FRAC_PI_2); put(&mut s, Shape::Disc(0.125), v(-1.30, 0.72, -0.12), M3::ry(1.05).mm(&m).mm(&M3::ry(t * 0.4)), v(0.72, 0.005, 0.72), DISC);
-        self.word(&mut s, "2.0", v(0.92, 0.0, 0.), M3::ry(-0.10), 0.78, gloss());
-        s.lights.push(lit(v(-3.4, 2.4, 2.4), v(0.5, 0., 0.5), v(0., 0.7, 0.), v(24., 23., 22.), 0.)); s.lights.push(lit(v(0.6, 3.0, 2.0), v(1.5, 0., 0.), v(0., 0.25, 0.4), v(9., 8.8, 8.4), 0.)); s.lights.push(lit(v(0.8, 2.0, -2.8), v(3., 0., 0.), v(0., 0.15, 0.1), v(18., 10.5, 2.), 0.)); s.lights.push(lit(v(4.2, 1.0, 0.5), v(0., 1., 0.), v(0.2, 0., 0.4), v(12., 10., 7.), 0.));
-        s.labels.push(lab(ARX, "oncemore", 960., 206., 74., -0.01, WHITE, 1., 0)); s.labels.push(lab(ARM, "DVD & Blu-ray authoring. The engine, rewritten in Rust.", 960., 262., 20., 0.01, GREY, 1., 0)); s.labels.push(lab(MONO, "in development   github.com/kajisho5/oncemore", 960., 1012., 17., 0.01, v(0.85, 0.85, 0.85), 1., 0)); s
+    fn claims(&self, t: f32) -> Scene {
+        let b = t >= 0.8; let u = if b { t - 0.8 } else { t }; let k = out_cubic(u / 0.8); let c = if !b { cam(v(mix(-3.30, -3.00, k), 0.34, 1.75), v(-1.10, 0.66, 0.20), 0.09, 42., 0.024, 1.75) } else { cam(v(mix(2.75, 2.45, k), 1.62, 1.75), v(0.55, 0.72, 0.1), -0.12, 40., 0.035, 2.0) }; let mut s = base(c); s.cam.p = s.cam.p + jolt(u, 0., 0.035, if b { 7 } else { 17 });
+        for i in 0..4 { self.me(&mut s, &format!("L{i}"), v(self.rx[i], 0., 0.), M3::I, V3::ONE, gloss().par(v(self.rx[i], 0., 0.))); } self.stage(&mut s, |p| p.z.abs() > 0.62, |_| 0., v(0.30, 0.28, 0.24)); let sw = mix(-3.5, 1.5, k);
+        s.lamp(v(sw, 2.6, 3.0), v(0.35, 0., 0.), v(0., 1.4, 0.6), v(17., 16.2, 15.), 0.); s.lamp(v(-1.6, 3.8, 1.0), v(2.4, 0., 0.), v(0., 0.1, 0.5), v(15., 14., 12.), 0.); s.lamp(v(0., 2.7, -3.4), v(4.2, 0., 0.), v(0., 0.14, 0.1), v(12., 6., 1.), 0.5); s.lamp(v(6., 1.6, 1.4), v(0., 1.2, 0.), v(0.2, 0., -0.5), v(9., 8.4, 7.4), 0.); s.look.low = 0.55;
+        s.vol = 0.04; s.look.bloom = 0.10; s.look.streak = 0.06; s.look.flash = 0.5 * hit(u, 0., 16.); if b { self.say(&mut s, ARX, "STANDARD LIBRARY ONLY.", 110., 960., 66., 0.0, WHITE, t, 0.80, 1.7, -1) } else { self.say(&mut s, ARX, &format!("{} LINES OF RUST.", self.lines), 110., 960., 66., 0.0, WHITE, t, 0.0, 0.9, -1) } s
     }
 }
-const YEL_S: V3 = v(1.0, 0.815, 0.07);
+include!("stations.rs"); include!("finale.rs"); include!("news.rs");
