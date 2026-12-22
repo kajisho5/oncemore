@@ -14291,20 +14291,20 @@ the long title is one of 4 minutes in 24p with an angle, a disc of 477 MB):
 
 | | before | after |
 |---|---|---|
-| at the start | 20.1 | 20.9 |
-| the first check of the menus | 48.0 | 53.7 |
-| a menu's preview | 40.6 | 31.1 |
-| between them, at rest | 22 to 23 | 30 to 31 |
-| a video of 94 MB brought in | 23.0 | 31.4 |
+| at the start | 20.1 | 18.3 |
+| the first check of the menus | 48.0 | 47.4 |
+| a menu's preview | 40.6 | 27.6 |
+| between them, at rest | 22 to 23 | 26 to 28 |
+| a video of 94 MB brought in | 23.0 | 27.6 |
 | a build of the long title: its own memory | 241.0 | 24.9 |
-| the same, with the mapped files, which the system takes back when it needs them | 498.6 | 501.3 |
+| the same, with the mapped files, which the system takes back when it needs them | 498.6 | 500.1 |
 
-So the engine holds about 8 MB more at rest, the font and the answers, for the work
+So the engine holds about 5 MB more at rest, the font and the answers, for the work
 not done again; bringing a video in was in pieces before.
 
 **The page.** Each view was gone round seven times: 206 to 210 listeners, 1,520
-nodes each time, and nothing is drawn while nothing happens, so nothing was
-changed there. Asked for once now: what a file is, when two places want it at the
+nodes each time, nothing is drawn while nothing happens, and a video left while
+it plays is stopped and freed, so nothing was changed there. Asked for once now: what a file is, when two places want it at the
 same moment, and the ways through the disc, which the flowchart asked for each
 time it was opened and the assistant once more (13 KB each).
 
