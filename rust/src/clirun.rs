@@ -1,6 +1,6 @@
-//! The commands of the command line (oncemore.cli's cmd_* and main), for
-//! the commands whose work is ported (DECISIONS §417). The others parse
-//! their arguments in full and then stop with NOT_PORTED.
+//! The commands of the command line (oncemore.cli's cmd_* and main;
+//! DECISIONS §417), all of them ported (§437). One whose module still says
+//! it is not ported stops with NOT_PORTED.
 //!
 //! What a run reads from the computer beyond its files: $HOME, the menu
 //! font (disc.font, $ONCEMORE_FONT, else the installed fonts as
@@ -1650,6 +1650,13 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
         "cmd_template" => r.template(),
+        // -- step 10c: with real programs (DECISIONS §437)
+        "cmd_doctor" => r.doctor(),
+        "cmd_init" => r.init(),
+        "cmd_testdisc" => r.testdisc(),
+        "cmd_preview" => r.preview(),
+        "cmd_chapters" => r.chapters(),
+        "cmd_import_psd" => r.import_psd(),
         other => not_ported(other, "modules not ported yet"),
     };
     (r.rep.out, done)

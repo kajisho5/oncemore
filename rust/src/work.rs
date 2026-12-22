@@ -329,6 +329,7 @@ impl Cx {
             sp.cwd = Some(d.clone());
             sp.stdout = tools::Io::Pipe;
             sp.stderr = tools::Io::Pipe;
+            sp.alone = true;
             sp.timeout = Some(Json::Int(60));
             let bad = |detail: String| {
                 Ok(obj(vec![("ok", Json::Bool(false)), ("detail", Json::Str(detail)), ("font", s(&font))]))

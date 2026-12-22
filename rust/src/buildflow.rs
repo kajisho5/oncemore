@@ -2242,7 +2242,7 @@ fn json_set_pair(v: &mut Vec<(String, Json)>, k: &str, x: Json) {
 }
 
 /// json.dumps(default=str): a Fraction ({"$frac": [n, d]}) as its text
-fn default_str(v: &Json) -> Json {
+pub fn default_str(v: &Json) -> Json {
     match v {
         Json::Obj(items) => {
             if items.len() == 1 && items[0].0 == "$frac" {

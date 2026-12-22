@@ -80,6 +80,9 @@ pub struct Spawn {
     /// stopped when its stdout says nothing for this many seconds (encode's
     /// run_ffmpeg watchdog): real time, which hosts that record runs leave out
     pub stall: Option<f64>,
+    /// Python starts it with subprocess.run, not tools.popen: a job's Stop
+    /// and Pause leave it alone (it is waited for)
+    pub alone: bool,
 }
 
 impl Spawn {
@@ -95,6 +98,7 @@ impl Spawn {
             timeout: None,
             watch: None,
             stall: None,
+            alone: false,
         }
     }
 }
@@ -248,6 +252,7 @@ impl<'a> Tools<'a> {
     fn output(&mut self, cmd: Vec<String>, timeout: i64) -> Option<String> {
         let mut s = Spawn::new(cmd);
         s.text = true;
+        s.alone = true;
         s.timeout = Some(Json::Int(timeout));
         match self.host.spawn(&s, None) {
             Ok(r) if r.rc.is_some() => Some(String::from_utf8_lossy(&r.out).into_owned()),
@@ -316,6 +321,7 @@ impl<'a> Tools<'a> {
         };
         let mut s = Spawn::new([vec![path], args.iter().map(|a| a.to_string()).collect()].concat());
         s.text = true;
+        s.alone = true;
         s.timeout = Some(Json::Int(30));
         let r = match self.host.spawn(&s, None) {
             Ok(r) if r.rc.is_some() => r,
@@ -1290,6 +1296,7 @@ pub fn timeout_expired(cmd: &[String], timeout: &Json) -> PyErr {
 pub fn capture(host: &mut dyn Host, cmd: &[String], text: bool, timeout: Option<Json>) -> Result<(i64, Vec<u8>, Vec<u8>)> {
     let mut s = Spawn::new(cmd.to_vec());
     s.text = text;
+    s.alone = true;
     s.timeout = timeout.clone();
     let r = host.spawn(&s, None)?;
     match r.rc {
@@ -1491,7 +1498,7 @@ impl Host for ProcessHost {
         c.stdin(io(&s.stdin)?).stdout(io(&s.stdout)?).stderr(io(&s.stderr)?);
         // (the time limits do not count a job's pauses; its Cancel and
         // Pause reach the program: DECISIONS §188, §236)
-        let token = current_token();
+        let token = if s.alone { None } else { current_token() };
         let clock = || match &token {
             Some(t) => t.clock(None),
             None => self.start.elapsed().as_secs_f64(),

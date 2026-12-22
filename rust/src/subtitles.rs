@@ -953,6 +953,7 @@ impl Runner for RealRunner {
         let mut host = crate::tools::ProcessHost::new(&self.bundled);
         let mut s = crate::tools::Spawn::new(cmd.to_vec());
         s.cwd = cwd.map(str::to_string);
+        s.alone = true;
         s.timeout = Some(Json::Float(timeout));
         let r = host.spawn(&s, None)?;
         match r.rc {

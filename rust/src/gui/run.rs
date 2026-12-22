@@ -563,7 +563,8 @@ impl App {
         if let Some(x) = lock(&kept.probes).get(&key) {
             return Ok(x.clone());
         }
-        let info = self.cx().probe(full)?;
+        // (its Fractions as text, as the Python App keeps them)
+        let info = crate::buildflow::default_str(&self.cx().probe(full)?);
         lock(&kept.probes).insert(key, info.clone());
         Ok(info)
     }
