@@ -14327,3 +14327,30 @@ are together.
 **Not known.** Nothing of this was measured on a Mac. There the time a file's
 attributes changed also moves when Finder or Spotlight writes one: the file is
 then asked about once more, which costs a start and no wrong answer.
+
+## 506. The page is tried in the Mac app's own browser, on the app's own engine
+
+The Mac app shows its page in WebKit; every test of the page ran in Chromium. The first run in WebKit
+(99 files on a Mac) failed in eight. Two were faults of the app: a drag that began on some words chose text
+on its way and ended nowhere (§474). One compared two paths of one folder (§479). Five were the tests':
+
+* the preview's opening, two seconds long, was over before a slow machine was asked whether it played:
+  the page notes what plays, and the test asks it afterwards;
+* a finger is something only Chromium lets a test have (a Mac has none);
+* a picture given up is not reported by WebKit: what the page does is looked at, in both;
+* the inner text of a closed list is empty there, and that of a button ends with a line break.
+
+**Twelve files were never run on the Rust engine.** `--engine` looked for the files that start the app's
+server, and these borrow another file's set-up: among them the four that press everything there is (§485).
+They are found now, and `tests/test_ci_needs.py` fails for a page test that is in neither list.
+
+CI's `macos-app-rust` runs them with both, WebKit and the Rust engine, after it has built the app: the files a
+pull request changes, and all at night or when the run is started by hand. It has that place because
+GitHub gives five Mac jobs at a time (§457). Its first run stopped at once: the app's engine is built for a named
+processor, in a folder of that name, and the step looked in the usual one. A test now asks of every job that names
+an engine whether a step before it builds that file.
+
+The disk's free space was compared at two moments, and on a machine that writes all the time they never agreed in
+fifty tries: Python is asked before and after now, and Rust's answer lies between.
+
+`python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.

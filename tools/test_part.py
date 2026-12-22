@@ -4,6 +4,7 @@
     python tools/test_part.py --no-skip <module>... [--list]
     python tools/test_part.py --slow [--changed | <module>...] [--list]
     python tools/test_part.py --engine <oncemore-core> [--slow | --mac] [<module>...] [--list]
+    python tools/test_part.py --webkit [--engine <oncemore-core>] [--changed | <module>...] [--list]
 
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -31,6 +32,10 @@ looks at the inside of the Python server is skipped there and says so. The
 files of what 2.0 added (tests/test_2_*.py, which need the engine; §491) are
 among them, and nothing of theirs may be skipped. With `--slow` those alone run,
 the app's answers late; with `--mac` those alone, their classes without the page.
+
+The fifth form runs the files that drive the page in WebKit, which the Mac app
+shows its page in, in Chromium's place (§506); with `--engine`, those that start
+the app's server, on the Rust engine.
 
 Every form gives the tests a temporary folder that is a link, as a Mac's is.
 
@@ -174,20 +179,32 @@ def of_2_0(module):
 
 
 def asks_server(module):
-    """A file whose tests start the app's server (tests.test_gui.GuiServer)."""
-    with open(os.path.join(ROOT, *module.split(".")) + ".py", encoding="utf-8") as fh:
-        return re.search(r"GuiServer\(", fh.read()) is not None
+    """A file whose tests start the app's server (tests.test_gui.GuiServer), or
+    borrow the set-up of a file that does (twelve files were never run on the
+    Rust engine for want of this; §506)."""
+    text = source(module)
+    lent = re.findall(r"^    setUp = (test_\w+)\.\w+\.setUp$", text, re.M) + re.findall(r"\((press_all)\.Pressed\b", text)
+    return "GuiServer(" in text or any(asks_server("tests." + m) for m in lent)
 
 
-def run(names, no_skip=False, workers=None, slow=0, engine=None):
+def in_webkit(module):
+    """A file that drives the page in the browser ONCEMORE_TEST_BROWSER names
+    (TestGuiBrowser.launch): not one that starts a Chromium of its own."""
+    return module != ALONE and drives_page(module) and (
+        module == "tests.test_gui" or "chromium.launch" not in source(module))
+
+
+def run(names, no_skip=False, workers=None, slow=0, engine=None, webkit=False):
     """Run each name by itself, several at a time; the names that failed.
     `slow`: the app's answers late by up to that many milliseconds.
-    `engine`: the Rust engine's program, asked in the Python server's place."""
+    `engine`: the Rust engine's program, asked in the Python server's place.
+    `webkit`: the page in WebKit."""
     top = tempfile.mkdtemp(prefix="om-")
     try:
         return _run(names, no_skip, workers, dict(
             os.environ, TMPDIR=linked(top), **({"ONCEMORE_TEST_SLOW": str(slow)} if slow else {}),
-            **({"ONCEMORE_TEST_ENGINE": engine} if engine else {})))
+            **({"ONCEMORE_TEST_ENGINE": engine} if engine else {}),
+            **({"ONCEMORE_TEST_BROWSER": "webkit"} if webkit else {})))
     finally:
         shutil.rmtree(top, ignore_errors=True)
 
@@ -225,8 +242,20 @@ def _run(names, no_skip, workers, env):
 
 
 def main(argv):
-    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed", "--engine")]
+    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed", "--engine", "--webkit")]
     no_skip = "--no-skip" in argv
+    if "--webkit" in argv:
+        engine = os.path.abspath(args.pop(0)) if "--engine" in argv and args else None
+        mods = args or [m for m in (changed(changed_files()) if "--changed" in argv else modules())
+                        if in_webkit(m) and (of_2_0(m) or asks_server(m) if engine else not of_2_0(m))]
+        mods = [m for m in SLOW if m in mods] + [m for m in mods if m not in SLOW]
+        if "--list" in argv:
+            print("\n".join(mods))
+            return 0
+        if "--engine" in argv and not os.path.isfile(engine or ""):
+            sys.exit(f"no engine: {engine}")
+        print(f"in WebKit: {len(mods)} files", flush=True)
+        return 1 if run(mods, engine=engine, webkit=True) else 0
     if "--engine" in argv:
         if not args:
             sys.exit(__doc__)

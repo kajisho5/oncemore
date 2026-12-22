@@ -1584,7 +1584,7 @@ python tools/golden.py merge FILE     # そのファイルを manifest に加え
 `oncemore-core cli mcp [--root フォルダー]` は MCP サーバーを Rust にしたものです（DECISIONS §422）。標準入出力で同じ JSON-RPC を話し、ツールの一覧とスキーマも同じで、ビルドも含めてすべてのツールが同じ答えを返します（DECISIONS §437）。`tests/rust_mcp_parity.py` は両方のサーバーに同じセッションを与え、書いた行をすべて比べます。
 
 書き込みの前に、Python と同じようにディスクの空き容量を確かめます（DECISIONS §439）。
-アプリの画面を操作するテストは、Rust のエンジンでも実行します：`python tools/test_part.py --engine rust/target/release/oncemore-core`、CI ではジョブ `ubuntu-app-rust`（§440）。サーバーの中で処理が失敗したときは、その要求にエラー（コード `internal`）を返し、アプリは動き続けます。
+アプリの画面を操作するテストは、Rust のエンジンでも実行します：`python tools/test_part.py --engine rust/target/release/oncemore-core`、CI ではジョブ `ubuntu-app-rust`（§440）。サーバーの中で処理が失敗したときは、その要求にエラー（コード `internal`）を返し、アプリは動き続けます。`--webkit` を付けると、Chromium の代わりに、Mac のアプリが画面の表示に使う WebKit で実行します（§506）。CI ではジョブ `macos-app-rust` が、アプリと同じエンジンを使って Mac の上で実行します。
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # Rust の単体テスト
