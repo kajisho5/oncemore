@@ -201,6 +201,7 @@ const I18N = {
     pic_fit: "Another shape", pic_fit_hint: "A picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). Fit shows all of it with bars around; Fill scales it up to fill the frame and crops the edges. Still pictures among the clips follow it unless they have their own.", bars_color: "Bar colour",
     clip_join: "To the next clip", clip_cut: "Cut", clip_fade: "Fade through black", clip_fade_secs: "Seconds of the fade (half out, half in; 0.1 or more, a clip too short for it shares what it has)", apply_all_short: "To all", clip_join_all_hint: "Use this join between every two clips", clip_still_all_hint: "Use these seconds for every picture", bd_quality: "Quality (CRF; lower is better)",
     bd_quality_hint: "Lower is better and bigger (1 to 51, 19 if empty; 0, lossless, is not Blu-ray video). Under about 16 the titles grow a lot for little to see; over about 28 the picture shows blocks. The disc's size still limits a long show.",
+    bd_end_black: "Black after each title (seconds)", bd_end_black_hint: "Some players go to the menu as soon as they have read a title to its end, and cut the last part they have not shown yet. With black after the title, it is the black that is cut. 0: none.",
     bd_hw: "Encode with the Mac's hardware encoder", bd_hw_hint: "Faster, using the Mac's video encoder (VideoToolbox) when the ffmpeg in use has it; otherwise x264 is used, with a warning. It encodes at a set rate (3/4 of the peak) rather than at the quality above, and only progressive pictures (23.976 film, 720p): 1080i titles use x264. Each title it makes is checked to be Blu-ray video before it is kept.",
     warn_bd_hw_missing: "This ffmpeg has no hardware H.264 encoder (VideoToolbox, on a Mac), so the titles are encoded with x264.",
     warn_bd_hw_interlaced: "Title “{title}” goes on the disc as 1080i, which the hardware encoder cannot make, so it is encoded with x264.",
@@ -594,6 +595,7 @@ const I18N = {
     warn_low_rate: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, split the show over two discs.",
     warn_low_rate_bigger: "the picture gets {rate} Mbit/s on average ({hours} hours of video on one disc). Below about {min} Mbit/s, fast movement can look blocky on a TV. For a clearer picture, use a {bigger} disc or split the show over two discs.",
     warn_sound_limited: "Title “{title}”: {gain} dB after the loudness takes the peaks past full scale, so a limiter holds them under -1 dBFS (the loudest moments come out a little quieter). For a louder title without that, raise its loudness instead.",
+    warn_source_cut_off: "Title “{title}”: {file} is cut off, as when a copy or a download stopped. What it lacks will be missing on the disc. Copy the file again.",
     warn_sound_none: "Title “{title}” has no sound, so its sound settings ({keys}) do nothing.", warn_title_very_short: "Title “{title}” is {seconds} s long, so it is over before it can be seen.", warn_sound_only_black: "Title “{title}” has sound and no picture, so it shows a black picture. Give it a still picture, or make it a slideshow.",
     warn_surround_to_stereo: "Title “{title}” has surround sound ({n} channels), which is mixed to stereo. Choose 5.1 surround under Channels to keep it (or Stereo to leave it so).", warn_sound_shifted_out: "Title “{title}”: a delay of {ms} ms moves its sound out of the title, so it has no sound.",
     warn_lpcm_rate_16: "Title “{title}”: with 24-bit LPCM the picture would have less than a DVD needs of its rate, so its sound is written at 16 bits (dithered).",
@@ -615,6 +617,8 @@ const I18N = {
     err_split_fits: "It fits on one disc with a good picture as it is, so it is not split.",
     err_split_exists: "{folder} already exists. Move or rename it first.",
     err_split_invalid: "Disc {side} would not pass the project check ({detail}).",
+    err_source_cut_off: "Title “{title}”: {file} is cut off, as when a copy or a download stopped, so its picture ends at {at} and not at {end}.", err_source_cut_off_hint: "Copy the file again, or set where the title ends before the missing part (Start and end).",
+    err_title_cut_short: "Title “{title}” was encoded up to {at}, and its file goes on to {end}. The end would be missing on the disc, so the build stopped.", err_title_cut_short_hint: "Build it again. When it stops at the same place, the file cannot be read there: play that place, and export the file again.",
     err_title_no_video: "Title \"{title}\" has no picture in its file.", err_cannot_read: "{file} cannot be read.",
     err_sound_copied: "The sound is copied as it is (AC-3 copied unchanged, or DTS), so it cannot be moved or made louder.", err_burn_speed: "A burn speed is Max or 1 to 16.", err_cannot_link: "The file cannot be linked here; import it instead (it is copied).", err_no_such_title: "There is no title \"{title}\" in the project.",
     audio_delay: "Sound delay (ms)", audio_gain: "Volume (dB)", loudness: "Loudness", loudness_off: "As recorded", loudness_23: "-23 LUFS (broadcast, discs)", loudness_16: "-16 LUFS (louder, for the web)",
@@ -963,6 +967,7 @@ const I18N = {
     pic_fit: "形の違う映像", pic_fit_hint: "タイトルと形の違う映像（16:9 のディスクに入れる 4:3 の録画、スマートフォンの動画）の扱いです。「全体を表示」は全体を見せて周囲に帯を付け、「画面いっぱい」は拡大して画面を埋め、はみ出す端を切り抜きます。クリップの静止画は個別に指定しなければこの設定に従います。", bars_color: "帯の色",
     clip_join: "次のクリップへ", clip_cut: "カット", clip_fade: "黒を挟んでフェード", clip_fade_secs: "フェードの秒数（半分でフェードアウト、半分でフェードイン。0.1 以上で、クリップが短ければその長さを分け合います）", apply_all_short: "すべてに", clip_join_all_hint: "このつなぎ方をすべてのつなぎ目に適用", clip_still_all_hint: "この秒数をすべての静止画に適用", bd_quality: "画質（CRF。小さいほど高画質）",
     bd_quality_hint: "小さいほど高画質で容量が増えます（1〜51、空欄なら 19。0 は可逆圧縮で、Blu-ray の映像になりません）。16 くらいより小さいと、見た目はほとんど変わらずに容量が大きく増えます。28 くらいより大きいとブロックが見えます。長い公演はディスク容量による上限がかかります。",
+    bd_end_black: "タイトルのあとの黒い画面（秒）", bd_end_black_hint: "タイトルを終わりまで読むとすぐメニューへ進み、まだ映していない最後の部分を切ってしまうプレーヤーがあります。後ろに黒い画面があれば、切れるのは黒い画面だけです。0 で付けません。",
     bd_hw: "Mac のハードウェアエンコーダーでエンコード", bd_hw_hint: "使っている ffmpeg に Mac の映像エンコーダー（VideoToolbox）があれば、それで速くエンコードします。なければ x264 を使い、警告を出します。上の画質ではなく決まったビットレート（上限の 3/4）でエンコードし、プログレッシブの映像（23.976 のフィルム、720p）だけが対象です。1080i のタイトルは x264 を使います。作ったタイトルは Blu-ray の映像になっているかを確かめてから残します。",
     warn_bd_hw_missing: "この ffmpeg には H.264 のハードウェアエンコーダー（Mac の VideoToolbox）がないため、タイトルは x264 でエンコードします。",
     warn_bd_hw_interlaced: "タイトル「{title}」はディスクに 1080i で入り、ハードウェアエンコーダーでは作れないため、x264 でエンコードします。",
@@ -1352,6 +1357,7 @@ const I18N = {
     warn_low_rate: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、2 枚のディスクに分けてください。",
     warn_low_rate_bigger: "映像の平均ビットレートは {rate} Mbit/s です（1 枚に {hours} 時間分の映像）。{min} Mbit/s を下回ると、動きの速い場面がテレビでブロック状に崩れて見えることがあります。きれいに残すには、{bigger} のディスクを使うか、2 枚のディスクに分けてください。",
     warn_sound_limited: "タイトル「{title}」：ラウドネスをそろえたあとに {gain} dB 上げるとピークがフルスケールを超えるため、リミッターで -1 dBFS より下に抑えます（いちばん大きな部分は少し小さくなります）。抑えずに大きくするには、ラウドネスの値を上げてください。",
+    warn_source_cut_off: "タイトル「{title}」：{file} は途中で切れています（コピーやダウンロードが途中で止まったときなど）。足りない部分はディスクに入りません。ファイルをコピーし直してください。",
     warn_sound_none: "タイトル「{title}」には音声がないため、音声の設定（{keys}）は効きません。", warn_title_very_short: "タイトル「{title}」は {seconds} 秒しかないため、見る間もなく終わります。", warn_sound_only_black: "タイトル「{title}」は音声だけで映像がないため、黒い画面になります。静止画を付けるか、スライドショーにしてください。", warn_surround_to_stereo: "タイトル「{title}」はサラウンドの音声（{n} チャンネル）ですが、ステレオにまとめられます。サラウンドのままにするにはチャンネルで「5.1ch サラウンド」を、ステレオでよければ「ステレオ」を選んでください。",
     warn_sound_shifted_out: "タイトル「{title}」：{ms} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。",
     warn_lpcm_rate_16: "タイトル「{title}」：LPCM を 24 ビットにすると DVD の転送レートのうち映像に残る分が足りないため、16 ビットで書き込みます（ディザーをかけます）。",
@@ -1373,6 +1379,8 @@ const I18N = {
     err_split_fits: "このままで 1 枚に十分な画質で入るため、分けません。",
     err_split_exists: "{folder} がすでにあります。先に移動するか名前を変えてください。",
     err_split_invalid: "Disc {side} がプロジェクトのチェックを通りません（{detail}）。",
+    err_source_cut_off: "タイトル「{title}」：{file} は途中で切れています（コピーやダウンロードが途中で止まったときなど）。映像は {end} までのはずですが、{at} で終わります。", err_source_cut_off_hint: "ファイルをコピーし直すか、「開始と終了」で、足りない部分より前をタイトルの終わりにしてください。",
+    err_title_cut_short: "タイトル「{title}」は {at} までしかエンコードされませんでしたが、ファイルは {end} まであります。終わりの部分がディスクに入らないため、ビルドを止めました。", err_title_cut_short_hint: "もう一度ビルドしてください。同じ所で止まるなら、ファイルのその部分を読み取れません。そこを再生して確かめ、書き出し直してください。",
     err_title_no_video: "タイトル「{title}」のファイルに映像がありません。", err_cannot_read: "{file} を読み取れません。",
     err_sound_copied: "音声をそのままコピーするので（「AC-3 をそのままコピー」または DTS）、ずらしたり音量を変えたりできません。", err_burn_speed: "書き込み速度は「最大」か 1〜16 です。", err_cannot_link: "このファイルはリンクできません。読み込んでください（コピーされます）。", err_no_such_title: "プロジェクトにタイトル「{title}」はありません。",
     audio_delay: "音声のずれ（ミリ秒）", audio_gain: "音量（dB）", loudness: "ラウドネス", loudness_off: "録音のまま", loudness_23: "-23 LUFS（放送・ディスク向け）", loudness_16: "-16 LUFS（大きめ、Web 向け）",
@@ -3956,6 +3964,7 @@ function renderDisc(m) {
       ${bd ? `<label class="field"><span>${t("bd_size")}</span>${selectHtml("bluray.target", [["BD25", "BD-25 (25 GB)"], ["BD50", "BD-50 (50 GB)"]], d.bluray?.target || "BD25")}</label>
       <label class="field"><span>${t("bd_picture")}</span>${selectHtml("bluray.video", [["1080", t("bd_1080")], ["720", t("bd_720")]], d.bluray?.video || "1080")}</label>
       <label class="field"><span>${t("bd_quality")}</span><input type="number" data-k="bluray.quality" min="1" max="51" step="1" style="width:90px" value="${d.bluray?.quality ?? ""}" placeholder="19"><div class="hint">${esc(t("bd_quality_hint"))}</div></label>
+      <label class="field"><span>${t("bd_end_black")}</span><input type="number" data-k="bluray.end_black" min="0" step="1" style="width:90px" value="${d.bluray?.end_black ?? ""}" placeholder="5"><div class="hint">${esc(t("bd_end_black_hint"))}</div></label>
       <label class="field"><span></span><label><input type="checkbox" id="bd-hw" data-k="bluray.hardware_encoder" ${d.bluray?.hardware_encoder ? "checked" : ""}> ${t("bd_hw")}</label><div class="hint">${esc(t("bd_hw_hint"))}</div></label>` :
       `<label class="field"><span>${t("target")}</span>${selectHtml("target", [["DVD5", "DVD-5 (4.7 GB)"], ["DVD9", "DVD-9 (8.5 GB)"]], d.target || "DVD5")}</label>
       <label class="field"><span>${t("video_bitrate")}</span>${selectHtml("video_bitrate", [["auto", t("auto")], ...["1M", "2M", "3M", "4M", "5M", "6M", "7M", "8M"].map((b) => [b, b.replace("M", " Mbit/s")])], d.video_bitrate || "auto")}</label>`}
@@ -4080,6 +4089,8 @@ function renderDisc(m) {
       // (the hardware encoder: on, or no key at all; §235)
       if (key === "bluray.hardware_encoder" && p.disc.bluray && !val) delete p.disc.bluray.hardware_encoder;
       if (key === "bluray.quality" && p.disc.bluray) { const v = inRange(val, 1, 51, true); if (v === undefined || v === 19) delete p.disc.bluray.quality; else p.disc.bluray.quality = v; }
+      // (whole seconds from 0; empty or 5, the default, leaves no key; §488)
+      if (key === "bluray.end_black" && p.disc.bluray) { const v = inRange(val, 0, Infinity, true); if (v === undefined || v === 5) delete p.disc.bluray.end_black; else p.disc.bluray.end_black = v; }
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
