@@ -102,6 +102,26 @@ class TestLate(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_recent_project_opened_is_the_one_shown(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            page.evaluate("""() => {
+              S.recent = ["one", "two"].map((n) => ({ name: n, path: "/x/" + n, exists: true }));
+              window.asked = []; leaveProjectOk = async () => true;
+              const was = api; api = async (u, o) => { if (u !== "/api/switch") return was(u, o); asked.push(o.body.path); throw new Error("x"); };
+              alert = () => {};
+            }""")
+            page.locator("#menubar > button").first.click()
+            page.hover(".popup.from-bar button:has-text('%s')" % page.evaluate("t('m_open_recent')"))
+            page.locator(".popup.sub button:has-text('two')").wait_for()
+            # the list comes anew while the menu is open
+            page.evaluate("S.recent = [{ name: 'new', path: '/x/new', exists: true }, ...S.recent]; 0")
+            page.click(".popup.sub button:has-text('two')")
+            until(page, "asked.length")
+            self.assertEqual(page.evaluate("asked"), ["/x/two"])
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_a_dialog_that_comes_late_does_not_take_another_s_place(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)

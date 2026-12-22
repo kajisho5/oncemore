@@ -9182,7 +9182,7 @@ const COMMANDS = {
   new_project: { key: "mod+n", run: () => folderBox("new") },
   quick_disc: { run: () => quickDiscBox() },
   open_project: { key: "mod+o", run: () => folderBox("open") },
-  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`recent_${i + 1}`, { run: () => openRecent(i), when: () => !!S.recent?.[i]?.exists && S.recent[i].path !== S.dir, label: () => S.recent?.[i]?.name || "" }])),
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`recent_${i + 1}`, { run: () => openRecent(S.recent?.[i]), when: () => !!S.recent?.[i]?.exists && S.recent[i].path !== S.dir, label: () => S.recent?.[i]?.name || "" }])),
   save: { key: "mod+s", run: saveNow, when: hasProject },
   save_as: { key: "mod+shift+s", run: () => folderBox("save_as"), when: hasProject },
   revert_backup: { run: backupsBox, when: hasProject },
@@ -9406,7 +9406,8 @@ function menuItems(ids) {
   return out;
 }
 function recentItems() {
-  const list = (S.recent || []).map((r, i) => (i < 10 ? cmdItem(`recent_${i + 1}`) : null)).filter(Boolean);
+  // (each opens the project it names, also when the list comes anew while the menu is open; §462)
+  const list = (S.recent || []).slice(0, 10).map((r, i) => ({ ...cmdItem(`recent_${i + 1}`), run: () => openRecent(r) }));
   return list.length ? list : [{ label: t("no_recent"), disabled: true, run: () => {} }];
 }
 // -- the Mac app's menu bar is made from the same list (posted when it changes)
@@ -9493,8 +9494,7 @@ function projectSwitched(r) {
     sayNote(t("edits_carried"));
   }
 }
-async function openRecent(i) {
-  const r = S.recent?.[i];
+async function openRecent(r) {
   if (!r) return;
   if (!(await leaveProjectOk())) return;
   try { projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.path } })); } catch (e) { alert(errText(e)); }

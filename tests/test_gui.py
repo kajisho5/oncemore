@@ -1622,7 +1622,8 @@ class TestGuiBrowser(unittest.TestCase):
             page.locator("#modal").wait_for(state="hidden")
             page.locator(".stage .el.button").first.wait_for()
             self.assertTrue(os.path.isfile(os.path.join(other, "Copy", "media", "sample_a.mp4")))
-            # Open recent: the first project again
+            # Open recent: the first project again (once the page has the list with the new one)
+            self.poll(lambda: "Copy" in page.evaluate("(S.recent || []).map((r) => r.name)"))
             page.click("#menubar > button:has-text('File')")
             page.hover(".popup.from-bar button:has-text('Open recent project')")
             self.assertTrue(page.locator(".popup.sub button:has-text('Copy')").is_disabled())   # (open now)

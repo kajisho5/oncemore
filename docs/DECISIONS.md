@@ -13353,6 +13353,8 @@ answer had come, and every answer that replaces the project was looked at.
   open its content was overwritten. `putAnswer` takes each part from the side
   that changed it, title by title and menu by menu; when both changed the same
   part, or another project is open, nothing is put in and the app says so.
+* *Open recent project* opened by place in the list, so a list that came anew while
+  the menu was open opened another project than the one shown. It opens the one shown.
 
 Tests: `tests/test_late_462.py`.
 
