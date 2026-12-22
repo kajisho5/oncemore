@@ -29,6 +29,10 @@ pub trait Host {
     fn is_file(&self, path: &str) -> bool;
     /// os.path.exists
     fn exists(&self, path: &str) -> bool;
+    /// the font at `path` as labels are measured with it (None: not read), `text` what it draws
+    fn font_at(&self, path: &str, text: &[String]) -> Option<Font> {
+        crate::clirun::measured(path, text)
+    }
     /// what "~" stands for
     fn home(&self) -> String;
     /// the menu font the generated labels are measured with (None: no font read)
@@ -1225,6 +1229,9 @@ impl Builder<'_> {
             if !truthy(&spec, "background_video") {
                 page.background_video = None;
             }
+        }
+        if let Some(v) = own_j.get("background_adjust") {
+            page.background_adjust = self.adjust(&format!("{at}.background_adjust"), v);
         }
         if let Some(v) = own_j.get("background_color") {
             page.background_color = v.clone();
@@ -2582,11 +2589,18 @@ impl Builder<'_> {
             brightness: get_or(spec, "brightness", Json::Float(0.0)),
             contrast: get_or(spec, "contrast", Json::Float(1.0)),
             saturation: get_or(spec, "saturation", Json::Float(1.0)),
+            blur: get_or(spec, "blur", Json::Float(0.0)).f(),
+            fade: {
+                let f = getn(spec, "fade");
+                ["left", "right", "up", "down"].map(|k| get_or(&f, k, Json::Float(0.0)).f())
+            },
         };
         let plain = a.crop.is_none()
             && py_eq(&a.brightness, &Json::Float(0.0))
             && py_eq(&a.contrast, &Json::Float(1.0))
-            && py_eq(&a.saturation, &Json::Float(1.0));
+            && py_eq(&a.saturation, &Json::Float(1.0))
+            && a.blur == 0.0
+            && !a.fades();
         if plain {
             None
         } else {
@@ -3101,6 +3115,7 @@ impl Builder<'_> {
                 rotate,
                 flip,
                 page: get_or(&sh, "page", Json::Int(0)),
+                fade: sh.get("fade").filter(|f| f.truthy()).map(|f| (str_of(&getn(f, "to")), get_or(f, "hold", Json::Int(0)).f())),
             });
         }
         let mut images = Vec::new();
@@ -3313,7 +3328,17 @@ impl Builder<'_> {
             };
             names.push(text.chars().collect());
         }
-        let font = self.host.font();
+        // (its own fonts, §494: the labels are measured with the font that draws them)
+        let words: Vec<String> = names
+            .iter()
+            .map(|n| n.iter().collect())
+            .chain([str_of(&title.name), str_of(&getn(spec, "title")), "0123456789./()…".into()])
+            .collect();
+        let label_file = self.file(&format!("{}.font", at(&["font"])), &getn(spec, "font"));
+        let heading_file = self.file(&format!("{}.heading_font", at(&["heading_font"])), &getn(spec, "heading_font"));
+        let own_font = label_file.as_deref().and_then(|p| self.host.font_at(p, &words));
+        let host_font = self.host.font();
+        let font = own_font.as_ref().or(host_font);
         let display = py::round_i(hh as f64 * disc.dar().unwrap_or(f64::NAN) / 2.0) * 2;
         let ms = Measure {
             font,
@@ -3569,6 +3594,16 @@ impl Builder<'_> {
                 }
             };
             let color = get_or(page, "text_color", self.themed("text_color"));
+            let page_file = |me: &mut Self, key: &str, all: &Option<String>| match given.iter().find(|(k, _)| k == key) {
+                Some((_, v)) => me.file(&place(key), v),
+                None => all.clone(),
+            };
+            let label_font = page_file(self, "font", &label_file);
+            let heading_font = page_file(self, "heading_font", &heading_file).or(label_font.clone());
+            let read = |f: &Option<String>| f.as_deref().and_then(|p| self.host.font_at(p, &words));
+            let (page_f, head_f) = (if label_font == label_file { None } else { read(&label_font) }, read(&heading_font));
+            let ms = Measure { font: page_f.as_ref().or(if label_font.is_none() { host_font } else { font }), ..ms };
+            let mh = Measure { font: head_f.as_ref().or(if heading_font.is_none() { host_font } else { ms.font }), ..ms };
             let heading = match page.get("title") {
                 Some(Json::Str(h)) => Json::str(&one_line(h)),
                 Some(other) => other.clone(),
@@ -3711,11 +3746,11 @@ impl Builder<'_> {
             } else {
                 vec![]
             };
-            let room = (ww - 2 * left) as f64 - ms.width(&page_label, heading_sz);
+            let room = (ww - 2 * left) as f64 - mh.width(&page_label, heading_sz);
             let (shown, heading_text): (Json, Option<Vec<char>>) = match &heading {
                 Json::Str(h) if !h.is_empty() => {
                     let hc: Vec<char> = h.chars().collect();
-                    let f = ms.fit(&hc, room, heading_sz);
+                    let f = mh.fit(&hc, room, heading_sz);
                     (Json::Str(f.iter().collect()), Some(f))
                 }
                 other => (other.clone(), None),
@@ -3724,7 +3759,7 @@ impl Builder<'_> {
             if heading_align == s("center") && py_eq(&shown, &heading) {
                 let mut whole = heading_text.clone().unwrap_or_default();
                 whole.extend(page_label.iter());
-                let w = ms.width(&whole, heading_sz);
+                let w = mh.width(&whole, heading_sz);
                 hx = left.max(py::round_i(left as f64 + ((ww - 2 * left) as f64 - w) / 2.0));
             }
             let text = match &shown {
@@ -3739,6 +3774,25 @@ impl Builder<'_> {
             let background_video = self.file(&place("background_video"), &getn(page, "background_video"));
             let background = self.file(&place("background"), &getn(page, "background"));
             let audio = self.file(&place("audio"), &getn(page, "audio"));
+            // (what is set for the menu's picture is not for a page's own; §471)
+            let own_picture = given.iter().any(|(k, _)| k == "background" || k == "background_video");
+            let own_adjust = given.iter().any(|(k, _)| k == "background_adjust");
+            let background_adjust = if own_picture && !own_adjust {
+                None
+            } else {
+                self.adjust(&place("background_adjust"), &getn(page, "background_adjust"))
+            };
+            for b in buttons.iter_mut() {
+                b.style.font = label_font.clone();
+            }
+            let mut heading_text = Text::plain(
+                text,
+                Json::Int(hx),
+                heading_y(Num::Int(hh)).map(Json::Int)?,
+                heading_size.clone(),
+                color.clone(),
+            );
+            heading_text.style.font = heading_font;
             out.push(Menu {
                 id: ids[p].clone(),
                 background_video,
@@ -3755,20 +3809,14 @@ impl Builder<'_> {
                 normal_color: getn(page, "normal_color"),
                 highlight_width: self.themed("highlight_width"),
                 themed_width: true,
-                texts: vec![Text::plain(
-                    text,
-                    Json::Int(hx),
-                    heading_y(Num::Int(hh)).map(Json::Int)?,
-                    heading_size.clone(),
-                    color.clone(),
-                )],
+                texts: vec![heading_text],
                 buttons,
                 generated: true,
                 still,
                 return_to: getn(spec, "return_to"),
                 even_frames: label_frame == s("even"),
                 number: 0,
-                background_adjust: None,
+                background_adjust,
                 loop_: Json::Null,
                 loop_point: 0.0,
                 end_action: "stop".into(),

@@ -650,7 +650,7 @@ impl App {
     pub fn adjusted(&self, full: &str, t: f64, a: &Adjust, width: i64) -> Res<Arc<Vec<u8>>> {
         let key = format!("adj\0{full}\0{}\0{}\0{a:?}\0{width}", self.mtime(full)?, py::round_to(t, 2));
         self.cached(key, || {
-            let vf = format!("{}scale={width}:-2,format=rgba", menu::adjust_filter(Some(a), ","));
+            let vf = format!("{}scale={width}:-2{},format=rgba", menu::adjust_filter(Some(a), ","), menu::blur_filter(Some(a)));
             let (data, err) = self.grab(full, t, &vf, &["-c:v", "png"])?;
             if data.is_empty() {
                 return Ok(no_picture("cannot adjust the picture", &err)?);

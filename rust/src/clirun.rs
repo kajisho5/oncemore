@@ -454,7 +454,7 @@ fn find_font(explicit: Option<&str>, home: &str) -> Option<String> {
 /// The font's advances and kerning for what the labels can hold: every
 /// character of the project, ASCII, "." and "…" (fontfaces.font; None
 /// where it raises FontError or OSError).
-fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
+pub(crate) fn measured(path: &str, text: &[String]) -> Option<labels::Font> {
     let f = fontfaces::Font::open(path).ok()?;
     let mut chars: Vec<char> = (32u8..127).map(char::from).collect();
     chars.push('…');

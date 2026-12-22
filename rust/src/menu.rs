@@ -810,6 +810,14 @@ pub fn adjust_filter(a: Option<&crate::model::Adjust>, sep: &str) -> String {
     }
 }
 
+/// A picture's blur, after it is scaled to its place: `,gblur=...` (§494)
+pub fn blur_filter(a: Option<&crate::model::Adjust>) -> String {
+    match a {
+        Some(a) if a.blur > 0.0 => format!(",gblur=sigma={}", fixed(a.blur, 3)),
+        _ => String::new(),
+    }
+}
+
 // -- the buttons' geometry ------------------------------------------------------------
 
 /// A highlight shape: a mask, a filled rectangle or a frame (storage pixels).
@@ -2308,6 +2316,56 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(ov(path, x, y, None))
     }
 
+    /// The background whose edges go out (`background_adjust.fade`): the
+    /// background colour over them, a ramp of the frame's size (§494)
+    fn background_edges(&mut self, menu: &Menu) -> Result<Option<String>> {
+        let Some(a) = menu.background_adjust.clone().filter(crate::model::Adjust::fades) else { return Ok(None) };
+        let pic = if some_text(&menu.background_video) { menu.background_video.clone() } else { menu.background.clone() };
+        let Some(pic) = pic.filter(|p| !p.is_empty()) else { return Ok(None) };
+        let info = self.probe(&pic)?;
+        let side = |k: &str, part: Option<&Json>| info.get(k).map_or(0.0, Json::f) * part.map_or(1.0, Json::f);
+        let (iw, ih) = (
+            side("width", a.crop.as_ref().and_then(|c| c.get(2))),
+            side("height", a.crop.as_ref().and_then(|c| c.get(3))),
+        );
+        let (w, h) = (self.dw as f64, self.h() as f64);
+        // (the picture inside the frame, as scale and pad put it)
+        let k = if iw > 0.0 && ih > 0.0 { py::min2(w / iw, h / ih) } else { 1.0 };
+        let (pw, ph) = if iw > 0.0 && ih > 0.0 { (iw * k / w, ih * k / h) } else { (1.0, 1.0) };
+        let file = format!("{}.edges.pam", menu.id);
+        let px = crate::fades::pam(self.dw as usize, self.h() as usize, parse_color(&menu.background_color)?, &|x, y| {
+            1.0 - crate::fades::edge(&a.fade, ((x - 0.5) / pw + 0.5).clamp(0.0, 1.0), ((y - 0.5) / ph + 0.5).clamp(0.0, 1.0))
+        });
+        pyos::write(&join(&self.work, &file), &px)?;
+        Ok(Some(file))
+    }
+
+    /// A picture on the menu whose edges go out: made once at its size, a PNG (§494)
+    fn soft_edges(&mut self, menu: &Menu, i: usize, p: &crate::model::Picture, w: i64) -> Result<String> {
+        let a = p.adjust.clone().expect("an adjusted picture");
+        let h = iv(&p.h).max(1);
+        let mask = join(&self.work, &format!("{}.image{i}.pgm", menu.id));
+        pyos::write(&mask, &crate::fades::pgm(w as usize, h as usize, &|x, y| crate::fades::edge(&a.fade, x, y)))?;
+        let out = join(&self.work, &format!("{}.image{i}.png", menu.id));
+        let graph = format!(
+            "[0:v]{}scale={w}:{h}{},format=rgba,split[c][k];[k]alphaextract[a];[1:v]format=gray[m];[a][m]blend=all_mode=multiply[b];[c][b]alphamerge[o]",
+            adjust_filter(Some(&a), ","),
+            blur_filter(Some(&a))
+        );
+        let mut cmd: Vec<String> = vec![self.ff(), "-hide_banner".into(), "-nostdin".into(), "-y".into(), "-i".into(), opt_path(&p.file)];
+        cmd.extend(["-i".to_string(), mask, "-filter_complex".into(), graph, "-map".into(), "[o]".into(), "-frames:v".into(), "1".into()]);
+        cmd.extend(["-update".to_string(), "1".into(), out.clone()]);
+        self.run(
+            &cmd,
+            RunOpts {
+                log: Some(join(&self.logs, &format!("menu-{}-image{i}.log", menu.id))),
+                what: Some("ffmpeg (a picture's edges)".into()),
+                ..Default::default()
+            },
+        )?;
+        Ok(out)
+    }
+
     /// compose(menu, transparent, animate): ffmpeg's inputs and filter graph
     pub fn compose(&mut self, menu: &Menu, transparent: bool, animate: bool) -> Result<(Vec<String>, String)> {
         let h = self.h();
@@ -2332,10 +2390,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.push(menu.background_video.clone().unwrap());
             let md = self.menu_duration(menu)?;
             bg = format!(
-                "[0:v]fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease{},pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 fixed(md, 3),
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
+                blur_filter(menu.background_adjust.as_ref()),
                 self.dw,
                 hex(&menu.background_color)?
             );
@@ -2344,9 +2403,10 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.push("-i".into());
             inputs.push(menu.background.clone().unwrap());
             bg = format!(
-                "[0:v]{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{}scale={}:{h}:force_original_aspect_ratio=decrease{},pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
+                blur_filter(menu.background_adjust.as_ref()),
                 self.dw,
                 hex(&menu.background_color)?
             );
@@ -2359,7 +2419,16 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         let mut chains = vec![bg + "[bg0]"];
         let mut cur = "bg0".to_string();
         let shape_turn = |sh: &crate::model::Shape| Turn { rotate: sh.rotate, flip: sh.flip.clone() };
-        if menu.shapes.iter().any(|x| shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
+        // (ramps the engine writes itself, inputs 1 on; none without a fade: §494)
+        let mut ramps: Vec<String> = vec![];
+        if !transparent {
+            if let Some(file) = self.background_edges(menu)? {
+                ramps.push(file);
+                chains.push(format!("[{cur}][1:v]overlay=0:0:format=rgb[bgf]"));
+                cur = "bgf".into();
+            }
+        }
+        if menu.shapes.iter().any(|x| x.fade.is_some() || shape_turn(x).on()) || (!menu.shapes.is_empty() && transparent) {
             for (k, sh) in menu.shapes.iter().enumerate() {
                 let (w, hh) = (1.max(self.dx(&sh.w)), s(&sh.h));
                 let (mut x, mut y, mut turn) = (self.dx(&sh.x).to_string(), s(&sh.y), String::new());
@@ -2370,8 +2439,18 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                     x = (cx - r).to_string();
                     y = (cy - r).to_string();
                 }
-                chains.push(format!("color=c={}:s={w}x{hh}:d=1,format=rgba{turn}[shape{k}]", hex(&sh.color)?));
-                chains.push(format!("[{cur}][shape{k}]overlay={x}:{y}[shp{k}]"));
+                let mut how = "";
+                if let Some((to, hold)) = &sh.fade {
+                    let file = format!("{}.shape{k}.pam", menu.id);
+                    let px = crate::fades::pam(w as usize, iv(&sh.h).max(1) as usize, parse_color(&sh.color)?, &|fx, fy| crate::fades::left(to, *hold, fx, fy));
+                    pyos::write(&join(&self.work, &file), &px)?;
+                    ramps.push(file);
+                    chains.push(format!("[{}:v]format=rgba{turn}[shape{k}]", ramps.len()));
+                    how = ":format=rgb";
+                } else {
+                    chains.push(format!("color=c={}:s={w}x{hh}:d=1,format=rgba{turn}[shape{k}]", hex(&sh.color)?));
+                }
+                chains.push(format!("[{cur}][shape{k}]overlay={x}:{y}{how}[shp{k}]"));
                 cur = format!("shp{k}");
             }
         } else if !menu.shapes.is_empty() {
@@ -2389,8 +2468,11 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             chains.push(format!("[{cur}]{}[shp]", boxes.join(",")));
             cur = "shp".into();
         }
+        for r in &ramps {
+            inputs.extend(["-i".to_string(), r.clone()]);
+        }
         let mut overlays: Vec<Overlay> = vec![];
-        for p in &menu.images {
+        for (pi, p) in menu.images.iter().enumerate() {
             let fade = if p.opacity.f() < 1.0 { format!(",colorchannelmixer=aa={}", fixed(p.opacity.f(), 3)) } else { String::new() };
             let (w, hh) = (1.max(self.dx(&p.w)), s(&p.h));
             let a = if moving { p.animate.as_ref() } else { None };
@@ -2398,9 +2480,14 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 Some(a) if a.scale != 1.0 => format!(",{}", growing(a)),
                 _ => String::new(),
             };
-            let pre = format!("{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
+            let soft = p.adjust.as_ref().is_some_and(crate::model::Adjust::fades);
+            let pre = if soft {
+                format!("format=rgba{grow}{fade}")
+            } else {
+                format!("{}scale={w}:{hh}{},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","), blur_filter(p.adjust.as_ref()))
+            };
             let turn = Turn { rotate: p.rotate, flip: p.flip.clone() };
-            let file = opt_path(&p.file);
+            let file = if soft { self.soft_edges(menu, pi, p, w)? } else { opt_path(&p.file) };
             let mut entry = if turn.on() {
                 let (cx, cy, r) = self.pivot(&menu.id, Piv::Box(&p.x, &p.y, &p.w, &p.h))?;
                 ov(
@@ -2454,7 +2541,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             }
         }
         for (i, o) in overlays.iter().enumerate() {
-            let i = i + 1;
+            let i = i + 1 + ramps.len();
             inputs.extend(o.opts.iter().cloned());
             inputs.push("-i".into());
             inputs.push(o.path.clone());

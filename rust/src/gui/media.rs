@@ -635,6 +635,9 @@ fn adjusted(ctx: &mut Ctx) -> Res<()> {
         brightness: within(qf(ctx, "b", 0.0)?, -1.0, 1.0),
         contrast: within(qf(ctx, "c", 1.0)?, -1000.0, 1000.0),
         saturation: within(qf(ctx, "s", 1.0)?, 0.0, 3.0),
+        // (in pixels of the picture answered; its edges are the page's to draw)
+        blur: qf(ctx, "bl", 0.0)?.clamp(0.0, 1024.0),
+        fade: [0.0; 4],
     };
     let data = app.adjusted(&full, qf(ctx, "t", 0.0)?, &a, width)?;
     picture(ctx, &data, "image/png")

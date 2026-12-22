@@ -647,6 +647,8 @@ pub struct Shape {
     pub rotate: f64,
     pub flip: Json,
     pub page: Json,
+    /// the side its colour ends at, and the part that stays whole (§494)
+    pub fade: Option<(String, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -655,16 +657,35 @@ pub struct Adjust {
     pub brightness: Json,
     pub contrast: Json,
     pub saturation: Json,
+    /// sigma in lines of the menu's height; 0 leaves it (§494)
+    pub blur: f64,
+    /// the parts over which the left, right, upper and lower edge go out (§494)
+    pub fade: [f64; 4],
 }
 
 impl Adjust {
+    /// Whether the picture's edges go out
+    pub fn fades(&self) -> bool {
+        self.fade.iter().any(|x| *x > 0.0)
+    }
+
     fn to_json(&self) -> Json {
-        obj(vec![
+        let mut out = obj(vec![
             ("crop", opt(&self.crop, |c| Json::Arr(c.clone()))),
             ("brightness", self.brightness.clone()),
             ("contrast", self.contrast.clone()),
             ("saturation", self.saturation.clone()),
-        ])
+        ]);
+        // (only when set: what the menus of 1.6 are kept under stays)
+        if let Json::Obj(o) = &mut out {
+            if self.blur > 0.0 {
+                o.push(("blur".into(), Json::Float(self.blur)));
+            }
+            if self.fades() {
+                o.push(("fade".into(), Json::Arr(self.fade.iter().map(|x| Json::Float(*x)).collect())));
+            }
+        }
+        out
     }
 }
 
@@ -901,7 +922,7 @@ pub struct Menu {
 impl Menu {
     pub fn to_json(&self) -> Json {
         let shapes = arr(&self.shapes, |x| {
-            obj(vec![
+            let mut o = obj(vec![
                 ("x", x.x.clone()),
                 ("y", x.y.clone()),
                 ("w", x.w.clone()),
@@ -910,7 +931,11 @@ impl Menu {
                 ("rotate", Json::Float(x.rotate)),
                 ("flip", x.flip.clone()),
                 ("page", x.page.clone()),
-            ])
+            ]);
+            if let (Json::Obj(o), Some((to, hold))) = (&mut o, &x.fade) {
+                o.push(("fade".into(), Json::Arr(vec![s(to), Json::Float(*hold)])));
+            }
+            o
         });
         let images = arr(&self.images, |p| {
             obj(vec![
