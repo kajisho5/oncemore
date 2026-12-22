@@ -703,6 +703,12 @@ const I18N = {
     as_tip_button: "Puts a button on “{m}” that opens it; drag it where you like.", as_tip_menu_key: "The remote's Menu key opens it while “{t}” plays.",
     as_tip_pictures: "Deletes the menu “{n}” and its pages; what led there opens the menu with pictures. The chapters and their names stay.",
     as_tip_names: "Takes the menu with pictures off; what led there opens “{n}”. The chapters and their names stay.", as_tip_drop: "Takes this menu off the disc. The chapters stay.",
+    as_and_more: "{l} … ({n} in all)", as_dark: "The menu's picture is black for these chapters of “{t}”: {l}", as_fix_brighten: "Choose bright pictures", as_tip_brighten: "Takes the first bright picture in each of these chapters. You can change each one later.",
+    as_did_brighten: "Bright pictures chosen: {n}.", as_no_bright: "No bright picture was found near the start of these chapters.", as_busy: "Looking through the video…",
+    as_stale: "“{m}” does not show these chapters as they are now: {l}. A name or a thumbnail was changed after the menu was made.", as_stale_pic: "“{m}” shows other pictures than the thumbnails you chose for these chapters: {l}",
+    as_fix_refresh: "Show them as they are now", as_tip_refresh: "Puts the chapters' names and thumbnails on these buttons. Their places and look stay.", as_did_refresh: "Buttons put right: {n}.",
+    as_fix_leave: "Leave it", as_tip_leave: "Not said again until it changes",
+    pic_bright: "Next bright picture", pic_bright_hint: "Goes on to the next picture in this chapter that is not dark", pic_bright_none: "No bright picture after this",
     as_btn_chapters: "CHAPTERS", as_did_button: "A button was added to “{m}”. Drag it to where you want it.", as_did_key: "The Menu key now opens the chapter menu while “{t}” plays.",
     as_did_pictures: "“{m}” is gone; the menu with pictures takes its place.", as_did_names: "The menu with pictures is gone; “{m}” takes its place.", as_did_drop: "“{m}” is off the disc.",
     flow_n_pages: "{n} pages", flow_pages: "Show each page of a menu", flow_n_links: "{n} links",
@@ -1420,6 +1426,12 @@ const I18N = {
     as_tip_button: "「{m}」に、これを開くボタンを置きます。好きな場所にドラッグできます。", as_tip_menu_key: "「{t}」の再生中に、リモコンのメニューキーで開くようにします。",
     as_tip_pictures: "メニュー「{n}」とそのページを消し、そこへのリンクは画像付きのメニューを開くようにします。チャプターと名前は残ります。",
     as_tip_names: "画像付きのメニューをやめ、そこへのリンクは「{n}」を開くようにします。チャプターと名前は残ります。", as_tip_drop: "このメニューをディスクに入れません。チャプターは残ります。",
+    as_and_more: "{l} …（全 {n} 個）", as_dark: "「{t}」のチャプター {l} は、メニューの画像が真っ黒です。", as_fix_brighten: "明るい場面を選ぶ", as_tip_brighten: "それぞれのチャプターで、最初に明るくなる場面をサムネイルにします。あとから 1 つずつ変えられます。",
+    as_did_brighten: "チャプター {n} 個に、明るい場面を選びました。", as_no_bright: "これらのチャプターの始めのほうに、明るい場面が見つかりませんでした。", as_busy: "動画の中を探しています…",
+    as_stale: "「{m}」のチャプター {l} が、今の内容と違います。メニューを作ったあとに、名前かサムネイルが変わりました。", as_stale_pic: "「{m}」のチャプター {l} の画像が、選んだサムネイルと違います。",
+    as_fix_refresh: "今の内容にそろえる", as_tip_refresh: "チャプターの名前とサムネイルをボタンに入れ直します。位置と見た目は変わりません。", as_did_refresh: "ボタン {n} 個を、チャプターの今の内容にそろえました。",
+    as_fix_leave: "このままにする", as_tip_leave: "変わるまで、もう知らせません",
+    pic_bright: "次の明るい場面", pic_bright_hint: "このチャプターの中で、次に明るくなる場面へ進みます", pic_bright_none: "この先に明るい場面はありません",
     as_btn_chapters: "チャプター", as_did_button: "「{m}」にボタンを追加しました。好きな場所にドラッグしてください。", as_did_key: "「{t}」の再生中に、メニューキーでチャプターメニューが開くようにしました。",
     as_did_pictures: "「{m}」を消し、画像付きのメニューに置き換えました。", as_did_names: "画像付きのメニューをやめ、「{m}」に置き換えました。", as_did_drop: "「{m}」をディスクから外しました。",
     flow_n_pages: "{n} ページ", flow_pages: "メニューをページごとに表示", flow_n_links: "リンク {n} 本",
@@ -4031,6 +4043,100 @@ function drawChapterSpots() {
 }
 // (`spot`: what was clicked, on the menu's picture or in the timeline; the
 // editor stands beside it, and a press anywhere else keeps what was typed)
+// where a chapter's automatic picture is taken, and where the chapter ends
+function chapterShot(ti, i, all = chapterEntries(ti), len = titleLength(ti)) {
+  const c = all[i], cm = typeof ti.auto_chapter_menu === "object" ? ti.auto_chapter_menu : {};
+  const off = Number(cm.thumbnail_offset ?? P().disc.thumbnail_offset ?? 1), next = all[i + 1]?.time ?? (len > c.time ? len : c.time + 2 * Math.max(1, off));
+  return { auto: c.time + Math.min(off, (next - c.time) / 2), next };
+}
+// How much of a picture is not black, 0 to 1 (DECISIONS §464), kept by its
+// address, which changes with the file
+const LIT = new Map(), BLACK = 0.01, BRIGHT = 0.15;
+async function litShare(f) {
+  const url = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 96 });
+  if (!LIT.has(url)) {
+    let share = 1;       // (no picture to read: nothing is said of it)
+    try {
+      const img = new Image(), c = document.createElement("canvas");
+      img.src = url; await img.decode();
+      c.width = 48; c.height = 27;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 48, 27);
+      const d = g.getImageData(0, 0, 48, 27).data;
+      let n = 0;
+      for (let k = 0; k < d.length; k += 4) if (Math.max(d[k], d[k + 1], d[k + 2]) > 40) n++;
+      share = n / (d.length / 4);
+    } catch (e) { /* (said where the picture is shown) */ }
+    LIT.set(url, share);
+  }
+  return LIT.get(url);
+}
+// the first picture after `at` that is bright, or the brightest there is before `till`
+async function brighterAt(ti, at, till, on = () => true) {
+  let best = null;
+  for (const d of [1, 2, 3, 5, 8, 12, 17, 23, 30, 40, 55, 75, 100, 140, 200]) {
+    const x = Math.round((at + d) * 1000) / 1000, f = x < till ? frameAt(ti, x) : null;
+    if (!f) break;
+    const v = await litShare(f);
+    if (!on()) return null;
+    if (v >= BRIGHT) return x;
+    if (v > BLACK && (!best || v > best.v)) best = { v, x };
+  }
+  return best ? best.x : null;
+}
+// The automatic pictures of the chapters a menu shows: [{title, i, at}]
+function autoShots(p = P()) {
+  const out = [];
+  for (const ti of p.titles || []) {
+    if (ti.slideshow) continue;
+    const shown = new Set((p.menus || []).flatMap((m) => (m.buttons || []).filter((b) => b.thumbnail && b.thumbnail.time == null).map((b) => b.action)));
+    const all = chapterEntries(ti), len = titleLength(ti);
+    all.forEach((c, i) => {
+      if (c.poster == null && (ti.auto_chapter_menu || shown.has(`chapter:${ti.id}:${i + 1}`))) out.push({ title: ti.id, i, at: chapterShot(ti, i, all, len).auto });
+    });
+  }
+  return out;
+}
+const shotsKey = (shots) => JSON.stringify([S.dir, shots, S.fileRev]);
+// looked at one by one, a moment after an edit; said by the assistant when a picture is black
+function darkLook() {
+  const shots = autoShots(), now = shotsKey(shots);
+  if (S.dark?.of === now || S.darkAsked === now) return;
+  S.darkAsked = now;
+  clearTimeout(S.darkTimer);
+  if (!shots.length) { S.dark = { of: now, list: [] }; return; }
+  S.darkTimer = setTimeout(async () => {
+    const list = [];
+    for (const x of shots) {
+      const ti = (P()?.titles || []).find((y) => y.id === x.title), f = ti && frameAt(ti, x.at);
+      if (f && await litShare(f) < BLACK) list.push(x);
+      if (S.darkAsked !== now || !P()) return;
+    }
+    S.dark = { of: now, list };
+    if (list.length) renderAssist();
+  }, 1500);
+}
+// The buttons with a chapter's picture whose words or picture are not the
+// chapter's own: a chapter menu made ordinary menus, and chapters changed since
+// (before 1.6.27 they did not follow): [{menu, button, title, i, label, time}]
+function staleButtons(p = P()) {
+  const bare = (x) => String(x || "").replace(/\s+/g, ""), out = [];
+  for (const ti of p.titles || []) {
+    const all = chapterEntries(ti);
+    for (const m of p.menus || []) for (const b of m.buttons || []) {
+      const at = b.thumbnail ? new RegExp(`^chapter:${ti.id}:(\\d+)$`).exec(b.action || "") : null, c = at && all[Number(at[1]) - 1];
+      if (!c) continue;
+      const has = bare(b.label), name = bare(c.name);
+      const label = !!name && !!has && has !== name && !(has.endsWith("...") && name.startsWith(has.slice(0, -3)));
+      const time = c.poster != null && Math.abs((b.thumbnail.time == null ? -1 : parseTime(b.thumbnail.time)) - c.poster) > 0.0005;
+      if (label || time) out.push({ menu: m.id, button: b.id, title: ti.id, i: Number(at[1]) - 1, label, time });
+    }
+  }
+  return out;
+}
+// what the person said to leave as it is, until it changes
+const leftKey = (pr) => `${S.dir}|${pr.leave}`;
+const isLeft = (pr) => (store.get("assist_left", {}) || {})[leftKey(pr)] === pr.sig;
 function editChapterLabel(tid, i, spot, button = null) {
   closeChapterEdit?.();
   const c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
@@ -4038,9 +4144,7 @@ function editChapterLabel(tid, i, spot, button = null) {
   const r = spot.getBoundingClientRect(), written = (c.broken || c.name).trim();
   // (its picture too, chosen in the chapter with the menu in view; §452)
   const ti = P().titles.find((x) => x.id === tid), all = chapterEntries(ti), len = titleLength(ti), fps = P().disc.standard === "PAL" ? 25 : 30000 / 1001;
-  const cm = typeof ti.auto_chapter_menu === "object" ? ti.auto_chapter_menu : {};
-  const off = Number(cm.thumbnail_offset ?? P().disc.thumbnail_offset ?? 1), next = all[i + 1]?.time ?? (len > c.time ? len : c.time + 2 * Math.max(1, off));
-  const auto = c.time + Math.min(off, (next - c.time) / 2);
+  const { auto, next } = chapterShot(ti, i, all, len);
   let poster = c.poster, at = poster ?? auto, timer = null;
   let video = null, asked = 0, where = () => at, stopVideo = () => {}, readTime = () => {};
   const from = Math.min(c.time, at), till = Math.max(next - 1 / fps, at), pic = !ti.slideshow && !!frameAt(ti, at);
@@ -4054,7 +4158,8 @@ function editChapterLabel(tid, i, spot, button = null) {
     ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
       <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, till)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
       <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
-      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>${ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : ""}</div>` : ""}
+      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>
+      <div class="row pic-row"><button class="small shrink" id="ch-edit-bright" title="${esc(t("pic_bright_hint"))}">${esc(t("pic_bright"))}</button></div>${ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : ""}</div>` : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
@@ -4073,6 +4178,14 @@ function editChapterLabel(tid, i, spot, button = null) {
     $("#ch-edit-at").oninput = (e) => go(Number(e.target.value));
     box.querySelectorAll("[data-pic-step]").forEach((b) => (b.onclick = () => go(at + Number(b.dataset.picStep))));
     $("#ch-edit-auto").onclick = () => { stopVideo(); poster = null; at = auto; show(0); };
+    $("#ch-edit-bright").onclick = async (e) => {
+      const b = e.currentTarget, was = at;
+      stopVideo(); b.disabled = true;
+      const x = await brighterAt(ti, at, till, () => box.isConnected && at === was);
+      b.disabled = false;
+      if (!box.isConnected || at !== was) return;
+      if (x == null) b.textContent = t("pic_bright_none"); else go(x);
+    };
     // (a time typed: 1:23:45.6, 3:05 or seconds; anything else is put back)
     readTime = () => {
       const v = $("#ch-edit-time").value.normalize("NFKC").trim(), x = v ? parseTime(v) : NaN;
@@ -10861,6 +10974,56 @@ const ASSIST_FIX = {
     if (S.sel.view === "menu" && gone.includes(S.sel.id)) select("menu", pr.names);
     return t("as_did_names", { m: pr.names });
   },
+  // each black picture moved to the first bright one in its chapter (§464)
+  brighten: async (pr) => {
+    const dir = S.dir, found = [];
+    for (const x of pr.shots) {
+      const ti = P().titles.find((y) => y.id === x.title), all = ti && chapterEntries(ti);
+      if (!all?.[x.i]) continue;
+      const at = await brighterAt(ti, x.at, chapterShot(ti, x.i, all).next - 0.1, () => S.dir === dir);
+      if (S.dir !== dir) return "";
+      if (at != null) found.push({ title: x.title, i: x.i, time: all[x.i].time, at });
+    }
+    if (found.length) commit((p) => {
+      for (const ti of p.titles) {
+        const list = chapterEntries(ti);
+        let some = false;
+        // (one given a picture, moved or deleted meanwhile is left)
+        for (const x of found) {
+          const c = x.title === ti.id && list.find((y) => Math.abs(y.time - x.time) < 0.0005);
+          if (c && c.poster == null) { c.poster = x.at; some = true; }
+        }
+        if (some) setChapters(ti, list);
+      }
+    });
+    // (nothing bright in the rest: not asked again)
+    const rest = pr.shots.filter((x) => !found.some((y) => y.title === x.title && y.i === x.i));
+    if (rest.length) leaveAsIs({ leave: pr.leave, sig: shotsSig(rest) });
+    return found.length ? t("as_did_brighten", { n: found.length }) : t("as_no_bright");
+  },
+  // the buttons of a chapter menu made ordinary menus, as the chapters are now (§464)
+  refresh: async (pr) => {
+    const dir = S.dir, labels = [];
+    for (const x of pr.stale.filter((y) => y.label)) {
+      const b = P().menus.find((m) => m.id === x.menu)?.buttons?.find((y) => y.id === x.button), c = chapterEntries(P().titles.find((y) => y.id === x.title) || {})[x.i];
+      if (!b || !c) continue;
+      try {
+        const got = await api("/api/chapter_rename", { method: "POST", body: { project: P(), title: x.title, chapter: x.i + 1, old: oneLine(b.label), name: c.name, ...(c.broken ? { broken: c.broken } : {}) } });
+        labels.push(...got.labels.filter((l) => l.menu === x.menu && l.button === x.button));
+      } catch (e) { alert(errText(e)); return ""; }
+      if (S.dir !== dir) return "";
+    }
+    commit((p) => {
+      const on = (x) => (p.menus || []).find((m) => m.id === x.menu)?.buttons?.find((b) => b.id === x.button);
+      for (const l of labels) if (on(l)) on(l).label = l.label;
+      for (const x of pr.stale) {
+        const b = x.time && on(x), c = b?.thumbnail && chapterEntries(p.titles.find((y) => y.id === x.title) || {})[x.i];
+        if (c && c.poster != null) b.thumbnail.time = c.poster;
+      }
+    });
+    return t("as_did_refresh", { n: pr.stale.length });
+  },
+  leave: (pr) => { leaveAsIs(pr); return ""; },
   drop: (pr) => {
     const gone = menuGroup(pr.id);
     commit((p) => {
@@ -10872,6 +11035,10 @@ const ASSIST_FIX = {
     return t("as_did_drop", { m: pr.label });
   },
 };
+const shotsSig = (shots) => JSON.stringify(shots.map((x) => [x.title, x.at]));
+function leaveAsIs(pr) { store.set("assist_left", { ...store.get("assist_left", {}), [leftKey(pr)]: pr.sig }); }
+// the numbers of chapters in a sentence: "1, 2, 3 …"
+const chapterNumbers = (list) => (list.length > 6 ? t("as_and_more", { l: list.slice(0, 6).join(", "), n: list.length }) : list.join(", "));
 // the graph's notes as problems: one for a menu made in pages, each with what
 // repairs it; and two lists of one title's chapters, which need a choice
 function assistProblems(notes, p = P()) {
@@ -10909,6 +11076,19 @@ function assistProblems(notes, p = P()) {
     out.push({ kind: "chapters", id: auto.id, node: `menu:${auto.id}`, title: ti.id, names, label: groupName(auto.id), warn: false,
       text: t("as_two_lists", { t: titleName(ti.id), a: names, b: groupName(auto.id) }), fixes: ["pictures", "names"] });
   }
+  // (what the menus show of the chapters: their old words or pictures, and black ones; §464)
+  const stale = staleButtons(p), dark = S.dark?.of === shotsKey(autoShots(p)) ? S.dark.list : [], more = [];
+  if (stale.length) {
+    const m = stale[0].menu, only = stale.every((x) => !x.label) ? "as_stale_pic" : "as_stale";
+    more.push({ kind: "menu", id: m, node: `menu:${m}`, stale, leave: "stale", sig: JSON.stringify(stale.map((x) => [x.menu, x.button, chapterEntries((p.titles || []).find((y) => y.id === x.title))[x.i]])),
+      text: t(only, { m: menuName(g[m] || m), n: stale.length, l: chapterNumbers([...new Set(stale.map((x) => x.i + 1))]) }), fixes: ["refresh", "leave"] });
+  }
+  for (const ti of p.titles || []) {
+    const shots = dark.filter((x) => x.title === ti.id);
+    if (shots.length) more.push({ kind: "title", id: ti.id, node: `title:${ti.id}`, shots, leave: `dark:${ti.id}`, sig: shotsSig(shots),
+      text: t("as_dark", { t: titleName(ti.id), n: shots.length, l: chapterNumbers(shots.map((x) => x.i + 1)) }), fixes: ["brighten", "leave"] });
+  }
+  out.push(...more.filter((x) => !isLeft(x)).map((x) => ({ ...x, label: pathText(x.node), warn: true })));
   return out;
 }
 // what a viewer meets, in order: [{node, how}]
@@ -10988,7 +11168,7 @@ function renderAssist() {
   if (!box) return;
   box.hidden = !P() || !assistOn();
   if (box.hidden) { box.innerHTML = ""; return; }
-  assistLook();
+  assistLook(); darkLook();
   const nav = S.nav, problems = nav?.graph && (P().titles || []).length ? assistProblems(nav.notes) : [];
   S.assistProblems = problems;
   const n = nextStep(), bad = problems.filter((x) => x.warn);
@@ -10997,7 +11177,7 @@ function renderAssist() {
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
   const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "" }))}</button>`).join("");
   const tip = nextStepHtml();
-  const line = said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
+  const line = S.assistBusy ? `<span class="as-text" role="status">${esc(S.assistBusy)}</span>` : said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text"><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<span class="hint">${esc(t("as_more_problems", { n: bad.length - 1 }))}</span>` : ""}`
       : tip || `<span class="as-text">${esc(t("as_ready"))}</span>`;
   const open = !!S.assistOpen;
@@ -11006,8 +11186,14 @@ function renderAssist() {
       <button class="small next-x" data-as="off" title="${esc(t("as_off"))}" aria-label="${esc(t("as_off"))}">×</button></div>
     ${open ? assistPanel(problems, fixes) : ""}`;
   bindNextStep(box);
-  box.querySelectorAll("[data-fix]").forEach((b) => (b.onclick = () => {
-    const [i, f] = b.dataset.fix.split(":"), text = ASSIST_FIX[f](S.assistProblems[Number(i)]);
+  box.querySelectorAll("[data-fix]").forEach((b) => (b.onclick = async () => {
+    if (S.assistBusy) return;
+    const [i, f] = b.dataset.fix.split(":");
+    let text = ASSIST_FIX[f](S.assistProblems[Number(i)]);
+    if (text instanceof Promise) {
+      S.assistBusy = t("as_busy"); renderAssist();
+      try { text = await text; } finally { S.assistBusy = null; }
+    }
     S.assistSaid = { of: JSON.stringify(S.project), text };
     renderAssist();
   }));

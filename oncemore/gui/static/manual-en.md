@@ -57,6 +57,11 @@ links, with buttons that repair it.
 * **Keep only the pictures**, **Keep only the names**: when a title has two menus for choosing a chapter, one of them
   stays. What led to the other opens the one you keep ([A menu of names or a chapter menu](#names-or-chapters)).
 * **Do without it**: the menu is taken off the disc. The chapters stay.
+* **Choose bright pictures**: shown when chapters start in the dark and their pictures on the menu are black. The first
+  bright picture in each of them becomes its thumbnail. Thumbnails you chose stay.
+* **Show them as they are now**: shown when a chapter menu was converted to ordinary menus and a chapter's name or
+  thumbnail is another one now than on its button. The buttons keep their places and look.
+* **Leave it**: for what you did on purpose. It is not said again until it changes.
 
 **Undo** takes any of them back. **×** puts the assistant away; **Help > Assistant** brings it back. It uses no
 network and no AI: it looks at the project and this help only.
@@ -1070,8 +1075,9 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
-Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
-the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
+Yes. When chapters are black, the **Assistant** at the top says which, and **Choose bright pictures** puts them all
+right. For one chapter, open the chapter menu, click the chapter in the picture and choose
+the moment under **Thumbnail** with the slider, the buttons for 3 seconds, 1 second and one frame or **Next bright picture**, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
 watching the title, move the playhead to a good picture and press **Thumbnail** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the

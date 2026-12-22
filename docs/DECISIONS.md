@@ -13370,3 +13370,27 @@ Tests: `tests/test_late_462.py`.
   timeline's two times are shown whole; the last digits were cut.
 
 Tests: `tests/test_type_463.py`.
+
+## 464. Black thumbnails, and a converted menu that fell behind, said and put right in one press
+
+A user's chapters start in the dark, so their pictures on the menu were black, and
+each one had to be stepped to by hand. The same user's chapter menu had been made
+ordinary menus before 1.6.27, when buttons did not follow their chapters: what was
+chosen since is still not on them (§454 only follows new changes).
+
+* *Black pictures* (`darkLook`): the automatic picture of each chapter a menu shows
+  is read once, 96 pixels wide, a moment after an edit, one at a time. Black is less
+  than 1 % of its dots brighter than 40 of 255 in any colour. The assistant names the
+  chapters; **Choose bright pictures** (`brighterAt`) takes the first picture with
+  15 % of its dots lit, looked for up to 200 s into the chapter, else the brightest
+  that is not black. A thumbnail a person chose is never asked about. A chapter
+  with nothing bright is left, and not asked about again.
+* *In the chapter's editor*, **Next bright picture** goes on to it from where it is.
+* *Buttons behind their chapters* (`staleButtons`): a button with a chapter's picture
+  whose words or time are not the chapter's. **Show them as they are now** puts both
+  on, the words fitted as a rename does (`/api/chapter_rename`).
+* *Leave it* keeps what a person did on purpose (`assist_left`), until it changes.
+
+The page does all of it with what the server already answers.
+
+Tests: `tests/test_dark_464.py`.
