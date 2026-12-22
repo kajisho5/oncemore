@@ -14195,7 +14195,39 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 496. The disc is tried before it is burned
 
-(2.0, check: being made)
+(2.0, check: being made. What reads a disc is there; what presses, compares and reports is not yet.)
+
+**Reading a finished disc** (`rust/src/tried/`). Before a disc can be tried, its own bytes must say what is on it, and the same
+readers open a disc again (§497).
+
+* `files.rs`: an image or a folder as files. ISO 9660 with its long names, UDF 1.02 to 2.50 with the metadata partition; the copies
+  of the anchor, of the descriptors and of the metadata are used when the first is broken, with a note.
+* `dvdnav.rs`: titles, chapters, program chains, cells, streams with their languages, palettes, commands, and the buttons in the
+  navigation packs. `bdnav.rs`: the index, the movie objects, playlists, clip information with the entry points, the pages of
+  buttons, commands.
+* `dvdplay.rs`: a DVD player without a picture. A key goes in, a menu with its lit button or a title with its chapter comes out.
+
+What was decided:
+
+* **No number is taken from the crates that write.** vtskit, bdmvkit and udfkit have the same tables, but a place wrong in both would
+  never be seen. The readers follow the public descriptions again.
+* **Not known is an answer.** A command, a stream or a table that is not described there is `disc_not_known` (in the player
+  `Dead::NotKnown`), never the likeliest meaning. The compressed commands of a DVD (types 4 to 6) and chains that play at random are
+  such: neither oncemore nor dvdauthor's discs here had one to compare with.
+* **A broken byte is an error that names the file.** Every place is checked before it is read, tables that point at themselves end,
+  and an IFO, a playlist or a clip information that cannot be read is taken from its copy, with a note.
+* **Copy-protected discs are refused** by one function (`Files::refuse_protected`): files in a folder of keys, or scrambled streams in
+  a sample of each. An empty folder of keys, which a 4K disc without protection may have, is none.
+* The Menu key opens the menu of the title set the player was in last, as libdvdnav does; before the first one it does nothing.
+
+Tried: the files of UDF 1.02, UDF 2.50 and ISO 9660 images against libudfread, xorriso and the folders they were made from; the
+navigation of a DVD and a Blu-ray of oncemore and of a DVD of dvdauthor (two title sets, a manager's menu, registers, calls that come
+back) against libdvdnav and libbluray; random keys against libdvdnav, with Return, Resume, the end of a title and of a menu that
+plays once, angles, and buttons in a title. The entry points of a clip are held against the stream itself. Some thousand damaged
+copies: none crashed. **Not tried**: discs that were pressed, discs of other programs than dvdauthor, a camera's AVCHD card, 4K. A
+Blu-ray player is not made.
+
+`tests/test_2_check_read.py`; `cargo test tried::`.
 
 ## 497. Discs opened again
 

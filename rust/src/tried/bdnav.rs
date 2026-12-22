@@ -1385,3 +1385,28 @@ pub fn decode(c: &[u8; 12]) -> Option<Op> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commands() {
+        let c = |a: u32, b: u32, d: u32| {
+            let w = [a.to_be_bytes(), b.to_be_bytes(), d.to_be_bytes()].concat();
+            decode(&w.try_into().unwrap())
+        };
+        let n = Operand::Number;
+        assert_eq!(c(0, 0, 0), Some(Op::Nothing));
+        assert_eq!(c(0x2181_0000, 1, 0), Some(Op::JumpTitle(n(1))));
+        assert_eq!(c(0x5040_0001, 5, 1), Some(Op::Set { sum: Sum::Move, to: Operand::General(5), from: n(1) }));
+        assert_eq!(c(0x4840_0200, 0x8000_0004, 2), Some(Op::If { test: Test::Equal, a: Operand::Player(4), b: n(2) }));
+        assert_eq!(c(0x51C0_0001, 0x8002_C001, 0),
+                   Some(Op::Streams { audio: Some(n(2)), subtitle: Some(n(1)), shown: true, buttons: None, angle: None }));
+        // no such operation, a register that is none, a number that cannot be set
+        assert_eq!(c(0x210F_0000, 0, 0), None);
+        assert_eq!(c(0x2101_0000, 0x0001_0000, 0), None);
+        assert_eq!(c(0x50C0_0001, 5, 1), None);
+        assert_eq!(c(0xFFFF_FFFF, u32::MAX, u32::MAX), None);
+    }
+}

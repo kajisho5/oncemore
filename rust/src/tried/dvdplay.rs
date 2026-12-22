@@ -780,3 +780,114 @@ pub fn key(name: &str) -> Option<Key> {
         n => Key::Number(n.parse().ok()?),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::dvdnav::{Cell, ListedChain, Manager, MenuLanguage, PlayTime, Streams, Title, TitleSet, VideoAttr};
+    use super::*;
+
+    const TIME: PlayTime = PlayTime { hours: 0, minutes: 0, seconds: 1, frames: 0, rate: 25 };
+
+    fn cell(block_mode: u8) -> Cell {
+        Cell {
+            block_mode, block_type: (block_mode > 0) as u8, seamless: false, interleaved: false, new_clock: false, seamless_angle: false,
+            vobu_still: false, no_trick_play: false, still: 0, command: 0, time: TIME, first: 0, first_unit_end: 0, last_vobu: 0, last: 0,
+            vob_id: 1, cell_id: 1,
+        }
+    }
+
+    fn chain(pre: &[[u8; 8]], post: &[[u8; 8]], cells: &[u8]) -> Chain {
+        Chain {
+            time: TIME, prohibited: 0, audio: [None; 8], subtitles: vec![], next: 0, previous: 0, go_up: 0, still: 0, playback: 0,
+            palette: [[0; 4]; 16], pre: pre.to_vec(), post: post.to_vec(), cell_commands: vec![], programs: vec![1],
+            cells: cells.iter().map(|&m| cell(m)).collect(),
+        }
+    }
+
+    /// title 1 is the chain; the disc begins with it
+    fn disc(c: Chain, menu: Option<Chain>) -> Dvd {
+        let video = VideoAttr { mpeg2: true, pal: true, wide: true, pan_scan: false, letterbox: true, width: 720, height: 576, raw: [0; 2] };
+        let streams = Streams { video, audio: vec![], subtitles: vec![] };
+        let listed = |chain, number| ListedChain { entry: true, number, block_mode: 0, block_type: 0, parental: 0, chain };
+        let first = chain(&[[0x30, 2, 0, 0, 0, 1, 0, 0]], &[], &[]);
+        Dvd {
+            folder: "VIDEO_TS".into(),
+            manager: Manager {
+                version: 0x11, regions: 0, sets: 1, provider: String::new(), last_sector: 0, last_ifo_sector: 0, menu_vob: 0,
+                first_play: Some(first), menus: vec![], menu_streams: streams.clone(),
+                titles: vec![Title { kind: 0, angles: 1, chapters: 1, parental: 0, set: 1, number: 1, first_sector: 0 }],
+            },
+            sets: vec![TitleSet {
+                number: 1, version: 0x11, last_sector: 0, last_ifo_sector: 0, menu_vob: 0, title_vob: 0, menu_streams: streams.clone(), streams,
+                chapters: vec![vec![(1, 1)]], chains: vec![listed(c, 1)], cells: vec![], vobus: vec![], menu_vobus: vec![],
+                menus: menu.map(|c| MenuLanguage { lang: "en".into(), exist: 0x80, chains: vec![listed(c, 3)] }).into_iter().collect(),
+            }],
+            notes: vec![],
+        }
+    }
+
+    fn first(d: &Dvd) -> Answer<Seen> {
+        Player::new(&Files::from_memory(vec![]), d).start()
+    }
+
+    #[test]
+    fn what_has_no_answer_is_said() {
+        let title = Place::Title { number: 1, chapter: 1 };
+        assert_eq!(first(&disc(chain(&[], &[], &[0]), None)).unwrap().place, title);
+        // line 1 again and again; a chain that is its own next one; two titles that jump to each other
+        assert_eq!(first(&disc(chain(&[[0, 1, 0, 0, 0, 0, 0, 1]], &[], &[0]), None)), Err(Dead::NoEnd));
+        assert_eq!(first(&disc(Chain { next: 1, ..chain(&[], &[], &[]) }, None)), Err(Dead::NoEnd));
+        assert_eq!(first(&disc(chain(&[[0x30, 2, 0, 0, 0, 1, 0, 0]], &[], &[0]), None)), Err(Dead::NoEnd));
+        assert!(matches!(first(&disc(chain(&[[0x30, 2, 0, 0, 0, 2, 0, 0]], &[], &[0]), None)), Err(Dead::NoSuchPlace(_))));
+        assert!(matches!(first(&disc(chain(&[[0, 1, 0, 0, 0, 0, 0, 9]], &[], &[0]), None)), Err(Dead::NoSuchPlace(_))));
+        assert!(matches!(first(&disc(chain(&[[0xFF; 8]], &[], &[0]), None)), Err(Dead::NotKnown(_))));
+        assert!(matches!(first(&disc(Chain { playback: 3, ..chain(&[], &[], &[0]) }, None)), Err(Dead::NotKnown(_))));
+        // nothing after the title: the player stops
+        let (files, d) = (Files::from_memory(vec![]), disc(chain(&[], &[], &[0]), None));
+        let mut p = Player::new(&files, &d);
+        p.start().unwrap();
+        assert_eq!(p.press(Key::End).unwrap().place, Place::Stopped);
+    }
+
+    #[test]
+    fn a_key_that_fails_or_is_forbidden_changes_nothing() {
+        let files = Files::from_memory(vec![]);
+        // register 0 counts the titles started, then a command that is not known
+        let menu = chain(&[], &[], &[0]);
+        let d = disc(chain(&[[0x73, 0, 0, 0, 0, 1, 0, 0]], &[[0x73, 0, 0, 0, 0, 1, 0, 0], [0xFF; 8]], &[0]), Some(menu.clone()));
+        let mut p = Player::new(&files, &d);
+        p.start().unwrap();
+        let before = p.state.clone();
+        assert!(matches!(p.press(Key::End), Err(Dead::NotKnown(_))));
+        assert_eq!(p.state, before);
+        assert_eq!(p.press(Key::Menu).unwrap().place, Place::Menu { titleset: 1, chain: 1 });
+        // Menu is user operation 11
+        let d = disc(Chain { prohibited: 1 << 11, ..chain(&[], &[], &[0]) }, Some(menu));
+        let mut p = Player::new(&files, &d);
+        p.start().unwrap();
+        assert_eq!(p.press(Key::Menu).unwrap().place, Place::Title { number: 1, chapter: 1 });
+    }
+
+    #[test]
+    fn a_still_is_held_and_a_drawn_number_can_be_chosen() {
+        let files = Files::from_memory(vec![]);
+        let mut held = chain(&[[0x78, 0, 0, 0, 0, 9, 0, 0]], &[], &[0]);
+        held.cells[0].still = 255;
+        let d = disc(held, None);
+        let mut p = Player::new(&files, &d);
+        p.draw = Some(7);
+        let seen = p.start().unwrap();
+        assert_eq!((p.state.general[0], p.drawn_from), (7, 9));
+        assert_eq!(p.press(Key::End).unwrap(), seen);
+    }
+
+    #[test]
+    fn angles_are_one_block() {
+        let c = chain(&[], &[], &[0, 1, 2, 3, 0, 1, 3]);
+        assert_eq!([1, 2, 3, 4, 5, 6, 7].map(|k| angles(&c, k)),
+                   [None, Some((2, 3)), Some((2, 3)), Some((2, 3)), None, Some((6, 2)), Some((6, 2))]);
+        assert_eq!([1, 2, 3, 4, 5, 6, 7].map(|k| after(&c, k)), [2, 5, 5, 5, 6, 8, 8]);
+        // a block without its beginning is none
+        assert_eq!(angles(&chain(&[], &[], &[2, 3]), 2), None);
+    }
+}

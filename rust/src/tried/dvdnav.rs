@@ -1226,3 +1226,36 @@ fn subset(n: u8, button: u8) -> Option<Go> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commands() {
+        let c = |h: u64| decode(&h.to_be_bytes());
+        let go = |g| Some(Command { condition: None, when: When::All, set: None, go: Some(g) });
+        assert_eq!(c(0), Some(Command { condition: None, when: When::All, set: None, go: None }));
+        assert_eq!(c(0x3005_0003_0001_0000), go(Go::SetChapter { title: 1, chapter: 3 }));
+        assert_eq!(c(0x2001_0000_0000_0810), go(Go::Resume { button: 2 }));
+        assert_eq!(c(0x3006_0001_0183_0000), go(Go::SetMenu { set: 1, title: 1, menu: 3 }));
+        let got = c(0x20E4_0006_0001_0001).unwrap();
+        assert_eq!(got.condition, Some(Condition { test: Test::AtMost, a: Register::General(6), b: Value::Number(1) }));
+        assert_eq!(got.go, Some(Go::Chain(1)));
+        assert_eq!(c(0x5100_0081_C000_0000).unwrap().set,
+                   Some(Set::Streams { audio: Some(Value::Number(1)), subtitle: Some(Value::Number(64)), angle: None }));
+        // the compressed forms, a register that is none, a link that is none
+        for unknown in [0x8000_0000_0000_0000, 0xFFFF_FFFF_FFFF_FFFF, 0x00A1_0030_0001_0001, 0x2003_0000_0000_0001, 0x7F00_0000_0001_0000] {
+            assert_eq!(c(unknown), None, "{unknown:016x}");
+        }
+    }
+
+    #[test]
+    fn times() {
+        let t = |b: [u8; 4]| PlayTime::read(&Part::new("x", "a time", &b), 0).unwrap();
+        assert_eq!(t([0x01, 0x02, 0x03, 0x44]).pictures(), Some(3723 * 25 + 4));
+        assert!((t([0x01, 0, 0, 0xC0]).real_seconds() - 3603.6).abs() < 1e-9);
+        assert_eq!(t([0, 0, 1, 0]).pictures(), None);
+        assert!(PlayTime::read(&Part::new("x", "a time", &[0; 3]), 0).is_err());
+    }
+}

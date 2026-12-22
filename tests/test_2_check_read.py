@@ -186,6 +186,47 @@ class FilesOfADisc(Read):
         self.assertEqual(got["error"], "disc_damaged")
         self.assertIn("the image ends before", got["message"])
 
+    def test_copy_protection(self):
+        """Files in a folder of keys, or scrambled streams; an empty folder of keys protects nothing."""
+        d = self.folder()
+
+        def put(rel, data=None):
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            if data is not None:
+                with open(p, "wb") as f:
+                    f.write(data)
+
+        def says(path=d):
+            return self.tried("files", path)["protected"]
+
+        packet = bytes([0, 0, 0, 0, 0x47, 0x10, 0x11, 0x10]) + bytes(184)
+        clear = packet * 32 * 400
+        put("BDMV/index.bdmv", b"INDX0200")
+        put("BDMV/STREAM/00001.m2ts", clear)
+        put("AACS/")
+        self.assertFalse(says())
+        put("AACS/DUPLICATE/Unit_Key_RO.inf", b"x")
+        self.assertTrue(says())
+        self.assertTrue(says(os.path.join(d, "BDMV")))
+        shutil.rmtree(os.path.join(d, "AACS"))
+        # one unit in four hundred, where the packets do not begin as they do
+        for first in (0, 63, 200):
+            put("BDMV/STREAM/00001.m2ts", clear[:first * 6144] + packet[:16] + os.urandom(6128) + clear[(first + 1) * 6144:])
+            self.assertTrue(says(), first)
+        put("BDMV/STREAM/00001.m2ts", clear[:7] + b"\x90" + clear[8:])
+        self.assertTrue(says())
+        put("BDMV/STREAM/00001.m2ts", bytes(6144) + clear[6144:])
+        self.assertFalse(says())
+        # a DVD: a pack that says so
+        d = self.folder()
+        pack = b"\0\0\1\xba" + bytes(10) + b"\0\0\1\xe0\x07\xec\x81" + bytes(2027)
+        put("VIDEO_TS/VIDEO_TS.IFO", b"DVDVIDEO-VMG")
+        put("VIDEO_TS/VTS_01_1.VOB", pack * 600)
+        self.assertFalse(says())
+        put("VIDEO_TS/VTS_01_1.VOB", pack * 310 + pack[:20] + b"\xb1" + pack[21:] + pack * 289)
+        self.assertTrue(says())
+
     def test_damaged_images(self):
         from oncemore._vendor.udfkit import bluray
         self.damaged(self.made("-udf"), 150)
@@ -257,6 +298,55 @@ class ADvd(Built):
         got = self.tried("dvd", self.iso)
         self.assertEqual(got["notes"], [])
         against_libdvdnav(self, self.iso, got)
+
+    def test_keys_against_libdvdnav(self):
+        if LIBDVDNAV is None:
+            self.skipTest("needs libdvdnav")
+        pressed = keys_against_libdvdnav(self, self.iso, 12)
+        self.assertEqual(set(pressed), set(KEYS))
+
+    def test_a_menu_ends_and_a_title_has_buttons(self):
+        """Played on its own, the menu that plays once ends in title 2, which has buttons in its picture."""
+        if LIBDVDNAV is None:
+            self.skipTest("needs libdvdnav")
+        ours = self.tried("play", self.iso, "up,left,enter,end,right,enter")
+        with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+            d.wait_menu()
+            d.activate(5)
+            menu = where(d)
+            self.assertEqual((ours[3]["place"][1], ours[3]["lit"]), menu[1:])
+            self.assertEqual((ours[4]["kind"], tuple(ours[4]["place"])), ("title", d.wait_title()))
+            self.assertEqual(ours[4]["place"], [2, 1])
+            d.run_until(lambda e: e == dvdnav_sim.EV_NAV_PACKET and d.button_count())
+            self.assertEqual([ours[4]["lit"], ours[5]["lit"]], [d.highlight(), d.move("right")])
+            d.activate()
+            self.assertEqual((*ours[6]["place"],), where(d)[1:])
+            self.assertEqual(ours[6]["place"], [1, 2])
+
+    def test_angles_and_streams(self):
+        if LIBDVDNAV is None:
+            self.skipTest("needs libdvdnav")
+        # the second button: chapter 2 with the second sound and the first subtitles
+        ours = self.tried("play", self.iso, "down,enter")[-1]
+        with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+            d.wait_menu()
+            d.activate(2)
+            self.assertEqual((*ours["place"],), d.wait_title())
+            self.assertEqual((ours["sound"], ours["subtitle"]), (d.active_audio(), 0))
+            self.assertTrue(d.active_subtitle()[1])
+        # more: title 2, on to title 3 with its two angles
+        ours = self.tried("play", self.iso, "right,enter,down,enter,end,angle,next,angle")
+        self.assertEqual([(o["place"], o["angle"]) for o in ours[5:]], [([3, 1], 1), ([3, 1], 2), ([3, 2], 2), ([3, 2], 1)])
+        with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
+            d.wait_menu()
+            d.activate(3)
+            where(d)
+            d.activate(2)
+            d.run_until(lambda e: e == dvdnav_sim.EV_NAV_PACKET and d.title_part() == (3, 1))
+            self.assertEqual(d.angle(), (1, 2))
+            self.assertTrue(d.change_angle(2))
+            self.assertTrue(d.next_chapter())
+            self.assertEqual((where(d), d.angle()), (("title", 3, 2), (2, 2)))
 
     def test_what_the_project_asks_for(self):
         got = self.tried("dvd", self.iso)
@@ -452,6 +542,27 @@ class DvdauthorsDvd(Read):
             self.assertLess(s["vobus"][-1], s["sectors"])
         self.damaged(self.out, 300)
 
+    def test_keys_against_libdvdnav(self):
+        if LIBDVDNAV is None:
+            self.skipTest("needs libdvdnav")
+        pressed = keys_against_libdvdnav(self, self.out, 25)
+        self.assertEqual(set(pressed), set(KEYS))
+        # the same with a second menu that Return leaves for the first (dvdauthor cannot say so: written into the table)
+        disc = os.path.join(self.folder(), "disc")
+        shutil.copytree(self.out, disc)
+        ifo = os.path.join(disc, "VIDEO_TS", "VTS_01_0.IFO")
+        with open(ifo, "r+b") as f:
+            d = f.read()
+            table = int.from_bytes(d[0xD0:0xD4], "big") * 2048
+            language = table + int.from_bytes(d[table + 12:table + 16], "big")
+            second = language + int.from_bytes(d[language + 8 + 8 + 4:language + 8 + 8 + 8], "big")
+            self.assertEqual(d[second + 0xA0:second + 0xA2], b"\0\0")
+            f.seek(second + 0xA0)
+            f.write(b"\0\1")
+        ours = self.tried("play", disc, "down,down,down,enter,down,down,enter,return")
+        self.assertEqual([o["place"] for o in ours[-2:]], [[1, 2], [1, 1]])
+        keys_against_libdvdnav(self, disc, 20, KEYS + ["return"] * 5 + ["down"] * 3)
+
 
 def make_dvdauthor(test, d):
     """The disc's folder. (dvdauthor's own words for the commands: its manual page)"""
@@ -536,6 +647,20 @@ class ABluray(Built):
         buttons = [b for m in menus for p in m["pages"] for g in p["groups"] for b in g["buttons"]]
         self.assertTrue(lit)
         self.assertIn(lit[0], [(*b["at"], *b["size"]) for b in buttons])
+
+    def test_commands(self):
+        """Every command of a disc of ours is known, and a pressed button starts the title its command names."""
+        got = self.tried("bluray", self.iso)
+        self.assertNotIn('"means": "None"', json.dumps(got))
+        if LIBBLURAY is None:
+            self.skipTest("needs libbluray")
+        menu = next(m for m in got["menus"].values() if not m["popup"])
+        buttons = [b for g in menu["pages"][0]["groups"] for b in g["buttons"]]
+        first = [b["commands"][-1]["means"] for b in buttons][0]
+        with bluray_sim.Disc(LIBBLURAY, self.iso) as d:
+            events = d.play(keys=["enter"], max_bytes=30 * 2**20)
+        after = events[events.index(("key", "enter")) + 1:]
+        self.assertEqual(first, f"Some(JumpTitle(Number({next(v for k, v in after if k == 'title')})))")
 
     def test_clips(self):
         """The packets and entry points are those of the streams: each point a packet where the picture begins anew."""
