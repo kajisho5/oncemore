@@ -12824,3 +12824,52 @@ disc (`--fast`) and the sample project with Python and with the Rust command
 line and compares every VIDEO_TS file byte for byte. It needs ffmpeg, which
 every CI job that runs it installs. Timings: docs/measurements/phase0.md
 (about the same; ffmpeg's encodes are nearly all of the time).
+
+## 436. Rust port, step 10b: Blu-ray, AVCHD, effects and images on the command line
+
+`oncemore-core cli build` now builds a Blu-ray (`--format bluray`) and an
+AVCHD folder (`--format avchd`), and `oncemore-core cli iso` writes a DVD
+or Blu-ray image, all on the production `buildflow::Env`
+(`rust/src/prodenv.rs`), with the human and JSON results Python's command
+line gives. The calls §435 left out now go to Rust:
+
+* `slideshow.ensure` and `linkfx.render`: the `slideshow` and `linkfx`
+  ports run with the real ffmpeg (a link transition is drawn by a
+  `menu::MenuBuilder` on the project the build drew, the HD one for a
+  Blu-ray).
+* `bluray.*` (coded_for_fields, copy_compliance, title_max_bps,
+  hardware_blocked, hardware_for, hd_frame, plan, encode_title,
+  check_hardware_output, picture_count, encode_transition): `bluray`, with
+  the plan the build made kept in the Env (`Env::sees_plan`), since the
+  recorded arguments leave out the bit rate `title_max_bps` caps at.
+* `bdmenu.encode_menu` and `bdmenu.popup_stream`: ported in this step from
+  bdmenu.py (the IG stream through the bdmvkit crate, the button commands
+  from `bluray::program`); `build.bluray_subtitles` from build.py, with
+  `subtitles::Renderer::draw_each`.
+* `bdmenu.hd_project` now records the HD frame and the navigation scale
+  on the disc (`Disc::hd`), so a `MenuBuilder` lays the HD menus out as
+  Python's `HDDisc` does.
+
+Still not ported: `--request` and `--at` (both commands stop with the
+not-ported message, so `build` and `iso` keep their lines in
+`NOT_PORTED_COMMANDS`), `--format web`, and the GUI and MCP wiring of the
+build. Counted as in §430: command line 21 (from 22), GUI 42, MCP 9.
+
+Tests (`tests/test_rust_parity.py`, `RustCommandLine`):
+`test_build_bluray` builds the test disc as a Blu-ray and as AVCHD with
+both and compares every file byte for byte; `test_effects_and_iso` builds a
+DVD with a slideshow (a dissolve) and two link transitions, each side with
+its own cache (a transition's file is named by a key that hashes each
+side's own code, §435), and writes a DVD image of it and a Blu-ray image of
+a plain project. udfkit stamps an image with the time it is written, so the
+Rust image is written first and Python then runs with the clock set to the
+date in that image's Primary Volume Descriptor; the images are then equal
+byte for byte. Both tests need ffmpeg, which every no-skip CI job installs
+(§424).
+
+Found, not changed (method A): on a Blu-ray, the HD encode of a slideshow
+title can differ from one Python build to the next (two of three builds of
+the same project agreed), so the test compares slideshows on a DVD. A
+Blu-ray with link transitions numbers its transition clips by the
+transitions' file names, which differ between Python and Rust as above, so
+two clip numbers can be swapped; everything else matches.

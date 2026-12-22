@@ -1,4 +1,4 @@
-# Rust port: handoff (step 10a, in progress)
+# Rust port: handoff (step 10b)
 
 Where the Rust port stands, for the session that continues it. DECISIONS
 §396–§433 have the detail; README's "The Rust port" paragraph the summary.
@@ -57,5 +57,23 @@ recorded cases only; no production Env exists yet.
 `oncemore-core cli build --format dvd` works and matches Python byte for byte
 on the test disc and the sample project (`RustCommandLine.test_build_dvd`).
 Still not ported: `slideshow.ensure`, `linkfx.render`, `bluray.*`,
-`--request`/`--at`, and the GUI and MCP wiring of the build. The full
-`tests.test_rust_parity` run was not repeated after this step; run it first.
+`--request`/`--at`, and the GUI and MCP wiring of the build.
+
+## Status after step 10b (DECISIONS §436)
+
+`oncemore-core cli build` covers DVD, Blu-ray and AVCHD, slideshows and link
+transitions; `oncemore-core cli iso` writes DVD and Blu-ray images. Checked
+byte for byte by `RustCommandLine.test_build_dvd`, `test_build_bluray` and
+`test_effects_and_iso`. On the Blu-ray test disc Rust took 26.6 s and Python
+37.8 s (one run each, `--fast`).
+
+Not ported: `--request`/`--at` on build and iso, `--format web`, and the GUI
+and MCP build endpoints (command line 21, GUI 42, MCP 9 not-ported items).
+
+Known differences, not bugs of the port: a Blu-ray with link transitions can
+swap two transition clip numbers (the transition files are named by a key
+of each side's own code); a slideshow's HD encode is not stable between two
+Python builds.
+
+Next: wire the build into the Rust app server and MCP server (build,
+build_status, iso, transcode, encode), then `--request`/`--at` and web.
