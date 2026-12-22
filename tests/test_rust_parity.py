@@ -1235,6 +1235,34 @@ class RustCommandLine(unittest.TestCase):
                     "simulate", "export-chapters", "import-psd", "chapters", "transcode"):
             self.assertIn(0, out[cmd], (cmd, out[cmd]))
 
+    def test_burn_commands(self):
+        # burn with a fake burner on PATH that records its arguments (the
+        # copies, a test write, several writers and the refusals)
+        ws = os.path.join(self.tmp, "burner-template")
+        bin_ = os.path.join(ws, "bin")
+        os.makedirs(bin_)
+        for name in ("hdiutil", "growisofs", "drutil"):
+            with open(os.path.join(bin_, name), "w") as f:
+                f.write(f"#!{sys.executable}\nimport os, sys\n"
+                        f"with open(os.environ['HOME'] + '/../args.txt', 'a') as f:\n"
+                        f"    print(*sys.argv[1:], file=f)\n")
+            os.chmod(os.path.join(bin_, name), 0o755)
+        os.makedirs(os.path.join(ws, "home"))
+        with open(os.path.join(ws, "disc.iso"), "wb") as f:
+            f.write(b"\0" * 2048)
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        dev = ["--device", "/dev/sr9"]
+        runs = (both("burn", "disc.iso", *dev) + both("burn", "none.iso", *dev) + both("burn", "disc.iso", *dev, "--test")
+                + both("burn", "disc.iso", *dev, "--speed", "4", "--at", "2020-01-01 00:00")
+                + both("burn", "disc.iso", *dev, "--layer-break", "auto")
+                + both("burn", "disc.iso", *dev, "--test", "--copies", "2")
+                + both("burn", "disc.iso", *dev, "--auto") + both("burn", "disc.iso", *dev, "--copies", "2")
+                + both("burn", "disc.iso", *dev, "--at", "late"))
+        path = os.path.join(self.tmp, "burner", "bin") + os.pathsep + os.environ.get("PATH", "")
+        out = self.both_run(ws, runs, {"PATH": path})
+        self.assertEqual([x[0] for x in out[:2]], [0, 0], out[:2])
+        self.assertIn(1, [x[0] for x in out])
+
     def test_requests_and_queue(self):
         # request, build and iso from a build request (--request, --confirm,
         # --at), --format web, export-mp4, queue and import-disc
