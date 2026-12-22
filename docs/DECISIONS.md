@@ -13709,7 +13709,7 @@ does not encode it a second time. The answer was "you cannot": `transcode: false
 took 29.97 only when it was coded for fields, and editors export whole frames
 (progressive). A Blu-ray has 1920 x 1080 at 29.97 only as 1080i, and what makes a
 stream 1080i is in its headers. A whole frame inside a 1080i stream is ordinary: x264
-writes it so with `fake-interlaced`, and §182's own encodes do.
+writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
 
 * **The headers are written anew, the pictures are not** (`oncemore/h264disc.py`, from
   ITU-T H.264). The sequence parameter set says `frame_mbs_only_flag` 0 with half the
@@ -13725,7 +13725,7 @@ writes it so with `fake-interlaced`, and §182's own encodes do.
 * **What is not alike is encoded.** The check reads the start of a file; a picture later on
   with other headers, or a group longer than a second, stops the copy and the title is
   encoded, with the reason, at no more than the rate the copy had on the disc.
-* **The packets keep their times.** The stream passes through as ffmpeg writes it (§266);
+* **The packets keep their times.** The stream passes through as ffmpeg writes it (§195);
   a picture that grew takes the place of a null packet.
 * **The app says so before anything is built.** *Don't encode again (the picture goes on the
   disc as it is)*: the line under it says whether this file can, and why not
