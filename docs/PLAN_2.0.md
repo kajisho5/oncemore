@@ -31,6 +31,10 @@ the work is done twice again (it counts programs started, never seconds).
       (a disc of 10 menus with 102 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
 - [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the menu's
       check, the build's menus. Listed by counting the programs each action starts
+- [ ] A video that already is what the disc needs is not encoded again. Today every title is, unless "Don't
+      transcode" is ticked, and only the check of a build says why a file cannot be used as it is. The app
+      looks at the file when it is added, says "goes on the disc as it is" or what keeps it from that, and
+      uses it as it is when the disc has room (asked for by a user who saw an MP4 encoded for a Blu-ray)
 - [ ] What is worked out again although nothing changed: probes, layouts, pictures, the project read and
       checked at every request
 - [ ] Memory, at the start and at its most, in a preview, an import and a build of a long title: files read
