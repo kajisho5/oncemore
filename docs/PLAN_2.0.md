@@ -64,6 +64,11 @@ files, which bdmvkit does not write.
       Reports of people who burned one differ by player and by disc size (Panasonic mostly yes, Sony by
       model and up to about 66 GB; some want 25 or 50 GB only), and no maker promises it. No player here:
       the build goes on only after somebody has seen one play
+- [x] Tried by hand (2026-12-22): HEVC Main 10 at 3840x2160, 23.976p and 59.94p, HDR10, encoded with x265
+      (`uhd-bd=1`) and laid out by a changed copy of bdmvkit (files of version 0300, stream type 0x24, video
+      format 8: the values of libbluray's public header). libbluray, VLC and mpv open both titles and show
+      the pictures. It says nothing about a player under a TV; the fields for HDR in the playlist and the
+      clip file are not written yet
 - [ ] What can be written from public descriptions (bdmvkit's rule); there is no public specification
 - [ ] HDR10 beside SDR; the sources' 10 bits kept
 - [ ] The free space, the discs offered (25, 50, 100 GB) and the words that say who can play it
