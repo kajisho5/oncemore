@@ -591,6 +591,12 @@ const I18N = {
     warn_surround_to_stereo: "Title “{title}” has surround sound ({n} channels), which is mixed to stereo. Choose 5.1 surround under Channels to keep it (or Stereo to leave it so).", warn_sound_shifted_out: "Title “{title}”: a delay of {ms} ms moves its sound out of the title, so it has no sound.",
     warn_lpcm_rate_16: "Title “{title}”: with 24-bit LPCM the picture would have less than a DVD needs of its rate, so its sound is written at 16 bits (dithered).",
     warn_lpcm_fit_16: "Title “{title}”: with 24-bit LPCM the titles would not fit on the disc, so its sound is written at 16 bits (dithered).",
+    lv_measure: "Measure how loud it is", lv_stop: "Stop measuring", lv_busy: "Measuring… ({k} of {n})", lv_now: "In the file: {l} LUFS, highest peak {p} dB, range {r} LU.",
+    lv_silent: "In the file: silence.", lv_no_sound: "In the file: no sound.", lv_disc: "On the disc: about {l} LUFS.", lv_same: "It goes on the disc as it is.", lv_to: "Make it -23 LUFS",
+    lv_to_hint: "Sets Loudness to -23 LUFS and takes away Volume (dB). The file is not changed.",
+    lv_all: "Compare how loud the titles are…", lv_all_title: "How loud the titles are", lv_all_hint: "Loudness in LUFS: closer to 0 is louder, and 3 is easily heard. A disc's usual level is -23.",
+    lv_col_file: "In the file", lv_col_peak: "Highest peak", lv_col_disc: "On the disc", lv_quiet: "quieter than the others", lv_loud: "louder than the others", lv_even: "The titles are about as loud as each other.",
+    lv_all_to: "Make them all -23 LUFS", lv_all_to_hint: "Sets the disc's Titles' loudness to -23 LUFS and takes away what titles say themselves. Sound copied as it is stays.", lv_copied: "copied as it is", lv_none: "No title has sound of its own to measure.",
     err_not_fit_copy: "It does not fit on the disc: the titles that are not encoded again take {size} GB of its {disc} GB. Export them at a lower bitrate, or take the tick from “Don't encode again”.",
     err_not_fit: "It does not fit on the disc: {minutes} min would need {rate} Mbit/s of video (at least {min}). Use shorter titles or a larger disc.",
     err_estimate_too_big: "The disc would be about {gib} GB, more than it holds ({max} GB).",
@@ -1342,6 +1348,12 @@ const I18N = {
     warn_sound_shifted_out: "タイトル「{title}」：{ms} ミリ秒のずれで音がタイトルの外に出るため、音声がありません。",
     warn_lpcm_rate_16: "タイトル「{title}」：LPCM を 24 ビットにすると DVD の転送レートのうち映像に残る分が足りないため、16 ビットで書き込みます（ディザーをかけます）。",
     warn_lpcm_fit_16: "タイトル「{title}」：LPCM を 24 ビットにするとディスクに収まらないため、16 ビットで書き込みます（ディザーをかけます）。",
+    lv_measure: "音の大きさを測る", lv_stop: "測るのをやめる", lv_busy: "測っています…（{n} 本のうち {k} 本目）", lv_now: "ファイルの音：{l} LUFS、いちばん大きい所 {p} dB、強弱の幅 {r} LU。",
+    lv_silent: "ファイルの音：無音です。", lv_no_sound: "ファイルに音声がありません。", lv_disc: "ディスクでは：約 {l} LUFS。", lv_same: "そのままディスクに入ります。", lv_to: "-23 LUFS にそろえる",
+    lv_to_hint: "「ラウドネス」を -23 LUFS にして、「音量（dB）」を外します。元のファイルは変わりません。",
+    lv_all: "タイトルの音の大きさを比べる…", lv_all_title: "タイトルの音の大きさ", lv_all_hint: "単位は LUFS です。0 に近いほど大きく、3 違うとはっきり分かります。ディスクでは -23 が目安です。",
+    lv_col_file: "ファイル", lv_col_peak: "いちばん大きい所", lv_col_disc: "ディスク", lv_quiet: "ほかより小さい", lv_loud: "ほかより大きい", lv_even: "どのタイトルも、だいたい同じ大きさです。",
+    lv_all_to: "すべて -23 LUFS にそろえる", lv_all_to_hint: "ディスクの「タイトルのラウドネス」を -23 LUFS にして、タイトルごとの設定を外します。そのままコピーする音声は変わりません。", lv_copied: "そのままコピー", lv_none: "音を測れるタイトルがありません。",
     err_not_fit_copy: "ディスクに入りません。再エンコードしないタイトルだけで {size} GB あります（ディスクは {disc} GB）。低いビットレートで書き出し直すか、タイトルの「再エンコードしない」を外してください。",
     err_not_fit: "ディスクに入りません。{minutes} 分の映像には {rate} Mbit/s しか使えず、最低の {min} Mbit/s に足りません。タイトルを短くするか、容量の大きいディスクにしてください。",
     err_estimate_too_big: "ディスクの中身が約 {gib} GB になり、入る量（{max} GB）を超えます。",
@@ -3869,6 +3881,7 @@ function renderDisc(m) {
       <label class="field"><span>${t("disc_audio_loud")}</span>${selectHtml("audio.loudness", [["__none__", t("loudness_off")], ["-23", t("loudness_23")], ["-16", t("loudness_16")], ...(d.audio?.loudness != null && ![-23, -16].includes(d.audio.loudness) ? [[String(d.audio.loudness), `${d.audio.loudness} LUFS`]] : [])], d.audio?.loudness != null ? String(d.audio.loudness) : "__none__", 'id="disc-aloud"')}</label>
     </div>
     <div class="hint">${esc(t("disc_audio_hint"))}</div>
+    <div class="row" style="margin:6px 0" data-nobind><button class="small" id="disc-levels">${t("lv_all")}</button></div>
     <label class="field" data-nobind><span>${t("rom_files")}</span><textarea id="rom-files" rows="3" placeholder="extras/">${esc((d.rom_files || []).join("\n"))}</textarea><div class="hint">${esc(t("rom_hint"))}</div></label>
     <h3>${t("theme")}</h3><div class="hint">${esc(t("theme_hint"))}</div>
     <div class="grid2">
@@ -3978,6 +3991,7 @@ function renderDisc(m) {
       if (p.disc.bluray && !Object.keys(p.disc.bluray).length) delete p.disc.bluray;
     },
   });
+  $("#disc-levels").onclick = soundLevelsBox;
   $("#rom-files").onchange = (e) => commit((p) => {
     const list = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
     if (list.length) p.disc.rom_files = list; else delete p.disc.rom_files;
@@ -6099,6 +6113,107 @@ function soundHtml(audio, own = audio) {
     </div>
     <div class="hint">${esc(t(copied ? "sound_copied_hint" : "sound_hint"))}</div>`;
 }
+// How loud a title's sound is, asked for by hand (a long file takes a while)
+// and kept while the page is open and the file the same (§480)
+const LEVELS = new Map();
+let levelJob = null;                    // what is being measured: { of, done, stop, gone }
+const levelKey = (x) => JSON.stringify([S.dir, x.path, x.stream, S.media.find((m) => m.path === x.path) || null]);
+const levelOf = (x) => LEVELS.get(levelKey(x));
+// the sounds a title has: its clips', its tracks', or its video's
+function levelPlaces(ti) {
+  const list = ti.slideshow ? [] : ti.clips ? ti.clips.filter((c) => !isStill(c)).map((c) => ({ path: c.source, stream: 0 }))
+    : (ti.audio_tracks?.length ? ti.audio_tracks : [{}]).map((a) => ({ path: a.source || ti.source, stream: a.stream || 0 }));
+  return [...new Map(list.filter((x) => x.path).map((x) => [JSON.stringify(x), x])).values()];
+}
+const levelCopied = (ti) => { const a = effAudio(ti); return !!(a.passthrough || a.codec === "dts"); };
+// about how loud it is on the disc, as the build makes it: brought to the
+// loudness, then the volume
+function levelOnDisc(ti, r) {
+  const a = effAudio(ti);
+  return levelCopied(ti) ? r.loudness : (a.loudness ?? r.loudness) + (a.gain_db || 0);
+}
+const levelNumber = (v) => (v == null ? "?" : (Math.round(v * 10) / 10 || 0).toFixed(1));
+function stopLevels() {
+  const job = levelJob;
+  if (!job) return;
+  job.gone = true; levelJob = null;
+  if (job.stop) api("/api/stop", { method: "POST", body: { stop_id: job.stop } }).catch(() => {});
+}
+// one file after another; `tell` draws how it goes. True when all are known.
+async function measureLevels(places, tell) {
+  stopLevels();
+  const todo = places.filter((x) => levelOf(x) === undefined), job = levelJob = { of: todo.length, done: 0, stop: null, gone: false };
+  try {
+    for (const x of todo) {
+      job.stop = `lv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      tell();
+      let r;
+      try { r = await api("/api/sound_levels", { method: "POST", body: { path: x.path, stream: x.stream, stop_id: job.stop } }); }
+      catch (e) { if (!job.gone && errFields(e).code !== "no_sound") throw e; r = { none: true }; }
+      if (job.gone) return false;
+      LEVELS.set(levelKey(x), r); job.done++;
+    }
+    return true;
+  } catch (e) { sayNote(errText(e)); return false; }
+  finally { if (levelJob === job) levelJob = null; tell(); }
+}
+const levelBusyText = () => t("lv_busy", { k: Math.min(levelJob.done + 1, levelJob.of), n: levelJob.of });
+const evenOut = (a) => { a.loudness = -23; delete a.gain_db; };
+// under a title's sound settings
+function levelsHere(root, ti) {
+  const box = root.querySelector("#ti-level"), places = levelPlaces(ti);
+  if (!box) return;
+  box.hidden = !places.length;
+  const draw = () => {
+    const at = $("#ti-level");           // (the properties may be drawn anew meanwhile)
+    if (!at || at.dataset.title !== ti.id) return;
+    const now = P()?.titles.find((x) => x.id === ti.id);
+    if (!now) return;
+    const busy = levelJob?.title === ti.id, got = places.map(levelOf), known = got.every((x) => x !== undefined);
+    const lines = !known ? [] : got.map((r, k) => (places.length > 1 ? `${places[k].path.replace(/^media\//, "")}${places[k].stream ? " #" + places[k].stream : ""}　` : "") + (r.none ? t("lv_no_sound") : r.loudness == null ? t("lv_silent")
+      : t("lv_now", { l: levelNumber(r.loudness), p: levelNumber(r.peak), r: levelNumber(r.range) }) + " " + (Math.abs(levelOnDisc(now, r) - r.loudness) < 0.05 ? t("lv_same") : t("lv_disc", { l: levelNumber(levelOnDisc(now, r)) }))));
+    const off = !levelCopied(now) && known && got.some((r) => r.loudness != null && Math.abs(levelOnDisc(now, r) + 23) >= 1);
+    at.innerHTML = `<div class="row">${busy ? `<button class="small" id="ti-level-stop">${t("lv_stop")}</button><span class="hint">${esc(levelBusyText())}</span>`
+      : known ? "" : `<button class="small" id="ti-level-go">${t("lv_measure")}</button>`}${off ? `<button class="small" id="ti-level-to" title="${esc(t("lv_to_hint"))}">${t("lv_to")}</button>` : ""}</div>
+      ${lines.map((x) => `<div class="hint">${esc(x)}</div>`).join("")}`;
+    if ($("#ti-level-go")) $("#ti-level-go").onclick = () => { const go = measureLevels(places, draw); if (levelJob) levelJob.title = ti.id; draw(); return go; };
+    if ($("#ti-level-stop")) $("#ti-level-stop").onclick = () => { stopLevels(); draw(); };
+    if ($("#ti-level-to")) $("#ti-level-to").onclick = () => commit((p) => { const x = p.titles.find((y) => y.id === ti.id); x.audio = x.audio || {}; evenOut(x.audio); });
+  };
+  box.dataset.title = ti.id;
+  draw();
+}
+// every title beside the others
+function soundLevelsBox() {
+  const rows = P().titles.flatMap((ti) => levelPlaces(ti).map((x, k) => ({ id: ti.id, k, place: x })));
+  if (!rows.length) { sayNote(t("lv_none")); return; }
+  openModal(`<h2>${t("lv_all_title")}</h2><div class="hint">${esc(t("lv_all_hint"))}</div><div id="lv-table"></div>
+    <div class="dlg-buttons"><span id="lv-said" class="hint"></span><span class="spacer"></span><button id="lv-to" title="${esc(t("lv_all_to_hint"))}">${t("lv_all_to")}</button><button id="lv-ok" class="primary">OK</button></div>`);
+  let open = true;
+  const draw = () => {
+    if (!open) return;
+    const all = rows.map((x) => { const ti = P().titles.find((y) => y.id === x.id), r = levelOf(x.place); return { ...x, ti, r, on: r?.loudness != null ? levelOnDisc(ti, r) : null }; });
+    const on = all.map((x) => x.on).filter((v) => v !== null).sort((a, b) => a - b), mid = on[on.length >> 1];
+    const word = (x) => (x.on === null || on.length < 2 ? "" : x.on <= mid - 3 ? t("lv_quiet") : x.on >= mid + 3 ? t("lv_loud") : "");
+    $("#lv-table").innerHTML = `<table class="budget-table"><tr><th>${t("col_name")}</th><th>${t("lv_col_file")}</th><th>${t("lv_col_peak")}</th><th>${t("lv_col_disc")}</th><th></th></tr>${all.map((x) => `<tr data-lv="${esc(x.id)}">
+      <td>${esc(x.ti.name || x.ti.id)}${levelPlaces(x.ti).length > 1 ? ` <span class="hint">${esc(x.place.path.replace(/^media\//, ""))}${x.place.stream ? " #" + x.place.stream : ""}</span>` : ""}</td>
+      <td class="mono">${!x.r ? "…" : x.r.none ? "—" : x.r.loudness == null ? "—" : levelNumber(x.r.loudness)}</td><td class="mono">${x.r?.peak != null ? levelNumber(x.r.peak) + " dB" : ""}</td>
+      <td class="mono">${x.on === null ? "" : levelNumber(x.on)}</td><td class="warn">${esc([word(x), levelCopied(x.ti) ? t("lv_copied") : ""].filter(Boolean).join(LANG === "ja" ? "、" : ", "))}</td></tr>`).join("")}</table>`;
+    $("#lv-said").textContent = levelJob ? levelBusyText() : on.length > 1 && all.every((x) => x.r) && !all.some(word) ? t("lv_even") : "";
+    $("#lv-to").disabled = !all.some((x) => x.on !== null && !levelCopied(x.ti) && Math.abs(x.on + 23) >= 1);
+  };
+  S.onModalGone = () => { open = false; stopLevels(); };
+  $("#lv-ok").onclick = closeModal;
+  $("#lv-to").onclick = () => {
+    commit((p) => {
+      p.disc.audio = p.disc.audio || {}; p.disc.audio.loudness = -23;
+      for (const x of p.titles) if (x.audio && !levelCopied(x)) { delete x.audio.loudness; delete x.audio.gain_db; if (!Object.keys(x.audio).length) delete x.audio; }
+    });
+    draw();
+  };
+  measureLevels(rows.map((x) => x.place), draw);
+  draw();
+}
 // LPCM's bits and dither (DECISIONS §216): auto and triangular leave no key
 function lpcmHtml(audio) {
   if (audio.codec !== "lpcm") return "";
@@ -6331,6 +6446,7 @@ function renderTitleInspector(el) {
     </div>
     ${lpcmHtml(audio)}
     ${soundHtml(audio, own)}
+    <div id="ti-level" data-nobind></div>
     <div class="row" style="margin:6px 0" data-nobind><button class="small" id="ti-presets" title="${esc(t("ep_open_hint"))}">${t("ep_open")}</button></div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -6446,6 +6562,7 @@ function renderTitleInspector(el) {
   // the picture used as it is: nothing about its encoding applies
   const copy = el.querySelector("#ti-copy");
   copySaid(el, "ti-copy", ti);
+  levelsHere(el, ti);
   if (copy) copy.onchange = () => commit((p) => {
     const x = find(p);
     if (copy.checked) { x.transcode = false; delete x.scan; delete x.video_bitrate; } else delete x.transcode;

@@ -752,7 +752,11 @@ input.tc-amber:focus { background: var(--c-field); color: var(--c-text-field); t
 .tl-playhead { background: var(--c-playhead); width: 1px; }
 .tl-playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top: 7px solid var(--c-timecode); }
 .tl-empty .tl-ruler { flex: 1; }
-.tl-wave { opacity: .5; }
+.tl-wave { opacity: .6; }
+/* (the sound's own tracks tall enough to read the waveform in; §480) */
+.tl-row.lane-audio .tl-lane { height: 44px; }
+.tl-row.lane-audio .tl-wave { top: 14px; height: calc(100% - 16px); }
+.budget-table td.warn { color: var(--c-warning); text-align: left; }
 
 /* Build: a panel in the Project frame */
 .build-panel { padding: var(--sp-2) var(--sp-3); overflow: auto; }
