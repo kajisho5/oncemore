@@ -315,7 +315,7 @@ jobs:
   # checks what the Rust server already answers: the startup line, the
   # token, a static file, one API, and that the app starts it.
   macos-app-rust:
-    timeout-minutes: 45   # the first build of the app's ffmpeg, before the cache
+    timeout-minutes: 120   # the page's tests in WebKit took 51 min, all of them (§506)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
@@ -362,3 +362,19 @@ jobs:
           name: Oncemore-macOS-arm64-rust
           path: dist/Oncemore-*.zip
           if-no-files-found: error
+      # The page in WebKit, which this app shows it in, on the engine this app runs on
+      # (§506): the test files a pull request changes, and all of them at night or when
+      # the run is started by hand. Here, as GitHub runs five Mac jobs at a time (§457).
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install external tools (Homebrew)
+        run: brew install ffmpeg-full xorriso libdvdnav libbluray
+      - name: Browser test dependencies (Playwright, test-only)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install webkit
+      - name: The page's tests in WebKit, on the Rust engine
+        run: >-
+          python tools/test_part.py --webkit --engine rust/target/aarch64-apple-darwin/release/oncemore-core
+          ${{ github.event_name == 'pull_request' && '--changed' || '' }}
