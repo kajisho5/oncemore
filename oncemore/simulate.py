@@ -26,7 +26,7 @@ requests):
   last_menu   menu shown last (for `lastmenu` end actions), None before any
   override    end action replacing the playing title's own (a button's
               `override`), None when there is none
-  resume      {"title", "chapter", "button"} the Menu / Title key left, for resume
+  resume      {"title", "chapter", "button", "time"} the Menu / Title key left, for resume
               buttons (the player's resume information; None once the
               title ended, as the resume flag register says)
   vars        {variable: value} of the project's scripts (0 until set)
@@ -255,7 +255,7 @@ class Simulator:
                 # root menu cleared stays cleared; the button register (SPRM 8)
                 # comes back as it was
                 s.update(domain="title", menu=None, title=r["title"], chapter=r["chapter"],
-                         button=r["button"], loops=0)
+                         button=r["button"], loops=0, time=r.get("time") or 0.0)
                 self.note(s, f"resume title {r['title']} chapter {r['chapter']}")
             else:
                 self.single(s)
@@ -392,7 +392,8 @@ class Simulator:
             self.note(s, f"{key} not allowed here")
             return s
         if s["domain"] == "title" and key in ("menu", "title") and self.p.menus:
-            s["resume"] = {"title": s["title"], "chapter": s["chapter"], "button": s["button"]}
+            s["resume"] = {"title": s["title"], "chapter": s["chapter"], "button": s["button"],
+                           "time": s["time"]}
         if key == "title":
             if self.p.menus:
                 self.title_key(s)
@@ -552,7 +553,8 @@ class Simulator:
             self.play(s, self.p.titles[0].id)
         else:
             if kind in ("menu", "lastmenu") and self.p.menus:
-                s["resume"] = {"title": s["title"], "chapter": s["chapter"], "button": s["button"]}
+                s["resume"] = {"title": s["title"], "chapter": s["chapter"], "button": s["button"],
+                           "time": s["time"]}
             self.end_command(s, action)
 
     def play_chapter(self, s, t):

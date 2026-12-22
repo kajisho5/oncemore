@@ -509,6 +509,13 @@ pub(super) fn save(
 ) -> Res<String> {
     let mut last = app.save_lock.lock().unwrap();
     let now = rev(app);
+    if now.is_empty() && !std::path::Path::new(&app.dir()).is_dir() {
+        return Err(Fail::Conflict {
+            message: format!("the project's folder is not there any more: {}", app.dir()),
+            code: Json::str("project_gone"),
+            params: obj(vec![("dir", Json::Str(app.dir()))]),
+        });
+    }
     let rev_read = if force { None } else { rev_read };
     if let Some(r) = rev_read {
         let followed = follows.is_some_and(|f| *last == Some((f, now.clone())));
@@ -655,7 +662,7 @@ pub fn recent_projects() -> Vec<Json> {
 pub const NOT_PORTED: [&str; 0] = [];
 
 /// The endpoints wired to the Rust ports (and jobs/<id>)
-pub const PORTED: [&str; 96] = [
+pub const PORTED: [&str; 97] = [
     "get_state",
     "put_project",
     "post_new",
@@ -716,6 +723,7 @@ pub const PORTED: [&str; 96] = [
     "post_split_disc",
     "post_scenes",
     "post_chapter_rename",
+    "post_names_menu_remake",
     "post_chapters_plan",
     "post_names_menu_preview",
     "get_probe",

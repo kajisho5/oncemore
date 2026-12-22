@@ -86,7 +86,8 @@ class TestAddButtonsStop(unittest.TestCase):
             return json.load(f)
 
     def state(self, page, sel):
-        return page.eval_on_selector(sel, "(b) => [b.disabled, b.dataset.limit || '', b.title]")
+        # (waited for: a part of the page drawn when its answer has come; §460)
+        return page.locator(sel).evaluate("(b) => [b.disabled, b.dataset.limit || '', b.title]")
 
     def test_title_at_its_limits(self):
         d = self.project()
@@ -149,7 +150,10 @@ class TestAddButtonsStop(unittest.TestCase):
             said = []
             page.on("dialog", lambda dlg: said.append(dlg.message))
             page.evaluate("() => addMenuButton()")
-            page.wait_for_timeout(300)
+            for _ in range(100):
+                if said:
+                    break
+                page.wait_for_timeout(100)
             self.assertTrue(any("at most 36" in x for x in said), said)
             self.assertEqual(len(self.project()["menus"][0]["buttons"]), 36)
             self.assertEqual(errors, [])

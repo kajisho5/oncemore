@@ -30,6 +30,7 @@ Imported by tests/test_rust_parity.py, so it runs in CI's parity step,
 which fails on any skip.
 """
 
+import copy
 import json
 import os
 import re
@@ -124,21 +125,22 @@ class Server:
         return out
 
 
+def req(method, path, body=None, token=True, host="127.0.0.1:{port}", extra=""):
+    head = f"{method} {path} HTTP/1.1\r\n"
+    if host is not None:
+        head += f"Host: {host}\r\n"
+    if token:
+        head += "X-Oncemore-Token: {token}\r\n"
+    if body is not None:
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        head += f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+    return head.encode() + extra.encode() + b"\r\n" + (body or b"")
+
+
 def requests(folder, outside):
     """(name, raw request) for every request, the token, port and Host
     written as {token}, {port}; the folder's paths filled in."""
-    def req(method, path, body=None, token=True, host="127.0.0.1:{port}", extra=""):
-        head = f"{method} {path} HTTP/1.1\r\n"
-        if host is not None:
-            head += f"Host: {host}\r\n"
-        if token:
-            head += "X-Oncemore-Token: {token}\r\n"
-        if body is not None:
-            if not isinstance(body, bytes):
-                body = json.dumps(body).encode()
-            head += f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-        return head.encode() + extra.encode() + b"\r\n" + (body or b"")
-
     with open(os.path.join(folder, "project.oncemore.json"), encoding="utf-8") as f:
         project = json.load(f)
     with open(os.path.join(ROOT, "examples", "batch", "sessions.csv"), "rb") as f:
@@ -528,6 +530,29 @@ class RustGuiParity(unittest.TestCase):
         # the answers are not all refusals
         ok = [name for name, a in py if a.startswith(b"HTTP/1.0 200")]
         self.assertGreater(len(ok), 75)
+
+    def test_a_folder_that_moved(self):
+        """A save when the project's folder is not there any more (§459)."""
+        with open(os.path.join(self.folder, "project.oncemore.json"), encoding="utf-8") as f:
+            project = json.load(f)
+        got = []
+        for rust in (False, True):
+            self.reset()
+            server = self.start(rust, "config")
+            moved = self.folder + "-moved"
+            try:
+                os.rename(self.folder, moved)
+                got.append([words(server.raw(fill(req("PUT", "/api/project", body=dict(b, project=project)), server)), server)
+                            for b in ({"rev": "0" * 20}, {"force": True})])
+                self.assertFalse(os.path.exists(self.folder))
+            finally:
+                server.close()
+                if os.path.exists(moved):
+                    os.rename(moved, self.folder)
+        self.assertEqual(got[0], got[1])
+        for a in got[0]:
+            self.assertTrue(a.startswith(b"HTTP/1.0 409"), a[:300])
+            self.assertIn(b"project_gone", a)
 
     def test_startup_options(self):
         # --port, --json and a project file for its folder, as the Python CLI
@@ -964,7 +989,26 @@ class RustGuiMedia(unittest.TestCase):
             made = json.loads(self.ask(server, "POST", "chapters_plan", names).partition(b"\r\n\r\n")[2])
             note("rename", self.said(server, self.ask(server, "POST", "chapter_rename", {
                 "project": made["project"], "title": "talk", "chapter": 2, "old": "Two", "name": "A much longer name"})))
+            pictured = copy.deepcopy(made["project"])
+            pictured["menus"].append({"id": "pics", "buttons": [
+                {"id": f"p{i}", "label": x, "x": 60 + 200 * i, "y": 100, "size": 20, "action": f"chapter:talk:{n}",
+                 "thumbnail": {"x": 60 + 200 * i, "y": 40, "w": 160, "h": 90}}
+                for i, (n, x) in enumerate(((2, "T\nwo"), (2, "Two"), (3, "Thr...")))]})
+            for name, k, old, new, more in (
+                    ("words", 2, "Two", "A much longer name than there is room for under one picture", {}),
+                    ("broken", 2, "Two", "02 Two", {"broken": "02\nTwo"}), ("one word", 2, "Two", "とても長い題名のチャプターでございます、本当に", {}),
+                    ("cut", 3, "Three", "III", {}), ("not it", 2, "Three", "III", {})):
+                note(f"rename, pictures: {name}", self.said(server, self.ask(server, "POST", "chapter_rename", dict(
+                    {"project": pictured, "title": "talk", "chapter": k, "old": old, "name": new}, **more))))
             note("rename, none", self.said(server, self.ask(server, "POST", "chapter_rename", {"title": "nope"})))
+            again = copy.deepcopy(made["project"])
+            chs = next(t for t in again["titles"] if t["id"] == "talk")["chapters"]
+            del chs[1]
+            chs += [{"time": 18.5}, {"time": 19, "name": "Four\nmore"}]
+            for name, more in (("remade", {}), ("remade, options", {"menu_options": {"label_format": "{name}", "per_page": 2}}),
+                               ("remade, no title", {"title": "x"}), ("remade, bad option", {"menu_options": {"per_page": 99}})):
+                note(name, self.said(server, self.ask(server, "POST", "names_menu_remake", dict({"project": again, "title": "talk"}, **more))))
+            note("remade, no menu", self.said(server, self.ask(server, "POST", "names_menu_remake", {"project": dict(again, menus=[]), "title": "talk"})))
             note("names preview", self.said(server, self.ask(server, "POST", "names_menu_preview", names)))
             note("names preview, none", self.said(server, self.ask(server, "POST", "names_menu_preview", {"title": "x"})))
 

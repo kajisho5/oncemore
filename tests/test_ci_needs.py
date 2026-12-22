@@ -1,12 +1,19 @@
 """CI installs what its no-skip steps need, and says so early (DECISIONS §424)."""
 
+import contextlib
+import io
+import json
 import os
+import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ci_needs  # noqa: E402
+import test_part  # noqa: E402
 
 CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
 
@@ -14,6 +21,53 @@ CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
 def ci_text():
     with open(CI, encoding="utf-8") as fh:
         return fh.read()
+
+
+class SlowMachine(unittest.TestCase):
+    """The page's tests with late answers (DECISIONS §460)."""
+
+    def test_answers_come_late_only_when_asked(self):
+        from tests.test_gui import slow_answers
+
+        class Handler:
+            path = "/api/state"
+
+            def do_GET(self):
+                return "answer"
+            do_POST = do_PUT = do_GET
+        for ms, path, sleeps in (("", "/api/state", 0), ("700", "/api/state", 1), ("700", "/app.js", 0)):
+            bound = type("Bound", (Handler,), {"path": path})
+            with mock.patch.dict(os.environ, {"ONCEMORE_TEST_SLOW": ms}), mock.patch("time.sleep") as sleep:
+                slow_answers(mock.Mock(RequestHandlerClass=bound))
+                self.assertEqual(bound().do_GET(), "answer")
+            self.assertEqual(sleep.call_count, sleeps, (ms, path))
+
+    def test_ci_runs_the_changed_ones_and_all_at_night(self):
+        job = ci_needs.ci_jobs(ci_text())["ubuntu-slow"]
+        self.assertIn("test_part.py --slow", job)
+        self.assertIn("!= 'schedule' && '--changed'", job)
+        self.assertIn("fetch-depth: 0", job)
+
+    def test_a_failure_with_late_answers_fails(self):
+        said = []
+
+        def run(names, no_skip=False, workers=None, slow=0):
+            said.append((names, slow))
+            return ["x"] if slow else []
+        with mock.patch.object(test_part, "run", run), mock.patch.object(test_part, "changed_files", lambda: {"tests/test_assistant.py"}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(test_part.main(["--slow", "--changed"]), 1)
+        self.assertEqual([s for _, s in said], [test_part.SLOW_MS, 0])
+        self.assertTrue(said[0][0])
+
+    def test_a_change_to_the_page_runs_every_test_that_drives_it(self):
+        page = [m for m in test_part.modules() if m != test_part.ALONE and test_part.drives_page(m)]
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CI", None)
+            self.assertEqual(sorted(test_part.reached({"oncemore/gui/static/app.js"})), page)
+            self.assertEqual(test_part.reached({"docs/DECISIONS.md", "tests/test_faq.py"}), ["tests.test_faq"])
+            os.environ["CI"] = "true"     # (its other jobs run them)
+            self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
 
 
 class CiNeeds(unittest.TestCase):
@@ -49,26 +103,51 @@ class CiNeeds(unittest.TestCase):
 
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)
-        import re
         jobs = ci_needs.ci_jobs(ci_text())
-        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-2", "macos-rust"):
+        for job in ("ubuntu", "ubuntu-2", "ubuntu-rust", "macos", "macos-rust"):
             m = re.search(r"timeout-minutes: (\d+)", jobs[job])
             self.assertGreaterEqual(int(m.group(1)), 90, job)
 
     def test_every_test_runs_once_in_the_parts(self):
-        # §445: the parts together are every test file, each once
-        import re
-        import test_part
+        # §445: the parts together are every test file, each once; on a Mac all
+        # but those that only drive the page in a browser, which are there at
+        # night (§457)
         jobs = ci_needs.ci_jobs(ci_text())
         for system in ("ubuntu", "macos"):
             ran = []
             for name, body in jobs.items():
                 if name.split("-")[0] == system:
-                    for n, of in re.findall(r"run: python tools/test_part\.py (\d+) (\d+)", body):
-                        ran += test_part.part(int(n), int(of))
+                    for n, of, rest in re.findall(r"run: python tools/test_part\.py (\d+) (\d+)(.*)", body):
+                        ran += test_part.part(int(n), int(of), "--mac" in rest)
+                        if "--mac" in rest:
+                            self.assertEqual(system, "macos")
+                            self.assertIn("github.event_name != 'schedule' && '--mac'", rest)
                     if ci_needs.NO_SKIP.search(body):
                         ran.append(test_part.ALONE)
-            self.assertEqual(sorted(ran), test_part.modules(), system)
+            left = {m for m in test_part.modules() if system == "macos" and test_part.browser_only(m)}
+            self.assertEqual(sorted(ran), [m for m in test_part.modules() if m not in left], system)
+        self.assertIn("schedule:", ci_text())
+        self.assertFalse(test_part.browser_only("tests.test_e2e"))
+        self.assertFalse(test_part.browser_only("tests.test_burn"))
+
+    def test_the_mac_jobs_fit_at_the_same_time(self):
+        # GitHub runs five Mac jobs at a time on this plan (§457)
+        with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as fh:
+            rel = fh.read()
+        on_pr = json.loads(re.search(r"'pull_request' && '(\[.*?\])'", rel).group(1))
+        macs = [j for j, b in ci_needs.ci_jobs(ci_text()).items() if "runs-on: macos" in b]
+        self.assertLessEqual(len(macs) + len(on_pr), 5, macs)
+
+    def test_a_failure_and_a_skip_fail_the_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, body in (("good", "pass"), ("bad", "self.fail('no')"), ("skip", "self.skipTest('no tool')")):
+                with open(os.path.join(d, f"t_{name}.py"), "w") as fh:
+                    fh.write("import unittest\nclass T(unittest.TestCase):\n"
+                             f"    def test_a(self):\n        {body}\n")
+            with mock.patch.object(test_part, "ROOT", d), contextlib.redirect_stdout(io.StringIO()):
+                names = ["t_good", "t_bad", "t_skip", "t_absent"]
+                self.assertEqual(sorted(test_part.run(names)), ["t_absent", "t_bad"])
+                self.assertEqual(sorted(test_part.run(names, no_skip=True)), ["t_absent", "t_bad", "t_skip"])
 
     def test_reasons_include_the_imported_gui_tests(self):
         reasons = ci_needs.skip_reasons(["tests.test_rust_parity"])

@@ -9,6 +9,14 @@ const I18N = {
     add: "+ Add", add_files: "Drop files here or click to add",
     saved: "Saved", saving: "Saving…", unsaved: "Unsaved", save_error: "Save failed",
     save_failed: "The project could not be saved ({why}). Your changes are only in this window until a save succeeds.",
+    err_project_gone: "The project's folder is not where it was ({dir}): moved, renamed, or on a disk that is not connected. Your edits are kept in this window.",
+    project_gone_open: "Open it where it is now…", project_gone_leave: "Opened where it is now, the same project keeps the edits made here; another project does not. Go on?", edits_carried: "The edits made before were put into the project again.",
+    warn_very_low: "the picture gets only {rate} Mbit/s on average: it will look blocky. Use a DVD-9 (two layers) or split the show over two discs.",
+    past_end_n: "{n} chapters of “{t}” are after the end of the video ({end} s).", past_end_open: "Open the title", past_end_delete: "Delete them ({n})",
+    no_burner_ask: "No disc drive was found, so the disc cannot be burned here. Make a disc image (ISO) instead? It can be burned later with File › Burn image to disc.",
+    result_older: "The project was changed after this was built.", ra_choose: "Choose a file…", ra_pick: "Choose the file to use",
+    same_name_ask: "“{name}” was already in the project and is used in it.\n\nOK: use the new file wherever the old one is used.\nCancel: keep both (the new one is “{now}”).",
+    files_read_again: "Changed outside the app, and read again: {names}",
     save_conflict: "The project was changed elsewhere (another window, the command line or an agent) since this window read it. Nothing was saved from here.",
     save_other_project: "Another project was opened in another window, so this window can no longer save. Its changes were not saved.",
     save_retry: "Try again", save_reload: "Reload", save_mine: "Save this window's version",
@@ -48,7 +56,7 @@ const I18N = {
     align_top: "Align tops", align_vcenter: "Centre vertically", align_bottom: "Align bottoms",
     distribute_h: "Distribute horizontally", distribute_v: "Distribute vertically",
     stage_keys: "Shift-click or drag a box: select several · arrows: nudge · Shift-drag: straight · Alt-drag: copy · ⌘-drag: no snapping · ⌘D: duplicate · ⌘C/⌘V",
-    multi_hint: "Drag to move them together, or use the align buttons above the menu.",
+    multi_hint: "Drag to move them together, or use the align buttons under the menu.",
     shape: "Rectangle", height: "Height", fill: "Fill", opacity: "Opacity",
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
@@ -84,6 +92,7 @@ const I18N = {
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
     cm_edit_numbers: "Renumber the {n} after it ({x})",
     cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
+    cm_cut: "Too long for the place under the picture, so cut with “...”: chapter {n}. Click one to shorten it or break it in two lines, or make the letters smaller.", cm_cut_size: "Label size…",
     cm_edit_label: "Edit the thumbnail and the name", cm_edit_tip: "Click a chapter in the picture to change its thumbnail, its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
@@ -187,7 +196,7 @@ const I18N = {
     hl_theme_hint: "For the buttons that choose none. A picture button never gets a line under it (it gets a frame).", hl_menu_hint: "For this menu's buttons that choose none. Empty: the theme's.",
     hl_form: "Shape", hl_rect: "Rectangle", hl_ellipse: "Ellipse", hl_filled: "Filled", hl_drawn_hint: "Drag the dashed shape on the menu to move it, its corner to resize it. It is the button's whole highlight and the area it takes up.",
     image_hint: "An image button shows the picture instead of the text (PNG with transparency works best).",
-    chapter_name: "Name on the chapter menu", poster: "Poster", poster_hint: "Use the frame at the playhead as this chapter's thumbnail on the menu. Yellow: a frame is set. Click again at the same place to go back to automatic.",
+    chapter_name: "Name on the chapter menu", poster: "Thumbnail", poster_hint: "Use the frame at the playhead as this chapter's thumbnail on the menu. Yellow: a frame is set. Click again at the same place to go back to automatic.",
     playlists: "Playlists", playlist: "Playlist", playlist_item: "Playlist: {p}", items: "Items", add_item: "+ Item",
     from_chapter: "From chapter", to_chapter: "To chapter", to_end: "the end", playlist_end: "When it ends",
     playlist_order: "Order", order_sequential: "As listed", order_random: "Random", order_shuffle: "Shuffle",
@@ -293,7 +302,7 @@ const I18N = {
     qd_step_project: "Making the project…", qd_step_upload: "Bringing in the files…", qd_step_chapters: "Placing the chapters…", qd_step_menu: "Making the menu…",
     qd_no_video: "None of the files is a video file.", qd_stopped: "The project made so far is kept: open it from the Project panel to go on.",
     np_open_sample: "Open the sample project", advanced: "Advanced", cancel: "Cancel",
-    build_source: "Source", current_project: "Current Project", destination: "Destination", disc_info: "Disc Info",
+    build_source: "Source", current_project: "Current Project", disc_info: "Disc Info",
     settings: "Settings", size_estimate: "Estimated size", check_project: "Check Project…", new_item: "New Item", delete_item: "Delete",
     tool_import_psd: "Make a menu from a Photoshop file", preview_close: "Close the preview",
     basic: "Basic", motion: "Motion", toggle_safe: "Show Safe Area",
@@ -319,9 +328,9 @@ const I18N = {
     nl_fewer_silence: "For fewer parts, make the pause longer or the level lower (e.g. -50 dB). Or put the list right (a name for the part before the first act).",
     nl_more_silence: "For more parts, make the pause shorter or the level higher (e.g. -30 dB). With applause or noise in the pauses and the same music before each act, choose \"where a jingle plays\" instead. Or put the list right (a name for the part before the first act).",
     nl_fewer_match: "For fewer parts, raise the match (e.g. 0.8). Or put the list right (a name for the part before the first play).",
-    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a poster frame stays with the chapter it falls in (Edit → Undo brings them back).",
+    nl_has_chapters: "This title has {n} chapter(s) now. OK replaces them with the chapters found from the list: chapters and names you set by hand go; a thumbnail you chose stays with the chapter it falls in (Edit → Undo brings them back).",
     nl_fx_head: "OK also changes the following.", nl_fx_button: "button “{button}” of menu “{menu}”", nl_fx_playlist: "playlist “{id}”", nl_fx_sep: ", ", nl_fx_page: "“{id}”",
-    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; poster frames stay with the chapter they fall in.",
+    nl_fx_chapters_replaced: "The title's {count} chapter(s) now (and their names) are replaced; thumbnails you chose stay with the chapter they fall in.",
     nl_fx_first_play: "The disc will start on the menu of names “{menu}”, not on “{was}”. To keep “{was}”, set the disc's “When the disc starts” afterwards.",
     nl_fx_end_action: "When this title ends, the menu of names “{menu}” shows, not “{was}”.",
     nl_fx_chapter_links: "These play a chapter of this title by its number, and that number will be another act: {where}. Check them after OK.",
@@ -330,6 +339,7 @@ const I18N = {
     nl_no_menu: "No menu of names (the chapters and their names only)", nl_no_menu_hint: "For a chapter menu made from the chapters' names (the title's chapter menu) and a top menu of your own: the disc's first play and the title's “When it ends” are left as they are.",
     nl_remake: "This recording already has a menu of names: OK makes it again from the list. Its names, heading and PLAY ALL go back to how the list makes them; buttons, texts, a background and colours you added stay. Edit → Undo brings it back.",
     nl_sheet: "{n} names read from the sheet \u201c{s}\u201d.",
+    answer_other: "Another project was opened meanwhile, so nothing was put in.", answer_changed: "The same part of the project was changed while this was being made, so nothing was put in. Please do it again.",
     nl_changed: "The project changed while the recording was read. Press Find again.",
     nl_err_silence: "The pause lasts more than 0 seconds.", nl_err_length: "The jingle lasts a second or more.",
     nl_err_big: "This file is larger than 10 MB: it is not a list of names.", nl_err_look: "The menu's look: a label is 1 to 40 characters, and each name is written with {n} and {name}.",
@@ -391,7 +401,7 @@ const I18N = {
     utpl_use: "New menu from this template", utpl_none: "Menu > Save menu as template keeps a menu here, with its pictures, for every project.",
     utpl_hint: "The menu and copies of the files it uses (backgrounds, pictures, fonts, music) are kept in your template library, so any project can start a menu from it.",
     utpl_saved: "Saved “{n}” to the Library (My templates).",
-    chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and poster frames) and opens it.",
+    chapter_index_hint: "Makes the title's chapter menu (six chapters a page unless set otherwise, with the chapters' names and thumbnails) and opens it.",
     theme_dark: "Dark", theme_light: "Light",
     theme_auto: "Auto (as the Mac or system)", busy_build: "Building the disc", busy_transcode: "Transcoding titles", busy_slideshows: "Rendering slideshows", busy_burn: "Burning a disc",
     ended_build_ok: "The build is done", ended_build_fail: "The build failed", ended_transcode_ok: "Transcoding is done", ended_transcode_fail: "Transcoding failed", ended_slideshows_ok: "The slideshows are rendered", ended_slideshows_fail: "Rendering the slideshows failed",
@@ -419,7 +429,7 @@ const I18N = {
     fp_stops: "{x} is played when the disc starts, but its \"When it ends\" is Stop, so the disc stops after it. To go to a menu next, set \"When it ends\" to a menu in its properties.",
     cmd_chapter_playlist: "New chapter playlist…", cmd_add_audio_track: "Add audio track…", cmd_add_subtitle_track: "Add subtitle track…",
     cmd_import_subtitles: "Import subtitles…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "Text script…", cmd_clear_chapters: "Clear all chapter points",
-    cmd_set_poster: "Set poster frame at playhead", cmd_save_frame: "Save frame as file",
+    cmd_set_poster: "Use the playhead's frame as the thumbnail", cmd_save_frame: "Save frame as file",
     cmd_zoom_fit: "Fit in window", cmd_zoom_actual: "Actual size", cmd_snap: "Snap to objects and safe area",
     cmd_show_guides: "Show guides", cmd_lock_guides: "Lock guides", cmd_clear_guides: "Clear guides", cmd_new_guide: "New guide…",
     cmd_snap_guides: "Snap to guides", cmd_rotate_180: "180°", cmd_rotate_cw: "90° CW", cmd_rotate_ccw: "90° CCW",
@@ -651,6 +661,10 @@ const I18N = {
     names_menu: "Menu of names",
     link_none: "Nowhere yet: pressing it stops the disc. Choose where it goes here.",
     as_new_button: "A button on the menu “{m}” has no link yet: pressing it stops the disc.",
+    ch_pictures_gone: "The chapter's {n} picture buttons on the menus went with it. Edit > Undo brings them back.", bg_video_off: "The background video was taken off, so that the picture shows.",
+    slot_offer: "The title “{t}” is waiting for its video. Put this video in it? (Cancel: a new title)", menu_end_unset: "Not chosen yet: the disc stops here.",
+    as_fix_first: "Play it first", as_tip_first: "Plays “{t}” when the disc goes in, then goes on as now", as_did_first: "“{t}” plays when the disc goes in.",
+    as_fix_after: "Play it after “{x}”", as_tip_after: "Plays “{t}” when “{x}” ends, then goes on as now", as_did_after: "“{t}” plays after “{m}”.", as_idle: "(left alone: {x})",
     as_fix_link: "Choose its link",
     as_tip_link: "Opens the menu and the list of links",
     auto_menu_hint: "The app makes this menu from the chapters of “{t}”, and makes it again when they change. Click a name on the picture to change it. To move or restyle each button on its own, convert it to ordinary menus.",
@@ -666,15 +680,23 @@ const I18N = {
     choose_link: "Choose where it goes…",
     ctx_add_button: "Add a button",
     checking_wait: "Checking the project. This can take a while with long videos.",
+    pic_all: "All thumbnails’ place…", pic_all_hint: "How long after each chapter's start its picture is taken, for every chapter without one of its own", del_chapter: "Delete chapter {n}", poster_lost: "The thumbnail of chapter {n} was in the chapter beside it now, so it is automatic again.", names_stale: "The menu of names does not match the chapters now.", names_remake: "Make it again from the chapters", names_remake_hint: "The names on it become the chapters as they are now. Its look and what you added to it stay.", names_remade: "The menu of names was made again from the chapters.",
     chapter_not_in_names: "The new chapter is not in the menu of names “{m}”: add a button for it there, or make the menu again.",
     copy_same_link: "The copy goes where the first button goes: change its link in Properties.",
     gd_after_end: "Choose what happens after a video ends",
     cm_edit_pic: "Thumbnail",
     pic_step_frame: "One frame",
     pic_step_second: "{n} s",
-    pic_auto: "Automatic",
+    pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
-    sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
+    sim_from_menu: "Start at “{m}”", sim_idle: "Left alone, in {s} s: {a}", sim_quiet: "Its moving background and music are not played here. They are on the disc.",
+    sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
+    sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
+    ch_offer_name: "Name chapter {n} and choose its thumbnail…",
+    ch_show_time: "Show it in the title", ch_poster_auto: "Back to the automatic thumbnail", ch_first_stays: "The first chapter is where the title starts, so it stays.",
+    cm_edit_word: "Edit the words",
+    cm_page_prev: "Previous page",
+    cm_page_next: "Next page",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
@@ -696,6 +718,7 @@ const I18N = {
     fx_transitions: "transitions", fx_seconds: "each picture's seconds", fx_pan_zoom: "pan and zoom",
     confirm_manual: "Advancing by hand holds each picture until Next or Play, so the slideshow loses its {what}. Go on? (Edit > Undo brings them back.)",
     np_empty_hint: "A project with nothing in it yet. To start from the template chosen above, press Create from template.",
+    undone: "Undone: {what}", redone: "Redone: {what}", chg_titles: "title “{n}”", chg_menus: "menu “{n}”", chg_playlists: "playlist “{n}”", chg_disc: "the disc's settings", chg_order: "the order", chg_more: " and {n} more",
     why_last_button: "A menu keeps at least one button, so its last button is not deleted.", deleted_undo: "Deleted. Edit > Undo brings it back.",
     page_deleted_undo: "Deleted page {p} and the {n} object(s) on it. Edit > Undo brings them back.",
     why_chapter_near: "Not added: there is a chapter point within half a second of the playhead.", name_empty: "Type a name first.",
@@ -712,6 +735,14 @@ const I18N = {
     add: "＋追加", add_files: "ここにファイルをドロップ、またはクリックして追加",
     saved: "保存済み", saving: "保存中…", unsaved: "未保存", save_error: "保存に失敗",
     save_failed: "プロジェクトを保存できませんでした（{why}）。保存できるまで、変更はこのウインドウの中にしかありません。",
+    err_project_gone: "プロジェクトのフォルダーが元の場所（{dir}）にありません。移動したか、名前を変えたか、ディスクがつながっていません。編集した内容はこのウインドウに残っています。",
+    project_gone_open: "今ある場所から開く…", project_gone_leave: "移動した同じプロジェクトを開くと、ここでの編集を引き継ぎます。別のプロジェクトを開くと、編集は失われます。続けますか？", edits_carried: "開く前の編集を、プロジェクトに入れ直しました。",
+    warn_very_low: "映像の平均ビットレートが {rate} Mbit/s しかなく、映像がブロック状に崩れて見えます。DVD-9（2 層）にするか、2 枚に分けてください。",
+    past_end_n: "「{t}」のチャプター {n} 個が、映像の終わり（{end} 秒）より後ろにあります。", past_end_open: "タイトルを開く", past_end_delete: "まとめて削除（{n} 個）",
+    no_burner_ask: "ディスクドライブが見つからないため、ここではディスクに書き込めません。代わりにディスクイメージ（ISO）を作りますか？ あとで「ファイル」›「イメージをディスクに書き込む」で書き込めます。",
+    result_older: "このビルドのあとに、プロジェクトを変更しています。", ra_choose: "ファイルを選ぶ…", ra_pick: "使うファイルを選んでください",
+    same_name_ask: "「{name}」はすでにプロジェクトにあり、使われています。\n\nOK：古いファイルを使っている所を、すべて新しいファイルに替えます。\nキャンセル：両方を残します（新しいほうは「{now}」）。",
+    files_read_again: "アプリの外で変更されたため、読み直しました：{names}",
     save_conflict: "このウインドウが読み込んだあとに、プロジェクトがほかの場所（別のウインドウ、コマンドライン、エージェント）で変更されました。ここからは何も保存していません。",
     save_other_project: "別のウインドウでほかのプロジェクトが開かれたため、このウインドウからは保存できません。変更は保存されていません。",
     save_retry: "もう一度保存", save_reload: "読み込み直す", save_mine: "このウインドウの内容で保存",
@@ -750,7 +781,7 @@ const I18N = {
     align_top: "上揃え", align_vcenter: "上下中央揃え", align_bottom: "下揃え",
     distribute_h: "左右に等間隔", distribute_v: "上下に等間隔",
     stage_keys: "Shift+クリックか範囲ドラッグで複数選択・矢印キーで移動・Shift+ドラッグで直線移動・Alt(⌥)+ドラッグで複製・⌘+ドラッグでスナップなし・⌘D 複製・⌘C/⌘V",
-    multi_hint: "ドラッグでまとめて移動、またはメニュー上の整列ボタンを使えます。",
+    multi_hint: "ドラッグでまとめて移動、またはメニューの下の整列ボタンを使えます。",
     shape: "長方形", height: "高さ", fill: "塗り", opacity: "不透明度",
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
@@ -784,6 +815,7 @@ const I18N = {
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
     cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
+    cm_cut: "名前が長くて「...」で切れています：チャプター {n}。画像の中のチャプターをクリックして短くするか改行を入れてください。文字を小さくする方法もあります。", cm_cut_size: "ラベルの文字サイズ…",
     cm_edit_label: "サムネイルと名前を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、サムネイルの場面・名前・改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
@@ -884,7 +916,7 @@ const I18N = {
     hl_theme_hint: "ハイライトを選んでいないボタンに使います。画像のボタンは下線にならず枠になります。", hl_menu_hint: "このメニューでハイライトを選んでいないボタンに使います。空欄ならテーマの設定です。",
     hl_form: "図形", hl_rect: "長方形", hl_ellipse: "楕円", hl_filled: "塗りつぶし", hl_drawn_hint: "メニュー上の点線の図形をドラッグで移動、角のつまみで大きさを変えます。これがボタンのハイライト全体で、ボタンの範囲にもなります。",
     image_hint: "画像ボタンは文字の代わりに画像を表示します（透過 PNG がおすすめ）。",
-    chapter_name: "チャプターメニューに出す名前", poster: "ポスターフレーム", poster_hint: "いまの再生位置の画を、このチャプターのサムネイルにします。黄色は設定済みの印です。別の位置で押すと選び直し、同じ位置でもう一度押すと自動に戻ります",
+    chapter_name: "チャプターメニューに出す名前", poster: "サムネイル", poster_hint: "いまの再生位置の画を、このチャプターのサムネイルにします。黄色は設定済みの印です。別の位置で押すと選び直し、同じ位置でもう一度押すと自動に戻ります",
     playlists: "プレイリスト", playlist: "プレイリスト", playlist_item: "プレイリスト：{p}", items: "再生する内容", add_item: "＋追加",
     from_chapter: "開始チャプター", to_chapter: "終了チャプター", to_end: "最後まで", playlist_end: "再生終了後",
     playlist_order: "再生順", order_sequential: "並び順", order_random: "ランダム", order_shuffle: "シャッフル",
@@ -991,7 +1023,7 @@ const I18N = {
     qd_step_project: "プロジェクトを作成しています…", qd_step_upload: "ファイルを取り込んでいます…", qd_step_chapters: "チャプターを配置しています…", qd_step_menu: "メニューを作成しています…",
     qd_no_video: "動画ファイルがありません。", qd_stopped: "ここまでに作ったプロジェクトは残っています。プロジェクトパネルから続けてください。",
     np_open_sample: "サンプルプロジェクトを開く", advanced: "詳細", cancel: "キャンセル",
-    build_source: "ソース", current_project: "現在のプロジェクト", destination: "保存先", disc_info: "ディスク情報",
+    build_source: "ソース", current_project: "現在のプロジェクト", disc_info: "ディスク情報",
     settings: "設定", size_estimate: "推定サイズ", check_project: "プロジェクトをチェック…", new_item: "新規項目", delete_item: "削除",
     tool_import_psd: "Photoshop ファイルからメニューを作る", preview_close: "プレビューを閉じる",
     basic: "基本", motion: "モーション", toggle_safe: "セーフエリアを表示",
@@ -1013,9 +1045,9 @@ const I18N = {
     nl_fewer_silence: "区切りを減らすには、無音の長さを長くするか、無音とみなす音量を下げてください（例：-50 dB）。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_more_silence: "区切りを増やすには、無音の長さを短くするか、無音とみなす音量を上げてください（例：-30 dB）。間に拍手や雑音が入り、各演目の前に同じ曲が流れるなら、「同じ曲が流れたところ」で区切ってください。またはリストを直してください（最初の演目より前の部分にも名前が要ります）。",
     nl_fewer_match: "区切りを減らすには、一致度を上げてください（例：0.8）。またはリストを直してください（最初に曲が流れる前の部分にも名前が要ります）。",
-    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。ポスターフレームは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
+    nl_has_chapters: "このタイトルには今チャプターが {n} 個あります。OK でリストから見つけたチャプターに置き換えるので、手で打ったチャプターと名前は消えます。選んだサムネイルは、その時刻を含むチャプターに残ります（編集 › 取り消す で戻せます）。",
     nl_fx_head: "OK で、ほかにも次のものが変わります：", nl_fx_button: "メニュー「{menu}」のボタン「{button}」", nl_fx_playlist: "プレイリスト「{id}」", nl_fx_sep: "、", nl_fx_page: "「{id}」",
-    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。ポスターフレームは、その時刻を含むチャプターに残ります。",
+    nl_fx_chapters_replaced: "今あるチャプター {count} 個（名前も）が置き換わります。選んだサムネイルは、その時刻を含むチャプターに残ります。",
     nl_fx_first_play: "ディスクは「{was}」ではなく、名前のメニュー「{menu}」から始まります。「{was}」から始めたいときは、OK のあとディスク設定の「ディスク挿入時」を設定してください。",
     nl_fx_end_action: "このタイトルが終わると、「{was}」ではなく名前のメニュー「{menu}」が出ます。",
     nl_fx_chapter_links: "次のものはこのタイトルのチャプターを番号で再生していて、その番号は別の演目になります：{where}。OK のあと確かめてください。",
@@ -1024,6 +1056,7 @@ const I18N = {
     nl_no_menu: "名前のメニューを作らない（チャプターと名前だけ入れる）", nl_no_menu_hint: "タイトルのチャプターメニュー（チャプター名から作るメニュー）と自分のトップメニューを使うときに選びます。ディスク挿入時の動作とタイトルの「再生終了後」は変えません。",
     nl_remake: "この録画にはもう名前のメニューがあります。OK でリストから作り直すので、名前・見出し・PLAY ALL はリストどおりに戻ります。あとから足したボタン・文字・背景・色はそのまま残ります（編集 › 取り消す で戻せます）。",
     nl_sheet: "シート「{s}」から名前を {n} 個読みました。",
+    answer_other: "その間に別のプロジェクトを開いたので、結果は入れませんでした。", answer_changed: "作業の間にプロジェクトの同じ所が変わったので、結果は入れませんでした。もう一度実行してください。",
     nl_changed: "録画を調べている間にプロジェクトが変わりました。もう一度「検出」を押してください。",
     nl_err_silence: "無音の長さは 0 秒より長くしてください。", nl_err_length: "曲の長さは 1 秒以上にしてください。",
     nl_err_big: "このファイルは 10 MB を超えています。名前のリストではありません。", nl_err_look: "メニューの見た目：文字は 1〜40 文字、名前の書き方は {n} と {name} で書きます。",
@@ -1085,7 +1118,7 @@ const I18N = {
     utpl_use: "このテンプレートから新しいメニュー", utpl_none: "メニュー > メニューをテンプレートとして保存 で、画像ごとメニューをここに保存し、どのプロジェクトでも使えます。",
     utpl_hint: "メニューと、使っているファイル（背景・画像・フォント・BGM）のコピーをテンプレートライブラリに保存します。どのプロジェクトからでもこのメニューを元に作れます。",
     utpl_saved: "「{n}」をライブラリ（マイテンプレート）に保存しました。",
-    chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とポスターフレーム付き）を作って開きます。",
+    chapter_index_hint: "タイトルのチャプターメニュー（既定は 1 ページ 6 チャプター、チャプター名とサムネイル付き）を作って開きます。",
     theme_dark: "ダーク", theme_light: "ライト",
     theme_auto: "自動（Mac・システムに合わせる）", busy_build: "ディスクをビルド中", busy_transcode: "タイトルをトランスコード中", busy_slideshows: "スライドショーを書き出し中", busy_burn: "ディスクに書き込み中",
     ended_build_ok: "ビルドが終わりました", ended_build_fail: "ビルドに失敗しました", ended_transcode_ok: "トランスコードが終わりました", ended_transcode_fail: "トランスコードに失敗しました", ended_slideshows_ok: "スライドショーの書き出しが終わりました", ended_slideshows_fail: "スライドショーの書き出しに失敗しました",
@@ -1113,7 +1146,7 @@ const I18N = {
     fp_stops: "{x} はディスク挿入時に再生されますが、「再生終了後」が「停止」のため、再生後にディスクが止まります。続けてメニューを表示するには、プロパティの「再生終了後」でメニューを選んでください。",
     cmd_chapter_playlist: "新規チャプタープレイリスト…", cmd_add_audio_track: "音声トラックを追加…", cmd_add_subtitle_track: "字幕トラックを追加…",
     cmd_import_subtitles: "字幕を読み込み…", cmd_export_subtitles: "SubRip…", cmd_export_subtitles_script: "テキストスクリプト…", cmd_clear_chapters: "すべてのチャプターポイントを消去",
-    cmd_set_poster: "再生ヘッドの位置をポスターフレームに設定", cmd_save_frame: "フレームをファイルとして保存",
+    cmd_set_poster: "再生ヘッドの位置の画をサムネイルにする", cmd_save_frame: "フレームをファイルとして保存",
     cmd_zoom_fit: "ウィンドウに合わせる", cmd_zoom_actual: "実際のサイズ", cmd_snap: "オブジェクトとセーフエリアにスナップ",
     cmd_show_guides: "ガイドを表示", cmd_lock_guides: "ガイドをロック", cmd_clear_guides: "ガイドを消去", cmd_new_guide: "新規ガイド…",
     cmd_snap_guides: "ガイドにスナップ", cmd_rotate_180: "180°", cmd_rotate_cw: "90°（時計回り）", cmd_rotate_ccw: "90°（反時計回り）",
@@ -1345,6 +1378,10 @@ const I18N = {
     names_menu: "名前のメニュー",
     link_none: "行き先がまだありません。押すとディスクが止まります。ここで行き先を選んでください。",
     as_new_button: "メニュー「{m}」に、行き先を決めていないボタンがあります。押すとディスクが止まります。",
+    ch_pictures_gone: "メニューにあったこのチャプターの画像ボタン {n} 個も消しました（編集 > 取り消し で戻せます）。", bg_video_off: "画像が見えるように、背景の動画を外しました。",
+    slot_offer: "タイトル「{t}」に動画がまだ入っていません。この動画を入れますか？（キャンセルすると新しいタイトルを作ります）", menu_end_unset: "まだ選んでいません。このままだと、ここでディスクが止まります。",
+    as_fix_first: "最初に再生する", as_tip_first: "ディスクを入れると「{t}」を再生し、その後は今までどおり進みます", as_did_first: "ディスクを入れると「{t}」を再生します。",
+    as_fix_after: "「{x}」の後に再生する", as_tip_after: "「{x}」が終わると「{t}」を再生し、その後は今までどおり進みます", as_did_after: "「{m}」の後に「{t}」を再生します。", as_idle: "（操作しないと：{x}）",
     as_fix_link: "行き先を選ぶ",
     as_tip_link: "メニューと行き先の一覧を開きます",
     auto_menu_hint: "「{t}」のチャプターからアプリが自動で作るメニューです。チャプターを変えると作り直します。名前は画面の文字をクリックすると変えられます。ボタンを 1 つずつ動かしたいときは、通常のメニューに変換してください。",
@@ -1360,15 +1397,23 @@ const I18N = {
     choose_link: "行き先を選ぶ…",
     ctx_add_button: "ボタンを追加",
     checking_wait: "プロジェクトをチェックしています。長い動画があると時間がかかります。",
+    pic_all: "全部のサムネイルの位置…", pic_all_hint: "場面を選んでいないチャプターのサムネイルを、始まりの何秒後にするかをまとめて決めます", del_chapter: "チャプター {n} を削除", poster_lost: "チャプター {n} のサムネイルは、隣のチャプターの場面になるので自動に戻しました。", names_stale: "名前のメニューが、今のチャプターと合っていません。", names_remake: "今のチャプターから作り直す", names_remake_hint: "メニューの名前を今のチャプターに合わせます。見た目と、自分で足したものは残ります。", names_remade: "名前のメニューを、今のチャプターから作り直しました。",
     chapter_not_in_names: "追加したチャプターは、名前のメニュー「{m}」には入っていません。そのメニューにボタンを足すか、メニューを作り直してください。",
     copy_same_link: "複製したボタンの行き先は、元のボタンと同じです。プロパティで変えられます。",
     gd_after_end: "動画が終わったあとの動きを決める",
     cm_edit_pic: "サムネイルの場面",
     pic_step_frame: "1 コマ動かす",
     pic_step_second: "{n} 秒動かす",
-    pic_auto: "自動に戻す",
+    pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
-    sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
+    sim_from_menu: "「{m}」から始める", sim_idle: "操作しないと、あと {s} 秒で「{a}」へ進みます", sim_quiet: "動く背景と音楽は、ここでは再生しません。ディスクには入ります。",
+    sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
+    sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
+    ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
+    ch_show_time: "タイトルのこの場面を表示", ch_poster_auto: "サムネイルを自動に戻す", ch_first_stays: "最初のチャプターはタイトルの先頭なので、削除できません。",
+    cm_edit_word: "文字を編集",
+    cm_page_prev: "前のページ",
+    cm_page_next: "次のページ",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
@@ -1390,6 +1435,7 @@ const I18N = {
     fx_transitions: "切り替え効果", fx_seconds: "各画像の秒数", fx_pan_zoom: "パン・ズーム",
     confirm_manual: "手動送りでは「次へ」か「再生」まで画像を止めて見せるため、スライドショーの{what}はなくなります。続けますか？（「編集」＞「取り消す」で戻せます）",
     np_empty_hint: "何も入っていないプロジェクトを作ります。上で選んだテンプレートから作るときは「テンプレートから作成」を押してください。",
+    undone: "取り消しました：{what}", redone: "やり直しました：{what}", chg_titles: "タイトル「{n}」", chg_menus: "メニュー「{n}」", chg_playlists: "プレイリスト「{n}」", chg_disc: "ディスクの設定", chg_order: "並び順", chg_more: " ほか {n} 件",
     why_last_button: "メニューにはボタンが 1 つ以上必要なので、最後のボタンは削除しません。", deleted_undo: "削除しました。「編集」＞「取り消す」で戻せます。",
     page_deleted_undo: "ページ {p} とその上の {n} 個のオブジェクトを削除しました。「編集」＞「取り消す」で戻せます。",
     why_chapter_near: "追加しませんでした：再生位置から 0.5 秒以内にチャプターポイントがあります。", name_empty: "先に名前を入力してください。",
@@ -1438,8 +1484,10 @@ function errText(e) {
 }
 // a check's warning in the app's language: the server gives the code and
 // values of the ones it can (summary.warning_codes, DECISIONS §196)
+const VERY_LOW_RE = /^average video bitrate is only (\S+) Mbit\/s/;
 function warnText(w, codes) {
-  const c = codes && codes[w];
+  const c = codes && codes[w], low = VERY_LOW_RE.exec(w);
+  if (low) return t("warn_very_low", { rate: low[1] });
   if (LANG === "en" || !c || !I18N.en["warn_" + c.code]) return w;
   return t("warn_" + c.code, errParams(c.params));
 }
@@ -1521,7 +1569,7 @@ async function api(path, { method = "GET", body, raw, keepalive } = {}) {
   return data;
 }
 const imgUrl = (endpoint, params) =>
-  `/api/${endpoint}?` + new URLSearchParams({ ...params, token: S.token }).toString();
+  `/api/${endpoint}?` + new URLSearchParams({ ...params, ...(S.fileRev?.[params.path] ? { v: S.fileRev[params.path] } : {}), token: S.token }).toString();
 // a menu picture (or a video's first frame) with its adjustments, as the disc gets it
 function adjustedUrl(path, a, w, video = false) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
@@ -2085,7 +2133,7 @@ function bindOrder(el, listName, id) {
 function commit(fn, { render = true } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
-  S.redo = [];
+  S.redo = []; S.chOffer = null;
   const had = menuButtonLinks(S.project), pics = postersOf(S.project);
   fn(S.project);
   thumbsFollow(S.project, pics);
@@ -2093,6 +2141,35 @@ function commit(fn, { render = true } = {}) {
   S.preview = null;
   scheduleSave();
   if (render) renderAll();
+}
+// what the server made of the project (a disc brought in, a paste, a template), put in
+// its place: what was changed while it worked stays (each part one side changed is
+// taken from that side), and it never goes into another project (§462)
+const askedNow = () => ({ dir: S.dir, was: JSON.stringify(S.project) });
+function putAnswer(asked, answer, opts) {
+  if (S.dir !== asked.dir) { sayNote(t("answer_other")); return false; }
+  let next = answer;
+  if (JSON.stringify(S.project) !== asked.was) {
+    try { next = JSON.parse(JSON.stringify(bothChanges(JSON.parse(asked.was), S.project, answer))); } catch (e) { alert(t("answer_changed")); return false; }
+  }
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, next); }, opts);
+  return true;
+}
+function bothChanges(was, now, answer) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(answer, was) || same(answer, now)) return now;
+  if (same(now, was)) return answer;
+  const list = (x) => Array.isArray(x) && x.every((y) => y?.id), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (list(was || []) && list(now || []) && list(answer || [])) {
+    const by = (l, id) => (l || []).find((x) => x.id === id), out = [];
+    for (const x of now || []) { const y = bothChanges(by(was, x.id), x, by(answer, x.id)); if (y !== undefined) out.push(y); }
+    for (const x of answer || []) if (!by(now, x.id) && bothChanges(by(was, x.id), undefined, x) !== undefined) out.push(x);
+    return out;
+  }
+  if (!plain(was) || !plain(now) || !plain(answer)) throw new Error("both changed");
+  const out = {};
+  for (const k of new Set([...Object.keys(now), ...Object.keys(answer)])) { const y = bothChanges(was[k], now[k], answer[k]); if (y !== undefined) out[k] = y; }
+  return out;
 }
 // A chapter's thumbnail chosen (or automatic again), on every menu button that
 // shows it: a chapter menu made ordinary menus follows too (DECISIONS §454)
@@ -2134,18 +2211,33 @@ function dropLostButtonLinks(p, had) {
     for (const b of m.buttons || []) { b.action = fix(b.action); if (b.override) b.override = fix(b.override); }
   }
 }
-function undo() {
-  if (!S.undo.length) return;
-  S.redo.push(JSON.stringify(S.project));
-  S.project = JSON.parse(S.undo.pop());
-  S.preview = null; scheduleSave(); renderAll();
+// what a step of Undo or Redo changed, by the names of the project's list: it
+// is often not in view (DECISIONS §461)
+function changedText(a, b) {
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = [], lists = ["titles", "menus", "playlists"];
+  for (const k of lists) {
+    const A = a[k] || [], B = b[k] || [];
+    for (const id of new Set([...B, ...A].map((x) => x.id))) {
+      const x = A.find((v) => v.id === id), y = B.find((v) => v.id === id);
+      if (!same(x, y)) out.push(t(`chg_${k}`, { n: shortName((y || x).name || id, 24) }));
+    }
+    if (!same(A, B) && !out.length) out.push(t("chg_order"));
+  }
+  const rest = (p) => Object.entries(p).filter(([k]) => !lists.includes(k));
+  if (!same(rest(a), rest(b))) out.push(t("chg_disc"));
+  return out.slice(0, 2).join(t("clip_list_sep")) + (out.length > 2 ? t("chg_more", { n: out.length - 2 }) : "");
 }
-function redo() {
-  if (!S.redo.length) return;
-  S.undo.push(JSON.stringify(S.project));
-  S.project = JSON.parse(S.redo.pop());
+function stepTo(from, to, said) {
+  if (!from.length) return;
+  const was = S.project;
+  S.chOffer = null; to.push(JSON.stringify(was));
+  S.project = JSON.parse(from.pop());
   S.preview = null; scheduleSave(); renderAll();
+  const what = changedText(was, S.project);
+  if (what) sayNote(t(said, { what }));
 }
+function undo() { stepTo(S.undo, S.redo, "undone"); }
+function redo() { stepTo(S.redo, S.undo, "redone"); }
 // Saving (DECISIONS §192). Each save says which project it is (the folder)
 // and the revision of the file the page read; the server refuses one meant
 // for another project or made from an older revision. One save is under way
@@ -2238,7 +2330,7 @@ async function savedOrSay() {
 function saveProblemText() {
   const sp = S.saveProblem;
   if (!sp) return "";
-  return sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
+  return sp.code === "project_gone" ? t("err_project_gone", { dir: S.dir }) : sp.code === "save_conflict" ? t("save_conflict") : sp.code === "save_other_project" ? t("save_other_project") : t("save_failed", { why: sp.text });
 }
 // a failed save: a banner that stays until a save succeeds
 function renderSaveBanner() {
@@ -2249,7 +2341,8 @@ function renderSaveBanner() {
   if (!sp) { el.innerHTML = ""; return; }
   el.innerHTML = `<span class="save-banner-text">${esc(saveProblemText())}</span><span class="spacer"></span>` +
     (sp.conflict ? `<button class="small" id="save-reload">${t("save_reload")}</button>${sp.code === "save_conflict" ? `<button class="small" id="save-mine">${t("save_mine")}</button>` : ""}`
-      : `<button class="small" id="save-retry">${t("save_retry")}</button>`);
+      : `${sp.code === "project_gone" ? `<button class="small" id="save-find">${esc(t("project_gone_open"))}</button>` : ""}<button class="small" id="save-retry">${t("save_retry")}</button>`);
+  if ($("#save-find")) $("#save-find").onclick = () => folderBox("open");
   if ($("#save-retry")) $("#save-retry").onclick = () => save();
   if ($("#save-mine")) $("#save-mine").onclick = () => { if (confirm(t("save_mine_confirm"))) save({ force: true }); };
   if ($("#save-reload")) $("#save-reload").onclick = reloadProject;
@@ -2541,13 +2634,32 @@ function idProblem(nid, current, taken) {
 }
 function showIssues(issues, title) {
   const have = new Set(S.media.map((m) => m.path)), missing = P() ? [...assetRefs().keys()].filter((r) => !have.has(r)) : [];
-  openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${issues.map((i) =>
+  // chapters after the end (a shorter video put in): one line a title, with
+  // what to do about them (§459)
+  const past = new Map();
+  for (const i of issues) {
+    const at = i.code === "chapter_past_end" && /^titles\[(\d+)\]\.chapters/.exec(i.path || ""), ti = at && P()?.titles[Number(at[1])];
+    if (ti) past.set(ti.id, [...(past.get(ti.id) || []), i]);
+  }
+  const alone = issues.filter((i) => ![...past.values()].some((l) => l.includes(i)));
+  openModal(`<h2>${esc(title || t("issues", { n: issues.length }))}</h2><ul class="issues">${[...past].map(([id, l]) =>
+    `<li>${esc(t("past_end_n", { n: l.length, t: titleName(id), end: l[0].params?.end }))}<div class="row"><button class="small shrink" data-past-open="${esc(id)}">${esc(t("past_end_open"))}</button><button class="small shrink" data-past-del="${esc(id)}">${esc(t("past_end_delete", { n: l.length }))}</button></div></li>`).join("")}${alone.map((i) =>
     `<li>${i.path ? `<span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span><br>` : ""}${esc(errText(i))}</li>`).join("")}</ul>
     ${missing.length ? `<div class="dlg-buttons issues-replace"><span class="spacer"></span>${missing.map((r, i) => `<button data-replace="${i}" title="${esc(r)}">${esc(t("issues_replace", { file: r.replace(/^media\//, "") }))}</button>`).join("")}</div>` : ""}`);
   // (a button for each missing file, not the first alone; §327)
+  document.querySelectorAll("#modal-body [data-past-open]").forEach((b) => (b.onclick = () => { closeModal(); select("title", b.dataset.pastOpen); }));
+  document.querySelectorAll("#modal-body [data-past-del]").forEach((b) => (b.onclick = () => {
+    const id = b.dataset.pastDel, end = Number(past.get(id)[0].params.end);
+    closeModal(); select("title", id);
+    commit((p) => { const ti = p.titles.find((x) => x.id === id); setChapters(ti, chapterEntries(ti).filter((c) => c.time < end)); });
+  }));
   document.querySelectorAll("#modal-body [data-replace]").forEach((b) => (b.onclick = () => replaceAssetBox(missing[Number(b.dataset.replace)])));
 }
+// asked for before a wait: true after it when another dialog was opened meanwhile, which
+// is in use: one that comes late does not take its place (§462)
+const dialogLate = () => { const n = S.modalNo; return () => n !== S.modalNo; };
 function openModal(html, cls) {
+  S.modalNo = (S.modalNo || 0) + 1;
   // (what had focus before the dialog gets it back when the dialog closes;
   // a dialog that replaces another keeps the first one's; §210)
   if ($("#modal").hidden) {
@@ -2987,6 +3099,9 @@ function renderInspector() {
   const el = $("#inspector");
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
+  // (another item: its properties from the top, not where the last one's stood; §458)
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
   if (v === "title") return renderTitleInspector(el);
@@ -3493,11 +3608,15 @@ function bindScripts(el) {
 // ---------------------------------------------------------------- titles
 async function probe(path) {
   if (!path) return null;
-  if (!S.probes[path]) {
-    try { S.probes[path] = await api("/api/probe?" + new URLSearchParams({ path })); }
-    catch (e) { S.probes[path] = { error: errText(e) }; }
+  // (its own answer, kept or not: what was read can be dropped meanwhile; §459)
+  let r = S.probes[path];
+  if (!r) {
+    const all = S.probes;
+    try { r = await api("/api/probe?" + new URLSearchParams({ path })); }
+    catch (e) { r = { error: errText(e) }; }
+    all[path] = r;
   }
-  return S.probes[path];
+  return r;
 }
 const curTitle = () => (P().titles || []).find((x) => x.id === S.sel.id);
 // a title with nothing to build from yet (a slot of a project template, §184)
@@ -3606,10 +3725,11 @@ function renderTitle(m) {
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
+    ${chapterOfferHtml(ti)}${namesStaleHtml(ti.id)}
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
-      ${i ? `<button class="small danger" data-del="${i}">✕</button>` : ""}</li>`).join("")}</ul>
+      ${i ? `<button class="small danger" data-del="${i}" title="${esc(t("del_chapter", { n: i + 1 }))}" aria-label="${esc(t("del_chapter", { n: i + 1 }))}">✕</button>` : ""}</li>`).join("")}</ul>
     <div id="sub-editor"></div>
   </div></div>`;
   const img = $("#frame");
@@ -3704,20 +3824,18 @@ function renderTitle(m) {
       setChapters(x, list);
       relinkChapters(p, ti.id, (n) => (n >= k ? n + 1 : n));
     });
-    if (namesMenuOf(ti.id)) sayNote(t("chapter_not_in_names", { m: namesMenuOf(ti.id) }));
+    if (namesMenuOf(ti.id) && !namesPagesOf(ti.id).length) sayNote(t("chapter_not_in_names", { m: namesMenuOf(ti.id) }));
+    S.chOffer = { tid: ti.id, added: time }; renderMain();
   };
-  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = p.titles.find((y) => y.id === ti.id);
-    const list = chapterEntries(x), k = Number(b.dataset.del) + 1;
-    list.splice(k - 1, 1);
-    setChapters(x, list);
-    relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
-  })));
+  bindChapterOffer(ti); bindNamesStale(ti.id);
+  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => deleteChapter(ti.id, Number(b.dataset.del))));
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
   // (a name button playing the chapter takes the new name too, DECISIONS §167)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
-    const before = await renameChapter(ti.id, Number(inp.dataset.chName), inp.value);
+    const i = Number(inp.dataset.chName), was = nameNumber(chapterEntries(ti)[i].name), now = nameNumber(inp.value), text = inp.value;
+    const before = await renameChapter(ti.id, i, text);
     if (before != null) inp.value = before;
+    else if (now && now.n !== was?.n) offerNumbers(ti.id, i, text);
   }));
   m.querySelectorAll("[data-poster]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x), e = list[Number(b.dataset.poster)];
@@ -3763,16 +3881,86 @@ const chapterRows = (text) => {
   const rows = text.split(/\r\n|[\r\n]/).map((x) => x.trim()).filter(Boolean), name = rows.join(" ");
   return { name, broken: rows.length > 1 ? rows[0] + "\n" + rows.slice(1).join(" ") : undefined };
 };
+// Under the chapters' heading, after an edit: the numbers after it made to
+// follow, or the chapter just added named; gone with the next edit (§455).
+// `from`: only where the next number is that one
+function offerNumbers(tid, i, text, from) {
+  const ti = P().titles.find((y) => y.id === tid);
+  const list = ti ? followNumbers(chapterEntries(ti), i, text) : [];
+  if (!list.length || (from != null && nameNumber(chapterEntries(ti)[list[0].i].name).n !== from)) return;
+  S.chOffer = { tid, list };
+  if (S.sel.view === "title" && S.sel.id === tid) renderMain();
+}
+const numbersText = (list) => {
+  const one = (x) => `${x.from}→${nameNumber(x.name).text}`, a = list[0], z = list[list.length - 1];
+  return t("cm_edit_numbers", { n: list.length, x: list.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
+};
+// The menu of names against the chapters as they are now (§455): what is in it is
+// each chapter once (but a first one with no name, the part before the first act)
+function namesStale(tid) {
+  const pages = namesPagesOf(tid), ti = P().titles.find((x) => x.id === tid);
+  if (!pages.length || !ti) return false;
+  if (S.namesOld?.[tid]) return "imported";
+  const list = chapterEntries(ti), head = list.length > 1 && !list[0].name && list.some((c) => c.name);
+  const has = pages.flatMap((m) => m.buttons.filter((b) => /^act[0-9]+$/.test(b.id || "")).map((b) => Number(b.action.split(":").pop()))).sort((a, b) => a - b);
+  const all = list.map((_, i) => i + 1), want = head ? all.slice(1) : all;
+  return String(has) !== String(want) && String(has) !== String(all) && S.namesKept?.[tid] !== String(has) + "/" + want.length ? String(has) + "/" + want.length : false;
+}
+function namesPagesOf(tid, p = P()) {
+  return (p.menus || []).filter((m) => {
+    const acts = (m.buttons || []).filter((b) => /^act[0-9]+$/.test(b.id || ""));
+    return acts.length && acts.every((b) => (b.action || "").startsWith(`chapter:${tid}:`));
+  });
+}
+const namesTitleOf = (m) => (P().titles || []).find((ti) => namesPagesOf(ti.id).includes(m));
+const namesStaleHtml = (tid) => (namesStale(tid) ? `<div class="row ch-offer" id="names-stale"><span class="hint">${esc(t("names_stale"))}</span><button class="small primary shrink" id="names-stale-do">${esc(t("names_remake"))}</button>
+    <button class="small shrink" id="names-stale-no" title="${esc(t("ep_close"))}">✕</button></div>` : "");
+function bindNamesStale(tid) {
+  if (!$("#names-stale")) return;
+  $("#names-stale-do").onclick = () => remakeNames(tid);
+  $("#names-stale-no").onclick = () => { if (S.namesOld?.[tid]) delete S.namesOld[tid]; else S.namesKept = { ...S.namesKept, [tid]: namesStale(tid) }; renderAll(); };
+}
+const ownNumbers = (names) => names.length > 1 && names.filter((n) => nameNumber(n)).length * 2 > names.length;
+async function remakeNames(tid) {
+  const ti = P().titles.find((x) => x.id === tid), look = nlLookOf(ti), names = chapterEntries(ti).map((c) => c.name).filter(Boolean);
+  // (names with numbers of their own are not numbered twice)
+  if (ownNumbers(names)) look.label_format = "{name}";
+  const asked = S.project, was = JSON.stringify(asked);
+  let r;
+  try { r = await api("/api/names_menu_remake", { method: "POST", body: { project: asked, title: tid, menu_options: look } }); }
+  catch (e) { alert(nlError(e)); return; }
+  if (S.project !== asked || JSON.stringify(S.project) !== was) return;     // (changed meanwhile: not over it)
+  if (S.namesOld) delete S.namesOld[tid];
+  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
+  if (S.sel.view === "menu" && !allMenuIds().includes(S.sel.id)) select("menu", r.menu_id); else { S.element = null; S.sels = []; renderAll(); }
+  sayNote(t("names_remade"));
+}
+function chapterOfferHtml(ti) {
+  const o = S.chOffer;
+  if (!o || o.tid !== ti.id) return "";
+  const i = o.list ? 0 : chapterEntries(ti).findIndex((c) => Math.abs(c.time - o.added) < 0.0005);
+  return i < 0 ? "" : `<div class="row ch-offer" id="ch-offer"><button class="small primary" id="ch-offer-do">${esc(o.list ? numbersText(o.list) : t("ch_offer_name", { n: i + 1 }))}</button>
+    <button class="small shrink" id="ch-offer-no" title="${esc(t("ep_close"))}">✕</button></div>`;
+}
+function bindChapterOffer(ti) {
+  const go = $("#ch-offer-do"), o = S.chOffer;
+  if (!go || !o) return;
+  $("#ch-offer-no").onclick = () => { S.chOffer = null; renderMain(); };
+  go.onclick = () => {
+    if (o.list) { const [a, ...more] = o.list; renameChapter(ti.id, a.i, a.name, more); return; }
+    editChapterLabel(ti.id, chapterEntries(ti).findIndex((c) => Math.abs(c.time - o.added) < 0.0005), go);
+  };
+}
 // A chapter named `text` (a line break in it: where its label breaks on the
 // chapter menu), with `more` chapters ([{i, name}]) in the same step, and the
-// name buttons playing them; gives the name back when it could not be done.
-async function renameChapter(tid, i, text, more = []) {
+// name buttons playing them, and its `poster` when given; gives the name back when it could not be done.
+async function renameChapter(tid, i, text, more = [], poster = undefined) {
   const list0 = chapterEntries(P().titles.find((y) => y.id === tid)), before = list0[i]?.name || "";
   const todo = [{ i, name: text }, ...more].map((x) => ({ ...chapterRows(x.name), i: x.i, was: list0[x.i] })).filter((x) => x.was);
   let labels = [];
   try {
-    labels = (await Promise.all(todo.filter((x) => x.name !== x.was.name).map((x) => api("/api/chapter_rename", { method: "POST",
-      body: { project: P(), title: tid, chapter: x.i + 1, old: x.was.name, name: x.name } })))).flatMap((x) => x.labels);
+    labels = (await Promise.all(todo.filter((x) => x.name !== x.was.name || (x.broken || "") !== (x.was.broken || "")).map((x) => api("/api/chapter_rename", { method: "POST",
+      body: { project: P(), title: tid, chapter: x.i + 1, old: x.was.name, name: x.name, ...(x.broken ? { broken: x.broken } : {}) } })))).flatMap((x) => x.labels);
   } catch (e) { alert(nlError(e)); return before; }
   // (the chapters by their times: one added or deleted while the server
   // answered moves the numbers; a chapter gone since is left alone)
@@ -3782,19 +3970,11 @@ async function renameChapter(tid, i, text, more = []) {
   commit((p) => {
     const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x);
     for (const d of todo) { const e = find(list, d); if (e) { e.name = d.name; e.broken = d.broken; } }
+    if (poster !== undefined) find(list, todo[0]).poster = poster;
     setChapters(x, list);
     for (const l of labels) {
       const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
       if (b) b.label = l.label;
-    }
-    // (and the buttons with its picture that carry its name, whole or cut; §454)
-    for (const d of todo) {
-      const k = list.findIndex((c) => Math.abs(c.time - d.was.time) < 0.0005) + 1, old = d.was.name;
-      if (!k || !old || !d.name) continue;
-      for (const mm of p.menus || []) for (const b of mm.buttons || []) {
-        const l = oneLine(b.label || "");
-        if (b.thumbnail && b.action === `chapter:${tid}:${k}` && (l === old || (l.length > 4 && l.endsWith("...") && old.startsWith(l.slice(0, -3).trim())))) b.label = d.broken || d.name;
-      }
     }
   });
   return null;
@@ -3802,20 +3982,52 @@ async function renameChapter(tid, i, text, more = []) {
 // The chapter menu the app makes: a chapter clicked on its picture opens its
 // name there, on the lines it is to have (DECISIONS §448)
 function drawChapterSpots() {
-  const stage = $("#stage"), gen = generatedMenus().find((g) => g.id === S.sel.id), r = S.preview;
+  // (while the menu is drawn again, the places of the picture still shown)
+  const stage = $("#stage"), gen = generatedMenus().find((g) => g.id === S.sel.id), r = S.preview || (S.genShown?.id === S.sel.id ? S.genShown : null);
   if (!stage || !gen || !r?.buttons) return;
   stage.querySelectorAll(".ch-spot").forEach((n) => n.remove());
   const W = 720, H = discH(), ti = P().titles.find((x) => x.id === gen.title);
+  const put = ([x0, y0, x1, y1], title) => {
+    const el = document.createElement("button");
+    el.className = "ch-spot"; el.title = title; el.setAttribute("aria-label", title);
+    el.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;width:${(x1 - x0) / W * 100}%;height:${(y1 - y0) / H * 100}%`;
+    stage.appendChild(el);
+    return el;
+  };
+  const word = (rect, key, name, given) => {
+    const el = put(rect, `${t("cm_edit_word")}: ${t(name)}`);
+    el.dataset.word = key; el.onclick = () => editMenuWord(ti.id, key, t(name), given, el);
+  };
+  let top = H, left = W;
   for (const b of r.buttons) {
     const ch = /^chapter:(.+):(\d+)$/.exec(b.action || "");
-    if (!ch || ch[1] !== gen.title) continue;
-    const i = Number(ch[2]) - 1, [x0, y0, x1, y1] = b.rect, el = document.createElement("button");
-    el.className = "ch-spot"; el.dataset.spot = i; el.title = t("cm_edit_label");
-    el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i]?.name || i + 1}`);
-    el.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;width:${(x1 - x0) / W * 100}%;height:${(y1 - y0) / H * 100}%`;
+    if (!ch || ch[1] !== gen.title) {
+      const w = { back: "BACK", prev: "PREV", next: "NEXT" }[b.id];
+      if (w) word(b.rect, `${b.id}_label`, `cm_${b.id}_label`, w);
+      continue;
+    }
+    const i = Number(ch[2]) - 1;
+    top = Math.min(top, b.rect[1]); left = Math.min(left, b.rect[0]);
+    if (!chapterEntries(ti)[i]) continue;
+    const el = put(b.rect, t("cm_edit_label"));
+    el.dataset.spot = i;
+    el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i].name || i + 1}`);
     el.onclick = () => editChapterLabel(ti.id, i, el);
-    stage.appendChild(el);
   }
+  // (names too long for their place: said, with the way to more room; §461)
+  const flat = (x) => String(x ?? "").replace(/\s+/g, ""), tip = $("#cm-edit-tip");
+  const cut = r.buttons.map((b) => [b, /^chapter:.+:(\d+)$/.exec(b.action || "")]).filter(([b, ch]) => {
+    const name = ch && chapterEntries(ti)[ch[1] - 1]?.name;
+    return name && String(b.label ?? "").includes("...") && flat(b.label) !== flat(name);
+  }).map(([, ch]) => Number(ch[1]));
+  $("#cm-cut")?.remove();
+  if (cut.length && tip) {
+    tip.insertAdjacentHTML("afterend", `<div class="hint warn" id="cm-cut">${esc(t("cm_cut", { n: cut.join(t("clip_list_sep")) }))} <button class="small" id="cm-cut-size">${esc(t("cm_cut_size"))}</button></div>`);
+    $("#cm-cut-size").onclick = async () => { await chapterMenuSettings(gen.title); const f = $("#inspector [data-cmn=label_size]"); f?.scrollIntoView({ block: "center" }); f?.focus(); };
+  }
+  // (the heading: what is over the first row of pictures)
+  const h0 = 40 * H / 480;
+  if (left < W && top - 2 > h0 + 8) word([left, h0, W - left, top - 2], "title", "cm_heading", ti.name || ti.id);
 }
 // (`spot`: what was clicked, on the menu's picture or in the timeline; the
 // editor stands beside it, and a press anywhere else keeps what was typed)
@@ -3830,16 +4042,19 @@ function editChapterLabel(tid, i, spot, button = null) {
   const off = Number(cm.thumbnail_offset ?? P().disc.thumbnail_offset ?? 1), next = all[i + 1]?.time ?? (len > c.time ? len : c.time + 2 * Math.max(1, off));
   const auto = c.time + Math.min(off, (next - c.time) / 2);
   let poster = c.poster, at = poster ?? auto, timer = null;
+  let video = null, asked = 0, where = () => at, stopVideo = () => {}, readTime = () => {};
   const from = Math.min(c.time, at), till = Math.max(next - 1 / fps, at), pic = !ti.slideshow && !!frameAt(ti, at);
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
-  box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+  box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
+      <label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+      <button class="small shrink" data-ch-go="1" title="${esc(t("next_ch"))}" ${i + 1 < all.length ? "" : "disabled"}>▶</button></div>
     <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
-    ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><img id="ch-edit-img" alt="">
+    ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><div class="ch-edit-screen" id="ch-edit-screen"><img id="ch-edit-img" alt=""></div>
       <input type="range" id="ch-edit-at" min="${from}" max="${Math.max(from, till)}" step="any" value="${at}" aria-label="${esc(t("cm_edit_pic"))}">
       <div class="row pic-row">${[[-3, "◀ 3s"], [3, "3s ▶"], [-1, "−1s"], [1, "+1s"], [-1 / fps, "◀"], [1 / fps, "▶"]].map(([d, l]) => `<button class="small shrink" data-pic-step="${d}" title="${esc(t(Math.abs(d) < 1 ? "pic_step_frame" : "pic_step_second", { n: Math.abs(d) }))}">${LANG === "ja" ? l.replace("s", "秒") : l}</button>`).join("")}</div>
-      <div class="row pic-row"><span class="mono" id="ch-edit-time"></span><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div></div>` : ""}
+      <div class="row pic-row"><button class="small shrink" id="ch-edit-play" title="${esc(t("pic_play_hint"))}">▶</button><input class="mono" id="ch-edit-time" title="${esc(t("pic_time_hint"))}" aria-label="${esc(t("pic_time_hint"))}"><button class="small shrink" id="ch-edit-auto">${esc(t("pic_auto"))}</button></div>${ti.auto_chapter_menu ? `<button class="small shrink" id="ch-edit-all" title="${esc(t("pic_all_hint"))}">${esc(t("pic_all"))}</button>` : ""}</div>` : ""}
     <label class="check" id="ch-edit-follow" hidden><input type="checkbox" id="ch-edit-numbers"> <span></span></label>
     <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
   document.body.appendChild(box);
@@ -3850,17 +4065,54 @@ function editChapterLabel(tid, i, spot, button = null) {
   const text = $("#ch-edit-text");
   if (pic) {
     const show = (wait) => {
-      $("#ch-edit-at").value = at; $("#ch-edit-time").textContent = fmtTime(at); $("#ch-edit-auto").disabled = poster == null;
+      $("#ch-edit-at").value = at; $("#ch-edit-time").value = fmtTime(at); $("#ch-edit-auto").disabled = poster == null;
       clearTimeout(timer);
       timer = setTimeout(() => { const f = frameAt(ti, at), img = $("#ch-edit-img"); if (img && f) img.src = imgUrl("frame", { path: f.path, t: f.t.toFixed(3), w: 320 }); }, wait);
     };
-    const go = (x) => { at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
+    const go = (x) => { stopVideo(); at = Math.round(Math.max(from, Math.min(till, x)) * 1000) / 1000; poster = at; show(150); };
     $("#ch-edit-at").oninput = (e) => go(Number(e.target.value));
     box.querySelectorAll("[data-pic-step]").forEach((b) => (b.onclick = () => go(at + Number(b.dataset.picStep))));
-    $("#ch-edit-auto").onclick = () => { poster = null; at = auto; show(0); };
+    $("#ch-edit-auto").onclick = () => { stopVideo(); poster = null; at = auto; show(0); };
+    // (a time typed: 1:23:45.6, 3:05 or seconds; anything else is put back)
+    readTime = () => {
+      const v = $("#ch-edit-time").value.normalize("NFKC").trim(), x = v ? parseTime(v) : NaN;
+      if (v === fmtTime(at)) return;
+      if (Number.isFinite(x)) go(x); else show(0);
+    };
+    $("#ch-edit-time").onchange = () => readTime();
+    // the recording played here; the picture is where it is stopped (§455)
+    const btn = $("#ch-edit-play"), label = (on) => { btn.textContent = on ? "❚❚" : "▶"; };
+    stopVideo = () => {
+      asked++; btn.disabled = false; label(false);
+      if (!video) return;
+      video.pause(); video.remove(); video = null;
+    };
+    btn.onclick = async () => {
+      if (video) { const x = where(); go(x); return; }
+      const mine = ++asked, f = frameAt(ti, at >= till - 0.05 ? from : at), start = at >= till - 0.05 ? from : at;
+      if (!f) return;
+      btn.disabled = true;
+      try {
+        const format = await proxyReady(f.path, () => box.isConnected && asked === mine, (p) => { btn.textContent = `${p}%`; });
+        if (!format) return;
+        const v = document.createElement("video");
+        v.playsInline = true; v.src = imgUrl("proxy", { path: f.path, format }); v.currentTime = f.t;
+        where = () => start + Math.max(0, v.currentTime - f.t);
+        v.ontimeupdate = () => {
+          if (video !== v) return;
+          if (where() >= till) { go(till); return; }
+          $("#ch-edit-at").value = where(); $("#ch-edit-time").value = fmtTime(where());
+        };
+        v.onended = () => { if (video === v) go(where()); };
+        v.onerror = () => { if (video === v) { stopVideo(); alert(t("play_err")); } };
+        video = v; $("#ch-edit-screen").appendChild(v); label(true);
+        await v.play();
+      } catch (e) { if (asked === mine) { stopVideo(); if (e.name !== "AbortError") alert(errText(e)); } }
+      finally { if (asked === mine) btn.disabled = false; }
+    };
     show(0);
   }
-  const close = () => { clearTimeout(timer); closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
+  const close = () => { stopVideo(); clearTimeout(timer); closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
   // (the numbers after it: moved up when its own number is taken there, offered when a gap is left)
   let follow = [], touched = false;
   const numbers = () => {
@@ -3868,28 +4120,46 @@ function editChapterLabel(tid, i, spot, button = null) {
     follow = followNumbers(list, i, text.value);
     $("#ch-edit-follow").hidden = !follow.length;
     if (!follow.length) return;
-    const a = follow[0], z = follow[follow.length - 1], one = (x) => `${x.from}→${nameNumber(x.name).text}`;
-    $("#ch-edit-follow span").textContent = t("cm_edit_numbers", { n: follow.length, x: follow.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
+    const a = follow[0];
+    $("#ch-edit-follow span").textContent = numbersText(follow);
     if (!touched) $("#ch-edit-numbers").checked = text.value.trim() !== written && nameNumber(a.name).n > Number(a.from.normalize("NFKC"));
   };
   $("#ch-edit-numbers").onchange = () => { touched = true; };
   text.oninput = numbers; numbers();
   const save = async () => {
+    // (playing: the picture is the one in view; a time typed and not yet entered counts)
+    if (video) { const x = Math.round(Math.max(from, Math.min(till, where())) * 1000) / 1000; stopVideo(); poster = x; } else readTime();
     const v = text.value, more = follow.length && $("#ch-edit-numbers").checked ? follow : [];
     close();
-    if (poster !== c.poster) commit((p) => {
-      const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x), e = list.find((y) => Math.abs(y.time - c.time) < 0.0005);
-      if (e) { e.poster = poster; setChapters(x, list); }
-    });
-    if (v.trim() !== written || more.length) await renameChapter(tid, i, v, more);
+    if (v.trim() !== written || more.length || poster !== c.poster) await renameChapter(tid, i, v, more, poster);
     // (a poster chosen before the menus followed it: OK puts it on the button; §454)
     const on = (p) => button && (p.menus || []).find((x) => x.id === button.menu)?.buttons?.find((x) => x.id === button.id)?.thumbnail;
     if (poster != null && on(P()) && Math.abs(parseTime(on(P()).time ?? -1) - poster) > 0.0005) commit((p) => { on(p).time = poster; });
   };
-  const outside = (e) => { if (!box.contains(e.target)) save(); };
+  // (on to another chapter, this one kept: ◀ ▶, or its picture pressed; §455)
+  const go = async (k, at) => {
+    const time = all[k].time;
+    await save();
+    const k2 = chapterEntries(P().titles.find((x) => x.id === tid) || {}).findIndex((x) => Math.abs(x.time - time) < 0.0005);
+    if (k2 >= 0) editChapterLabel(tid, k2, { getBoundingClientRect: () => at });
+  };
+  const outside = (e) => {
+    if (box.contains(e.target)) return;
+    const other = e.target.closest?.("[data-spot]");
+    if (!other || !all[Number(other.dataset.spot)]) { save(); return; }
+    e.preventDefault(); e.stopPropagation();
+    go(Number(other.dataset.spot), other.getBoundingClientRect());
+  };
+  box.querySelectorAll("[data-ch-go]").forEach((b) => (b.onclick = () => go(i + Number(b.dataset.chGo), r)));
   closeChapterEdit = close;
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
+  // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
+  if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
+    await save(); await chapterMenuSettings(tid);
+    const f = $("#inspector [data-cmf=thumbnail_offset]");
+    f?.scrollIntoView({ block: "center" }); f?.focus();
+  };
   box.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return;
@@ -3899,6 +4169,47 @@ function editChapterLabel(tid, i, spot, button = null) {
   text.focus(); text.select();
 }
 let closeChapterEdit = null;
+// the pages of a chapter menu, turned where it is shown (§455)
+function chapterPagesHtml(gen) {
+  const pages = generatedMenus().filter((g) => g.title === gen.title), k = pages.findIndex((g) => g.id === gen.id);
+  return pages.length < 2 ? "" : ` <button class="small shrink" data-cm-page="${esc(pages[k - 1]?.id || "")}" title="${esc(t("cm_page_prev"))}" ${k ? "" : "disabled"}>◀</button>
+    <span class="shrink mono" id="cm-page">${k + 1} / ${pages.length}</span> <button class="small shrink" data-cm-page="${esc(pages[k + 1]?.id || "")}" title="${esc(t("cm_page_next"))}" ${k + 1 < pages.length ? "" : "disabled"}>▶</button>`;
+}
+// The chapter menu's own words (heading, BACK, PREV, NEXT), typed where they are (§455)
+function editMenuWord(tid, key, label, given, spot) {
+  closeChapterEdit?.();
+  const cmOf = (ti) => (typeof ti.auto_chapter_menu === "object" ? ti.auto_chapter_menu : {});
+  const was = cmOf(P().titles.find((x) => x.id === tid))[key] || "", r = spot.getBoundingClientRect(), box = document.createElement("div");
+  box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
+  box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(label)}</label><input id="ch-edit-text" value="${esc(was)}" placeholder="${esc(given)}">
+    <div class="row"><button class="small shrink" id="ch-edit-more">${esc(t("cm_open_settings"))}</button><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
+  document.body.appendChild(box);
+  box.style.left = Math.max(4, Math.min(r.left, innerWidth - box.offsetWidth - 4)) + "px";
+  box.style.top = Math.max(4, r.bottom + 4 + box.offsetHeight <= innerHeight ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
+  const text = $("#ch-edit-text");
+  const close = () => { closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
+  const save = () => {
+    const v = text.value.trim();
+    close();
+    if (v !== was) commit((p) => {
+      const x = p.titles.find((y) => y.id === tid);
+      x.auto_chapter_menu = { ...cmOf(x) };
+      if (v) x.auto_chapter_menu[key] = v; else delete x.auto_chapter_menu[key];
+    });
+  };
+  const outside = (e) => { if (!box.contains(e.target)) save(); };
+  closeChapterEdit = close;
+  document.addEventListener("pointerdown", outside, true);
+  $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
+  $("#ch-edit-more").onclick = () => { save(); chapterMenuSettings(tid); };
+  box.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Enter" && e.target === text) { e.preventDefault(); save(); }
+  };
+  text.focus(); text.select();
+}
 // the chapter whose picture the chosen button of a menu shows: {tid, i} (§454)
 function chapterPicture() {
   const b = S.sel.view === "menu" && S.element?.kind === "button" && S.sels.length < 2 ? curMenu()?.buttons?.[S.element.i] : null;
@@ -4113,8 +4424,10 @@ function encodePresetSummary(st) {
   return parts.join(" · ") || t("ep_defaults");
 }
 async function encodePresetsBox(titleId) {
+  const late = dialogLate();
   let presets = [];
   try { presets = (await api("/api/encode_presets")).presets; } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const ti = (P().titles || []).find((x) => x.id === titleId);
   if (!ti) return;
   const draw = (note = "") => {
@@ -4603,13 +4916,26 @@ const SIM_KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRig
 // it left (a key pressed while the last is still on its way waits).
 // ⟲ Restart (simRestart) drops the keys still waiting and the answer on its
 // way, so it is not behind them (§289)
-function simCall(key) {
+function simCall(key, from = null) {
   const gen = S.simGen || 0;
-  S.simQueue = (S.simQueue || Promise.resolve()).then(() => (gen === (S.simGen || 0) ? simSend(key, gen) : undefined));
+  // (`from`: a key the disc presses by itself, a chapter or a menu played out:
+  // dropped when the person's own key came first; §458)
+  if (!from) simHold();
+  S.simQueue = (S.simQueue || Promise.resolve()).then(() => (gen === (S.simGen || 0) && (!from || S.sim === from) ? simSend(key, gen) : undefined));
   return S.simQueue;
+}
+// The player stands where the video is: a key is pressed there, not at the
+// chapter's start
+function simHold() {
+  clearTimeout(S.simIdle);
+  const v = $("#sim-screen video"), st = S.sim?.state;
+  if (!v || st?.domain !== "title" || v.dataset.over) return;
+  st.time = Math.round(v.currentTime * 1000) / 1000;
+  v.dataset.over = "1"; v.pause();
 }
 function simRestart() {
   const gen = S.simGen = (S.simGen || 0) + 1;
+  clearTimeout(S.simIdle);
   S.sim = null; S.simMenus = {};
   S.simQueue = simSend(undefined, gen);
   return S.simQueue;
@@ -4656,8 +4982,9 @@ function simBusyEnd() {
   scr.querySelector(".sim-busy")?.remove();
 }
 async function renderSim(m) {
+  const edited = allMenuIds().includes(S.simEdited) ? S.simEdited : null;
   m.innerHTML = `<div class="card sim">
-    <div class="row"><span class="spacer"></span><button class="small shrink" id="sim-restart">⟲ ${t("restart")}</button></div>
+    <div class="row">${edited ? `<button class="small shrink" id="sim-from">${esc(t("sim_from_menu", { m: menuName(edited) }))}</button>` : ""}<span class="spacer"></span><button class="small shrink" id="sim-restart">⟲ ${t("restart")}</button></div>
     <div class="sim-wrap">
       <div class="sim-screen" id="sim-screen" tabindex="0" style="aspect-ratio:${P().disc.aspect.replace(":", " / ")}"></div>
       <div class="remote" id="remote">
@@ -4676,6 +5003,7 @@ async function renderSim(m) {
   m.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => press(b.dataset.key)));
   // (the menus drawn are drawn again: one that failed is asked for once more; §265)
   $("#sim-restart").onclick = () => { simRestart(); };
+  if (edited) $("#sim-from").onclick = () => { S.simFrom = edited; simRestart(); };
   $("#sim-screen").onkeydown = async (e) => {
     // as on a player's remote: 0-9 press the button with that number (with
     // the menu's offset), Home the Title key,
@@ -4694,9 +5022,10 @@ async function renderSim(m) {
     const k = chap || (e.code === "Space" ? "play" : null) || { Home: "title", Insert: "menu", End: "end" }[e.key] || SIM_KEYS[e.key] || SIM_KEYS[e.key.toLowerCase?.()];
     if (k) { e.preventDefault(); press(k); }
   };
-  S.simPlay = false;
-  if (S.simFrom) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
-  else if (!S.sim || S.simProject !== JSON.stringify(S.project)) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
+  // (a title plays by itself, as on a player, until it is paused; §456)
+  S.simPlay = true;
+  const fresh = S.simFresh; S.simFresh = false;
+  if (fresh || !S.sim || S.simProject !== JSON.stringify(S.project)) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
   else renderSimScreen();
   $("#sim-screen")?.focus();      // (the window may have closed while the player answered)
 }
@@ -4718,7 +5047,7 @@ async function renderSimScreen() {
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
   const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
-  if (s.domain !== "title") S.simPlay = false;
+  if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
     const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? pb.label || pb.id : id; };
@@ -4734,30 +5063,37 @@ async function renderSimScreen() {
     scr.innerHTML = `<img class="base" src="${mm.image}" alt="">${b ? `<img class="hl" src="${mm.overlays[b.id]}" alt="">` : ""}
       ${mm.buttons.map((x, i) => `<div class="hit" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%" title="${esc(nameOf(x.id))} → ${esc(actionLabel(x.action))}"></div>`).join("")}`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
-    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}${log}`;
+    const own = (P().menus || []).find((x) => x.id === s.menu);
+    // (what the picture here leaves out is said, not left to be wondered at; §458)
+    const quiet = own && (own.background_video || own.audio || (own.buttons || []).some((x) => x.thumbnail?.animated)) || generatedMoves(s.menu);
+    st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(b ? nameOf(b.id) : "—")} · ${esc(flags)}<div class="hint" id="sim-idle"></div>${quiet ? `<div class="hint" id="sim-quiet">${esc(t("sim_quiet"))}</div>` : ""}${log}`;
+    simWait(sim, own);
   } else if (s.domain === "title") {
     simBusyEnd();
     scr.dataset.menu = "";
     const ti = sim.title, k = ti.chapter, start = ti.chapters[k - 1] || 0;
     const name = (ti.names || [])[k - 1];
     // the buttons over the title shown now: the selected one lit in its colour
-    const tb = ti.buttons || [], [sw, sh] = ti.size || [720, 480];
+    const [sw, sh] = ti.size || [720, 480];
     // (a title with angles: the one playing, of how many; the Angle key steps through them, §403)
     const angleNow = ti.angles > 1 ? ` · <span class="sim-angle-now">${esc(t("angle_of", { n: ti.angle, m: ti.angles }))}</span>` : "";
-    scr.innerHTML = `<img class="base" src="${imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 })}" alt="">
-      ${tb.map((x, i) => `<div class="hit tbtn-sim" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%;${i + 1 === s.button ? `background:${esc(ti.colors[0])}` : ""}" title="${esc(x.id)} → ${esc(actionLabel(x.action))}"></div>`).join("")}
-      <div class="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow}</div>`;
+    const own = (P().titles || []).find((x) => x.id === ti.id) || {}, still = soundOnly(ti.source) ? own.picture : null;
+    const shown = soundOnly(ti.source) ? (still ? imgUrl("file", { path: still }) : "") : imgUrl("frame", { path: ti.frame.path, t: ti.frame.t.toFixed(3), w: 720 });
+    scr.innerHTML = `${shown ? `<img class="base" src="${shown}" alt="">` : ""}
+      ${simButtonsHtml(ti, sw, sh, s.button)}
+      <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${angleNow} · ${esc(flags)}
+    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter">${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
+      ${simUnheard(own, s) ? `<div class="hint" id="sim-unheard">${esc(simUnheard(own, s))}</div>` : ""}
       ${log}`;
     $("#sim-video").onclick = () => simVideo(sim);
     if (S.simPlay) simVideo(sim, true);
     // (the picture is fetched: the screen says so until it is there)
     const pic = scr.querySelector("img.base");
-    if (pic && !pic.complete) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
+    if (pic && !pic.complete && !S.simPlay) { simBusy(t("sim_loading_picture")); pic.onload = pic.onerror = () => { if (S.sim === sim) simBusyEnd(); }; }
     const seekEl = $("#sim-seek");
     if (seekEl) seekEl.onchange = () => simCall("seek:" + seekEl.value);
   } else {
@@ -4767,45 +5103,148 @@ async function renderSimScreen() {
   }
 }
 
-// The title's video played in the preview, from where it stands (§453): the
-// small copy the Monitor plays too. At the chapter's end the player goes on as
-// the disc does (the "play" key); a menu, a stop or Pause ends it.
+const soundOnly = (path) => mediaOf("audio").includes(path);
+// (the app's own chapter menus, with a moving background or music)
+const generatedMoves = (id) => {
+  const g = generatedMenus().find((x) => x.id === id), cm = g && P().titles.find((x) => x.id === g.title)?.auto_chapter_menu;
+  const has = (x) => typeof x === "object" && x && (x.background_video || x.audio);
+  return !!g && !!(has(cm) || has(P().disc.chapter_menu));
+};
+// what of a title is not heard or seen here, as the disc will have it
+function simUnheard(ti, s) {
+  const track = (ti.audio_tracks || [])[s.audio - 1];
+  const other = !soundOnly(ti.source) && track && ((track.source && track.source !== ti.source) || track.stream);
+  return [other ? t("sim_no_sound") : "", s.subtitle ? t("sim_no_subs") : ""].filter(Boolean).join(" ");
+}
+// A menu with a number of plays goes on by itself when they are over, as on
+// the disc, whatever keys are pressed in it (§458)
+async function simWait(sim, menu) {
+  clearTimeout(S.simIdle);
+  const s = sim.state, entry = (s.log || []).some((x) => x === `menu ${s.menu}`) || S.simMenuAt?.menu !== s.menu;
+  if (entry) S.simMenuAt = { menu: s.menu, at: Date.now() };
+  const plays = Number(menu?.loop);
+  if (!plays) return;
+  const theme = P().disc.theme || {};
+  let secs = menu.duration || (!menu.background_video && !menu.audio && theme.menu_duration);
+  if (!secs) for (const f of [menu.background_video, menu.audio]) {
+    if (!f || secs) continue;
+    if (!S.probes[f]) try { await probe(f); } catch (e) { /* its length unknown: as the build does, the next */ }
+    secs = S.probes[f]?.duration ? Math.max(1, isBD() ? S.probes[f].duration : Math.min(1800, S.probes[f].duration)) : 0;
+  }
+  secs = secs || 5;
+  const until = S.simMenuAt.at + 1000 * (secs + (plays - 1) * Math.max(0, secs - (menu.loop_point || 0)));
+  const tick = () => {
+    const box = $("#sim-idle");
+    if (S.sim !== sim || !box) return;
+    const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    box.textContent = t("sim_idle", { s: left, a: actionLabel(menu.end_action || "stop") });
+    if (left <= 0) simCall("timeout", sim); else S.simIdle = setTimeout(tick, Math.min(1000, until - Date.now()));
+  };
+  tick();
+}
+// A recording's playable copy, made when there is none: its format, or null when
+// `here` says it is no longer wanted (§455)
+async function proxyReady(path, here, tell) {
+  const format = document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
+  for (;;) {
+    const st = await api("/api/proxy?" + new URLSearchParams({ path, format }), { method: "POST" });
+    if (!here()) return null;
+    if (st.state === "ready") return format;
+    if (st.state === "error") throw new Error(st.error || t("play_err"));
+    tell(Math.round(st.fraction * 100));
+    await new Promise((res) => setTimeout(res, 500));
+    if (!here()) return null;
+  }
+}
+// The title played in the preview, from where it stands (§453, §458): the small
+// copy the Monitor plays too (a title made of clips: the clips joined). It
+// plays on over the chapters; where the disc goes elsewhere (the title's end,
+// a playlist's item) the player is asked.
 async function simVideo(sim, on = false) {
   const scr = $("#sim-screen"), btn = $("#sim-video"), note = $("#sim-still"), ti = sim.title;
   if (!scr || !btn || !ti) return;
   const here = () => S.sim === sim && S.sel.view === "sim" && btn.isConnected;
   const label = (playing) => { btn.textContent = playing ? `❚❚ ${t("pause")}` : `▶ ${t("sim_video")}`; };
-  let video = scr.querySelector("video");
-  if (video && !on) { if (video.paused) { S.simPlay = true; video.play().catch(() => {}); } else { S.simPlay = false; video.pause(); } return; }
+  const old = scr.querySelector("video");
+  if (old && !on) {
+    if (old.muted) { old.muted = false; note.textContent = ""; if (!old.paused) return; }
+    if (old.paused) { S.simPlay = true; old.play().catch(() => {}); } else { S.simPlay = false; old.pause(); }
+    return;
+  }
   if (btn.disabled) return;
   S.simPlay = true; btn.disabled = true;
   try {
-    const probe = document.createElement("video"), format = probe.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
-    for (;;) {
-      const st = await api("/api/proxy?" + new URLSearchParams({ path: ti.frame.path, format }), { method: "POST" });
-      if (!here()) return;
-      if (st.state === "ready") break;
-      if (st.state === "error") throw new Error(st.error || t("play_err"));
-      note.textContent = t("preparing", { p: Math.round(st.fraction * 100) });
-      await new Promise((res) => setTimeout(res, 500));
+    const own = P().titles.find((x) => x.id === ti.id) || {}, s = sim.state, n = ti.chapters.length;
+    const start = ti.time ?? (ti.chapters[ti.chapter - 1] || 0);
+    let path = ti.frame.path;
+    if (own.clips && !(ti.angle > 1)) {
+      note.textContent = t("joining");
+      path = (await clipJoin(own)).path;
       if (!here()) return;
     }
-    const k = ti.chapters.length, now = ti.time ?? (ti.chapters[ti.chapter - 1] || 0), next = ti.chapter < k ? ti.chapters[ti.chapter] : null;
-    const until = next != null ? ti.frame.t + Math.max(0, next - now) : Infinity;
+    if (soundOnly(path)) {
+      // (a sound with a picture: the picture for as long as the sound lasts)
+      if (!S.probes[path]) await probe(path);
+      if (!here()) return;
+      note.textContent = t("sim_sound_only");
+      S.simIdle = setTimeout(() => { if (here()) { s.chapter = n; simCall("play", sim); } }, 1000 * Math.max(1, (S.probes[path]?.duration || 0) - start));
+      return;
+    }
+    const format = await proxyReady(path, here, (p) => { note.textContent = t("preparing", { p }); });
+    if (!format) return;
     note.textContent = "";
-    video = document.createElement("video");
-    video.playsInline = true; video.src = imgUrl("proxy", { path: ti.frame.path, format });
-    video.currentTime = ti.frame.t;
-    let over = false;
-    const end = () => { if (!over && here()) { over = true; video.pause(); simCall("play"); } };
-    video.ontimeupdate = () => { if (video.currentTime >= until - 0.02) end(); };
-    video.onended = end;
+    const video = document.createElement("video");
+    video.playsInline = true; video.src = imgUrl("proxy", { path, format });
+    video.currentTime = start;
+    // the disc goes on: a playlist's item, a picture held, the title's end
+    const ask = () => { if (!video.dataset.over && here()) { video.dataset.over = "1"; video.pause(); simCall("play", sim); } };
+    const held = own.slideshow?.advance === "manual";
+    let from = start, passed = 0;
+    const on = () => {
+      if (video.dataset.over || !here()) return;
+      const now = video.currentTime;
+      while (ti.chapter < n && now >= ti.chapters[ti.chapter] - 0.02) {
+        if (s.playlist && s.item_end === ti.chapter) { ask(); return; }
+        if (held && passed !== ti.chapter) { passed = ti.chapter; S.simPlay = false; video.pause(); note.textContent = t("sim_held"); return; }
+        from = ti.chapters[ti.chapter]; ti.chapter += 1;
+        s.chapter = ti.chapter; s.time = from;
+        const osd = $("#sim-osd"), name = (ti.names || [])[ti.chapter - 1];
+        if (osd) osd.textContent = `${ti.name} — ${t("chapter_n", { n: ti.chapter, m: n })}${name ? " · " + oneLine(name) : ""}`;
+        const line = $("#sim-chapter"); if (line) line.textContent = t("chapter_n", { n: ti.chapter, m: n });
+      }
+      simTitleButtons(sim, own, now);
+    };
+    video.ontimeupdate = on;
+    video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
-    scr.querySelector("img.base")?.insertAdjacentElement("afterend", video);
-    await video.play();
-  } catch (e) { S.simPlay = false; if (here()) note.textContent = errText(e); }
+    scr.querySelector(".sim-msg")?.remove();
+    const pic = scr.querySelector("img.base");
+    if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    // (started by no press, where the browser wants one for sound: without sound)
+    try { await video.play(); } catch (e) {
+      if (e.name !== "NotAllowedError") throw e;
+      video.muted = true; note.textContent = t("sim_muted"); await video.play();
+    }
+  } catch (e) { if (e.name === "AbortError") return; S.simPlay = false; if (here()) note.textContent = errText(e); }
   finally { btn.disabled = false; }
+}
+const simButtonsHtml = (ti, sw, sh, on) => (ti.buttons || []).map((x, i) => `<div class="hit tbtn-sim" data-hit="${i + 1}" style="left:${x.rect[0] / sw * 100}%;top:${x.rect[1] / sh * 100}%;width:${(x.rect[2] - x.rect[0]) / sw * 100}%;height:${(x.rect[3] - x.rect[1]) / sh * 100}%;${i + 1 === on ? `background:${esc(ti.colors[0])}` : ""}" title="${esc(x.id)} → ${esc(actionLabel(x.action))}"></div>`).join("");
+// The buttons over a title come and go as it plays
+function simTitleButtons(sim, own, now) {
+  const ti = sim.title;
+  if (!(own.buttons || []).length) return;
+  const up = own.buttons.filter((b) => (b.start != null ? parseTime(b.start) : 0) <= now && (b.end == null || now < parseTime(b.end)));
+  if (String(up.map((b) => b.id)) === String((ti.buttons || []).map((b) => b.id))) return;
+  sim.state.time = now;
+  ti.buttons = up.map((b) => ({ id: b.id, action: b.action, rect: [b.x, b.y, b.x + b.width, b.y + b.height] }));
+  drawSimButtons(sim);
+}
+function drawSimButtons(sim) {
+  const scr = $("#sim-screen"), ti = sim.title, [sw, sh] = ti.size || [720, 480], n = (ti.buttons || []).length;
+  scr.querySelectorAll(".tbtn-sim").forEach((x) => x.remove());
+  scr.insertAdjacentHTML("beforeend", simButtonsHtml(ti, sw, sh, Math.min(sim.state.button, n)));
+  scr.querySelectorAll(".tbtn-sim").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
 }
 
 // User operations: the remote keys a title or a menu turns off (prohibit)
@@ -5147,6 +5586,9 @@ function renderTitleInspector(el) {
     <fieldset id="cm-settings" class="cm-settings" style="margin-top:8px;border:0;padding:0;min-width:0" data-nobind ${cm ? "" : "disabled"}>${cm ? "" : `<div class="hint" id="cm-off-hint">${esc(t("cm_off_hint"))}</div>`}
       <label class="field" id="cm-per-page"><span>${t("cm_per_page")}</span><input type="number" data-cmn="chapters_per_page" min="1" max="12" step="1" style="width:90px" value="${cmo.chapters_per_page == null ? "" : cmo.chapters_per_page}" placeholder="${dcm.chapters_per_page ?? 6}"></label>
       <label class="field"><span>${t("cm_back_to")}</span>${selectHtml("back", [["__none__", t("auto")], ...actionOptions({ forButton: false, includeChapters: false })], cmo.back || "__none__", 'id="cm-back"')}</label>
+      <label class="field"><span>${t("background")}</span>${selectHtml("cmpic", [["__none__", dcm.background ? `${t("auto")} (${dcm.background.split("/").pop()})` : t("none")], ...mediaOf("image").map((v) => [v, v])], cmo.background || "__none__", 'id="cm-bg"')}</label>
+      <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(String(themed(cmo, "background_color", dcm.background_color || "#101820")).slice(0, 7))}"></span></label>
+      <label class="field"><span>${t("music")}</span>${selectHtml("cmaudio", [["__none__", dcm.audio ? `${t("auto")} (${dcm.audio.split("/").pop()})` : t("none")], ...mediaOf("audio").map((v) => [v, v])], cmo.audio || "__none__", 'id="cm-audio"')}</label>
       <label class="field"><span>${t("motion_bg")}</span>${selectHtml("cmbg", [["__none__", t("none")], ...mediaOf("video").map((v) => [v, v])], cmo.background_video || "__none__", 'id="cm-bgv"')}</label>
       <label><input type="checkbox" id="cm-anim" ${cmo.animated_thumbnails ? "checked" : ""} ${cmo.background_video ? "" : "disabled"}> ${t("animated_thumbs")}</label>
       ${[["title", "cm_heading", ti.name || ti.id], ["label_format", "cm_label_format", "Chapter {n}"], ["back_label", "cm_back_label", "BACK"],
@@ -5277,7 +5719,8 @@ function renderTitleInspector(el) {
   $("#cm-on").onchange = (e) => commit((p) => { const x = find(p); if (e.target.checked) x.auto_chapter_menu = true; else delete x.auto_chapter_menu; });
   const cmSet = (key, val) => commit((p) => {
     const x = find(p), spec = x.auto_chapter_menu === true ? {} : x.auto_chapter_menu;
-    if (val === undefined || val === false) delete spec[key]; else spec[key] = val;
+    for (const [k, v] of typeof key === "object" ? Object.entries(key) : [[key, val]])
+      if (v === undefined || v === false) delete spec[k]; else spec[k] = v;
     if (key === "background_video" && val === undefined) delete spec.animated_thumbnails;
     x.auto_chapter_menu = Object.keys(spec).length ? spec : true;
   });
@@ -5299,6 +5742,13 @@ function renderTitleInspector(el) {
   // asked first, as they no longer follow the chapters; one Undo takes it back
   if ($("#cm-colours")) bindColourSet($("#cm-colours"), null, (k, v) => cmSet(k, v));
   if ($("#cm-convert")) $("#cm-convert").onclick = () => convertChapterMenu(ti.id);
+  // (a picture chosen while a video plays behind it would never be seen; §458)
+  if ($("#cm-bg")) $("#cm-bg").onchange = (e) => {
+    const v = e.target.value === "__none__" ? undefined : e.target.value;
+    if (v && cmo.background_video) { cmSet({ background: v, background_video: undefined, animated_thumbnails: undefined }); sayNote(t("bg_video_off")); } else cmSet("background", v);
+  };
+  if ($("#cm-bgc")) $("#cm-bgc").onchange = (e) => cmSet("background_color", e.target.value.toUpperCase());
+  if ($("#cm-audio")) $("#cm-audio").onchange = (e) => cmSet("audio", e.target.value === "__none__" ? undefined : e.target.value);
   if ($("#cm-bgv")) $("#cm-bgv").onchange = (e) => cmSet("background_video", e.target.value === "__none__" ? undefined : e.target.value);
   // (labels on or off: no key for the disc's, else the title's own; §389)
   if ($("#cm-labels")) $("#cm-labels").onchange = (e) => commit((p) => {
@@ -5365,9 +5815,11 @@ function renderTitleInspector(el) {
 // ---------------------------------------------------------------- menus
 const curMenu = () => (P().menus || []).find((x) => x.id === S.sel.id);
 async function addMenu() {
+  const late = dialogLate();
   if (refuseAtLimit("menus", (P().menus || []).length)) return;
   let list = [];
   try { list = (await api("/api/templates")).templates; } catch (e) { list = []; }
+  if (late()) return;
   openModal(`<h2>${t("new_menu")}</h2><div class="hint">${esc(t("template_hint"))}</div>
     <div class="template-list"><button class="template" data-template="">${esc(t("blank_menu"))}</button>
     ${list.map((x) => `<button class="template" data-template="${esc(x.id)}">${esc(x[LANG] || x.en)}</button>`).join("")}</div>
@@ -5393,9 +5845,11 @@ async function addMenu() {
 }
 async function importPsd(path, id) {
   openModal(`<h2>${t("import_psd")}</h2><p class="hint">${esc(t("importing"))}</p>`);
+  const asked = askedNow();
   let r;
   try { r = await api("/api/import_psd", { method: "POST", body: { path, menu: id, project: S.project } }); }
   catch (e) { openModal(`<h2>${t("import_psd")}</h2><p>${esc(errText(e))}</p>`); return; }
+  if (S.dir !== asked.dir) { sayNote(t("answer_other")); return; }
   S.media = r.media;
   commit((p) => {
     p.menus = p.menus || [];
@@ -5500,11 +5954,12 @@ function renderMenu(m) {
   if (gen) {
     const ti = P().titles.find((x) => x.id === gen.title);
     m.innerHTML = `<div class="card"><div class="hint" title="${esc(t("generated_menu", { t: ti?.name || gen.title }))}">${esc(t("generated_menu", { t: shortName(ti?.name || gen.title) }))}
-      <button class="small" id="go-title">${t("cm_open_settings")}</button></div><div class="hint" id="cm-edit-tip">${esc(t("cm_edit_tip"))}</div></div>
+      <button class="small" id="go-title">${t("cm_open_settings")}</button>${chapterPagesHtml(gen)}</div><div class="hint" id="cm-edit-tip">${esc(t("cm_edit_tip"))}</div></div>
       <div class="stage-wrap"><div class="stage" style="width:${w}px;height:${h}px" id="stage"></div></div>`;
     $("#go-title").onclick = () => chapterMenuSettings(gen.title);
+    m.querySelectorAll("[data-cm-page]").forEach((b) => (b.onclick = () => select("menu", b.dataset.cmPage)));
     // (the picture there was stays until the new one is drawn)
-    if (S.genShown?.id === gen.id) $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`;
+    if (S.genShown?.id === gen.id) { $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`; drawChapterSpots(); }
     requestPreview(gen.id, null, true);
     return;
   }
@@ -5562,10 +6017,6 @@ function renderMenu(m) {
   m.innerHTML = `<div class="menu-viewer">
     <div class="viewer-main">
     ${S.psdChanged === menu.id ? `<div class="notice" id="psd-changed">${esc(t("psd_changed"))} <button class="small" id="psd-reimport">${t("reimport")}</button></div>` : ""}
-    ${S.sels.length > 1 ? `<div class="stage-tools align-tools">${t("align")}:
-      ${[["left", "⇤"], ["hcenter", "↔"], ["right", "⇥"], ["top", "⤒"], ["vcenter", "↕"], ["bottom", "⤓"]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}">${i}</button>`).join("")}
-      ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}">⇹</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}">⇳</button>` : ""}
-      <span class="hint">${esc(t("n_selected", { n: S.sels.length }))}</span></div>` : ""}
     <div class="stage-wrap"><div class="stage" id="stage" tabindex="0" style="width:${w}px;height:${h}px;background:${esc(cssColor(themed(menu, "background_color", "#000000")))}">
       ${bg}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uguide")}
@@ -5595,6 +6046,10 @@ function renderMenu(m) {
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
     </div></div>
+    ${S.sels.length > 1 ? `<div class="stage-tools align-tools">${t("align")}:
+      ${[["left", "⇤"], ["hcenter", "↔"], ["right", "⇥"], ["top", "⤒"], ["vcenter", "↕"], ["bottom", "⤓"]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}">${i}</button>`).join("")}
+      ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}">⇹</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}">⇳</button>` : ""}
+      <span class="hint">${esc(t("n_selected", { n: S.sels.length }))}</span></div>` : ""}
     <div class="viewer-bar">
       <span class="seg pages" title="${esc(t("pages_hint"))}"><span class="seg-label">${t("pages")}</span>${Array.from({ length: npg }, (_, i) => `<button class="small ${pg === i + 1 ? "on" : ""}" data-page="${i + 1}">${i + 1}</button>`).join("")}<button class="small" id="add-page" title="${esc(t("cmd_add_page"))}">+</button></span>
       ${zoomSel}
@@ -6358,14 +6813,16 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
   const busy = S.previewBusy = { ask, still, t0: Date.now(), id: `pv-${ask}-${Math.random().toString(36).slice(2, 8)}` };
   busy.timer = setInterval(() => { if (!still()) stopPreview(); else showPreviewBusy(); }, 500);
   showPreviewBusy();
+  const late = dialogLate();
   try {
     const r = await api("/api/preview", { method: "POST", body: { project: S.project, menu: menuId, button, ...(opts || { outline: true }), stop_id: busy.id } });
     if (!still()) return;
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
-    if (generated) { S.genShown = { id: menuId, image: r.image }; drawChapterSpots(); }
+    if (generated) { S.genShown = { id: menuId, image: r.image, buttons: r.buttons }; drawChapterSpots(); }
   } catch (e) {
     if (!still()) return;
+    if (late() && !$("#modal").hidden) return sayNote(t("preview_err"));      // (another dialog is in use; §462)
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
   } finally {
     if (S.previewBusy === busy) { clearInterval(busy.timer); S.previewBusy = null; showPreviewBusy(); }
@@ -6427,7 +6884,8 @@ function autoMenuActions(tid) {
     } },
   ];
 }
-function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); $("#ti-cm-goto")?.click(); }
+// (a moment later, the title's properties drawn by then: await it before going on there)
+async function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); await null; $("#ti-cm-goto")?.click(); }
 function renderMenuInspector(el) {
   const menu = curMenu(), auto = !menu && generatedMenus().find((g) => g.id === S.sel.id);
   if (auto) {
@@ -6586,7 +7044,7 @@ function renderMenuInspector(el) {
         <label class="field"><span></span><label><input type="checkbox" id="th-on" ${it.thumbnail ? "checked" : ""}> ${t("thumb_on")}</label></label>
         ${it.thumbnail ? `<div class="grid2">${["x", "y", "w", "h"].map((k) =>
           `<label class="field"><span>${k === "w" ? t("width") : k === "h" ? t("height") : k.toUpperCase()}</span><input type="number" data-th="${k}" min="${k === "w" || k === "h" ? 1 : 0}" max="${k === "y" || k === "h" ? discH() : 720}" value="${it.thumbnail[k]}"></label>`).join("")}
-          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="1"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
+          <label class="field"><span>${t("thumb_time")}</span><input type="number" data-th="time" min="0" step="0.1" value="${it.thumbnail.time ?? ""}" placeholder="${it.thumbnail.offset ?? P().disc?.thumbnail_offset ?? 1}"></label></div><div class="hint">${esc(t("thumb_size_hint"))}</div>
           <label class="field"><span></span><label><input type="checkbox" id="th-anim" ${it.thumbnail.animated ? "checked" : ""} ${menu.background_video ? "" : "disabled"}> ${t("thumb_anim")}</label></label>
           <label class="field"><span>${t("thumb_mask")}</span>${selectHtml("th-mask", [["rectangle", t("mask_rect")], ["rounded", t("mask_rounded")], ["ellipse", t("mask_ellipse")], ...(it.thumbnail.animated || !mediaOf("image").length ? [] : [["picture", t("mask_picture")]])], it.thumbnail.mask_image ? "picture" : it.thumbnail.mask || "rectangle", 'id="th-mask"')}</label>
           ${it.thumbnail.mask_image !== undefined ? `<label class="field"><span>${t("thumb_mask_image")}</span>${selectHtml("th-mask-image", [["__none__", t("none")], ...mediaOf("image").map((x) => [x, x.replace(/^media\//, "")])], it.thumbnail.mask_image || "__none__", 'id="th-mask-image"')}<div class="hint">${esc(t("thumb_mask_hint"))}</div></label>` : ""}` : ""}</div>` : ""}
@@ -6726,13 +7184,15 @@ function renderMenuInspector(el) {
     };
     return;
   }
+  const namesTi = namesTitleOf(menu);
   const none = [["__none__", t("none")]];
   // (a menu that holds its picture has no loop point or fade-out: those
   // fields are greyed while it does, with the reason; one that still holds
   // a value stays open to clear it, and the clash is said under the box; §333)
   const stillClash = menu.still ? ["loop_point", "fade_out", "buttons_at_loop"].filter((k) => menu[k]).map((k) => t("nl_fx_page", { id: t(k) })) : [];
   const stillOff = (k) => (menu.still && !menu[k] ? `disabled title="${esc(t("still_off_hint"))}"` : "");
-  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div><h3></h3>
+  el.innerHTML = `<h2>${t("prop_menu")}</h2><div class="hint">${esc(t("nothing_selected"))}</div>
+    ${namesTi ? `${namesStaleHtml(namesTi.id)}<button class="small" id="names-remake" title="${esc(t("names_remake_hint"))}">${esc(t("names_remake"))}</button>` : ""}<h3></h3>
     <label class="field"><span>${t("id")}</span><input id="menu-id" value="${esc(menu.id)}"></label>
     <label class="field"><span>${t("background")}</span>${selectHtml("background", [...none, ...mediaOf("image").map((x) => [x, x])], menu.background || "__none__")}</label>
     <label class="field"><span>${t("background_video")}</span>${selectHtml("background_video", [...none, ...mediaOf("video").map((x) => [x, x])], menu.background_video || "__none__")}</label>
@@ -6748,8 +7208,9 @@ function renderMenuInspector(el) {
     <label class="field"><span>${t("highlight_width")}</span><input type="number" data-k="highlight_width" min="1" max="576" step="1" style="width:90px" value="${menu.highlight_width ?? ""}" placeholder="${themed(null, "highlight_width", 3)}"><div class="hint">${esc(t("highlight_width_menu_hint"))}</div></label>
     <label class="field"><span>${t("highlight_style")}</span>${selectHtml("highlight_style", [["__none__", P().disc.theme?.highlight_style ? t("hl_menu_theme", { k: t("hl_" + P().disc.theme.highlight_style) }) : t("hl_auto")], ...["underline", "shape", "frame"].map((k) => [k, t("hl_" + k)])], menu.highlight_style || "__none__", 'id="menu-hl"')}<div class="hint">${esc(t("hl_menu_hint"))}</div></label>
     <h3>${t("playback")}</h3>
+    <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
+    ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}${menu.end_action ? "" : `<div class="hint warn" id="menu-end-unset">${esc(t("menu_end_unset"))}</div>`}</label>` : ""}
     <div class="grid2">
-      <label class="field"><span>${t("loop")}</span>${selectHtml("loop", [["forever", t("loop_forever")], ...[1, 2, 3, 5, 10].map((n) => [String(n), t("loop_n", { n })])], String(menu.loop || "forever"))}</label>
       <label class="field"><span>${t("loop_point")}</span><input type="number" data-k="loop_point" min="0" step="0.1" value="${menu.loop_point ?? ""}" placeholder="0" ${stillOff("loop_point")}></label>
       <label class="field"><span>${t("fade_in")}</span><input type="number" data-k="fade_in" min="0" step="0.1" value="${menu.fade_in ?? ""}" placeholder="0"></label>
       <label class="field"><span>${t("fade_out")}</span><input type="number" data-k="fade_out" min="0" step="0.1" value="${menu.fade_out ?? ""}" placeholder="0" ${stillOff("fade_out")}><div class="hint">${esc(t("menu_fade_hint"))}</div></label>
@@ -6758,7 +7219,6 @@ function renderMenuInspector(el) {
     <label class="field"><span></span><label><input type="checkbox" data-k="still" ${menu.still ? "checked" : ""}> ${t("menu_still")}</label><div class="hint">${esc(t("menu_still_hint"))}</div>${stillClash.length ? `<div class="hint warn" id="still-clash">${esc(t("err_still_moving", { what: stillClash.join(t("nl_fx_sep")) }))}</div>` : ""}</label>
     ${(P().titles || []).some((ti) => ti.remote_menu === menu.id) ? `<label class="field"><span>${t("popup_shows")}</span>${selectHtml("popup_shows", [["__none__", t("popup_buttons")], ["all", t("popup_all")]], menu.popup_shows || "__none__")}<div class="hint">${esc(t("popup_shows_hint"))}</div></label>` : ""}
     ${isBD() ? "" : `<label class="field"><span>${t("return_to")}</span>${selectHtml("return_to", [...none, ...allMenuIds().filter((id) => id !== menu.id).map((id) => [id, t("menu_item", { m: menuName(id) })])], menu.return_to || "__none__")}<div class="hint">${esc(t("return_to_hint"))}</div></label>`}
-    ${menu.loop && menu.loop !== "forever" ? `<label class="field"><span>${t("menu_end")}</span>${selectHtml("end_action", actionOptions({ forButton: false, includeChapters: true, allowPlayAll: true }), menu.end_action || "stop")}</label>` : ""}
     ${menu.psd ? `<label class="field"><span>Photoshop</span><div class="row"><span class="mono shrink" style="overflow:hidden;text-overflow:ellipsis">${esc(menu.psd)}</span><button class="small shrink" id="psd-edit">${t("cmd_edit_psd")}</button><button class="small shrink" id="psd-again">${t("reimport")}</button></div><div class="hint">${esc(t("reimport_hint"))}</div></label>` : ""}
     <label class="field"><span>${t("default_button")}</span>${selectHtml("default_button", [["__none__", t("auto")], ...(menu.buttons || []).map((b) => [b.id, `${b.id} (${b.label || b.image || ""})`])], menu.default_button || "__none__")}</label>
     <label class="field"><span></span><label><input type="checkbox" id="remember-btn" ${menu.remember_button === false ? "" : "checked"}> ${t("remember_button")}</label></label>
@@ -6788,6 +7248,7 @@ function renderMenuInspector(el) {
       }
       if (key === "button_offset" && !mm.button_offset) delete mm.button_offset;
       if (key === "still" && !val) delete mm.still;
+      if (key === "background" && mm.background && mm.background_video) { delete mm.background_video; sayNote(t("bg_video_off")); }
       if (key === "loop") { if (val === "forever") { delete mm.loop; delete mm.end_action; } else mm.loop = Number(val); }
       // (a loop point from 0, a fade-in from 0, as the fade-out; §274, §317)
       if (key === "loop_point" && Number.isFinite(val)) mm.loop_point = Math.max(0, val);
@@ -6804,6 +7265,7 @@ function renderMenuInspector(el) {
   bindUops(el, find);
   bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
+  if (namesTi) { bindNamesStale(namesTi.id); $("#names-remake").onclick = () => remakeNames(namesTi.id); }
   $("#menu-id").onchange = (e) => {
     const nid = e.target.value.trim(), bad = idProblem(nid, menu.id, allMenuIds());
     if (bad) { refuseField(e.target, bad, menu.id); return; }      // (§332)
@@ -6830,10 +7292,12 @@ const joinChoice = () => mediaChoice().filter((x) => mediaOf("video").includes(x
 // (the order can be changed in the dialog: ▲ moves a file up, and the
 // dialog asks again for that order; §326)
 async function joinFilesBox(order, typed) {
+  const late = dialogLate();
   const paths = Array.isArray(order) ? order : joinChoice();
   if (paths.length < 2) return;
   let r;
   try { r = await api("/api/join", { method: "POST", body: { paths } }); } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const name = (x) => x.replace(/^media\//, "");
   const note = (n) => t(n.code, { file: name(n.file), size: (n.size || "").replace("x", "×"), fps: n.fps ?? "?", to_size: (n.to_size || "").replace("x", "×"), to_fps: n.to_fps ?? "?" });
   openModal(`<h2>${t("cmd_join_files")}</h2><div class="hint">${esc(t("join_hint"))}</div>
@@ -6928,6 +7392,9 @@ function mediaAction(act, path, titleId) {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
   if (act === "psd") return importPsd(path, uniqueId(name.replace(/[^A-Za-z0-9_-]+/g, "_").toLowerCase() || "menu", allMenuIds()));
   if (act === "title") {
+    // (a template's title waits for its video: offered first; §458)
+    const empty = (P().titles || []).find(isSlot);
+    if (empty && confirm(t("slot_offer", { t: titleName(empty.id) }))) { S.selectedMedia = null; fillSlot(empty.id, path); return; }
     if (refuseAtLimit("titles", (P().titles || []).length)) return;
     let id;
     commit((p) => { id = addTitleFrom(p, path); });
@@ -6972,6 +7439,12 @@ function uploadFiles(files) {
         const r = JSON.parse(xhr.responseText);
         if (xhr.status === 200) {
           S.media = r.media; S.selectedMedia = r.path;
+          const old = "media/" + f.name, n = r.path !== old && assetRefs().get(old);
+          // (the very same file again is nothing to ask about)
+          const size = (x) => r.media.find((m) => m.path === x)?.bytes;
+          if (n && size(old) !== undefined && size(old) !== size(r.path) && confirm(t("same_name_ask", { name: f.name, now: r.path.replace(/^media\//, "") }))) {
+            commit((p) => replaceAssetRefs(p, old, r.path)); S.probes = {}; refreshEncodeStatus();
+          }
           if (S.psdAfterUpload?.delete(f.name)) mediaAction("psd", r.path);
           resolve(r.path);
         }
@@ -7038,8 +7511,10 @@ function refuseAtLimit(k, n) {
   return true;
 }
 async function runCheck() {
+  const late = dialogLate();
   // (the server checks the project saved: never an older file than the page shows)
   if (!(await savedOrSay())) return;
+  if (late()) return;
   // (Cancel, ✕ or Esc: the check is stopped on the server and its answer
   // dropped, no dialog of its own coming back later; §289)
   openModal(`<h2>${t("check")}</h2><p class="muted">${esc(t("checking_wait"))}</p>
@@ -7065,7 +7540,7 @@ async function runCheck() {
       ${budgetHtml(s)}
       <p>${t(fmt === "dvd" ? "video_avg" : "video_peak")}: <b>${(s.video_bps / 1e6).toFixed(2)} Mbit/s</b></p>
       ${s.warnings.length ? `<h3>${t("warnings")}</h3><ul class="issues">${s.warnings.map((w) => `<li>${esc(warnText(w, s.warning_codes))}</li>`).join("")}</ul>` : ""}
-      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
+      <div class="dlg-buttons"><span class="hint">${esc(t("next_build"))}</span><span class="spacer"></span>${fmt === "dvd" && (Object.values(s.warning_codes || {}).some((c) => /^low_rate/.test(c.code)) || (s.warnings || []).some((w) => VERY_LOW_RE.test(w))) ? splitButtonHtml() : ""}${S.leftTab === "build" ? "" : `<button id="check-build" class="primary">${esc(t("build"))}</button>`}</div>`);
     const go = $("#check-build");
     if (go) go.onclick = () => { closeModal(); runCommand("ws_build"); };
     bindSplitButton();
@@ -7087,7 +7562,9 @@ async function runCheck() {
 function splitButtonHtml() { return `<button id="split-disc" title="${esc(t("split_disc_hint"))}">${esc(t("split_disc"))}</button>`; }
 function bindSplitButton() { const b = $("#split-disc"); if (b) b.onclick = () => splitDisc(); }
 async function splitDisc() {
+  const late = dialogLate();
   if (!(await savedOrSay())) return;
+  if (late()) return;
   openModal(`<h2>${esc(t("split_disc").replace(/…$/, ""))}</h2><p>${esc(t("split_ask"))}</p>
     <div class="dlg-buttons"><span class="spacer"></span><button id="split-cancel">${esc(t("cancel"))}</button><button id="split-go" class="primary">${esc(t("split_go"))}</button></div>`);
   $("#split-cancel").onclick = closeModal;
@@ -7170,7 +7647,18 @@ function renderBuild(m, jobOnly = false) {
       ${job && !job.done && (job.pausable || job.paused) && steps.at(-1)?.step !== "burn" ? `<button id="pause-job" ${job.cancelling ? "disabled" : ""}>${t(job.paused ? "resume_job" : "pause_job")}</button>` : ""}
       ${job && !job.done ? `<button id="cancel-job" ${job.cancelling ? "disabled" : ""}>${t(job.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
       <button id="queue-add" title="${esc(t("queue_add_hint"))}" ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? "disabled" : ""}>${t("queue_add")}</button>`;
-  const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
+  // (what came last is on top: a disc of many titles has more steps than the panel shows; §459)
+  const jobHtml = `${job && !job.done && job.lost ? `<p class="hint warn" id="job-lost">${esc(t("job_lost"))}</p>` : ""}${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
+      ${job?.of && job.of !== JSON.stringify(S.project) ? `<p class="hint warn" id="result-older">${esc(t("result_older"))}</p>` : ""}
+      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
+      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
+      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
+      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2>${error.cancelled && errFields(error).message === "Stopped" ? "" : `<p id="build-error">${esc(jobError(error))}</p>`}
+      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
+      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
+      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+  ${steps.length ? `<div class="card" style="max-width:720px">${job ? `<p class="hint" id="job-times">${esc(jobTimes(job))}</p>` : ""}<ul class="steps">${steps.map((s, i) => {
     const f = progress[`${s.step}:${s.item ?? ""}`];
     // (the step a job failed or was stopped in is not done: ✕ at its last progress; §266)
     const failed = i === steps.length - 1 && !!job && job.done && (job.ok === false || !!error);
@@ -7184,16 +7672,7 @@ function renderBuild(m, jobOnly = false) {
     // (a burn: the writer's speed and buffers when it says them, and the average rate; §257)
     const more = !done && !failed && s.step === "burn" ? burnDetailText(details[`${s.step}:${s.item ?? ""}`]) : "";
     return `<li${failed ? ' class="step-failed"' : ""}><div class="label"><span title="${esc(s.message)}">${esc(label)}</span><span class="muted">${failed ? "✕" : done ? "✓" : unknown ? "…" : pct + "%"}</span></div><div class="progress"><div style="width:${pct}%"></div></div>${more ? `<div class="hint burn-detail">${esc(more)}</div>` : ""}</li>`;
-  }).join("")}</ul></div>` : ""}
-  ${result ? `<div class="card result-ok" style="max-width:720px"><h2>✓ ${t("build_done")}</h2>
-      <p class="mono">${esc(result.index || result.mp4 || result.iso || result.video_ts || result.bdmv)}</p><p>${fmtBytes(result.iso_bytes || result.bytes)}</p>
-      ${result.burned ? `<p>✓ ${t("burned")}</p>` : ""}
-      <button id="reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button>
-      ${result.warnings?.length ? `<h3>${t("warnings")}</h3><ul class="issues">${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-  ${error ? `<div class="card result-err" style="max-width:720px"><h2 id="build-error-head">✕ ${t(error.cancelled ? "build_cancelled" : error.code === "burn_failed" ? "bi_failed" : "build_failed")}</h2><p id="build-error">${esc(jobError(error))}</p>
-      ${jobHint(error) ? `<p class="hint" id="build-error-hint">${esc(jobHint(error))}</p>` : ""}
-      ${error.issues ? `<ul class="issues">${error.issues.map((i) => `<li><span class="path" title="${esc(i.path)}">${esc(pathText(i.path))}</span> ${esc(errText(i))}</li>`).join("")}</ul>` : ""}
-      ${error.output ? `<pre class="log">${esc(error.output)}</pre>` : ""}</div>` : ""}
+  }).reverse().join("")}</ul></div>` : ""}
   ${logs.length ? `<div class="card" style="max-width:720px"><div class="log">${esc(logs.join("\n"))}</div></div>` : ""}`;
   const bindJob = () => {
     $("#start").onclick = startBuild;
@@ -7213,6 +7692,7 @@ function renderBuild(m, jobOnly = false) {
   if (jobOnly && top && jobBox) { top.innerHTML = topHtml; jobBox.innerHTML = jobHtml; bindJob(); return; }
   m.innerHTML = `<div class="build-panel">
     <div class="build-top">${topHtml}</div>
+    <div id="build-job">${jobHtml}</div>
     ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="hint" id="burn-no-pause">${esc(t("burn_no_pause"))}</div>` : ""}
     <fieldset class="group"><legend>${t("build_format")}</legend>
       <label class="frow"><span class="fl">${t("build_format")}</span><select id="bformat">
@@ -7244,7 +7724,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("burn_speed_hint"))}</span></div>` : ""}
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
-      <label class="frow"><span class="fl">${t("destination")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
+      <label class="frow"><span class="fl">${t("output_folder")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
       <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
@@ -7256,8 +7736,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
-  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>
-  <div id="build-job" style="display:contents">${jobHtml}</div>`;
+  <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
   $("#bformat").onchange = (e) => { S.buildFormat = e.target.value; renderSidebar(); };
   // (each setting kept apart: BD25 and 1080 are the defaults and leave no key)
@@ -7301,6 +7780,11 @@ const relPath = (abs) => abs.startsWith(S.dir + "/") ? abs.slice(S.dir.length + 
 async function startBuild() {
   // (a second click before the server has answered starts nothing; §263)
   if (S.buildStarting) return;
+  // (said before hours of encoding, not after; §459)
+  if (S.buildKind === "disc" && ["dvd", "bluray"].includes(buildFormat()) && !S.recorder && S.drives && !S.drives.length) {
+    if (!confirm(t("no_burner_ask"))) return;
+    S.buildKind = "iso"; renderSidebar();
+  }
   S.buildStarting = true;
   if ($("#start")) $("#start").disabled = true;
   askToNotify();
@@ -7309,7 +7793,7 @@ async function startBuild() {
     if (!(await savedOrSay())) return;
     const r = await api("/api/build", { method: "POST", body: { format: buildFormat(), kind: S.buildKind || "iso", fast: !!S.buildFast, no_cache: !!S.buildNoCache, device: S.recorder || undefined, joined: buildFormat() === "mp4" && !!S.mp4Joined, at: S.buildAt || undefined } });
     S.buildAt = "";
-    S.job = { id: r.job, done: false }; S.jobEvents = []; S.jobNext = 0;
+    S.job = { id: r.job, done: false, of: JSON.stringify(S.project) }; S.jobEvents = []; S.jobNext = 0;
     pollJob();
   } catch (e) { alert(errText(e)); }
   finally { S.buildStarting = false; if (S.leftTab === "build") renderSidebar(); }
@@ -7416,7 +7900,7 @@ async function pollJob() {
 // Build > Add to queue (DECISIONS §237): builds of this project or others,
 // kept by the server and run one after another; the page follows them (and
 // picks them up again when it is opened again) and says when each ends
-S.queue = []; S.queueSeen = null; S.queueTimer = null;
+S.queue = []; S.queueShown = 0; S.queueSeen = null; S.queueTimer = null;
 async function queueAdd(path) {
   askToNotify();
   const fmt = buildFormat(), kind = S.buildKind === "folder" ? "folder" : "iso";
@@ -7430,6 +7914,7 @@ function queueBusy() { return (S.queue || []).some((e) => e.state === "waiting" 
 // the queue as the server has it: each build that has ended since it was
 // last read is told once (the first read only takes note of them)
 function queueShow(q) {
+  S.queueShown++;
   const first = S.queueSeen === null;
   S.queueSeen = S.queueSeen || new Set();
   for (const e of q) {
@@ -7446,7 +7931,10 @@ function queueShow(q) {
   if (queueBusy()) S.queueTimer = setTimeout(loadQueue, 1000);
 }
 async function loadQueue() {
-  try { queueShow((await api("/api/queue")).queue); }
+  // (an answer asked for before a newer list was shown says nothing any more:
+  // it took a build just added off the page; §460)
+  const asked = S.queueShown;
+  try { const q = (await api("/api/queue")).queue; if (asked === S.queueShown) queueShow(q); }
   catch (e) { console.error(e); clearTimeout(S.queueTimer); S.queueTimer = setTimeout(loadQueue, 3000); }
 }
 function queueEnded(e) {
@@ -7964,7 +8452,15 @@ async function renderTimeline() {
         mk.onpointermove = mk.onpointerup = mk.onpointercancel = null;
         mk.classList.remove("dragging");
         if (Math.abs(time - entries[i].time) < 1e-6) { seek(time); edit(); return; }
-        commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); list[i].time = time; setChapters(x, list); });
+        const lost = [];
+        commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); 
+          // (a thumbnail that was in its chapter and is now in the one beside it: automatic again; §455)
+          const end = (k) => list[k + 1]?.time ?? Infinity, inside = (k) => list[k].poster != null && list[k].poster >= list[k].time - 0.0005 && list[k].poster < end(k) - 0.0005;
+          const kept = [i - 1, i].filter(inside);
+          list[i].time = time;
+          for (const k of kept) if (!inside(k)) { list[k].poster = null; lost.push(k + 1); }
+          setChapters(x, list); });
+        if (lost.length) sayNote(t("poster_lost", { n: lost.join(", ") }));
         renderMain(); seek(time);
       };
     };
@@ -8686,7 +9182,7 @@ const COMMANDS = {
   new_project: { key: "mod+n", run: () => folderBox("new") },
   quick_disc: { run: () => quickDiscBox() },
   open_project: { key: "mod+o", run: () => folderBox("open") },
-  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`recent_${i + 1}`, { run: () => openRecent(i), when: () => !!S.recent?.[i]?.exists && S.recent[i].path !== S.dir, label: () => S.recent?.[i]?.name || "" }])),
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`recent_${i + 1}`, { run: () => openRecent(S.recent?.[i]), when: () => !!S.recent?.[i]?.exists && S.recent[i].path !== S.dir, label: () => S.recent?.[i]?.name || "" }])),
   save: { key: "mod+s", run: saveNow, when: hasProject },
   save_as: { key: "mod+shift+s", run: () => folderBox("save_as"), when: hasProject },
   revert_backup: { run: backupsBox, when: hasProject },
@@ -8709,7 +9205,7 @@ const COMMANDS = {
   render_slideshows: { run: renderSlideshows, when: () => hasProject() && (P().titles || []).some((x) => x.slideshow) && !S.transcoding },
   project_settings: { run: () => { S.leftTab = S.leftTab === "build" ? "project" : S.leftTab; S.activeFrame = "props"; select("disc"); }, when: hasProject },
   rom_folder: { run: romFilesBox, when: hasProject },
-  preview: { key: "shift+space", run: () => { S.simFrom = S.sel.view === "menu" && curMenu() ? S.sel.id : null; select("sim"); }, when: () => hasProject() && (P().titles || []).length > 0 },
+  preview: { key: "shift+space", run: () => { S.simEdited = S.sel.view === "menu" && curMenu() ? S.sel.id : S.sel.view === "sim" ? S.simEdited : null; S.simFresh = S.sel.view !== "sim"; select("sim"); }, when: () => hasProject() && (P().titles || []).length > 0 },
   check: { run: runCheck, when: hasProject },
   build: { key: "mod+b", run: () => select("build"), when: hasProject },
   build_dvd_iso: { run: () => buildAs("dvd", "iso"), when: hasProject },
@@ -8910,7 +9406,8 @@ function menuItems(ids) {
   return out;
 }
 function recentItems() {
-  const list = (S.recent || []).map((r, i) => (i < 10 ? cmdItem(`recent_${i + 1}`) : null)).filter(Boolean);
+  // (each opens the project it names, also when the list comes anew while the menu is open; §462)
+  const list = (S.recent || []).slice(0, 10).map((r, i) => ({ ...cmdItem(`recent_${i + 1}`), run: () => openRecent(r) }));
   return list.length ? list : [{ label: t("no_recent"), disabled: true, run: () => {} }];
 }
 // -- the Mac app's menu bar is made from the same list (posted when it changes)
@@ -8991,9 +9488,13 @@ function projectSwitched(r) {
   if (first) S.lastMenu = first.id;
   renderAll(); refreshEncodeStatus(); loadRecent();
   window.webkit?.messageHandlers?.oncemoreProject?.postMessage(S.dir);
+  const c = S.carry; S.carry = null;
+  if (c && P() && c.rev === r.rev && c.project !== JSON.stringify(S.project)) {
+    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, JSON.parse(c.project)); });
+    sayNote(t("edits_carried"));
+  }
 }
-async function openRecent(i) {
-  const r = S.recent?.[i];
+async function openRecent(r) {
   if (!r) return;
   if (!(await leaveProjectOk())) return;
   try { projectSwitched(await api("/api/switch", { method: "POST", body: { path: r.path } })); } catch (e) { alert(errText(e)); }
@@ -9001,7 +9502,14 @@ async function openRecent(i) {
 // before another project is opened: this one saved, or the person says
 // its unsaved changes may go
 async function leaveProjectOk() {
+  S.carry = null;
   if (!P() || await flushSave()) return true;
+  // (its folder moved: the edits go with it to where it is opened; §459)
+  if (S.saveProblem?.code === "project_gone") {
+    if (!confirm(`${saveProblemText()}\n\n${t("project_gone_leave")}`)) return false;
+    S.carry = { rev: S.rev, project: JSON.stringify(S.project) };
+    return true;
+  }
   return confirm(`${saveProblemText()}\n${t("save_failed_leave")}`);
 }
 async function saveNow() {
@@ -9020,6 +9528,7 @@ async function folderBox(mode, then) {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint">${esc(t("fb_hint_" + mode))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary">${t(mode === "open" ? "open" : "ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (closed, or another dialog is there; §366)
   let cur = null, asked = 0;
   const show = async (path) => {
     const mine = ++asked;            // (only the folder asked for last is shown)
@@ -9029,7 +9538,7 @@ async function folderBox(mode, then) {
     $("#fb-err").textContent = "";
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path } : {}));
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       // (a path being typed stays: the folders shown are the old ones until it is entered)
       const field = $("#fb-path");
       cur = r; if (field.value === typed && document.activeElement !== field) field.value = r.path;
@@ -9041,13 +9550,15 @@ async function folderBox(mode, then) {
         b.onclick = () => show(full);
         b.ondblclick = () => { if (mode === "open" || mode === "queue") go(full); };
       });
-    } catch (e) { if (mine === asked) $("#fb-err").textContent = errText(e); }
+    } catch (e) { if (mine === asked && !gone()) $("#fb-err").textContent = errText(e); }
   };
+  // (said in the dialog, or by itself when it was closed meanwhile)
+  const fail = (e) => { if (gone()) alert(errText(e)); else $("#fb-err").textContent = errText(e); };
   $("#fb-path").onchange = () => show($("#fb-path").value.trim());
   $("#fb-up").onclick = () => cur?.parent && show(cur.parent);
   const go = async (path) => {
     if (mode === "queue") {       // (a build of that project, put in the queue: §237)
-      try { await queueAdd(path); closeModal(); } catch (e) { $("#fb-err").textContent = errText(e); }
+      try { await queueAdd(path); if (!gone()) closeModal(); } catch (e) { fail(e); }
       return;
     }
     // (Save as writes the project as the page has it into the copy)
@@ -9057,7 +9568,7 @@ async function folderBox(mode, then) {
         : await api("/api/switch", { method: "POST", body: { path, create: mode === "new" } });
       closeModal(); projectSwitched(r);
       if (then) then();         // (File > Quick disc goes on in the new folder)
-    } catch (e) { $("#fb-err").textContent = errText(e); }
+    } catch (e) { fail(e); }
   };
   $("#fb-ok").onclick = () => {
     const base = ($("#fb-path").value.trim() || cur?.path || "").replace(/[\\/]$/, "");
@@ -9092,11 +9603,11 @@ async function burnImageBox() {
     } catch (e) { if (!gone()) $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
       if (mine !== asked || gone()) return;
-      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -9182,19 +9693,20 @@ async function linkFilesBox(start) {
     <div class="fb-list" id="fb-list" role="listbox" aria-label="${esc(t("folders"))}"></div>
     <div class="hint warn" id="lk-warn">${esc(t("link_warn"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("link_ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, chosen = null;
   const link = async (path) => {
     try {
       const r = await api("/api/link_media", { method: "POST", body: { path } });
-      S.media = r.media; S.selectedMedia = r.path; closeModal(); renderSidebar(); renderInspector();
-    } catch (e) { $("#fb-err").textContent = errText(e); }
+      S.media = r.media; S.selectedMedia = r.path; if (!gone()) closeModal(); renderSidebar(); renderInspector();
+    } catch (e) { if (gone()) alert(errText(e)); else $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
-      if (mine !== asked) return;
-      cur = r; chosen = null; $("#fb-ok").disabled = true; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      if (mine !== asked || gone()) return;
+      cur = r; chosen = null; $("#fb-ok").disabled = true; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -9210,7 +9722,7 @@ async function linkFilesBox(start) {
         b.ondblclick = () => link(base + b.dataset.file);
       });
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
       $("#fb-err").textContent = errText(e);
     }
@@ -9445,8 +9957,10 @@ async function renderSlideshows() {
 }
 // File > DVD-ROM content: folders and files put next to VIDEO_TS
 async function romFilesBox() {
+  const late = dialogLate();
   let dirs = [];
   try { dirs = (await api("/api/dirs?" + new URLSearchParams({ path: S.dir }))).dirs.map((d) => d.name).filter((n) => !["media", "output", "exports"].includes(n)); } catch (e) { dirs = []; }
+  if (late()) return;
   const cur = P().disc.rom_files || [];
   openModal(`<h2>${t("cmd_rom_folder")}</h2><div class="hint">${esc(t("rom_hint"))}</div>
     ${dirs.length ? `<div class="fb-list">${dirs.map((d) => `<label class="fb-item"><input type="checkbox" data-rom="${esc(d + "/")}" ${cur.includes(d + "/") || cur.includes(d) ? "checked" : ""}> ${esc(d)}/</label>`).join("")}</div>` : ""}
@@ -9508,12 +10022,13 @@ function foreignPayload(text) {
 async function pasteForeign(pl) {
   const menu = pl.kind === "elements" ? (inMenu() ? curMenu() : null) : null;
   if (pl.kind === "elements" && !menu) { alert(t("err_paste_no_menu")); return; }
+  const asked = askedNow();
   let r;
   try {
     r = await api("/api/paste", { method: "POST", body: { payload: pl, project: S.project, menu: menu?.id, page: menu ? curPage(menu) : null } });
   } catch (e) { alert(errText(e)); return; }
+  if (!putAnswer(asked, r.project, { render: false })) return;
   S.media = r.media || S.media;
-  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
   const rep = r.report;
   S.pasteNote = t("pasted_note", { n: rep.added.length, f: rep.files.length, l: rep.linked.length });
   if (pl.kind === "elements") {
@@ -9529,12 +10044,12 @@ async function pasteForeign(pl) {
 async function convertChapterMenu(tid) {
   const pages = generatedMenus().filter((g) => g.title === tid);
   if (!pages.length || !confirm(t("cm_convert_ask", { t: shortName(titleName(tid)), n: pages.length }))) return;
+  const asked = askedNow();
   let r;
   try {
     r = await api("/api/convert_chapter_menu", { method: "POST", body: { project: S.project, title: tid } });
   } catch (e) { alert(errText(e)); return; }
-  commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); }, { render: false });
-  select("menu", r.menus[0]);
+  if (putAnswer(asked, r.project, { render: false })) select("menu", r.menus[0]);
 }
 function deleteSelection() {
   if (hasElements()) deleteElements();
@@ -9696,13 +10211,14 @@ async function importDiscBox() {
     <div class="field"><span>${t("dk_titles")}</span><div id="dk-titles" class="hint">${esc(t("dk_none"))}</div></div>
     <div class="hint">${esc(t("dk_hint"))}</div>
     <div class="dlg-buttons"><span class="hint" id="fb-err"></span><span class="spacer"></span><button id="fb-ok" class="primary" disabled>${t("dk_ok")}</button></div>`);
+  const list = $("#fb-list"), gone = () => !list.isConnected;      // (as folderBox)
   let cur = null, asked = 0, disc = null;
   const look = async (path) => {
     const mine = asked;
     disc = null; $("#fb-ok").disabled = true;
     let r;
     try { r = await api("/api/disc_titles?" + new URLSearchParams({ path })); } catch (e) { r = null; }
-    if (mine !== asked) return;
+    if (mine !== asked || gone()) return;
     if (!r || !r.titles.length) { $("#dk-titles").textContent = t("dk_none"); return; }
     disc = r;
     $("#dk-titles").innerHTML = r.titles.map((x) => `<label><input type="checkbox" data-n="${x.number}" checked> ${esc(t("dk_title", { n: x.number, len: fmtTime(x.duration, false), ch: x.chapters.length, audio: x.audio.map((a) => a.codec || "?").join(", ") || "-" }))}</label>`).join("<br>");
@@ -9710,11 +10226,11 @@ async function importDiscBox() {
     $("#fb-ok").disabled = false;
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
-      if (mine !== asked) return;
-      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      if (mine !== asked || gone()) return;
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -9730,7 +10246,7 @@ async function importDiscBox() {
       });
       look(r.path);
     } catch (e) {
-      if (mine !== asked) return;
+      if (mine !== asked || gone()) return;
       if (fallback) return show(fallback);
       $("#fb-err").textContent = errText(e);
     }
@@ -9744,11 +10260,13 @@ async function importDiscBox() {
     if (!disc) return;
     const titles = [...$("#dk-titles").querySelectorAll("input:checked")].map((b) => +b.dataset.n);
     $("#fb-ok").disabled = true; $("#fb-err").textContent = t("dk_copying");
+    const asked = askedNow();
     let r;
     try { r = await api("/api/import_disc", { method: "POST", body: { path: disc.path, titles, project: S.project } }); }
-    catch (e) { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; return; }
-    S.media = r.media;
-    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
+    catch (e) { if (gone()) alert(errText(e)); else { $("#fb-err").textContent = errText(e); $("#fb-ok").disabled = false; } return; }
+    if (!putAnswer(asked, r.project)) return;
+    S.media = r.media; renderSidebar();
+    if (gone()) return sayNote(t("dk_done"));      // (another dialog is in use)
     openModal(`<h2>${t("dk_done")}</h2>${r.report.titles.map((x) => `<p>${esc(`${x.id} (${x.source}): ${x.encoded ? t("dk_encoded", { why: x.encoded.join("; ") }) : t("dk_as_is")}`)}</p>`).join("")}`);
   };
   await show(S.dir.replace(/[\\/][^\\/]*$/, ""), S.dir);
@@ -9757,6 +10275,7 @@ async function importDiscBox() {
 // (several bodies: each exported in turn, the files listed together; §338)
 async function exportFile(body) {
   openModal(`<h2>${t("export")}</h2><p class="hint">…</p>`);
+  const late = dialogLate();
   try {
     const paths = [];
     let r;
@@ -9765,10 +10284,12 @@ async function exportFile(body) {
       paths.push(r.path);
     }
     S.media = r.media; renderSidebar();
+    if (late()) return sayNote(`${t("exported_to")} ${paths.join(", ")}`);
     openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono">${esc(x)}</p>`).join("")}
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
     $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {
+    if (late()) return alert(errText(e));
     if (e.data?.issues) showIssues(e.data.issues, t("export"));
     else openModal(`<h2>${t("export")}</h2><p>${esc(errText(e))}</p>${e.data?.output ? `<pre class="log">${esc(e.data.output)}</pre>` : ""}`);
   }
@@ -9906,6 +10427,53 @@ function clearChapters() {
   const fx = linkEffects(change);
   if (!confirm(t("confirm_clear_chapters") + (fx.links.length ? "\n\n" + t("fx_from_start", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
   commit(change);
+}
+// a chapter taken out, wherever it was asked for: its button on a menu goes, the links follow
+function deleteChapter(tid, i) {
+  const ti = P().titles.find((x) => x.id === tid), page = S.sel.view === "menu" && generatedMenus().some((g) => g.id === S.sel.id) ? S.sel.id : null;
+  const was = nameNumber(chapterEntries(ti)[i].name);
+  let gone = 0;
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === ti.id);
+    const list = chapterEntries(x), k = i + 1;
+    list.splice(k - 1, 1);
+    setChapters(x, list);
+    // (its picture on a menu goes with it: it would play another chapter; §458)
+    const own = (b) => b.thumbnail && b.action === `chapter:${ti.id}:${k}`;
+    for (const mm of p.menus || []) {
+      const out = new Set((mm.buttons || []).filter(own).map((b) => b.id));
+      if (!out.size) continue;
+      gone += out.size;
+      mm.buttons = mm.buttons.filter((b) => !own(b));
+      if (out.has(mm.default_button)) delete mm.default_button;
+      for (const b of mm.buttons) for (const d of Object.keys(b.nav || {})) if (out.has(b.nav[d])) delete b.nav[d];
+      dropRefs(p, new Set([...out].map((x) => `menu:${mm.id}:${x}`)), null);
+    }
+    relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
+  });
+  // (the page of the chapter menu in view was its last: the page before it; §461)
+  if (page && !generatedMenus().some((g) => g.id === page)) { const left = generatedMenus().filter((g) => g.title === tid).pop(); if (left) select("menu", left.id); }
+  if (gone) sayNote(t("ch_pictures_gone", { n: gone }));
+  // (the numbers after it close up when asked; §455)
+  if (was) offerNumbers(ti.id, i - 1, String(was.n - 1), was.n + 1);
+}
+// what can be done with a chapter, by the right button where one is shown: on the
+// chapter menu's picture, in the timeline and in the title's list (§461)
+function chapterItems(tid, i, el) {
+  const ti = P().titles.find((x) => x.id === tid), c = ti && chapterEntries(ti)[i];
+  if (!c) return null;
+  const go = () => { S.playhead[tid] = c.time; if (S.sel.view === "title" && S.sel.id === tid && S.titleSeek) S.titleSeek(c.time); else select("title", tid); };
+  return [{ label: t("cm_edit_label"), run: () => editChapterLabel(tid, i, el.isConnected ? el : $(`[data-spot="${i}"], [data-tlch="${i}"]`) || $("#main")) },
+    { label: t("ch_show_time"), run: go },
+    ...(c.poster != null ? [{ label: t("ch_poster_auto"), run: () => commit((p) => { const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x); list[i].poster = null; setChapters(x, list); }) }] : []),
+    "-", { label: t("del_chapter", { n: i + 1 }), danger: true, disabled: !i, why: i ? "" : t("ch_first_stays"), run: () => deleteChapter(tid, i) }];
+}
+function chapterAt(target) {
+  const spot = target?.closest?.("[data-spot]"), mark = target?.closest?.(".tl-chapter[data-tlch]"), row = target?.closest?.(".chapter-list li");
+  const gen = spot && generatedMenus().find((g) => g.id === S.sel.id);
+  if (gen) return chapterItems(gen.title, Number(spot.dataset.spot), spot);
+  if (mark) { const id = /^chapter:(.+):\d+$/.exec(mark.dataset.link || "")?.[1]; return id ? chapterItems(id, Number(mark.dataset.tlch), mark) : null; }
+  return row && curTitle() ? chapterItems(curTitle().id, [...row.parentElement.children].indexOf(row), row) : null;
 }
 // Set poster frame: the chapter the playhead is in shows this frame in chapter menus
 function setPosterFrame() {
@@ -10126,9 +10694,11 @@ async function loadHelp() {
   HELP_CACHE[lang] = await r.text();
 }
 async function openHelp(topic) {
+  const late = dialogLate();
   topic = typeof topic === "string" ? topic : helpTopic();
   const lang = LANG === "ja" ? "ja" : "en";
   try { await loadHelp(); } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(errText(e))}</p>`); return; }
+  if (late()) return;
   const secs = helpSections(HELP_CACHE[lang]);
   const intro = secs[0], body = secs.slice(1);
   openModal(`<div class="help" id="help">
@@ -10231,7 +10801,30 @@ function freePlace(mm) {
   for (const x of xs) for (const y of ys) if (y <= H - 60 && free(x, y)) return { x, y };
   return { x: xs[0], y: H - 60 };
 }
+// the title the disc is about: the longest one a menu's button plays
+const mainTitle = (but, p = P()) => (p.titles || []).filter((x) => x.id !== but && !isSlot(x)
+  && (p.menus || []).some((m) => (m.buttons || []).some((b) => (b.action || "") === `title:${x.id}` || (b.action || "").startsWith(`chapter:${x.id}:`))))
+  .sort((a, b) => titleLength(b) - titleLength(a))[0]?.id;
 const ASSIST_FIX = {
+  // a title played when the disc goes in, then what was first until now
+  first: (pr) => {
+    commit((p) => {
+      const was = p.disc.first_play || (homeMenu(p) ? `menu:${homeMenu(p)}` : null), x = p.titles.find((y) => y.id === pr.id);
+      p.disc.first_play = `title:${pr.id}`;
+      if (was && was !== `title:${pr.id}`) x.end_action = was;
+    });
+    return t("as_did_first", { t: titleName(pr.id) });
+  },
+  // a title played after the main one, then what that one led to
+  after: (pr) => {
+    const main = mainTitle(pr.id);
+    commit((p) => {
+      const x = p.titles.find((y) => y.id === main), next = x.end_action || (homeMenu(p) ? `menu:${homeMenu(p)}` : null);
+      x.end_action = `title:${pr.id}`;
+      if (next) p.titles.find((y) => y.id === pr.id).end_action = next;
+    });
+    return t("as_did_after", { t: titleName(pr.id), m: titleName(main) });
+  },
   // a button on the disc's own menu that opens it
   button: (pr) => {
     const home = homeMenu(), action = pr.action;
@@ -10298,8 +10891,10 @@ function assistProblems(notes, p = P()) {
       pr.fixes = [...(home && home !== at && !full("menu_buttons", (p.menus.find((m) => m.id === home).buttons || []).length) ? ["button"] : []), ...(auto ? ["menu_key"] : []), ...(names ? ["pictures"] : []), ...(lost ? ["drop"] : [])];
       out.push(pr);
     } else if (n.level === "warning") {
-      const pr = { kind, id, node: n.path, action: n.path, label: pathText(n.path), text: errText(n), warn: true, fixes: [] };
+      const pr = { kind, id, node: n.path, action: n.path, label: pathText(n.path), warn: true, fixes: [],
+        text: errText({ ...n, params: { ...n.params, ...(n.params?.title ? { title: titleName(n.params.title) } : {}) } }) };
       if ((n.code === "nav_title_unreached" || n.code === "nav_playlist_unreached") && home) pr.fixes.push("button");
+      if (n.code === "nav_title_unreached") pr.fixes.push("first", ...(mainTitle(id, p) ? ["after"] : []));
       out.push(pr);
     }
   }
@@ -10378,7 +10973,7 @@ function assistLook() {
   if (S.nav?.of === now || S.navAsked === now) return;
   S.navAsked = now;
   clearTimeout(S.navTimer);
-  // (no title yet: no way through the disc to ask for)
+  // (no title yet: no way through the disc to ask for; §458)
   if (!(P().titles || []).length) { S.nav = { of: now, graph: null, notes: [] }; return; }
   S.navTimer = setTimeout(async () => {
     let r = null;
@@ -10400,7 +10995,7 @@ function renderAssist() {
   // first a title to work on, then what is broken, then the next step
   const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
   const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
-  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "" }))}</button>`).join("");
+  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : pr.kind === "title" ? titleName(pr.id) : "", x: f === "after" ? titleName(mainTitle(pr.id)) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "", x: f === "after" ? titleName(mainTitle(pr.id)) : "" }))}</button>`).join("");
   const tip = nextStepHtml();
   const line = said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
     : first ? `<span class="as-text"><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<span class="hint">${esc(t("as_more_problems", { n: bad.length - 1 }))}</span>` : ""}`
@@ -10443,10 +11038,15 @@ function assistPanel(problems, fixes) {
   const story = S.nav?.graph ? assistStory(S.nav.graph) : [], nodes = Object.fromEntries((S.nav?.graph?.nodes || []).map((n) => [n.id, n]));
   const nameOf = (id) => { const [k, ...r] = id.split(":"), x = r.join(":"); return k === "menu" ? (menuPages()[x] ? groupName(menuPages()[x]) : menuName(x)) : k === "title" ? titleName(x) : k === "stop" ? t("stop_node") : k === "lastmenu" ? t("last_menu") : k === "playall" ? t("play_all") : nodes[id]?.label || x; };
   const howText = (h) => (h.startsWith("press:") ? t("as_how_press", { b: h.slice(6) }) : t("as_how_" + h)) + t("as_colon");
+  // (a menu left alone goes on by itself: said under it; §458)
+  const idleOf = (node) => {
+    const e = (S.nav?.graph?.edges || []).find((x) => x.from === node && x.kind === "timeout");
+    return e ? ` <span class="as-how">${esc(t("as_idle", { x: e.to === "stop" ? t("stop_node") : nameOf(e.to) }))}</span>` : "";
+  };
   const tasks = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[0];
   return `<div class="as-panel" id="as-panel">
     <section><h3>${esc(t("as_story"))}</h3>
-      <ol class="as-story">${story.map((s) => `<li><span class="as-how">${esc(howText(s.how))}</span> <button class="linky" data-node="${esc(s.node)}">${esc(nameOf(s.node))}</button></li>`).join("")}</ol>
+      <ol class="as-story">${story.map((s) => `<li><span class="as-how">${esc(howText(s.how))}</span> <button class="linky" data-node="${esc(s.node)}">${esc(nameOf(s.node))}</button>${idleOf(s.node)}</li>`).join("")}</ol>
       ${problems.length ? `<ul class="as-problems">${problems.map((pr, i) => `<li><p>${pr.warn ? '<b class="warn">⚠</b> ' : ""}${esc(pr.text)}</p><div class="as-fixes">${fixes(pr, i)}<button class="small" data-node="${esc(pr.node)}">${esc(t("as_see"))}</button></div></li>`).join("")}</ul>` : `<p class="ok">✓ ${esc(t("nav_ok"))}</p>`}
       <button class="small" data-as="flow">${esc(t("as_flow"))}</button></section>
     <section><h3>${esc(t("as_tasks"))}</h3>
@@ -10635,9 +11235,11 @@ function guideSay(text) {
 }
 const GUIDE_GROUPS = ["start", "chapters", "menus", "sound", "write"];
 async function guideBox(tab, said) {
+  const late = dialogLate();
   // (the help's own titles are read for the entries that open it)
   const lang = LANG === "ja" ? "ja" : "en";
   await loadHelp().catch(() => { /* (its id then) */ });
+  if (late()) return;
   tab = tab || S.guideTab || "tasks";
   S.guideTab = tab;
   const entry = (g) => `<li><button class="gd-task" data-guide="${g.id}"><span class="gd-what">${esc(t("gd_" + g.id))}</span>
@@ -10744,8 +11346,10 @@ for (const type of ["copy", "cut", "paste"]) {
 // was before a save, every few minutes (.oncemore-backup/); going back is one
 // more edit, so Undo returns to where you were
 async function backupsBox() {
+  const late = dialogLate();
   let r;
   try { r = await api("/api/backups"); } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   const when = (s) => new Date(s * 1000).toLocaleString(LANG === "ja" ? "ja-JP" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   openModal(`<h2>${t("cmd_revert_backup")}</h2><div class="hint">${esc(t("backups_hint", { m: Math.round(r.every / 60) }))}</div>
     ${r.backups.length ? `<table class="shortcuts backups">${r.backups.map((b) => `<tr><td>${esc(when(b.time))}</td>
@@ -10805,8 +11409,10 @@ function saveProjectTemplateBox() {
 // File > Import from template (§184): parts of a project template into this
 // project; what it adds and renames is shown before OK, and it is one undo step
 async function importTemplateBox() {
+  const late = dialogLate();
   let list = [];
   try { list = (await api("/api/project_templates")).templates; } catch (e) { alert(errText(e)); return; }
+  if (late()) return;
   if (!list.length) return alert(t("imp_none"));
   openModal(`<h2>${t("cmd_import_template").replace(/…$/, "")}</h2>
     <label class="field"><span>${t("imp_template")}</span><select id="imp-tpl">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
@@ -10819,14 +11425,15 @@ async function importTemplateBox() {
     <div class="dlg-buttons"><span class="spacer"></span><button id="imp-ok" class="primary" disabled>OK</button></div>`);
   const body = (write) => ({ template: $("#imp-tpl").value, project: S.project, menus: $("#imp-menus").checked,
     disc: $("#imp-disc").checked, titles: $("#imp-titles").checked, write });
-  let asked = 0;
+  const what = $("#imp-what"), gone = () => !what.isConnected;      // (closed, or another dialog is there; §462)
+  let turn = 0;
   const show = async () => {
-    const mine = ++asked;
+    const mine = ++turn;
     $("#imp-ok").disabled = true;
     let r;
     try { r = await api("/api/import_template", { method: "POST", body: body(false) }); }
-    catch (e) { if (mine === asked) $("#imp-what").textContent = errText(e); return; }
-    if (mine !== asked) return;
+    catch (e) { if (mine === turn) what.textContent = errText(e); return; }
+    if (mine !== turn || gone()) return;
     const rp = r.report, lines = [];
     if (rp.menus.length) lines.push(`<p><b>${esc(t("imp_added"))}</b>: ${rp.menus.map(esc).join(", ")}</p>`);
     for (const [a, b] of Object.entries(rp.renamed)) lines.push(`<p class="imp-renamed">${esc(t("imp_renamed", { a, b }))}</p>`);
@@ -10840,12 +11447,13 @@ async function importTemplateBox() {
   };
   for (const id of ["#imp-tpl", "#imp-menus", "#imp-disc", "#imp-titles"]) $(id).onchange = show;
   $("#imp-ok").onclick = async () => {
+    const asked = askedNow();
     let r;
     try { r = await api("/api/import_template", { method: "POST", body: body(true) }); } catch (e) { alert(errText(e)); return; }
-    S.media = r.media;
     // (one undo step: the project as the import made it)
-    commit((p) => { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, r.project); });
-    closeModal();
+    if (!putAnswer(asked, r.project)) return;
+    S.media = r.media;
+    if (gone()) renderSidebar(); else closeModal();
   };
   await show();
 }
@@ -10924,7 +11532,13 @@ function importChaptersFile() {
       const r = await api(`/api/chapter_file?title=${encodeURIComponent(ti.id)}`, { method: "POST", raw: f });
       const dur = titleLength(ti);
       const list = r.chapters.filter((c) => !(dur > 0) || c.time === 0 || c.time < dur - 0.001).map((c) => ({ time: c.time, name: c.name, poster: null }));
-      const left = r.chapters.length - list.length;
+      const left = r.chapters.length - list.length, was = chapterEntries(P().titles.find((x) => x.id === ti.id) || {});
+      // (the same chapter keeps its picture and its break; the menu of names is offered to follow; §458)
+      for (const c of list) {
+        const o = was.find((x) => Math.abs(x.time - c.time) < 0.001);
+        if (o) { c.poster = o.poster; if (o.broken && o.name === oneLine(c.name || "")) c.broken = o.broken; }
+      }
+      if (String(was.map((c) => c.name)) !== String(list.map((c) => oneLine(c.name || "")))) S.namesOld = { ...S.namesOld, [ti.id]: true };
       commit((p) => replaceChapters(p, ti.id, list));
       alert(t("chf_imported", { n: list.length, f: t(`chf_${r.format}`) }) + (left ? `\n${t("chf_left_out", { n: left })}` : ""));
     } catch (e) { alert(errText(e)); }
@@ -11127,9 +11741,8 @@ function pastedNames(text) {
     }
     out = kept.slice(from).map((r) => r[col] || "").filter(Boolean);
   }
-  // (every line numbered, "1. キッズ", "２．ジャズ", "3) タップ": the menu numbers them)
-  const numbered = /^[0-9０-９]+\s*[.．)）、]\s*/;
-  return out.length > 1 && out.every((n) => numbered.test(n)) ? out.map((n) => n.replace(numbered, "") || n) : out;
+  // (numbers of the names' own, "1. キッズ", stay in them; the menu does not number them again; §458)
+  return out;
 }
 // A message of the names dialog in its own language (the server's are English)
 function nlError(e) {
@@ -11466,6 +12079,7 @@ function chaptersFromList() {
       preroll: inRange(num("#nl-preroll", 1), 0, Infinity),
       edge_start: inRange(num("#nl-edge-start", 1), 0, Infinity), edge_end: inRange(num("#nl-edge-end", 1), 0, Infinity), menu_options: nlMenuOptions() };
     if ($("#nl-no-menu").checked) body.no_menu = true;
+    if (!body.menu_options.label_format && ownNumbers(list)) body.menu_options.label_format = "{name}";
     if (by !== "silence") body.no_attack = marks();      // (the jingle ways only)
     if (by !== "silence" && $("#nl-first-at-play").checked) body.first_at_play = true;
     stopReading();
@@ -11492,6 +12106,7 @@ function chaptersFromList() {
         `${String(i + 1).padStart(2, "0")}  ${clock(c.time)}  ${esc(c.name ?? (found.head && !i ? t("nl_head_row") : ""))}`).join("\n")}</pre>`
         + (fx.length ? `<div class="hint warn" id="nl-effects">${esc(t("nl_fx_head"))}<ul>${fx.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
       $("#nl-ok").disabled = false;
+      box.scrollIntoView({ block: "nearest" });
     } catch (e) {
       if (reading === body.plan) reading = null;
       if (!box.isConnected || mine !== asked) return;
@@ -11508,6 +12123,7 @@ function chaptersFromList() {
             : typeof d.edge === "number" && d.edge !== 1 ? " " + t("nl_edge_said", { s: d.edge }) : "")
           + (by !== "silence" ? " " + t("nl_noattack_hint") : "")
         : nlError(e);
+      box.scrollIntoView({ block: "nearest" });
     } finally { if (box.isConnected && mine === asked && $("#nl-find")) $("#nl-find").disabled = false; }
   };
   $("#nl-ok").onclick = () => {
@@ -11518,11 +12134,13 @@ function chaptersFromList() {
     // to the first; not put in over a change made meanwhile (§155)
     if (JSON.stringify(P()) !== r.sent) { reset(); $("#nl-preview").textContent = t("nl_changed"); return; }
     closeModal();
+    // (names put on two lines by hand keep their break; §458)
+    const breaks = Object.fromEntries(chapterEntries(P().titles.find((y) => y.id === ti.id)).filter((c) => c.broken).map((c) => [c.name, c.broken]));
     commit((p) => {
       for (const k of Object.keys(p)) if (!(k in r.project)) delete p[k];
       Object.assign(p, r.project);
       const x = p.titles.find((y) => y.id === ti.id);
-      setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, poster: c.poster == null ? null : parseTime(c.poster) })));
+      setChapters(x, r.chapters.map((c) => ({ time: c.time, name: c.name, broken: breaks[oneLine(c.name || "")], poster: c.poster == null ? null : parseTime(c.poster) })));
     });
     // (the "no attack" names got no chapter: said after the write, with
     // what to do by hand; no position is guessed for them)
@@ -11558,16 +12176,20 @@ function replaceAssetBox(from) {
   const cur = from && uses.has(from) ? from : refs[0];
   openModal(`<h2>${t("cmd_replace_asset")}</h2>
     <label class="field"><span>${t("ra_what")}</span><select id="ra-from">${refs.map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${esc(r)}${have.has(r) ? "" : ` — ⚠ ${esc(t("ra_missing"))}`}</option>`).join("")}</select></label>
-    <label class="field"><span>${t("ra_with")}</span><select id="ra-to">${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select></label>
+    <label class="field"><span>${t("ra_with")}</span><span class="row"><select id="ra-to"><option value="">${esc(t("ra_pick"))}</option>${S.media.map((m) => `<option value="${esc(m.path)}">${esc(m.path)}</option>`).join("")}</select><button class="small shrink" id="ra-choose">${esc(t("ra_choose"))}</button></span></label>
     <div class="hint" id="ra-uses"></div><div class="hint">${esc(t("ra_hint"))}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="ra-ok" class="primary" ${S.media.length ? "" : "disabled"}>OK</button></div>`);
   const upd = () => {
     $("#ra-uses").textContent = t("ra_uses", { n: uses.get($("#ra-from").value) || 0 });
-    const ext = (s) => (s.match(/\.[^.]+$/) || [""])[0].toLowerCase(), want = ext($("#ra-from").value);
-    const same = S.media.find((m) => ext(m.path) === want && m.path !== $("#ra-from").value);
-    if (same && ext($("#ra-to").value) !== want) $("#ra-to").value = same.path;
+    // (a file of the same name elsewhere is offered; any other is the person's to pick; §459)
+    const base = (x) => x.replace(/^.*\//, ""), from = $("#ra-from").value;
+    const same = S.media.find((m) => m.path !== from && base(m.path) === base(from));
+    if (same && !$("#ra-to").value) $("#ra-to").value = same.path;
+    $("#ra-ok").disabled = !$("#ra-to").value;
   };
-  $("#ra-from").onchange = upd; upd();
+  $("#ra-from").onchange = () => { $("#ra-to").value = ""; upd(); };
+  $("#ra-to").onchange = () => { $("#ra-ok").disabled = !$("#ra-to").value; }; upd();
+  $("#ra-choose").onclick = (e) => { e.preventDefault(); const was = $("#ra-from").value; pickUpload("", false, ([path]) => { if (path === was) { closeModal(); renderAll(); return; } replaceAssetBox(was); $("#ra-to").value = path; $("#ra-ok").disabled = false; }); };
   $("#ra-ok").onclick = () => {
     const a = $("#ra-from").value, b = $("#ra-to").value;
     closeModal();
@@ -11888,6 +12510,8 @@ function stageMenu(el) {
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
 function contextItems(target) {
+  const chapter = chapterAt(target);
+  if (chapter) return chapter;
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), el = target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
@@ -11900,7 +12524,7 @@ function contextKeys(e) {
   if (!(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey && plain))) return false;
   const a = document.activeElement;
   if (a?.closest?.(".popup")) return false;
-  let target = a?.closest?.(PROJECT_ROWS) || null;
+  let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.("[data-spot], .chapter-list li") || null;
   if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
   if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
   const items = target && contextItems(target);
@@ -11963,6 +12587,31 @@ document.addEventListener("pointerdown", (ev) => {
   }), w);
 });
 window.addEventListener("blur", closePopups);
+// A file replaced while the person was in another app: what was read of it is
+// read again (§459). Its stamps are taken on the way out and compared on the way back.
+async function fileStamps() {
+  const paths = P() ? [...assetRefs().keys()].slice(0, 200) : [];
+  const got = await Promise.all(paths.map((path) => api("/api/stat?" + new URLSearchParams({ path })).then((st) => [path, `${st.exists}:${st.mtime}:${st.bytes}`], () => null)));
+  return new Map(got.filter(Boolean));
+}
+window.addEventListener("blur", () => { S.stamps = { dir: S.dir, of: fileStamps() }; });
+window.addEventListener("focus", async () => {
+  const was = S.stamps; S.stamps = null;
+  if (!was || !P() || was.dir !== S.dir) return;
+  const before = await was.of, now = await fileStamps();
+  const changed = [...now].filter(([k, v]) => before.has(k) && before.get(k) !== v).map(([k]) => k);
+  if (!changed.length || !P() || was.dir !== S.dir) return;
+  try {
+    const r = await api("/api/state");
+    if (r.dir !== S.dir) return;
+    S.media = r.media; S.check = r.check;
+  } catch (e) { return; }
+  S.fileRev = S.fileRev || {};
+  for (const k of changed) { S.fileRev[k] = (S.fileRev[k] || 0) + 1; delete S.probes[k]; }
+  S.clipJoins = {}; S.simMenus = {}; S.preview = null;
+  sayNote(t("files_read_again", { names: changed.map((k) => k.replace(/^media\//, "")).join(", ") }));
+  renderAll(); refreshEncodeStatus();
+});
 
 $("#search").oninput = (ev) => { S.search = ev.target.value; if ((S.leftTab || "project") !== "project") { S.leftTab = "project"; renderLeft(); } else renderSidebar(); };
 function toggleTheme() { store.set("theme", themeNow() === "light" ? "dark" : "light"); applyTheme(); }

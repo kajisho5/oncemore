@@ -281,8 +281,8 @@ together, or a slideshow.
   the frame its time falls on. **Export chapters to a file…** (**Export…**)
   writes them in any of the three forms to `exports/`.
 * **Timeline > Clear all chapter points** removes them.
-* Each chapter can have a name and a **poster frame** (the picture its
-  button shows): **Timeline > Set poster frame at playhead**, **Poster** beside
+* Each chapter can have a name and a **Thumbnail** (the picture its
+  button shows, also known as a poster frame): **Timeline > Use the playhead's frame as the thumbnail**, **Thumbnail** beside
   the chapter under the title's picture, a click on the chapter in the chapter menu's picture,
   or ⌘⌥-drag from a chapter mark.
   Without one, the picture is taken 1 second after the chapter starts
@@ -403,7 +403,7 @@ Viewer**.
 * **Menu > New menu…** starts blank or from a template (classic, banner,
   minimal, setup, or one of *My templates*). **Menu > Create chapter
   index…** makes a title's chapter menu, six chapters a page, with their
-  names and poster frames.
+  names and thumbnails.
   In a title's properties, the settings of the generated chapter menu (how
   many a page, the label size, 2 or more, **Labels under the
   pictures**, untick it for larger pictures without labels;
@@ -651,10 +651,16 @@ A menu of several pages is one box ("5 pages"), and links that go the same way a
 **Try the disc (Project Preview)** (⇧Space, or **File > Try the disc (Project Preview)**) plays the disc with an on-screen
 remote before anything is encoded: arrows, OK, Menu, Title, previous and
 next chapter, play to the end, and letting a menu time out. Menus are shown
-exactly as on the disc with their real highlights; titles show their
-chapters' first frames, which are black when a chapter starts in the dark: **Play the video**
-(▶ on the remote, or Space) plays its picture and sound from there. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
+exactly as on the disc with their real highlights; titles play by
+themselves, picture and sound; ▶ on the remote, or Space, pauses and plays them. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
 disc.
+
+It starts as the disc does when it goes in: with what plays first. To start
+at the menu you were editing, press **Start at** and its name above the
+picture; **Restart** goes back to the disc's start. A menu with a number of
+plays goes on by itself when they are over, and the seconds left are said
+under the picture. A menu's moving background and music, another audio track
+and subtitles are not played in this preview, and it says so where they are.
 
 In a title with buttons over it, *Time in the title* under the picture
 moves through the title: the buttons shown then answer the arrows, OK and
@@ -682,8 +688,8 @@ The **Build** panel (next to Project) checks and builds the disc.
 * **File > Build** writes a **DVD** or **Blu-ray** as a disc image (`.iso`),
   a folder (`VIDEO_TS` or `BDMV`) or a burned disc, or the **Web (HTML5)**
   version, or **MP4 to share** (one MP4 per title, or the whole show in one,
-  with its chapters), into `output/` (**Destination** in Build, or **Output
-  folder** in the disc's Properties, chooses another), with progress.
+  with its chapters), into `output/` (**Output folder**, in Build or in the
+  disc's Properties, chooses another), with progress.
 * **How much fits**: the titles of a DVD share the disc, so the longer the
   show, the lower the video rate. Below about 4.5 Mbit/s the check warns that
   fast movement can look blocky: with stereo AC-3 sound that is after about 2
@@ -886,6 +892,10 @@ edit is its **ID** in Properties. Change it as you like: everything that
 points to the menu is changed with it. It is not shown on the disc. See
 [Menus](#menus).
 
+**I added or deleted a chapter, and the menu of names does not match. How do I put it right?**
+
+Open the menu of names in the list and press **Make it again from the chapters** in its properties. The same button is above the title's list of chapters when they do not match. Its look and what you added stay.
+
 **Should I use a menu of names or a chapter menu?**
 
 A chapter menu if people choose by the picture, a menu of names if they choose
@@ -1061,8 +1071,8 @@ name too, or use **Skip at the start**. Then make the list again. See
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
 Yes. For one chapter, open the chapter menu, click the chapter in the picture and choose
-the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
-watching the title, move the playhead to a good picture and press **Poster** beside the chapter.
+the moment under **Thumbnail** with the slider or the buttons for 3 seconds, 1 second and one frame, then press **OK**. ▶ plays the video, and pressed again takes the picture in view; the time can be typed too. After converting the menu to ordinary menus, right-click the button and choose **Edit the thumbnail and the name**. Or, while
+watching the title, move the playhead to a good picture and press **Thumbnail** beside the chapter.
 A yellow time means that a frame is set: press at another place to choose again, and at the same
 place to go back to automatic. For all of them, change **Thumbnail offset (s)** in the
 disc's properties: pictures are taken 1 second after each chapter starts
@@ -1284,7 +1294,7 @@ back](#import-disc).
 
 **Where is the finished disc?**
 
-In `output/` in the project folder, unless you chose another **Destination**
+In `output/` in the project folder, unless you chose another **Output folder**
 in the Build panel. **File > Show project folder** opens it. See [Checking and
 building](#build).
 

@@ -293,6 +293,18 @@ impl Measure<'_> {
         if self.fits_lines(text, width, size, lines) {
             return text.to_vec();
         }
+        // (broken where a person broke it: each line cut on its own; §455)
+        let rows: Vec<&[char]> = text.split(|&c| c == '\n').collect();
+        if rows.len() as i64 == lines {
+            let mut out: Vec<char> = Vec::new();
+            for (i, x) in rows.iter().enumerate() {
+                if i > 0 {
+                    out.push('\n');
+                }
+                out.extend(self.fit(x, width, size));
+            }
+            return out;
+        }
         let rtl = right_to_left(text);
         let with = |x: &[char]| if rtl { cat(&[&DOTS, x]) } else { cat(&[x, &DOTS]) };
         let text = longest(text, |x| self.fits_lines(&with(x), width, size, lines));

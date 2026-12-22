@@ -115,7 +115,7 @@ class TestDiscImage(unittest.TestCase):
 
     def test_iso_built_and_played_in_ci(self):
         ci = read(".github", "workflows", "ci.yml")
-        self.assertIn("unittest", ci)                       # e2e builds ISOs, libdvdnav plays them
+        self.assertIn("tools/test_part.py", ci)                       # e2e builds ISOs, libdvdnav plays them
         self.assertIn("Completion check (init + iso", ci)
         e2e = read("tests", "test_e2e.py")
         self.assertIn('run_cli("--json", "iso"', e2e)

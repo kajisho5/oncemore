@@ -150,6 +150,20 @@ class TestSaveIdentity(Base):
         self.assertEqual(r["code"], "save_other_project")
         self.assertEqual(self.text(self.other), before)
 
+    def test_a_folder_that_moved_is_said_as_that(self):
+        st = self.state()
+        moved = st["dir"] + "-moved"
+        os.rename(st["dir"], moved)
+        try:
+            for body in ({"rev": st["rev"]}, {"force": True}):
+                code, r = self.put(st["project"], dir=st["dir"], **body)
+                self.assertEqual((code, r["code"]), (409, "project_gone"))
+                self.assertEqual(r["params"], {"dir": st["dir"]})
+                self.assertFalse(os.path.exists(st["dir"]))
+        finally:
+            os.rename(moved, st["dir"])
+        self.assertEqual(self.put(st["project"], dir=st["dir"], rev=st["rev"])[0], 200)
+
     def test_a_save_from_an_older_revision_is_refused(self):
         st = self.state()
         a = json.loads(json.dumps(st["project"]))
@@ -378,7 +392,7 @@ class TestSavingInThePage(Base):
             # (File > Open recent on a folder whose project file was cut short)
             page.evaluate("""async (path) => {
               S.recent = [{ path }];
-              await openRecent(0); }""", self.other)
+              await openRecent(S.recent[0]); }""", self.other)
             self.assertEqual(len(page.dialogs), 1, page.dialogs)      # (said)
             self.assertEqual(page.evaluate("() => S.dir"), self.dir)
             self.edit(page, "STILL_ONE")
@@ -541,7 +555,7 @@ class TestSavingInThePage(Base):
             self.assertIn("*", page.title())
             # Open recent now saves it first, into its own project
             page.evaluate("""async (path) => {
-              await openRecent(S.recent.findIndex((r) => r.path === path)); }""", self.other)
+              await openRecent(S.recent.find((r) => r.path === path)); }""", self.other)
             self.assertEqual(page.evaluate("() => S.dir"), self.other)
             self.assertEqual(self.project()["disc"]["target"], "DVD9")
             page.wait_for_timeout(900)

@@ -1626,6 +1626,8 @@ class MenuBuilder:
                   log=os.path.join(self.logs, f"preview-{menu.id}.log"),
                   what="ffmpeg (preview)")
         return {"menu": menu.id, "button": button, "state": state, "path": os.path.abspath(out_png),
-                "buttons": [{"id": g.id, "rect": list(g.rect), "action": g.action, "nav": g.nav}
+                # (the label as drawn: a chapter's name cut with "..." is said in the app; §461)
+                "buttons": [{"id": g.id, "rect": list(g.rect), "action": g.action, "nav": g.nav,
+                             "label": next((b.label for b in menu.buttons if b.id == g.id), None)}
                             for g in assets.buttons],
                 "size": [self.dw, H]}

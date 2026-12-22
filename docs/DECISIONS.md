@@ -13169,3 +13169,227 @@ Test: `tests/test_easy_451.py`.
 
 A project without titles is not asked the way through its disc (the server
 refuses it). Test: `tests/test_assistant.py`.
+
+## 455. What follows from a chapter changed
+
+1.6.27 let a chapter's name and thumbnail be edited on the menu. What a person
+meets next was gone through, and these were put right:
+
+* *The editor of a chapter* (`editChapterLabel`): ▶ plays the recording's
+  playable copy (`proxyReady`, shared with the simulator) between the
+  chapter's start and end, and where it is stopped is the thumbnail; the time
+  is a field; ◀ ▶ and a press on another chapter keep this one and open that
+  one; the way to the offset of every automatic thumbnail. Name, thumbnail and
+  the numbers after it are one undo step.
+* *The chapter menu's own words* (heading, BACK, PREV, NEXT) open where they
+  are, and its pages turn beside them.
+* *Numbers*: a chapter deleted, or a number typed in the Monitor's list,
+  offers to move the numbers after it (`S.chOffer`, gone at the next edit).
+* *The menu of names* kept a deleted chapter's name and missed an added one.
+  `silencechapters.remake` (`POST /api/names_menu_remake`) writes it again
+  with `apply`, from the chapters as they are, their times and posters not
+  touched. It is offered when its buttons are not each chapter once (a first
+  chapter with no name may be missing: the part before the first act), and is
+  always in the menu's Properties. Names with numbers of their own are not
+  numbered twice. A person who left a name out on purpose closes the note.
+* *A person's line break* in a label too long is kept, each line cut on its
+  own (`_label_lines`).
+* *A chapter moved* past its thumbnail's moment makes it automatic again. One
+  set outside its chapter on purpose is left.
+
+Tests: `tests/test_easy_451.py`, `tests/test_labels_447.py`,
+`tests/rust_gui_parity.py`.
+
+## 456. A title plays by itself in Try the disc
+
+§453 made ▶ play a title's video; a title set to play first, or after another,
+still stood on its first frame, and a user took it for not playing. A title now
+plays as soon as the disc comes to it, until it is paused; a menu starts it
+afresh. The Mac app lets the page play without a press
+(`mediaTypesRequiringUserActionForPlayback`); a browser that wants one for sound
+plays it silent, and ▶ gives the sound. Test: `tests/test_easy_451.py`.
+
+## 457. CI runs several tests at a time, and fewer Mac jobs
+
+A pull request took more than an hour: each job ran its tests one after
+another (the last whole runs: 80 minutes on a Mac, 51 on Linux), and its seven
+Mac jobs waited for one another, since GitHub runs five at a time.
+
+* `tools/test_part.py` runs as many test files at a time as the machine has
+  processors, the slow ones first; `--no-skip` does so test by test for the
+  Rust comparison, and fails on a skip as the step before it did.
+* On a Mac a pull request leaves out the files that only drive the page in a
+  browser (`browser_only`). Linux runs them all, and a nightly run has them on
+  a Mac too. No test is left out of CI.
+* A pull request makes the Intel app in release.yml and the other in ci.yml,
+  not that one twice. Five Mac jobs are left, or four when the app's own files
+  did not change.
+* A newer push stops the run of the one before.
+
+`tests/test_ci_needs.py` checks the parts, the number of Mac jobs, and that a
+failure or a skip still fails a run.
+
+## 458. The disc walked through, and what was not as the disc
+
+A user's first-play title did not show in Try the disc: opened from a menu it
+started at that menu. The app was then walked through from end to end (chapters
+and names; menus, links and playing), and what was found was put right:
+
+* *Try the disc* starts as the disc does; the menu being edited is a button
+  (`S.simEdited`). A title of clips plays the clips joined, as the Monitor does,
+  so its in and out points hold. The video plays on over the chapters, and the
+  player is asked only where the disc goes elsewhere. A key is sent with the
+  time the video is at (`simHold`), and one the disc presses by itself is
+  dropped when the person's came first. The buttons over a title follow its
+  time. A menu with a number of plays times out (`simWait`: its length, then
+  the part after its loop point). A picture held by hand is held. `resume`
+  carries the time. What is not played here (a menu's moving picture and
+  music, a chosen audio track, subtitles) is said.
+* *A converted chapter menu*: `silencechapters.relabel_pictures` fits a changed
+  name under its picture with `_label_lines`, on as many lines as the menu has;
+  a label is a chapter's however its lines are broken. A deleted chapter's
+  picture goes with it, since it would play another chapter.
+* *Numbers of the names' own* stay in a pasted list, and the menu then does not
+  number them again; they used to be taken off, with a menu or without.
+* *A menu's number of plays* has what follows right under it, and says that the
+  disc stops while that is not chosen.
+* The chapter menu's background picture, colour and music are in Properties. A
+  picture chosen takes the background video off, which hid it.
+* The assistant says a title by its name, offers to play one nothing leads to
+  first or after the main title, and says where a menu left alone goes.
+* Smaller: Properties start at the top for another item; the offers under the
+  chapters stay in view; chapters imported keep their thumbnails, and the menu
+  of names is offered to follow; a template's empty title is offered the video.
+
+Tests: `tests/test_walk_458.py`, `tests/rust_gui_parity.py`.
+
+## 459. Files, saving and building walked through: what was wrong is said early, with the way out
+
+The second half of the walk of §458 (files, saving, checking, building).
+
+* *The project's folder moved or renamed while it is open*: a save used to be
+  answered "changed elsewhere", and the reload that offered dropped the edits.
+  It is its own answer now (`project_gone`, 409, in both engines). The edits stay in
+  the window; opening the folder where it is now puts them in again when the
+  project there is at the revision last saved here, and asks first.
+* *A video imported again under the same name* is offered to take the old one's
+  place wherever that is used. Both files stay, and it is one undo step.
+* *Replace a missing file* chose any file with the same extension. It now offers
+  only one of the same name; anything else is chosen, from the project or the Mac.
+* *A file replaced outside the app*: its time and size are noted when the window
+  loses focus and compared when it has it again; what was read of a changed
+  file is read again, and its pictures are asked for anew (`v` in their address).
+* *Chapters after the end* of a shorter video are one line for each title, with a
+  button that deletes them, instead of a line for each.
+* *A disc to burn with no drive found* is asked about before the encoding; an
+  image is offered instead.
+* A picture rate under the lowest one is said in the app's language, with the
+  button that splits the show. A result says when the project was changed after
+  it. The Build panel keeps its height while a job is shown in it, and
+  the job is right under its buttons, not below the settings: the step under
+  way first, how it ended above the steps.
+* A path typed in *Import from disc*, *Link files* or *Burn image to disc* before
+  the first folder had been listed was replaced by that folder's path. It stays.
+
+Tests: `tests/test_walk_459.py`, `tests/test_save_safety.py`.
+
+## 460. Tests that pass only on a fast machine are found before CI finds them
+
+Three CI runs in a row failed on tests that passed here: a panel read before
+its answer had come, a question asked half a second after an edit, two backups
+made in the same second. Each had been right only while the machine was fast.
+
+* `ONCEMORE_TEST_SLOW=700` makes the test server's `/api/` answers up to 700 ms
+  late, each by another time, so they also come in another order.
+* `python tools/test_part.py --slow --changed` runs the page tests in the files
+  changed since main that way, and those files once more without the delay. It
+  is run before every push, and by CI's `ubuntu-slow` job. All page tests run so
+  at night.
+* It does not find what depends on the clock or on the Mac: two backups of one
+  second have their own test (`BackupsOfOneSecond`).
+* What the first run of all page tests found was the app's own: the queue's list,
+  asked for before a build was added and answered after it, took that build off
+  the page and stopped following it. An answer older than what is shown is
+  dropped now.
+
+Tests: `tests/test_ci_needs.py`, `tests/test_app_293.py`.
+
+## 461. A name that is cut is said; one name for one thing
+
+* A chapter menu cuts a name too long for its place with "..." (§197), and only
+  a careful look at the picture showed it. Over the menu, the page now says
+  which chapters are cut, how to shorten or break a name, and has a button to
+  the label size. `/api/preview` gives each button's `label` as it is drawn, in
+  both engines; the page compares it with the chapter's name.
+* The picture of a chapter was a "thumbnail" in the menu's settings and a
+  "poster frame" in the timeline, and the folder of a build was "Destination"
+  in the Build panel and "Output folder" in the disc's properties. It is
+  *Thumbnail* and *Output folder* everywhere. The help still finds "poster
+  frame", the word of the classic apps. The project file's `poster` stays.
+* Undo and Redo changed things that were not in view, in silence. The status bar
+  names what changed, by comparing the project before and after.
+* A chapter could be deleted only in the title's list. Its right-click menu is the
+  same on the chapter menu's picture, in the timeline and in that list. When the
+  page in view goes with its last chapter, the page before it is shown.
+
+Tests: `tests/test_names_461.py`.
+
+## 462. An answer that comes late goes only where it was asked for
+
+The slow run of §460 found a dialog that wrote its list of folders into nothing.
+Every command of the app was then run with its dialog replaced before the first
+answer had come, and every answer that replaces the project was looked at.
+
+* *A list for a dialog that is gone* (opening a project, linking files, importing a
+  disc or a template) raised an error, or filled the dialog that had taken its
+  place. It is dropped now; an action that failed after its dialog was closed is
+  still said.
+* *A dialog that opens after a wait* (new menu, backups, the help and others) took
+  the place of one opened meanwhile, with what was typed in it. It does not open
+  then. What a print or an export made is said in the status bar instead.
+* *What the server made of the project* (a paste from another project, a chapter
+  menu made ordinary menus, titles from a disc, parts of a template) was put in as a
+  whole. An edit made while a disc was copied was lost, and with another project
+  open its content was overwritten. `putAnswer` takes each part from the side
+  that changed it, title by title and menu by menu; when both changed the same
+  part, or another project is open, nothing is put in and the app says so.
+* *Open recent project* opened by place in the list, so a list that came anew while
+  the menu was open opened another project than the one shown. It opens the one shown.
+
+Tests: `tests/test_late_462.py`.
+
+## 463. The Mac's own typeface in both skins, one pixel larger
+
+* The Modern skin always asked for the system's typeface (San Francisco, with
+  Hiragino Sans for Japanese). The Classic skin asked for Segoe UI and Tahoma, faces
+  of another system; it asks for the Mac's now, in its own small sizes.
+* Modern's sizes are one pixel larger: 12, 13 and 14 px for what is read, 11 px for
+  marks on the timeline. Sizes that were written as numbers follow the
+  tokens, and in Classic none is smaller than it was.
+* Properties is 300 px wide instead of 280 (a width set by hand stays), and the
+  timeline's two times are shown whole; the last digits were cut.
+
+Tests: `tests/test_type_463.py`.
+
+## 464. A change to the page is tried by every test that drives it, before a push
+
+Four tests of 1.6.28 failed in CI, not here. Two opened a recent project by its
+place in the list (§462); they would have failed here, but the check had been run
+before that last change and only a few tests after it. The other two were in files
+nothing had changed, so `--changed` did not run them: one held the old width of
+Properties (§463), and one found a fault:
+
+* *The menu's picture moved down* when several objects were selected, because the
+  align buttons came in above it; the pointer was then on another place, and a
+  click near the picture's edge no longer cleared the selection. They come under
+  the picture now.
+* `python tools/test_part.py --slow --changed` also runs every file that drives the
+  page, at normal speed, when anything in `oncemore/gui/` changed. In CI the
+  other jobs do that. It is run after the last change, whole, not in part.
+* Two more tests failed in CI's slow run alone, where the answers' delays are drawn
+  anew each time: one played a video for 1.2 s and expected it to have got far enough,
+  one chose two files and expected them in the order chosen. They wait for the picture
+  to pass the point, and for the first file, and so do four others that waited a fixed
+  time for something to appear. A fixed wait is right only for "nothing happens".
+
+Tests: `tests/test_classic_drag.py`, `tests/test_ci_needs.py`.

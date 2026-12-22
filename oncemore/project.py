@@ -1161,6 +1161,8 @@ def _label_font(disc):
     """The menu font the generated labels are measured with (None: none read)."""
     from . import fontfaces, menu
     from .errors import OncemoreError
+    if hasattr(disc, "label_font"):           # (read by the caller; silencechapters.relabel_pictures)
+        return disc.label_font
     if disc.font not in _LABEL_FONTS:
         try:
             _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))
@@ -1359,6 +1361,10 @@ def _label_lines(text, width, size, disc, lines=1):
     from .silencechapters import ellipsized, right_to_left
     if _fits_lines(text, width, size, disc, lines):
         return text
+    rows = text.split("\n")
+    if len(rows) == lines:
+        # (broken where a person broke it: each line cut on its own; §455)
+        return "\n".join(_fit_label(x, width, size, disc) for x in rows)
     rtl = right_to_left(text)
     text = _longest(text, lambda x: _fits_lines(("..." + x) if rtl else (x + "..."),
                                                 width, size, disc, lines))

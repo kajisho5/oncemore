@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -69,6 +70,22 @@ class EngineApp:
         self.proc.wait()
 
 
+def slow_answers(server):
+    """ONCEMORE_TEST_SLOW=700: every answer of /api/ comes up to that many
+    milliseconds late, each by another time, so they also come in another
+    order: what a busy CI machine does (DECISIONS §460)."""
+    ms = float(os.environ.get("ONCEMORE_TEST_SLOW") or 0)
+    if not ms:
+        return
+    handler = server.RequestHandlerClass
+    for verb in ("do_GET", "do_POST", "do_PUT"):
+        def late(self, answer=getattr(handler, verb)):
+            if self.path.startswith("/api/"):
+                time.sleep(random.random() * ms / 1000)
+            return answer(self)
+        setattr(handler, verb, late)
+
+
 class GuiServer:
     def __init__(self, directory):
         # the app's preferences (/api/prefs) and recent projects go to a config
@@ -89,6 +106,7 @@ class GuiServer:
             self.engine = self.app = EngineApp(directory)
         else:
             self.server, self.app = make_server(directory)
+            slow_answers(self.server)
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
         self.base = f"http://127.0.0.1:{self.app.port}"
@@ -1556,13 +1574,15 @@ class TestGuiBrowser(unittest.TestCase):
             self.poll(lambda: len(menu()["texts"]) == 2)
             # File > Import as > Timeline / Slideshow: choose the files, then they are used
             page.locator("#stage").focus()
-            for item, path in (("Timeline…", self.clip), ("Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
+            for n, item, path in ((4, "Timeline…", self.clip),
+                                  (5, "Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
                 page.click("#menubar > button:has-text('File')")
                 page.hover(".popup.from-bar button:has-text('Import as')")
                 with page.expect_file_chooser() as fc:
                     page.click(f".popup.sub button:has-text('{item}')")
                 fc.value.set_files(path)
-            self.poll(lambda: len(self.project()["titles"]) == 5)
+                # (each is there before the next is chosen: they come in the order they are read)
+                self.poll(lambda n=n: len(self.project()["titles"]) == n)
             self.assertTrue(self.project()["titles"][3]["source"].endswith("-clip.mp4"))
             self.assertTrue(self.project()["titles"][4]["slideshow"]["slides"][0]["image"].startswith("media/menu_bg"))
             # Help opens the manual inside the app, not a page outside it (§112)
@@ -1604,7 +1624,8 @@ class TestGuiBrowser(unittest.TestCase):
             page.locator("#modal").wait_for(state="hidden")
             page.locator(".stage .el.button").first.wait_for()
             self.assertTrue(os.path.isfile(os.path.join(other, "Copy", "media", "sample_a.mp4")))
-            # Open recent: the first project again
+            # Open recent: the first project again (once the page has the list with the new one)
+            self.poll(lambda: "Copy" in page.evaluate("(S.recent || []).map((r) => r.name)"))
             page.click("#menubar > button:has-text('File')")
             page.hover(".popup.from-bar button:has-text('Open recent project')")
             self.assertTrue(page.locator(".popup.sub button:has-text('Copy')").is_disabled())   # (open now)
@@ -2717,7 +2738,7 @@ class TestGuiBrowser(unittest.TestCase):
             # browser plays), pause: back to exact frames, later than where it started
             page.click("#play")
             page.locator("#play", has_text="Pause").wait_for(timeout=120000)
-            page.wait_for_timeout(1200)
+            self.poll(lambda: float(page.input_value("#scrub")) > 3.3)    # (it plays; however long it took to start)
             page.click("#play")
             page.locator("#play", has_text="Play").wait_for()
             self.assertTrue(page.locator("#player").is_hidden())
@@ -2824,7 +2845,7 @@ class TestGuiBrowser(unittest.TestCase):
             messages = []
             page.on("dialog", lambda d: (messages.append(d.message), d.accept()))
             page.evaluate("window.oncemoreCommand('chapters_from_source')")
-            page.wait_for_timeout(500)
+            self.poll(lambda: page.evaluate("1") and messages)
             self.assertEqual(messages, ["The source has no chapter markers."])
             # point t1 at the marked file and import its markers
             page.evaluate("commit((p) => { p.titles[0].source = 'media/marked.mp4'; })")

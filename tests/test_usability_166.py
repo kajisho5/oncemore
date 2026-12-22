@@ -438,7 +438,7 @@ class TestApp(unittest.TestCase):
             for label in ("再生位置にチャプターを追加", "一定間隔でチャプターポイントを追加…",
                           "シーンチェンジにチャプターポイントを追加…", "名前のリストからチャプターを追加…",
                           "ソースのチャプターマーカーを読み込む", "すべてのチャプターポイントを消去",
-                          "再生ヘッドの位置をポスターフレームに設定", "前のチャプター", "次のチャプター"):
+                          "再生ヘッドの位置の画をサムネイルにする", "前のチャプター", "次のチャプター"):
                 self.assertEqual(items[label], [True, why], label)
             # a command that can be used says nothing
             self.assertEqual(items["新規プレイリスト"], [False, None])
@@ -461,8 +461,7 @@ class TestApp(unittest.TestCase):
             # a slideshow, and in English
             page.evaluate("() => window.oncemoreCommand('language')")
             page.evaluate("() => window.oncemoreCommand('new_slideshow')")
-            page.wait_for_timeout(300)
-            self.assertTrue(page.evaluate("() => !!curTitle().slideshow"))
+            page.wait_for_function("() => !!curTitle()?.slideshow")
             page.click("#menubar [data-mb='4']")
             page.locator(".popup.from-bar").wait_for()
             items = page.evaluate(self.WHY)

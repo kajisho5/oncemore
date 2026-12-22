@@ -56,6 +56,7 @@ API (all JSON unless noted):
   POST /api/chapters_plan            chapters at the pauses (or a jingle's plays) of a
                                      title, named from a list, with a menu of the names
                                      (`plan`: an id; /api/chapters_plan_cancel stops it)
+  POST /api/names_menu_remake        the menu of names made again from the title's chapters
   POST /api/names_menu_preview       the first page of that menu of names, rendered
   GET  /api/recent                   recently opened project folders
   GET  /api/dirs?path=ABS            the folders in a folder (folder chooser);
@@ -596,6 +597,10 @@ class App:
         place, so two saves never share a half-written file."""
         with self.save_lock:
             now = self.rev()
+            if not now and not os.path.isdir(self.dir):
+                # (moved, renamed, or its disk gone: not a change made elsewhere; §459)
+                raise SaveConflict(f"the project's folder is not there any more: {self.dir}",
+                                   code="project_gone", params={"dir": self.dir})
             if force:
                 rev = None
             if rev is not None and rev != now and not (
@@ -1695,11 +1700,23 @@ class Handler(BaseHTTPRequestHandler):
         DECISIONS §167), as [{menu, button, label}] for the app to set."""
         body = self.body_json()
         data = copy.deepcopy(body.get("project") or self.app.load() or {})
-        changed = silencechapters.relabel(data, str(body.get("title", "")),
-                                          int(body.get("chapter", 0)),
-                                          str(body.get("old") or ""), str(body.get("name") or ""))
+        at = (str(body.get("title", "")), int(body.get("chapter", 0)), str(body.get("old") or ""))
+        changed = silencechapters.relabel(data, *at, str(body.get("name") or ""))
+        # (and those with the chapter's picture; `broken`: the name on the
+        # lines a person gave it; §458)
+        changed += silencechapters.relabel_pictures(
+            data, *at, str(body.get("broken") or body.get("name") or ""))
         self.json({"labels": [{"menu": m, "button": b, "label": label}
                               for m, b, label in changed]})
+
+    def api_post_names_menu_remake(self, q):
+        """A title's menu of names made again from its chapters as they are
+        now (silencechapters.remake, DECISIONS §455): the whole project as
+        it would be, for the app to put in place."""
+        body = self.body_json()
+        data = copy.deepcopy(body.get("project") or self.app.load() or {})
+        menu_id = silencechapters.remake(data, str(body.get("title", "")), body.get("menu_options"))
+        self.json({"project": data, "menu_id": menu_id})
 
     def api_post_chapters_plan(self, q):
         """Chapters for a title made of one recording: at its pauses or at the

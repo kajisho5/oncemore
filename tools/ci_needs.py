@@ -99,8 +99,7 @@ def ci_jobs(text):
     return {k: "\n".join(v) for k, v in jobs.items()}
 
 
-NO_SKIP = re.compile(r"python -m unittest ((?:tests\.\S+ ?)+) -v[^\n]*\n\s*"
-                     + re.escape('! grep -n "\\.\\.\\. skipped"'))
+NO_SKIP = re.compile(r"python tools/test_part\.py --no-skip ((?:tests\.\S+ ?)+)")
 
 
 def problems(ci_text, reasons_of=skip_reasons):

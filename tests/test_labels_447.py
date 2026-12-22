@@ -47,6 +47,10 @@ class TestWholeBracket(unittest.TestCase):
         self.assertEqual(label("Red\nBlue"), "Red\nBlue")
         self.assertEqual(label("36. A-KEY\nKIDS選抜 『RUN3』"), "36. A-KEY\nKIDS選抜 『RUN3』")
         self.assertEqual(self.title.chapter_names[0], "36. A-KEY KIDS選抜 『RUN3』")
+        # and stays there when a line is too long: that line is cut (§455)
+        first, second = label("36. A-KEY\n" + "『STAY REAL FLAVA』" * 6).split("\n")
+        self.assertEqual(first, "36. A-KEY")
+        self.assertTrue(second.startswith("『STAY REAL") and second.endswith("..."), second)
 
 
 @unittest.skipUnless(sync_playwright and shutil.which("ffmpeg"), "needs playwright and ffmpeg")

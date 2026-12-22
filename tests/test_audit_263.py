@@ -165,8 +165,8 @@ class TestAudit263(unittest.TestCase):
             page.evaluate("() => requestPreview('main', null)")
             page.evaluate(STUB, {"/api/preview": {"delay": 50, "answer": {"image": "data:,2"}}})
             page.evaluate("() => requestPreview('main', null)")
-            page.wait_for_timeout(700)
-            self.assertEqual(page.evaluate("() => S.preview?.image"), "data:,2")
+            page.wait_for_timeout(700)                          # (the earlier one's answer is back too)
+            self.wait(page, lambda: page.evaluate("() => S.preview?.image") == "data:,2", "the later preview")
             self.assertEqual(errors, [])
             browser.close()
 
@@ -190,7 +190,7 @@ class TestAudit263(unittest.TestCase):
                   div.remove();
                 }
                 S.job = null; S.jobEvents = []; return out; }""")
-            self.assertEqual(marks[0], [["✓", "", "100%"], ["✕", "step-failed", "40%"]])
+            self.assertEqual(marks[0], [["✕", "step-failed", "40%"], ["✓", "", "100%"]])
             self.assertEqual(marks[1], [["✓", "", "100%"], ["✓", "", "100%"]])
             self.assertEqual(errors, [])
             browser.close()

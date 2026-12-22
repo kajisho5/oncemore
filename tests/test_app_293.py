@@ -147,6 +147,27 @@ class TestJobAsk(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_an_old_answer_does_not_take_a_build_off_the_queue(self):
+        entry = {"id": "q1", "state": "running", "name": "x", "dir": "/x", "format": "dvd",
+                 "kind": "iso", "elapsed": 3}
+        with sync_playwright() as p:
+            browser, page, errors, _ = self.open(p)
+            got = page.evaluate("""async (q) => {
+              const real = window.api; let first = null;
+              window.api = (path, opts) => path !== "/api/queue" ? real(path, opts)
+                : opts ? Promise.resolve({ queue: q }) : first ? Promise.resolve({ queue: q })
+                : new Promise((r) => { first = r; });
+              S.queueShown = S.queueShown || 0;
+              const reading = loadQueue();                       // (asked before the build was added)
+              queueShow((await api("/api/queue", { method: "POST" })).queue);
+              first({ queue: [] }); await reading;
+              const out = [S.queue.length, S.queueTimer !== null];
+              clearTimeout(S.queueTimer); return out;
+            }""", [entry])
+            self.assertEqual(got, [1, True])
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()
