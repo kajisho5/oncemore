@@ -2195,7 +2195,10 @@ By hand:
   the burn started, which oncemore works out; hdiutil says none of these. Before a build or a transcode
   encodes anything, the free space is checked against the bit budget (the
   titles not in the cache yet, the folder and the image): too little stops
-  it with both numbers, less than 10 % to spare is a warning. Importing a
+  it with both numbers, less than 10 % to spare is a warning. A title is
+  counted once, though it is in the cache and in the disc's folder (a hard
+  link; twice when those are on two disks), a title that is in the cache
+  already not again, one used as it is at the size of its picture, and what is left is asked again after each title (§499). Importing a
   file into `media/` checks its size the same way. A build that fails
   removes its work folder (an image's `.NAME.oncemore-build/` and
   `.NAME.part.iso`) unless `--keep-work`; the log the error names is moved

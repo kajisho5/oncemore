@@ -112,6 +112,7 @@ pub mod prodenv;
 // reopen
 // encode
 pub mod children;
+pub mod pipe;
 // avchd
 // uhd
 // speed
