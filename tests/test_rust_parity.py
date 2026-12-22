@@ -964,6 +964,140 @@ class RustCommandLine(unittest.TestCase):
             self.assertGreater(len(got[0]), 4, make)
             self.assertEqual(got[0], got[1], make)
 
+    def both_build(self, folder, src, argv, name, cache=False):
+        """Runs `argv` with Python, then with the Rust command line; returns
+        each side's output tree hashed (path: sha256). cache: each side its
+        own cache folder (the link transitions are named by a key of each
+        side's code)."""
+        import hashlib
+        ver = ".".join(map(str, sys.version_info[:3]))
+        got = []
+        for k, cmd in enumerate(([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver])):
+            out = os.path.join(folder, f"{name}{k}")
+            env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                       ONCEMORE_CONFIG=os.path.join(folder, "config"))
+            if cache:
+                env["ONCEMORE_CACHE"] = os.path.join(folder, f"cache-{name}{k}")
+            r = subprocess.run(cmd + argv(out), capture_output=True, text=True, env=env, cwd=folder)
+            self.assertEqual(r.returncode, 0, (cmd, r.stdout[-2000:], r.stderr[-2000:]))
+            files = {}
+            for d, dirs, names in os.walk(out):
+                dirs[:] = sorted(x for x in dirs if x != ".work")
+                for n in sorted(names):
+                    with open(os.path.join(d, n), "rb") as f:
+                        files[os.path.relpath(os.path.join(d, n), out)] = hashlib.sha256(f.read()).hexdigest()
+            got.append(files)
+        return got
+
+    def test_build_bluray(self):
+        # step 10b (§436): `build` of a Blu-ray and of an AVCHD folder runs in
+        # Rust; the test disc (menus with a pop-up, a motion menu, subtitles,
+        # buttons over a title) gives the same BDMV and CERTIFICATE files
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        folder = os.path.join(self.tmp, "build-bd")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        src = os.path.join(folder, "testdisc")
+        r = subprocess.run([sys.executable, "-m", "oncemore", "testdisc", src, "--format", "bluray"],
+                           capture_output=True, text=True, env=env, cwd=folder)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for fmt, index in (("bluray", os.path.join("BDMV", "index.bdmv")),
+                           ("avchd", os.path.join("PRIVATE", "AVCHD", "BDMV", "INDEX.BDM"))):
+            got = self.both_build(folder, src, lambda out: ["build", src, "-o", out, "--format", fmt,
+                                                            "--no-cache", "--fast"], fmt)
+            self.assertGreater(len(got[0]), 20, fmt)
+            self.assertIn(index, got[0])
+            self.assertEqual(got[0], got[1], fmt)
+
+    def test_effects_and_iso(self):
+        # step 10b (§436): a slideshow and link transitions made by oncemore
+        # (slideshow.ensure, linkfx.render) on a DVD, and `iso` of a DVD and
+        # of a Blu-ray. udfkit stamps an image with the time it is written,
+        # so Python writes its image with the clock set to the Rust image's
+        # date (read from its UDF Primary Volume Descriptor).
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        import datetime
+        import struct
+        from tests import test_link_effects
+        folder = os.path.join(self.tmp, "build-fx")
+        shutil.rmtree(folder, ignore_errors=True)
+        src = os.path.join(folder, "fx")
+        os.makedirs(src)
+        test_link_effects.make(src)
+        for n, lavfi in (("p1.png", "testsrc=s=640x480"), ("p2.png", "smptebars=s=800x600")):
+            subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", lavfi,
+                            "-frames:v", "1", os.path.join(src, n)], check=True)
+        path = os.path.join(src, "project.oncemore.json")
+        with open(path) as f:
+            data = json.load(f)
+        data["titles"].append({"id": "show", "end_action": "menu:main", "slideshow": {
+            "slides": [{"image": "p1.png", "duration": 2}, {"image": "p2.png", "duration": 2}],
+            "transition": "dissolve"}})
+        data["menus"][0]["buttons"].append({"id": "sh", "label": "SHOW", "x": 100, "y": 250,
+                                            "action": "title:show"})
+        with open(path, "w") as f:
+            json.dump(data, f)
+        got = self.both_build(folder, src, lambda out: ["build", src, "-o", out, "--format", "dvd",
+                                                        "--no-cache", "--fast"], "dvd", cache=True)
+        self.assertEqual(len(got[0]), 6)
+        self.assertEqual(got[0], got[1])
+
+        def image_date(image):
+            with open(image, "rb") as f:
+                for sector in range(16, 512):
+                    f.seek(sector * 2048)
+                    d = f.read(2048)
+                    ident, = struct.unpack_from("<H", d, 0)
+                    where, = struct.unpack_from("<I", d, 12)
+                    if ident == 1 and where == sector:
+                        y, mo, da, h, mi, se = struct.unpack_from("<HBBBBB", d, 378)
+                        return datetime.datetime(y, mo, da, h, mi, se, tzinfo=datetime.timezone.utc)
+            self.fail(f"no primary volume descriptor in {image}")
+
+        fixed = ("import datetime as dt, runpy, sys, types\n"
+                 "from oncemore._vendor.udfkit import dvd, bluray\n"
+                 "at = dt.datetime.fromisoformat(sys.argv.pop(1))\n"
+                 "class D(dt.datetime):\n"
+                 "    @classmethod\n"
+                 "    def now(cls, tz=None):\n"
+                 "        return at\n"
+                 "m = types.ModuleType('datetime'); m.__dict__.update(dt.__dict__); m.datetime = D\n"
+                 "dvd.datetime = bluray.datetime = m\n"
+                 "sys.argv[0] = 'oncemore'\n"
+                 "runpy.run_module('oncemore', run_name='__main__', alter_sys=True)\n")
+        # (the Blu-ray image of the project without its slideshow and link
+        # transitions: their HD encodes differ from one Python build to the next)
+        plain = os.path.join(folder, "plain")
+        shutil.copytree(src, plain)
+        bare = test_link_effects.project_data()
+        for m in bare["menus"]:
+            for b in m["buttons"]:
+                b.pop("transition_effect", None)
+                b.pop("transition_duration", None)
+        with open(os.path.join(plain, "project.oncemore.json"), "w") as f:
+            json.dump(bare, f)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        ver = ".".join(map(str, sys.version_info[:3]))
+        for fmt, project in (("dvd", src), ("bluray", plain)):
+            images = []
+            for k in (1, 0):
+                image = os.path.join(folder, f"{fmt}{k}.iso")
+                argv = ["iso", project, "-o", image, "--format", fmt, "--fast", "--no-cache"]
+                if k:
+                    cmd = [BIN, "cli-as", ver] + argv
+                else:
+                    cmd = [sys.executable, "-c", fixed, image_date(images[0]).isoformat()] + argv
+                r = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=folder)
+                self.assertEqual(r.returncode, 0, (fmt, k, r.stdout[-2000:], r.stderr[-2000:]))
+                images.append(image)
+            with open(images[0], "rb") as a, open(images[1], "rb") as b:
+                self.assertTrue(a.read() == b.read(), fmt)
+
     def test_not_ported_commands(self):
         # the commands whose work is not ported read their arguments in
         # full, then stop with a clear message and status 69
