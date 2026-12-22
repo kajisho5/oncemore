@@ -2518,6 +2518,11 @@ same answers from every tool, builds included (DECISIONS §437).
 `tests/rust_mcp_parity.py` feeds both servers the same sessions and compares
 every line they write.
 
+The core asks the disk for its free space before it writes, as Python does (DECISIONS §439).
+The tests that drive the app's page run on the Rust engine too: `python tools/test_part.py --engine
+rust/target/release/oncemore-core`, and in CI the job `ubuntu-app-rust` (§440). A request that fails
+inside the server is answered with an error (code `internal`), and the app goes on.
+
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
 python -m unittest tests.test_rust_parity       # Python and Rust on the same cases
