@@ -28,8 +28,10 @@ jobs:
           python-version: "3.11"
       - name: Install external tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # (an install that hangs is stopped and tried again: one held a run for 30 min, §470)
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          again apt-get update
+          again apt-get install -y --no-install-recommends \
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
@@ -66,8 +68,10 @@ jobs:
           python-version: "3.11"
       - name: Install external tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # (an install that hangs is stopped and tried again: one held a run for 30 min, §470)
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          again apt-get update
+          again apt-get install -y --no-install-recommends \
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
@@ -92,8 +96,10 @@ jobs:
           python-version: "3.11"
       - name: Install external tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # (an install that hangs is stopped and tried again: one held a run for 30 min, §470)
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          again apt-get update
+          again apt-get install -y --no-install-recommends \
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
@@ -124,8 +130,10 @@ jobs:
           python-version: "3.11"
       - name: Install external tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # (an install that hangs is stopped and tried again: one held a run for 30 min, §470)
+          again() { for i in 1 2 3; do sudo timeout -k 10 300 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          again apt-get update
+          again apt-get install -y --no-install-recommends \
             ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
       - name: Browser test dependencies (Playwright, test-only)
         run: |
