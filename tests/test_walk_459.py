@@ -102,6 +102,29 @@ class TestFiles(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_path_typed_before_the_folders_come_stays(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            for command in ("import_disc", "link_files", "burn_image"):
+                with self.subTest(command):
+                    first = []
+                    page.route("**/api/dirs?*", lambda route: first.append(route) if not first else route.continue_())
+                    page.evaluate(f"void runCommand('{command}')")
+                    page.locator("#fb-path").wait_for()
+                    until(page, "true")
+                    page.fill("#fb-path", self.dir)
+                    while not first:
+                        page.wait_for_timeout(50)
+                    first[0].continue_()
+                    page.locator("#fb-list [data-dir]").first.wait_for()
+                    self.assertEqual(page.input_value("#fb-path"), self.dir)
+                    page.press("#fb-path", "Enter")
+                    page.locator("#fb-list [data-dir=media]").wait_for()
+                    page.unroute("**/api/dirs?*")
+                    page.evaluate("closeModal()")
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_no_drive_is_said_before_the_build(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)

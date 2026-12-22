@@ -13283,5 +13283,7 @@ The second half of the walk of §458 (files, saving, checking, building).
 * A picture rate under the lowest one is said in the app's language, with the
   button that splits the show. A result says when the project was changed after
   it. The Build panel keeps its height while a job is shown under it.
+* A path typed in *Import from disc*, *Link files* or *Burn image to disc* before
+  the first folder had been listed was replaced by that folder's path. It stays.
 
 Tests: `tests/test_walk_459.py`, `tests/test_save_safety.py`.

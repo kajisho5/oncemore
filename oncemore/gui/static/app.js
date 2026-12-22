@@ -9536,11 +9536,11 @@ async function burnImageBox() {
     } catch (e) { if (!gone()) $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams({ path, files: "iso" }));
       if (mine !== asked || gone()) return;
-      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -9634,11 +9634,11 @@ async function linkFilesBox(start) {
     } catch (e) { $("#fb-err").textContent = errText(e); }
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "media" } : { files: "media" }));
       if (mine !== asked) return;
-      cur = r; chosen = null; $("#fb-ok").disabled = true; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; chosen = null; $("#fb-ok").disabled = true; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
@@ -10154,11 +10154,11 @@ async function importDiscBox() {
     $("#fb-ok").disabled = false;
   };
   const show = async (path, fallback) => {
-    const mine = ++asked;
+    const mine = ++asked, typed = $("#fb-path").value;    // (a path typed meanwhile stays; §459)
     try {
       const r = await api("/api/dirs?" + new URLSearchParams(path ? { path, files: "iso" } : { files: "iso" }));
       if (mine !== asked) return;
-      cur = r; $("#fb-path").value = r.path; $("#fb-err").textContent = "";
+      cur = r; if ($("#fb-path").value === typed) $("#fb-path").value = r.path; $("#fb-err").textContent = "";
       $("#fb-up").disabled = !r.parent; $("#fb-home").onclick = () => show(r.home);
       const base = r.path.replace(/[\\/]$/, "") + "/";
       $("#fb-list").innerHTML = r.dirs.length || r.files.length
