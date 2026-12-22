@@ -28,6 +28,14 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 - [ ] Speed measured again, Python against Rust, on one machine: the table in `docs/measurements/`
 - [ ] README, the manual, the site and the release notes for 2.0.0
 
-## 4. Needs a person at a Mac before the release
+## 4. Checked without a Mac at hand
 
-- [ ] A build started, stopped and finished; a real disc burned and played; an update from 1.6 to 2.0
+Nobody working on this has a Mac. What a person would try there is done in CI's macOS runners, on the
+app as it is released:
+
+- [ ] A build started, stopped and finished in the app itself
+- [ ] An update from the released 1.6 app to a 2.0 one, by the app's own updater, and back to 1.6
+- [ ] Burning: no runner has a drive, so the commands, their order and what is read from their answers
+      are compared with the Python engine's, which people burn with today
+- [ ] A pre-release (`2.0.0-beta.1`), marked as one, with 1.6 left as the latest: people who have a Mac
+      and a drive can try a real disc before 2.0.0
