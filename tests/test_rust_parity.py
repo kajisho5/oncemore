@@ -494,6 +494,7 @@ class RustParity(unittest.TestCase):
     def test_encode(self):
         self.check7a("encode", {
             "probe": (17, 78), "hdr": (32, 0), "stream_length": (32, 0), "rotation": (32, 0),
+            "cut_off": (38, 0), "picture_length": (32, 0), "last_picture": (38, 0), "check_end": (40, 60),
             "chapters": (32, 0), "float": (32, 0), "ratio": (24, 7), "fit_geometry": (64, 0),
             "video_mode": (64, 0), "is_ivtc": (64, 0), "fill_crop": (64, 0), "pad_color": (64, 0),
             "title_fit": (64, 0), "tone_map_filter": (64, 0), "fit_filter": (64, 0), "is_film": (64, 0),

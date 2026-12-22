@@ -507,6 +507,54 @@ def _encode_world(rng, W, n=6):
     return w
 
 
+def _box(kind, n, wide=False):
+    """The head of an MP4 box of n bytes in all, as hex."""
+    return ((1).to_bytes(4, "big") + kind + n.to_bytes(8, "big") if wide else n.to_bytes(4, "big") + kind).hex()
+
+
+def _whole_and_cut(rng):
+    """Files that say how long they are, and ones that do not: {hex, size}."""
+    ftyp, mkv = _box(b"ftyp", 24) + "00" * 16, "1a45dfa3"
+    n = rng.choice([1000, 70000])
+    body = rng.choice([_box(b"mdat", n), _box(b"mdat", n, True), _box(b"free", 8) + _box(b"moof", n), _box(b"abcd", n)])
+    size = len(ftyp + body) // 2 - 8 + n - (8 if "00000001" == body[:8] else 0)
+    segment = rng.choice(["84" + "00" * 4, "4004" + "00" * 4, "ff", "00" * 9]) + "18538067"
+    segment += rng.choice(["01ffffffffffffff", "0100000000000400", "10000400", "8a", "41"])
+    return rng.choice([
+        {"hex": ftyp + body, "size": size}, {"hex": ftyp + body, "size": size - 1}, {"hex": ftyp + body, "size": size // 2},
+        {"hex": ftyp + body, "size": size + rng.choice([4, 8, 40])}, {"hex": ftyp + _box(b"mdat", 0), "size": n},
+        {"hex": ftyp + "0000000100", "size": 28}, {"hex": ftyp + body, "size": 24 + 9},
+        {"hex": mkv + segment, "size": n}, {"hex": mkv + segment, "size": rng.choice([900, 1040, 1046, 1050, 1100])},
+        {"hex": mkv + segment, "size": 12}, {"hex": "474000", "size": n}, {"hex": ""}, {"hex": "00" * 7}])
+
+
+def _end_cases(rng, E):
+    """What was encoded, against what was asked (§489)."""
+    length = lambda: {"out": rng.choice(["4.137467\n", "4.137467\n\n4.137467\n", "59.9\n", "61.2,\n", "N/A\n", ""])}  # noqa: E731
+    began = lambda: {"out": rng.choice(["1.400000\n", "0.000000\n", "N/A\n", "", "86400.5\n"])}  # noqa: E731
+    packets = lambda: {"out": rng.choice(["", "4.1\n4.2,\n4.17\n", "61.4\nN/A\n60.9\n", "86460.1\n86461.7\n",  # noqa: E731
+                                          "0.5\n", "62.9\n", "3.2\n1.4\n"])}
+    for k in range(48):
+        E("cut_off", [], "m/a.mp4", files={} if k % 12 == 0 else {"m/a.mp4": _whole_and_cut(rng)})
+        E("picture_length", [length()], "/w/t.mpg")
+        E("last_picture", [began()] + [packets() for _ in range(5)], "/m/a.mp4", rng.choice([0.0, 5.25]),
+          rng.choice([61.5, 7200.0, 9.0]))
+    for k in range(160):
+        title, info = {"id": rng.choice(["t1", "it's"]), "name": rng.choice(["", "Recital"]), "source": "m/a.mp4"}, _info(rng)
+        info["duration"] = rng.choice([61.5, 61.5, 7200.0, 4.5])
+        if rng.random() < 0.3:
+            title["clips"] = [rng.choice([
+                {"source": "m/a.mp4", "start": 1.5, "duration": 30.0}, {"source": "m/b.mp4", "duration": 31.5},
+                {"source": "m/p.png", "duration": 5.0, "hold": 5.0}]) for _ in range(rng.randrange(1, 4))]
+        elif rng.random() < 0.1:
+            info["still"] = None
+        files = {} if rng.random() < 0.6 else {rng.choice(["m/a.mp4", "m/b.mp4"]): _whole_and_cut(rng)}
+        answers = [length()]
+        for _ in range(4):
+            answers += [began(), packets()]
+        E("check_end", answers, title, info, "/w/t.mpg", files=files)
+
+
 def encode_cases(rng, folder=None):
     W = _Worlds(folder, "encode")
     out = []
@@ -541,6 +589,7 @@ def encode_cases(rng, folder=None):
         E("stream_length", [rng.choice([{"out": "0.0,0.0,0.04\n9.96,9.96,0.04\n"}, {"out": ""}, {"timeout": True},
                                         {"out": "a,b,c\n1,2\n3.5,N/A,0.5\n"}, {"out": "-5,-5,1\n"}])],
           "/m/c.m2v", rng.choice(["v:0", "a:0"]))
+    _end_cases(rng, E)
     for k in range(40):
         E("rotation", [], rng.choice([{}, {"side_data_list": [{"rotation": -90}]}, {"side_data_list": [{"rotation": 90.4}]},
                                       {"tags": {"rotate": "180"}}, {"tags": {"rotate": "x"}}, {"tags": None},

@@ -1,3 +1,3 @@
 bdmvkit, https://github.com/kajisho5/bdmvkit (LGPL-3.0-or-later, see COPYING and COPYING.LESSER)
-copied from commit 955bc4386a414eec557ba98089576e2319d3c4e2 (claude/title-tail)
+copied from PyPI bdmvkit 0.13.0 (bdmvkit-0.13.0-py3-none-any.whl, sha256 46b3d37df4a76c4adfc3f74bb2b37973ce3d08d3b255a9ba2e4f599af979538c)
 the package bdmvkit/ only; its tests stay upstream

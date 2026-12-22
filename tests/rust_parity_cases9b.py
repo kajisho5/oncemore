@@ -54,6 +54,7 @@ def _bd_defaults(world, run, probes, bd):
         "bluray.check_hardware_output": {"ok": 4},
         "bluray.picture_count": {"ok": 30},
         "bluray.encode_transition": {"files": [["{arg:out}", m2ts]]},
+        "bluray.encode_black": {"files": [["{arg:out}", m2ts]]},
         "bluray.plan": {"ok": {"max_bps": 20000000, "estimated_bytes": 123456789, "capacity": 25025314816,
                                "total_seconds": 10.0, "warnings": ["bd plan note"]}},
         "bdmenu.encode_menu": {"files": [["{arg:work}/menus/{arg:menu}.m2ts", m2ts]],

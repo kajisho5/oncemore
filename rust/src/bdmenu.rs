@@ -669,7 +669,7 @@ pub fn encode_menu(
     inputs.extend(["-f".into(), "sup".into(), "-i".into(), sup.clone()]);
     maps.extend(["-map".into(), format!("{n}:0")]);
     let keys: Vec<f64> = if menu.loop_point != 0.0 && !still { vec![menu.loop_point] } else { vec![] };
-    let vargs = bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false)?;
+    let vargs = bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false, false)?;
     let m2ts = join(&mb.work, &format!("{}.m2ts", menu.id));
     let ig_index = if music.is_some() { 2 } else { 1 };
     let mut args = inputs;

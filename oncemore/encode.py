@@ -196,6 +196,7 @@ def _stream_length(path, stream):
 # -- what was encoded, against what was asked (DECISIONS §489) --
 
 END_SLACK = 0.5          # seconds a title's picture may end early (a few pictures; a rounded time)
+MP4_BOXES = (b"ftyp", b"moov", b"mdat", b"moof", b"wide", b"free", b"skip", b"pnot", b"uuid")
 
 
 def cut_off(path):
@@ -208,18 +209,19 @@ def cut_off(path):
         size = os.path.getsize(path)
         with open(path, "rb") as f:
             head = f.read(64)
-            if head[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip", b"pnot"):
-                at = 0
+            if head[4:8] in MP4_BOXES:
+                at, kind = 0, b""
                 while at + 8 <= size:
                     f.seek(at)
                     box = f.read(16)
-                    n = number(box[:4])
+                    n, kind = number(box[:4]), box[4:8]
                     if n == 1 and len(box) == 16:
                         n = number(box[8:])
                     if n < 8:                   # (0: up to the end of the file)
                         return 0
                     at += n
-                return max(0, at - size)
+                # (some cameras add data of their own at the end, which is no box)
+                return max(0, at - size) if kind in MP4_BOXES else 0
             if head[:4] == b"\x1a\x45\xdf\xa3":
                 def length(at):
                     """(an EBML length at `at`, where it ends); None: unknown."""

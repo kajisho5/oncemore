@@ -306,6 +306,8 @@ def _patches(w, spec):
         (encode, "longest_gop", lambda path: ask("encode.longest_gop", {"path": path})),
         (encode, "audio_rates", lambda path, stream: ask("encode.audio_rates", {"path": path, "stream": stream})),
         (encode, "encode_title", encode_title),
+        (encode, "check_end", lambda t, info, out: ask("encode.check_end", {
+            "title": t.id, "source": t.source, "info": info, "out": out})),
         (subtitles, "load_subtitles", load_subtitles),
         (subtitles, "unfit", unfit),
         (subtitles, "SubtitleRenderer", Renderer),
@@ -337,6 +339,8 @@ def _patches(w, spec):
         (bluray, "picture_count", lambda path: ask("bluray.picture_count", {"path": path})),
         (bluray, "encode_transition", lambda path, info, disc, bps, out, work, fast=False, on_progress=None: ask(
             "bluray.encode_transition", {"path": path, "info": info, "bps": bps, "out": out, "fast": fast})),
+        (bluray, "encode_black", lambda fps, tracks, disc, out, work, cap=None, on_progress=None: ask(
+            "bluray.encode_black", {"fps": fps, "tracks": tracks, "out": out, "cap": cap})),
         (bdmenu, "encode_menu", lambda project, m, work, font, commands, bps, fast=False, on_progress=None,
          probe=None: ask("bdmenu.encode_menu", {"menu": m.id, "work": work, "font": font, "bps": bps,
                                                  "fast": fast})),

@@ -842,6 +842,15 @@ fn program(d: &Json, clip: &dyn Fn(&Json) -> X<String>) -> X<bdmvkit::program::P
             })
             .collect()
     };
+    let sounds = |v: &Json| -> X<Vec<Audio>> {
+        arr(v)
+            .iter()
+            .map(|a| {
+                let a = arr(a);
+                Ok(Audio { coding: ji(&a[0])?, channels: ji(&a[1])?, lang: js(&a[2])?, default: a[3].truthy(), rate: ji(&a[4])? })
+            })
+            .collect()
+    };
     let titles = arr(g(d, "titles"))
         .iter()
         .map(|t| {
@@ -850,13 +859,7 @@ fn program(d: &Json, clip: &dyn Fn(&Json) -> X<String>) -> X<bdmvkit::program::P
                 clip: clip(g(t, "clip"))?,
                 fps: fps(g(t, "fps"))?,
                 chapters: arr(g(t, "chapters")).iter().map(bnum).collect::<X<_>>()?,
-                audio: arr(g(t, "audio"))
-                    .iter()
-                    .map(|a| {
-                        let a = arr(a);
-                        Ok(Audio { coding: ji(&a[0])?, channels: ji(&a[1])?, lang: js(&a[2])?, default: a[3].truthy(), rate: ji(&a[4])? })
-                    })
-                    .collect::<X<_>>()?,
+                audio: sounds(g(t, "audio"))?,
                 subtitles: arr(g(t, "subtitles"))
                     .iter()
                     .map(|x| {
@@ -870,6 +873,11 @@ fn program(d: &Json, clip: &dyn Fn(&Json) -> X<String>) -> X<bdmvkit::program::P
                 popup_buttons: buttons(g(t, "popup_buttons"))?,
                 hold: gb(t, "hold"),
                 angles: arr(g(t, "angles")).iter().map(clip).collect::<X<_>>()?,
+                tail: if g(t, "tail").truthy() { Some(clip(g(t, "tail"))?) } else { None },
+                tail_audio: match g(t, "tail_audio") {
+                    Json::Null => None,
+                    v => Some(sounds(v)?),
+                },
             })
         })
         .collect::<X<_>>()?;

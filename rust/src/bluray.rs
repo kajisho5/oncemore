@@ -109,6 +109,8 @@ pub struct BdDisc {
     /// disc.bluray_quality (x264's CRF)
     pub quality: Json,
     pub hardware: bool,
+    /// disc.bluray_end_black: seconds of black after a title (§488)
+    pub end_black: i64,
 }
 
 impl BdDisc {
@@ -120,6 +122,7 @@ impl BdDisc {
             video: v.get("bluray_video").map_or("1080".into(), |x| x.to_str()),
             quality: v.get("bluray_quality").cloned().unwrap_or(Json::Int(CRF)),
             hardware: v.get("bluray_hardware").is_some_and(|x| x.truthy()),
+            end_black: v.get("bluray_end_black").map_or(5, |x| x.f() as i64),
         }
     }
 
@@ -130,6 +133,7 @@ impl BdDisc {
             video: d.bluray_video.as_str().map_or_else(|| d.bluray_video.to_str(), str::to_string),
             quality: d.bluray_quality.clone(),
             hardware: d.bluray_hardware,
+            end_black: d.bluray_end_black.f() as i64,
         }
     }
 }
@@ -915,7 +919,8 @@ pub fn picture_mode(title: &BdTitle, disc: &BdDisc) -> Result<String> {
     Ok(mode.into())
 }
 
-/// stream_video_args(fps, max_bps, fast, keys, disc, crf, fields)
+/// stream_video_args(fps, max_bps, fast, keys, disc, crf, fields, filled)
+#[allow(clippy::too_many_arguments)]
 pub fn stream_video_args(
     fps: (i64, i64),
     max_bps: &Json,
@@ -924,6 +929,7 @@ pub fn stream_video_args(
     video: &str,
     crf: Option<&Json>,
     fields: bool,
+    filled: bool,
 ) -> Result<Vec<String>> {
     let interlaced = interlaced_format(fps, video)?;
     let fps = bd_fps(fps, video);
@@ -934,22 +940,27 @@ pub fn stream_video_args(
     } else if interlaced {
         x264 += ":fake-interlaced=1:pic-struct=1";
     }
-    let crf = if fast {
-        "24".to_string()
+    // (filled: at max_bps throughout instead of a quality; encode_black)
+    let rate = if filled {
+        x264 += ":cabac=1:8x8dct=1"; // (High profile, which ultrafast alone is not)
+        ["-b:v".to_string(), max_bps.to_str()]
     } else {
-        match crf {
+        let crf = match crf {
+            _ if fast => "24".to_string(),
             None | Some(Json::Null) => CRF.to_string(),
             Some(c) => c.to_str(),
-        }
+        };
+        ["-crf".to_string(), crf]
     };
     let mut args = vec![
         "-c:v".to_string(),
         "libx264".into(),
         "-preset".into(),
         if fast { "ultrafast" } else { "medium" }.into(),
-        "-crf".into(),
-        crf,
-        "-profile:v".into(),
+    ];
+    args.extend(rate);
+    args.extend([
+        "-profile:v".to_string(),
         "high".into(),
         "-level".into(),
         "4.1".into(),
@@ -961,7 +972,7 @@ pub fn stream_video_args(
         x264,
         "-r".into(),
         format!("{}/{}", fps.0, fps.1),
-    ];
+    ]);
     args.extend(strs(&[
         "-pix_fmt", "yuv420p", "-aspect", "16:9", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace",
         "bt709", "-forced-idr", "1",
@@ -991,7 +1002,7 @@ pub fn video_args(title: &BdTitle, disc: &BdDisc, max_bps: &Json, fast: bool) ->
     let rate = bd_fps(fps, &disc.video);
     let keys = key_times(&title.e.chapters, rate)?;
     let fields = picture_mode(title, disc)? == "interlaced";
-    stream_video_args(fps, max_bps, fast, &keys, &disc.video, Some(&disc.quality), fields)
+    stream_video_args(fps, max_bps, fast, &keys, &disc.video, Some(&disc.quality), fields, false)
 }
 
 // -- the Mac's hardware encoder -------------------------------------------------------
@@ -1389,7 +1400,7 @@ pub fn encode_transition(
     };
     let graph = format!("[0:v:0]{vf}[v];{sound}");
     let mut args = vec!["-i".to_string(), path.into(), "-filter_complex".into(), graph, "-map".into(), "[v]".into(), "-map".into(), "[a]".into()];
-    args.extend(stream_video_args(disc.fps, max_bps, fast, &[], &disc.video, None, false)?);
+    args.extend(stream_video_args(disc.fps, max_bps, fast, &[], &disc.video, None, false, false)?);
     args.extend(strs(&["-c:a", "ac3", "-b:a", "192000", "-ar", "48000", "-ac", "2"]));
     args.extend(["-streamid".to_string(), format!("0:{VIDEO_PID}"), "-streamid".into(), format!("1:{AUDIO_PID}")]);
     args.extend(["-t".to_string(), f3(duration)?]);
@@ -1404,6 +1415,101 @@ pub fn encode_transition(
         on_progress,
         Some(work),
         &format!("ffmpeg (transition {})", pypath::basename(path)),
+        Some(th),
+    )?;
+    Ok(out_path.into())
+}
+
+// -- the black after a title (disc.bluray.end_black, DECISIONS §488) -------------------
+//
+// What it is for, and why it is black with a little noise: oncemore/bluray.py.
+
+/// The black after a title (§488): much data, little to see
+pub const BLACK_BPS: i64 = 36_000_000;
+
+/// {title id: (rate, languages)} of black_titles
+pub type BlackTitles = Vec<(String, (i64, i64), Vec<String>)>;
+
+/// black_titles(project): the titles that get the black after them, each
+/// with its rate and its sound tracks' languages
+pub fn black_titles(project: &Project, titles: &[BdTitle]) -> Result<BlackTitles> {
+    let disc = BdDisc::of(&project.disc);
+    if disc.end_black == 0 {
+        return Ok(vec![]);
+    }
+    let ids = bdmvkit::nav::tailed(&program(project, titles, &Parts::default())?).map_err(library)?;
+    titles
+        .iter()
+        .filter(|t| ids.contains(&t.e.id))
+        .map(|t| {
+            let langs = audio_streams(t)?.into_iter().map(|(_, _, lang, _)| lang).collect();
+            Ok((t.e.id.clone(), bd_fps(title_fps(t, &disc), &disc.video), langs))
+        })
+        .collect()
+}
+
+/// black_bps(tracks, cap): the rate of its picture beside its sound tracks
+pub fn black_bps(tracks: i64, cap: Option<i64>) -> i64 {
+    cap.map_or(BLACK_BPS, |c| BLACK_BPS.min(c - tracks * MENU_AUDIO_BPS).max(1_000_000))
+}
+
+/// black_bytes(project, cap): what the disc's black clips take at most
+pub fn black_bytes(project: &Project, titles: &[BdTitle], cap: Option<i64>) -> Result<i64> {
+    let mut clips: Vec<((i64, i64), Vec<String>)> = vec![];
+    for (_, rate, langs) in black_titles(project, titles)? {
+        if !clips.contains(&(rate, langs.clone())) {
+            clips.push((rate, langs));
+        }
+    }
+    let seconds = BdDisc::of(&project.disc).end_black;
+    let bits: i64 = clips
+        .iter()
+        .map(|(_, langs)| langs.len() as i64)
+        .map(|n| (black_bps(n, cap) + n * MENU_AUDIO_BPS) * seconds + VBV_BUFFER)
+        .sum();
+    Ok((bits as f64 / 8.0 * (1.0 + 2.0 * DISC_SAFETY)) as i64)
+}
+
+/// encode_black(fps, tracks, disc, out_path, work, cap, on_progress): the
+/// clip played after a title
+#[allow(clippy::too_many_arguments)]
+pub fn encode_black(
+    enc: &mut Encoder,
+    fps: (i64, i64),
+    tracks: i64,
+    disc: &BdDisc,
+    out_path: &str,
+    work: &str,
+    cap: Option<i64>,
+    on_progress: Progress,
+) -> Result<String> {
+    let (w, h) = frame_size(&disc.video)?;
+    let rate = bd_fps(fps, &disc.video);
+    let mut args = strs(&["-f", "lavfi", "-i"]);
+    args.push(format!(
+        "color=c=black:s={w}x{h}:r={}/{},format=yuv420p,noise=c0_seed=1:c0_strength=2:c0_flags=t+u",
+        rate.0, rate.1
+    ));
+    args.extend(strs(&["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000", "-map", "0:v"]));
+    args.extend(["-streamid".to_string(), format!("0:{VIDEO_PID}")]);
+    for k in 0..tracks {
+        args.extend(["-map".to_string(), "1:a".into(), "-streamid".into(), format!("{}:{}", k + 1, AUDIO_PID + k)]);
+    }
+    args.extend(stream_video_args(fps, &Json::Int(black_bps(tracks, cap)), true, &[], &disc.video, None, false, true)?);
+    args.extend(["-c:a".to_string(), "ac3".into(), "-b:a".into(), MENU_AUDIO_BPS.to_string()]);
+    args.extend(strs(&["-ar", "48000", "-ac", "2"]));
+    args.extend(["-t".to_string(), disc.end_black.to_string()]);
+    args.extend(m2ts_args(out_path));
+    let log = pypath::join(&pypath::join(work, "logs"), &format!("{}.log", pypath::basename(out_path)));
+    let mut through = through_nulls();
+    let th: Through = &mut through;
+    enc.run_ffmpeg(
+        &args,
+        disc.end_black as f64,
+        &log,
+        on_progress,
+        Some(work),
+        "ffmpeg (the black after a title)",
         Some(th),
     )?;
     Ok(out_path.into())
@@ -1625,13 +1731,15 @@ pub struct Parts {
     pub transitions: Vec<(String, String)>,
     /// {title id: [the .m2ts of its angles 2, 3 ...]}
     pub angles: Vec<(String, Vec<String>)>,
+    /// {title id: the .m2ts of the black after it} (encode_black)
+    pub tails: Vec<(String, String)>,
 }
 
 fn find<'a, T>(list: &'a [(String, T)], k: &str) -> Option<&'a T> {
     list.iter().find(|(x, _)| x == k).map(|(_, v)| v)
 }
 
-/// program(project, clips, menus, popups, transitions, angles): the
+/// program(project, clips, menus, popups, transitions, angles, tails): the
 /// project as a bdmvkit Program (titles: each title's BdTitle)
 pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<Program> {
     let disc = BdDisc::of(&project.disc);
@@ -1679,6 +1787,22 @@ pub fn program(project: &Project, titles: &[BdTitle], parts: &Parts) -> Result<P
             popup_buttons: vec![],
             hold: t.hold,
             angles: find(&parts.angles, &t.e.id).cloned().unwrap_or_default(),
+            tail_audio: match find(&parts.tails, &t.e.id) {
+                Some(_) => Some(
+                    audio_streams(t)?
+                        .into_iter()
+                        .map(|(_, _, lang, _)| bp::Audio {
+                            coding: CODING_AC3,
+                            channels: 2,
+                            lang,
+                            default: false,
+                            rate: 48000,
+                        })
+                        .collect(),
+                ),
+                None => None,
+            },
+            tail: find(&parts.tails, &t.e.id).cloned(),
         });
     }
     let mut menus = vec![];
