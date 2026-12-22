@@ -13822,7 +13822,8 @@ nobody could have told which one it was.
   the list.
 
 `tests/test_lines_484.py`, `tests/test_thumb_483.py`; buttons with lines in
-`tests/rust_parity_cases8a.py`.
+`tests/rust_parity_cases8a.py`. Those cases came upon one the two sides did apart: with no ffmpeg
+found, a thumbnail's log is begun before the error, and the Rust side left it out.
 
 ## 485. What is seen is pressed, by a test
 
