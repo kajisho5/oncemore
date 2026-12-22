@@ -37,7 +37,7 @@ pub fn oncemore_error(message: String, code: &str, params: Json, hint: Option<&s
         ("params", params),
         ("hint", hint.map_or(Json::Null, Json::str)),
     ]);
-    PyErr { kind: "OncemoreError".into(), message: format!("{message}\0{}", json::dumps(&extra)) }
+    PyErr { kind: "OncemoreError".into(), message: format!("{message}\0\0{}", json::dumps(&extra)) }
 }
 
 /// ProjectError(message, issues, code, params), its extras after a NUL
@@ -47,12 +47,12 @@ pub fn project_error(message: &str, code: &str, issues: Vec<Json>) -> PyErr {
 
 pub fn project_error_with(message: &str, code: &str, params: Json, issues: Vec<Json>) -> PyErr {
     let extra = obj(vec![("code", Json::str(code)), ("params", params), ("issues", Json::Arr(issues))]);
-    PyErr { kind: "ProjectError".into(), message: format!("{message}\0{}", json::dumps(&extra)) }
+    PyErr { kind: "ProjectError".into(), message: format!("{message}\0\0{}", json::dumps(&extra)) }
 }
 
 /// (message, code, issues) of a ProjectError made by project_error
 pub fn project_error_parts(e: &PyErr) -> (String, String, Vec<Json>) {
-    match e.message.split_once('\0') {
+    match e.message.split_once("\0\0") {
         Some((m, x)) => {
             let x = json::parse(x).unwrap_or(Json::Null);
             let code = x.get("code").and_then(Json::as_str).unwrap_or("").to_string();

@@ -489,7 +489,7 @@ pub trait Host {
         fast: bool,
         cache: bool,
     ) -> Result<Json>;
-    fn remove_on_failure(&self, build_dir: &str, e: &PyErr);
+    fn remove_on_failure(&self, build_dir: &str, e: PyErr) -> PyErr;
     fn step(&self, step: &str, message: &str, item: &str);
     fn now(&self) -> String;
 }
@@ -548,8 +548,7 @@ pub fn run(
         let (res, checked) = match r {
             Ok(x) => x,
             Err(e) => {
-                host.remove_on_failure(&build_dir, &e);
-                return Err(e);
+                return Err(host.remove_on_failure(&build_dir, e));
             }
         };
         pyos::rmtree(&build_dir);

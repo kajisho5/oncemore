@@ -39,6 +39,9 @@ pub struct Cx {
     pub home: String,
     pub py311: bool,
     pub v313: bool,
+    /// platform.python_version() of the Python answered as; "none" for the
+    /// program by itself
+    pub python: String,
 }
 
 /// What build.inspect found, and build.summary of it.
@@ -58,6 +61,7 @@ impl Cx {
     pub fn tools<R>(&self, f: impl FnOnce(&mut Tools) -> Result<R>) -> Result<R> {
         let mut host = ProcessHost::new(&crate::gui::sys::bundled_dir());
         host.py312 = !self.py311;
+        host.python = self.python.clone();
         let mut t = Tools::new(&mut host);
         f(&mut t)
     }
@@ -90,14 +94,23 @@ impl Cx {
 
     /// `f` with the build flow of oncemore.build on the project.
     pub fn flow<R>(&self, rep: &mut Reporter, p: &mut Project, f: impl FnOnce(&mut Build, &mut Project) -> Result<R>) -> Result<R> {
+        let first = p.clone();
+        self.flows(rep, Some(&first), |b| f(b, p))
+    }
+
+    /// `f` with the build flow; `first`: the project it starts with, when
+    /// there is one
+    pub fn flows<R>(&self, rep: &mut Reporter, first: Option<&Project>, f: impl FnOnce(&mut Build) -> Result<R>) -> Result<R> {
         let bundled = crate::gui::sys::bundled_dir();
         let (mut h1, mut h2) = (ProcessHost::new(&bundled), ProcessHost::new(&bundled));
         h1.py312 = !self.py311;
         h2.py312 = !self.py311;
         let (mut t1, mut t2) = (Tools::new(&mut h1), Tools::new(&mut h2));
         let mut env = ProdEnv::new(&mut t1, &mut t2, rep, self.font.clone(), self.candidates(), self.py311);
-        buildflow::Env::sees(&mut env, p, None, &[]);
-        f(&mut Build::new(&mut env), p)
+        if let Some(p) = first {
+            buildflow::Env::sees(&mut env, p, None, &[]);
+        }
+        f(&mut Build::new(&mut env))
     }
 
     /// build.inspect and build.summary, `fmt` the format checked for

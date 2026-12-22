@@ -442,6 +442,7 @@ impl<'e> Build<'e> {
         ])?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
+        self.env.sees(p, Some(&work), &plan.probes);
         let r = (|| -> Result<()> {
             pyos::makedirs(&join(&work, "logs"), false)?;
             pyos::makedirs(&join(&work, "titles"), false)?;

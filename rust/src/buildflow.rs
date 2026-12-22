@@ -27,7 +27,7 @@ use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
-mod bd;
+pub mod bd;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -3501,6 +3501,7 @@ impl<'e> Build<'e> {
         ])?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
+        self.env.sees(p, Some(&work), &plan.probes);
         let r = (|| -> Result<()> {
             pyos::makedirs(&join(&work, "logs"), false)?;
             for &i in &wanted {

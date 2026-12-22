@@ -680,3 +680,39 @@ pub fn writable(p: &str) -> bool {
     // SAFETY: a NUL-terminated path, read only
     unsafe { access(c.as_ptr(), 2) == 0 }
 }
+
+/// datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+pub fn utc_iso() -> String {
+    let secs = now().floor() as i64;
+    let (days, s) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    // (the civil date of a day count from 1970-01-01)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}+00:00", s / 3600, s / 60 % 60, s % 60)
+}
+
+extern "C" {
+    fn uname(buf: *mut u8) -> i32;
+}
+
+/// platform.system(), platform.release(), platform.machine()
+pub fn platform() -> [String; 3] {
+    // (struct utsname: names of 65 bytes each on Linux, 256 on macOS)
+    let n = if cfg!(target_os = "macos") { 256 } else { 65 };
+    let mut buf = vec![0u8; 4096];
+    // SAFETY: uname fills one struct utsname, at most 6 * 256 bytes.
+    if unsafe { uname(buf.as_mut_ptr()) } != 0 {
+        return Default::default();
+    }
+    let field = |k: usize| {
+        let b = &buf[k * n..(k + 1) * n];
+        String::from_utf8_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(n)]).into_owned()
+    };
+    [field(0), field(2), field(4)]
+}

@@ -178,7 +178,7 @@ const MEDIA_EXT: [(&str, &[&str]); 6] = [
 const UNDRAWN_IMAGES: [&str; 3] = [".tif", ".tiff", ".tga"];
 const SKIP_DIRS: [&str; 5] = ["output", "exports", ".work", "__pycache__", "node_modules"];
 const REMOVED_DIR: &str = "removed";
-const BACKUP_DIR: &str = ".oncemore-backup";
+pub const BACKUP_DIR: &str = ".oncemore-backup";
 const BACKUP_EVERY: f64 = 300.0;
 const BACKUP_KEEP: usize = 30;
 pub const RECENT_KEEP: usize = 10;
@@ -441,10 +441,10 @@ fn check(app: &App, data: &Json) -> Res<Json> {
 
 /// App.backup(force): the project file kept as it is now, at most every
 /// BACKUP_EVERY seconds; the newest BACKUP_KEEP kept
-pub fn backup(app: &App, force: bool) -> std::io::Result<()> {
+pub fn backup(app: &App, force: bool) -> std::io::Result<Option<String>> {
     let path = app.path();
     if !sys::isfile(&path) {
-        return Ok(());
+        return Ok(None);
     }
     let d = join(&app.dir(), BACKUP_DIR);
     std::fs::create_dir_all(&d)?;
@@ -458,7 +458,7 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<()> {
     if let Some(last) = names.last() {
         let at = std::fs::metadata(join(&d, last)).map(|m| sys::mtime_of(&m))?;
         if !force && now - at < BACKUP_EVERY {
-            return Ok(());
+            return Ok(None);
         }
     }
     let (y, mo, da, h, mi, s) = sys::localtime(now);
@@ -480,14 +480,22 @@ pub fn backup(app: &App, force: bool) -> std::io::Result<()> {
         .set_times(std::fs::FileTimes::new().set_accessed(t).set_modified(t))?;
     let mut all: Vec<String> = names.clone();
     if !all.contains(&name) {
-        all.push(name);
+        all.push(name.clone());
     }
     all.sort_by_key(|n| backup_order(n));
     let drop = all.len().saturating_sub(BACKUP_KEEP);
     for old in &all[..drop] {
         std::fs::remove_file(join(&d, old))?;
     }
-    Ok(())
+    Ok(Some(name))
+}
+
+/// App.save(data) as the engine's own writes call it
+pub fn save_plain(app: &App, data: &Json) -> crate::errors::Result<String> {
+    save(app, data, None, None, None, false).map_err(|_| crate::errors::PyErr {
+        kind: "OSError".into(),
+        message: format!("{} could not be written", app.path()),
+    })
 }
 
 /// App.save(data, rev, tag, follows, force): the file written, its new revision

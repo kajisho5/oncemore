@@ -10,6 +10,8 @@
 
 use std::cell::OnceCell;
 
+mod media;
+
 use crate::argparse::{Flavor, Io, Namespace, Stop};
 use crate::build::{self, Built, Host};
 use crate::errors::{raise, PyErr, Result};
@@ -46,6 +48,10 @@ pub struct Env {
     pub seed: i64,
     /// whether stderr is a terminal
     pub stderr_tty: bool,
+    /// the process's own streams, written as the lines come
+    pub live: bool,
+    /// the version of the Python answered as ("none": the program by itself)
+    pub python: String,
 }
 
 impl Env {
@@ -76,6 +82,8 @@ impl Env {
             // ($ONCEMORE_SEED: the parity test's, which seeds Python's too)
             seed: var("ONCEMORE_SEED").and_then(|v| v.parse().ok()).unwrap_or(seed & 0x7fff_ffff_ffff),
             stderr_tty,
+            live: false,
+            python: "none".into(),
         }
     }
 
@@ -497,7 +505,8 @@ struct Raised {
     extra: Vec<(String, Json)>,
 }
 
-const ONCEMORE_ERRORS: [&str; 5] = ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled"];
+const ONCEMORE_ERRORS: [&str; 6] =
+    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled", "PsdError"];
 
 fn taken_apart(e: &PyErr) -> Raised {
     let (message, extra) = if let Some((m, x)) = e.message.split_once("\0\0") {
@@ -631,7 +640,7 @@ fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
             Some(x) => r = x,
             None => {
                 // (an error Python does not catch: its traceback, the last line the same)
-                rep.err.push_str(&format!(
+                rep.write_err(&format!(
                     "Traceback (most recent call last):\n  (oncemore-core)\n{}: {}\n",
                     r.class, r.message
                 ));
@@ -832,10 +841,11 @@ impl Run<'_> {
     }
 
     fn validate(&mut self) -> Result<i32> {
-        if !self.flag("no_media") {
-            return not_ported("validate", "the media checks (build.inspect, ffprobe)");
-        }
         let fmt = self.str("format");
+        if !self.flag("no_media") {
+            let p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
+            return self.validate_media(p, fmt.as_deref());
+        }
         let p = self.load(&self.str("project").unwrap_or_default(), false, fmt.as_deref())?;
         let ids = |xs: Vec<&str>| Json::Arr(xs.into_iter().map(s).collect());
         let mut data = vec![
@@ -853,41 +863,12 @@ impl Run<'_> {
         self.result(Json::Obj(data), "Project is valid (media not checked).".into())
     }
 
-    /// {menu id: buttons} from menu.MenuBuilder.layout, for simulate
-    fn layouts(&self, p: &Project, work: &str) -> Result<Vec<(String, Vec<simulate::Geom>)>> {
-        let mut host = crate::tools::ProcessHost::new(&crate::gui::sys::bundled_dir());
-        host.py312 = self.env.flavor.minor != 11;
-        let mut t = crate::tools::Tools::new(&mut host);
-        let fc = crate::gui::sys::SysFc;
-        let mut mb = crate::menu::MenuBuilder::new(p, work, false, None, &mut t, &fc, font_candidates(&self.env.home))?;
-        let mut out = vec![];
-        for m in &p.menus {
-            let geoms = mb.layout(m, None)?;
-            out.push((
-                m.id.clone(),
-                geoms
-                    .into_iter()
-                    .map(|g| simulate::Geom { id: Json::Str(g.id), nav: g.nav, auto: g.auto, action: g.action })
-                    .collect(),
-            ));
-        }
-        Ok(out)
-    }
-
     fn simulate(&mut self) -> Result<i32> {
-        let p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
-        // (before the layout, which Python makes first: a title made of
-        // clips stops here either way, and its menus are not drawn for nothing)
+        let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        // the menus as they will be drawn (MenuBuilder.layout; §430)
+        let layouts = if self.flag("simple_layout") { vec![] } else { self.cx().layouts(&p)? };
         if p.titles.iter().any(|t| !t.clips.is_empty()) {
-            return not_ported("simulate", "the clips' lengths (encode.probe) for a title made of clips");
-        }
-        let mut layouts = vec![];
-        if !self.flag("simple_layout") {
-            // the menus as they will be drawn (MenuBuilder.layout; §430)
-            let work = pyos::mkdtemp("oncemore-sim-")?;
-            let laid = self.layouts(&p, &work);
-            pyos::rmtree(&work);
-            layouts = laid?;
+            self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
         let mut sim = simulate::Simulator::new(&p, self.env.seed, self.env.flavor.minor == 11);
         sim.layouts = layouts;
@@ -970,73 +951,6 @@ impl Run<'_> {
         self.result(data, lines.join("\n"))
     }
 
-    /// `oncemore build` (DVD, step 10a, §435; Blu-ray and AVCHD, step 10b,
-    /// §436) and `oncemore iso` (step 10b) on the production Env; a build
-    /// request, --at and the web version are not ported yet
-    fn build_disc(&mut self, iso: bool) -> Result<i32> {
-        let command = if iso { "iso" } else { "build" };
-        let needs = "the build (encode, menu, the disc writers)";
-        if self.str("request").is_some_and(|r| !r.is_empty()) || self.str("at").is_some_and(|a| !a.is_empty()) {
-            return not_ported(command, needs);
-        }
-        let fmt = self.str("format").filter(|f| !f.is_empty());
-        let mut p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
-        let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
-        if fmt == "web" {
-            return not_ported(command, needs);
-        }
-        let iso_tool = self.str("iso_tool").unwrap_or_else(|| "auto".into());
-        if iso && fmt == "bluray" && iso_tool != "auto" && iso_tool != "builtin" {
-            return crate::errors::oncemore(
-                "OncemoreError",
-                "Blu-ray images are written by the built-in UDF 2.50 writer",
-                vec![("hint", s("Leave out --iso-tool."))],
-            );
-        }
-        let what = match (iso, fmt.as_str()) {
-            (true, "bluray") => "bluray_iso",
-            (true, _) => "iso",
-            (false, "bluray") => "bluray",
-            (false, "avchd") => "avchd",
-            _ => "dvd",
-        };
-        let py311 = self.env.flavor.minor == 11;
-        let out = self.str("output").unwrap_or_default();
-        let (fast, keep, cache) = (self.flag("fast"), self.flag("keep_work"), !self.flag("no_cache"));
-        let build_dir = self.str("build_dir").filter(|d| !d.is_empty());
-        let font = self.env.font.clone();
-        let cands = font_candidates(&self.env.home);
-        let res = crate::prodenv::build_any(what, &mut p, &out, &mut self.rep, fast, keep, cache, &iso_tool,
-                                            build_dir.as_deref(), font, cands, py311)?;
-        let g = |k: &str| res.get(k).cloned().unwrap_or(Json::Null);
-        let gib = |k: &str| format!("{} GiB", crate::py::fixed(g(k).f() / (1u64 << 30) as f64, 2));
-        let human = match what {
-            "bluray_iso" => format!("Blu-ray image written to {} ({}, UDF 2.50)", g("iso").to_str(), gib("iso_bytes")),
-            "iso" => {
-                let mut msg = format!("ISO written to {} ({}, {})", g("iso").to_str(), gib("iso_bytes"), g("iso_tool").to_str());
-                let lb = g("layer_break");
-                if lb.truthy() {
-                    let f = |k: &str| lb.get(k).cloned().unwrap_or(Json::Null).to_str();
-                    msg += &format!(
-                        "\nLayer break: sector {} (title {}, chapter {}); give it to the burning tool, as `oncemore burn` does",
-                        f("sector"),
-                        f("title"),
-                        f("chapter")
-                    );
-                }
-                msg
-            }
-            "avchd" => format!(
-                "AVCHD written to {} ({}); copy the folder PRIVATE to the root of an SD card or USB stick",
-                g("avchd").to_str(),
-                gib("bytes")
-            ),
-            "bluray" => format!("BDMV written to {} ({})", g("bdmv").to_str(), gib("bytes")),
-            _ => format!("VIDEO_TS written to {} ({})", g("video_ts").to_str(), gib("bytes")),
-        };
-        self.result(res, human)
-    }
-
     fn convert_chapter_menu(&mut self) -> Result<i32> {
         let title = self.str("title").unwrap_or_default();
         let build = |data: &Json, path: &str, check: bool| self.build(data, path, check, None);
@@ -1066,7 +980,7 @@ impl Run<'_> {
         if !given("project") || !given("names") {
             return oncemore_err("OncemoreError", "give a project and --names (or --template FILE.xlsx)", None);
         }
-        not_ported("chapters", "the silences and the marker sound found in the recording (silencechapters, ffmpeg)")
+        self.chapters_from_silence()
     }
 
     /// _chapter_title(project, wanted)
@@ -1157,11 +1071,11 @@ impl Run<'_> {
     }
 
     fn export_chapters(&mut self) -> Result<i32> {
-        let p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
-        let title = self.chapter_title(&p)?;
-        if title.clip_chapters {
-            return not_ported("export-chapters", "the clips' lengths (encode.probe) for a chapter at every clip");
+        let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        if self.chapter_title(&p)?.clip_chapters {
+            self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
+        let title = self.chapter_title(&p)?;
         let output = self.str("output");
         let fmt = match self.str("format").filter(|f| !f.is_empty()) {
             Some(f) => f,
@@ -1621,33 +1535,6 @@ pub fn contract() -> Json {
     ])
 }
 
-/// The commands that run for real here, and what each of the others needs.
-pub const NOT_PORTED_COMMANDS: [(&str, &str); 23] = [
-    ("doctor", "the programs' checks (tools)"),
-    ("init", "the sample project and its media (scaffold, ffmpeg)"),
-    ("testdisc", "the test disc's media (testdisc, ffmpeg)"),
-    ("split-disc", "the media checks (build.inspect, ffprobe)"),
-    ("import-psd", "the menu's pictures written (psdmenu's files)"),
-    ("scenes", "the scene changes found (encode, ffmpeg)"),
-    ("request", "the media checks (build.inspect, ffprobe)"),
-    ("build", "the build (encode, menu, the disc writers)"),
-    ("export-mp4", "the build (encode)"),
-    ("iso", "the build (encode, menu, the disc writers)"),
-    ("batch", "the build (encode, menu, the disc writers)"),
-    ("queue", "the build (encode, menu, the disc writers)"),
-    ("burn", "the burner (burn)"),
-    ("transcode", "the encoder (encode)"),
-    ("preview-menu", "the menus' pictures (menu, ffmpeg)"),
-    ("print-files", "the printables' pictures (printables, ffmpeg)"),
-    ("import-disc", "the disc reader (discread)"),
-    ("gui", "the app's server (web)"),
-    ("mcp", "the MCP server (mcp)"),
-    ("validate", "the media checks (build.inspect, ffprobe); --no-media runs"),
-    ("simulate", "the menus' layout (menu.MenuBuilder) and clips' lengths (encode.probe); --simple-layout runs"),
-    ("chapters", "the silences found (silencechapters, ffmpeg); --template runs"),
-    ("export-chapters", "the clips' lengths (encode.probe) for a chapter at every clip"),
-];
-
 /// `python -m oncemore ARGS`: the exit status; the output in `io`.
 pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     let ns = match cli::parse(argv, env.flavor, env.columns, io) {
@@ -1663,8 +1550,24 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         return crate::mcp::serve(roots, env);
     }
     // -- end of step 8d --
+    if func == "cmd_gui" {
+        // (the app's server, as `oncemore-core gui` starts it)
+        let mut a = vec![];
+        let port = ns.get("port").map(Json::to_str).unwrap_or_default();
+        if !matches!(port.as_str(), "" | "0" | "None") {
+            a.push(format!("--port={port}"));
+        }
+        for (k, v) in [("no_browser", "--no-browser"), ("json", "--json"), ("verbose", "--verbose")] {
+            if ns.get(k).is_some_and(Json::truthy) {
+                a.push(v.into());
+            }
+        }
+        a.push(pypath::abspath(&ns.str("project").unwrap_or_else(|| ".".into())));
+        return crate::gui::main(&a);
+    }
     let mut r = Run { args: ns, env, rep: Reporter::new(json_mode, verbose, env.stderr_tty) };
-    let done = match func.as_str() {
+    r.rep.live = env.live;
+    let act = |r: &mut Run| match func.as_str() {
         "cmd_new" => r.new_project(),
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
@@ -1678,14 +1581,29 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_template" => r.template(),
         "cmd_build" => r.build_disc(false),
         "cmd_iso" => r.build_disc(true),
-        other => {
-            let name = other.trim_start_matches("cmd_").replace('_', "-");
-            let name = if name == "preview" { "preview-menu".to_string() } else { name };
-            let needs = NOT_PORTED_COMMANDS.iter().find(|(c, _)| *c == name).map_or("modules not ported yet", |x| x.1);
-            not_ported(&name, needs)
-        }
+        "cmd_doctor" => r.doctor(),
+        "cmd_init" => r.init(),
+        "cmd_testdisc" => r.testdisc(),
+        "cmd_split_disc" => r.split_disc(),
+        "cmd_import_psd" => r.import_psd(),
+        "cmd_scenes" => r.scenes(),
+        "cmd_request" => r.request(),
+        "cmd_export_mp4" => r.export_mp4(),
+        "cmd_batch" => r.batch(),
+        "cmd_queue" => r.queue(),
+        "cmd_burn" => r.burn(),
+        "cmd_transcode" => r.transcode(),
+        "cmd_preview" => r.preview(),
+        "cmd_print_files" => r.print_files(),
+        "cmd_import_disc" => r.import_disc(),
+        other => not_ported(other.trim_start_matches("cmd_"), "modules not ported yet"),
     };
+    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), false) };
     let code = match done {
+        Err(_) if interrupted => {
+            let _ = r.rep.error(&Json::str("interrupted"), &Json::Null, &[]);
+            130
+        }
         Ok(c) => c,
         Err(e) if e.kind == "NotPorted" => {
             let x = taken_apart(&e);

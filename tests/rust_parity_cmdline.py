@@ -460,23 +460,6 @@ def run_cases(rng, folder):
     return out
 
 
-def not_ported_vectors(rng, folder):
-    """Runs the Rust core stops with NOT_PORTED, the arguments read in full."""
-    # (simulate reads its project first: one with a title made of clips; §430)
-    rich = os.path.join(folder, "np-space", "rich")
-    if not os.path.isdir(rich):
-        workspace(rng, os.path.join(folder, "np-space"))
-    out = [["doctor"], ["init", "x"], ["testdisc", "x"], ["validate", "basic"], ["split-disc", "basic"],
-           ["simulate", rich, "--simple-layout"], ["import-psd", "basic", "x.psd", "--menu", "m"], ["scenes", "x.mp4"], ["request", "r.json"], ["build", "basic", "-o", "out", "--at", "23:00"],
-           ["export-mp4", "basic", "-o", "x.mp4"], ["iso", "basic", "-o", "x.iso", "--at", "23:00"],
-           ["batch", "basic", "examples/batch/sessions.csv", "-o", "out"], ["queue", "basic", "batch"],
-           ["burn", "x.iso"], ["transcode", "basic"], ["preview-menu", "basic", "-o", "x.png"],
-           ["print-files", "basic", "-o", "out"], ["import-disc", "x.iso", "out"], ["gui", "--no-browser"],
-           ["chapters", "basic", "--names", "x.csv"]]
-    # (mcp runs since step 8d: tests/rust_mcp_parity.py, DECISIONS §422)
-    return out
-
-
 # -- the Python side of the driver -------------------------------------------------------
 
 def _listing(root):

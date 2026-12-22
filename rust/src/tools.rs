@@ -1399,7 +1399,7 @@ pub struct ProcessHost {
 
 impl ProcessHost {
     pub fn new(bundled: &str) -> ProcessHost {
-        ProcessHost { bundled: bundled.into(), python: String::new(), py312: true, start: std::time::Instant::now() }
+        ProcessHost { bundled: bundled.into(), python: "none".into(), py312: true, start: std::time::Instant::now() }
     }
 }
 
@@ -1454,7 +1454,8 @@ impl Host for ProcessHost {
     }
 
     fn uname(&self) -> [String; 4] {
-        [std::env::consts::OS.into(), String::new(), std::env::consts::ARCH.into(), self.python.clone()]
+        let [system, release, machine] = crate::gui::sys::platform();
+        [system, release, machine, self.python.clone()]
     }
 
     fn spawn(&mut self, s: &Spawn, each: Option<&mut dyn FnMut(&[u8])>) -> Result<Ran> {

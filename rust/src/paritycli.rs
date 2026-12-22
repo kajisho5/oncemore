@@ -65,8 +65,10 @@ fn tty(fd: i32) -> bool {
 
 /// The command line on this process's own arguments, environment and
 /// streams: its exit status.
-pub fn main(args: &[String], flavor: Flavor) -> i32 {
-    let env = Env::from_process(flavor, columns(), tty(2));
+pub fn main(args: &[String], flavor: Flavor, python: &str) -> i32 {
+    let mut env = Env::from_process(flavor, columns(), tty(2));
+    env.live = true;
+    env.python = python.into();
     let mut io = Io::default();
     let code = clirun::run(args, &env, &mut io);
     let _ = std::io::stdout().write_all(io.out.as_bytes());
@@ -87,11 +89,11 @@ fn flavor_of(v: &str) -> Flavor {
 pub fn entry(argv: &[String]) -> Option<i32> {
     let name = argv.first().map(|a| oncemore_core::pypath::basename(a)).unwrap_or_default();
     if name == cli::PROG {
-        return Some(main(&argv[1..], Flavor::default_flavor()));
+        return Some(main(&argv[1..], Flavor::default_flavor(), "none"));
     }
     match argv.get(1).map(String::as_str) {
-        Some("cli") => Some(main(&argv[2..], Flavor::default_flavor())),
-        Some("cli-as") if argv.len() >= 3 => Some(main(&argv[3..], flavor_of(&argv[2]))),
+        Some("cli") => Some(main(&argv[2..], Flavor::default_flavor(), "none")),
+        Some("cli-as") if argv.len() >= 3 => Some(main(&argv[3..], flavor_of(&argv[2]), &argv[2])),
         _ => None,
     }
 }
@@ -211,6 +213,8 @@ pub fn call(f: &str, args: &[Json]) -> Result<Json> {
                 config_dir: s("config_dir").unwrap_or_default(),
                 seed: g("seed").f() as i64,
                 stderr_tty: false,
+                live: false,
+                python: "none".into(),
             };
             let old = std::env::current_dir().ok();
             std::env::set_current_dir(&cwd).map_err(|x| oncemore_core::pypath::os_error(&x, &cwd))?;

@@ -703,7 +703,7 @@ impl batch::Host for CaseBatch<'_> {
             s.get("warnings").cloned().unwrap_or(Json::Arr(vec![])),
         )]))
     }
-    fn remove_on_failure(&self, build_dir: &str, e: &PyErr) {
+    fn remove_on_failure(&self, build_dir: &str, e: PyErr) -> PyErr {
         let message = match e.message.split_once('\0') {
             Some((m, _)) => m.to_string(),
             None => e.message.clone(),
@@ -714,6 +714,7 @@ impl batch::Host for CaseBatch<'_> {
             Json::str(&e.kind),
             Json::Str(message),
         ]);
+        e
     }
     fn step(&self, step: &str, message: &str, item: &str) {
         self.note(vec![
