@@ -4941,7 +4941,7 @@ def update_cases(rng, folder=None):
     folder = _folder("update", folder)
     out = []
     for v in ["1.6.26", "v1.7.0", "1.6", "1.6.26.9", "2", "", "abc", "1.10.0", "v١.٢.٣", "１.７", "1.6.25-rc2",
-              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.30", "1 . 7"]:
+              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.31", "1 . 7"]:
         out.append(C("update.version", v))
     urls = ["https://api.github.com/repos/kajisho5/oncemore/releases/latest", "https://github.com/x",
             "HTTPS://GITHUB.COM/x", "https://GitHub.com:443/x", "http://github.com/x", "https://github.com.evil/x",

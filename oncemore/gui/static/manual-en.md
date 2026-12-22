@@ -857,6 +857,37 @@ none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
 
+### Without encoding again {#bd-copy}
+
+H.264 exported from an editor can go on the Blu-ray as it is, with nothing
+lost. Select the title and tick **Don't encode again (the picture goes on the
+disc as it is)** in its properties. The line below it says whether the file can
+go on so. When it cannot, the line says why, and that title is encoded. Without
+the tick, oncemore encodes any file.
+
+What to export (the names are DaVinci Resolve's):
+
+* **Format**: QuickTime
+* **Codec**: H.264
+* **Encoding profile**: High
+* **Resolution**: 1920 × 1080
+* **Frame rate**: 23.976 or 29.97 (the timeline's own)
+* **Quality**: *Restrict to*, with a number from the list below
+* **Key frames**: At least every second (every 30 frames at 29.97, 24 at 23.976)
+* **Audio**: Linear PCM, 24 bit, 48 kHz
+
+The number depends on how long the titles are together. For a BD-25:
+
+* **Up to 2 hours**: 20000 Kb/s
+* **3 hours**: 14000 Kb/s
+* **3 and a half hours**: 12000 Kb/s
+* **4 hours**: 10000 Kb/s
+
+Only H.264 can go on as it is: H.265 and ProRes are encoded. So is 59.94p,
+which a Blu-ray does not have at 1920 × 1080. A Blu-ray holds 29.97p as 1080i:
+oncemore writes what says so beside the picture and leaves the picture's data
+alone.
+
 ### AVCHD: an SD card or a USB stick {#avchd}
 
 The Blu-ray for a memory card, in the layout camcorders use, is made in the
@@ -1174,6 +1205,12 @@ Because a DVD holds 720 × 480 (or 720 × 576) pixels, however sharp the
 recording is. For HD, make a Blu-ray. If the picture breaks into blocks when
 things move, the disc is too full: see the question above. If you ticked
 **Fast encoding**, build again without it. See [Blu-ray](#bluray).
+
+**Can I put my editor's export on a Blu-ray without encoding it again?**
+
+Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+title's properties. The line below it says whether your file can go on so. For
+what to export, see [Without encoding again](#bd-copy).
 
 **I changed one menu. Is everything encoded again?**
 

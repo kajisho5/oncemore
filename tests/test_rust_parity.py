@@ -523,6 +523,64 @@ class RustParity(unittest.TestCase):
                                 "no_angles": (60, 0), "nav": (200, 120), "write_bdmv": (6, 20),
                                 "scan_m2ts": (6, 30)}, folder=True)
 
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is not installed")
+    def test_h264disc(self):
+        """A copied picture's headers (§478): real streams of every kind of
+        header, and the same streams with bytes of them changed."""
+        import random
+        rng = random.Random("h264disc-478")
+        minor = [sys.version_info[1]]
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = []
+
+            def add(*call):
+                cases.append({"fn": "bluray.calls", "args": minor + [[list(call)]]})
+            for k, (size, x264) in enumerate((
+                    ("320x192", "keyint=15:bframes=3:ref=4:weightp=2"),
+                    ("320x192", "keyint=15:bframes=3:ref=4:direct=temporal:weightb=1"),
+                    ("320x192", "keyint=15:cabac=0:bframes=2:slices=3"),
+                    ("320x192", "keyint=15:open-gop=1:bframes=3:slices=4:aud=1:nal-hrd=vbr"),
+                    ("320x192", "keyint=15:bframes=0:ref=1:cabac=0:8x8dct=1:cqm=jvt"),
+                    ("320x192", "keyint=15:tff=1:bframes=2"),          # coded for fields already
+                    ("320x192", "keyint=15:fake-interlaced=1:pic-struct=1"),
+                    ("322x190", "keyint=15:bframes=1:vui=1:videoformat=ntsc:colorprim=bt709"),   # cropped
+                    ("320x176", "keyint=15"))):                        # an odd number of rows
+                src, out = os.path.join(tmp, f"{k}.h264"), os.path.join(tmp, f"{k}.m2ts")
+                run = [shutil.which("ffmpeg"), "-v", "error", "-y"]
+                subprocess.run(run + ["-f", "lavfi", "-i", f"testsrc2=s={size}:r=30000/1001:d=1.2,noise=alls=9:allf=t,"
+                                      "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-threads", "1",
+                                      "-maxrate", "3M", "-bufsize", "3M", "-x264-params", x264, src], check=True)
+                subprocess.run(run + ["-r", "30000/1001", "-i", src, "-c", "copy", "-streamid", "0:4113",
+                                      "-muxrate", "20M", "-f", "mpegts", "-mpegts_m2ts_mode", "1", out], check=True)
+                with open(src, "rb") as f:
+                    es = f.read()
+                with open(out, "rb") as f:
+                    ts = f.read()
+                for fields in (True, False):
+                    for level in (40, 41):
+                        add("rewrite", out, [30000, 1001], fields, level, rng.choice([192, 1000, 192 * 8192]))
+                    add("why_not", es[:6000].hex(), [30000, 1001], fields)
+                for _ in range(40):
+                    bad = bytearray(es[:6000])
+                    for _ in range(rng.choice([1, 1, 2, 5])):
+                        bad[rng.randrange(rng.choice([60, 60, 900]))] = rng.randrange(256)
+                    add("why_not", bytes(bad).hex(), [30000, 1001], rng.random() < 0.8)
+                for n in range(12):
+                    bad = bytearray(ts)
+                    for _ in range(rng.choice([1, 3, 20])):
+                        at = rng.randrange(len(bad) // 192) * 192
+                        bad[at + rng.choice([5, 6, 7, 8, 9, rng.randrange(8, 192)])] = rng.randrange(256)
+                    path = os.path.join(tmp, f"{k}-{n}.m2ts")
+                    with open(path, "wb") as f:
+                        f.write(bad)
+                    add("rewrite", path, [30000, 1001], True, 41, 192 * 8192)
+            py = self.check("h264disc", cases)
+        lines = [json.loads(x)["ok"][0] for x in py.stdout.decode().splitlines()]
+        done = [x for x in lines if isinstance(x.get("ok"), dict)]
+        self.assertGreater(len(done), 60)
+        self.assertGreater(len({x["ok"]["sha256"] for x in done}), 40)
+        self.assertGreater(len({x["ok"] for x in lines if isinstance(x.get("ok"), str)}), 5)    # (the reasons)
+
     def test_burn(self):
         self.check7a("burn", {"calls": (380, 12), "world": (200, 170)}, folder=True)
     # -- step 7b (DECISIONS §414) --

@@ -350,6 +350,12 @@ class Pictures:
     def picture(self, es, ahead):
         """`es`: a picture with its headers; `ahead`: how long after it is
         decoded it is shown (90 kHz)."""
+        try:
+            return self._picture(es, ahead)
+        except (KeyError, IndexError):
+            raise CannotCopy("a header cannot be read") from None
+
+    def _picture(self, es, ahead):
         head, others, slices, key, aud = [], [], [], False, b"\x09\xf0"
         for nal in units(es):
             kind = nal[0] & 31
@@ -369,7 +375,7 @@ class Pictures:
                 r = Bits(unescape(nal[1:40]) + bytes(8))
                 r.ue(), r.ue()
                 p = self.pictures.get(r.ue())
-                if p is None:
+                if p is None or p["sequence"] not in self.sequences:
                     raise CannotCopy("a picture without its parameter sets")
                 slices.append(slice_with_flag(nal, self.sequences, self.pictures)
                               if self.sequences[p["sequence"]]["add"] else nal)
@@ -380,6 +386,8 @@ class Pictures:
             elif kind not in (10, 11, 12):
                 others.append(nal)
         each = 2 * self.tick[0] / self.tick[1]       # a picture's time (s)
+        if not key and self.since >= round(1 / each):
+            raise CannotCopy("a group of pictures is longer than a second")
         decoded = self.count * each
         timing = Out()
         timing.u(min(self.since * 2, 1023), 10)
@@ -415,8 +423,8 @@ def why_not(es, fps, fields):
     try:
         done = Pictures(fps, fields)
         done.picture(es, 0)
-    except (CannotCopy, KeyError, IndexError) as e:
-        return str(e) if isinstance(e, CannotCopy) else "a header cannot be read"
+    except CannotCopy as e:
+        return str(e)
     return None
 
 
@@ -493,7 +501,7 @@ class Rewriter:
         """The packets of one picture, and those among them, written anew."""
         fields, parts = zip(*(_packet_head(held[k]) for k in video))
         pes = b"".join(parts)
-        if pes[:3] != b"\0\0\1":
+        if len(pes) < 19 or pes[:3] != b"\0\0\1":
             raise CannotCopy("a picture that does not start its packet")
         if self.counter is None:
             self.counter = held[video[0]][7] & 15

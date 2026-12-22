@@ -117,6 +117,13 @@ def plan(items, capacity, menu_seconds=0.0, other_bytes=0, bigger=None, max_bps=
     usable = capacity * (1 - DISC_SAFETY) * 8 - sum(d * (a + (v or 0)) for d, a, v in items) \
         - menu_seconds * MENU_AUDIO_BPS - other_bytes * 8
     use = f"Use {bigger} or shorter titles." if bigger else "Use shorter titles."
+    copied = sum(d * (a + v) for d, a, v in items if v) / 8
+    if copied and (usable <= 0 or shared and usable / shared < MIN_VIDEO_BPS):
+        size, disc = f"{copied / 1e9:.1f}", f"{capacity / 1e9:.1f}"
+        raise ProjectError(f"content does not fit: the titles whose picture is used as it is take "
+                           f"{size} of the disc's {disc} GB. Set transcode to encode them, or "
+                           f"export them at a lower bitrate. {use}", code="not_fit_copy",
+                           params={"size": size, "disc": disc})
     if usable <= 0:
         raise ProjectError("content does not fit: the sound, the files beside BDMV and the "
                            "titles whose picture is used as it is already take the whole "
@@ -540,6 +547,24 @@ def check_hardware_output(title, path, disc, max_bps, probe=None, gop=None, slic
     return slices if slices is not None else idr_slices(path)
 
 
+def copy_pictures(title, info, disc, run, warn=None):
+    """run(through) with a copied picture's headers written as a Blu-ray's own
+    (§478): said to be read at up to 24 Mbit/s when that is enough for all of
+    it, at 40 when it is not."""
+    rate = title_fps(title, disc)
+    fps, fields = bd_fps(rate, disc), interlaced_format(rate, disc)
+    if encode.source_video_bps(info, bd=True) <= h264disc.RATES[40] * 0.7:
+        try:
+            return run(h264disc.Rewriter(h264disc.Pictures(fps, fields, 40)))
+        except h264disc.TooFast:
+            pass
+    pictures = h264disc.Pictures(fps, fields, 41)
+    run(h264disc.Rewriter(pictures))
+    if pictures.late and warn:
+        warn(f"title '{title.id}': the copied picture has {pictures.late} picture(s) bigger than "
+             "a player reads in time; one may stop for a moment there. Set transcode to encode it")
+
+
 def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_progress=None,
                  probes=None, sups=(), popup=None, frames=None, warn=None):
     """Encode one title to a Blu-ray transport stream (.m2ts); `sups` are its
@@ -627,21 +652,7 @@ def encode_title(title, info, disc, max_bps, out_path, work, fast=False, on_prog
     if not title.bd_headers:
         run(drop_nulls)
         return out_path
-    # a copied picture: its headers a Blu-ray's own (§478), said to be read
-    # at up to 24 Mbit/s when that is enough for it, at 40 when it is not
-    rate = title_fps(title, disc)
-    fps, fields = bd_fps(rate, disc), interlaced_format(rate, disc)
-    if encode.source_video_bps(info, bd=True) <= h264disc.RATES[40] * 0.7:
-        try:
-            run(h264disc.Rewriter(h264disc.Pictures(fps, fields, 40)))
-            return out_path
-        except h264disc.TooFast:
-            pass
-    pictures = h264disc.Pictures(fps, fields, 41)
-    run(h264disc.Rewriter(pictures))
-    if pictures.late and warn:
-        warn(f"title '{title.id}': the copied picture has {pictures.late} picture(s) bigger than "
-             "a player reads in time; one may stop for a moment there. Set transcode to encode it")
+    copy_pictures(title, info, disc, run, warn)
     return out_path
 
 

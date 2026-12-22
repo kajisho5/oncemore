@@ -777,6 +777,12 @@ impl ProdEnv<'_, '_> {
             "bluray.coded_for_fields" => {
                 Ok(bluray::coded_for_fields(self.t, &str_of("path").unwrap_or_default())?.map_or(Json::Null, Json::Bool))
             }
+            "bluray.headers_problem" => {
+                let fps = arg(a, "fps").as_arr().cloned().unwrap_or_default();
+                let fps = (fps.first().map_or(0, |x| x.f() as i64), fps.get(1).map_or(1, |x| x.f() as i64));
+                let video = video_of(self.p()?);
+                Ok(bluray::headers_problem(self.t, &str_of("path").unwrap_or_default(), fps, &video)?.map_or(Json::Null, Json::Str))
+            }
             "bluray.copy_compliance" => {
                 let fps = arg(a, "fps").as_arr().cloned().unwrap_or_default();
                 let fps = (fps.first().map_or(0, |x| x.f() as i64), fps.get(1).map_or(1, |x| x.f() as i64));
@@ -833,11 +839,15 @@ impl ProdEnv<'_, '_> {
                 Ok(out)
             }
             "bluray.encode_title" => {
-                let t = self.bd_title(a)?;
+                let mut t = self.bd_title(a)?;
+                if !arg(a, "copy").truthy() {
+                    (t.bd_copy, t.bd_headers) = (false, false);
+                }
                 let d = self.bd_disc()?;
                 let work = self.work.clone().unwrap_or_default();
                 let probes = Json::Obj(self.probes());
                 let item = t.e.id.split("-angle").next().unwrap_or_default().to_string();
+                let mut said = vec![];
                 let rep = &mut *self.rep;
                 let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
                 let o = bluray::TitleOpts {
@@ -847,10 +857,15 @@ impl ProdEnv<'_, '_> {
                     popup: str_of("popup"),
                     frames: match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None },
                     on_progress: Some(&mut prog),
+                    warn: Some(&mut said),
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
-                Ok(Json::Str(bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
-                                                  &work, o)?))
+                let r = bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
+                                             &work, o)?;
+                for m in &said {
+                    self.rep.warn(&s(m));
+                }
+                Ok(Json::Str(r))
             }
             "bluray.check_hardware_output" => {
                 let t = self.bd_title(a)?;

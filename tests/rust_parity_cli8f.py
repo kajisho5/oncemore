@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from oncemore import (bdmenu, bluray, build, encode, errors, linkfx, settings, slideshow, space,  # noqa: E402
+from oncemore import (bdmenu, bluray, build, encode, errors, h264disc, linkfx, settings, slideshow, space,  # noqa: E402
                       splitdisc, subtitles, titlebuttons, tools, videots)
 from oncemore import menu as menu_module  # noqa: E402
 from oncemore._vendor.vtskit.errors import VtsError  # noqa: E402
@@ -39,7 +39,8 @@ from tests import rust_parity_libs as libs  # noqa: E402
 ONCEMORE = {"OncemoreError": errors.OncemoreError, "ProjectError": errors.ProjectError,
             "MissingToolsError": errors.MissingToolsError, "ToolFailedError": errors.ToolFailedError,
             "Cancelled": errors.Cancelled}
-OTHER = {"VtsError": VtsError, "OSError": OSError, "ValueError": ValueError, "KeyError": KeyError,
+OTHER = {"CannotCopy": h264disc.CannotCopy,
+         "VtsError": VtsError, "OSError": OSError, "ValueError": ValueError, "KeyError": KeyError,
          "RuntimeError": RuntimeError, "KeyboardInterrupt": KeyboardInterrupt}
 
 
@@ -130,7 +131,7 @@ def title_state(t):
     return {"id": t.id, "source": t.source, "chapters": t.chapters, "video_mode": t.video_mode,
             "audio_bitrate": t.audio_bitrate, "lpcm_depth": t.lpcm_depth,
             "lpcm_dither": t.lpcm_dither, "dts_hd": t.dts_hd, "audio_peak_bps": t.audio_peak_bps,
-            "bd_copy": t.bd_copy}
+            "bd_copy": t.bd_copy, "bd_headers": t.bd_headers}
 
 
 class World:
@@ -318,6 +319,8 @@ def _patches(w, spec):
         (linkfx, "render", lambda project, m, b, out, font: ask("linkfx.render", {
             "menu": m.id, "button": b.id, "out": out, "font": font})),
         (bluray, "coded_for_fields", lambda path: ask("bluray.coded_for_fields", {"path": path})),
+        (bluray, "headers_problem", lambda path, fps, disc=None: ask(
+            "bluray.headers_problem", {"path": path, "fps": fps})),
         (bluray, "copy_compliance", lambda src, fps, disc: ask("bluray.copy_compliance", {"info": src, "fps": fps})),
         (bluray, "title_max_bps", lambda t, most: ask("bluray.title_max_bps", {"title": title_state(t)})),
         (bluray, "hardware_blocked", lambda t, disc: ask("bluray.hardware_blocked", {"title": title_state(t)})),
@@ -326,9 +329,9 @@ def _patches(w, spec):
         # (step 9b, §429: what the Blu-ray build asks)
         (bluray, "hardware_for", lambda t, disc: ask("bluray.hardware_for", {"title": title_state(t)})),
         (bluray, "encode_title", lambda t, info, disc, bps, out, work, fast=False, on_progress=None, probes=None,
-         sups=(), popup=None, frames=None: ask("bluray.encode_title", {
+         sups=(), popup=None, frames=None, warn=None: ask("bluray.encode_title", {
              "title": t.id, "source": t.source, "info": info, "bps": bps, "out": out, "fast": fast,
-             "sups": list(sups), "popup": popup, "frames": frames})),
+             "sups": list(sups), "popup": popup, "frames": frames, "copy": t.bd_copy})),
         (bluray, "check_hardware_output", lambda t, out, disc, bps, **kw: ask(
             "bluray.check_hardware_output", {"title": t.id, "out": out, "bps": bps})),
         (bluray, "picture_count", lambda path: ask("bluray.picture_count", {"path": path})),

@@ -13701,3 +13701,41 @@ writer connected, it says the same sentence, seen there too.
 
 Not tried: a real burn with the path of one of two writers.
 `tests/test_burn_drive_477.py`, `tests/test_ci_needs.py`.
+
+## 478. An editor's 29.97p goes on a Blu-ray without being encoded again
+
+A user with a show of three and a half hours asked how to export it so that oncemore
+does not encode it a second time. The answer was "you cannot": `transcode: false`
+took 29.97 only when it was coded for fields, and editors export whole frames
+(progressive). A Blu-ray has 1920 x 1080 at 29.97 only as 1080i, and what makes a
+stream 1080i is in its headers. A whole frame inside a 1080i stream is ordinary: x264
+writes it so with `fake-interlaced`, and §182's own encodes do.
+
+* **The headers are written anew, the pictures are not** (`oncemore/h264disc.py`, from
+  ITU-T H.264). The sequence parameter set says `frame_mbs_only_flag` 0 with half the
+  height in map units and a crop halved to match. Each slice header gets the one bit
+  that asks (`field_pic_flag` 0). CABAC data starts on a byte, so it is moved whole;
+  CAVLC is shifted by a bit to its end. 90 of 90 pictures of six ways of coding (CABAC,
+  CAVLC, four slices, temporal direct, an open group, no B pictures) decode to the
+  source's in ffmpeg.
+* **The clock too, for 23.976 as well.** An editor's file has no buffering periods and no
+  picture timing, which a Blu-ray's stream has. They are counted from the real size of
+  each picture. The stream says level 4.0 and 24 Mbit/s when that is enough for all of
+  it, else 4.1 and 40. A picture bigger than a player reads in time is said in a warning.
+* **What is not alike is encoded.** The check reads the start of a file; a picture later on
+  with other headers, or a group longer than a second, stops the copy and the title is
+  encoded, with the reason, at no more than the rate the copy had on the disc.
+* **The packets keep their times.** The stream passes through as ffmpeg writes it (§266);
+  a picture that grew takes the place of a null packet.
+* **The app says so before anything is built.** *Don't encode again (the picture goes on the
+  disc as it is)*: the line under it says whether this file can, and why not
+  (`/api/copy_check`). The help has what to export, with rates by length, and a test
+  puts each of those through the disc's plan.
+* **A copy too big for the disc says that** (`not_fit_copy`). It said the menus' ten minutes
+  needed a higher rate.
+* **A title with angles is encoded.** Its other angles were copied without being looked at.
+
+Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer and the
+clock are checked by the tests' own reading of Annex C, not by a verifier.
+`tests/test_copy_478.py`, `tests/test_bdcopy.py`, `test_h264disc` in
+`tests/test_rust_parity.py`.
