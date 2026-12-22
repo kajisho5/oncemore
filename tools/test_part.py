@@ -28,6 +28,8 @@ The fourth form runs the files that start the app's server with the Rust engine
 (rust/target/release/oncemore-core) in its place (§440). A test that changes or
 looks at the inside of the Python server is skipped there and says so.
 
+Every form gives the tests a temporary folder that is a link, as a Mac's is.
+
 Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
 """
@@ -36,8 +38,10 @@ import concurrent.futures
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -93,9 +97,13 @@ def tests_of(names):
     return sorted(out, key=lambda t: t.rsplit(".", 1)[1] not in SLOW_TESTS)
 
 
-def drives_page(module):
+def source(module):
     with open(os.path.join(ROOT, *module.split(".")) + ".py", encoding="utf-8") as fh:
-        return "playwright" in fh.read()
+        return fh.read()
+
+
+def drives_page(module):
+    return "playwright" in source(module)
 
 
 def changed_files(base="origin/main"):
@@ -115,8 +123,14 @@ def reached(files):
     """The test files to run at normal speed for these changes: those changed,
     and all that drive the page when the page or its server changed."""
     # (in CI its other jobs run them)
-    page = not os.environ.get("CI") and any(f.startswith("oncemore/gui/") for f in files)
+    files = set(files)
+    here = not os.environ.get("CI")
+    page = here and any(f.startswith("oncemore/gui/") for f in files)
     mods = changed(files)
+    # (and those that read a changed file by its name: a help page, a workflow,
+    # a style; §477)
+    read = {os.path.basename(f) for f in files if here and not f.endswith((".py", ".rs"))}
+    mods += [m for m in modules() if m not in mods and m != ALONE and any(n in source(m) for n in read)]
     return mods + [m for m in modules() if page and m not in mods and m != ALONE and drives_page(m)]
 
 
@@ -130,8 +144,25 @@ def run(names, no_skip=False, workers=None, slow=0, engine=None):
     """Run each name by itself, several at a time; the names that failed.
     `slow`: the app's answers late by up to that many milliseconds.
     `engine`: the Rust engine's program, asked in the Python server's place."""
-    env = dict(os.environ, **({"ONCEMORE_TEST_SLOW": str(slow)} if slow else {}),
-               **({"ONCEMORE_TEST_ENGINE": engine} if engine else {}))
+    top = tempfile.mkdtemp(prefix="om-")
+    try:
+        return _run(names, no_skip, workers, dict(
+            os.environ, TMPDIR=linked(top), **({"ONCEMORE_TEST_SLOW": str(slow)} if slow else {}),
+            **({"ONCEMORE_TEST_ENGINE": engine} if engine else {})))
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
+
+def linked(top):
+    """A temporary folder in `top` that is a link, as a Mac's is (/var is
+    /private/var there): a test that takes the two paths for one, or for two,
+    fails here and not only on a Mac (§479)."""
+    os.mkdir(os.path.join(top, "real"))
+    os.symlink("real", os.path.join(top, "tmp"))
+    return os.path.join(top, "tmp")
+
+
+def _run(names, no_skip, workers, env):
     def one(name):
         begun = time.monotonic()
         r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,

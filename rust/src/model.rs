@@ -353,6 +353,7 @@ pub struct Title {
     // step 8f (DECISIONS §423): what a build sets (build.inspect)
     pub video_mode: Option<String>,
     pub bd_copy: bool,
+    pub bd_headers: bool,
     pub dts_hd: Vec<Json>,
     pub audio_peak_bps: Json,
     pub lpcm_depth: i64,
@@ -460,6 +461,7 @@ impl Title {
             ("clip_chapters", Json::Bool(self.clip_chapters)),
             ("video_mode", os(&self.video_mode)),
             ("bd_copy", Json::Bool(self.bd_copy)),
+            ("bd_headers", Json::Bool(self.bd_headers)),
             ("dts_hd", Json::Arr(self.dts_hd.clone())),
             ("audio_peak_bps", self.audio_peak_bps.clone()),
             ("captions", os(&self.captions)),

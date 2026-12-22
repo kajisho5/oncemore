@@ -245,33 +245,66 @@ fn lines(text: &str) -> Vec<String> {
     crate::chapterfile::splitlines(text)
 }
 
+// (hdiutil's list and what -device takes: burn.py, §477)
+const MAC_PATH: &str = r"IO[A-Za-z]+:/";
+const MAC_NAME: &str = r"^(.+) via (\S+) \(\w+\)$";
+
+struct Writer {
+    line: String,
+    path: String,
+    info: Vec<(String, Json)>,
+}
+
 /// parse_hdiutil_list(text)
-pub fn parse_hdiutil_list(text: &str) -> Json {
-    let mut out: Vec<(String, Vec<(String, Json)>)> = vec![];
+pub fn parse_hdiutil_list(text: &str) -> Result<Json> {
+    let (is_path, named) = (Regex::new(MAC_PATH)?, Regex::new(MAC_NAME)?);
+    let mut out: Vec<Writer> = vec![];
     for line in lines(text) {
-        if unicode::strip(&line).is_empty() {
+        let said = unicode::strip(&line).to_string();
+        if said.is_empty() {
             continue;
         }
-        let first_space = line.chars().next().is_some_and(unicode::space);
-        if !first_space {
-            out.push((unicode::strip(&line).to_string(), vec![]));
-        } else if !out.is_empty() && line.contains(':') {
-            let s = unicode::strip(&line).to_string();
-            let (key, value) = s.split_once(':').unwrap_or((&s, ""));
-            let key = unicode::strip(key).to_lowercase();
-            json::set(&mut out.last_mut().unwrap().1, &key, Json::str(unicode::strip(value)));
+        let chars: Vec<char> = said.chars().collect();
+        if is_path.match_at(&chars, 0).is_some() {
+            match out.last_mut().filter(|d| d.path.is_empty()) {
+                Some(d) => d.path = said,
+                None => out.push(Writer { line: said.clone(), path: said, info: vec![] }),
+            }
+        } else if !line.chars().next().is_some_and(unicode::space) {
+            out.push(Writer { line: said, path: String::new(), info: vec![] });
+        } else if let (Some(d), Some((key, value))) = (out.last_mut(), said.split_once(':')) {
+            json::set(&mut d.info, &unicode::strip(key).to_lowercase(), Json::str(unicode::strip(value)));
         }
     }
-    Json::Arr(
-        out.into_iter()
-            .map(|(device, info)| {
-                let get = |k: &str| info.iter().find(|(n, _)| n == k).and_then(|(_, v)| v.as_str()).unwrap_or("").to_string();
-                let name: Vec<String> = [get("vendor"), get("product")].into_iter().filter(|x| !x.is_empty()).collect();
-                let name = name.join(" ");
-                obj(vec![("device", Json::str(&device)), ("name", Json::Str(if name.is_empty() { device } else { name }))])
-            })
-            .collect(),
-    )
+    let mut drives = vec![];
+    for d in out {
+        let get = |k: &str| d.info.iter().find(|(n, _)| n == k).and_then(|(_, v)| v.as_str()).unwrap_or("").to_string();
+        let words: Vec<String> = [get("vendor"), get("product")].into_iter().filter(|x| !x.is_empty()).collect();
+        let name = if !words.is_empty() {
+            words.join(" ")
+        } else if let Some(g) = named.findall_groups(&d.line).first() {
+            let what: Vec<&str> = g[0].split(unicode::space).filter(|w| !w.is_empty()).collect();
+            format!("{} ({})", what.join(" "), g[1])
+        } else {
+            d.line.clone()
+        };
+        let device = if d.path.is_empty() { d.line } else { d.path };
+        drives.push(obj(vec![("device", Json::Str(device)), ("name", Json::Str(name))]));
+    }
+    Ok(Json::Arr(drives))
+}
+
+/// mac_device(device, found)
+pub fn mac_device(device: Option<&str>, found: &Json) -> Option<String> {
+    let device = device.filter(|d| !d.is_empty())?;
+    let found = found.as_arr().map(|a| a.to_vec()).unwrap_or_default();
+    let text = |d: &Json, k: &str| d.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let named = found.iter().find(|d| text(d, "device") == device || text(d, "name") == device);
+    if named.is_some() && found.len() == 1 {
+        return None;
+    }
+    let path = named.map_or(device.to_string(), |d| text(d, "device"));
+    path.contains('/').then_some(path)
 }
 
 /// int(n[2:]) of a name sr\d+
@@ -285,7 +318,7 @@ pub fn drives(t: &mut Tools, sys: &dyn BurnSys, sysfs: &str) -> Result<Json> {
     if t.is_macos() {
         let cmd = vec![t.find("hdiutil").unwrap_or_else(|| "hdiutil".into()), "burn".into(), "-list".into()];
         return match tools::capture(t.host, &cmd, true, Some(Json::Int(20))) {
-            Ok((_, out, _)) => Ok(parse_hdiutil_list(&String::from_utf8_lossy(&out))),
+            Ok((_, out, _)) => parse_hdiutil_list(&String::from_utf8_lossy(&out)),
             Err(e) if is_os_error(&e.kind) || e.kind == "TimeoutExpired" || e.kind == "SubprocessError" => Ok(Json::Arr(vec![])),
             Err(e) => Err(e),
         };
@@ -442,7 +475,7 @@ pub fn check_size(iso: &str, kind: Option<&str>, rep: Option<&dyn Rep>) -> Resul
 pub const PROBLEMS: [(&str, &str, &str); 5] = [
     (
         "no_writer",
-        r"\bno (?:device|burner|drive|writer|recorder)s?\b|(?:could not|couldn't|unable to) find (?:a |the |any )?(?:device|burner|drive|writer|recorder)",
+        r"\bno (?:cd/dvd )?(?:device|burner|drive|writer|recorder)s?\b|(?:could not|couldn't|unable to) find (?:a |the |any )?(?:device|burner|drive|writer|recorder)",
         "No disc writer was found. Connect the writer (and switch it on), or name it as the Recorder.",
     ),
     (
@@ -753,7 +786,11 @@ pub fn burn(t: &mut Tools, sys: &dyn BurnSys, iso: &str, rep: &dyn Rep, o: &Burn
         rep.warn("hdiutil chooses the layer break of a dual-layer disc itself");
     }
     let speed_json = speed.as_ref().map_or(Json::Null, Speed::json);
-    let cmd = command(t, sys, &iso, o.device.as_deref(), &layer_break, &speed_json, o.test)?;
+    let writer = match o.device.as_deref() {
+        Some(d) if !d.is_empty() && t.is_macos() => mac_device(Some(d), &drives(t, sys, "/sys/block")?),
+        d => d.map(str::to_string),
+    };
+    let cmd = command(t, sys, &iso, writer.as_deref(), &layer_break, &speed_json, o.test)?;
     let item = o.item.as_deref().filter(|i| !i.is_empty());
     let what = format!(
         "{}{}",
@@ -889,7 +926,7 @@ fn run_(t: &mut Tools, sys: &dyn BurnSys, cmd: &[String], iso: &str, device: Opt
                     "hint",
                     Json::str("Try the disc in a player or a computer; if it does not play, throw it away and burn the image again on a new blank disc."),
                 ),
-                ("details", obj(vec![("problem", Json::str("burn_stopped"))])),
+                ("details", obj(vec![("problem", Json::str("burn_stopped")), ("image", Json::str(iso))])),
             ],
         ),
         Err(e) if e.kind == "ToolFailedError" => {
@@ -916,6 +953,7 @@ fn run_(t: &mut Tools, sys: &dyn BurnSys, cmd: &[String], iso: &str, device: Opt
                 _ => vec![],
             };
             json::set(&mut d, "problem", Json::str(&problem));
+            json::set(&mut d, "image", Json::str(iso));
             oncemore(
                 "ToolFailedError",
                 message,

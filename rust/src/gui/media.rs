@@ -173,6 +173,7 @@ pub fn dispatch(ctx: &mut Ctx, key: &str) -> Option<Res<()>> {
         "post_transcode" => transcode(ctx),
         "post_slideshows" => slideshows(ctx),
         "post_encode_status" => encode_status(ctx),
+        "post_copy_check" => copy_check(ctx),
         "get_waveform" => waveform(ctx),
         "post_queue" => queue(ctx),
         "post_reveal" => reveal(ctx),
@@ -1166,6 +1167,16 @@ fn encode_status(ctx: &mut Ctx) -> Res<()> {
     let mut rep = Reporter::new(true, true, false);
     let st = app.cx().flow(&mut rep, &mut p, |b, p| b.encode_status(p, get(&body, "fast").truthy()))?;
     ctx.json(&obj(vec![("titles", st)]));
+    Ok(())
+}
+
+fn copy_check(ctx: &mut Ctx) -> Res<()> {
+    let body = ctx.body_json()?;
+    let app = ctx.app;
+    let mut p = project_from(app, &body, true)?;
+    let mut rep = Reporter::new(true, true, false);
+    let r = app.cx().flow(&mut rep, &mut p, |b, p| b.copy_check(p, &get(&body, "title")))?;
+    ctx.json(&obj(vec![("check", r)]));
     Ok(())
 }
 

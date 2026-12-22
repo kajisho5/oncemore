@@ -150,7 +150,10 @@ class TestAddButtonsStop(unittest.TestCase):
             said = []
             page.on("dialog", lambda dlg: said.append(dlg.message))
             page.evaluate("() => addMenuButton()")
-            page.wait_for_timeout(300)
+            for _ in range(100):
+                if said:
+                    break
+                page.wait_for_timeout(100)
             self.assertTrue(any("at most 36" in x for x in said), said)
             self.assertEqual(len(self.project()["menus"][0]["buttons"]), 36)
             self.assertEqual(errors, [])

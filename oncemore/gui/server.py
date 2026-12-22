@@ -40,6 +40,7 @@ API (all JSON unless noted):
   POST /api/transcode                encode titles now (job), ahead of the build
   POST /api/slideshows               render slideshows now (job): {titles?}
   POST /api/encode_status            which titles are already transcoded
+  POST /api/copy_check               {title}: whether its picture can go on a Blu-ray as it is
   GET  /api/waveform?path=REL&w&h&s  the sound of a file (stream s) as a PNG
   POST /api/scenes                   the scene changes of a file (chapter suggestions)
   POST /api/stop                     {stop_id}: stop a scene detection, an exact preview or a
@@ -2422,6 +2423,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"titles": None})
         project = self._project_from(body, check_files=True)
         self.json({"titles": build.encode_status(project, bool(body.get("fast")))})
+
+    def api_post_copy_check(self, q):
+        """Whether a title's own picture can go on the Blu-ray as it is, and
+        why not (§478)."""
+        body = self.body_json()
+        project = self._project_from(body, check_files=True)
+        self.json({"check": build.copy_check(project, body.get("title"))})
 
     def api_get_waveform(self, q):
         """The sound of a file drawn as a picture (PNG), for the timeline."""

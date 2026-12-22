@@ -14,6 +14,7 @@ use oncemore_core::burn::{self, BurnOpts, BurnSys, Rep};
 use oncemore_core::captions::Dvdcc;
 use oncemore_core::encode::{self, Encoder};
 use oncemore_core::errors::{raise, Result};
+use oncemore_core::h264disc;
 use oncemore_core::json::{self, Json};
 use oncemore_core::model::Project;
 use oncemore_core::pypath::{isabs, join};
@@ -172,6 +173,23 @@ fn bluray_one(name: &str, x: &[Json], comp: bool) -> Result<Json> {
         "copy_compliance" => strs(&bluray::copy_compliance(&x(0), pair(&x(1)), &s(&x(2)))?),
         "audio_codec_args" => strs(&bluray::audio_codec_args(&title(&x(0)), i(&x(1)) as usize)),
         "m2ts_args" => strs(&bluray::m2ts_args(&s(&x(0)))),
+        "why_not" => {
+            let v = h264disc::why_not(&unhex(&s(&x(0))), pair(&x(1)), x(2).truthy());
+            v.map_or(Json::Null, Json::Str)
+        }
+        "rewrite" => {
+            let data = std::fs::read(s(&x(0))).map_err(|e| oncemore_core::pypath::os_error(&e, &s(&x(0))))?;
+            let mut pictures = h264disc::Pictures::new(pair(&x(1)), x(2).truthy(), i(&x(3)) as u32);
+            let mut out: Vec<u8> = vec![];
+            h264disc::Rewriter::new(&mut pictures).run(&mut data.as_slice(), &mut out, i(&x(4)) as usize)?;
+            let mut h = oncemore_core::sha256::Sha256::new();
+            h.update(&out);
+            Json::Obj(vec![
+                ("sha256".into(), Json::Str(h.hex())),
+                ("size".into(), Json::Int(out.len() as i64)),
+                ("late".into(), Json::Int(pictures.late)),
+            ])
+        }
         "drop_nulls" => {
             let data = unhex(&s(&x(0)));
             let mut out: Vec<u8> = vec![];
@@ -269,6 +287,7 @@ fn bluray_world(w: &mut World, args: &[Json]) -> Result<Json> {
                         popup: opt_s(&x(10)),
                         frames: (!matches!(x(11), Json::Null)).then(|| i(&x(11))),
                         on_progress: if wants { Some(&mut on) } else { None },
+                        warn: None,
                     };
                     Json::Str(bluray::encode_title(&mut e, &title(&x(0)), &x(1), &disc(&x(2)), &x(3), &s(&x(4)), &s(&x(5)), o)?)
                 }
@@ -618,7 +637,8 @@ fn burn_one(name: &str, x: &[Json]) -> Result<Json> {
     let x = |k: usize| a(x, k);
     Ok(match name {
         "check_speed" => burn::check_speed(&x(0))?.map_or(Json::Null, |v| v.json()),
-        "parse_hdiutil_list" => burn::parse_hdiutil_list(&s(&x(0))),
+        "parse_hdiutil_list" => burn::parse_hdiutil_list(&s(&x(0)))?,
+        "mac_device" => burn::mac_device(x(0).as_str(), &x(1)).map_or(Json::Null, Json::Str),
         "failure_hint" => {
             let (p, h) = burn::failure_hint(&s(&x(0)), &x(1))?;
             Json::Arr(vec![Json::Str(p), Json::Str(h)])

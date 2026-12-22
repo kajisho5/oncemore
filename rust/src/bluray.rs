@@ -18,6 +18,7 @@ use bdmvkit::formats::{AUDIO_PID, CODING_AC3, CODING_DTS, CODING_DTSHD, CODING_D
 use bdmvkit::program::{self as bp, Program};
 use bdmvkit::py::Num;
 
+use crate::h264disc;
 use crate::encode::{self, EDisc, ETitle, Encoder, FitOpts, Progress, Through};
 use crate::errors::{oncemore, raise, PyErr, Result};
 use crate::json::{self, Json};
@@ -138,6 +139,8 @@ impl BdDisc {
 pub struct BdTitle {
     pub e: ETitle,
     pub bd_copy: bool,
+    /// ... with its headers written as a Blu-ray's (h264disc, §478)
+    pub bd_headers: bool,
     /// per sound track, (kind, rate) of a DTS-HD stream kept whole, or None
     pub dts_hd: Vec<Json>,
     pub audio_peak_bps: Json,
@@ -159,6 +162,7 @@ impl BdTitle {
         BdTitle {
             e: ETitle::from_json(v),
             bd_copy: v.get("bd_copy").is_some_and(|x| x.truthy()),
+            bd_headers: v.get("bd_headers").is_some_and(|x| x.truthy()),
             dts_hd: list("dts_hd"),
             audio_peak_bps: v.get("audio_peak_bps").cloned().unwrap_or(Json::Int(0)),
             tracks: list("audio_tracks")
@@ -354,6 +358,29 @@ pub fn plan(
         Some(b) if !b.is_empty() => format!("Use {b} or shorter titles."),
         _ => "Use shorter titles.".to_string(),
     };
+    let mut own = vec![];
+    for (d, a, v) in items {
+        if let Some(v) = v {
+            if N::of(v)?.truthy() {
+                own.push(N::of(d)?.mul(N::of(a)?.add(N::of(v)?)).json());
+            }
+        }
+    }
+    let copied = sum(own)?.f() / 8.0;
+    if copied != 0.0 && (usable <= 0.0 || shared.truthy() && usable / shared.f() < MIN_VIDEO_BPS as f64) {
+        let (size, disc) = (py::fixed(copied / 1e9, 1), py::fixed(capacity as f64 / 1e9, 1));
+        return oncemore(
+            "ProjectError",
+            format!(
+                "content does not fit: the titles whose picture is used as it is take {size} of the disc's {disc} GB. \
+                 Set transcode to encode them, or export them at a lower bitrate. {use_}"
+            ),
+            vec![
+                ("code", Json::str("not_fit_copy")),
+                ("params", obj(vec![("size", Json::Str(size)), ("disc", Json::Str(disc))])),
+            ],
+        );
+    }
     if usable <= 0.0 {
         return oncemore(
             "ProjectError",
@@ -548,14 +575,34 @@ fn first_picture_cmd(t: &mut Tools, path: &str) -> Result<Vec<String>> {
     Ok(cmd)
 }
 
-/// coded_for_fields(path): whether the H.264 of `path` may hold fields
-pub fn coded_for_fields(t: &mut Tools, path: &str) -> Result<Option<bool>> {
+/// first_picture(path): the first picture's H.264 as it is (Annex B)
+fn first_picture(t: &mut Tools, path: &str) -> Result<Vec<u8>> {
     let cmd = first_picture_cmd(t, path)?;
-    let data = match tools::capture(t.host, &cmd, false, Some(Json::Int(120))) {
-        Ok((_, out, _)) => out,
-        Err(e) if e.kind == "TimeoutExpired" => return Ok(None),
+    match tools::capture(t.host, &cmd, false, Some(Json::Int(120))) {
+        Ok((_, out, _)) => Ok(out),
+        Err(e) if e.kind == "TimeoutExpired" => Ok(vec![]),
+        Err(e) => Err(e),
+    }
+}
+
+/// headers_problem(path, fps, disc): why the headers of a video of whole
+/// frames cannot be written as a Blu-ray's; None when they can
+pub fn headers_problem(t: &mut Tools, path: &str, fps: (i64, i64), video: &str) -> Result<Option<String>> {
+    let data = first_picture(t, path)?;
+    if data.is_empty() {
+        return Ok(Some("they cannot be read".into()));
+    }
+    let fields = match interlaced_format(fps, video) {
+        Ok(f) => f,
+        Err(e) if e.kind == "OncemoreError" => return Ok(Some(e.message)),
         Err(e) => return Err(e),
     };
+    Ok(h264disc::why_not(&data, bd_fps(fps, video), fields))
+}
+
+/// coded_for_fields(path): whether the H.264 of `path` may hold fields
+pub fn coded_for_fields(t: &mut Tools, path: &str) -> Result<Option<bool>> {
+    let data = first_picture(t, path)?;
     for nal in nal_units(&data) {
         if !nal.is_empty() && nal[0] & 0x1F == 7 {
             return match sps_frame_mbs_only(&nal) {
@@ -707,7 +754,14 @@ pub fn copy_compliance(info: &Json, fps: (i64, i64), video: &str) -> Result<Vec<
     if found.is_none() || (src - rate).abs() > 0.01 {
         out.push(format!("the frame rate is {}, not {}", py::fixed(src, 3), py::fixed(rate, 3)));
     } else if found.unwrap().0 == 4 && *opt_get(info, "fields") != Json::Bool(true) {
-        out.push(format!("{} fps goes on a Blu-ray as 1080i, and the video is not coded for fields", py::fixed(rate, 3)));
+        let why = opt_get(info, "headers");
+        if matches!(opt_get(info, "fields"), Json::Null) || why.truthy() {
+            out.push(format!(
+                "{} fps goes on a Blu-ray as 1080i, and the video's headers cannot say so ({})",
+                py::fixed(rate, 3),
+                if why.truthy() { why.to_str() } else { "they cannot be read".into() }
+            ));
+        }
     }
     let gop = opt_get(info, "gop");
     if !gop.truthy() {
@@ -778,7 +832,7 @@ pub fn m2ts_args(out_path: &str) -> Vec<String> {
     ]
 }
 
-fn read_up_to(src: &mut dyn std::io::Read, n: usize) -> Result<Vec<u8>> {
+pub(crate) fn read_up_to(src: &mut dyn std::io::Read, n: usize) -> Result<Vec<u8>> {
     let mut buf = vec![0u8; n];
     let mut got = 0;
     while got < n {
@@ -1117,6 +1171,8 @@ pub struct TitleOpts<'a> {
     pub popup: Option<String>,
     pub frames: Option<i64>,
     pub on_progress: Progress<'a>,
+    /// warn(message)
+    pub warn: Option<&'a mut Vec<String>>,
 }
 
 /// drop_nulls as encode's `through`
@@ -1269,9 +1325,45 @@ pub fn encode_title(
     args.extend(["-t".to_string(), f3(duration)?]);
     args.extend(m2ts_args(out_path));
     let log = pypath::join(&pypath::join(work, "logs"), &format!("title-{}-bd.log", t.id));
-    let mut through = through_nulls();
-    let th: Through = &mut through;
-    enc.run_ffmpeg(&args, duration, &log, o.on_progress, Some(work), &format!("ffmpeg (title {})", t.id), Some(th))?;
+    let what = format!("ffmpeg (title {})", t.id);
+    if !title.bd_headers {
+        let mut through = through_nulls();
+        let th: Through = &mut through;
+        enc.run_ffmpeg(&args, duration, &log, o.on_progress, Some(work), &what, Some(th))?;
+        return Ok(out_path.into());
+    }
+    // a copied picture: its headers a Blu-ray's own (§478), said to be read
+    // at up to 24 Mbit/s when that is enough for it, at 40 when it is not
+    let mut on_progress = o.on_progress;
+    let rate = title_fps(title, disc);
+    let (fps, fields) = (bd_fps(rate, &disc.video), interlaced_format(rate, &disc.video)?);
+    let mut copy = |level: u32| -> Result<i64> {
+        let mut pictures = h264disc::Pictures::new(fps, fields, level);
+        let mut rewriter = h264disc::Rewriter::new(&mut pictures);
+        let mut through = |r: &mut dyn std::io::Read, w: &mut dyn std::io::Write| rewriter.run(r, w, 192 * 8192);
+        let th: Through = &mut through;
+        let again: Progress = match &mut on_progress {
+            Some(f) => Some(&mut **f),
+            None => None,
+        };
+        enc.run_ffmpeg(&args, duration, &log, again, Some(work), &what, Some(th))?;
+        Ok(pictures.late)
+    };
+    if encode::source_video_bps(info, true)?.f() <= h264disc::rate_of(40) as f64 * 0.7 {
+        match copy(40) {
+            Ok(_) => return Ok(out_path.into()),
+            Err(e) if e.kind == "TooFast" => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let late = copy(41)?;
+    if let Some(said) = o.warn.filter(|_| late > 0) {
+        said.push(format!(
+            "title '{}': the copied picture has {late} picture(s) bigger than a player reads in time; \
+             one may stop for a moment there. Set transcode to encode it",
+            t.id
+        ));
+    }
     Ok(out_path.into())
 }
 

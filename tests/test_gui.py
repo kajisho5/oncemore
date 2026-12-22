@@ -116,6 +116,12 @@ class GuiServer:
         self._config_was = os.environ.get("ONCEMORE_CONFIG")
         self.config = self._config_was or tempfile.mkdtemp(prefix="oncemore-config-")
         os.environ["ONCEMORE_CONFIG"] = self.config
+        # and so do the templates, styles and encode presets it saves (the last
+        # two are kept beside the templates): left in the person's library, they
+        # were in the lists of every later run (DECISIONS §470)
+        self._library = None
+        if os.environ.get("ONCEMORE_TEMPLATES") is None:
+            self._library = os.environ["ONCEMORE_TEMPLATES"] = os.path.join(self.config, "library", "templates")
         # the app's one question at start (check for updates when it starts?,
         # DECISIONS §372) answered "no" for the tests, which would otherwise
         # find it over the page; the tests of that question take this away
@@ -138,6 +144,8 @@ class GuiServer:
         else:
             self.server.shutdown()
             self.server.server_close()
+        if self._library and os.environ.get("ONCEMORE_TEMPLATES") == self._library:
+            os.environ.pop("ONCEMORE_TEMPLATES", None)
         if self._config_was is None:
             if os.environ.get("ONCEMORE_CONFIG") == self.config:
                 os.environ.pop("ONCEMORE_CONFIG", None)
@@ -1595,13 +1603,15 @@ class TestGuiBrowser(unittest.TestCase):
             self.poll(lambda: len(menu()["texts"]) == 2)
             # File > Import as > Timeline / Slideshow: choose the files, then they are used
             page.locator("#stage").focus()
-            for item, path in (("Timeline…", self.clip), ("Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
+            for n, item, path in ((4, "Timeline…", self.clip),
+                                  (5, "Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
                 page.click("#menubar > button:has-text('File')")
                 page.hover(".popup.from-bar button:has-text('Import as')")
                 with page.expect_file_chooser() as fc:
                     page.click(f".popup.sub button:has-text('{item}')")
                 fc.value.set_files(path)
-            self.poll(lambda: len(self.project()["titles"]) == 5)
+                # (each is there before the next is chosen: they come in the order they are read)
+                self.poll(lambda n=n: len(self.project()["titles"]) == n)
             self.assertTrue(self.project()["titles"][3]["source"].endswith("-clip.mp4"))
             self.assertTrue(self.project()["titles"][4]["slideshow"]["slides"][0]["image"].startswith("media/menu_bg"))
             # Help opens the manual inside the app, not a page outside it (§112)
@@ -2757,7 +2767,7 @@ class TestGuiBrowser(unittest.TestCase):
             # browser plays), pause: back to exact frames, later than where it started
             page.click("#play")
             page.locator("#play", has_text="Pause").wait_for(timeout=120000)
-            page.wait_for_timeout(1200)
+            self.poll(lambda: float(page.input_value("#scrub")) > 3.3)    # (it plays; however long it took to start)
             page.click("#play")
             page.locator("#play", has_text="Play").wait_for()
             self.assertTrue(page.locator("#player").is_hidden())
@@ -2864,7 +2874,7 @@ class TestGuiBrowser(unittest.TestCase):
             messages = []
             page.on("dialog", lambda d: (messages.append(d.message), d.accept()))
             page.evaluate("window.oncemoreCommand('chapters_from_source')")
-            page.wait_for_timeout(500)
+            self.poll(lambda: page.evaluate("1") and messages)
             self.assertEqual(messages, ["The source has no chapter markers."])
             # point t1 at the marked file and import its markers
             page.evaluate("commit((p) => { p.titles[0].source = 'media/marked.mp4'; })")

@@ -6398,7 +6398,7 @@ as "(before the first play: no name, no button)"; reading back a list's
 label format skips an unnamed first chapter. Nothing changes without the
 option.
 
-* Tests: `tests/test_nick_1614.py` (TestFirstAtPlay, TestApp.test_names_dialog).
+* Tests: `tests/test_menus_1614.py` (TestFirstAtPlay, TestApp.test_names_dialog).
 
 ## 226. The jingle file from anywhere on the disk
 
@@ -6410,7 +6410,7 @@ into the project's media and chosen in the list. With no sound in the
 project yet the list is hidden and the hint says to choose one; Detect
 without one says the same instead of doing nothing.
 
-* Tests: `tests/test_nick_1614.py` (TestApp.test_names_dialog, a real upload).
+* Tests: `tests/test_menus_1614.py` (TestApp.test_names_dialog, a real upload).
 
 ## 227. The chapter menu's settings before its box is ticked
 
@@ -6422,7 +6422,7 @@ ticking the box when a setting is changed: ticking adds menus to the disc, a
 change that should be made on purpose, not as a side effect of typing a
 label size. A project is unchanged.
 
-* Tests: `tests/test_nick_1614.py` (TestApp.test_chapter_menu_settings).
+* Tests: `tests/test_menus_1614.py` (TestApp.test_chapter_menu_settings).
 
 ## 228. Chapter menu labels down to size 6
 
@@ -6433,7 +6433,7 @@ read and to check the preview; it is a hint, not a refusal or a warning.
 `tests/test_chapter_grid.py`'s out-of-range case for the label size is 5
 now (it was 9, the old limit's neighbour).
 
-* Tests: `tests/test_nick_1614.py` (TestLabelSize).
+* Tests: `tests/test_menus_1614.py` (TestLabelSize).
 
 ## 229. Label frames of one height on a page, or none
 
@@ -6456,7 +6456,7 @@ already reserves two lines when labels wrap, so the taller frames fit. In
 the app: *Frame round the labels* (Automatic, The same height on a page,
 Fitted to each label, None).
 
-* Tests: `tests/test_nick_1614.py` (TestLabelFrames, the app test).
+* Tests: `tests/test_menus_1614.py` (TestLabelFrames, the app test).
 
 ## 230. A burned disc's read-back, said to the person
 
@@ -8084,7 +8084,7 @@ still says that under 12 is hard to read on a TV. Tests that pinned 6 (and
 its neighbour 5) now pin 2 (and 1).
 
 * Tests: `tests/test_label_size_309.py` (draws labels of 2 with ffmpeg;
-  refuses 1), `tests/test_nick_1614.py`, `tests/test_chapter_grid.py`.
+  refuses 1), `tests/test_menus_1614.py`, `tests/test_chapter_grid.py`.
 
 ## 310. Text sizes, styles, the chapter menu's numbers, counts and ids, freed
 
@@ -13446,6 +13446,11 @@ Properties (§463), and one found a fault:
 * `python tools/test_part.py --slow --changed` also runs every file that drives the
   page, at normal speed, when anything in `oncemore/gui/` changed. In CI the
   other jobs do that. It is run after the last change, whole, not in part.
+* Two more tests failed in CI's slow run alone, where the answers' delays are drawn
+  anew each time: one played a video for 1.2 s and expected it to have got far enough,
+  one chose two files and expected them in the order chosen. They wait for the picture
+  to pass the point, and for the first file, and so do four others that waited a fixed
+  time for something to appear. A fixed wait is right only for "nothing happens".
 
 Tests: `tests/test_classic_drag.py`, `tests/test_ci_needs.py`.
 
@@ -13518,3 +13523,293 @@ The small editor of a chapter opened over its own thumbnail when the window had
 no room under or over it. It goes to the side then (`placeBeside`).
 
 Tests: `tests/test_follow_468.py`.
+
+## 469. What is seen can be pressed
+
+A person using the app saw a name or a time, pressed it, and nothing happened;
+where to change it had to be known. Such places had been put right as each was
+reported (§448, §452, §455). They are now looked for by a test: on each of ten
+views, in both languages, every text that shows a value of the project (a name, a
+file, a time, a folder) and is not a control, a row or something to drag fails it.
+
+It found, and these lead to where the thing is changed:
+
+* the disc's name at the top and in Build, and *Saved* and the project's folder,
+  which show the project file in its folder (or save now, when it is not saved);
+* under the Monitor, the title's name and its video or clips, the time on the
+  picture and the number of the chapter in view;
+* in the timeline, the time, the length (it goes to the end), the names of the
+  tracks, and the sounds. The two times were underlined like something to press;
+* Build's output folder, and the menus and titles *Try the disc* went through;
+* the box of what is chosen in the project's list: it opened the disc's settings
+  whatever it showed. The name leads to that item's name, and the picture with
+  the play mark plays the title. Other items have no play mark;
+* the empty part of a chapter menu's picture: the menu's background.
+
+`data-seen` marks such a text (`seen()`), and `SEEN` has the way of each. It works
+with Enter and Space too. The headings of the project's list do not sort it.
+
+The same test found that leaving a title while it played raised an error in the
+page: the player, taken away, still wrote its time. The time is kept now, and
+nothing else is touched.
+
+Tests: `tests/test_seen_469.py`.
+
+## 470. The dialogs, walked too
+
+§469 looked at the views and not into the dialogs. Every function that opens a
+dialog is now in a list in the test, which opens each one in both languages (46
+of them, some in more than one state) and fails on a value that cannot be
+pressed, a greyed button without its reason, something that sticks out of the
+dialog, and an error in the page. The test also reads `app.js`, so a dialog that
+is added and not listed fails it.
+
+What it and a reading of each dialog found:
+
+* **An OK that is grey says what it waits for**, in words beside it (`data-why`,
+  `sayWhyOff`): choose a file in the list first, press Find first, and so on. The
+  words go when the button can be pressed.
+* The ordinary views had greyed buttons without a reason too (the first row's ▲,
+  *Add a track* of a title made of clips, *Animated thumbnails* without a motion
+  background, *Reset layout*, …). Each has it as its tooltip (`greyed()`).
+* **A problem leads to its place**: the lines of the check, of *Build* and of the
+  warnings go to the field, button, chapter or track they are about (`gotoPath`).
+* **A keyboard shortcut in the list is done when it is pressed**; one that cannot be
+  done now says why, and the list stays open.
+* **The times and names found** by *Add chapter points at scene changes* and *Add
+  chapters from a list of names* show the picture at that time.
+* The titles in the check's table and in its picture of the rates open the title;
+  the files a command wrote show themselves in their folder; an earlier version, an
+  encode preset and a split disc can be pressed by name, not by their button only.
+* Files to be joined are put in order by dragging as well as with ▲.
+* A normal colour, or a subtitle's colour, was greyed until the box beside it was
+  ticked. Choosing the colour ticks it.
+* *Interpret footage*, *Transcode settings* and *Colour set* name what they are
+  about in their heading. A heading no longer ends in "…", which in a menu says
+  that a dialog comes.
+* The unit in *Add chapter points at intervals* stuck out of the dialog.
+
+Two older tests found what §469 had done to the timeline. A finger beside a chapter's
+mark took the sound under it: a browser moves a finger to the nearest thing that
+answers the pointer, the sounds answer since then, and of the mark only its label
+did. The hover is the whole mark's now. And pressing the time puts the cursor in the
+time's field, where Home, the arrows and `*` went on after a drag in the ruler, or
+after a time typed and entered; both leave the field now.
+
+A name that can be pressed had lost its whole text: where a long one is cut, its
+tooltip said only what a press does. It says the name first, then that.
+
+The test's encode preset was saved in the library of whoever ran it, and was there
+again in the next run. The test server has a library of its own now, as it has
+preferences of its own (§187).
+
+In CI, one job stood still for half an hour while apt fetched the tools, before
+any test ran. An install is now stopped after 5 minutes and tried again, three
+times at most.
+
+Tests: `tests/test_dialogs_470.py`, `tests/test_ci_needs.py`.
+
+## 471. A chapter menu's look where it is seen, and page by page
+
+A user asked how to put a picture behind the chapter menu. It could be done, in
+the title's Properties, a button and a scroll away from the picture they were
+looking at. The walks of §469 and §470 had asked whether each *value written in
+words* could be pressed, and never asked it of the pictures, the lines and the
+empty places. So a grid of points, 8 pixels apart, was laid over every view, and
+each point asked what a press there does. What did nothing and looked as if it
+should was put right:
+
+* **The empty part of a chapter menu's picture** leads to its background, in the
+  Properties of that same page. All of its look is there now: the background, its
+  colour, the music, the video behind it, the heading and the colours. The
+  right-click menu has *Background…*, and a picture, a video or a sound dropped on
+  the picture is used there.
+* **For every page, or for one.** `auto_chapter_menu.pages` has what a page has of
+  its own, over the menu's; `null` is a page with nothing. A page with a picture
+  of its own does not take the menu's video, which would cover it. A choice for
+  all pages takes the pages' own away, says so, and Undo brings them back.
+  Converting to ordinary menus was the only way to have two backgrounds, and gave
+  up the menu's following its chapters.
+* **An ordinary menu with pages** had the same gap: `page_looks`, the same way. A
+  crop or a brightness set for the menu's background is not used for another one.
+* **Import… beside every list of the project's files** brings a file in and uses
+  it there. The file had to be brought in first, in another place.
+* **The lines of the flowchart** lead to the setting they come from; where two lie
+  on top of each other, which one is asked. A button's row under a menu opens that
+  button, not only its menu.
+* The Monitor's picture plays and stops, as any player's; the preview has *Edit
+  this screen*; an empty Monitor and an empty Layers panel list what can be opened;
+  the background's line in Layers leads to its setting; *Slideshow* and *2 clips*
+  in a title's Properties lead to them.
+* **The empty part of a timeline's tracks**, and the room under them, moves the
+  playhead there, as the ruler and the picture's track do. A slideshow's picture
+  plays it. The TV standard in Build leads to where it is changed.
+* **The heads of the lists sort them**, a third press putting back the project's
+  order. Only the list: the disc's order is not changed.
+* The preview did not count a menu's plays on its page 2 and after.
+
+The other settings were read for the same gap, one value for a whole with no way
+to have it one by one: audio, video, subtitles, transitions, slides and texts have
+their own already.
+
+`tests/test_touch_471.py`; the two engines are compared over the pages' settings.
+The grid is a test of its own now, `tests/test_nothing_dead_471.py`: a word, a
+picture or a line in any view with nothing behind it fails, unless it is on the
+short list of what only says something (headings, hints, the names of fields).
+
+## 472. The timeline is zoomed around the playhead
+
+A user zoomed in, and the playhead was gone. The zoom kept the left edge where it
+was, so everything after it went off to the right.
+
+* **The playhead stays where it is on the screen** as the timeline is zoomed; when
+  it was scrolled away from, it comes to the middle. An edit, which draws the
+  timeline again, moves nothing.
+* **A jump is followed**: a key, a chapter in the list, a timecode, the chapter
+  buttons. While playing, the timeline goes on a page when the playhead runs out
+  of view, unless it was scrolled away from. Dragged past the edge, the timeline
+  scrolls with it.
+* **The playhead stood 14 pixels to the left of its time**, and of the chapter
+  marks: the tracks' names are 184 pixels wide, and the timeline counted 170. On a
+  title of four hours seen whole that is about three minutes.
+* **Pictures and marks to the end.** The strip had its first 200 pictures only, so
+  a long title zoomed in had none further on. Those around what is seen are drawn,
+  and drawn anew as it is scrolled, the last one too.
+* **In as far as 100 pixels a second**, whatever the length: 64 times was the end,
+  which on four hours is 14 seconds for each picture. The zoom buttons are grey,
+  with the reason, at either end.
+
+`tests/test_timeline_zoom_472.py`.
+
+## 473. An edit the server is asked about is not saved before it is there
+
+With the app's answers late (§460), a chapter's new name was missing from the
+project though the window said *Saved*. The name goes into the project only once
+the server has said which buttons carry it (§167), and until then nothing was
+waiting to be saved: Build started with the old name, and a window closed in that
+moment lost the new one.
+
+* **`held()`** counts such a change as not saved until it is in the project. The
+  window says *Unsaved*, and Save, Build, Check, Transcode, opening another project
+  and quitting the Mac app wait for it first. A browser's tab, which cannot wait,
+  asks before it closes.
+* **Used for** a chapter's name (and the numbers after it), the menu of names made
+  again, and a chapter menu made ordinary menus. A file or a disc brought in has its
+  own progress and is not waited for: it can take minutes.
+
+`tests/test_held_473.py`.
+
+## 474. What is dragged goes where it is let go, and no text is selected on the way
+
+The page's tests were run for the first time in WebKit, the engine of the Mac app
+(until now only in Chromium). Two of the eight that failed there showed faults of the
+app; the others were the tests' own ways of asking.
+
+* **Let go is the place.** The pick whip, a row moved in a list and a route's arrow
+  took the place of the last *move*, not of the letting go. A browser may join the
+  moves of a quick drag and leave the last one out, and then the link was not made,
+  or went to what was passed on the way. The place where it is let go is now looked
+  at itself.
+* **`-webkit-user-select`.** WebKit knows `user-select` by its own name only, so the
+  words of the timeline, a menu's picture and the pick whip could be selected while
+  dragging in the Mac app. Every rule has both names, and a test sees to it.
+
+`tests/test_let_go_474.py`.
+
+## 476. What the engine says is in Japanese, all of it, and a button's words stay whole
+
+A user's build log had its warnings in English in a Japanese app. The engine says
+them in English for every language; the page had the Japanese of the 14 with a code
+(§196), and some 70 had none. The log showed even those as they came.
+
+* **The page knows each text.** `SAID_JA` in app.js has the shape of each and what it
+  says in Japanese, its values and places filled in (a title by its name). A warning
+  with a code keeps the words of its code. Both engines say the same English, so
+  nothing changes in them, and the command line and MCP stay English.
+* **None is missed again.** The test finds every warning and log line in the engine's
+  own source, fills in its values and shows it to the page. One without its Japanese
+  fails, one whose text cannot be found fails, and so does a shape nothing says.
+* **A button's words stay whole.** Japanese may break between any two letters, so a
+  narrow panel had "一時停 / 止". `word-break: keep-all` on every button, and the bars
+  of Build and of a title's start and end wrap to a second line.
+
+`tests/test_said_in_japanese_476.py`.
+
+## 477. The writer chosen in the app is given to hdiutil by its path
+
+On a user's Mac a burn failed with "no CD/DVD drives present" with the writer
+connected and chosen in the list. The shape of `hdiutil burn -list` had been taken
+from its man page, never seen (§199): a path at the left with `Key: Value` lines under
+it. The log showed the truth, and hdiutil itself, looked at on macOS 15.8 in CI, has
+it as `%@ %@ via %@ (%@)`: vendor and product, the bus, how far Apple supports it. The
+path in the I/O Registry is on a line of its own. `-device` looks a writer up by that
+path alone (`DRDeviceCopyDeviceForIORegistryEntryPath`); with a name, or with no
+writer connected, it says the same sentence, seen there too.
+
+* **The path is what `-device` gets**, wherever its line stands, and the name is shown
+  ("PIONEER BD-RW BDR-UD03 (USB)").
+* **The only writer is not named at all.** hdiutil uses it by itself, "Unsupported" or
+  not (its man page: any device, since 10.4). So the most common case does not hang on
+  how the list is read. With no path known for one of several, `-device` is left out.
+* **"no CD/DVD drives present" is `no_writer`**, no longer the hint to try another disc
+  at a lower speed, which would have cost a good blank.
+* **Burn this image again…** beside the error of a build: the image is made (here after
+  53 minutes), so only the writing is done again. The error carries `image` for it.
+* **Tests that read a changed file by its name are run before a push.** 1.6.30's first
+  CI run failed on the help's own questions, which `--changed` did not choose for a
+  change to the help page.
+
+Not tried: a real burn with the path of one of two writers.
+`tests/test_burn_drive_477.py`, `tests/test_ci_needs.py`.
+
+## 478. An editor's 29.97p goes on a Blu-ray without being encoded again
+
+A user with a show of three and a half hours asked how to export it so that oncemore
+does not encode it a second time. The answer was "you cannot": `transcode: false`
+took 29.97 only when it was coded for fields, and editors export whole frames
+(progressive). A Blu-ray has 1920 x 1080 at 29.97 only as 1080i, and what makes a
+stream 1080i is in its headers. A whole frame inside a 1080i stream is ordinary: x264
+writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
+
+* **The headers are written anew, the pictures are not** (`oncemore/h264disc.py`, from
+  ITU-T H.264). The sequence parameter set says `frame_mbs_only_flag` 0 with half the
+  height in map units and a crop halved to match. Each slice header gets the one bit
+  that asks (`field_pic_flag` 0). CABAC data starts on a byte, so it is moved whole;
+  CAVLC is shifted by a bit to its end. 90 of 90 pictures of six ways of coding (CABAC,
+  CAVLC, four slices, temporal direct, an open group, no B pictures) decode to the
+  source's in ffmpeg, and in VideoToolbox (macOS's own decoder, on a runner) to what it
+  makes of the source.
+* **The clock too, for 23.976 as well.** An editor's file has no buffering periods and no
+  picture timing, which a Blu-ray's stream has. They are counted from the real size of
+  each picture. The stream says level 4.0 and 24 Mbit/s when that is enough for all of
+  it, else 4.1 and 40. A picture bigger than a player reads in time is said in a warning.
+* **What is not alike is encoded.** The check reads the start of a file; a picture later on
+  with other headers, or a group longer than a second, stops the copy and the title is
+  encoded, with the reason, at no more than the rate the copy had on the disc.
+* **The packets keep their times.** The stream passes through as ffmpeg writes it (§195);
+  a picture that grew takes the place of a null packet.
+* **The app says so before anything is built.** *Don't encode again (the picture goes on the
+  disc as it is)*: the line under it says whether this file can, and why not
+  (`/api/copy_check`). The help has what to export, with rates by length, and a test
+  puts each of those through the disc's plan.
+* **A copy too big for the disc says that** (`not_fit_copy`). It said the menus' ten minutes
+  needed a higher rate.
+* **A title with angles is encoded.** Its other angles were copied without being looked at.
+
+Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer and the
+clock are checked by the tests' own reading of Annex C, not by a verifier.
+`tests/test_copy_478.py`, `tests/test_bdcopy.py`, `test_h264disc` in
+`tests/test_rust_parity.py`.
+
+## 479. The tests' temporary folder is a link, as a Mac's is
+
+1.6.30's CI failed on the Mac alone, in one of its tests and not in the app. A Mac's
+temporary folder is `/var/…`, a link to `/private/var/…`. The app gives the place a file
+really is, and the test compared that with the path it had made. Two
+tests of `test_walk_459` do the same; they run on Linux only, and nobody saw it there.
+Each time costs a round of CI.
+
+* **`tools/test_part.py` gives every test a temporary folder that is a link**, on Linux
+  too. The old test fails there now, before a push.
+
+`tests/test_ci_needs.py` (`ATemporaryFolderAsAMacs`).

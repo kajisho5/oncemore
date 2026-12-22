@@ -169,6 +169,13 @@ def bdbuild_cases(rng, folder):
         add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=False),
             lambda r: [{"op": "build_bluray", "out_dir": os.path.join(r, "out")}],
             defaults={"bluray.hardware_for": {"ok": True}, "bluray.check_hardware_output": {"ok": slices}})
+    # a picture that turns out not to be copied: encoded, on the hardware too (§478)
+    for hw in (False, True):
+        for _ in range(3):
+            add(lambda r: _bd_project(rng, r, n_titles=2, good=True, menus=False),
+                lambda r: [{"op": "build_bluray", "out_dir": os.path.join(r, "out")}],
+                defaults={"bluray.hardware_for": {"ok": hw}},
+                answers={"bluray.encode_title": [{"raise": ["CannotCopy", "slice groups", {}]}]})
     # refused and stopped: an encoder's failure with its log, a stop, a stream too big, no space
     for cls in ("Cancelled", "KeyboardInterrupt", "ToolFailedError"):
         add(lambda r: _bd_project(rng, r, n_titles=1, good=True, menus=False),

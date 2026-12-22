@@ -99,6 +99,16 @@ The window follows the classic disc authoring layout:
   **Timeline** across the bottom;
 * on the right, **Properties** and **Library · Layers**.
 
+**To change something you see, press it.** The disc's name, a title's name and
+video under the Monitor, the timeline's time, track names and sounds, the
+number of a chapter, Build's output folder and others lead to where they are
+changed. The picture with ▶ over the project's list plays the title chosen.
+
+The dialogs do the same: a line of the problems the check found leads to where it
+is put right, and the time of a chapter found shows the picture there. A greyed
+button of a dialog says beside it what it waits for, and one of a panel says it
+when the pointer is held over it.
+
 Panels are resized by dragging their edges. **Window > Workspace** switches
 between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**
@@ -428,6 +438,10 @@ Viewer**.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).
+* **The background of a chapter menu**: click an empty part of the chapter menu's picture, and change it in Properties on the
+  right: **Background image**, **Background colour**, **Music**, **Motion background**, the heading and the colour set. **All 5 pages** and
+  **Only page 2** at the top choose whether it is for every page or for the one you see. **Import…** beside a list brings in a file
+  that is not in the project yet, and uses it there. A picture, a video or a sound dropped onto the chapter menu's picture does it too.
 * The background is a picture, a video (a *motion menu*) or a colour; a
   menu can have music. Drop a picture onto the menu with Alt (⌥) to make it
   the background, a sound to make it the music.
@@ -489,6 +503,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 * On a menu of several pages, a page whose background, music, colours or text size differ from the others has the button
   **Same look on all 2 pages** (or as many as there are) in Properties: the other pages get its look.
+* A menu with pages (**Add new page**) can have a background, a background colour, music and a motion background of its own on each page: choose
+  **Only page 2** in its Properties.
 * When a chapter menu the app makes needs fewer pages, a button that opened
   a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
@@ -646,6 +662,7 @@ Title keys).
 
 * Boxes a viewer can never reach, and menus they cannot leave, are outlined
   in red. Items nothing leads to sit in a *Not used* row at the bottom.
+* Click a line to open the setting it comes from (a button, *When it ends* …). Where lines lie on top of each other, you are asked which.
 * Click a box to edit it. Drag from one item to another to link them; a
   title, menu or playlist dragged in from the Project panel links by where
   it lands.
@@ -731,6 +748,9 @@ The **Build** panel (next to Project) checks and builds the disc.
 * **The drive** (Output: DVD disc, and **File > Burn disc image…**): the
   list shows the writers the Mac reports (↻ looks again); *Other* takes a
   device typed by hand.
+* **When burning fails after a build**, the disc image is made already.
+  Press **Burn this image again…** beside the error: it is written as it
+  is, and nothing is built again.
 * **Cancel** (beside Build while it runs, and beside a transcode in the
   status bar) stops a build, a transcode or a burn after asking. The titles
   already encoded stay in the cache and are used next time; the image or
@@ -836,6 +856,37 @@ Angles go on too, but changing angle has a short break (on a DVD it has
 none). The disc size (BD-25 or BD-50) caps the video rate so the titles fit.
 Buttons over a title, closed captions and navigation scripts are DVD-only:
 in a project made for a Blu-ray their settings say so.
+
+### Without encoding again {#bd-copy}
+
+H.264 exported from an editor can go on the Blu-ray as it is, with nothing
+lost. Select the title and tick **Don't encode again (the picture goes on the
+disc as it is)** in its properties. The line below it says whether the file can
+go on so. When it cannot, the line says why, and that title is encoded. Without
+the tick, oncemore encodes any file.
+
+What to export (the names are DaVinci Resolve's):
+
+* **Format**: QuickTime
+* **Codec**: H.264
+* **Encoding profile**: High
+* **Resolution**: 1920 × 1080
+* **Frame rate**: 23.976 or 29.97 (the timeline's own)
+* **Quality**: *Restrict to*, with a number from the list below
+* **Key frames**: At least every second (every 30 frames at 29.97, 24 at 23.976)
+* **Audio**: Linear PCM, 24 bit, 48 kHz
+
+The number depends on how long the titles are together. For a BD-25:
+
+* **Up to 2 hours**: 20000 Kb/s
+* **3 hours**: 14000 Kb/s
+* **3 and a half hours**: 12000 Kb/s
+* **4 hours**: 10000 Kb/s
+
+Only H.264 can go on as it is: H.265 and ProRes are encoded. So is 59.94p,
+which a Blu-ray does not have at 1920 × 1080. A Blu-ray holds 29.97p as 1080i:
+oncemore writes what says so beside the picture and leaves the picture's data
+alone.
 
 ### AVCHD: an SD card or a USB stick {#avchd}
 
@@ -1079,6 +1130,10 @@ name too, or use **Skip at the start**. Then make the list again. See
 
 ### Pictures and letters {#faq-look}
 
+**Can a chapter menu have a picture behind it? Another one on each page?**
+
+Yes. Open the chapter menu and click an empty part of its picture. In Properties on the right, choose a picture under **Background image**, or bring in a new one with **Import…**. For one page alone, first choose **Only page 2** at the top (it has the number of the page you see). You do not need to convert it to ordinary menus. See [Menus](#menus).
+
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 
 Yes. When chapters are black, the **Assistant** at the top says which, and **Choose bright pictures** puts them all
@@ -1150,6 +1205,12 @@ Because a DVD holds 720 × 480 (or 720 × 576) pixels, however sharp the
 recording is. For HD, make a Blu-ray. If the picture breaks into blocks when
 things move, the disc is too full: see the question above. If you ticked
 **Fast encoding**, build again without it. See [Blu-ray](#bluray).
+
+**Can I put my editor's export on a Blu-ray without encoding it again?**
+
+Yes. Tick **Don't encode again (the picture goes on the disc as it is)** in the
+title's properties. The line below it says whether your file can go on so. For
+what to export, see [Without encoding again](#bd-copy).
 
 **I changed one menu. Is everything encoded again?**
 

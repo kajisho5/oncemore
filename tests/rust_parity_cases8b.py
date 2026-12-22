@@ -541,13 +541,17 @@ def _bluray_project_cases(rng, folder):
 HDIUTIL_LISTS = ["", "IOService:/ACPI/SATA@1/PRT0\n\tVendor: PIONEER\n\tProduct: DVD-RW DVR-XD11\n",
                  "/dev/disk3\n   vendor: ASUS\n   PRODUCT: SDRW-08D2S-U\n   Revision: 1.00\n\n/dev/disk4\n  x\n",
                  "  orphan: line\nDEV1\n\tVendor: \n\tProduct: P\n\tProduct: Q:R\n", "a\r\n\tvendor:v\r\nb\n",
-                 "\u3000x\nY\n\u2028Vendor: A\n"]
+                 "\u3000x\nY\n\u2028Vendor: A\n",
+                 "PIONEER BD-RW   BDR-UD03 via USB (DRDeviceSupportLevelUnsupported)\n"
+                 "\tIOService:/AppleARMPE/usb@1/IOBDServices\n",
+                 "A B via USB (X)\nIOService:/a/b\nC  D via SATA (Y)\n  IODeviceTree:/c\n", "E via USB (Z)\n",
+                 "IOService:/a\nIOService:/b\n", "F via G via USB (Z)\n\tVendor: H\n"]
 BURN_LINES = ["  1234/5678 ( 26.3%) @2.4x, remaining 5:12 RBU 100.0% UBU  99.8%", "PERCENT:45.5",
               "PERCENT: -1", "PERCENT:12", "1234% done", "12.5%", "(100%)", "x 99.99 % y 50%", "1.5.5%",
               "9/0 (12%)", "5/4 (3.5%) @ 8x", "4/5(3%)@x", "UBU 101% RBU 50.5%", "RBU 10%RBU 20%", "aRBU 5%",
               "\u0661\u0662% done", "PERCENT:\u0665", "7/9 ( 1234%)", "  0/4700000000 ( 0.0%) @0.0x", "", "no numbers",
               "Writing: 33%", "x.5%", "100.0001%", "PERCENT:1e5", "12/34 ( 5.%)", "12/34 (5%) @1.x", "1/2 (3%) @12.5x"]
-FAIL_TEXTS = ["No device found", "could not find a burner", "unable to find any recorder", "no media present",
+FAIL_TEXTS = ["No device found", "hdiutil: burn: no CD/DVD drives present", "could not find a burner", "unable to find any recorder", "no media present",
               "Disc is not blank", "not writeable", "media is read-only", "write-protected", "not enough space",
               "image exceeds the disc capacity", "exceeds capacity", "too large", "Verification failed",
               "verifying", "device busy", "drive in use", "something else", "", "NO DRIVES", "nobusy",
@@ -555,13 +559,17 @@ FAIL_TEXTS = ["No device found", "could not find a burner", "unable to find any 
 
 
 def _burn_call(rng):
-    name = rng.choice(["check_speed", "parse_hdiutil_list", "failure_hint", "progress_of", "progress_of",
+    name = rng.choice(["check_speed", "parse_hdiutil_list", "mac_device", "failure_hint", "progress_of", "progress_of",
                        "detail_of", "detail_of", "verifies"])
     if name == "check_speed":
         return [name, rng.choice([None, "", "max", " MAX ", "4", "4x", " 8X ", "0", "-2", "1", 16, 0, 2.5, "x",
                                   "1_6", "\u0664", "+3", True, "ma x", "24xx"])]
     if name == "parse_hdiutil_list":
         return [name, rng.choice(HDIUTIL_LISTS)]
+    if name == "mac_device":
+        found = [{"device": d, "name": n} for d, n in (("IOService:/a", "A (USB)"), ("B via USB (X)", "B (USB)"),
+                                                       ("/dev/disk4", "C"))][:rng.randrange(4)]
+        return [name, rng.choice([None, "", "IOService:/a", "A (USB)", "B (USB)", "C", "D", "/x"]), found]
     if name == "failure_hint":
         return [name, rng.choice(FAIL_TEXTS), rng.choice([None, "", "/w/burn.log"])]
     if name in ("progress_of", "detail_of"):
@@ -741,6 +749,15 @@ def burn_cases(rng, folder=None):
         B("burn", answers, {n: images[n]}, sysspec, "{root}/" + rng.choice([n, n, n, "none.iso"]), kw,
           platform=platform, which=rng.choice([{"hdiutil": "/usr/bin/hdiutil", "growisofs": "/usr/bin/growisofs"},
                                                {"growisofs": "/usr/bin/growisofs"}, {}]))
+    # a writer chosen on a Mac: the list is asked for first, and -device has
+    # the path in it, or is left out (§477)
+    for _ in range(40):
+        listed = rng.choice(HDIUTIL_LISTS)
+        lines = [x.strip() for x in listed.splitlines() if x.strip()]
+        B("burn", [{"out": listed}, rng.choice([{"out": progress}, {"rc": 1, "out": rng.choice(FAIL_TEXTS) + "\n"}])],
+          {"dvd.iso": images["dvd.iso"]}, {"devices": [], "clock": [0, 1]}, "{root}/dvd.iso",
+          {"device": rng.choice(lines + ["IOService:/a", "A B (USB)", "PIONEER BD-RW BDR-UD03 (USB)", "x"])},
+          platform="darwin", which={"hdiutil": "/usr/bin/hdiutil"})
     for _ in range(50):
         answers = [rng.choice([{"out": progress}, {"rc": 1, "out": rng.choice(FAIL_TEXTS)}, {"missing": True}])
                    for _ in range(4)]

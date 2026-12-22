@@ -64,10 +64,34 @@ class SlowMachine(unittest.TestCase):
         page = [m for m in test_part.modules() if m != test_part.ALONE and test_part.drives_page(m)]
         with mock.patch.dict(os.environ):
             os.environ.pop("CI", None)
-            self.assertEqual(sorted(test_part.reached({"oncemore/gui/static/app.js"})), page)
-            self.assertEqual(test_part.reached({"docs/DECISIONS.md", "tests/test_faq.py"}), ["tests.test_faq"])
+            found = test_part.reached({"oncemore/gui/static/app.js"})
+            self.assertEqual([m for m in page if m not in found], [])
+            # (and what reads a changed file by its name: a help page's
+            # questions were first checked in CI for 1.6.30; §477)
+            self.assertIn("tests.test_faq", test_part.reached({"oncemore/gui/static/manual-ja.md"}))
+            self.assertEqual(len(found), len(set(found)))
+            self.assertEqual(test_part.reached({"oncemore/menu.py", "tests/test_faq.py"}), ["tests.test_faq"])
             os.environ["CI"] = "true"     # (its other jobs run them)
             self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
+
+
+class ATemporaryFolderAsAMacs(unittest.TestCase):
+    """1.6.30 failed on a Mac alone in a test's own words: it compared a path
+    with the place the app gives for it (DECISIONS §479)."""
+
+    def test_every_test_gets_a_link(self):
+        seen = []
+
+        def child(cmd, env=None, **_):
+            at = env["TMPDIR"]
+            seen.append((os.path.isdir(at), os.path.realpath(at) == at, env.get("ONCEMORE_TEST_SLOW")))
+            seen.append(at)
+            return mock.Mock(returncode=0, stdout=b"Ran 1 test in 0.1s\n\nOK\n")
+        with mock.patch("subprocess.run", child), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(test_part.run(["a"], workers=1), [])
+            self.assertEqual(test_part.run(["a"], workers=1, slow=700), [])
+        self.assertEqual([seen[0], seen[2]], [(True, False, None), (True, False, "700")])
+        self.assertFalse(os.path.exists(seen[1]) or os.path.exists(seen[3]))      # (and is taken away)
 
 
 class CiNeeds(unittest.TestCase):
@@ -107,6 +131,14 @@ class CiNeeds(unittest.TestCase):
         for job in ("ubuntu-rust", "macos-rust"):
             self.assertIn("cargo test --release --lib --manifest-path rust/Cargo.toml", jobs[job], job)
         self.assertIn("test_part.py --engine rust/target/release/oncemore-core", jobs["ubuntu-app-rust"])
+
+    def test_an_install_that_hangs_is_tried_again(self):
+        # (apt-get stood still for 30 min in one job while every other had passed; §470)
+        for job, text in ci_needs.ci_jobs(ci_text()).items():
+            for line in text.splitlines():
+                if "apt-get" in line and not line.strip().startswith("#"):
+                    self.assertTrue(line.strip().startswith("again apt-get"), f"{job}: {line}")
+            self.assertEqual("again apt-get" in text, "sudo timeout -k 10 300" in text, job)
 
     def test_the_full_suites_have_room(self):
         # step 7 (#289): macOS was cut with the suite unfinished (§426)

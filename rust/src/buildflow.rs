@@ -281,6 +281,7 @@ pub fn title_state(t: &Title) -> Json {
         ("dts_hd", Json::Arr(t.dts_hd.clone())),
         ("audio_peak_bps", t.audio_peak_bps.clone()),
         ("bd_copy", Json::Bool(t.bd_copy)),
+        ("bd_headers", Json::Bool(t.bd_headers)),
     ])
 }
 
@@ -1220,20 +1221,9 @@ impl<'e> Build<'e> {
             }
             let duration = get(&info, "duration").f();
             if !t.transcode.truthy() && bd {
-                let mut src = info.clone();
-                let gop = self.call("encode.longest_gop", vec![("path", s(&source))])?;
-                set(&mut src, "gop", gop);
-                if get(&src, "codec") == &s("h264") {
-                    let f = self.call("bluray.coded_for_fields", vec![("path", s(&source))])?;
-                    set(&mut src, "fields", f);
-                }
-                let (fnum, fden) = title_fps(&t, p);
-                let why = self.call(
-                    "bluray.copy_compliance",
-                    vec![("info", src), ("fps", Json::Arr(vec![int(fnum), int(fden)]))],
-                )?;
-                let why: Vec<String> = why.as_arr().cloned().unwrap_or_default().iter().map(Json::to_str).collect();
+                let (why, whole) = self.bd_copy_reasons(p, &t, &info, !web && !avchd)?;
                 p.titles[ti].bd_copy = why.is_empty();
+                p.titles[ti].bd_headers = why.is_empty() && whole;
                 let room = self.call("bluray.title_max_bps", vec![("title", title_state(&p.titles[ti]))])?;
                 if p.titles[ti].bd_copy && p.titles[ti].audio_peak_bps.truthy() {
                     let sv = encode::source_video_bps(&info, true)?;
@@ -1667,7 +1657,7 @@ impl<'e> Build<'e> {
                     })
                     .collect();
                 let code = get(&parts(&e).1, "code").clone();
-                if !(code == s("not_fit") || code == s("not_fit_full")) || auto.is_empty() {
+                if ![s("not_fit"), s("not_fit_full"), s("not_fit_copy")].contains(&code) || auto.is_empty() {
                     return Err(e);
                 }
                 let mut codes = vec![];
@@ -1730,7 +1720,7 @@ impl<'e> Build<'e> {
                     })
                     .collect();
                 let code = get(&parts(&e).1, "code").clone();
-                if !(code == s("not_fit") || code == s("not_fit_full")) || auto.is_empty() {
+                if ![s("not_fit"), s("not_fit_full"), s("not_fit_copy")].contains(&code) || auto.is_empty() {
                     return Err(e);
                 }
                 let mut c2 = vec![];
@@ -2058,6 +2048,9 @@ impl<'e> Build<'e> {
         }
         if !t.transcode.truthy() {
             payload2.push(("copy".into(), Json::Bool(true)));
+        }
+        if t.bd_headers {
+            payload2.push(("headers".into(), int(1)));
         }
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
@@ -3550,6 +3543,53 @@ impl<'e> Build<'e> {
         pyos::rmtree(&work);
         r?;
         Ok(obj(vec![("titles", Json::Obj(done)), ("cache", s(&cache))]))
+    }
+
+    /// bd_copy_reasons(project, title, info, angles)
+    fn bd_copy_reasons(&mut self, p: &Project, t: &Title, info: &Json, angles: bool) -> Result<(Vec<String>, bool)> {
+        let mut src = info.clone();
+        let source = s(t.source.as_deref().unwrap_or(""));
+        let (fnum, fden) = title_fps(t, p);
+        let fps = Json::Arr(vec![int(fnum), int(fden)]);
+        let gop = self.call("encode.longest_gop", vec![("path", source.clone())])?;
+        set(&mut src, "gop", gop);
+        if get(&src, "codec") == &s("h264") {
+            let f = self.call("bluray.coded_for_fields", vec![("path", source.clone())])?;
+            set(&mut src, "fields", f);
+            if get(&src, "fields") == &Json::Bool(false) {
+                let h = self.call("bluray.headers_problem", vec![("path", source), ("fps", fps.clone())])?;
+                set(&mut src, "headers", h);
+            }
+        }
+        let whole = get(&src, "fields") == &Json::Bool(false) && !truthy(&src, "headers");
+        let why = self.call("bluray.copy_compliance", vec![("info", src), ("fps", fps)])?;
+        let mut why: Vec<String> = why.as_arr().cloned().unwrap_or_default().iter().map(Json::to_str).collect();
+        if !t.angles.is_empty() && angles {
+            why.push("its angles need their key pictures in the same places".into());
+        }
+        Ok((why, whole))
+    }
+
+    /// copy_check(project, title_id)
+    pub fn copy_check(&mut self, p: &Project, id: &Json) -> Result<Json> {
+        let Some(t) = p.titles.iter().find(|t| *id == s(&t.id)) else {
+            return oncemore("OncemoreError", format!("no title {}", id.repr()), vec![]);
+        };
+        if p.disc.format != s("bluray") || !t.clips.is_empty() || t.slideshow.is_some() {
+            return Ok(Json::Null);
+        }
+        let info = self.probe(t.source.as_deref().unwrap_or(""))?;
+        if !truthy(&info, "has_video") || !truthy(&info, "duration") {
+            return Ok(Json::Null);
+        }
+        let mut t = Title { transcode: Json::Bool(false), ..t.clone() };
+        t.video_mode = Some(encode::video_mode(&etitle(&t), &info, &edisc(&p.disc))?);
+        let why = self.bd_copy_reasons(p, &t, &info, true)?.0;
+        Ok(obj(vec![
+            ("copy", Json::Bool(why.is_empty())),
+            ("why", Json::Arr(why.iter().map(|x| s(x)).collect())),
+            ("bps", encode::source_video_bps(&info, true)?),
+        ]))
     }
 
     /// encode_status(project, fast)

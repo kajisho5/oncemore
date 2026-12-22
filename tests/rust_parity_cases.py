@@ -913,6 +913,8 @@ def build_cases(rng):
         m = copy.deepcopy(plain)
         m["titles"][0]["auto_chapter_menu"][key] = value
         out.append(C("project.build", m, _facts()))
+    for m in _paged():
+        out.append(C("project.build", m, _facts()))
     for text in ODD + LONG_NAMES + ["Recital 2026 さくら", "Ærøskøbing Łódź", "ﬁve ﬂowers", "  a  b  ",
                                     "a" * 40, "ÅÄÖ åäö", "Straße", "İstanbul ılık", "x🎂y", "🎂", "\t\n",
                                     "SAMPLE_DISC", "sample disc", "a\u3000b\u00a0c", "𠮷野家"]:
@@ -4052,9 +4054,43 @@ def bdmenu_cases(rng):
     return out
 
 
+def _paged():
+    """Chapter menus whose pages have something of their own (§471)."""
+    own = {"title": "Second", "background": "media/two.png", "background_color": "#112233", "audio": None, "duration": 9,
+           "select_color": "#445566", "text_color": "#ABCDEF"}
+    out = []
+    for pages, more in [([None, own], {}), ([own], {"background_video": "media/bg.mp4", "animated_thumbnails": True}),
+                        ([{"background_video": "media/m.mp4"}, None, own], {"background": "media/bg.png", "audio": "media/a.wav"}),
+                        ([{"background": None, "background_video": None}, {}], {"background_video": "media/bg.mp4"}),
+                        ([None] * 9 + [own], {"animated_thumbnails": True}), ([{"title": ""}, {"nope": 1}], {}), ([], {}), (None, {}), ("x", {}),
+                        ([{"background": "media/x.png", "background_video": "media/m.mp4"}], {"title": "All", "highlight_color": "#010203"})]:
+        for base, k in ((RICH, 0), (RICH, 4), (SMALL, 0)):
+            m = copy.deepcopy(base)
+            cm = m["titles"][k].get("auto_chapter_menu")
+            m["titles"][k]["auto_chapter_menu"] = {**(cm if isinstance(cm, dict) else {}), **more, "chapters_per_page": 4, "pages": pages}
+            out.append(m)
+    m = copy.deepcopy(SMALL)
+    m["disc"]["chapter_menu"] = {"pages": [own], "background": "media/d.png"}
+    out.append(m)
+    # an ordinary menu's pages
+    page = {"background": "media/two.png", "background_color": "#112233", "audio": "media/p.mp3"}
+    for looks in ([None, page], [{"background_video": "media/m.mp4"}, None, page], [{"background": None, "background_video": None, "audio": None}],
+                  [{}, {"background_color": "#445566"}], [None] * 5 + [page], [{"nope": 1}], [{"background_color": None}], [], None, "x",
+                  [{"background": "media/x.png", "background_video": "media/m.mp4"}]):
+        for more in ({}, {"background_video": "media/bg.mp4", "background_adjust": {"brightness": 0.2}}, {"audio": "media/a.wav", "duration": 20}):
+            m = copy.deepcopy(RICH)
+            m["menus"][0].update(page_looks=looks, **more)
+            out.append(m)
+    return out
+
+
 def convertmenu_cases(rng, folder=None):
     folder = _folder("convertmenu", folder)
     out = []
+    for m in _paged():
+        for t in m["titles"]:
+            if t.get("auto_chapter_menu"):
+                out.append(C("convertmenu.convert", m, _facts(), t["id"]))
     for k, (data, facts) in enumerate(_projects(rng, 300, ("auto_chapter_menu",))):
         tids = [t.get("id") for t in (data.get("titles") or []) if isinstance(t, dict)] \
             if isinstance(data, dict) else []
@@ -4905,7 +4941,7 @@ def update_cases(rng, folder=None):
     folder = _folder("update", folder)
     out = []
     for v in ["1.6.26", "v1.7.0", "1.6", "1.6.26.9", "2", "", "abc", "1.10.0", "v١.٢.٣", "１.７", "1.6.25-rc2",
-              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.29", "1 . 7"]:
+              "0x10", "9" * 5000, "1." + "9" * 4300, "1." + "9" * 4301, "v1.6.31", "1 . 7"]:
         out.append(C("update.version", v))
     urls = ["https://api.github.com/repos/kajisho5/oncemore/releases/latest", "https://github.com/x",
             "HTTPS://GITHUB.COM/x", "https://GitHub.com:443/x", "http://github.com/x", "https://github.com.evil/x",

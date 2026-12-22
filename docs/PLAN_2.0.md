@@ -1,6 +1,6 @@
 # Plan for 2.0.0
 
-What is left between 1.6.29 and 2.0.0, in the order it is done. Each part is a pull request of its own
+What is left between 1.6.31 and 2.0.0, in the order it is done. Each part is a pull request of its own
 with green CI. What a part finds goes into its DECISIONS entry, and is ticked off here.
 
 ## 1. The app on the Rust engine gives what the Python one gives
@@ -20,7 +20,6 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 
 - [ ] Sound levels (`claude/sound-levels`, its plan in `docs/SOUND_LEVELS_2.0.md`)
 - [ ] The dark design with yellow (direction "B"), app and site
-
 - [ ] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
       28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
       and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
@@ -28,11 +27,7 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 - [ ] A long Blu-ray uses the whole disc: `bluray.plan` caps the *peak* at the average that fits, and the
       quality is constant, so a show of 3.5 hours filled 15.6 of 25 GB with its busiest scenes held at about
       13 Mbit/s. Two passes at that average, with the format's own peak, give those scenes the room.
-- [ ] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again: the pictures stay as they are,
-      and only the stream's headers are written anew so that it is one that may hold fields
-      (`frame_mbs_only_flag` 0, `field_pic_flag` 0 in each slice, `pic_struct`), as an encoder does for such a
-      picture. First a trial: every decoded picture the same as the source's, in ffmpeg and in a
-      second decoder. What else `copy_compliance` asks (a key frame a second, the level, the rate) stays
+- [x] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again (1.6.31, §478)
 
 ### Faster, smaller, nothing done twice
 
@@ -44,10 +39,9 @@ the work is done twice again (it counts programs started, never seconds).
       (a disc of 10 menus with 102 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
 - [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the menu's
       check, the build's menus. Listed by counting the programs each action starts
-- [ ] A video that already is what the disc needs is not encoded again. Today every title is, unless "Don't
-      transcode" is ticked, and only the check of a build says why a file cannot be used as it is. The app
-      looks at the file when it is added, says "goes on the disc as it is" or what keeps it from that, and
-      uses it as it is when the disc has room (asked for by a user who saw an MP4 encoded for a Blu-ray)
+- [ ] A video that already is what the disc needs is not encoded again without being asked. Since 1.6.31 the
+      title's properties say whether the file can go on as it is; the tick is still the person's. To be decided
+      and tried: the app sets it by itself when the file is added and the disc has room
 - [ ] What is worked out again although nothing changed: probes, layouts, pictures, the project read and
       checked at every request
 - [ ] Memory, at the start and at its most, in a preview, an import and a build of a long title: files read
