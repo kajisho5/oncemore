@@ -1446,6 +1446,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         sp.cwd = Some(self.work.clone());
         sp.stdout = Io::Pipe;
         sp.stderr = Io::Pipe;
+        sp.alone = true;
         sp.timeout = Some(Json::Int(300));
         let r = self.t.host.spawn(&sp, None)?;
         let Some(rc) = r.rc else {

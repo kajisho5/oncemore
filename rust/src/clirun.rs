@@ -1650,6 +1650,13 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
         "cmd_template" => r.template(),
+        // -- step 10c: with real programs (DECISIONS §437)
+        "cmd_doctor" => r.doctor(),
+        "cmd_init" => r.init(),
+        "cmd_testdisc" => r.testdisc(),
+        "cmd_preview" => r.preview(),
+        "cmd_chapters" => r.chapters(),
+        "cmd_import_psd" => r.import_psd(),
         other => not_ported(other, "modules not ported yet"),
     };
     (r.rep.out, done)

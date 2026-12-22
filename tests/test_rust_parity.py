@@ -809,7 +809,7 @@ class RustParity(unittest.TestCase):
     # -- end of step 8c
 
 # -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
-from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
+from tests.rust_gui_parity import RustGuiMedia, RustGuiParity  # noqa: E402,F401
 # -- end of step 7d --
 # -- step 8d: the MCP server, both fed the same sessions (DECISIONS §422) --
 from tests.rust_mcp_parity import RustMcpParity  # noqa: E402,F401

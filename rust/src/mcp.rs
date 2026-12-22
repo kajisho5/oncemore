@@ -11,15 +11,15 @@
 //! presets' ids put in from the Rust presets) and the same schema checks
 //! of a call's arguments.
 //!
-//! The tools whose work is ported run here (project_format, create_project
-//! empty or from a preset, read_project, write_project, edit_project,
-//! import_media, validate without media, simulate without drawtext,
-//! convert_chapter_menu, build_status), with the menu font found as the
-//! command line finds it. The others check the folder and the arguments as
-//! the Python does, then answer a tool error with `code: "not_ported"`.
+//! Every tool runs here (step 10c, DECISIONS §437), the commands behind
+//! them as the command line runs them and a build as the app's server runs
+//! it, with the menu font found as the command line finds it. A module that
+//! still says it is not ported is answered as a tool error with `code:
+//! "not_ported"`.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::sync::Arc;
 
 use crate::argparse::Namespace;
 use crate::clirun::{self, Env};
@@ -51,18 +51,8 @@ buttons whose action is title:<id>, menu:<id>, chapter:<id>:<n>, playall ...)
 A project needs at least one title to be valid: add the first title (and its
 menu) in one write. Invalid projects are never written; the issues come back.";
 
-/// What the tools need that is not ported yet.
-pub const NOT_PORTED_TOOLS: [(&str, &str); 9] = [
-    ("create_project", "the sample disc and the player test disc (scaffold, testdisc, ffmpeg)"),
-    ("validate", "the media checks (build.inspect, ffprobe); media: false runs"),
-    ("preview_menu", "the menus' pictures (menu, ffmpeg)"),
-    ("simulate", "the clips' lengths (encode.probe) for a title made of clips"),
-    ("chapters_from_names", "the silences and the jingle found in the recording (silencechapters, ffmpeg)"),
-    ("import_psd", "the menu's pictures written (psdmenu's files)"),
-    ("build", "the build (encode, menu, the disc writers)"),
-    ("doctor", "the programs' checks (tools)"),
-    ("build_status", "the build (encode, menu, the disc writers)"),
-];
+/// What the tools need that is not ported yet: nothing (DECISIONS §437).
+pub const NOT_PORTED_TOOLS: [(&str, &str); 0] = [];
 
 // -- how a call ends ----------------------------------------------------------------
 
@@ -139,11 +129,6 @@ type Done<T> = std::result::Result<T, Stop>;
 
 fn tool<T>(text: impl Into<String>) -> Done<T> {
     Err(Stop::Tool(text.into()))
-}
-
-fn not_ported<T>(name: &str) -> Done<T> {
-    let needs = NOT_PORTED_TOOLS.iter().find(|(n, _)| *n == name).map_or("modules not ported yet", |x| x.1);
-    Err(Stop::NotPorted(name.to_string(), needs.to_string()))
 }
 
 /// _issues_text(message, issues)
@@ -278,7 +263,7 @@ pub struct Server<'a> {
     /// name -> the tool as tools/list gives it
     tools: Vec<(String, Json)>,
     /// folder -> the app's state of it (its media list, its backups)
-    apps: HashMap<String, gui::App>,
+    apps: HashMap<String, Arc<gui::App>>,
 }
 
 /// The tool list, the presets' ids from the Rust presets
@@ -396,8 +381,13 @@ impl<'a> Server<'a> {
         Ok(d)
     }
 
-    fn app(&mut self, d: &str) -> &gui::App {
-        self.apps.entry(d.to_string()).or_insert_with(|| gui::App::new(d))
+    fn app(&mut self, d: &str) -> &Arc<gui::App> {
+        let minor = self.env.flavor.minor;
+        self.apps.entry(d.to_string()).or_insert_with(|| {
+            let mut app = gui::App::new(d);
+            app.py = gui::http::Py { minor: minor as u32 };
+            Arc::new(app)
+        })
     }
 
     // -- the project ---------------------------------------------------------------------
@@ -597,7 +587,19 @@ impl<'a> Server<'a> {
                     return Ok(Json::Obj(out));
                 }
                 if flag("test_disc") || flag("sample") {
-                    return not_ported("create_project");
+                    let test = flag("test_disc");
+                    let mut ns = Namespace::default();
+                    for (k, v) in [("dir", s(&d)), ("format", get("test_disc")), ("standard", standard), ("aspect", aspect), ("force", Json::Bool(true))] {
+                        ns.set(k, v);
+                    }
+                    let (made, done) = clirun::run_for_mcp(if test { "cmd_testdisc" } else { "cmd_init" }, ns, self.env);
+                    done?;
+                    let mut out = self.read(&d)?;
+                    if test {
+                        let res = made.lines().filter_map(|l| json::parse(l).ok()).find(|e| e.get("event") == Some(&s("result")));
+                        json::set(&mut out, "checklist", res.and_then(|r| r.get("checklist").cloned()).unwrap_or(Json::Null));
+                    }
+                    return Ok(Json::Obj(out));
                 }
                 pyos::makedirs(&pypath_join(&d, "media"), true)?;
                 let label = match get("label") {
@@ -647,20 +649,8 @@ impl<'a> Server<'a> {
             "import_media" => self.import_media(args),
             "validate" => {
                 let d = self.project_dir(args)?;
-                if args.get("media").is_none_or(Json::truthy) {
-                    // (load_project with the files checked comes first: its refusal is said)
-                    let path = pypath_join(&d, PROJECT_FILENAME);
-                    let data = match project::read_json(&path, self.env.flavor.v313)? {
-                        Ok(v) => v,
-                        Err(r) => return Err(said(crate::convertmenu::refused::<()>(&r).unwrap_err())),
-                    };
-                    if let Err(e) = clirun::build_for_mcp(self.env, &data, &path, true) {
-                        return Err(said(e));
-                    }
-                    // (build.inspect asks for ffprobe first)
-                    return no_ffprobe().and_then(|_| not_ported("validate"));
-                }
-                self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(true))])
+                let media = args.get("media").is_none_or(Json::truthy);
+                self.run_cli("cmd_validate", vec![("project", s(&d)), ("no_media", Json::Bool(!media))])
             }
             // (step 9c: as `oncemore template import`; DECISIONS §430)
             "import_from_template" => {
@@ -678,9 +668,44 @@ impl<'a> Server<'a> {
                     ],
                 )
             }
-            "preview_menu" | "build" => {
-                self.project_dir(args)?;
-                not_ported(name)
+            "preview_menu" => {
+                let d = self.project_dir(args)?;
+                let tmp = pyos::mkdtemp("oncemore-mcp-")?;
+                let png = pypath_join(&tmp, "menu.png");
+                let res = self.run_cli(
+                    "cmd_preview",
+                    vec![
+                        ("project", s(&d)),
+                        ("menu", get("menu")),
+                        ("output", s(&png)),
+                        ("button", get("button")),
+                        ("state", args.get("state").cloned().unwrap_or_else(|| s("highlight"))),
+                        ("outline", Json::Bool(false)),
+                        ("keep_work", Json::Bool(false)),
+                    ],
+                );
+                let data = res.and_then(|r| Ok((r, std::fs::read(&png).map_err(|e| pypath::os_error(&e, &png))?)));
+                let _ = std::fs::remove_dir_all(&tmp);
+                let (res, data) = data?;
+                let mut out = vec![("_image".to_string(), Json::Str(gui::run::base64(&data)))];
+                if let Json::Obj(items) = res {
+                    out.extend(items.into_iter().filter(|(k, _)| k != "path"));
+                }
+                Ok(Json::Obj(out))
+            }
+            "build" => {
+                let d = self.project_dir(args)?;
+                let (fmt, kind) = (get("format"), args.get("output").cloned().unwrap_or_else(|| s("iso")));
+                let known = matches!(fmt, Json::Null) || ["dvd", "bluray", "web"].iter().any(|f| fmt == s(f));
+                if !known || (kind != s("iso") && kind != s("folder")) {
+                    return tool("format: dvd | bluray | web, output: iso | folder");
+                }
+                let fmt = fmt.as_str().map(str::to_string);
+                let job = self
+                    .app(&d)
+                    .start_build(&kind.to_str(), flag("fast"), true, Json::Null, fmt, false, &Json::Null)
+                    .map_err(gui::run::py_of)?;
+                Ok(obj(vec![("job", s(&job.id)), ("folder", s(&d)), ("output", Json::Str(pypath_join(&d, "output")))]))
             }
             "simulate" => {
                 let d = self.project_dir(args)?;
@@ -696,11 +721,7 @@ impl<'a> Server<'a> {
                     "cmd_simulate",
                     vec![("project", s(&d)), ("keys", Json::Str(keys.join(","))), ("simple_layout", Json::Bool(!drawtext))],
                 );
-                let mut res = match res {
-                    // (a title made of clips is probed: without ffprobe, tools.require's refusal)
-                    Err(Stop::NotPorted(_, needs)) if needs.contains("encode.probe") => return no_ffprobe().and_then(|_| not_ported("simulate")),
-                    other => other?,
-                };
+                let mut res = res?;
                 if let Json::Obj(items) = &mut res {
                     items.retain(|(k, _)| k != "state");
                 }
@@ -711,8 +732,11 @@ impl<'a> Server<'a> {
                 let d = self.project_dir(args)?;
                 let psd = get("psd").to_str();
                 let full = if self.expanduser(&psd).starts_with('/') { psd } else { pypath_join(&d, &psd) };
-                self.path(&Json::Str(full), "psd")?;
-                not_ported(name)
+                let psd = self.path(&Json::Str(full), "psd")?;
+                self.run_cli(
+                    "cmd_import_psd",
+                    vec![("project", s(&d)), ("psd", s(&psd)), ("menu", get("menu")), ("first_play", Json::Bool(flag("first_play")))],
+                )
             }
             "convert_chapter_menu" => {
                 let d = self.project_dir(args)?;
@@ -725,11 +749,18 @@ impl<'a> Server<'a> {
                 let list = crate::projecttemplates::list_templates(&root, self.env.flavor.v313)?;
                 Ok(obj(vec![("templates", list), ("folder", Json::Str(root)), ("presets", crate::presets::list_presets(None))]))
             }
-            "doctor" => not_ported(name),
+            "doctor" => match self.run_cli("cmd_doctor", vec![]) {
+                Err(Stop::Tool(problem)) => Ok(obj(vec![("ok", Json::Bool(false)), ("problem", Json::Str(problem))])),
+                other => other,
+            },
             "build_status" => {
-                self.path(&get("folder"), "folder")?;
-                // (no build is ported, so no job is ever known here)
-                tool("no such build (the server may have restarted: start it again)")
+                let d = self.path(&get("folder"), "folder")?;
+                let id = get("job").to_str();
+                let job = self.apps.get(&d).and_then(|a| a.jobs.lock().unwrap().get(&id));
+                match job {
+                    Some(job) => Ok(build_status(&job)),
+                    None => tool("no such build (the server may have restarted: start it again)"),
+                }
             }
             _ => Err(Stop::Internal("KeyError".into(), json::Json::str(name).repr())),
         }
@@ -775,22 +806,38 @@ impl<'a> Server<'a> {
 
     fn chapters_from_names(&mut self, args: &Json) -> Done<Json> {
         let d = self.project_dir(args)?;
+        let tmp = pyos::mkdtemp("oncemore-mcp-")?;
+        let res = self.chapters_in(args, &d, &tmp);
+        let _ = std::fs::remove_dir_all(&tmp);
+        res
+    }
+
+    fn chapters_in(&self, args: &Json, d: &str, tmp: &str) -> Done<Json> {
         let get = |k: &str| args.get(k).cloned().unwrap_or(Json::Null);
-        let inside = |me: &Self, p: &str| -> Done<String> {
-            let full = if me.expanduser(p).starts_with('/') { p.to_string() } else { pypath_join(&d, p) };
-            me.path(&Json::Str(full), "folder")
+        let flag = |k: &str| Json::Bool(args.get(k).is_some_and(Json::truthy));
+        let inside = |p: &str| -> Done<Json> {
+            let full = if self.expanduser(p).starts_with('/') { p.to_string() } else { pypath_join(d, p) };
+            Ok(Json::Str(self.path(&Json::Str(full), "folder")?))
         };
         let names = get("names");
-        if names.truthy() {
+        let list = if names.truthy() {
             let all = names.as_arr().cloned().unwrap_or_default();
             if !all.iter().all(|n| !unicode::strip(&n.to_str()).is_empty()) {
                 return tool("a name is empty: give each name, or take the empty one out");
             }
+            let path = pypath_join(tmp, "names.csv");
+            let mut text = "チーム名\r\n".to_string();
+            for n in &all {
+                text += &csv_field(&n.to_str());
+                text += "\r\n";
+            }
+            std::fs::write(&path, text).map_err(|e| pypath::os_error(&e, &path))?;
+            Json::Str(path)
         } else if get("names_file").truthy() {
-            inside(self, &get("names_file").to_str())?;
+            inside(&get("names_file").to_str())?
         } else {
             return tool("give names or names_file");
-        }
+        };
         // the arguments as the command is called with them, in their order
         let float = |k: &str, dflt: f64| -> Done<f64> {
             match args.get(k) {
@@ -798,8 +845,7 @@ impl<'a> Server<'a> {
                 Some(v) => as_float(v),
             }
         };
-        float("silence", 5.0)?;
-        float("noise", -40.0)?;
+        let (silence, noise) = (float("silence", 5.0)?, float("noise", -40.0)?);
         // (_preroll: what float() refuses is said as the preroll's rule)
         let preroll = match float("preroll", 1.0) {
             Err(Stop::Internal(k, _)) if k == "TypeError" => f64::NAN,
@@ -808,19 +854,41 @@ impl<'a> Server<'a> {
         if !(0.0..f64::INFINITY).contains(&preroll) {
             return tool("preroll is a number of seconds from 0");
         }
-        if get("marker").truthy() {
-            inside(self, &get("marker").to_str())?;
-        }
-        float("match", 0.6)?;
-        float("marker_length", 8.0)?;
-        float("edge", 1.0)?;
-        if !matches!(get("edge_start"), Json::Null) {
-            float("edge_start", 0.0)?;
-        }
-        if !matches!(get("edge_end"), Json::Null) {
-            float("edge_end", 0.0)?;
-        }
-        not_ported("chapters_from_names")
+        let marker = if get("marker").truthy() { inside(&get("marker").to_str())? } else { Json::Null };
+        let (matched, length, edge) = (float("match", 0.6)?, float("marker_length", 8.0)?, float("edge", 1.0)?);
+        let or_none = |k: &str| -> Done<Json> {
+            Ok(if matches!(get(k), Json::Null) { Json::Null } else { Json::Float(float(k, 0.0)?) })
+        };
+        let (edge_start, edge_end) = (or_none("edge_start")?, or_none("edge_end")?);
+        let options = match get("menu") {
+            Json::Obj(items) => items.iter().map(|(k, v)| Json::Str(format!("{k}={}", v.to_str()))).collect(),
+            _ => vec![],
+        };
+        self.run_cli(
+            "cmd_chapters",
+            vec![
+                ("project", s(d)),
+                ("names", list),
+                ("title", get("title")),
+                ("silence", Json::Float(silence)),
+                ("noise", Json::Float(noise)),
+                ("preroll", Json::Float(preroll)),
+                ("marker", marker),
+                ("match", Json::Float(matched)),
+                ("marker_at", args.get("marker_at").cloned().unwrap_or_else(|| s("start"))),
+                ("marker_from", get("marker_from")),
+                ("marker_length", Json::Float(length)),
+                ("menu_id", Json::Null),
+                ("write", flag("write")),
+                ("template", Json::Null),
+                ("no_menu", flag("no_menu")),
+                ("first_at_play", flag("first_at_play")),
+                ("edge", Json::Float(edge)),
+                ("edge_start", edge_start),
+                ("edge_end", edge_end),
+                ("menu_option", Json::Arr(options)),
+            ],
+        )
     }
 
     // -- the protocol --------------------------------------------------------------------
@@ -857,11 +925,19 @@ impl<'a> Server<'a> {
             return Ok(obj(vec![("content", Json::Arr(vec![text(said.join("; "))])), ("isError", Json::Bool(true))]));
         }
         match self.run_tool(&name, &args) {
-            Ok(out) => Ok(obj(vec![
-                ("content", Json::Arr(vec![text(gui::api::dumps_indent(&out, 1))])),
-                ("structuredContent", out),
-                ("isError", Json::Bool(false)),
-            ])),
+            Ok(mut out) => {
+                let mut content = vec![];
+                if let Json::Obj(items) = &mut out {
+                    if let Some(k) = items.iter().position(|(k, _)| k == "_image") {
+                        let data = items.remove(k).1;
+                        if data.truthy() {
+                            content.push(obj(vec![("type", s("image")), ("data", data), ("mimeType", s("image/png"))]));
+                        }
+                    }
+                }
+                content.push(text(gui::api::dumps_indent(&out, 1)));
+                Ok(obj(vec![("content", Json::Arr(content)), ("structuredContent", out), ("isError", Json::Bool(false))]))
+            }
             Err(Stop::Tool(t)) => Ok(obj(vec![("content", Json::Arr(vec![text(t)])), ("isError", Json::Bool(true))])),
             Err(Stop::NotPorted(tool_name, needs)) => {
                 let tool_name = if tool_name.is_empty() { name.clone() } else { tool_name };
@@ -978,13 +1054,43 @@ impl<'a> Server<'a> {
     }
 }
 
-/// tools.require(["ffprobe"]): its refusal when ffprobe is not found
-fn no_ffprobe() -> Done<()> {
-    if gui::sys::find("ffprobe").is_some() {
-        return Ok(());
+/// A field as csv.writer writes it (QUOTE_MINIMAL)
+fn csv_field(x: &str) -> String {
+    if x.contains([',', '"', '\r', '\n']) {
+        format!("\"{}\"", x.replace('"', "\"\""))
+    } else {
+        x.to_string()
     }
-    let install = if cfg!(target_os = "macos") { "brew install ffmpeg-full" } else { "sudo apt-get install -y ffmpeg" };
-    tool(format!("Missing external tools: ffprobe not found\nInstall with:  {install}"))
+}
+
+/// What build_status says of a job
+fn build_status(job: &gui::jobs::Job) -> Json {
+    let events = job.reporter.lock().unwrap_or_else(|e| e.into_inner()).events.clone();
+    let is = |e: &Json, kind: &str| e.get("event") == Some(&s(kind));
+    let message = |e: &Json| e.get("message").cloned().unwrap_or(Json::Null);
+    let steps: Vec<Json> = events.iter().filter(|e| is(e, "step")).map(message).collect();
+    let progress = events.iter().rev().find(|e| is(e, "progress"));
+    let done = job.is_done();
+    let ok = job.out.lock().unwrap_or_else(|e| e.into_inner()).ok;
+    let mut out = vec![
+        ("done", Json::Bool(done)),
+        ("ok", ok.map_or(Json::Null, Json::Bool)),
+        ("steps", Json::Arr(steps.clone())),
+        ("current", steps.last().cloned().unwrap_or(Json::Null)),
+    ];
+    if let Some(p) = progress.filter(|_| !done) {
+        out.push(("progress", p.get("fraction").cloned().unwrap_or(Json::Null)));
+    }
+    if let Some(end) = events.iter().rev().find(|e| is(e, "result") || is(e, "error")) {
+        let items = match end {
+            Json::Obj(items) => items.iter().filter(|(k, _)| k != "event" && k != "time").cloned().collect(),
+            _ => vec![],
+        };
+        out.push((if is(end, "result") { "result" } else { "error" }, Json::Obj(items)));
+    }
+    let warned = events.iter().filter(|e| is(e, "log") && e.get("level") == Some(&s("warn"))).map(message).collect();
+    out.push(("warnings", Json::Arr(warned)));
+    obj(out)
 }
 
 fn pypath_join(a: &str, b: &str) -> String {
