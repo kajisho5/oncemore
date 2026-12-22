@@ -132,6 +132,73 @@ class TestEasy(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_numbers_and_names_followed_where_chapters_are_listed(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            names = "chapterEntries(S.project.titles[1]).map((c) => c.name)"
+            page.evaluate("select('title', 't1')")
+            # one deleted: the numbers after it close up when asked
+            page.locator("[data-del='4']").click()
+            page.locator("#ch-offer-do").click()
+            until(page, names + "[36] === '37. Dance 38'")
+            self.assertEqual(page.evaluate(names)[3:6], ["04. Dance 4", "05. Dance 6", "06. Dance 7"])
+            self.assertEqual(page.locator("#ch-offer").count(), 0)
+            # a number typed in the list: the ones after it too
+            page.locator("[data-ch-name='1']").fill("12. Dance 2")
+            page.locator("[data-ch-name='1']").press("Enter")
+            page.locator("#ch-offer-do").click()
+            until(page, names + "[2] === '13. Dance 3'")
+            # one without a number, and another edit: nothing asked
+            page.locator("[data-ch-name='1']").fill("Break")
+            page.locator("[data-ch-name='1']").press("Enter")
+            until(page, names + "[1] === 'Break'")
+            self.assertEqual(page.locator("#ch-offer").count(), 0)
+            # one added: its name and thumbnail from there
+            page.fill("#tc-input", "00:00:05.000")
+            page.press("#tc-input", "Enter")
+            page.click("#add-ch")
+            page.locator("#ch-offer-do").click()
+            page.locator("#ch-edit-text").fill("New")
+            page.locator("#ch-edit-ok").click()
+            until(page, names + "[3] === 'New'")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_the_chapter_menu_edited_on_its_picture(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            gen = page.evaluate("generatedMenus()[0].id")
+            at = "chapterEntries(S.project.titles[1])"
+            page.evaluate("(id) => select('menu', id)", gen)
+            page.locator("[data-spot='2']").click()
+            # name and picture, one step to undo
+            before = page.evaluate("S.undo.length")
+            page.locator("#ch-edit-text").fill("03. Third")
+            page.locator("[data-pic-step='1']").click()
+            page.locator("[data-ch-go='1']").click()
+            until(page, at + "[2].name === '03. Third' && document.querySelector('#ch-edit-head')?.textContent.includes('4')")
+            self.assertEqual(page.evaluate("S.undo.length"), before + 1)
+            self.assertIsNotNone(page.evaluate(at + "[2].poster"))
+            # another chapter's picture pressed while one is edited: that one next
+            page.locator("#ch-edit-text").fill("04. Fourth")
+            page.locator("[data-spot='0']").click()
+            until(page, at + "[3].name === '04. Fourth' && document.querySelector('#ch-edit-text')?.value === '01. Dance 1'")
+            page.locator("#ch-edit-no").click()
+            # the menu's own words
+            page.locator("[data-word='title']").click()
+            page.locator("#ch-edit-text").fill("Acts")
+            page.locator("#ch-edit-text").press("Enter")
+            page.locator("[data-word='back_label']").click()
+            page.locator("#ch-edit-text").fill("TOP")
+            page.locator("#ch-edit-ok").click()
+            cm = self.project(page)["titles"][1]["auto_chapter_menu"]
+            self.assertEqual((cm["title"], cm["back_label"]), ("Acts", "TOP"))
+            # its pages turned
+            page.locator("[data-cm-page]").nth(1).click()
+            self.assertEqual(page.evaluate("S.sel.id"), page.evaluate("generatedMenus()[1].id"))
+            self.assertEqual(errors, [])
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

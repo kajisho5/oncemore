@@ -1005,3 +1005,6 @@ select.slot-empty { border-color: var(--c-warning); }
 #ch-edit-time { flex: 1; text-align: center; font-size: var(--fs-sm, 11px); }
 .sim-screen video { object-fit: contain; background: #000; }
 .sim-play { margin: 6px 0; align-items: center; }
+.ch-edit input#ch-edit-text { width: 100%; box-sizing: border-box; }
+.ch-edit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.ch-offer { margin: 4px 0; align-items: center; }

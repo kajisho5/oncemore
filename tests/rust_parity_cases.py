@@ -828,7 +828,7 @@ def build_cases(rng):
         out.append(C("project.build", m, _facts()))
     # a chapter's name broken before a bracket, and where a person broke it (§447, §448)
     for name in ["36. A-KEY KIDS選抜 『RUN3 BLOCK』", "35. SHIN-YA KIDS選抜 『STAY REAL FLAVA』", "Red\nBlue", "a\r\n b\nc",
-                 "a (b c", "very long name (with a part of it in brackets) and more", "36. A-KEY\nKIDS選抜 『RUN3 BLOCK』 " * 4]:
+                 "04. SHIN-YA KIDS選抜\n『STAY REAL FLAVA STAY REAL FLAVA』", "a (b c", "very long name (with a part of it in brackets) and more", "36. A-KEY\nKIDS選抜 『RUN3 BLOCK』 " * 4]:
         for cm in ({"label_size": 12}, {"chapters_per_page": 8, "label_size": 14, "label_align": "center"},
                    {"chapters_per_page": 12}, {"labels": False}):
             m = copy.deepcopy(SMALL)

@@ -675,6 +675,10 @@ const I18N = {
     pic_auto: "Automatic",
     sim_video: "Play the video",
     sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
+    ch_offer_name: "Name chapter {n} and choose its thumbnail…",
+    cm_edit_word: "Edit the words",
+    cm_page_prev: "Previous page",
+    cm_page_next: "Next page",
     as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
     as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
     as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
@@ -1369,6 +1373,10 @@ const I18N = {
     pic_auto: "自動に戻す",
     sim_video: "動画を再生",
     sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
+    ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
+    cm_edit_word: "文字を編集",
+    cm_page_prev: "前のページ",
+    cm_page_next: "次のページ",
     as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
     as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
     as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
@@ -2085,7 +2093,7 @@ function bindOrder(el, listName, id) {
 function commit(fn, { render = true } = {}) {
   S.undo.push(JSON.stringify(S.project));
   if (S.undo.length > 200) S.undo.shift();
-  S.redo = [];
+  S.redo = []; S.chOffer = null;
   const had = menuButtonLinks(S.project);
   fn(S.project);
   dropLostButtonLinks(S.project, had);
@@ -2118,13 +2126,13 @@ function dropLostButtonLinks(p, had) {
 }
 function undo() {
   if (!S.undo.length) return;
-  S.redo.push(JSON.stringify(S.project));
+  S.chOffer = null; S.redo.push(JSON.stringify(S.project));
   S.project = JSON.parse(S.undo.pop());
   S.preview = null; scheduleSave(); renderAll();
 }
 function redo() {
   if (!S.redo.length) return;
-  S.undo.push(JSON.stringify(S.project));
+  S.chOffer = null; S.undo.push(JSON.stringify(S.project));
   S.project = JSON.parse(S.redo.pop());
   S.preview = null; scheduleSave(); renderAll();
 }
@@ -3587,6 +3595,7 @@ function renderTitle(m) {
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
+    ${chapterOfferHtml(ti)}
     <ul class="chapter-list">${chapterEntries(ti).map((c, i) => `<li><span class="n">${i + 1}</span><span class="t" data-seek="${c.time}">${fmtTime(c.time)}</span>
       <input class="ch-name" data-ch-name="${i}" value="${esc(c.name)}" placeholder="${esc(t("chapter_at", { n: i + 1 }))}" title="${esc(t("chapter_name"))}">
       <button class="small ${c.poster != null ? "on" : ""}" data-poster="${i}" title="${esc(t("poster_hint"))}">🖼 ${c.poster != null ? fmtTime(c.poster) : t("poster")}</button>
@@ -3686,19 +3695,28 @@ function renderTitle(m) {
       relinkChapters(p, ti.id, (n) => (n >= k ? n + 1 : n));
     });
     if (namesMenuOf(ti.id)) sayNote(t("chapter_not_in_names", { m: namesMenuOf(ti.id) }));
+    S.chOffer = { tid: ti.id, added: time }; renderMain();
   };
-  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => commit((p) => {
-    const x = p.titles.find((y) => y.id === ti.id);
-    const list = chapterEntries(x), k = Number(b.dataset.del) + 1;
-    list.splice(k - 1, 1);
-    setChapters(x, list);
-    relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
-  })));
+  bindChapterOffer(ti);
+  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
+    const i = Number(b.dataset.del), was = nameNumber(chapterEntries(ti)[i].name);
+    commit((p) => {
+      const x = p.titles.find((y) => y.id === ti.id);
+      const list = chapterEntries(x), k = i + 1;
+      list.splice(k - 1, 1);
+      setChapters(x, list);
+      relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
+    });
+    // (the numbers after it close up when asked; §454)
+    if (was) offerNumbers(ti.id, i - 1, String(was.n - 1), was.n + 1);
+  }));
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
   // (a name button playing the chapter takes the new name too, DECISIONS §167)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
-    const before = await renameChapter(ti.id, Number(inp.dataset.chName), inp.value);
+    const i = Number(inp.dataset.chName), was = nameNumber(chapterEntries(ti)[i].name), now = nameNumber(inp.value), text = inp.value;
+    const before = await renameChapter(ti.id, i, text);
     if (before != null) inp.value = before;
+    else if (now && now.n !== was?.n) offerNumbers(ti.id, i, text);
   }));
   m.querySelectorAll("[data-poster]").forEach((b) => (b.onclick = () => commit((p) => {
     const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x), e = list[Number(b.dataset.poster)];
@@ -3744,10 +3762,40 @@ const chapterRows = (text) => {
   const rows = text.split(/\r\n|[\r\n]/).map((x) => x.trim()).filter(Boolean), name = rows.join(" ");
   return { name, broken: rows.length > 1 ? rows[0] + "\n" + rows.slice(1).join(" ") : undefined };
 };
+// Under the chapters' heading, after an edit: the numbers after it made to
+// follow, or the chapter just added named; gone with the next edit (§454).
+// `from`: only where the next number is that one
+function offerNumbers(tid, i, text, from) {
+  const ti = P().titles.find((y) => y.id === tid);
+  const list = ti ? followNumbers(chapterEntries(ti), i, text) : [];
+  if (!list.length || (from != null && nameNumber(chapterEntries(ti)[list[0].i].name).n !== from)) return;
+  S.chOffer = { tid, list };
+  if (S.sel.view === "title" && S.sel.id === tid) renderMain();
+}
+const numbersText = (list) => {
+  const one = (x) => `${x.from}→${nameNumber(x.name).text}`, a = list[0], z = list[list.length - 1];
+  return t("cm_edit_numbers", { n: list.length, x: list.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
+};
+function chapterOfferHtml(ti) {
+  const o = S.chOffer;
+  if (!o || o.tid !== ti.id) return "";
+  const i = o.list ? 0 : chapterEntries(ti).findIndex((c) => Math.abs(c.time - o.added) < 0.0005);
+  return i < 0 ? "" : `<div class="row ch-offer" id="ch-offer"><button class="small primary" id="ch-offer-do">${esc(o.list ? numbersText(o.list) : t("ch_offer_name", { n: i + 1 }))}</button>
+    <button class="small shrink" id="ch-offer-no" title="${esc(t("ep_close"))}">✕</button></div>`;
+}
+function bindChapterOffer(ti) {
+  const go = $("#ch-offer-do"), o = S.chOffer;
+  if (!go || !o) return;
+  $("#ch-offer-no").onclick = () => { S.chOffer = null; renderMain(); };
+  go.onclick = () => {
+    if (o.list) { const [a, ...more] = o.list; renameChapter(ti.id, a.i, a.name, more); return; }
+    editChapterLabel(ti.id, chapterEntries(ti).findIndex((c) => Math.abs(c.time - o.added) < 0.0005), go);
+  };
+}
 // A chapter named `text` (a line break in it: where its label breaks on the
 // chapter menu), with `more` chapters ([{i, name}]) in the same step, and the
-// name buttons playing them; gives the name back when it could not be done.
-async function renameChapter(tid, i, text, more = []) {
+// name buttons playing them, and its `poster` when given; gives the name back when it could not be done.
+async function renameChapter(tid, i, text, more = [], poster = undefined) {
   const list0 = chapterEntries(P().titles.find((y) => y.id === tid)), before = list0[i]?.name || "";
   const todo = [{ i, name: text }, ...more].map((x) => ({ ...chapterRows(x.name), i: x.i, was: list0[x.i] })).filter((x) => x.was);
   let labels = [];
@@ -3763,6 +3811,7 @@ async function renameChapter(tid, i, text, more = []) {
   commit((p) => {
     const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x);
     for (const d of todo) { const e = find(list, d); if (e) { e.name = d.name; e.broken = d.broken; } }
+    if (poster !== undefined) find(list, todo[0]).poster = poster;
     setChapters(x, list);
     for (const l of labels) {
       const b = (p.menus || []).find((mm) => mm.id === l.menu)?.buttons?.find((bb) => bb.id === l.button);
@@ -3774,20 +3823,41 @@ async function renameChapter(tid, i, text, more = []) {
 // The chapter menu the app makes: a chapter clicked on its picture opens its
 // name there, on the lines it is to have (DECISIONS §448)
 function drawChapterSpots() {
-  const stage = $("#stage"), gen = generatedMenus().find((g) => g.id === S.sel.id), r = S.preview;
+  // (while the menu is drawn again, the places of the picture still shown)
+  const stage = $("#stage"), gen = generatedMenus().find((g) => g.id === S.sel.id), r = S.preview || (S.genShown?.id === S.sel.id ? S.genShown : null);
   if (!stage || !gen || !r?.buttons) return;
   stage.querySelectorAll(".ch-spot").forEach((n) => n.remove());
   const W = 720, H = discH(), ti = P().titles.find((x) => x.id === gen.title);
+  const put = ([x0, y0, x1, y1], title) => {
+    const el = document.createElement("button");
+    el.className = "ch-spot"; el.title = title; el.setAttribute("aria-label", title);
+    el.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;width:${(x1 - x0) / W * 100}%;height:${(y1 - y0) / H * 100}%`;
+    stage.appendChild(el);
+    return el;
+  };
+  const word = (rect, key, name, given) => {
+    const el = put(rect, `${t("cm_edit_word")}: ${t(name)}`);
+    el.dataset.word = key; el.onclick = () => editMenuWord(ti.id, key, t(name), given, el);
+  };
+  let top = H, left = W;
   for (const b of r.buttons) {
     const ch = /^chapter:(.+):(\d+)$/.exec(b.action || "");
-    if (!ch || ch[1] !== gen.title) continue;
-    const i = Number(ch[2]) - 1, [x0, y0, x1, y1] = b.rect, el = document.createElement("button");
-    el.className = "ch-spot"; el.dataset.spot = i; el.title = t("cm_edit_label");
-    el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i]?.name || i + 1}`);
-    el.style.cssText = `left:${x0 / W * 100}%;top:${y0 / H * 100}%;width:${(x1 - x0) / W * 100}%;height:${(y1 - y0) / H * 100}%`;
+    if (!ch || ch[1] !== gen.title) {
+      const w = { back: "BACK", prev: "PREV", next: "NEXT" }[b.id];
+      if (w) word(b.rect, `${b.id}_label`, `cm_${b.id}_label`, w);
+      continue;
+    }
+    const i = Number(ch[2]) - 1;
+    top = Math.min(top, b.rect[1]); left = Math.min(left, b.rect[0]);
+    if (!chapterEntries(ti)[i]) continue;
+    const el = put(b.rect, t("cm_edit_label"));
+    el.dataset.spot = i;
+    el.setAttribute("aria-label", `${t("cm_edit_label")}: ${chapterEntries(ti)[i].name || i + 1}`);
     el.onclick = () => editChapterLabel(ti.id, i, el);
-    stage.appendChild(el);
   }
+  // (the heading: what is over the first row of pictures)
+  const h0 = 40 * H / 480;
+  if (left < W && top - 2 > h0 + 8) word([left, h0, W - left, top - 2], "title", "cm_heading", ti.name || ti.id);
 }
 // (`spot`: what was clicked, on the menu's picture or in the timeline; the
 // editor stands beside it, and a press anywhere else keeps what was typed)
@@ -3805,7 +3875,9 @@ function editChapterLabel(tid, i, spot) {
   const from = Math.min(c.time, at), till = Math.max(next - 1 / fps, at), pic = !ti.slideshow && !!frameAt(ti, at);
   const box = document.createElement("div");
   box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
-  box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+  box.innerHTML = `<div class="ch-edit-top"><button class="small shrink" data-ch-go="-1" title="${esc(t("prev_ch"))}" ${i ? "" : "disabled"}>◀</button>
+      <label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+      <button class="small shrink" data-ch-go="1" title="${esc(t("next_ch"))}" ${i + 1 < all.length ? "" : "disabled"}>▶</button></div>
     <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
     ${pic ? `<div id="ch-edit-pic"><span>${esc(t("cm_edit_pic"))}</span><img id="ch-edit-img" alt="">
@@ -3840,8 +3912,8 @@ function editChapterLabel(tid, i, spot) {
     follow = followNumbers(list, i, text.value);
     $("#ch-edit-follow").hidden = !follow.length;
     if (!follow.length) return;
-    const a = follow[0], z = follow[follow.length - 1], one = (x) => `${x.from}→${nameNumber(x.name).text}`;
-    $("#ch-edit-follow span").textContent = t("cm_edit_numbers", { n: follow.length, x: follow.length > 1 ? `${one(a)} … ${one(z)}` : one(a) });
+    const a = follow[0];
+    $("#ch-edit-follow span").textContent = numbersText(follow);
     if (!touched) $("#ch-edit-numbers").checked = text.value.trim() !== written && nameNumber(a.name).n > Number(a.from.normalize("NFKC"));
   };
   $("#ch-edit-numbers").onchange = () => { touched = true; };
@@ -3849,13 +3921,23 @@ function editChapterLabel(tid, i, spot) {
   const save = async () => {
     const v = text.value, more = follow.length && $("#ch-edit-numbers").checked ? follow : [];
     close();
-    if (poster !== c.poster) commit((p) => {
-      const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x), e = list.find((y) => Math.abs(y.time - c.time) < 0.0005);
-      if (e) { e.poster = poster; setChapters(x, list); }
-    });
-    if (v.trim() !== written || more.length) await renameChapter(tid, i, v, more);
+    if (v.trim() !== written || more.length || poster !== c.poster) await renameChapter(tid, i, v, more, poster);
   };
-  const outside = (e) => { if (!box.contains(e.target)) save(); };
+  // (on to another chapter, this one kept: ◀ ▶, or its picture pressed; §454)
+  const go = async (k, at) => {
+    const time = all[k].time;
+    await save();
+    const k2 = chapterEntries(P().titles.find((x) => x.id === tid) || {}).findIndex((x) => Math.abs(x.time - time) < 0.0005);
+    if (k2 >= 0) editChapterLabel(tid, k2, { getBoundingClientRect: () => at });
+  };
+  const outside = (e) => {
+    if (box.contains(e.target)) return;
+    const other = e.target.closest?.("[data-spot]");
+    if (!other || !all[Number(other.dataset.spot)]) { save(); return; }
+    e.preventDefault(); e.stopPropagation();
+    go(Number(other.dataset.spot), other.getBoundingClientRect());
+  };
+  box.querySelectorAll("[data-ch-go]").forEach((b) => (b.onclick = () => go(i + Number(b.dataset.chGo), r)));
   closeChapterEdit = close;
   document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
@@ -3868,6 +3950,47 @@ function editChapterLabel(tid, i, spot) {
   text.focus(); text.select();
 }
 let closeChapterEdit = null;
+// the pages of a chapter menu, turned where it is shown (§454)
+function chapterPagesHtml(gen) {
+  const pages = generatedMenus().filter((g) => g.title === gen.title), k = pages.findIndex((g) => g.id === gen.id);
+  return pages.length < 2 ? "" : ` <button class="small shrink" data-cm-page="${esc(pages[k - 1]?.id || "")}" title="${esc(t("cm_page_prev"))}" ${k ? "" : "disabled"}>◀</button>
+    <span class="shrink mono" id="cm-page">${k + 1} / ${pages.length}</span> <button class="small shrink" data-cm-page="${esc(pages[k + 1]?.id || "")}" title="${esc(t("cm_page_next"))}" ${k + 1 < pages.length ? "" : "disabled"}>▶</button>`;
+}
+// The chapter menu's own words (heading, BACK, PREV, NEXT), typed where they are (§454)
+function editMenuWord(tid, key, label, given, spot) {
+  closeChapterEdit?.();
+  const cmOf = (ti) => (typeof ti.auto_chapter_menu === "object" ? ti.auto_chapter_menu : {});
+  const was = cmOf(P().titles.find((x) => x.id === tid))[key] || "", r = spot.getBoundingClientRect(), box = document.createElement("div");
+  box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
+  box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(label)}</label><input id="ch-edit-text" value="${esc(was)}" placeholder="${esc(given)}">
+    <div class="row"><button class="small shrink" id="ch-edit-more">${esc(t("cm_open_settings"))}</button><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
+  document.body.appendChild(box);
+  box.style.left = Math.max(4, Math.min(r.left, innerWidth - box.offsetWidth - 4)) + "px";
+  box.style.top = Math.max(4, r.bottom + 4 + box.offsetHeight <= innerHeight ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
+  const text = $("#ch-edit-text");
+  const close = () => { closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
+  const save = () => {
+    const v = text.value.trim();
+    close();
+    if (v !== was) commit((p) => {
+      const x = p.titles.find((y) => y.id === tid);
+      x.auto_chapter_menu = { ...cmOf(x) };
+      if (v) x.auto_chapter_menu[key] = v; else delete x.auto_chapter_menu[key];
+    });
+  };
+  const outside = (e) => { if (!box.contains(e.target)) save(); };
+  closeChapterEdit = close;
+  document.addEventListener("pointerdown", outside, true);
+  $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
+  $("#ch-edit-more").onclick = () => { save(); chapterMenuSettings(tid); };
+  box.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Enter" && e.target === text) { e.preventDefault(); save(); }
+  };
+  text.focus(); text.select();
+}
 // ---------------------------------------------------------------- start and end (§205)
 // A title of one recording keeps the part from its start to its end (`in`,
 // `out`: the recording's times); a title made of clips sets the in or out of
@@ -5458,11 +5581,12 @@ function renderMenu(m) {
   if (gen) {
     const ti = P().titles.find((x) => x.id === gen.title);
     m.innerHTML = `<div class="card"><div class="hint" title="${esc(t("generated_menu", { t: ti?.name || gen.title }))}">${esc(t("generated_menu", { t: shortName(ti?.name || gen.title) }))}
-      <button class="small" id="go-title">${t("cm_open_settings")}</button></div><div class="hint" id="cm-edit-tip">${esc(t("cm_edit_tip"))}</div></div>
+      <button class="small" id="go-title">${t("cm_open_settings")}</button>${chapterPagesHtml(gen)}</div><div class="hint" id="cm-edit-tip">${esc(t("cm_edit_tip"))}</div></div>
       <div class="stage-wrap"><div class="stage" style="width:${w}px;height:${h}px" id="stage"></div></div>`;
     $("#go-title").onclick = () => chapterMenuSettings(gen.title);
+    m.querySelectorAll("[data-cm-page]").forEach((b) => (b.onclick = () => select("menu", b.dataset.cmPage)));
     // (the picture there was stays until the new one is drawn)
-    if (S.genShown?.id === gen.id) $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`;
+    if (S.genShown?.id === gen.id) { $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`; drawChapterSpots(); }
     requestPreview(gen.id, null, true);
     return;
   }
@@ -6321,7 +6445,7 @@ async function requestPreview(menuId, button, generated = false, opts = null) {
     if (!still()) return;
     S.preview = r; S.previewFor = menuId;
     drawPreview(generated);
-    if (generated) { S.genShown = { id: menuId, image: r.image }; drawChapterSpots(); }
+    if (generated) { S.genShown = { id: menuId, image: r.image, buttons: r.buttons }; drawChapterSpots(); }
   } catch (e) {
     if (!still()) return;
     if (e.data?.issues?.length) showIssues(e.data.issues, t("preview_err")); else openModal(`<h2>${t("preview_err")}</h2><pre class="log">${esc(errText(e) + "\n" + (e.data?.output || ""))}</pre>`);
