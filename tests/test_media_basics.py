@@ -548,7 +548,8 @@ class TestMediaApp(unittest.TestCase):
             page.locator("[data-lt=build]").click()
             page.locator("#sidebar #outfolder").wait_for()
             self.assertEqual(page.input_value("#sidebar #outfolder"), "builds")
-            self.assertIn(os.path.join(self.dir, "builds").replace(os.sep, "/"),
+            # (the app answers with the real path: a Mac's temporary folder is a link)
+            self.assertIn(os.path.join(os.path.realpath(self.dir), "builds").replace(os.sep, "/"),
                           page.inner_text("#sidebar #outpath"))
             page.check("#sidebar input[name=kind][value=disc]")
             page.locator("#sidebar #burnspeed").wait_for()
