@@ -61,19 +61,22 @@ if [ "$(uname -s)" = Darwin ]; then FFMPEG_CONFIGURE+=(--enable-videotoolbox); f
 # What oncemore asks of these programs, looked for after the build. A filter
 # the engine uses belongs here (tests/test_bundled_ffmpeg.py compares).
 FILTERS="
-  adelay aeval aevalsrc afade afftdn aformat alimiter alphaextract alphamerge
-  amix amultiply anullsrc apad aresample areverse asetnsamples asetpts asplit
-  atrim bandpass blend bwdif color colorchannelmixer colorcorrect colorkey
-  concat crop cropdetect decimate drawbox drawtext ebur128 eq fade fieldmatch format fps
-  gblur geq hflip highpass hue interlace loop loudnorm lowpass movie null overlay pad pan
-  rotate scale select sendcmd setdar setfield setparams setpts setsar
-  showwavespic sidechaincompress sidedata silencedetect silenceremove sine
-  split testsrc2 threshold tonemap tpad transpose trim vflip volume vstack
-  xfade yadif zoompan zscale
+  adelay aeval aevalsrc afade afftdn aformat alimiter alphaextract
+  alphamerge amix amultiply anullsrc apad aresample areverse asetnsamples
+  asetpts asplit atrim bandpass blend bwdif color colorchannelmixer
+  colorcorrect colorkey concat crop cropdetect decimate drawbox drawtext
+  ebur128 eq fade fieldmatch format fps gblur geq hflip highpass hue
+  interlace loop loudnorm lowpass metadata movie null overlay pad pan rotate
+  scale select sendcmd setdar setfield setparams setpts setsar showwavespic
+  sidechaincompress sidedata silencedetect silenceremove sine split testsrc2
+  threshold tonemap tpad transpose trim vflip volume vstack xfade yadif
+  zoompan zscale
 "
-ENCODERS="libx264 libx265"
+ENCODERS="aac ac3 flac libx264 libx265 mjpeg mpeg2video pcm_bluray pcm_dvd pcm_s16be
+  pcm_s16le pcm_s24le png"
 if [ "$(uname -s)" = Darwin ]; then ENCODERS="$ENCODERS h264_videotoolbox hevc_videotoolbox"; fi
-BSFS="dca_core dump_extra filter_units h264_metadata hevc_metadata hevc_mp4toannexb h264_mp4toannexb"
+BSFS="dca_core dump_extra filter_units h264_metadata h264_mp4toannexb hevc_metadata
+  hevc_mp4toannexb"
 
 sha256() {
   if command -v shasum >/dev/null; then shasum -a 256 "$1"; else sha256sum "$1"; fi | cut -d' ' -f1
@@ -136,9 +139,9 @@ if [ ! -x "$PREFIX/bin/ffmpeg" ] || [ ! -x "$PREFIX/bin/ffprobe" ]; then
   echo "==> zimg $ZIMG_VERSION"
   tar -xzf "$CACHE/src/zimg-$ZIMG_VERSION.tar.gz" -C "$B"
   (cd "$B/zimg-release-$ZIMG_VERSION" &&
-    # (Homebrew's libtoolize has a g in front; zimg.pc names the C++ library)
+    # (Homebrew's libtoolize has a g in front; zimg.pc names what C++ needs)
     if ! command -v libtoolize >/dev/null; then export LIBTOOLIZE=glibtoolize; fi &&
-    if [ "$(uname -s)" = Darwin ]; then export STL_LIBS=-lc++; fi &&
+    if [ "$(uname -s)" = Darwin ]; then export STL_LIBS=-lc++; else export STL_LIBS="-lstdc++ -lm"; fi &&
     ./autogen.sh &&
     ./configure --prefix="$PREFIX" --disable-shared --enable-static --with-pic &&
     make -j"$JOBS" && make install)
@@ -164,10 +167,10 @@ if [ ! -x "$PREFIX/bin/ffmpeg" ] || [ ! -x "$PREFIX/bin/ffprobe" ]; then
   echo "==> FFmpeg $FFMPEG_VERSION"
   tar -xJf "$CACHE/src/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$B"
   (cd "$B/ffmpeg-$FFMPEG_VERSION" &&
-    ./configure --prefix="$PREFIX" ${CC:+--cc="$CC"} ${CXX:+--cxx="$CXX"} \
+    { ./configure --prefix="$PREFIX" ${CC:+--cc="$CC"} ${CXX:+--cxx="$CXX"} \
       --extra-cflags="-I$PREFIX/include" --extra-ldflags="-L$PREFIX/lib" \
       ${EXTRA_LIBS:+--extra-libs="$EXTRA_LIBS"} \
-      "${FFMPEG_CONFIGURE[@]}" &&
+      "${FFMPEG_CONFIGURE[@]}" || { tail -n 25 ffbuild/config.log >&2; exit 1; }; } &&
     make -j"$JOBS" && make install)
   strip "$PREFIX/bin/ffmpeg" "$PREFIX/bin/ffprobe"
 

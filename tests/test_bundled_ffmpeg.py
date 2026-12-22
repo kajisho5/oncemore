@@ -102,7 +102,8 @@ class TestBuild(unittest.TestCase):
                      "-DHIGH_BIT_DEPTH=ON", "h264_videotoolbox hevc_videotoolbox",
                      "uhd-bd=1", 'grep -i "disabled"', "STL_LIBS=-lc++"):
             self.assertIn(text, script)
-        self.assertEqual(words(script, "ENCODERS"), ["libx264", "libx265"])
+        self.assertLessEqual({"libx264", "libx265", "mpeg2video", "ac3"},
+                             set(words(script, "ENCODERS")))
         # a wrong name in the list of what must be there ends the build
         self.assertRegex(script, r'echo "ffmpeg has no \$what:\$missing" >&2; exit 1')
 
@@ -117,7 +118,7 @@ class TestBuild(unittest.TestCase):
         known = {l.split()[1] for l in shown.splitlines() if "->" in l and len(l.split()) > 2}
         self.assertIn("scale", known)
         # words of the engine that are also a filter's name, but mean something else there
-        other = {"copy", "field", "join", "metadata", "noise", "subtitles"}
+        other = {"copy", "field", "join", "noise", "subtitles"}
         used = {}
         for path in glob.glob(os.path.join(ROOT, "rust", "src", "**", "*.rs"), recursive=True):
             with open(path, encoding="utf-8") as f:
