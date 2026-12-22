@@ -14183,7 +14183,51 @@ pressed there opens that title's loudness (`tests/test_dialogs_470.py`).
 
 ## 493. Music that steps back for a voice, a voice recorded in the app, less noise, fades
 
-(2.0, sound: being made)
+A recital film with an old song under it, a word said over it, less hiss, and a beginning and an end that are not
+cut off. None of it could be done here, and a program that could wanted the volume drawn by hand, key point by key
+point. New keys, all "since 2.0" and all from the Rust engine (`rust/src/soundmix.rs`): `audio.music[]`,
+`audio.voice[]`, `audio.speech`, `audio.own_db`, `audio.denoise_db`, `audio.mix_tracks`, `fade`, and `own_db` and
+`denoise_db` of one joined clip. A title without them makes the same commands, cache names and bytes as before.
+
+* **One graph for everything heard**: the DVD, the Blu-ray, the web version, the MP4, the loudness measured and the
+  Monitor. The order: the title's own sound (less noise, `delay_ms`, its volume, down under a voice), the songs
+  (volume, their fades, down where somebody speaks), the voices; then the sum, `loudness`, `gain_db`, the title's
+  fade, the limiter. Loudness comes after the sum, because what is as loud as the other titles is the title, and the
+  fade after the loudness, because a measured correction would lift it again. `delay_ms` moves the own sound alone:
+  it puts that in step with the picture, and a song has no lips.
+* **No `sidechaincompress`.** It lowers the music after the voice has begun, by as much as the voice happens to be
+  loud, and nobody can see or correct where. Here the places are a list of times, found once and kept, drawn as dips
+  and moved by hand; the volume is a curve of 100 values a second multiplied in (`amultiply`), down in the quarter of
+  a second BEFORE the first word and back in 0.8 seconds. The page draws the same curve (`gainLine`), and a test holds
+  the two to each other.
+* **Where somebody speaks** is read from levels of 20 ms: 9 dB over the noise of the half minute around, and going up
+  and down as syllables do in the second around. No model is carried for it. A song sung in the title may count as speech, a
+  steady tone or a fan does not. It is a proposal; the hand has the last word, and a list written once is never
+  overwritten by a later search.
+* **Less noise** is `afftdn` with the noise measured in the pauses. The filter gives the sound back late, by how much
+  depends on the ffmpeg, so the engine asks it once with a click, pads the end by as much and cuts the start: a title is not out of step
+  for having less hiss, and keeps its last word. Its own tracking of the noise was tried and took 2.5 dB where 12 were asked.
+* **A song that repeats** is cut at its loop and written once, in whole samples, to the project's `sound` folder in the
+  cache; a compressed file's padding would be heard as a gap at each round.
+* **Fades** of the picture come after the frame rate and before the encoder, with the first and the last picture all
+  black. On a DVD a picture used as it is cannot fade and Check says so; on a Blu-ray it is encoded, with the reason.
+  Copied sound can have nothing mixed in, on either.
+* **The Monitor** (ends §200's note that it plays the recording as it is): a title that has any of this, or a delay, a
+  volume or a loudness, is heard as on the disc. The engine makes the sound from the playhead on while it is played,
+  beside the muted picture, and the page keeps the two within 60 ms. While a loudness is not measured yet the
+  Monitor says so and plays without. *As recorded* is one press away.
+* **The microphone** is asked for at the first recording and never before. The page records (`getUserMedia`,
+  `MediaRecorder`); the engine writes 24-bit FLAC to the project's `media`. The recorder runs through the count of three, so the first
+  syllable is not lost, and `from` leaves the count out. Echo cancelling, noise reduction and automatic level of the
+  browser are off: they are made for calls and pump. A silent recording is not kept and says so. On the Mac the shell answers
+  WebKit for 127.0.0.1 and the microphone only (never a camera); macOS itself asks the person.
+* **A new song starts at -12 dB**, a place to begin from that leaves speech on top of a normally recorded song, and *Match the speech* measures both and
+  sets the difference. A new voice takes the title down by 9 dB.
+* **One selection** (`S.piece`) for what lies on these rows; Delete asks it first. Each drag is one Undo.
+
+Not done: when only the sound of a title changes, its picture is encoded again with it.
+
+`tests/test_2_sound.py` (what is on the discs), `tests/test_2_sound_page.py` (the app, with a browser's false microphone).
 
 ## 494. Menus made from the footage, in twelve designs
 

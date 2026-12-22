@@ -325,6 +325,11 @@ pub fn held_picture(m: &Menu) -> bool {
 
 /// Why a title's picture cannot go on the disc as it was recorded (2.0, §492)
 const CHANGED: &str = "it is adjusted or has text or pictures over it";
+const FADES: &str = "it fades in or out";
+
+fn fades(t: &Title) -> bool {
+    crate::soundmix::Fade::read(Some(&t.fade)).of_picture()
+}
 
 fn nonempty(v: &Option<String>) -> Option<&str> {
     v.as_deref().filter(|x| !x.is_empty())
@@ -1367,6 +1372,10 @@ impl<'e> Build<'e> {
                         "copy_changed",
                         vec![],
                     ));
+                }
+                if fades(&t) {
+                    let text = format!("cannot use the picture as it is: {FADES}");
+                    issues.push(coded(format!("{where_}.fade"), text, "fade_copied", vec![]));
                 }
             }
             let t = p.titles[ti].clone();
@@ -3682,6 +3691,9 @@ impl<'e> Build<'e> {
         }
         if t.changed() {
             why.push(CHANGED.into());
+        }
+        if fades(t) {
+            why.push(FADES.into());
         }
         Ok((why, whole))
     }

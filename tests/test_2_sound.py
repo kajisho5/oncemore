@@ -111,6 +111,13 @@ class Keys(Sounds):
         last = json.loads([x for x in r.stdout.splitlines() if x.startswith("{")][-1])
         return r.returncode, last
 
+    def test_a_picture_used_as_it_is_fades_on_a_blu_ray(self):
+        """There it is encoded for the fade, and Check says so; on a DVD it is an error (below)."""
+        d, p = self.show(4, title={"fade": {"in": 1}, "transcode": False}, disc={"format": "bluray"})
+        code, r = self.problems(d)
+        self.assertEqual(code, 0, r)
+        self.assertIn("it fades in or out", json.dumps(r))
+
     def test_what_is_wrong_is_said(self):
         d, p = self.show(4)
         self.sine(os.path.join(d, "media", "song.wav"), 440, 2)
@@ -387,7 +394,8 @@ class Fades(Sounds):
 
     def fades(self, y):
         """gray is 0 on black (Y 16) and white is 255: black on the first and the last picture, half way in between."""
-        self.assertLess(max(y[0], y[-1]), 3, (y[:3], y[-3:]))
+        # (a Blu-ray's fast encoder rounds black to 3 or 4 of 255)
+        self.assertLess(max(y[0], y[-1]), 5, (y[:3], y[-3:]))
         self.assertGreater(min(y[len(y) // 2 - 5:len(y) // 2 + 5]), 200)
         self.assertGreater(y[-6], 10)
         self.assertGreater(y[6], 10)
@@ -409,7 +417,7 @@ class Fades(Sounds):
                 p["titles"][0]["source"] = f"media/{name}"
                 self.write(d, p)
                 y = self.lumas(self.picture(self.made(d)))
-                self.assertLess(max(y[0], y[-1]), 1)
+                self.assertLess(max(y[0], y[-1]), 5, y[-4:])                 # (one step short of black would be 20)
                 self.assertGreater(max(y), 200)
 
     def video24(self, d, name, vf, rate):
@@ -477,7 +485,8 @@ class Preview(Sounds):
         n = round(at * HZ)
         y = whole[n:n + len(x)]
         self.assertGreater(len(y), len(x) - HZ // 5)
-        off = sum((a - b) ** 2 for a, b in zip(x, y)) / len(y)
+        keep = len(y) - HZ // 200                      # (a disc's sound ends in whole samples of its codec: half a millisecond of silence)
+        off = sum((a - b) ** 2 for a, b in zip(x[:keep], y)) / keep
         self.assertLess(10 * math.log10(off + 1e-14), level)
 
     def test_is_the_disc(self):
@@ -574,7 +583,7 @@ class Voice(Sounds):
         for k, (kind, args) in enumerate((("audio/mp4", ("-c:a", "aac", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-f", "mp4")),
                                           ("audio/webm;codecs=opus", ("-c:a", "libopus", "-live", "1", "-f", "webm")))):
             with self.subTest(kind):
-                raw = self.ffmpeg("-f", "lavfi", "-i", "aevalsrc=exprs=0.25*min(1\\,t/0.2)*sin(2*PI*500*t):s=48000:d=3", *args, "pipe:1")
+                raw = self.ffmpeg("-f", "lavfi", "-i", "aevalsrc=exprs=0.25*min(1\\,min(t\\,3-t)/0.2)*sin(2*PI*500*t):s=48000:d=3", *args, "pipe:1")
                 status, _, r = fetch(server, "/api/voice?type=" + urllib.parse.quote(kind), raw, {"Content-Type": "application/octet-stream"})
                 self.assertEqual((status, r.get("path")), (200, f"media/voice-{k + 1}.flac"), r)
                 self.assertAlmostEqual(r["duration"], 3, delta=0.06)

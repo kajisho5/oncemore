@@ -29,6 +29,19 @@ if [ -x "$APP/Contents/MacOS/oncemore-core" ]; then
   ONCEMORE_GUI_STATIC="$APP/Contents/Resources/app/oncemore/gui/static" \
     python3 "$ROOT/macos/engine_check.py" "$TMP/Engine Project" "$APP/Contents/MacOS/oncemore-core"
 
+  echo "==> what the microphone and the sound of a title need"
+  [ -n "$(/usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$APP/Contents/Info.plist")" ]
+  [ -f "$APP/Contents/Resources/ja.lproj/InfoPlist.strings" ]
+  # (an app signed for this Mac alone has no entitlements and no hardened runtime: nothing to look at)
+  signed="$(codesign -d --entitlements - "$APP" 2>&1 || true)"
+  if codesign -dv "$APP" 2>&1 | grep -q 'flags=.*runtime'; then
+    grep -q "com.apple.security.device.audio-input" <<< "$signed" || { echo "the app may not use the microphone"; exit 1; }
+  fi
+  filters="$("$APP/Contents/Resources/ffmpeg/ffmpeg" -hide_banner -filters)"
+  for f in afftdn amultiply amix aformat afade adelay apad fade tpad; do
+    grep -qE "^ *[^ ]+ +$f " <<< "$filters" || { echo "the app's ffmpeg has no $f"; exit 1; }
+  done
+
   echo "==> launching the app"
   cp -R "$ROOT/examples/basic" "$TMP/Sample Project"
   ONCEMORE_PROJECT="$TMP/Sample Project" ONCEMORE_SMOKE_RESULT="$TMP/result.json" \
@@ -55,6 +68,8 @@ r = json.load(open(sys.argv[1]))
 assert not r.get("error"), r
 assert r.get("engine") == "rust", r
 assert re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", r.get("page", "")), r
+# a voice can be recorded: the page is secure, has getUserMedia, and WebKit's recorder writes MP4 (DECISIONS §493)
+assert r.get("recorder") == [True, True, True], r
 print("smoke test passed: the app started the Rust engine and showed the page its server serves")
 EOF2
   exit 0

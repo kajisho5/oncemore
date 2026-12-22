@@ -1134,6 +1134,16 @@ mod tests {
         assert!((g(28.0) + 6.0206).abs() < 0.001 && gain(30.0, 0.0, 30.0, (2.0, 4.0), &dips) == 0.0);
     }
 
+    /// The page's gainLine gives the same (tests/test_2_sound_page.py, test_the_line_is_the_engine_s)
+    #[test]
+    fn the_page_draws_this() {
+        let g = |t: f64| gain(t, 0.0, 10.0, (1.0, 2.0), &[(2.0, 4.0, 12.0)]);
+        let low = 10f64.powf(-0.6);
+        for (t, want) in [(0.0, 0.0), (0.4, 0.4), (1.75, 1.0), (1.9, 10f64.powf(-0.36)), (2.0, low), (3.0, low), (4.4, 10f64.powf(-0.3)), (4.9, 1.0), (9.5, 0.25), (10.0, 0.0)] {
+            assert!((g(t) - want).abs() < 1e-9, "{t}: {} {want}", g(t));
+        }
+    }
+
     #[test]
     fn fades_share_a_short_title() {
         let f = Fade { fin: 6.0, fout: 2.0, picture: true, sound: true };

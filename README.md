@@ -1757,6 +1757,41 @@ has the recording's one sound track: `in` / `out` cannot go with
 `audio_tracks`, `angles`, `audio.passthrough` (or DTS), `picture` or
 `transcode: false` (`trim_not_with`). A title without them is as before.
 
+### Music, a voice and fades over a title
+
+(2.0; the Mac app's engine)
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "audio": {
+    "music": [{ "file": "media/song.mp3", "start": 0, "volume_db": -12, "duck_db": 12, "repeat": true, "fade_out": 3 }],
+    "voice": [{ "file": "media/voice-1.flac", "start": "00:00:12", "duck_db": 9 }],
+    "speech": [[14.2, 31], [40, 52.5, 20]],  // where the music steps back; absent: found by itself
+    "own_db": -3,                             // the title's own sound; null: not heard
+    "denoise_db": 12                          // less hiss and hum
+  },
+  "fade": { "in": 1.5, "out": 3 }             // to black and to silence
+}]
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `audio.music[]` | songs under the title: `{file, start, end, from, volume_db, duck_db, repeat, fade_in, fade_out}`. `start` and `end` are times of the title, `from` a time of the song. `duck_db`: how far it steps back where somebody speaks and under every voice (0: not at all) | none |
+| `audio.voice[]` | voices over the title: `{file, start, from, to, volume_db, duck_db, fade_in, fade_out}`. `duck_db`: how far the title's own sound goes down under it | none |
+| `audio.speech` | pairs of times where somebody speaks; a third number is how far the music goes down in that one place. Left out, the places are found in the title's own sound; `[]` is nobody | found |
+| `audio.own_db` | volume of the title's own sound; `null` for none of it | `0` |
+| `audio.denoise_db` | less steady noise, by at most so many dB (1 to 40; 6 a little, 12 normal, 20 strong) | off |
+| `audio.mix_tracks` | the sound tracks that get the music and the voices, from 1 | all |
+| `fade` | `{in, out, what}`: seconds at the title's start and end; `what` `both`, `picture` or `sound` | none |
+| `clips[].own_db`, `clips[].denoise_db` | the same for one joined clip | the title's |
+
+`start` and `end`, like a title's chapters, are times of the recording when the title has `in` and `out`.
+The volume moves down in a quarter of a second before the first word and comes back in 0.8 seconds after the
+last. `loudness` and `gain_db` work on the whole mix. A title whose sound is copied (`passthrough`, DTS) can have
+none of it; on a DVD a picture used as it is (`"transcode": false`) cannot fade, on a Blu-ray it is encoded for it.
+A title without these fields is made as before, to the byte.
+
 ### Audio tracks and subtitles
 
 ```jsonc

@@ -192,6 +192,10 @@ else
   find "$APP/Contents/Resources/app" -name '__pycache__' -prune -exec rm -rf {} +
 fi
 cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
+# what macOS asks before the microphone, in Japanese
+mkdir -p "$APP/Contents/Resources/ja.lproj"
+cp "$ROOT/macos/ja.lproj/InfoPlist.strings" "$APP/Contents/Resources/ja.lproj/InfoPlist.strings"
+plutil -lint "$APP/Contents/Resources/ja.lproj/InfoPlist.strings"
 
 echo "==> signing ($IDENTITY)"
 SIGN_OPTS=(--force --sign "$IDENTITY" --timestamp=none)

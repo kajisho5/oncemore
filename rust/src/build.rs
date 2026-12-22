@@ -1701,10 +1701,6 @@ impl Builder<'_> {
             let text = format!("Title \"{id}\": its sound is copied as it is, so nothing can be mixed into it. Choose AC-3 or LPCM without \"copy\".");
             self.code(&format!("{at}.audio"), &text, "mix_copied", said(&id));
         }
-        if !title.transcode.truthy() && f.of_picture() {
-            let text = format!("Title \"{id}\": its picture is used as it is, so it cannot fade. Encode the picture, or fade the sound only.");
-            self.code(&format!("{at}.fade"), &text, "fade_copied", said(&id));
-        }
         if mixes {
             title.mix = mix;
         }

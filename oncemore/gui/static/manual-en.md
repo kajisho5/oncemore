@@ -350,6 +350,30 @@ together, or a slideshow.
   default, Triangular high-passed, Shibata noise shaping, or None to round),
   never cut off; a 16-bit recording left as it is is written exactly.
 
+### Music and your voice {#music-voice}
+
+The timeline has a row for music and a row for voices.
+
+- **Music.** *Add music…* in the row, or drag a sound file onto the timeline. Drag the song to move it, drag an
+  edge to shorten it, and drag the right edge past its end to repeat it. The line across it is its volume; the round
+  handles at its upper corners fade it in and out. *Match the speech* makes it as loud as the title's own sound.
+- **It steps back where somebody speaks.** oncemore finds those places by itself and shows them as dips in the line.
+  Drag an edge of a dip to change it, double-click it to take it away, or double-click the line to add one. *Step back*
+  in Properties says how far the song goes down; with Option held, a dip is dragged for that place alone.
+- **Your voice.** Put the playhead where you want to begin and press *Record your voice…*, then *Record*. The title
+  plays from there while you speak. Use headphones if you want to hear it, or its sound is recorded too. *Record
+  again* replaces what you just said. The first time, your Mac asks whether oncemore may use the microphone.
+  A voice recorded elsewhere comes in with *Import a voice…*.
+- **The title's own sound** has its volume, *Mute* and *Less noise* in Properties, under *Music and voice*. Less
+  noise is for steady noise such as hiss or a fan; wind, coughs and echoes stay. In a title made of clips, each clip
+  can have its own.
+- **Fades.** *Fade the title in and out* in Properties, or the round handles at both ends of the ruler. Choose there
+  whether the picture, the sound or both fade.
+
+*Use for other titles…* gives the noise setting, the volume and the fades to any titles you tick. The Monitor plays the title as it will be on the
+disc; *As recorded* lets you compare. Until the title's loudness is measured, the Monitor says so.
+Music and voices cannot be added to a title whose sound is copied as it is.
+
 ### Titles made of clips {#clips}
 
 Under a title's picture, *Add a clip…* joins more videos and still pictures

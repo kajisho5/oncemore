@@ -1105,6 +1105,41 @@ DVD ではメニュー領域の独立したプログラムとして、Blu-ray �
 `audio.passthrough`（または DTS）・`picture`・`transcode: false` とは一緒に使えません（`trim_not_with`）。
 指定しないタイトルはこれまでと同じです。
 
+### タイトルに重ねる音楽・声とフェード
+
+（2.0。Mac アプリのエンジン）
+
+```jsonc
+"titles": [{
+  "id": "show", "source": "media/recital.mp4",
+  "audio": {
+    "music": [{ "file": "media/song.mp3", "start": 0, "volume_db": -12, "duck_db": 12, "repeat": true, "fade_out": 3 }],
+    "voice": [{ "file": "media/voice-1.flac", "start": "00:00:12", "duck_db": 9 }],
+    "speech": [[14.2, 31], [40, 52.5, 20]],  // 音楽を下げる場所。書かなければ自動で見つけます
+    "own_db": -3,                             // タイトルの元の音。null なら流しません
+    "denoise_db": 12                          // 「サー」という雑音を減らします
+  },
+  "fade": { "in": 1.5, "out": 3 }             // 黒と無音から始まり、黒と無音で終わります
+}]
+```
+
+| 項目 | 意味 | 既定 |
+|---|---|---|
+| `audio.music[]` | タイトルに重ねる曲：`{file, start, end, from, volume_db, duck_db, repeat, fade_in, fade_out}`。`start` と `end` はタイトルの時刻、`from` は曲の時刻です。`duck_db` は、だれかが話しているところと声の下で、どれだけ小さくするかです（0 なら下げません） | なし |
+| `audio.voice[]` | タイトルに重ねる声：`{file, start, from, to, volume_db, duck_db, fade_in, fade_out}`。`duck_db` は、その下でタイトルの元の音をどれだけ小さくするかです | なし |
+| `audio.speech` | だれかが話している時刻の組。3 つめの数は、その場所だけで音楽をどれだけ下げるかです。書かなければタイトルの元の音から見つけます。`[]` は「だれも話していない」です | 自動 |
+| `audio.own_db` | タイトルの元の音の大きさ。`null` なら流しません | `0` |
+| `audio.denoise_db` | ずっと続く雑音を、最大でこの dB だけ減らします（1〜40。6 が少し、12 がふつう、20 が強く） | なし |
+| `audio.mix_tracks` | 音楽と声を重ねる音声トラックの番号（1 から） | すべて |
+| `fade` | `{in, out, what}`：タイトルの始めと終わりの秒数。`what` は `both`・`picture`・`sound` | なし |
+| `clips[].own_db`、`clips[].denoise_db` | つないだクリップ 1 つだけの設定 | タイトルと同じ |
+
+タイトルに `in` と `out` があるとき、`start` と `end` はチャプターと同じく元の動画の時刻です。
+音量は、話し始める 0.25 秒前から下がり、話し終わってから 0.8 秒かけて戻ります。`loudness` と `gain_db` は、
+重ねたあとの音全体にかかります。音をコピーするタイトル（`passthrough`、DTS）には使えません。映像をそのまま使う設定
+（`"transcode": false`）では、DVD の映像はフェードできません。Blu-ray では、フェードのために映像をエンコードします。
+これらの項目がないタイトルは、これまでと 1 バイトも変わりません。
+
 ### 複数音声と字幕
 
 ```jsonc

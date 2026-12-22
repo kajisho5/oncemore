@@ -799,6 +799,28 @@ const I18N = {
     ctx_clip_adjust: "Adjust this clip's picture…", ctx_clip_crop: "Crop this clip…", ctx_clip_plain: "As the rest of the title", why_clip_same: "This clip has nothing of its own", why_copy_changed: "The picture is adjusted, or has text or pictures over it: it has to be encoded",
     adj_warmth: "Warmth %", adj_tint: "Tint %",
     // 2.0 sound
+    snd_both: "Music and voice", snd_music: "Music", snd_voice: "Voice", snd_add_music: "Add music…", snd_add_voice: "Import a voice…", rec_open: "Record your voice…",
+    cmd_add_music: "Add music…", cmd_record_voice: "Record your voice…", gd_music: "Put music under a title", gd_voice: "Speak over a title", gd_fades: "Fade a title in and out", gd_noise: "Less hiss or hum in a recording",
+    snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
+    snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
+    snd_outside: "{f} begins after the title's end, so it is not heard. Move it to the left.", snd_starts: "Starts at", snd_ends: "Ends at", snd_from: "From (in the song)", snd_vfrom: "From (in the recording)", snd_to: "To (in the recording)",
+    snd_volume: "Volume (dB)", snd_repeat: "Repeat", snd_to_end: "To the title's end", snd_whole: "Whole song", snd_match: "Match the speech", snd_match_hint: "Measures the title's own sound and the song, and makes the song as loud. A long title takes a minute.",
+    snd_matching: "Measuring the title and the song…", snd_matched: "{f} is now as loud as the title's own sound ({n} dB).", snd_match_none: "This title has no sound of its own to match.", snd_match_silent: "{f} is silent.",
+    snd_duck: "Step back where somebody speaks (dB)", snd_duck_hint: "0: the music stays as loud as it is. Places are found by themselves; drag an edge to change one, double-click to take one away or to add one.",
+    snd_vduck: "Lower the title's sound (dB)", snd_vduck_hint: "How far the title's own sound goes down while this voice is heard.", snd_auto: "Find the speech again", snd_auto_is: "The places are the ones oncemore found.", snd_nobody: "Nobody speaks",
+    snd_looking: "Looking for speech…", snd_dip_hint: "Somebody speaks here: {n}. Drag its floor or an edge; double-click takes it away. With Option held, only this place goes up or down.", snd_dip_voice: "This place belongs to a voice: {n}. Move the voice to move it.",
+    snd_dip_here: "Only here: {n}", snd_dip_as_all: "As everywhere in the song", snd_dip_is: "This place already goes down as far as the others.", snd_dip_gone: "Do not step back here",
+    snd_piece_hint: "Drag to move, drag an edge to shorten it, drag the line for its volume.", snd_own: "The title's own sound (dB)", snd_own_hint: "Drag the line to make the title's own sound louder or quieter.", snd_own_reset: "As loud as recorded", snd_mute: "Mute", snd_muted: "The title's own sound is not heard.",
+    snd_of: "What to set", snd_of_all: "The whole title", less_noise: "Less noise", less_noise_hint: "For steady noise: hiss, a fan. Wind, coughs and echoes stay.", noise_off: "Off", noise_little: "A little", noise_normal: "Normal", noise_strong: "Strong",
+    snd_fades: "Fade the title in and out", snd_fade_in_title: "Fade in at the start", snd_fade_out_title: "Fade out at the end", snd_fade_what: "What fades", snd_fade_both: "Picture and sound", snd_fade_picture: "Picture only", snd_fade_sound: "Sound only",
+    snd_fade_copied: "This title's picture is used as it is, so only its sound can fade. To fade the picture, choose to encode it.", snd_others: "Use for other titles…", part_noise: "Less noise", part_own: "Volume of its own sound", part_fades: "Fades",
+    snd_tracks: "Heard on", snd_tracks_hint: "The sound tracks that get the music and the voice.", snd_go_hint: "Show it on the timeline and its settings here", snd_bad_time: "Write a time like 1:23 or 00:01:23.500.",
+    why_snd_copied: "This title's sound is copied as it is, so nothing can be mixed into it. Take away the tick at “Copy the sound as it is” in the title's properties.", why_no_recording: "Choose this title's recording first.",
+    snd_as: "As recorded", snd_as_hint: "Compare: hear the recording without its music, volume and loudness.", snd_measuring: "Not at its loudness yet (measuring)",
+    rec_hint: "Put the playhead where you want to begin. Your voice is recorded while the title plays.", rec_go: "Record", rec_stop: "Stop", rec_again: "Record again", rec_done: "Done", rec_mic: "Microphone", rec_level: "How loud the microphone is",
+    rec_hear: "Hear the title while recording (with headphones)", rec_asking: "Asking for the microphone…", rec_ready: "Your voice begins at {t}. Press Record.", rec_wait: "Recording. Press Stop or Space.", rec_keeping: "Keeping the recording…", rec_kept: "Your voice is on the timeline. Record again replaces it.",
+    rec_refused: "oncemore may not use the microphone. Allow it in System Settings, Privacy & Security, Microphone.", rec_settings: "Open System Settings", rec_retry: "Try again", rec_none: "No microphone was found.", rec_silent: "Nothing was heard. Is the right microphone chosen?",
+    rec_no_recorder: "This browser cannot record. Import a sound file instead.", busy_record: "Your voice is being recorded.",
     // 2.0 menus
     // 2.0 look
     // 2.0 check
@@ -1595,6 +1617,28 @@ const I18N = {
     ctx_clip_adjust: "このクリップの映像を調整…", ctx_clip_crop: "このクリップを切り抜く…", ctx_clip_plain: "タイトルのほかの部分と同じにする", why_clip_same: "このクリップだけの調整はありません", why_copy_changed: "映像の調整、または文字や画像があるので、作り直しが必要です",
     adj_warmth: "色の暖かさ %", adj_tint: "色合い %",
     // 2.0 sound
+    snd_both: "音楽と声", snd_music: "音楽", snd_voice: "声", snd_add_music: "音楽を付ける…", snd_add_voice: "声のファイルを読み込む…", rec_open: "声を録音…",
+    cmd_add_music: "音楽を付ける…", cmd_record_voice: "声を録音…", gd_music: "タイトルに音楽を付けたい", gd_voice: "タイトルに自分の声を入れたい", gd_fades: "タイトルの始めと終わりをフェードにしたい", gd_noise: "録画の雑音を減らしたい",
+    snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
+    snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
+    snd_outside: "{f} はタイトルが終わった後に始まるので、聞こえません。左へ動かしてください。", snd_starts: "始まり", snd_ends: "終わり", snd_from: "曲のどこから", snd_vfrom: "録音のどこから", snd_to: "録音のどこまで",
+    snd_volume: "音量（dB）", snd_repeat: "くり返す", snd_to_end: "タイトルの終わりまで", snd_whole: "曲の終わりまで使う", snd_match: "話し声に合わせる", snd_match_hint: "タイトルの元の音と曲の大きさを測り、曲を同じ大きさにします。長いタイトルでは 1 分ほどかかります。",
+    snd_matching: "タイトルと曲の音の大きさを測っています…", snd_matched: "{f} をタイトルの元の音と同じ大きさにしました（{n} dB）。", snd_match_none: "このタイトルには、合わせる元の音がありません。", snd_match_silent: "{f} は無音です。",
+    snd_duck: "声のところで下げる（dB）", snd_duck_hint: "0 にすると下げません。話しているところは自動で見つけます。端をドラッグすると場所を直せます。ダブルクリックで消したり、足したりできます。",
+    snd_vduck: "タイトルの音を下げる（dB）", snd_vduck_hint: "この声が流れるあいだ、タイトルの元の音をどれだけ小さくするかです。", snd_auto: "話し声をもう一度自動で探す", snd_auto_is: "いまの場所は、自動で見つけたものです。", snd_nobody: "だれも話していない",
+    snd_looking: "話し声を探しています…", snd_dip_hint: "ここで話しています：{n}。底や端をドラッグして直せます。ダブルクリックで消えます。Option を押しながら動かすと、この場所だけが変わります。", snd_dip_voice: "この場所は声に付いています：{n}。声を動かすと一緒に動きます。",
+    snd_dip_here: "ここだけ {n} にする", snd_dip_as_all: "曲のほかの場所と同じにする", snd_dip_is: "この場所は、ほかの場所と同じだけ下がっています。", snd_dip_gone: "ここでは下げない",
+    snd_piece_hint: "ドラッグで移動、端のドラッグで短くします。線をドラッグすると音量が変わります。", snd_own: "元の音の大きさ（dB）", snd_own_hint: "線をドラッグすると、タイトルの元の音の大きさが変わります。", snd_own_reset: "録画したままの大きさにする", snd_mute: "消す", snd_muted: "タイトルの元の音は流れません。",
+    snd_of: "設定する範囲", snd_of_all: "タイトル全体", less_noise: "雑音を減らす", less_noise_hint: "「サー」という音や換気扇のような、ずっと続く雑音に使います。風の音、せき、響きは残ります。", noise_off: "なし", noise_little: "少し", noise_normal: "ふつう", noise_strong: "強く",
+    snd_fades: "タイトルの始めと終わりのフェード", snd_fade_in_title: "始めのフェード", snd_fade_out_title: "終わりのフェード", snd_fade_what: "フェードするもの", snd_fade_both: "映像と音", snd_fade_picture: "映像だけ", snd_fade_sound: "音だけ",
+    snd_fade_copied: "このタイトルは映像をそのまま使うので、フェードできるのは音だけです。映像もフェードするには、映像を変換する設定にしてください。", snd_others: "ほかのタイトルにも使う…", part_noise: "雑音を減らす", part_own: "元の音の大きさ", part_fades: "フェード",
+    snd_tracks: "重ねる音声", snd_tracks_hint: "音楽と声を重ねる音声トラックです。", snd_go_hint: "タイムラインの場所と設定を表示します", snd_bad_time: "1:23 や 00:01:23.500 のように時刻を書いてください。",
+    why_snd_copied: "このタイトルは音をそのままコピーする設定なので、何も重ねられません。タイトルのプロパティで「そのままコピー」のチェックを外してください。", why_no_recording: "先に、このタイトルの録画を選んでください。",
+    snd_as: "元の音", snd_as_hint: "聞き比べます。音楽、音量、大きさの調整なしで、録画のままの音を流します。", snd_measuring: "音量はまだそろえていません（測定中）",
+    rec_hint: "話し始めたい場所に再生ヘッドを置いてください。タイトルを再生しながら声を録音します。", rec_go: "録音", rec_stop: "止める", rec_again: "もう一度録音", rec_done: "閉じる", rec_mic: "マイク", rec_level: "マイクの音の大きさ",
+    rec_hear: "録音中もタイトルの音を聞く（ヘッドホンで）", rec_asking: "マイクの許可を待っています…", rec_ready: "声は {t} から始まります。「録音」を押してください。", rec_wait: "録音しています。「止める」かスペースキーで終わります。", rec_keeping: "録音を保存しています…", rec_kept: "声をタイムラインに入れました。「もう一度録音」で録り直せます。",
+    rec_refused: "マイクを使う許可がありません。システム設定の「プライバシーとセキュリティ」→「マイク」で許可してください。", rec_settings: "システム設定を開く", rec_retry: "もう一度試す", rec_none: "マイクが見つかりません。", rec_silent: "音が入っていません。マイクの選択を確かめてください。",
+    rec_no_recorder: "このブラウザでは録音できません。音声ファイルを読み込んでください。", busy_record: "声を録音しています。",
     // 2.0 menus
     // 2.0 look
     // 2.0 check
@@ -1773,6 +1817,18 @@ const SAID_JA = [
   [/^cannot use the picture as it is: it is adjusted or has text or pictures over it$/, () => "映像をそのまま使えません：調整、または文字や画像があります。"],
   [/^the recording could not be read$/, () => "録画を読めませんでした。"],
   // 2.0 sound
+  [/^Title "(.+)": its sound is copied as it is, so nothing can be mixed into it\. Choose AC-3 or LPCM without "copy"\.$/, (x) => `タイトル「${x}」は音をそのままコピーする設定なので、音楽や声を重ねられません。AC-3 か LPCM で作り直す設定にしてください。`],
+  [/^it fades in or out$/, () => "映像がフェードします"],
+  [/^cannot use the picture as it is: it fades in or out$/, () => "映像をそのまま使う設定なので、映像はフェードできません。映像を変換する設定にするか、「音だけ」のフェードにしてください。"],
+  [/^(.+): the end must be after the start\.$/, (p) => `${saidAt(p)}：終わりは始まりより後にしてください。`],
+  [/^Title "(.+)" has no sound track (.+)\.$/, (x, n) => `タイトル「${x}」に音声トラック ${n} はありません。`],
+  [/^(\S.*) has no sound\.$/, (x) => `${x} には音がありません。`],
+  [/^Title "(.+)": (.+) starts after the end, so it is not heard\.$/, (x, f) => `タイトル「${x}」：${f} はタイトルが終わった後に始まるので、聞こえません。`],
+  [/^Title "(.+)": (.+) goes on past the end and is cut there\.$/, (x, f) => `タイトル「${x}」：${f} はタイトルの終わりで切れます。`],
+  [/^Title "(.+)": (.+) ends at (.+), before the piece does\. Tick Repeat, or shorten it\.$/, (x, f, n) => `タイトル「${x}」：${f} は ${n} で終わります。続けたいときは「くり返す」にしてください。`],
+  [/^Title "(.+)": its fades are longer than it is, so they share its length\.$/, (x) => `タイトル「${x}」：フェードがタイトルより長いので、長さを分け合います。`],
+  [/^Title "(.+)": this much less noise makes voices sound hollow\. 12 is usual\.$/, (x) => `タイトル「${x}」：雑音をここまで減らすと、声がこもって聞こえます。ふつうは 12 です。`],
+  [/^(.+)\.audio\.(music|voice): (.+) is outside the kept part and is dropped$/, (p, k, f) => `${saidAt(p)}：${f} は残す範囲の外にあるので、使いません。`],
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -3592,11 +3648,16 @@ function renderInspector() {
   if (!el.dataset.tips) { el.dataset.tips = "1"; new MutationObserver(() => tipFieldLabels(el)).observe(el, { childList: true, subtree: true }); }
   if (!P()) { el.innerHTML = ""; return; }
   // (another item: its properties from the top, not where the last one's stood; §458)
-  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia]);
+  const what = JSON.stringify([S.sel.view, S.sel.id, S.element && [S.element.kind, S.element.i], S.selectedMedia, ...(S.piece ? [S.piece] : [])]);
   if (el.dataset.what !== what) { el.dataset.what = what; el.scrollTop = 0; }
   if (S.selectedMedia) return renderMediaInspector(el);
   const v = S.sel.view;
-  if (v === "title") return renderTitleInspector(el);
+  if (v === "title") {
+    const q = sndChosen(curTitle());
+    if (q) return sndPieceInspector(el, curTitle(), q);
+    renderTitleInspector(el);
+    return;
+  }
   if (v === "menu") return renderMenuInspector(el);
   if (v === "playlist") { el.innerHTML = `<h2>${t("playlist")}</h2><div class="hint">${esc(t("playlist_hint"))}</div>`; return; }
   if (v === "flow") { el.innerHTML = `<h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_hint"))}</div>`; return; }
@@ -4367,7 +4428,9 @@ function renderTitle(m) {
     <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt="">${is2() ? `<div class="play-box">` : ""}<video id="player" playsinline preload="none" hidden></video>${is2() ? "</div>" : ""}
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
       ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
+      ${is2() ? `<div class="snd-black" id="snd-black" style="opacity:0"></div><div class="rec-count" id="rec-count" hidden></div>` : ""}
       <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
+    ${is2() ? `<div class="rec-bar" id="rec-bar" hidden></div>` : ""}
     ${is2() ? picBarHtml(ti) : ""}
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
@@ -4385,6 +4448,7 @@ function renderTitle(m) {
       <button id="play" class="micon play" title="${esc(t("play"))} (Space)">${ICONS.play}<span class="sr">${t("play")}</span></button>
       <button class="micon" data-step="${1 / fps}" title="${esc(t("step_fwd"))}">${ICONS.stepf}</button>
       <button class="micon" data-step="1" title="+1s">+1s</button>
+      ${sndAsHtml(ti)}
       <span class="sep"></span>
       <button class="micon" id="mon-prev" title="${esc(t("prev_ch"))} (PgUp)">${ICONS.prevch}</button>
       <span class="chnum mono" id="mon-ch" ${seen("chapter", "seen_ch")}>${String(chNow).padStart(2, "0")}</span>
@@ -4417,6 +4481,7 @@ function renderTitle(m) {
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
     if (chEl) chEl.textContent = String(n).padStart(2, "0");
     const tlTc = $("#tl-tc"); if (tlTc) tlTc.textContent = fmtTime(time);
+    if (is2()) sndDark(ti, time);
     clearTimeout(pending);
     pending = setTimeout(() => {
       if (Math.abs(time - last) < 1e-4) return;
@@ -4431,9 +4496,9 @@ function renderTitle(m) {
   const video = $("#player"), msg = $("#proxy-msg"), playBtn = $("#play");
   const snap = (x) => Math.round(x * fps) / fps;
   const format = video.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? "mp4" : "webm";
-  let playing = false;
+  let playing = false, sound = null;
   const toFrames = (time) => {
-    playing = false; video.pause(); video.hidden = true; img.hidden = false;
+    playing = false; sound?.stop(); sound = null; if (S.monPlays?.id === ti.id) S.monPlays = null; video.pause(); video.hidden = true; img.hidden = false;
     playBtn.innerHTML = `${ICONS.play}<span class="sr">${t("play")}</span>`;
     if (time != null) seek(time);
   };
@@ -4449,7 +4514,7 @@ function renderTitle(m) {
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime, "play");
     $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
     titleButtonLayer(ti, video.currentTime);
-    if (is2()) picturePlays(ti, video, video.currentTime);
+    if (is2()) { picturePlays(ti, video, video.currentTime); sndDark(ti, video.currentTime); }
   };
   video.onerror = () => { if (video.getAttribute("src")) { msg.hidden = false; msg.textContent = t("play_err"); toFrames(null); } };
   playBtn.onclick = async () => {
@@ -4475,6 +4540,10 @@ function renderTitle(m) {
     if (is2()) picturePlays(ti, video, video.currentTime);
     tlPlayhead(video.currentTime, "jump");
     playBtn.innerHTML = `${ICONS.pause}<span class="sr">${t("pause")}</span>`;
+    if (is2()) {
+      sound = titleSound(ti, video, { say: (text) => { msg.hidden = !text; msg.textContent = text; } });
+      S.monPlays = { id: ti.id, get at() { return video.currentTime; }, on: () => playing && video.isConnected };
+    }
     video.play().catch((e) => { if (playing) { msg.hidden = false; msg.textContent = errText(e); toFrames(null); } });
   };
   m.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => seek(Number(scrub.value) + Number(b.dataset.step))));
@@ -4486,7 +4555,7 @@ function renderTitle(m) {
   $("#tc-input").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
   $("#mon-prev").onclick = () => jumpChapter(-1);
   $("#mon-next").onclick = () => jumpChapter(1);
-  if (is2()) bindPicBar(m, ti);
+  if (is2()) { bindPicBar(m, ti); sndAsBind(ti, () => S.monPlays?.id === ti.id && S.monPlays.on(), () => { toFrames(snap(video.currentTime)); playBtn.click(); }); }
   $("#mon-zoom").onchange = (e) => { S.monZoom = e.target.value; renderMain(); };
   $("#mon-safe").onclick = () => { S.showSafe = !S.showSafe; renderMain(); };
   if ($("#ch-import")) {
@@ -4530,6 +4599,7 @@ function renderTitle(m) {
   if (S.trimNext) { if (S.trimNext === ti.id) gotoTrim(); S.trimNext = null; }
   bindClipEditor(m, ti, seek);
   renderSubEditor(ti, () => Number(scrub.value), seek);
+  if (is2()) recShown(ti);
 }
 
 // The number a name starts with ("20. Act", "０３ Act"), in its own writing
@@ -5466,9 +5536,10 @@ function renderSlideshow(m, ti) {
   m.innerHTML = `<div class="card">
     <div class="row"><h2 class="shrink">${esc(ti.name || ti.id)}</h2><span class="muted">${esc(t("slideshow"))} · ${slides.length} · ${total.toFixed(1)}s</span></div>
     <div class="viewer" id="ss-viewer" style="aspect-ratio:${(ti.aspect || P().disc.aspect).replace(":", " / ")}">
-      <video id="player" playsinline controls hidden></video><span class="proxy-msg" id="proxy-msg" hidden></span>
+      <video id="player" playsinline controls hidden></video>${is2() ? `<div class="snd-black" id="snd-black" style="opacity:0"></div><div class="rec-count" id="rec-count" hidden></div>` : ""}<span class="proxy-msg" id="proxy-msg" hidden></span>
       <span class="hint" id="ss-hint">${esc(t("slideshow_preview_hint"))}</span></div>
-    <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button></div>
+    ${is2() ? `<div class="rec-bar" id="rec-bar" hidden></div>` : ""}
+    <div class="transport"><button id="ss-play" class="primary">▶ ${t("render_play")}</button>${sndAsHtml(ti)}</div>
     <div class="slides">${slides.map((s, i) => `<div class="slide" data-slide="${i}">
         <img src="${imgUrl("file", { path: s.image })}" alt="">
         <div class="row" ${manual ? 'style="display:none"' : ""}><input type="number" min="0.5" step="0.5" data-f="duration" value="${s.duration || 5}" title="${esc(t("seconds"))} (${esc(t("slide_secs_hint"))})"> s${slides.length > 1 ? ` <button class="small" data-sdall title="${esc(t("slide_secs_all_hint"))}">${t("apply_all_short")}</button>` : ""} <span class="muted" data-fitted></span></div>
@@ -6157,7 +6228,7 @@ async function simVideo(sim, on = false) {
   const label = (playing) => { btn.textContent = playing ? `❚❚ ${t("pause")}` : `▶ ${t("sim_video")}`; };
   const old = scr.querySelector("video");
   if (old && !on) {
-    if (old.muted) { old.muted = false; note.textContent = ""; if (!old.paused) return; }
+    if (old.muted && !old.dataset.sound) { old.muted = false; note.textContent = ""; if (!old.paused) return; }
     if (old.paused) { S.simPlay = true; old.play().catch(() => {}); } else { S.simPlay = false; old.pause(); }
     return;
   }
@@ -6207,6 +6278,7 @@ async function simVideo(sim, on = false) {
     video.ontimeupdate = on;
     video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
+    if (is2() && !(ti.angle > 1)) sndTried(own, video, scr, (text) => { if (here()) note.textContent = text; });
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
@@ -6440,10 +6512,15 @@ function soundHtml(audio, own = audio) {
 // and kept while the page is open and the file the same (§480)
 const LEVELS = new Map();
 let levelJob = null;                    // what is being measured: { of, done, stop, gone }
-const levelKey = (x) => JSON.stringify([S.dir, x.path, x.stream, S.media.find((m) => m.path === x.path) || null]);
+const levelKey = (x) => JSON.stringify([S.dir, x.of || x.path, x.stream, S.media.find((m) => m.path === x.path) || null]);
 const levelOf = (x) => LEVELS.get(levelKey(x));
 // the sounds a title has: its clips', its tracks', or its video's
 function levelPlaces(ti) {
+  if (is2() && sndMixed(ti) && !levelCopied(ti) && !isSlot(ti)) {
+    // (what the disc's track holds: the title's own sound with all that lies on it; §493)
+    const a = ti.audio || {}, of = JSON.stringify([ti.source, ti.clips, ti.slideshow, ti.in, ti.out, ti.audio_tracks, a.music, a.voice, a.speech, a.own_db, a.denoise_db, a.mix_tracks, a.delay_ms]);
+    return (ti.clips || ti.slideshow || !ti.audio_tracks?.length ? [0] : ti.audio_tracks).map((x, k) => ({ path: ti.name || ti.id, stream: k, title: ti.id, of }));
+  }
   const list = ti.slideshow ? [] : ti.clips ? ti.clips.filter((c) => !isStill(c)).map((c) => ({ path: c.source, stream: 0 }))
     : (ti.audio_tracks?.length ? ti.audio_tracks : [{}]).map((a) => ({ path: a.source || ti.source, stream: a.stream || 0 }));
   return [...new Map(list.filter((x) => x.path).map((x) => [JSON.stringify(x), x])).values()];
@@ -6471,7 +6548,7 @@ async function measureLevels(places, tell) {
       job.stop = `lv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       tell();
       let r;
-      try { r = await api("/api/sound_levels", { method: "POST", body: { path: x.path, stream: x.stream, stop_id: job.stop } }); }
+      try { r = x.of ? await api("/api/mix_levels", { method: "POST", body: { project: S.project, title: x.title, track: x.stream, stop_id: job.stop } }) : await api("/api/sound_levels", { method: "POST", body: { path: x.path, stream: x.stream, stop_id: job.stop } }); }
       catch (e) { if (!job.gone && errFields(e).code !== "no_sound") throw e; r = { none: true }; }
       if (job.gone) return false;
       LEVELS.set(levelKey(x), r); job.done++;
@@ -6772,6 +6849,7 @@ function renderTitleInspector(el) {
     ${lpcmHtml(audio)}
     ${soundHtml(audio, own)}
     <div id="ti-level" data-nobind></div>
+    ${sndTitleHtml(ti)}
     <div class="row" style="margin:6px 0" data-nobind><button class="small" id="ti-presets" title="${esc(t("ep_open_hint"))}">${t("ep_open")}</button></div>
     ${tracks.length ? "" : `<label class="field"><span>${t("language")}</span>${selectHtml("audio.lang", langs, audio.lang || "")}</label>`}
     <h3>${t("audio_tracks")}</h3>
@@ -9725,6 +9803,7 @@ async function renderTimeline() {
   const ti = tlOf();
   const show = !!(ti && (ti.source || ti.clips) && !ti.slideshow);
   panel.hidden = split.hidden = !P();
+  if (is2() && ti?.slideshow) return renderSlideTimeline(ti);
   if (!show) {
     // the Timeline panel stays in its place, empty, as long as no timeline is open
     S.tl = null;
@@ -9816,6 +9895,7 @@ async function renderTimeline() {
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
+    ${sndLanes(ti, lane, S.tl, box)}
     ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle", seen("subs", "seen_subs", `data-n="${k}"`))).join("")}
     <div class="tl-playhead" id="tl-playhead"></div></div>`;
   S.tl.x0 = $("#tl-ruler").offsetLeft;
@@ -9855,6 +9935,7 @@ async function renderTimeline() {
   // drag a chapter mark (not the first) to move it, frame-accurately
   const fps = (() => { const [a, b] = String(info.fps || "30").split(/[/:]/).map(Number); return b ? a / b : a || 30; })();
   S.tl.fps = fps;
+  sndBind(box, ti, S.tl);
   // the wheel scrolls the timeline; with ⌘ / Ctrl it moves the current-time indicator a frame
   box.onwheel = (ev) => {
     if (modKey(ev)) {
@@ -10408,13 +10489,14 @@ function bindLook(el, ti) {
   cmp.onkeyup = (e) => { if (e.key === " " || e.key === "Enter") show(false); };
 }
 // "Use for other titles…": which, and what of it
-function titlesPicker(ti, head, parts, use) {
-  const others = P().titles.filter((x) => x.id !== ti.id && canPicture(x));
+// (encode false: nothing is asked of a picture that is copied; can: which titles take part)
+function titlesPicker(ti, head, parts, use, { encode = true, can = canPicture } = {}) {
+  const others = P().titles.filter((x) => x.id !== ti.id && can(x));
   const shape = (x) => { const i = S.probes[x.source || x.clips?.[0]?.source]; return i?.width ? (i.width * sarOf(i)) / i.height : null; }, own = shape(ti);
   openModal(`<h2>${esc(head)}</h2>${parts.length ? `<div class="field"><span>${esc(t("others_what"))}</span>${parts.map(([k, on]) => `<label><input type="checkbox" data-part="${k}" ${on ? "checked" : ""}> ${esc(t("part_" + k))}</label>`).join("")}</div>` : ""}
     <div class="field"><span>${esc(t("others_which"))}</span><label><input type="checkbox" id="others-all"> ${esc(t("others_all"))}</label></div>
     <div class="others-list">${others.map((x) => { const s = shape(x);
-      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
+      return `<label><input type="checkbox" data-other="${esc(x.id)}"> ${esc(x.name || x.id)}${own && s && Math.abs(s / own - 1) > 0.02 ? ` <span class="muted" data-shape hidden>${esc(t("others_shape"))}</span>` : ""}${encode && x.transcode === false ? ` <span class="muted">${esc(t("others_copied"))}</span>` : ""}</label>`; }).join("")}</div>
     <div class="dlg-buttons"><span class="spacer"></span><button id="others-use" class="primary" ${greyed("why_choose_title")}>${esc(t("others_use"))}</button></div>`);
   const body = $("#modal-body"), boxes = [...body.querySelectorAll("[data-other]")], part = (k) => body.querySelector(`[data-part="${k}"]`)?.checked;
   const sync = () => {
@@ -10427,7 +10509,7 @@ function titlesPicker(ti, head, parts, use) {
   $("#others-use").onclick = () => {
     const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.other), what = Object.fromEntries(parts.map(([k]) => [k, part(k)]));
     closeModal();
-    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { delete x.transcode; use(x, what); } });
+    commit((p) => { for (const x of p.titles) if (ids.includes(x.id)) { if (encode) delete x.transcode; use(x, what); } });
     sayNote(t("others_done", { n: ids.length }), true);
   };
 }
@@ -10482,6 +10564,899 @@ function pictureContext(target) {
 }
 
 // ---------------------------------------------------------------- 2.0: sound
+// Music under a title, voices over it, less noise and fades (DECISIONS §493). Every gain that moves with time is one
+// rule, soundmix.rs::gain; the line over a piece is drawn by the same one here.
+const SND = { DOWN: 0.25, UP: 0.8, NEW_SONG_DB: -12, STEP_BACK_DB: 12, VOICE_OVER_DB: 9 };
+const sndTime = (v) => { const x = v == null ? 0 : parseTime(v); return Number.isFinite(x) ? x : 0; };
+const sndRound = (x, n = 1000) => Math.round(x * n) / n;
+const sndTitle = (id, p = P()) => (p?.titles || []).find((x) => x.id === id);
+const sndAudio = (ti) => ti?.audio || {};
+const sndPieces = (ti) => ["music", "voice"].flatMap((kind) => (sndAudio(ti)[kind] || []).map((x, i) => ({ kind, i, x })));
+const sndName = (x) => String(x.file || "").replace(/^media\//, "");
+const sndCopied = (ti) => { const a = effAudio(ti); return !!(a.passthrough || a.codec === "dts"); };
+// anything mixed into the title's sound, or done to it before its loudness is set
+const sndMixed = (ti) => { const a = sndAudio(ti); return !!(a.music?.length || a.voice?.length || a.own_db || a.own_db === null || a.denoise_db || (ti?.clips || []).some((c) => c.own_db || c.own_db === null || c.denoise_db != null)); };
+const sndFade = (ti) => { const f = ti?.fade || {}, what = f.what || "both"; return { fin: sndTime(f.in), fout: sndTime(f.out), what, picture: what !== "sound", sound: what !== "picture" }; };
+// two fades that are longer than what they are on share it
+const sndShare = (a, b, len) => (a + b > len && a + b > 0 ? [a * len / (a + b), b * len / (a + b)] : [a, b]);
+// is the sound of the title on the disc another than the recording's
+const sndMade = (ti) => { const a = effAudio(ti), f = sndFade(ti); return is2() && !sndCopied(ti) && !!(sndMixed(ti) || f.sound && (f.fin || f.fout) || a.delay_ms || a.gain_db || a.loudness != null); };
+// the title's length on the timeline (a trimmed title: the whole recording's), and the part that is kept
+function sndLength(ti) {
+  if (ti.slideshow) return S.slideLen?.[ti.id] || slideLengthOf(ti);
+  return titleLength(ti);
+}
+const slideLengthOf = (ti) => (ti.slideshow.slides || []).reduce((n, s) => n + (ti.slideshow.advance === "manual" ? ti.slideshow.manual_seconds || 1 : s.duration || 5), 0);
+const sndKept = (ti) => { const L = sndLength(ti), a = canTrim(ti) ? sndTime(ti.in) : 0, b = canTrim(ti) && ti.out != null ? Math.min(L || Infinity, sndTime(ti.out)) : L; return [a, b]; };
+// Where a piece is heard: { start, end, from, to, span }; null while its file's length is not known or when it is not heard
+function sndPlace(ti, { kind, x }) {
+  const have = S.probes[x.file]?.duration || 0, L = sndKept(ti)[1];
+  if (!have) return null;
+  const from = sndTime(x.from), to = Math.min(x.to == null ? have : sndTime(x.to), have), span = to - from, start = sndTime(x.start);
+  if (span < 0.001) return null;
+  const own = start + span, rep = kind === "music" && x.repeat;
+  const end = Math.min(L, x.end != null && kind === "music" ? (rep ? sndTime(x.end) : Math.min(sndTime(x.end), own)) : rep ? L : own);
+  return end - Math.max(0, start) >= 0.001 ? { start, end, from, to, span, have } : null;
+}
+// soundmix.rs::gain (tests/test_2_sound.py holds the two together): dips are [from, to, dB]
+function gainLine(at, start, end, fades, dips) {
+  let f = 1;
+  if (fades[0] > 0) f = Math.min(f, Math.max(0, (at - start) / fades[0]));
+  if (fades[1] > 0) f = Math.min(f, Math.max(0, (end - at) / fades[1]));
+  let down = 0;
+  for (const [a, b, db] of dips) {
+    const d = at < a - SND.DOWN || at > b + SND.UP ? 0 : at < a ? (at - a + SND.DOWN) / SND.DOWN : at <= b ? 1 : 1 - (at - b) / SND.UP;
+    down = Math.max(down, d * db);
+  }
+  return f * Math.pow(10, -down / 20);
+}
+// -- where somebody speaks: found by the engine once a file, kept while the page is open
+const SPEECH = new Map();
+const speechKey = (path, stream) => JSON.stringify([S.dir, path, stream, S.media.find((m) => m.path === path) || null]);
+function speechFound(path, stream = 0) {
+  const k = speechKey(path, stream);
+  let r = SPEECH.get(k);
+  if (!r) {
+    SPEECH.set(k, r = { busy: true });
+    api("/api/speech", { method: "POST", body: { path, stream } }).then((x) => Object.assign(r, { busy: false, places: x.places, floor: x.floor_db }),
+      (e) => Object.assign(r, { busy: false, places: [], error: errText(e) })).finally(() => { if (S.tl && P()) renderTimeline(); });
+  }
+  return r;
+}
+// the title's own sounds: which file, from where in it, where on the title, how long
+function sndOwn(ti) {
+  if (ti.slideshow || sndAudio(ti).own_db === null) return [];
+  const move = (effAudio(ti).delay_ms || 0) / 1000;
+  if (ti.clips) return (clipJoinNow(ti)?.clips || []).map((c, i) => ({ c: ti.clips[i], path: c.source, stream: 0, from: sndTime(ti.clips[i]?.in), at: c.start + move, len: c.duration })).filter((o) => o.c && !isStill(o.c) && o.c.own_db !== null);
+  const n = (sndAudio(ti).mix_tracks || [1])[0] - 1, a = ti.audio_tracks?.[n] || {};
+  return ti.source ? [{ path: a.source || ti.source, stream: a.stream || 0, from: 0, at: move, len: titleLength(ti) }] : [];
+}
+// { places, busy, own } own: written in the project, not found
+function sndSpeech(ti) {
+  const given = sndAudio(ti).speech;
+  if (given) return { places: given.map(([a, b, db]) => [sndTime(a), sndTime(b), db]), own: true, busy: false };
+  const out = [];
+  let busy = false;
+  for (const o of sndOwn(ti)) {
+    if (S.probes[o.path] && !S.probes[o.path].audio_streams) continue;
+    const r = speechFound(o.path, o.stream);
+    busy = busy || r.busy;
+    for (const [a, b] of r.places || []) if (b > o.from && a < o.from + o.len) out.push([Math.max(a, o.from) - o.from + o.at, Math.min(b, o.from + o.len) - o.from + o.at]);
+  }
+  return { places: out, busy, own: false };
+}
+// the places of the voices: where they speak, else all of them
+function sndVoices(ti) {
+  return sndPieces(ti).filter((q) => q.kind === "voice").flatMap((q) => {
+    const at = sndPlace(ti, q);
+    if (!at) return [];
+    const r = speechFound(q.x.file, q.x.stream || 0), out = [];
+    for (const [a, b] of r.places || []) if (b > at.from && a < at.from + at.end - at.start) out.push([Math.max(a, at.from) - at.from + at.start, Math.min(b - at.from + at.start, at.end), q.x.duck_db || 0, q.i]);
+    return out.length ? out : [[at.start, at.end, q.x.duck_db || 0, q.i]];
+  });
+}
+// -- changing a title's sound: one Undo each; what is empty leaves no key; a title that plays goes on playing
+function sndTidy(x) {
+  const a = x.audio;
+  if (a) {
+    for (const k of ["music", "voice"]) if (a[k] && !a[k].length) delete a[k];
+    for (const k of ["own_db", "denoise_db"]) if (a[k] === 0 || a[k] === undefined) delete a[k];
+    if (!Object.keys(a).length) delete x.audio;
+  }
+  if (x.fade && !(sndTime(x.fade.in) > 0 || sndTime(x.fade.out) > 0)) delete x.fade;
+}
+function sndEdit(id, fn) {
+  const was = S.monPlays?.id === id && S.monPlays.on();
+  commit((p) => { const x = sndTitle(id, p); if (!x) return; x.audio = x.audio || {}; fn(x.audio, x, p); sndTidy(x); });
+  if (was) { S.playhead[id] = was.at ?? S.playhead[id]; renderMain(); sndPlay()?.click(); }
+}
+function sndSet(id, kind, i, change, after) {
+  sndEdit(id, (a) => { const x = a[kind]?.[i]; if (!x) return; for (const [k, v] of Object.entries(change)) { if (v === undefined) delete x[k]; else x[k] = v; } });
+  after?.();
+}
+// (only a piece of the title shown is chosen; anything else chosen lets it go)
+const sndChosen = (ti) => { const s = S.piece; return is2() && s && ti && s.title === ti.id ? sndPieces(ti).find((q) => q.kind === s.lane && q.i === s.i) || null : null; };
+function sndChoose(ti, kind, i, { focus = true } = {}) {
+  S.piece = kind ? { title: ti.id, lane: kind, i } : null;
+  document.querySelectorAll("#tl .snd").forEach((el) => el.classList.toggle("selected", !!kind && el.dataset.snd === `${kind}:${i}`));
+  renderInspector();
+  if (kind && focus) document.querySelector(`#tl .snd[data-snd="${kind}:${i}"]`)?.focus({ preventScroll: true });
+}
+function sndRemove(ti, kind, i) {
+  S.piece = null;
+  sndEdit(ti.id, (a) => { a[kind].splice(i, 1); });
+  sayNote(t("deleted_undo"), true);
+}
+// why nothing can be mixed into the title's sound (null: it can)
+const whySound = (ti = curTitle()) => (!ti || S.sel.view !== "title" ? "why_no_timeline" : isSlot(ti) ? "why_no_recording" : sndCopied(ti) ? "why_snd_copied" : S.rec && S.rec.state !== "ready" ? "rec_wait" : null);
+const sndFull = (ti, kind) => (sndAudio(ti)[kind] || []).length >= 99;
+// A song, or a voice from a file, put on a title (at: where; null: after the last one, a voice at the playhead)
+async function sndAdd(id, kind, file, at = null) {
+  await probe(file);
+  const ti = sndTitle(id), info = S.probes[file];
+  if (!ti) return;
+  if (info?.error || !info?.audio_streams) { alert(info?.error ? t("probe_failed", { f: sndName({ file }) }) + " " + info.error : t("snd_no_sound", { f: sndName({ file }) })); return; }
+  if (sndFull(ti, kind)) { sayNote(t("snd_full")); return; }
+  const src = ti.clips || ti.slideshow ? null : await probe(ti.source), own = ti.slideshow ? !!ti.slideshow.audio : ti.clips ? true : !!src?.audio_streams;
+  const list = sndPieces(ti).filter((q) => q.kind === kind).map((q) => sndPlace(ti, q)?.end || 0), L = sndKept(ti)[1];
+  let start = at ?? (kind === "voice" ? S.playhead[id] || 0 : Math.max(sndKept(ti)[0], ...list));
+  if (at == null && start >= L - 0.5) start = sndKept(ti)[0];
+  const x = { file, ...(start > 0 ? { start: sndRound(start) } : {}) };
+  if (kind === "music") Object.assign(x, own ? { volume_db: SND.NEW_SONG_DB } : {}, { duck_db: SND.STEP_BACK_DB });
+  else x.duck_db = SND.VOICE_OVER_DB;
+  const i = (sndAudio(ti)[kind] || []).length;
+  S.piece = { title: id, lane: kind, i };
+  sndEdit(id, (a) => { (a[kind] = a[kind] || []).push(x); });
+}
+const SND_FILES = "audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.aac,.ac3,.flac,.mkv,.m2ts,.mts,.vob,.ts,.dv,.mp2,.mpa,.wma";
+function sndAddBox(kind, ti = curTitle()) {
+  const why = whySound(ti);
+  if (why) { sayNote(t(why)); return; }
+  const files = [...mediaOf("audio"), ...mediaOf("video").filter((f) => f !== ti.source)];
+  const bring = () => pickUpload(SND_FILES, false, ([path]) => sndAdd(ti.id, kind, path));
+  if (!files.length) return bring();
+  openModal(`<h2>${t(kind === "music" ? "snd_add_music" : "snd_add_voice")}</h2>
+    <label class="field"><span>${t("snd_in_project")}</span><select id="snd-file" size="${Math.min(10, Math.max(3, files.length))}">${files.map((f, i) => `<option value="${esc(f)}" ${i ? "" : "selected"}>${esc(f.replace(/^media\//, ""))}</option>`).join("")}</select></label>
+    <div class="hint">${esc(t(kind === "music" ? "snd_add_music_hint" : "snd_add_voice_hint"))}</div>
+    <div class="dlg-buttons"><button id="snd-bring">${t("snd_from_mac")}</button><span class="spacer"></span><button id="snd-ok" class="primary">${t("snd_put")}</button></div>`);
+  const ok = () => { const f = $("#snd-file").value; if (!f) return; closeModal(); sndAdd(ti.id, kind, f); };
+  $("#snd-ok").onclick = ok; $("#snd-file").ondblclick = ok;
+  $("#snd-file").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ok(); } };
+  $("#snd-bring").onclick = () => { closeModal(); bring(); };
+}
+// the song as loud as the title's own sound: both measured, to half a dB
+async function sndMatch(ti, i) {
+  const own = sndOwn(ti).slice(0, 1), song = { path: ti.audio.music[i].file, stream: ti.audio.music[i].stream || 0 };
+  const places = [...own.map((o) => ({ path: o.path, stream: o.stream })), song];
+  if (!own.length) { sayNote(t("snd_match_none")); return; }
+  sayNote(t("snd_matching"));
+  const job = measureLevels(places, () => { if (levelJob) sayNote(levelBusyText()); });
+  if (!(await job)) return;
+  const [a, b] = places.map((x) => levelOf(x)?.loudness), now = sndTitle(ti.id), x = now?.audio?.music?.[i];
+  if (!x || x.file !== song.path) return;
+  if (a == null || b == null) { sayNote(t(a == null ? "snd_match_none" : "snd_match_silent", { f: sndName(x) })); return; }
+  const db = Math.round((a + (now.audio.own_db || 0) - b) * 2) / 2;
+  sndSet(ti.id, "music", i, { volume_db: db || undefined });
+  sayNote(t("snd_matched", { f: sndName(x), n: db }));
+}
+// -- drawn on the timeline ------------------------------------------------------------------------
+// where a level is on a lane, in per cent from its top: 0 dB at 30, +12 at the top, -48 at the bottom
+const sndY = (db) => Math.max(3, Math.min(97, db >= 0 ? 30 - 27 * db / 12 : 30 - 67 * db / 48));
+const sndDb = (v) => (v == null ? "0" : (v > 0 ? "+" : "") + sndRound(v, 10)) + " dB";
+// the line of a piece: its corners, and the fades in steps
+function sndLine(at, fades, dips, volume, w, pps) {
+  const ts = new Set([at.start, at.end]);
+  for (let k = 0; k <= 10; k++) { if (fades[0]) ts.add(at.start + fades[0] * k / 10); if (fades[1]) ts.add(at.end - fades[1] * k / 10); }
+  for (const [a, b] of dips) for (const x of [a - SND.DOWN, a, b, b + SND.UP]) if (x > at.start && x < at.end) ts.add(x);
+  return [...ts].sort((a, b) => a - b).map((x) => {
+    const g = gainLine(x, at.start, at.end, fades, dips);
+    return `${sndRound((x - at.start) * pps, 10)},${sndRound(sndY(g > 0 ? volume + 20 * Math.log10(g) : -144), 10)}`;
+  }).join(" ");
+}
+const sndSvg = (w, points) => `<svg class="snd-line" viewBox="0 0 ${Math.max(1, sndRound(w, 10))} 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="hit" points="${points}"/><polyline points="${points}"/></svg>`;
+function sndPieceHtml(ti, q, tl, view) {
+  const { x, kind, i } = q, at = sndPlace(ti, q), pps = tl.pps, key = `data-snd="${kind}:${i}"`, name = sndName(x);
+  const on = sndChosen(ti), cls = `tl-clip audio snd ${kind} ${on && on.kind === kind && on.i === i ? "selected" : ""}`;
+  if (!at) {
+    // (its length is being read, or it is not heard: shown where it begins all the same)
+    const p = S.probes[x.file], bad = p && (p.error || !p.audio_streams);
+    if (!p) probe(x.file).then(() => { if (S.tl?.id === ti.id) renderTimeline(); });
+    return `<div class="${cls} lost" ${key} tabindex="0" role="button" style="left:${Math.min(sndTime(x.start), tl.dur) * pps}px;width:90px" title="${esc(p ? t(bad ? "snd_no_sound" : "snd_outside", { f: name }) : name)}">${esc(name)}</div>`;
+  }
+  const shown = Math.max(0, at.start), w = Math.max(3, (at.end - shown) * pps), fades = sndShare(sndTime(x.fade_in), sndTime(x.fade_out), at.end - at.start);
+  const dips = kind === "music" && x.duck_db ? view.dips.map(([a, b, db], k) => [a, b, k < view.own ? db ?? x.duck_db : x.duck_db, k]) : [], small = w < 24;
+  // the waveform of the whole song, moved to where the piece begins; again for each round
+  const img = imgUrl("waveform", { path: x.file, s: x.stream || 0, w: Math.round(Math.min(4000, Math.max(64, at.have * pps))), h: 48 }), rounds = [];
+  for (let a = at.start, n = 0; a < at.end - 0.001 && n < 400; a += at.span, n++) {
+    if (a + at.span <= shown) continue;
+    const from = Math.max(a, shown), to = Math.min(at.end, a + at.span);
+    rounds.push(`<span class="snd-round" style="left:${(from - shown) * pps}px;width:${(to - from) * pps}px;background-image:url('${esc(img)}');background-size:${at.have * pps}px 100%;background-position:${-(at.from + from - a) * pps}px 0"></span>`);
+  }
+  const near = dips.filter(([a, b]) => b > Math.max(shown, view.from) && a < Math.min(at.end, view.to)).slice(0, 200);
+  const marks = small ? "" : near.map(([a, b, db, k]) => {
+    const voice = k >= view.own, l = Math.max(a, shown), r = Math.min(b, at.end);
+    return r <= l ? "" : `<b class="snd-dip ${voice ? "voice" : ""}" data-dip="${k}" style="left:${(l - shown) * pps}px;width:${(r - l) * pps}px;top:${sndY((x.volume_db || 0) - db)}%" title="${esc(t(voice ? "snd_dip_voice" : "snd_dip_hint", { n: sndDb(-db) }))}">${voice || (r - l) * pps < 14 ? "" : `<i data-side="0"></i><i data-side="1"></i>`}</b>`;
+  }).join("");
+  const line = sndSvg(w, sndLine({ start: shown, end: at.end }, at.start < shown ? [0, fades[1]] : fades, dips, x.volume_db || 0, w, pps));
+  return `<div class="${cls}" ${key} tabindex="0" role="button" aria-label="${esc(`${t(kind === "music" ? "snd_music" : "snd_voice")} ${name}`)}" style="left:${shown * pps}px;width:${w}px" title="${esc(`${name}\n${fmtTime(shown)} – ${fmtTime(at.end)}　${sndDb(x.volume_db)}\n${t("snd_piece_hint")}`)}">
+    ${rounds.join("")}<span class="snd-name">${esc(name)}${view.busy && kind === "music" && x.duck_db ? ` <em>${esc(t("snd_looking"))}</em>` : ""}</span>${line}${marks}
+    ${small ? "" : `<i class="snd-edge l" data-edge="l"></i><i class="snd-edge r" data-edge="r"></i>`}
+    ${small || kind === "voice" ? "" : `<i class="snd-fadeh" data-fade="in" title="${esc(t("fade_in"))}" style="left:${Math.min(w - 12, fades[0] * pps)}px"></i><i class="snd-fadeh" data-fade="out" title="${esc(t("fade_out"))}" style="left:${Math.max(0, w - 12 - fades[1] * pps)}px"></i>`}</div>`;
+}
+// what the lanes need to know: the places, those of the voices after the title's own
+function sndView(ti, tl, box) {
+  const says = (sndAudio(ti).music || []).some((x) => x.duck_db), found = says ? sndSpeech(ti) : { places: [], busy: false };
+  const from = (box?.scrollLeft || 0) / tl.pps;
+  return { dips: [...found.places, ...sndVoices(ti).map(([a, b, , i]) => [a, b, 0, i])], busy: found.busy, given: found.own, own: found.places.length, from: from - 5, to: from + (box?.clientWidth || 2000) / tl.pps + 5 };
+}
+function sndLanes(ti, lane, tl, box) {
+  if (!is2()) return "";
+  const why = whySound(ti), view = S.sndView = sndView(ti, tl, box), pieces = sndPieces(ti), off = why ? greyed(why) : "";
+  const add = (kind) => (kind === "music" ? `<button class="small" data-snd-add="music" ${off || `title="${esc(t("snd_add_music_hint"))}"`}>＋ ${esc(t("snd_add_music"))}</button>`
+    : `<button class="small" data-snd-rec ${off || `title="${esc(t("rec_hint"))}"`}>● ${esc(t("rec_open"))}</button>`);
+  if (!pieces.length) return lane(t("snd_both"), "snd-lane", `<div class="snd-empty">${add("music")}${add("voice")}</div>`, "audio");
+  const row = (kind) => { const list = pieces.filter((q) => q.kind === kind);
+    return lane(t(kind === "music" ? "snd_music" : "snd_voice"), `snd-lane ${kind}`, list.map((q) => sndPieceHtml(ti, q, tl, view)).join("") || `<div class="snd-empty">${add(kind)}</div>`, "audio"); };
+  return row("music") + row("voice");
+}
+// the lines over the title's own sound and its fades, and all that can be dragged
+function sndBind(box, ti, tl) {
+  if (!is2()) return;
+  const { pps, dur, fps } = tl, at = (e, el) => (e.clientX - el.getBoundingClientRect().left) / pps;
+  const view = S.sndView, tip = (() => { let el; return (e, text) => { if (!text) { el?.remove(); el = null; return; } if (!el) { el = document.createElement("div"); el.className = "snd-tip"; document.body.appendChild(el); } el.textContent = text; el.style.left = `${e.clientX + 14}px`; el.style.top = `${e.clientY - 26}px`; }; })();
+  // what a drag holds to, within 6 pixels (⌘ or Ctrl: to nothing)
+  const others = (skip) => [0, dur, S.playhead[ti.id] || 0, ...chapterEntries(ti).map((c) => c.time), ...(ti.clips && clipJoinNow(ti)?.clips || []).map((c) => c.start),
+    ...sndPieces(ti).filter((q) => q !== skip && !(skip && q.kind === skip.kind && q.i === skip.i)).flatMap((q) => { const p = sndPlace(ti, q); return p ? [p.start, p.end] : []; })];
+  const hold = (e, times, list) => { if (modKey(e)) return 0; let best = 7 / pps, by = 0; for (const x of times) for (const y of list) if (Math.abs(y - x) < best) { best = Math.abs(y - x); by = y - x; } return best * pps <= 6 ? by : 0; };
+  // One drag: `move` draws, `done` writes; Esc, or a pointer the system takes, puts all back
+  const drag = (e, el, move, done) => {
+    if (secondaryClick(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, y0 = e.clientY;
+    let moved = false;
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* (a pointer already gone) */ }
+    const end = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; window.removeEventListener("keydown", esc_, true); tip(); document.body.classList.remove("snd-dragging"); };
+    const back = () => { end(); if (moved) renderTimeline(); };
+    const esc_ = (k) => { if (k.key === "Escape") { k.preventDefault(); k.stopPropagation(); back(); } };
+    window.addEventListener("keydown", esc_, true);
+    el.onpointermove = (m) => { if (!moved && Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return; moved = true; document.body.classList.add("snd-dragging"); move(m, (m.clientX - x0) / pps, m.clientY - y0); };
+    el.onpointercancel = back;
+    el.onpointerup = (u) => { end(); done(moved, u); };
+  };
+  const level = (e, el, was, set, base = 0) => { let v = was; drag(e, el, (m, dx, dy) => { v = Math.max(-144, Math.min(144, Math.round((was - dy * (m.shiftKey ? 0.1 : 0.5)) * 2) / 2)); if (m.shiftKey) v = sndRound(was - dy * 0.1, 10); tip(m, sndDb(v + base)); set(v, false); }, (moved) => { if (moved && v !== was) set(v, true); else renderTimeline(); }); };
+  box.querySelectorAll("[data-snd-add]").forEach((b) => (b.onclick = () => sndAddBox(b.dataset.sndAdd, ti)));
+  box.querySelectorAll("[data-snd-rec]").forEach((b) => (b.onclick = () => recOpen(ti)));
+  box.querySelectorAll(".tl-lane button").forEach((b) => (b.onpointerdown = (e) => e.stopPropagation()));
+  // -- the pieces
+  box.querySelectorAll(".snd[data-snd]").forEach((el) => {
+    const [kind, n] = el.dataset.snd.split(":"), i = Number(n), q = sndPieces(ti).find((y) => y.kind === kind && y.i === i), x = q.x, p = sndPlace(ti, q);
+    const choose = () => { if (!(S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i)) sndChoose(ti, kind, i); else el.focus({ preventScroll: true }); };
+    const redraw = (change) => { const y = { ...q, x: { ...x, ...change } }, was = el.dataset.snd, tmp = document.createElement("div");
+      tmp.innerHTML = sndPieceHtml(ti, y, tl, view); const now = tmp.firstElementChild;
+      el.style.left = now.style.left; el.style.width = now.style.width; el.innerHTML = now.innerHTML; el.dataset.snd = was; };
+    const write = (change) => { S.piece = { title: ti.id, lane: kind, i }; sndSet(ti.id, kind, i, change); };
+    el.onpointerdown = (e) => {
+      if (secondaryClick(e)) return;
+      const edge = e.target.closest("[data-edge]"), fade = e.target.closest("[data-fade]"), dip = e.target.closest("[data-dip]"), side = e.target.closest("[data-side]");
+      if (whySound(ti) || !p) { e.stopPropagation(); choose(); return; }
+      if (edge) return sndEdge(e, edge.dataset.edge);
+      if (fade) {
+        const out = fade.dataset.fade === "out", was = sndTime(x[out ? "fade_out" : "fade_in"]);
+        let v = was;
+        return drag(e, el, (m, dx) => { v = sndRound(Math.max(0, Math.min(p.end - p.start, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${v.toFixed(1)} s`); redraw({ [out ? "fade_out" : "fade_in"]: v }); }, (moved) => { choose(); if (moved && v !== was) write({ [out ? "fade_out" : "fade_in"]: v || undefined }); });
+      }
+      if (dip && side && Number(dip.dataset.dip) < view.own) return sndDipEdge(e, Number(dip.dataset.dip), Number(side.dataset.side));
+      if (dip) {
+        // (its floor: how far every place goes down; one that has a depth of its own, or with ⌥ held: that one alone)
+        const k = Number(dip.dataset.dip), own = k < view.own && (e.altKey || view.dips[k][2] != null), was = own ? view.dips[k][2] ?? x.duck_db : x.duck_db || 0;
+        return level(e, el, -was, (v, ok) => {
+          const d = Math.max(0, Math.min(144, -v));
+          if (own) view.dips[k][2] = d;
+          if (!ok) redraw(own ? {} : { duck_db: d });
+          else if (own) { S.piece = { title: ti.id, lane: kind, i }; places(() => {}); } else { choose(); write({ duck_db: d }); }
+        });
+      }
+      if (e.target.closest(".snd-line")) return level(e, el, x.volume_db || 0, (v, ok) => { if (ok) { choose(); write({ volume_db: v || undefined }); } else redraw({ volume_db: v }); });
+      // the piece itself: moved
+      let start = p.start;
+      const len = p.end - p.start, list = others(q);
+      drag(e, el, (m, dx) => {
+        start = Math.max(Math.min(0, p.start), Math.min(dur - 0.05, p.start + dx));
+        start += hold(m, [start, start + len], list);
+        start = sndRound(Math.round(start * fps) / fps); tip(m, fmtTime(Math.max(0, start)));
+        el.style.left = `${Math.max(0, start) * pps}px`;
+      }, (moved) => { choose(); if (moved && start !== p.start) write({ start: start || undefined, ...(x.end != null ? { end: sndRound(sndTime(x.end) + start - p.start) } : {}) }); else if (!moved) renderInspector(); });
+    };
+    // its edges: the left one goes on in the song, the right one past the song's end makes it repeat
+    function sndEdge(e, side) {
+      const list = others(q);
+      let change = {};
+      drag(e, el, (m, dx) => {
+        let v = (side === "l" ? p.start : p.end) + dx;
+        v += hold(m, [v], list); v = Math.round(v * fps) / fps;
+        if (side === "l") {
+          v = Math.max(p.start - p.from, 0, Math.min(p.end - 0.1, v));
+          const d = v - p.start;
+          change = { start: sndRound(v) || undefined, from: sndRound(p.from + d) || undefined };
+          if (x.repeat && p.from + d >= p.to - 0.1) return;
+          if (x.repeat || x.end != null) change.end = x.end; 
+        } else {
+          v = Math.max(p.start + 0.1, Math.min(sndKept(ti)[1], v));
+          const own = p.start + p.span;
+          if (kind === "voice") { v = Math.min(v, p.start + p.have - p.from); change = { to: sndRound(p.from + v - p.start) }; if (change.to >= p.have - 0.001) change.to = undefined; }
+          else if (v <= p.start + p.have - p.from && !x.repeat && x.to != null && v > own) change = { to: sndRound(p.from + v - p.start), end: undefined };
+          else change = v > own + 0.5 / fps ? { repeat: true, end: sndRound(v) } : { end: Math.abs(v - own) < 0.5 / fps ? undefined : sndRound(v), repeat: x.repeat && v > own ? true : undefined };
+        }
+        tip(m, fmtTime(v) + (change.repeat ? ` ${t("snd_repeat")}` : ""));
+        redraw(change);
+      }, (moved) => { choose(); if (moved) write(change); });
+    }
+    // where somebody speaks: an edge moved, a place gone or added; what was found is then the project's own
+    const places = (fn) => sndEdit(ti.id, (a) => { const l = view.dips.slice(0, view.own).map(([s, u, db]) => [sndRound(s), sndRound(u), ...(db == null ? [] : [db])]); fn(l); a.speech = l.filter(([s, u]) => u - s > 0.02).sort((s, u) => s[0] - u[0]); });
+    function sndDipEdge(e, k, side) {
+      const was = view.dips[k][side], other = view.dips[k][1 - side];
+      let v = was;
+      drag(e, el, (m, dx) => { v = Math.max(0, Math.min(dur, was + dx)); v += hold(m, [v], [S.playhead[ti.id] || 0]); v = side ? Math.max(other + 0.05, v) : Math.min(other - 0.05, v); view.dips[k][side] = v; tip(m, fmtTime(v)); redraw({}); }, (moved) => { if (moved) { S.piece = { title: ti.id, lane: kind, i }; places(() => {}); } else choose(); });
+    }
+    el.ondblclick = (e) => {
+      if (kind !== "music" || whySound(ti) || !p) return;
+      e.preventDefault(); e.stopPropagation();
+      const dip = e.target.closest("[data-dip]"), now = at(e, el.parentElement);
+      S.piece = { title: ti.id, lane: kind, i };
+      if (dip) { const k = Number(dip.dataset.dip); if (k < view.own) places((l) => { l.splice(k, 1); }); else sayNote(t("snd_dip_voice")); return; }
+      if (!x.duck_db) sndSet(ti.id, kind, i, { duck_db: SND.STEP_BACK_DB });
+      places((l) => { l.push([Math.max(0, now - 1.5), Math.min(dur, now + 1.5)]); });
+    };
+    el.onkeydown = (e) => {
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (plain && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); e.stopPropagation(); if (!whySound(ti)) sndRemove(ti, kind, i); return; }
+      if (plain && (e.key === "ArrowLeft" || e.key === "ArrowRight") && p && !whySound(ti)) {
+        e.preventDefault(); e.stopPropagation();
+        const d = (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : 1 / fps), start = sndRound(Math.max(Math.min(0, p.start), Math.min(dur - 0.05, p.start + d)));
+        if (start !== p.start) write({ start: start || undefined, ...(x.end != null ? { end: sndRound(sndTime(x.end) + start - p.start) } : {}) });
+        return;
+      }
+      if (plain && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); choose(); $("#inspector [data-sp]")?.focus(); }
+    };
+    el.onfocus = () => { if (!(S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i)) sndChoose(ti, kind, i, { focus: false }); };
+    if (S.piece?.title === ti.id && S.piece.lane === kind && S.piece.i === i && (document.activeElement === document.body || !document.activeElement)) el.focus({ preventScroll: true });
+  });
+  // -- the title's own sound: its line, and what steps back under a voice
+  if (!ti.slideshow) box.querySelectorAll(".tl-row.lane-audio .tl-track:not(.snd-lane)").forEach((track, k) => {
+    const on = !sndAudio(ti).mix_tracks || sndAudio(ti).mix_tracks.includes(k + 1), dips = on ? sndVoices(ti).filter((d) => d[2]).map(([a, b, d]) => [a, b, d]) : [];
+    const el = document.createElement("div"), muted = sndAudio(ti).own_db === null;
+    el.className = `snd-own ${muted ? "muted" : ""}`; el.style.width = `${dur * pps}px`;
+    const draw = (v) => { el.innerHTML = muted ? `<span class="snd-muted">${esc(t("snd_muted"))}</span>` : sndSvg(dur * pps, sndLine({ start: 0, end: dur }, [0, 0], dips, v, dur * pps, pps)); };
+    draw(sndAudio(ti).own_db || 0);
+    el.title = t(whySound(ti) || "snd_own_hint");
+    el.onpointerdown = (e) => { if (!e.target.closest(".snd-line .hit") || whySound(ti)) return; level(e, el, sndAudio(ti).own_db || 0, (v, ok) => { if (ok) sndEdit(ti.id, (a) => { a.own_db = v; }); else draw(v); }); };
+    track.appendChild(el);
+  });
+  // -- the title's fades, at the top corners of its picture
+  const track = box.querySelector(".tl-lane.video:not(.angle)") || box.querySelector(".tl-ruler");
+  if (track && dur) {
+    const [a, b] = sndKept(ti), f = sndFade(ti), draw = (fin, fout) => {
+      track.querySelectorAll(".snd-tfade, .snd-tshade").forEach((x) => x.remove());
+      [fin, fout] = sndShare(fin, fout, b - a);
+      track.insertAdjacentHTML("beforeend", `${fin ? `<b class="snd-tshade in" style="left:${a * pps}px;width:${fin * pps}px"></b>` : ""}${fout ? `<b class="snd-tshade out" style="left:${(b - fout) * pps}px;width:${fout * pps}px"></b>` : ""}
+        <i class="snd-tfade" data-tfade="in" title="${esc(t("snd_fade_in_title"))}" style="left:${(a + fin) * pps}px"></i><i class="snd-tfade" data-tfade="out" title="${esc(t("snd_fade_out_title"))}" style="left:${Math.max(0, (b - fout) * pps - 12)}px"></i>`);
+      track.querySelectorAll(".snd-tfade").forEach((h) => (h.onpointerdown = (e) => {
+        const out = h.dataset.tfade === "out", was = out ? f.fout : f.fin;
+        let v = was;
+        if (S.rec && S.rec.state !== "ready") { e.stopPropagation(); return; }
+        drag(e, track, (m, dx) => { v = sndRound(Math.max(0, Math.min(b - a, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${t(out ? "fade_out" : "fade_in")} ${v.toFixed(1)} s`); draw(out ? f.fin : v, out ? v : f.fout); },
+          (moved) => { if (moved && v !== was) sndSetFade(ti, { [out ? "out" : "in"]: v }); else renderTimeline(); });
+      }));
+    };
+    draw(f.fin, f.fout);
+  }
+  // -- a file of the project, or of the Mac, dropped on the timeline: a song there (a voice: on its lane)
+  const isMedia = (e) => [...(e.dataTransfer?.types || [])].includes(MEDIA_TYPE), isFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  box.ondragover = (e) => { if (!isMedia(e) && !isFile(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; box.classList.add("drop-on"); };
+  box.ondragleave = (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("drop-on"); };
+  box.ondrop = async (e) => {
+    if (!isMedia(e) && !isFile(e)) return;
+    e.preventDefault(); e.stopPropagation(); box.classList.remove("drop-on"); dragDepth = 0; $("#drop-overlay").hidden = true;
+    const why = whySound(ti), ruler = $("#tl-ruler").getBoundingClientRect(), when = Math.max(0, Math.min(dur, (e.clientX - ruler.left) / pps));
+    const kind = e.target.closest(".snd-lane.voice") ? "voice" : "music", files = [...(e.dataTransfer.files || [])], path = e.dataTransfer.getData(MEDIA_TYPE);
+    const paths = path ? [path] : await uploadFiles(files);
+    S.selectedMedia = null;
+    const file = paths.find((x) => ["audio", "video"].includes(S.media.find((m) => m.path === x)?.kind));
+    if (!file) { if (path) sayNote(t("snd_no_sound", { f: sndName({ file: path }) })); return; }
+    if (why) { sayNote(t(why)); return; }
+    sndAdd(ti.id, kind, file, when);
+  };
+  if (S.sndLate !== ti.id) { S.sndLate = ti.id; for (const o of sndOwn(ti)) if (!S.probes[o.path]) probe(o.path).then(() => { if (S.tl?.id === ti.id) renderTimeline(); }); }
+}
+function sndSetFade(ti, change) {
+  sndEdit(ti.id, (a, x) => {
+    const f = x.fade = { ...(x.fade || {}) };
+    for (const [k, v] of Object.entries(change)) { if (!v || k === "what" && v === "both") delete f[k]; else f[k] = v; }
+    // (a picture that is copied cannot fade: its sound does)
+    if (x.transcode === false && !change.what) f.what = "sound";
+  });
+}
+// the right-click menu of a piece, of the line over the title's own sound, of the lanes
+function sndMenu(target) {
+  const ti = curTitle();
+  if (!is2() || !ti || !target.closest("#tl")) return null;
+  const el = target.closest(".snd[data-snd]"), why = whySound(ti), off = why ? { disabled: true, why: t(why) } : {};
+  if (el) {
+    const [kind, n] = el.dataset.snd.split(":"), i = Number(n), x = sndAudio(ti)[kind]?.[i];
+    if (!x) return null;
+    sndChoose(ti, kind, i);
+    const dip = target.closest("[data-dip]"), k = dip ? Number(dip.dataset.dip) : -1, view = S.sndView;
+    if (dip && k < view.own) {
+      const set = (fn) => sndEdit(ti.id, (a) => { a.speech = view.dips.slice(0, view.own).map(([s, u, db]) => [sndRound(s), sndRound(u), ...(db == null ? [] : [db])]); fn(a.speech); });
+      return [...[6, 12, 20].map((db) => ({ label: t("snd_dip_here", { n: sndDb(-db) }), checkable: true, checked: view.dips[k][2] === db, ...off, run: () => set((l) => { l[k] = [l[k][0], l[k][1], db]; }) })),
+        { label: t("snd_dip_as_all"), ...(view.dips[k][2] == null ? { disabled: true, why: t("snd_dip_is") } : off), run: () => set((l) => { l[k] = l[k].slice(0, 2); }) },
+        "-", { label: t("snd_dip_gone"), ...off, run: () => set((l) => { l.splice(k, 1); }) }, { label: t("snd_auto"), ...(sndAudio(ti).speech ? off : { disabled: true, why: t("snd_auto_is") }), run: () => sndEdit(ti.id, (a) => { delete a.speech; }) }];
+    }
+    return [...(kind === "music" ? [
+      { label: t("snd_repeat"), checkable: true, checked: !!x.repeat, ...off, run: () => sndRepeat(ti, i, !x.repeat) },
+      { label: t("snd_to_end"), ...off, run: () => sndSet(ti.id, "music", i, { repeat: true, end: undefined }) },
+      { label: t("snd_whole"), ...off, run: () => sndSet(ti.id, "music", i, { repeat: undefined, end: undefined, from: undefined, to: undefined }) },
+      { label: t("snd_match"), ...off, run: () => sndMatch(ti, i) },
+      { label: t("snd_auto"), ...(sndAudio(ti).speech ? off : { disabled: true, why: t("snd_auto_is") }), run: () => sndEdit(ti.id, (a) => { delete a.speech; }) },
+      { label: t("snd_nobody"), ...off, run: () => sndEdit(ti.id, (a) => { a.speech = []; }) }] : [
+      { label: t("rec_again"), ...off, run: () => recOpen(ti, { replace: i }) }]),
+      "-", { label: t("delete"), danger: true, ...off, run: () => sndRemove(ti, kind, i) }];
+  }
+  if (target.closest(".snd-own")) return [{ label: t("snd_mute"), checkable: true, checked: sndAudio(ti).own_db === null, ...off, run: () => sndEdit(ti.id, (a) => { if (a.own_db === null) delete a.own_db; else a.own_db = null; }) },
+    { label: t("snd_own_reset"), ...off, run: () => sndEdit(ti.id, (a) => { delete a.own_db; }) }];
+  if (target.closest(".snd-lane, .tl-lane.video, .tl-track")) return [{ label: t("snd_add_music"), ...off, run: () => sndAddBox("music", ti) }, { label: t("rec_open"), ...off, run: () => recOpen(ti) }, { label: t("snd_add_voice"), ...off, run: () => sndAddBox("voice", ti) }];
+  return null;
+}
+// what the Monitor's own parts need: the button that plays the recording as it is, the picture's fade, the bar
+const sndPlay = () => $("#play") || $("#ss-play");
+const sndAsHtml = (ti) => (is2() && (S.asRecorded || sndMade(ti)) && !sndCopied(ti) ? `<button class="small ${S.asRecorded ? "on" : ""}" id="snd-as" aria-pressed="${!!S.asRecorded}" title="${esc(t("snd_as_hint"))}">${esc(t("snd_as"))}</button>` : "");
+function sndAsBind(ti, playing, again) {
+  const b = $("#snd-as");
+  if (!b) return;
+  b.onclick = () => { S.asRecorded = !S.asRecorded; b.classList.toggle("on", S.asRecorded); b.setAttribute("aria-pressed", String(S.asRecorded)); if (playing()) again(); };
+}
+function sndDark(ti, time, el = $("#snd-black")) { if (el) el.style.opacity = S.asRecorded ? 0 : sndBlack(ti, time).toFixed(3); }
+// Try the disc: the title's sound and its fade
+function sndTried(own, video, scr, say) {
+  scr.querySelector(".snd-black")?.remove();
+  if (sndFade(own).picture && (sndFade(own).fin || sndFade(own).fout)) {
+    const el = document.createElement("div"); el.className = "snd-black"; video.insertAdjacentElement("afterend", el);
+    const draw = () => { if (!video.isConnected) return; el.style.opacity = sndBlack(own, video.currentTime).toFixed(3); requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+  }
+  const was = S.asRecorded; S.asRecorded = false;
+  try { if (titleSound(own, video, { say })) video.dataset.sound = "1"; } finally { S.asRecorded = was; }
+}
+// the bar under the Monitor is drawn again with it; another title or view closes it
+function recShown(ti) { if (S.rec?.id === ti.id) recBar(); }
+setInterval(() => { if (S.rec && !recBusy() && (S.sel.view !== "title" || S.sel.id !== S.rec.id)) recClose(false); }, 400);
+// a piece is chosen on the timeline and nothing else since: Edit > Delete is for it
+const sndHeld = () => !mediaChosen() && !hasElements() && S.sel.view === "title" && !!sndChosen(curTitle()) && !whySound();
+const sndRepeat = (ti, i, on) => sndSet(ti.id, "music", i, on ? { repeat: true } : { repeat: undefined, end: undefined });
+// -- in Properties ---------------------------------------------------------------------------------
+const sndField = (label, key, value, { min = "", max = "", step = 0.5, ph = "0", off = "", hint = "", unit = "" } = {}) =>
+  `<label class="field"><span>${esc(t(label))}</span><span class="row"><input type="number" data-sp="${key}" min="${min}" max="${max}" step="${step}" style="width:90px" value="${value ?? ""}" placeholder="${ph}" ${off}>${unit ? `<span class="shrink">${unit}</span>` : ""}</span>${hint ? `<div class="hint">${esc(t(hint))}</div>` : ""}</label>`;
+const sndClock = (label, key, value, ph, off = "") => `<label class="field"><span>${esc(t(label))}</span><input class="mono" data-st="${key}" value="${value == null ? "" : esc(fmtTime(sndTime(value)))}" placeholder="${esc(ph)}" ${off}></label>`;
+const NOISE = [["0", "noise_off"], ["6", "noise_little"], ["12", "noise_normal"], ["20", "noise_strong"]];
+const sndNoiseHtml = (v, key, off = "") => `<label class="field"><span>${esc(t("less_noise"))}</span><span class="row">${selectHtml(key, [...NOISE.map(([n, l]) => [n, t(l)]), ...(NOISE.some(([n]) => n === String(v || 0)) ? [] : [[String(v), `${v} dB`]])], String(v || 0), `data-noise="${key}" ${off}`)}<input type="number" data-sp="${key}" class="shrink" min="0" max="97" step="1" style="width:64px" value="${v || ""}" placeholder="0" aria-label="${esc(t("less_noise"))} (dB)" ${off}><span class="shrink">dB</span></span><div class="hint">${esc(t("less_noise_hint"))}</div></label>`;
+// fields of numbers and times: a value out of its range is brought into it, an empty one leaves no key
+function sndFields(el, set) {
+  el.querySelectorAll("[data-sp]").forEach((inp) => (inp.onchange = () => {
+    const text = inp.value.normalize("NFKC").trim(), v = Number(text), lo = inp.min === "" ? -Infinity : Number(inp.min), hi = inp.max === "" ? Infinity : Number(inp.max);
+    set(inp.dataset.sp, text === "" || !Number.isFinite(v) ? undefined : sndRound(Math.min(hi, Math.max(lo, v)), 100));
+  }));
+  el.querySelectorAll("[data-st]").forEach((inp) => (inp.onchange = () => {
+    const text = inp.value.normalize("NFKC").trim(), v = parseTime(text);
+    if (text && !(v >= 0)) { refuseField(inp, t("snd_bad_time")); return; }
+    set(inp.dataset.st, text ? sndRound(v) : undefined);
+  }));
+  el.querySelectorAll("[data-noise]").forEach((s) => (s.onchange = () => set(s.dataset.noise, Number(s.value) || undefined)));
+}
+function sndPieceInspector(el, ti, q) {
+  const { kind, i, x } = q, at = sndPlace(ti, q), why = whySound(ti), off = why ? "disabled" : "", song = kind === "music";
+  el.innerHTML = `<h2>${esc(t(song ? "snd_music" : "snd_voice"))}</h2>
+    <div class="row"><button class="small" id="snd-back">◀ ${esc(t("prop_title"))}</button></div>
+    ${why ? `<div class="hint warn">${esc(t(why))}</div>` : ""}
+    <div class="field"><span>${t("snd_file")}</span><div><span class="mono" ${seen("media", "seen_media", `data-path="${esc(x.file)}"`)}>${esc(sndName(x))}</span></div></div>
+    <div class="grid2">${sndClock("snd_starts", "start", x.start, "00:00:00.000", off)}
+      ${song ? sndClock("snd_ends", "end", x.end, at ? fmtTime(at.end) : "", off) : sndClock("snd_to", "to", x.to, at ? fmtTime(at.have) : "", off)}
+      ${sndClock(song ? "snd_from" : "snd_vfrom", "from", x.from, "00:00:00.000", off)}
+      ${sndField("snd_volume", "volume_db", x.volume_db, { min: -144, max: 144, off, unit: "dB" })}</div>
+    ${song ? `<label class="field"><span></span><label><input type="checkbox" id="snd-rep" ${x.repeat ? "checked" : ""} ${off}> ${t("snd_repeat")}</label></label>
+      <div class="row"><button class="small" id="snd-toend" ${off}>${t("snd_to_end")}</button><button class="small" id="snd-whole" ${off}>${t("snd_whole")}</button><button class="small" id="snd-match" title="${esc(t("snd_match_hint"))}" ${off}>${t("snd_match")}</button></div>
+      <div class="grid2">${sndField("fade_in", "fade_in", x.fade_in && sndTime(x.fade_in), { min: 0, off, unit: "s" })}${sndField("fade_out", "fade_out", x.fade_out && sndTime(x.fade_out), { min: 0, off, unit: "s" })}</div>
+      ${sndField("snd_duck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_duck_hint" })}
+      <div class="row"><button class="small" id="snd-auto" ${sndAudio(ti).speech ? off : greyed("snd_auto_is")}>${t("snd_auto")}</button><button class="small" id="snd-nobody" ${off}>${t("snd_nobody")}</button></div>`
+    : `${sndField("snd_vduck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_vduck_hint" })}${sndNoiseHtml(x.denoise_db, "denoise_db", off)}
+      <div class="row"><button class="small" id="snd-again" ${off}>● ${t("rec_again")}</button></div>`}
+    <h3></h3><button class="danger" id="snd-del" ${off}>${t("delete")}</button>`;
+  $("#snd-back").onclick = () => sndChoose(ti, null);
+  sndFields(el, (k, v) => sndSet(ti.id, kind, i, { [k]: v === 0 && k !== "end" && k !== "to" ? undefined : v }));
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  if ($("#snd-rep")) $("#snd-rep").onchange = (e) => sndRepeat(ti, i, e.target.checked);
+  on("#snd-toend", () => sndSet(ti.id, "music", i, { repeat: true, end: undefined }));
+  on("#snd-whole", () => sndSet(ti.id, "music", i, { repeat: undefined, end: undefined, from: undefined, to: undefined }));
+  on("#snd-match", () => sndMatch(ti, i));
+  on("#snd-auto", () => sndEdit(ti.id, (a) => { delete a.speech; }));
+  on("#snd-nobody", () => sndEdit(ti.id, (a) => { a.speech = []; }));
+  on("#snd-again", () => recOpen(ti, { replace: i }));
+  on("#snd-del", () => sndRemove(ti, kind, i));
+}
+// the clip whose own sound is set (-1: the whole title's)
+const sndClip = (ti) => (S.sndClip?.title === ti.id && ti.clips?.[S.sndClip.i] && !isStill(ti.clips[S.sndClip.i]) ? S.sndClip.i : -1);
+// under a title's sound settings: its own sound, its music and voices, its fades
+function sndTitleHtml(ti) {
+  if (!is2()) return "";
+  const a = sndAudio(ti), why = whySound(ti), off = why ? greyed(why) : "", f = ti.fade || {}, k = sndClip(ti), w = k < 0 ? a : ti.clips[k], n = ti.clips || ti.slideshow ? 1 : ti.audio_tracks?.length || 1, on = a.mix_tracks || Array.from({ length: n }, (_, k) => k + 1);
+  return `<h3 id="snd-head">${t("snd_both")}</h3><div id="snd-props" data-nobind>
+    ${why ? `<div class="hint">${esc(t(why))}</div>` : ""}
+    ${sndPieces(ti).map((q) => `<div class="row" style="margin:4px 0"><button class="small" data-snd-go="${q.kind}:${q.i}" title="${esc(t("snd_go_hint"))}">${q.kind === "music" ? "♪" : "●"} ${esc(sndName(q.x))}</button><span class="mono hint">${fmtTime(Math.max(0, sndTime(q.x.start)))}</span></div>`).join("")}
+    <div class="row"><button class="small" id="snd-add-music" ${off}>＋ ${t("snd_add_music")}</button><button class="small" id="snd-add-rec" ${off}>● ${t("rec_open")}</button><button class="small" id="snd-add-voice" ${off}>${t("snd_add_voice")}</button></div>
+    ${n > 1 && (a.music?.length || a.voice?.length) ? `<div class="field"><span>${t("snd_tracks")}</span><div>${Array.from({ length: n }, (_, k) => `<label class="shrink"><input type="checkbox" data-mixt="${k + 1}" ${on.includes(k + 1) ? "checked" : ""} ${off}> ${t("audio")} ${k + 1}${ti.audio_tracks[k].lang ? " · " + esc(ti.audio_tracks[k].lang) : ""}</label>`).join(" ")}<div class="hint">${esc(t("snd_tracks_hint"))}</div></div></div>` : ""}
+    ${ti.slideshow ? "" : `${ti.clips?.length > 1 ? `<label class="field"><span>${t("snd_of")}</span>${selectHtml("sndof", [["-1", t("snd_of_all")], ...ti.clips.map((c, i) => [String(i), `${i + 1} ${sndName({ file: c.source })}`]).filter(([i]) => !isStill(ti.clips[i]))], String(k), 'id="snd-of"')}</label>` : ""}
+    <div class="grid2">${sndField("snd_own", "own_db", w.own_db ?? undefined, { min: -144, max: 144, off: off || (w.own_db === null ? greyed("snd_muted") : ""), unit: "dB" })}
+      <label class="field"><span></span><label><input type="checkbox" id="snd-mute" ${w.own_db === null ? "checked" : ""} ${off}> ${t("snd_mute")}</label></label></div>
+    ${sndNoiseHtml(k < 0 ? a.denoise_db : w.denoise_db ?? a.denoise_db, "denoise_db", off)}`}
+    ${P().titles.length > 1 && !ti.slideshow ? `<div class="row"><button class="small" id="snd-noise-all" ${off}>${t("snd_others")}</button></div>` : ""}</div>
+    <h3 id="snd-fades">${t("snd_fades")}</h3><div id="snd-fade-props" data-nobind>
+    <div class="grid2">${sndField("snd_fade_in_title", "in", f.in && sndTime(f.in), { min: 0, unit: "s" })}${sndField("snd_fade_out_title", "out", f.out && sndTime(f.out), { min: 0, unit: "s" })}
+      <label class="field"><span>${t("snd_fade_what")}</span>${selectHtml("fadewhat", [["both", t("snd_fade_both")], ["picture", t("snd_fade_picture")], ["sound", t("snd_fade_sound")]], f.what || "both", 'id="snd-what"')}</label></div>
+    ${ti.transcode === false ? `<div class="hint">${esc(t("snd_fade_copied"))}</div>` : ""}
+    ${P().titles.length > 1 ? `<div class="row"><button class="small" id="snd-fade-all">${t("snd_others")}</button></div>` : ""}</div>`;
+}
+function sndTitleBind(el, ti) {
+  const box = el.querySelector("#snd-props"), fades = el.querySelector("#snd-fade-props");
+  if (!box) return;
+  const clip = sndClip(ti), own = (fn) => sndEdit(ti.id, (a, x) => {
+    const o = clip < 0 ? a : x.clips[clip]; fn(o);
+    if (clip >= 0) { if (o.own_db === 0) delete o.own_db; if (o.denoise_db != null && o.denoise_db === (a.denoise_db || 0)) delete o.denoise_db; }
+  });
+  sndFields(box, (k, v) => own((o) => { if (v === undefined && !(clip >= 0 && k === "denoise_db")) delete o[k]; else o[k] = v || 0; }));
+  if ($("#snd-of")) $("#snd-of").onchange = (e) => { S.sndClip = { title: ti.id, i: Number(e.target.value) }; renderInspector(); };
+  sndFields(fades, (k, v) => sndSetFade(ti, { [k]: v || 0 }));
+  $("#snd-what").onchange = (e) => {
+    const f = sndFade(ti);
+    // (with no seconds yet, a fade of one second at both ends: what it is for is then seen)
+    sndSetFade(ti, { what: e.target.value, ...(f.fin || f.fout ? {} : { in: 1, out: 1 }) });
+  };
+  if ($("#snd-mute")) $("#snd-mute").onchange = (e) => own((o) => { if (e.target.checked) o.own_db = null; else delete o.own_db; });
+  $("#snd-add-music").onclick = () => sndAddBox("music", ti);
+  $("#snd-add-voice").onclick = () => sndAddBox("voice", ti);
+  $("#snd-add-rec").onclick = () => recOpen(ti);
+  box.querySelectorAll("[data-snd-go]").forEach((b) => (b.onclick = () => { const [kind, i] = b.dataset.sndGo.split(":"); sndChoose(ti, kind, Number(i)); }));
+  box.querySelectorAll("[data-mixt]").forEach((c) => (c.onchange = () => {
+    const all = [...box.querySelectorAll("[data-mixt]")], on = all.filter((y) => y.checked).map((y) => Number(y.dataset.mixt));
+    sndEdit(ti.id, (a) => { if (on.length === all.length) delete a.mix_tracks; else a.mix_tracks = on; });
+  }));
+  const pick = (parts) => titlesPicker(ti, t("snd_others"), parts, (x, what) => {
+    x.audio = x.audio || {};
+    if (what.own && !x.slideshow && !sndCopied(x)) { if (a.own_db === undefined) delete x.audio.own_db; else x.audio.own_db = a.own_db; for (const c of x.clips || []) delete c.own_db; }
+    if (what.noise && !x.slideshow && !sndCopied(x)) { x.audio.denoise_db = a.denoise_db; for (const c of x.clips || []) delete c.denoise_db; }
+    if (what.fades) {
+      const f = { ...(ti.fade || {}) }, only = f.what || "both";
+      // (a picture that is copied keeps as it is, and so does such a sound)
+      if (x.transcode === false && sndCopied(x) || x.transcode === false && only === "picture" || sndCopied(x) && only === "sound") return sndTidy(x);
+      if (x.transcode === false) f.what = "sound"; else if (sndCopied(x)) f.what = "picture";
+      if (ti.fade) x.fade = f; else delete x.fade;
+    }
+    sndTidy(x);
+  }, { encode: false, can: (x) => is2() && !isSlot(x) }), a = sndAudio(ti);
+  if ($("#snd-noise-all")) $("#snd-noise-all").onclick = () => pick([["noise", true], ["own", false], ["fades", false]]);
+  if ($("#snd-fade-all")) $("#snd-fade-all").onclick = () => pick([["fades", true], ...(ti.slideshow ? [] : [["noise", false], ["own", false]])]);
+}
+// -- played as the disc will have it -----------------------------------------------------------------
+// how black the picture is at a time: 0 to 1
+function sndBlack(ti, time) {
+  const f = sndFade(ti), [a, b] = sndKept(ti);
+  if (!is2() || !f.picture || !(f.fin || f.fout) || !b) return 0;
+  const [fin, fout] = sndShare(f.fin, f.fout, b - a), x = time - a, L = b - a;
+  return Math.max(0, Math.min(1, Math.max(fin ? 1 - x / fin : 0, fout ? 1 - (L - x) / fout : 0)));
+}
+// The title's sound beside a video that plays: the engine makes it from the playhead on, the video follows it.
+// `say(text)`: a line under the picture. Returns { stop }; null when the recording's own sound is played.
+function titleSound(ti, video, { track = 0, say = () => {} } = {}) {
+  if (!sndMade(ti) || S.asRecorded) { video.muted = false; return null; }
+  const sound = new Audio();
+  let gone = false, first = 0, ask = 0, busy = null;
+  video.muted = true; sound.preload = "auto";
+  const project = JSON.stringify(S.project);
+  const load = async (from, wait = false) => {
+    const me = ++ask;
+    const r = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from, ...(wait ? { wait: true, stop_id: busy } : {}) } });
+    if (gone || me !== ask) return null;
+    return r;
+  };
+  const use = (r) => { first = r.from; S.sndNow = r; sound.src = imgUrl("sound_preview", { id: r.id }); };
+  const begin = async (from) => {
+    video.pause_ = true;
+    try {
+      const r = await load(from);
+      if (!r) return;
+      use(r);
+      say(r.loudness === "measuring" ? t("snd_measuring") : "");
+      if (r.loudness === "measuring" && !busy) measure();
+      if (!video.paused) await sound.play();
+    } catch (e) { if (!gone && e.name !== "AbortError") { say(errText(e)); video.muted = false; stop(); } }
+    finally { video.pause_ = false; }
+  };
+  // (its loudness is not known yet: it plays without it, is measured, and changes over)
+  const measure = async () => {
+    busy = `sp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      const done = await api("/api/sound_preview", { method: "POST", body: { project: JSON.parse(project), title: ti.id, track, from: video.currentTime, wait: true, measure: true, stop_id: busy } });
+      if (gone) return;
+      say(""); void done;
+      await begin(video.currentTime);
+    } catch (e) { if (!gone) say(errText(e)); }
+  };
+  const now = () => first + sound.currentTime;
+  const follow = () => {
+    if (gone) return;
+    if (!video.paused && !video.seeking) {
+      const waits = sound.readyState < 3 || sound.paused || video.pause_;
+      if (waits && !sound.ended) video.playbackRate = 0.0625;           // (the slowest every browser takes: it waits for the sound)
+      else if (sound.ended) { if (now() < video.duration - 0.5) begin(video.currentTime); else video.playbackRate = 1; }
+      else {
+        const off = video.currentTime - now();
+        if (Math.abs(off) > 0.5) { video.currentTime = now(); video.playbackRate = 1; }
+        else if (Math.abs(off) > 0.06) video.playbackRate = off > 0 ? 0.97 : 1.03;
+        else if (Math.abs(off) < 0.02 || video.playbackRate < 0.9) video.playbackRate = 1;
+      }
+      S.sndOff = video.currentTime - now();
+    }
+    timer = setTimeout(follow, 100);
+  };
+  let timer = null;
+  const onplay = () => { if (sound.src && Math.abs(video.currentTime - now()) < 0.5) sound.play().catch(() => {}); else if (!video.pause_) begin(video.currentTime); };
+  const onpause = () => sound.pause();
+  const onseeked = () => { if (!video.pause_ && Math.abs(video.currentTime - now()) > 0.7) begin(video.currentTime); };
+  video.addEventListener("play", onplay); video.addEventListener("pause", onpause); video.addEventListener("seeked", onseeked);
+  function stop() {
+    if (gone) return;
+    gone = true; clearTimeout(timer); sound.pause(); sound.removeAttribute("src"); sound.load();
+    video.removeEventListener("play", onplay); video.removeEventListener("pause", onpause); video.removeEventListener("seeked", onseeked);
+    video.playbackRate = 1; S.titleSounds.delete(self);
+    if (busy) api("/api/stop", { method: "POST", body: { stop_id: busy } }).catch(() => {});
+    if (!S.titleSounds.size) api("/api/sound_preview_end", { method: "POST", body: {} }).catch(() => {});
+  }
+  const self = { stop, sound, video };
+  for (const x of S.titleSounds) x.stop();
+  S.titleSounds.add(self);
+  follow();
+  return self;
+}
+S.titleSounds = new Set();
+// (another view, another title: nothing plays on behind it)
+const sndStopLeft = () => { for (const x of S.titleSounds) if (!x.video.isConnected) x.stop(); };
+setInterval(sndStopLeft, 500);
+// -- a voice, recorded in the app --------------------------------------------------------------------
+const recType = () => (typeof MediaRecorder === "undefined" ? null : ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((x) => MediaRecorder.isTypeSupported(x)) || null);
+const recBusy = () => !!S.rec && ["counting", "recording", "keeping"].includes(S.rec.state);
+// the bar under the Monitor; `replace`: the voice that is spoken again
+function recOpen(ti = curTitle(), { replace = null } = {}) {
+  const why = whySound(ti);
+  if (why) { sayNote(t(why)); return; }
+  if (replace == null && sndFull(ti, "voice")) { sayNote(t("snd_full")); return; }
+  recClose(false);
+  const x = replace == null ? null : sndAudio(ti).voice[replace], p = x && sndPlace(ti, { kind: "voice", x });
+  S.rec = { id: ti.id, at: p ? p.start : Math.min(S.playhead[ti.id] || 0, Math.max(0, sndLength(ti) - 0.5)), replace, state: "ready", hear: !!store.get("rec-hear", false), mic: store.get("rec-mic", "") };
+  if (ti.slideshow) S.playhead[ti.id] = S.rec.at; else putPlayhead(ti.id, S.rec.at);
+  renderMain();
+  recMic();
+}
+function recLetGo(r) { r.stream?.getTracks().forEach((x) => x.stop()); r.stream = null; cancelAnimationFrame(r.meter); r.ctx?.close?.().catch(() => {}); r.ctx = null; }
+function recClose(draw = true) {
+  const r = S.rec;
+  if (!r) return;
+  S.rec = null; r.gone = true;
+  if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
+  recLetGo(r);
+  recLock(false);
+  if (draw && P()) { renderMain(); renderTimeline(); }
+}
+const recError = (r, key) => { r.error = key; r.state = "ready"; recBar(); };
+async function recMic() {
+  const r = S.rec;
+  if (!r) return;
+  recLetGo(r); r.error = null;
+  if (!navigator.mediaDevices?.getUserMedia || !recType()) return recError(r, "rec_no_recorder");
+  r.asking = true; recBar();
+  try {
+    const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { ...base, ...(r.mic ? { deviceId: { exact: r.mic } } : {}) } }); }
+    catch (e) { if (!r.mic || !["OverconstrainedError", "NotFoundError"].includes(e.name)) throw e; r.mic = ""; stream = await navigator.mediaDevices.getUserMedia({ audio: base }); }
+    r.asking = false;
+    if (S.rec !== r) { stream.getTracks().forEach((x) => x.stop()); return; }
+    r.stream = stream;
+    stream.getAudioTracks()[0].onended = () => { if (S.rec === r && r.stream) recMicGone(r); };
+    r.mics = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "audioinput" && d.deviceId);
+    recMeter(r); recBar();
+  } catch (e) {
+    r.asking = false;
+    if (S.rec === r) recError(r, e.name === "NotAllowedError" || e.name === "SecurityError" ? "rec_refused" : "rec_none");
+  }
+}
+// (the microphone was pulled out: what was said until then is kept)
+function recMicGone(r) { if (r.state === "recording") recStop(); recLetGo(r); recError(r, "rec_none"); }
+// how loud the microphone is: seen, never heard (no Web Audio within half a second: no meter)
+function recMeter(r) {
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  try {
+    const ctx = r.ctx = new C(), an = ctx.createAnalyser(), buf = new Float32Array(1024);
+    an.fftSize = 1024; ctx.createMediaStreamSource(r.stream).connect(an); ctx.resume?.();
+    setTimeout(() => { if (ctx.state !== "running" && r.ctx === ctx) { r.noMeter = true; recBar(); } }, 500);
+    const draw = () => {
+      if (r.ctx !== ctx) return;
+      an.getFloatTimeDomainData(buf);
+      let top = 0; for (const v of buf) top = Math.max(top, Math.abs(v));
+      r.top = Math.max(top, (r.top || 0) * 0.92);
+      const el = $("#rec-level"); if (el) el.style.width = `${Math.max(0, Math.min(100, 100 + 100 * 20 * Math.log10(r.top + 1e-6) / 60))}%`;
+      r.meter = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch (e) { r.noMeter = true; }
+}
+function recBar() {
+  const r = S.rec, box = $("#rec-bar");
+  if (!box) return;
+  box.hidden = !r;
+  if (!r) { box.innerHTML = ""; return; }
+  const live = r.state === "recording", wait = r.state === "counting" || r.state === "keeping", ti = sndTitle(r.id);
+  box.innerHTML = `<div class="row"><b class="shrink">${esc(t("snd_voice"))}</b>
+      ${r.mics?.length > 1 && !live && !wait ? `<label class="shrink">${esc(t("rec_mic"))} ${selectHtml("mic", r.mics.map((d, i) => [d.deviceId, d.label || `${t("rec_mic")} ${i + 1}`]), r.stream?.getAudioTracks()[0]?.getSettings?.().deviceId || r.mic, 'id="rec-mic"')}</label>` : r.stream ? `<span class="shrink hint">${esc(r.stream.getAudioTracks()[0]?.label || "")}</span>` : ""}
+      ${r.stream && !r.noMeter ? `<span class="rec-meter" title="${esc(t("rec_level"))}"><i id="rec-level"></i></span>` : ""}
+      ${live || wait ? `<button id="rec-stop" class="primary" ${wait && r.state === "keeping" ? "disabled" : ""}>■ ${esc(t("rec_stop"))}</button><span class="mono" id="rec-time"></span>`
+      : `<button id="rec-go" class="primary" ${r.stream ? "" : r.asking ? greyed("rec_asking") : "disabled"}>● ${esc(t(r.done || r.replace != null ? "rec_again" : "rec_go"))}</button>`}
+      <span class="spacer"></span>${live || wait ? "" : `<button class="small" id="rec-done">${esc(t("rec_done"))}</button>`}</div>
+    <div class="row"><label><input type="checkbox" id="rec-hear" ${r.hear ? "checked" : ""} ${live || wait ? "disabled" : ""}> ${esc(t("rec_hear"))}</label></div>
+    ${r.error ? `<div class="hint warn" id="rec-error">${esc(t(r.error))}</div>${r.error === "rec_refused" ? `<div class="row">${IN_APP ? `<button class="small" id="rec-settings">${esc(t("rec_settings"))}</button>` : ""}<button class="small" id="rec-retry">${esc(t("rec_retry"))}</button></div>` : r.error === "rec_none" ? `<div class="row"><button class="small" id="rec-retry">${esc(t("rec_retry"))}</button></div>` : r.error === "rec_no_recorder" ? `<div class="row"><button class="small" id="rec-import">${esc(t("snd_add_voice"))}</button></div>` : ""}`
+      : `<div class="hint" id="rec-say">${esc(live ? t("rec_wait") : r.state === "keeping" ? t("rec_keeping") : r.asking ? t("rec_asking") : r.done ? t("rec_kept") : t("rec_ready", { t: fmtTime(r.at) }))}</div>`}`;
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on("#rec-go", () => recStart()); on("#rec-stop", () => recStop()); on("#rec-done", () => recClose()); on("#rec-retry", () => recMic());
+  on("#rec-settings", () => window.webkit?.messageHandlers?.oncemoreSettings?.postMessage("microphone"));
+  on("#rec-import", () => { recClose(); sndAddBox("voice", ti); });
+  $("#rec-hear").onchange = (e) => { r.hear = e.target.checked; store.set("rec-hear", r.hear); };
+  if ($("#rec-mic")) $("#rec-mic").onchange = (e) => { r.mic = e.target.value; store.set("rec-mic", r.mic); recMic(); };
+}
+// nothing else is changed while a voice is recorded; Space, Return and Esc stop it
+function recLock(on) {
+  for (const id of ["#p-left", "#p-right", "#p-timeline", "#menubar", "#toolbar"]) { const el = $(id); if (el) el.inert = on; }
+  document.body.classList.toggle("recording", on);
+}
+window.addEventListener("keydown", (e) => {
+  if (!recBusy()) return;
+  if (e.key === " " || e.key === "Escape" || e.key === "Enter") { if (S.rec.state !== "keeping") recStop(); }
+  else if (e.key === "Tab") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+async function recStart() {
+  const r = S.rec, ti = sndTitle(r?.id), video = $("#player"), note = $("#proxy-msg");
+  if (!r?.stream || !ti || !video || r.state !== "ready") return;
+  const here = () => S.rec === r && !r.gone && video.isConnected && r.state === "counting", count = $("#rec-count");
+  r.state = "counting"; r.error = null; r.done = false; recLock(true); recBar();
+  const fail = (text) => { r.state = "ready"; recLock(false); if (count) count.hidden = true; recBar(); if (text && note) { note.hidden = false; note.textContent = text; } };
+  try {
+    let path = ti.source;
+    if (ti.slideshow) path = await slidePath(ti); else if (ti.clips) path = (await clipJoin(ti)).path;
+    const format = await proxyReady(path, here, (p) => { note.hidden = false; note.textContent = t("preparing", { p }); });
+    if (!format || !here()) return;
+    note.hidden = true;
+    const url = imgUrl("proxy", { path, format });
+    video.controls = false; video.muted = !r.hear;
+    if (video.getAttribute("src") !== url) video.src = url;
+    const at = r.at;
+    await new Promise((ok, no) => { video.onerror = () => no(new Error(t("play_err"))); if (video.readyState >= 1) ok(); else video.onloadedmetadata = ok; });
+    video.currentTime = at; video.hidden = false; if ($("#frame")) $("#frame").hidden = true; if ($("#ss-hint")) $("#ss-hint").hidden = true;
+    // the recorder runs before the count: what is said a breath early is kept, and where the picture began is known
+    const parts = [], rec = r.recorder = new MediaRecorder(r.stream, { mimeType: recType(), audioBitsPerSecond: 192000 });
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    const began = new Promise((ok) => (rec.onstart = () => ok(performance.now())));
+    rec.onstop = () => recKeep(r, new Blob(parts, { type: rec.mimeType }));
+    rec.start(1000);
+    r.t0 = await began;
+    for (const n of [3, 2, 1]) { if (count) { count.hidden = false; count.textContent = n; } await new Promise((ok) => setTimeout(ok, S.recCount ?? 700)); if (!here()) { if (count) count.hidden = true; return; } }
+    if (count) count.hidden = true;
+    r.t1 = null;
+    const shown = (time) => { if (r.t1 == null) { r.t1 = performance.now(); r.from = (r.t1 - r.t0) / 1000; r.start = time; } };
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback((_, m) => shown(m.mediaTime)); else video.addEventListener("playing", () => shown(video.currentTime), { once: true });
+    r.state = "recording"; recBar();
+    video.onpause = null; video.onended = () => recStop();
+    const [, last] = sndKept(ti);
+    const draw = () => {
+      if (S.rec !== r || r.state !== "recording") return;
+      const now = video.currentTime;
+      S.playhead[ti.id] = now; tlPlayhead(now, "play");
+      if ($("#scrub")) $("#scrub").value = now; if ($("#tc")) $("#tc").textContent = fmtTime(now);
+      const el = $("#rec-time"); if (el) el.textContent = fmtTime(Math.max(0, now - at)).slice(3, 10);
+      recGrow(ti, at, now);
+      if (last && now >= last - 0.03) return recStop();
+      requestAnimationFrame(draw);
+    };
+    await video.play();
+    draw();
+  } catch (e) { if (S.rec === r) { if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); } fail(errText(e)); } }
+}
+// the voice drawn growing in its lane
+function recGrow(ti, a, b) {
+  const tl = S.tl, track = $("#tl .snd-lane.voice") || $("#tl .snd-lane");
+  if (!tl || tl.id !== ti.id || !track) return;
+  let el = $("#rec-grow");
+  if (!el) { el = document.createElement("div"); el.id = "rec-grow"; track.appendChild(el); }
+  el.style.left = `${a * tl.pps}px`; el.style.width = `${Math.max(2, (b - a) * tl.pps)}px`;
+}
+function recStop() {
+  const r = S.rec;
+  if (!r || !["counting", "recording"].includes(r.state)) return;
+  const video = $("#player"), was = r.state;
+  if (video) { video.onended = null; video.pause(); }
+  if (was === "counting" || r.t1 == null) {        // (stopped before it began: nothing is kept)
+    if (r.recorder?.state === "recording") { r.recorder.onstop = null; r.recorder.stop(); }
+    r.state = "ready"; recLock(false); if ($("#rec-count")) $("#rec-count").hidden = true; renderMain(); return;
+  }
+  r.state = "keeping"; recBar();
+  r.recorder.stop();
+}
+async function recKeep(r, blob) {
+  const id = r.id;
+  try {
+    const res = await fetch(`/api/voice?type=${encodeURIComponent(blob.type.split(";")[0])}`, { method: "POST", headers: { "X-Oncemore-Token": S.token, "Content-Type": "application/octet-stream" }, body: blob });
+    const got = await res.json();
+    if (!res.ok) throw Object.assign(new Error(got.error || res.statusText), { data: got });
+    recLock(false);
+    if (!(got.peak_db > -60)) { r.state = "ready"; r.error = "rec_silent"; if (S.rec === r) renderMain(); return; }
+    S.media = got.media || S.media;
+    await probe(got.path);
+    if (!sndTitle(id)) return;
+    let i = 0;
+    const x = { file: got.path, ...(r.start > 0.0005 ? { start: sndRound(r.start) } : {}), from: sndRound(r.from), duck_db: SND.VOICE_OVER_DB };
+    const len = (S.probes[got.path]?.duration || 0) - r.from;
+    r.state = "ready"; r.done = true;
+    sndEdit(id, (a) => {
+      const old = r.replace != null ? a.voice[r.replace] : null;
+      if (old) for (const k of ["volume_db", "duck_db", "denoise_db"]) { if (old[k] !== undefined) x[k] = old[k]; }
+      const list = (a.voice || []).filter((y) => y !== old);
+      a.voice = cutVoices(list, r.start, r.start + len); a.voice.push(x); i = a.voice.length - 1;
+    });
+    r.replace = i; S.piece = { title: id, lane: "voice", i };
+    S.playhead[id] = Math.max(0, r.start - 2);
+    if (S.sel.view === "title" && S.sel.id === id) { renderMain(); renderInspector(); await renderTimeline(); sndPlay()?.click(); }
+  } catch (e) { r.state = "ready"; recLock(false); if (S.rec === r) { renderMain(); const n = $("#proxy-msg"); if (n) { n.hidden = false; n.textContent = errText(e); } } else sayNote(errText(e)); }
+}
+// Voices over a part that is spoken anew: cut where the two meet, as on tape
+function cutVoices(list, a, b) {
+  return list.flatMap((x) => {
+    const have = S.probes[x.file]?.duration || 0, start = sndTime(x.start), from = sndTime(x.from), end = start + Math.min(x.to == null ? have : sndTime(x.to), have || Infinity) - from;
+    if (!Number.isFinite(end) || end <= start || end <= a || start >= b) return [x];
+    const out = [];
+    if (a - start > 0.05) out.push({ ...x, to: sndRound(from + a - start) });
+    if (end - b > 0.05) out.push({ ...x, start: sndRound(b), from: sndRound(from + b - start) });
+    return out;
+  });
+}
+// a slideshow's made video (rendered when it is not there yet)
+async function slidePath(ti) {
+  await save();
+  const r = await api("/api/slideshow", { method: "POST", body: { title: ti.id, project: S.project } });
+  (S.slideLen = S.slideLen || {})[ti.id] = (await probe(r.path))?.duration || 0;
+  return r.path;
+}
+// A slideshow's timeline: a ruler, its music and its voices (its pictures are above, in the Monitor's place)
+function renderSlideTimeline(ti) {
+  const box = $("#tl"), LABEL = 184, dur = sndLength(ti), width = Math.max(200, (box.clientWidth || 800) - LABEL - 16), pps = dur ? width / dur : 1;
+  S.tl = { id: ti.id, x0: LABEL, pps, dur, zoom: 1, zoomMax: 1, at: LABEL, fps: 30 };
+  const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * pps >= 70) || 1200;
+  $("#tl-head").innerHTML = `<span class="grip" aria-hidden="true"></span><div class="tabs"><button class="tab active" id="tl-pick" disabled>${esc(ti.name || ti.id)}</button></div><span class="spacer"></span>`;
+  const lane = (label, cls, inner, kind = "") => `<div class="tl-row lane-${kind}"><span class="tl-label"><span class="tl-ico">${ICONS.audio}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px"><div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${Array.from({ length: Math.floor(dur / step) + 1 }, (_, k) => `<span class="tick" style="left:${k * step * pps}px">${fmtTime(k * step, false).replace(/^00:/, "")}</span>`).join("")}</div></div>
+    ${sndLanes(ti, lane, S.tl, box)}<div class="tl-playhead" id="tl-playhead"></div></div>`;
+  S.tl.x0 = $("#tl-ruler").offsetLeft;
+  const seek = (e, el) => { const at = Math.max(0, Math.min(dur, (e.clientX - el.getBoundingClientRect().left) / pps)); S.playhead[ti.id] = at; tlPlayhead(at); $("#tl-tc").textContent = fmtTime(at); const v = $("#player"); if (v && !v.hidden && v.readyState) v.currentTime = at; };
+  box.querySelectorAll(".tl-ruler, .tl-lane").forEach((el) => (el.onpointerdown = (e) => { if (e.target !== el && !e.target.matches(".tick, .snd-empty") || secondaryClick(e)) return; e.preventDefault(); seek(e, el); el.setPointerCapture(e.pointerId); el.onpointermove = (m) => seek(m, el); el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; }; }));
+  tlPlayhead(S.playhead[ti.id] || 0);
+  sndBind(box, ti, S.tl);
+}
 
 // ---------------------------------------------------------------- 2.0: menus
 
@@ -11144,7 +12119,7 @@ const COMMANDS = {
   copy: { key: "mod+c", run: copySelection, when: () => hasElements() || !!curItem() },
   paste: { key: "mod+v", run: pasteClipboard, when: () => (inMenu() && !!S.clip?.length) || (hasProject() && !!S.clipItem) },
   // (a file chosen in the Project panel's list: taken out of the project, the key too: §174)
-  delete: { key: "delete", run: (via) => (mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
+  delete: { key: "delete", run: (via) => (sndHeld() ? sndRemove(curTitle(), S.piece.lane, S.piece.i) : mediaChosen() ? removeMedia(mediaChoice()) : hasElements() ? deleteElements() : via !== "key" ? deleteItem(S.sel.view, S.sel.id) : sayNote(t("why_delete_key"))),
     when: () => mediaChosen() || hasElements() || editing() },
   duplicate: { key: "mod+d", run: () => (hasElements() ? duplicateElements(false) : duplicateItem(S.sel.view, S.sel.id)),
     when: () => hasElements() || (editing() && S.sel.view !== "playlist") },
@@ -11275,6 +12250,8 @@ const COMMANDS = {
   adjust_picture: { in2: true, run: adjustPicture, when: () => inTitle() && canPicture(curTitle()) },
   crop_picture: { in2: true, run: cropPicture, when: () => inTitle() && canPicture(curTitle()) },
   // 2.0 sound
+  add_music: { in2: true, run: () => sndAddBox("music"), when: () => !whySound() },
+  record_voice: { in2: true, run: () => recOpen(), when: () => !whySound() },
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -11322,6 +12299,7 @@ const MENU_2 = [
   // 2.0 picture
   ["trim_end", ["-", "adjust_picture", "crop_picture"]],
   // 2.0 sound
+  ["compare_levels", ["-", "add_music", "record_voice"]],
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -11382,6 +12360,7 @@ function postMenuSpec() {
 // it quits, closes or opens another project, and keeps the Mac awake; the
 // browser asks before the page is left (DECISIONS §187)
 function busyKind() {
+  if (recBusy()) return "record";
   if (S.job && !S.job.done) return "build";
   if (S.transcoding && !S.transcoding.done) return S.transcoding.kind || "transcode";
   if (S.burnImage?.lanes?.some((L) => L.job && !L.job.done)) return "burn";
@@ -13157,6 +14136,10 @@ const GUIDE = [
   { id: "picture_turn", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
   { id: "picture_bright", group: "start", in2: true, go: { need: "recording", cmd: "adjust_picture", at: "#look-panel" } },
   // 2.0 sound
+  { id: "music", group: "sound", in2: true, go: { need: "title", cmd: "add_music" } },
+  { id: "voice", group: "sound", in2: true, go: { need: "title", cmd: "record_voice" } },
+  { id: "noise", group: "sound", in2: true, go: { need: "title", at: "#snd-props [data-noise]", where: ["properties", "prop_title", "snd_both", "less_noise"] } },
+  { id: "fades", group: "sound", in2: true, go: { need: "title", at: "#snd-fades", where: ["properties", "prop_title", "snd_fades"] } },
   // 2.0 menus
   // 2.0 look
   // 2.0 check
@@ -14619,6 +15602,8 @@ function stageMenu(el) {
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
 function contextItems(target) {
+  const sound = sndMenu(target);
+  if (sound) return sound;
   const pic = is2() && pictureContext(target);
   if (pic) return pic;
   const chapter = chapterAt(target);

@@ -99,6 +99,8 @@ def more(d, fmt, media, ff):
     """What 2.0 can show besides, put into the sample where the Rust engine runs (DECISIONS §491)."""
     # 2.0 picture
     # 2.0 sound
+    d["titles"][1].update(fade={"in": 1, "out": 2}, audio={"own_db": -3, "denoise_db": 6, "speech": [[4, 7]], "music": [{"file": "media/talk.wav", "end": 15, "volume_db": -12, "duck_db": 12, "fade_in": 1}],
+                                                           "voice": [{"file": "media/talk.wav", "start": 9, "to": 3, "duck_db": 9}]})
     # 2.0 menus
     # 2.0 look
     # 2.0 check
@@ -126,6 +128,8 @@ VIEWS = {
     # (what only 2.0 has: for tests that run with the Rust engine; DECISIONS §491)
     # 2.0 picture
     # 2.0 sound
+    "music": "select('title','t2');S.piece={title:'t2',lane:'music',i:0};renderAll()",
+    "voice": "select('title','t2');S.piece={title:'t2',lane:'voice',i:0};renderAll()",
     # 2.0 menus
     # 2.0 look
     # 2.0 check
