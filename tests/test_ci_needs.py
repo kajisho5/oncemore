@@ -87,7 +87,9 @@ class ATemporaryFolderAsAMacs(unittest.TestCase):
             seen.append((os.path.isdir(at), os.path.realpath(at) == at, env.get("ONCEMORE_TEST_SLOW")))
             seen.append(at)
             return mock.Mock(returncode=0, stdout=b"Ran 1 test in 0.1s\n\nOK\n")
-        with mock.patch("subprocess.run", child), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.dict(os.environ), mock.patch("subprocess.run", child), \
+                contextlib.redirect_stdout(io.StringIO()):
+            os.environ.pop("ONCEMORE_TEST_SLOW", None)
             self.assertEqual(test_part.run(["a"], workers=1), [])
             self.assertEqual(test_part.run(["a"], workers=1, slow=700), [])
         self.assertEqual([seen[0], seen[2]], [(True, False, None), (True, False, "700")])
