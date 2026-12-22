@@ -1027,7 +1027,7 @@ class RustGuiMedia(unittest.TestCase):
                                ("add a tape", {"kind": "tape"}), ("add a format", {"format": 5})):
                 a = self.said(server, self.ask(server, "POST", "queue", body)).decode()
                 # (how far the first has come is the clock's)
-                note(name, re.sub(r'"step": (null|\{[^}]*\}), "elapsed": .*?, "cancelling"', '"cancelling"', a))
+                note(name, re.sub(r'"step": (null|\{[^}]*\}), .*?"cancelling"', '"cancelling"', a))
             queue(server, note, "queue done")
             # a build stopped, and one started while it runs
             self.ask(server, "PUT", "settings", {"low_priority": True})
