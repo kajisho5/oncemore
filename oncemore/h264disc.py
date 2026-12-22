@@ -34,6 +34,10 @@ class CannotCopy(ValueError):
     """The picture is one whose headers cannot be written anew."""
 
 
+class TooFast(CannotCopy):
+    """The pictures come faster than the level they were to be said to be."""
+
+
 class Bits:
     """Reads bits, as 7.2 has it."""
 
@@ -332,12 +336,11 @@ def units(es):
 
 class Pictures:
     """The pictures of one stream, written anew one after another. fps:
-    (num, den); fields: the disc has them as 1080i; bps: the picture's average
-    rate, None when it is not known."""
+    (num, den); fields: the disc has them as 1080i; level: 41, or 40 (TooFast
+    at the first picture that is too much for it)."""
 
-    def __init__(self, fps, fields, bps=None):
-        self.fields, self.tick = fields, (fps[1], fps[0] * 2)
-        self.level = 40 if bps is not None and bps <= RATES[40] * 0.7 else 41
+    def __init__(self, fps, fields, level=41):
+        self.fields, self.tick, self.level = fields, (fps[1], fps[0] * 2), level
         self.sequences, self.pictures = {}, {}
         self.wait = round(90000 * FILL * CPB / RATES[self.level])
         self.count = self.since = 0         # pictures, and since the last buffering period
@@ -353,12 +356,12 @@ class Pictures:
             if kind == 7:
                 new, info = sequence(nal, self.fields, self.tick, self.level)
                 self.sequences[info["id"]] = info
-                head.append(new)
+                head += [new] if new not in head else []
                 key = True
             elif kind == 8:
                 p = picture_set(nal)
                 self.pictures[p["id"]] = p
-                head.append(nal)
+                head += [nal] if nal not in head else []
             elif kind == 6:
                 left = without_timing(nal)
                 others += [left] if left else []
@@ -398,10 +401,23 @@ class Pictures:
         start = begins if self.arrived is None else max(self.arrived, begins)
         self.arrived = start + len(new) * 8 / RATES[self.level]
         if self.arrived > decoded + 1e-9:
+            if self.level < 41:
+                raise TooFast("more than level 4.0 reads")
             self.late += 1
         self.count += 1
         self.since += 1
         return new
+
+
+def why_not(es, fps, fields):
+    """Why the headers of the stream that starts with `es` (Annex B) cannot
+    be written anew; None when they can."""
+    try:
+        done = Pictures(fps, fields)
+        done.picture(es, 0)
+    except (CannotCopy, KeyError, IndexError) as e:
+        return str(e) if isinstance(e, CannotCopy) else "a header cannot be read"
+    return None
 
 
 def _packet_head(packet):

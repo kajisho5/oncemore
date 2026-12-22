@@ -374,8 +374,11 @@ def inspect(project, reporter=None, prepare=True, bd=False, web=False, avchd=Fal
             src = dict(info, gop=encode.longest_gop(t.source))
             if src.get("codec") == "h264":
                 src["fields"] = bluray.coded_for_fields(t.source)
+                if src["fields"] is False:
+                    src["headers"] = bluray.headers_problem(t.source, title_fps(t, project.disc), project.disc)
             why = bluray.copy_compliance(src, title_fps(t, project.disc), project.disc)
             t.bd_copy = not why
+            t.bd_headers = t.bd_copy and src.get("fields") is False and not src.get("headers")
             room = bluray.title_max_bps(t, bluray.MAX_VIDEO_BPS)
             if t.bd_copy and t.audio_peak_bps and encode.source_video_bps(info, bd=True) > room:
                 warnings.append(f"{where}.audio: the copied picture "
@@ -1315,6 +1318,7 @@ def title_cache_key(project, title, info, vbps, fast):
         **({"captions": [_file_sig(title.captions), title.captions_offset]}
            if title.captions else {}),
         **({} if title.transcode else {"copy": True}),
+        **({"headers": 1} if title.bd_headers else {}),
         # (a sound-only title: the picture shown with it)
         **({"still": _file_sig(info["still"]) if info["still"] else "black"}
            if "still" in info else {})})
@@ -2030,7 +2034,7 @@ def _bd_encode(project, t, info, plan, work, reporter, fast, cache, store, sups,
     bluray.encode_title(t, info, project.disc, vbps, out, work,
                         fast=fast, probes=plan["_probes"], sups=sups, popup=popup,
                         on_progress=lambda f: reporter.progress("encode", f, item),
-                        frames=frames)
+                        frames=frames, warn=reporter.warn)
     if popup:
         bdmenu.patch_ig_stream_type(out)
     if hw:
