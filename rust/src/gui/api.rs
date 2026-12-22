@@ -509,9 +509,9 @@ pub(super) fn save(
 ) -> Res<String> {
     let mut last = app.save_lock.lock().unwrap();
     let now = rev(app);
-    if now.is_empty() && !std::path::Path::new(&app.dir).is_dir() {
+    if now.is_empty() && !std::path::Path::new(&app.dir()).is_dir() {
         return Err(Fail::Conflict {
-            message: format!("the project's folder is not there any more: {}", app.dir),
+            message: format!("the project's folder is not there any more: {}", app.dir()),
             code: Json::str("project_gone"),
             params: Json::Null,
         });

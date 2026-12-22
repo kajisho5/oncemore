@@ -125,21 +125,22 @@ class Server:
         return out
 
 
+def req(method, path, body=None, token=True, host="127.0.0.1:{port}", extra=""):
+    head = f"{method} {path} HTTP/1.1\r\n"
+    if host is not None:
+        head += f"Host: {host}\r\n"
+    if token:
+        head += "X-Oncemore-Token: {token}\r\n"
+    if body is not None:
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        head += f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+    return head.encode() + extra.encode() + b"\r\n" + (body or b"")
+
+
 def requests(folder, outside):
     """(name, raw request) for every request, the token, port and Host
     written as {token}, {port}; the folder's paths filled in."""
-    def req(method, path, body=None, token=True, host="127.0.0.1:{port}", extra=""):
-        head = f"{method} {path} HTTP/1.1\r\n"
-        if host is not None:
-            head += f"Host: {host}\r\n"
-        if token:
-            head += "X-Oncemore-Token: {token}\r\n"
-        if body is not None:
-            if not isinstance(body, bytes):
-                body = json.dumps(body).encode()
-            head += f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-        return head.encode() + extra.encode() + b"\r\n" + (body or b"")
-
     with open(os.path.join(folder, "project.oncemore.json"), encoding="utf-8") as f:
         project = json.load(f)
     with open(os.path.join(ROOT, "examples", "batch", "sessions.csv"), "rb") as f:
@@ -529,6 +530,29 @@ class RustGuiParity(unittest.TestCase):
         # the answers are not all refusals
         ok = [name for name, a in py if a.startswith(b"HTTP/1.0 200")]
         self.assertGreater(len(ok), 75)
+
+    def test_a_folder_that_moved(self):
+        """A save when the project's folder is not there any more (§459)."""
+        with open(os.path.join(self.folder, "project.oncemore.json"), encoding="utf-8") as f:
+            project = json.load(f)
+        got = []
+        for rust in (False, True):
+            self.reset()
+            server = self.start(rust, "config")
+            moved = self.folder + "-moved"
+            try:
+                os.rename(self.folder, moved)
+                got.append([words(server.raw(fill(req("PUT", "/api/project", body=dict(b, project=project)), server)), server)
+                            for b in ({"rev": "0" * 20}, {"force": True})])
+                self.assertFalse(os.path.exists(self.folder))
+            finally:
+                server.close()
+                if os.path.exists(moved):
+                    os.rename(moved, self.folder)
+        self.assertEqual(got[0], got[1])
+        for a in got[0]:
+            self.assertTrue(a.startswith(b"HTTP/1.0 409"), a[:300])
+            self.assertIn(b"project_gone", a)
 
     def test_startup_options(self):
         # --port, --json and a project file for its folder, as the Python CLI
