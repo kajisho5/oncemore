@@ -148,8 +148,8 @@ class TestTheDisc(unittest.TestCase):
         most = [int(x) for x in re.findall(r"signalstats\.YMAX=(\d+)", r)]
         self.assertGreater(len(most), 55)
         self.assertLessEqual(max(most), 18)                 # (16 is black: one or two steps, which no screen shows)
-        # (silence: -91.0 dB, the least a 16-bit sample can be; -inf in a newer ffmpeg)
-        self.assertLessEqual(float(re.search(r"max_volume: (\S+) dB", r)[1]), -91.0)
+        # (silence: -91.0 dB is what it says for zeros; a newer ffmpeg decodes AC-3's to one step of 16 bits, -90.3)
+        self.assertLessEqual(float(re.search(r"max_volume: (\S+) dB", r)[1]), -90.0)
 
     def test_it_is_the_same_each_time(self):
         """Two builds of a project are the same disc: x264 with several
