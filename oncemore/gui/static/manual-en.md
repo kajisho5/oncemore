@@ -1270,6 +1270,15 @@ Probably not. Some video players open an `.iso` as one long video and know
 nothing of DVD menus. Open it with VLC, or use the Project Preview. See
 [Project Preview](#preview).
 
+**I chose a video to play when the disc starts, but the main film starts. Why?**
+
+A player that knows nothing of disc menus does not use the disc's settings: it
+starts with the longest video. They are not used either when you open the disc's
+folder or one of its `.m2ts` files. Open the `.iso` with VLC, or use the Project
+Preview (only with a DVD, VLC skips the first video and starts on the menu). To
+see whether the setting is right, look in the flowchart where the line from the
+disc goes. See [Flowchart](#flowchart) and [Project Preview](#preview).
+
 **Why are there black bars, or a stretched picture?**
 
 Bars appear when the recording and the disc have different shapes, such as an

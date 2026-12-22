@@ -13735,6 +13735,10 @@ writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
 * **A copy too big for the disc says that** (`not_fit_copy`). It said the menus' ten minutes
   needed a higher rate.
 * **A title with angles is encoded.** Its other angles were copied without being looked at.
+* **The help says why the main film may start instead of the video chosen for the start.** Asked by a
+  user while this was being finished. Their disc, built again here, starts right in libbluray and in VLC; mpv
+  starts the longest video whatever the disc says, and an opened folder is played file by file. VLC
+  also skips a DVD's first video for its menu, by a setting of its own.
 
 Not tried: a set-top player, and a file DaVinci Resolve itself wrote. The buffer and the
 clock are checked by the tests' own reading of Annex C, not by a verifier.
