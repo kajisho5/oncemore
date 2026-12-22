@@ -804,7 +804,7 @@ const I18N = {
     snd_add_music_hint: "A song under the title. It steps back by itself where somebody speaks. You can also drag a sound file onto the timeline.", snd_add_voice_hint: "A voice recorded elsewhere. The title's own sound steps back under it.",
     snd_in_project: "Files of this project", snd_from_mac: "Choose another file…", snd_put: "Add", snd_file: "File", snd_no_sound: "{f} has no sound.", snd_full: "A title takes 99 songs and 99 voices.",
     snd_outside: "{f} begins after the title's end, so it is not heard. Move it to the left.", snd_starts: "Starts at", snd_ends: "Ends at", snd_from: "From (in the song)", snd_vfrom: "From (in the recording)", snd_to: "To (in the recording)",
-    snd_volume: "Volume (dB)", snd_repeat: "Repeat", snd_to_end: "To the title's end", snd_whole: "Whole song", snd_match: "Match the speech", snd_match_hint: "Measures the title's own sound and the song, and makes the song as loud. A long title takes a minute.",
+    snd_volume: "Volume (dB)", snd_fin: "Fade in (s)", snd_fout: "Fade out (s)", snd_repeat: "Repeat", snd_to_end: "To the title's end", snd_whole: "Whole song", snd_match: "Match the speech", snd_match_hint: "Measures the title's own sound and the song, and makes the song as loud. A long title takes a minute.",
     snd_matching: "Measuring the title and the song…", snd_matched: "{f} is now as loud as the title's own sound ({n} dB).", snd_match_none: "This title has no sound of its own to match.", snd_match_silent: "{f} is silent.",
     snd_duck: "Step back where somebody speaks (dB)", snd_duck_hint: "0: the music stays as loud as it is. Places are found by themselves; drag an edge to change one, double-click to take one away or to add one.",
     snd_vduck: "Lower the title's sound (dB)", snd_vduck_hint: "How far the title's own sound goes down while this voice is heard.", snd_auto: "Find the speech again", snd_auto_is: "The places are the ones oncemore found.", snd_nobody: "Nobody speaks",
@@ -1622,7 +1622,7 @@ const I18N = {
     snd_add_music_hint: "タイトルに重ねる曲です。だれかが話しているところでは、自動で小さくなります。音声ファイルをタイムラインにドラッグしても付けられます。", snd_add_voice_hint: "別の場所で録音した声です。声が流れるあいだ、タイトルの元の音が小さくなります。",
     snd_in_project: "このプロジェクトのファイル", snd_from_mac: "ほかのファイルを選ぶ…", snd_put: "付ける", snd_file: "ファイル", snd_no_sound: "{f} には音がありません。", snd_full: "1 つのタイトルに付けられるのは、音楽 99 個と声 99 個までです。",
     snd_outside: "{f} はタイトルが終わった後に始まるので、聞こえません。左へ動かしてください。", snd_starts: "始まり", snd_ends: "終わり", snd_from: "曲のどこから", snd_vfrom: "録音のどこから", snd_to: "録音のどこまで",
-    snd_volume: "音量（dB）", snd_repeat: "くり返す", snd_to_end: "タイトルの終わりまで", snd_whole: "曲の終わりまで使う", snd_match: "話し声に合わせる", snd_match_hint: "タイトルの元の音と曲の大きさを測り、曲を同じ大きさにします。長いタイトルでは 1 分ほどかかります。",
+    snd_volume: "音量（dB）", snd_fin: "フェードイン（秒）", snd_fout: "フェードアウト（秒）", snd_repeat: "くり返す", snd_to_end: "タイトルの終わりまで", snd_whole: "曲の終わりまで使う", snd_match: "話し声に合わせる", snd_match_hint: "タイトルの元の音と曲の大きさを測り、曲を同じ大きさにします。長いタイトルでは 1 分ほどかかります。",
     snd_matching: "タイトルと曲の音の大きさを測っています…", snd_matched: "{f} をタイトルの元の音と同じ大きさにしました（{n} dB）。", snd_match_none: "このタイトルには、合わせる元の音がありません。", snd_match_silent: "{f} は無音です。",
     snd_duck: "声のところで下げる（dB）", snd_duck_hint: "0 にすると下げません。話しているところは自動で見つけます。端をドラッグすると場所を直せます。ダブルクリックで消したり、足したりできます。",
     snd_vduck: "タイトルの音を下げる（dB）", snd_vduck_hint: "この声が流れるあいだ、タイトルの元の音をどれだけ小さくするかです。", snd_auto: "話し声をもう一度自動で探す", snd_auto_is: "いまの場所は、自動で見つけたものです。", snd_nobody: "だれも話していない",
@@ -3656,6 +3656,7 @@ function renderInspector() {
     const q = sndChosen(curTitle());
     if (q) return sndPieceInspector(el, curTitle(), q);
     renderTitleInspector(el);
+    if (is2() && curTitle()) sndTitleBind(el, curTitle());
     return;
   }
   if (v === "menu") return renderMenuInspector(el);
@@ -6278,11 +6279,11 @@ async function simVideo(sim, on = false) {
     video.ontimeupdate = on;
     video.onended = () => { on(); if (video.dataset.over || !here()) return; if (held) { S.simPlay = false; note.textContent = t("sim_held"); label(false); return; } s.chapter = n; ask(); };
     video.onplay = () => label(true); video.onpause = () => label(false);
-    if (is2() && !(ti.angle > 1)) sndTried(own, video, scr, (text) => { if (here()) note.textContent = text; });
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector(".sim-msg")?.remove();
     const pic = scr.querySelector("img.base");
     if (pic) pic.insertAdjacentElement("afterend", video); else scr.prepend(video);
+    if (is2() && !(ti.angle > 1)) sndTried(own, video, scr, (text) => { if (here()) note.textContent = text; });
     // (started by no press, where the browser wants one for sound: without sound)
     try { await video.play(); } catch (e) {
       if (e.name !== "NotAllowedError") throw e;
@@ -10781,7 +10782,7 @@ function sndPieceHtml(ti, q, tl, view) {
   return `<div class="${cls}" ${key} tabindex="0" role="button" aria-label="${esc(`${t(kind === "music" ? "snd_music" : "snd_voice")} ${name}`)}" style="left:${shown * pps}px;width:${w}px" title="${esc(`${name}\n${fmtTime(shown)} – ${fmtTime(at.end)}　${sndDb(x.volume_db)}\n${t("snd_piece_hint")}`)}">
     ${rounds.join("")}<span class="snd-name">${esc(name)}${view.busy && kind === "music" && x.duck_db ? ` <em>${esc(t("snd_looking"))}</em>` : ""}</span>${line}${marks}
     ${small ? "" : `<i class="snd-edge l" data-edge="l"></i><i class="snd-edge r" data-edge="r"></i>`}
-    ${small || kind === "voice" ? "" : `<i class="snd-fadeh" data-fade="in" title="${esc(t("fade_in"))}" style="left:${Math.min(w - 12, fades[0] * pps)}px"></i><i class="snd-fadeh" data-fade="out" title="${esc(t("fade_out"))}" style="left:${Math.max(0, w - 12 - fades[1] * pps)}px"></i>`}</div>`;
+    ${small || kind === "voice" ? "" : `<i class="snd-fadeh" data-fade="in" title="${esc(t("snd_fin"))}" style="left:${Math.min(w - 12, fades[0] * pps)}px"></i><i class="snd-fadeh" data-fade="out" title="${esc(t("snd_fout"))}" style="left:${Math.max(0, w - 12 - fades[1] * pps)}px"></i>`}</div>`;
 }
 // what the lanes need to know: the places, those of the voices after the title's own
 function sndView(ti, tl, box) {
@@ -10793,7 +10794,7 @@ function sndLanes(ti, lane, tl, box) {
   if (!is2()) return "";
   const why = whySound(ti), view = S.sndView = sndView(ti, tl, box), pieces = sndPieces(ti), off = why ? greyed(why) : "";
   const add = (kind) => (kind === "music" ? `<button class="small" data-snd-add="music" ${off || `title="${esc(t("snd_add_music_hint"))}"`}>＋ ${esc(t("snd_add_music"))}</button>`
-    : `<button class="small" data-snd-rec ${off || `title="${esc(t("rec_hint"))}"`}>● ${esc(t("rec_open"))}</button>`);
+    : `<button class="small" data-snd-rec ${off || `title="${esc(t("rec_hint"))}"`}>● ${esc(t("rec_open"))}</button><button class="small" data-snd-add="voice" ${off || `title="${esc(t("snd_add_voice_hint"))}"`}>${esc(t("snd_add_voice"))}</button>`);
   if (!pieces.length) return lane(t("snd_both"), "snd-lane", `<div class="snd-empty">${add("music")}${add("voice")}</div>`, "audio");
   const row = (kind) => { const list = pieces.filter((q) => q.kind === kind);
     return lane(t(kind === "music" ? "snd_music" : "snd_voice"), `snd-lane ${kind}`, list.map((q) => sndPieceHtml(ti, q, tl, view)).join("") || `<div class="snd-empty">${add(kind)}</div>`, "audio"); };
@@ -10823,7 +10824,7 @@ function sndBind(box, ti, tl) {
     el.onpointercancel = back;
     el.onpointerup = (u) => { end(); done(moved, u); };
   };
-  const level = (e, el, was, set, base = 0) => { let v = was; drag(e, el, (m, dx, dy) => { v = Math.max(-144, Math.min(144, Math.round((was - dy * (m.shiftKey ? 0.1 : 0.5)) * 2) / 2)); if (m.shiftKey) v = sndRound(was - dy * 0.1, 10); tip(m, sndDb(v + base)); set(v, false); }, (moved) => { if (moved && v !== was) set(v, true); else renderTimeline(); }); };
+  const level = (e, el, was, set, base = 0, pressed = renderTimeline) => { let v = was; drag(e, el, (m, dx, dy) => { v = Math.max(-144, Math.min(144, Math.round((was - dy * (m.shiftKey ? 0.1 : 0.5)) * 2) / 2)); if (m.shiftKey) v = sndRound(was - dy * 0.1, 10); tip(m, sndDb(v + base)); set(v, false); }, (moved) => { if (moved && v !== was) set(v, true); else { if (moved) renderTimeline(); if (!moved) pressed(); } }); };
   box.querySelectorAll("[data-snd-add]").forEach((b) => (b.onclick = () => sndAddBox(b.dataset.sndAdd, ti)));
   box.querySelectorAll("[data-snd-rec]").forEach((b) => (b.onclick = () => recOpen(ti)));
   box.querySelectorAll(".tl-lane button").forEach((b) => (b.onpointerdown = (e) => e.stopPropagation()));
@@ -10835,7 +10836,10 @@ function sndBind(box, ti, tl) {
       tmp.innerHTML = sndPieceHtml(ti, y, tl, view); const now = tmp.firstElementChild;
       el.style.left = now.style.left; el.style.width = now.style.width; el.innerHTML = now.innerHTML; el.dataset.snd = was; };
     const write = (change) => { S.piece = { title: ti.id, lane: kind, i }; sndSet(ti.id, kind, i, change); };
+    // (what a double-click is on: the pointer is held by the piece, so the event itself no longer says)
+    let under = null;
     el.onpointerdown = (e) => {
+      under = e.target.closest("[data-dip]")?.dataset.dip ?? null;
       if (secondaryClick(e)) return;
       const edge = e.target.closest("[data-edge]"), fade = e.target.closest("[data-fade]"), dip = e.target.closest("[data-dip]"), side = e.target.closest("[data-side]");
       if (whySound(ti) || !p) { e.stopPropagation(); choose(); return; }
@@ -10854,9 +10858,9 @@ function sndBind(box, ti, tl) {
           if (own) view.dips[k][2] = d;
           if (!ok) redraw(own ? {} : { duck_db: d });
           else if (own) { S.piece = { title: ti.id, lane: kind, i }; places(() => {}); } else { choose(); write({ duck_db: d }); }
-        });
+        }, 0, choose);
       }
-      if (e.target.closest(".snd-line")) return level(e, el, x.volume_db || 0, (v, ok) => { if (ok) { choose(); write({ volume_db: v || undefined }); } else redraw({ volume_db: v }); });
+      if (e.target.closest(".snd-line")) return level(e, el, x.volume_db || 0, (v, ok) => { if (ok) { choose(); write({ volume_db: v || undefined }); } else redraw({ volume_db: v }); }, 0, choose);
       // the piece itself: moved
       let start = p.start;
       const len = p.end - p.start, list = others(q);
@@ -10901,9 +10905,9 @@ function sndBind(box, ti, tl) {
     el.ondblclick = (e) => {
       if (kind !== "music" || whySound(ti) || !p) return;
       e.preventDefault(); e.stopPropagation();
-      const dip = e.target.closest("[data-dip]"), now = at(e, el.parentElement);
+      const now = at(e, el.parentElement);
       S.piece = { title: ti.id, lane: kind, i };
-      if (dip) { const k = Number(dip.dataset.dip); if (k < view.own) places((l) => { l.splice(k, 1); }); else sayNote(t("snd_dip_voice")); return; }
+      if (under != null) { const k = Number(under); if (k < view.own) places((l) => { l.splice(k, 1); }); else sayNote(t("snd_dip_voice")); return; }
       if (!x.duck_db) sndSet(ti.id, kind, i, { duck_db: SND.STEP_BACK_DB });
       places((l) => { l.push([Math.max(0, now - 1.5), Math.min(dur, now + 1.5)]); });
     };
@@ -10944,7 +10948,7 @@ function sndBind(box, ti, tl) {
         const out = h.dataset.tfade === "out", was = out ? f.fout : f.fin;
         let v = was;
         if (S.rec && S.rec.state !== "ready") { e.stopPropagation(); return; }
-        drag(e, track, (m, dx) => { v = sndRound(Math.max(0, Math.min(b - a, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${t(out ? "fade_out" : "fade_in")} ${v.toFixed(1)} s`); draw(out ? f.fin : v, out ? v : f.fout); },
+        drag(e, track, (m, dx) => { v = sndRound(Math.max(0, Math.min(b - a, was + (out ? -dx : dx))), 100); if (v < 0.05) v = 0; tip(m, `${t(out ? "snd_fade_out_title" : "snd_fade_in_title")} ${v.toFixed(1)} s`); draw(out ? f.fin : v, out ? v : f.fout); },
           (moved) => { if (moved && v !== was) sndSetFade(ti, { [out ? "out" : "in"]: v }); else renderTimeline(); });
       }));
     };
@@ -11063,8 +11067,8 @@ function sndPieceInspector(el, ti, q) {
       ${sndClock(song ? "snd_from" : "snd_vfrom", "from", x.from, "00:00:00.000", off)}
       ${sndField("snd_volume", "volume_db", x.volume_db, { min: -144, max: 144, off, unit: "dB" })}</div>
     ${song ? `<label class="field"><span></span><label><input type="checkbox" id="snd-rep" ${x.repeat ? "checked" : ""} ${off}> ${t("snd_repeat")}</label></label>
-      <div class="row"><button class="small" id="snd-toend" ${off}>${t("snd_to_end")}</button><button class="small" id="snd-whole" ${off}>${t("snd_whole")}</button><button class="small" id="snd-match" title="${esc(t("snd_match_hint"))}" ${off}>${t("snd_match")}</button></div>
-      <div class="grid2">${sndField("fade_in", "fade_in", x.fade_in && sndTime(x.fade_in), { min: 0, off, unit: "s" })}${sndField("fade_out", "fade_out", x.fade_out && sndTime(x.fade_out), { min: 0, off, unit: "s" })}</div>
+      <div class="row snd-wrap"><button class="small" id="snd-toend" ${off}>${t("snd_to_end")}</button><button class="small" id="snd-whole" ${off}>${t("snd_whole")}</button><button class="small" id="snd-match" title="${esc(t("snd_match_hint"))}" ${off}>${t("snd_match")}</button></div>
+      <div class="grid2">${sndField("fade_in", "snd_fin", x.fade_in && sndTime(x.fade_in), { min: 0, off, unit: "s" })}${sndField("fade_out", "snd_fout", x.fade_out && sndTime(x.fade_out), { min: 0, off, unit: "s" })}</div>
       ${sndField("snd_duck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_duck_hint" })}
       <div class="row"><button class="small" id="snd-auto" ${sndAudio(ti).speech ? off : greyed("snd_auto_is")}>${t("snd_auto")}</button><button class="small" id="snd-nobody" ${off}>${t("snd_nobody")}</button></div>`
     : `${sndField("snd_vduck", "duck_db", x.duck_db, { min: 0, max: 144, off, unit: "dB", hint: "snd_vduck_hint" })}${sndNoiseHtml(x.denoise_db, "denoise_db", off)}
@@ -11091,7 +11095,7 @@ function sndTitleHtml(ti) {
   return `<h3 id="snd-head">${t("snd_both")}</h3><div id="snd-props" data-nobind>
     ${why ? `<div class="hint">${esc(t(why))}</div>` : ""}
     ${sndPieces(ti).map((q) => `<div class="row" style="margin:4px 0"><button class="small" data-snd-go="${q.kind}:${q.i}" title="${esc(t("snd_go_hint"))}">${q.kind === "music" ? "♪" : "●"} ${esc(sndName(q.x))}</button><span class="mono hint">${fmtTime(Math.max(0, sndTime(q.x.start)))}</span></div>`).join("")}
-    <div class="row"><button class="small" id="snd-add-music" ${off}>＋ ${t("snd_add_music")}</button><button class="small" id="snd-add-rec" ${off}>● ${t("rec_open")}</button><button class="small" id="snd-add-voice" ${off}>${t("snd_add_voice")}</button></div>
+    <div class="row snd-wrap"><button class="small" id="snd-add-music" ${off}>＋ ${t("snd_add_music")}</button><button class="small" id="snd-add-rec" ${off}>● ${t("rec_open")}</button><button class="small" id="snd-add-voice" ${off}>${t("snd_add_voice")}</button></div>
     ${n > 1 && (a.music?.length || a.voice?.length) ? `<div class="field"><span>${t("snd_tracks")}</span><div>${Array.from({ length: n }, (_, k) => `<label class="shrink"><input type="checkbox" data-mixt="${k + 1}" ${on.includes(k + 1) ? "checked" : ""} ${off}> ${t("audio")} ${k + 1}${ti.audio_tracks[k].lang ? " · " + esc(ti.audio_tracks[k].lang) : ""}</label>`).join(" ")}<div class="hint">${esc(t("snd_tracks_hint"))}</div></div></div>` : ""}
     ${ti.slideshow ? "" : `${ti.clips?.length > 1 ? `<label class="field"><span>${t("snd_of")}</span>${selectHtml("sndof", [["-1", t("snd_of_all")], ...ti.clips.map((c, i) => [String(i), `${i + 1} ${sndName({ file: c.source })}`]).filter(([i]) => !isStill(ti.clips[i]))], String(k), 'id="snd-of"')}</label>` : ""}
     <div class="grid2">${sndField("snd_own", "own_db", w.own_db ?? undefined, { min: -144, max: 144, off: off || (w.own_db === null ? greyed("snd_muted") : ""), unit: "dB" })}
@@ -11341,11 +11345,13 @@ async function recStart() {
     let path = ti.source;
     if (ti.slideshow) path = await slidePath(ti); else if (ti.clips) path = (await clipJoin(ti)).path;
     const format = await proxyReady(path, here, (p) => { note.hidden = false; note.textContent = t("preparing", { p }); });
-    if (!format || !here()) return;
+    if (!format || !here()) { if (S.rec === r && r.state === "counting") fail(); return; }
     note.hidden = true;
     const url = imgUrl("proxy", { path, format });
     video.controls = false; video.muted = !r.hear;
     if (video.getAttribute("src") !== url) video.src = url;
+    // (a video that is not shown and not played is not read by every browser)
+    video.preload = "auto"; if (video.readyState < 1) video.load();
     const at = r.at;
     await new Promise((ok, no) => { video.onerror = () => no(new Error(t("play_err"))); if (video.readyState >= 1) ok(); else video.onloadedmetadata = ok; });
     video.currentTime = at; video.hidden = false; if ($("#frame")) $("#frame").hidden = true; if ($("#ss-hint")) $("#ss-hint").hidden = true;

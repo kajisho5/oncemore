@@ -9,15 +9,18 @@ import os
 import unittest
 
 from .test_2_sound import Sounds
-from .test_gui import TestGuiBrowser
+from . import test_gui
 
 # a page with a microphone that beeps, and one that says no
 MIC = ("--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required")
 
 
 class Pages(Sounds):
-    def open(self, seconds=12, own="sine=frequency=300", audio=None, songs=(("song.wav", 440, 5),), **title):
+    def open(self, seconds=12, own="sine=frequency=300", audio=None, songs=(("song.wav", 440, 5),), more=0, **title):
         d, p = self.show(seconds, own, title=title or None, audio=audio)
+        if more:
+            p["titles"] += [dict(p["titles"][0], id=f"t{k + 2}") for k in range(more)]
+            self.write(d, p)
         for name, hz, n in songs:
             self.sine(os.path.join(d, "media", name), hz, n)
         self.dir = d
@@ -25,7 +28,7 @@ class Pages(Sounds):
 
     @contextlib.contextmanager
     def page(self, server, *args, **more):
-        real = TestGuiBrowser.launch
+        real = test_gui.TestGuiBrowser.launch
 
         def launch(case, p):
             kind, one = p.chromium, p.chromium.launch
@@ -34,13 +37,13 @@ class Pages(Sounds):
                 return real(case, p)
             finally:
                 kind.launch = one
-        TestGuiBrowser.launch = launch
+        test_gui.TestGuiBrowser.launch = launch
         try:
             with super().page(server, *args, **more) as page:
                 page.set_default_timeout(60000)
                 yield page
         finally:
-            TestGuiBrowser.launch = real
+            test_gui.TestGuiBrowser.launch = real
 
     @staticmethod
     def title(page):
@@ -167,13 +170,8 @@ class Music(Pages):
 
     def test_own_sound_noise_and_fades(self):
         """The title's own: a line, mute, less noise; and its fades by the handles and the fields, for other titles too."""
-        s = self.open(audio={})
-        p = self.read(self.dir)
-        p["titles"] += [dict(p["titles"][0], id="t2"), dict(p["titles"][0], id="t3")]
-        self.write(self.dir, p)
+        s = self.open(audio={}, more=2)
         with self.page(s) as page:
-            page.evaluate("location.reload()")
-            page.wait_for_function("() => window.P && P()?.titles?.length === 3")
             self.title(page)
             page.select_option("#snd-props [data-noise]", "12")
             page.fill('#snd-props [data-sp="own_db"]', "-4")
@@ -189,7 +187,7 @@ class Music(Pages):
             page.wait_for_function("() => P().titles[0].fade?.in > 1")
             self.assertAlmostEqual(page.evaluate("P().titles[0].fade.in"), 2, delta=0.15)
             page.evaluate("putPlayhead('t1', 0)")
-            self.assertEqual(page.evaluate("document.querySelector('#snd-black').style.opacity"), "1.000")
+            self.assertEqual(page.evaluate("document.querySelector('#snd-black').style.opacity"), "1")
             page.click("#snd-fade-all")
             page.check("#others-all")
             page.click("#others-use")

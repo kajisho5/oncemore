@@ -1103,6 +1103,8 @@ input.off { opacity: .45; }
 .look-ends { display: flex; justify-content: space-between; padding-right: 80px; }
 .others-list { display: grid; gap: 4px; max-height: 40vh; overflow: auto; margin: var(--sp-2) 0; }
 /* 2.0 sound */
+.snd-wrap { flex-wrap: wrap; }
+.snd-wrap > button { flex: 0 1 auto; white-space: nowrap; }
 .snd-lane { overflow: hidden; }
 .tl-row .tl-lane.snd-lane { height: 44px; }
 .snd-empty { position: sticky; left: 192px; display: inline-flex; gap: var(--sp-3); align-items: center; height: 100%; padding: 0 var(--sp-3); }

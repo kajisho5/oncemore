@@ -519,6 +519,21 @@ class Preview(Sounds):
         whole = self.hear(self.made(d, "--fast"))
         self.same(self.part(server, p, 6.5)[1], whole, 6.5)
 
+    def test_a_page_s_audio_can_ask_for_it(self):
+        """<audio> sends no header: the token is in the address, as a picture's is; and it asks for a range."""
+        d, p = self.show(3, audio={"gain_db": 3})
+        server = self.serve(d)
+        r, _ = self.part(server, p, 0)
+        for token, want in ((server.app.token, 206), ("no", 401)):
+            ask = urllib.request.Request(f"{server.base}/api/sound_preview?id={r['id']}&token={token}", headers={"Range": "bytes=0-"})
+            try:
+                with urllib.request.urlopen(ask, timeout=60) as a:
+                    status = a.status
+                    self.assertEqual(a.headers["Content-Range"], f"bytes 0-{r['bytes'] - 1}/{r['bytes']}")
+            except urllib.error.HTTPError as e:
+                status = e.code
+            self.assertEqual(status, want)
+
     def test_loudness_comes_when_it_is_measured(self):
         d, p = self.show(12, audio={"loudness": -30})
         server = self.serve(d)
