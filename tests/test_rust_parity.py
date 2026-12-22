@@ -545,17 +545,20 @@ class RustParity(unittest.TestCase):
                     ("320x192", "keyint=15:fake-interlaced=1:pic-struct=1"),
                     ("322x190", "keyint=15:bframes=1:vui=1:videoformat=ntsc:colorprim=bt709"),   # cropped
                     ("320x176", "keyint=15"))):                        # an odd number of rows
-                src, out = os.path.join(tmp, f"{k}.h264"), os.path.join(tmp, f"{k}.m2ts")
+                # (through an MP4: a stream alone has no times for its B pictures)
+                film, src, out = (os.path.join(tmp, f"{k}.{e}") for e in ("mp4", "h264", "m2ts"))
                 run = [shutil.which("ffmpeg"), "-v", "error", "-y"]
                 subprocess.run(run + ["-f", "lavfi", "-i", f"testsrc2=s={size}:r=30000/1001:d=1.2,noise=alls=9:allf=t,"
                                       "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-threads", "1",
-                                      "-maxrate", "3M", "-bufsize", "3M", "-x264-params", x264, src], check=True)
-                subprocess.run(run + ["-r", "30000/1001", "-i", src, "-c", "copy", "-streamid", "0:4113",
+                                      "-maxrate", "3M", "-bufsize", "3M", "-x264-params", x264, film], check=True)
+                subprocess.run(run + ["-i", film, "-c", "copy", "-bsf:v", "h264_mp4toannexb", src], check=True)
+                subprocess.run(run + ["-i", film, "-c", "copy", "-streamid", "0:4113",
                                       "-muxrate", "20M", "-f", "mpegts", "-mpegts_m2ts_mode", "1", out], check=True)
                 with open(src, "rb") as f:
                     es = f.read()
                 with open(out, "rb") as f:
                     ts = f.read()
+                head = es.index(b"\0\0\1\x67")
                 for fields in (True, False):
                     for level in (40, 41):
                         add("rewrite", out, [30000, 1001], fields, level, rng.choice([192, 1000, 192 * 8192]))
@@ -563,7 +566,8 @@ class RustParity(unittest.TestCase):
                 for _ in range(40):
                     bad = bytearray(es[:6000])
                     for _ in range(rng.choice([1, 1, 2, 5])):
-                        bad[rng.randrange(rng.choice([60, 60, 900]))] = rng.randrange(256)
+                        # (from the parameter sets on: ffmpeg has x264's own words before them)
+                        bad[head + rng.randrange(rng.choice([45, 45, 200]))] = rng.randrange(256)
                     add("why_not", bytes(bad).hex(), [30000, 1001], rng.random() < 0.8)
                 for n in range(12):
                     bad = bytearray(ts)
@@ -579,7 +583,7 @@ class RustParity(unittest.TestCase):
         done = [x for x in lines if isinstance(x.get("ok"), dict)]
         self.assertGreater(len(done), 60)
         self.assertGreater(len({x["ok"]["sha256"] for x in done}), 40)
-        self.assertGreater(len({x["ok"] for x in lines if isinstance(x.get("ok"), str)}), 5)    # (the reasons)
+        self.assertGreater(len({x["ok"] for x in lines if isinstance(x.get("ok"), str)}), 8)    # (the reasons)
 
     def test_burn(self):
         self.check7a("burn", {"calls": (380, 12), "world": (200, 170)}, folder=True)

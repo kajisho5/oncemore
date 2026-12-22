@@ -13717,7 +13717,8 @@ writes it so with `fake-interlaced`, and oncemore's own encodes do (§53).
   that asks (`field_pic_flag` 0). CABAC data starts on a byte, so it is moved whole;
   CAVLC is shifted by a bit to its end. 90 of 90 pictures of six ways of coding (CABAC,
   CAVLC, four slices, temporal direct, an open group, no B pictures) decode to the
-  source's in ffmpeg.
+  source's in ffmpeg, and in VideoToolbox (macOS's own decoder, on a runner) to what it
+  makes of the source.
 * **The clock too, for 23.976 as well.** An editor's file has no buffering periods and no
   picture timing, which a Blu-ray's stream has. They are counted from the real size of
   each picture. The stream says level 4.0 and 24 Mbit/s when that is enough for all of
