@@ -139,12 +139,13 @@ class TestRightClick(unittest.TestCase):
             new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}))"""
         with sync_playwright() as p:
             browser, page, errors = self.open(p, mac=True, app=True)
-            self.assertFalse(page.evaluate(shown, "#stage"))          # (prevented)
+            self.assertFalse(page.evaluate(shown, "#stage"))          # (oncemore's own; §452)
+            self.assertFalse(page.evaluate(shown, "#statusbar"))      # (none, prevented)
             page.locator("#inspector input").first.wait_for()
             self.assertTrue(page.evaluate(shown, "#inspector input"))
             browser.close()
             browser, page, errors2 = self.open(p, mac=True, app=False)
-            self.assertTrue(page.evaluate(shown, "#stage"))           # a browser keeps its own
+            self.assertTrue(page.evaluate(shown, "#statusbar"))       # a browser keeps its own
             browser.close()
         self.assertEqual(errors + errors2, [])
 

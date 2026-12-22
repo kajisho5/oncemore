@@ -32,6 +32,43 @@ except ImportError:  # pragma: no cover - optional dev dependency
     PLAYWRIGHT = False
 
 
+# ONCEMORE_TEST_ENGINE: the path of the Rust engine (rust/'s oncemore-core).
+# With it GuiServer starts that program instead of the Python server, so the
+# tests of the app run against it (tests/test_rust_app.py; DECISIONS §440)
+ENGINE = os.environ.get("ONCEMORE_TEST_ENGINE")
+
+
+class EngineApp:
+    """The Rust engine serving `directory`, as the Mac app starts it. It has
+    the port and token a page needs; a test that reaches for anything else
+    looks inside the Python server and is skipped."""
+
+    def __init__(self, directory):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        env = dict(os.environ, ONCEMORE_GUI_STATIC=os.path.join(root, "oncemore", "gui", "static"))
+        self.proc = subprocess.Popen([ENGINE, "gui", directory, "--no-browser"], env=env,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        said = []
+        for line in self.proc.stderr:
+            said.append(line.decode())
+            m = re.search(r"http://127\.0\.0\.1:(\d+)/#token=(\S+)", said[-1])
+            if m:
+                break
+        else:
+            self.proc.wait()
+            self.proc.stderr.close()
+            raise RuntimeError("the engine stopped:\n" + "".join(said))
+        self.port, self.token = int(m.group(1)), m.group(2)
+        threading.Thread(target=self.proc.stderr.read, daemon=True).start()
+
+    def __getattr__(self, name):
+        raise unittest.SkipTest(f"looks inside the Python server (app.{name})")
+
+    def close(self):
+        self.proc.kill()
+        self.proc.wait()
+
+
 class GuiServer:
     def __init__(self, directory):
         # the app's preferences (/api/prefs) and recent projects go to a config
@@ -47,14 +84,21 @@ class GuiServer:
         self._update_was = os.environ.get("ONCEMORE_UPDATE_AT_START")
         if self._update_was is None:
             os.environ["ONCEMORE_UPDATE_AT_START"] = "0"
-        self.server, self.app = make_server(directory)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
+        self.engine = None
+        if ENGINE:
+            self.engine = self.app = EngineApp(directory)
+        else:
+            self.server, self.app = make_server(directory)
+            self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+            self.thread.start()
         self.base = f"http://127.0.0.1:{self.app.port}"
 
     def close(self):
-        self.server.shutdown()
-        self.server.server_close()
+        if self.engine:
+            self.engine.close()
+        else:
+            self.server.shutdown()
+            self.server.server_close()
         if self._config_was is None:
             if os.environ.get("ONCEMORE_CONFIG") == self.config:
                 os.environ.pop("ONCEMORE_CONFIG", None)

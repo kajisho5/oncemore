@@ -93,7 +93,7 @@ class TestGuideTable(unittest.TestCase):
                 self.assertRegex(md, r"\{#" + a + r"\}", (name, a))
 
     def test_in_the_help_menu_with_a_key(self):
-        self.assertIn('["m_help", ["help", "guide", "shortcuts"', self.js)
+        self.assertIn('["m_help", ["help", "guide", "assistant", "shortcuts"', self.js)
         self.assertIn('guide: { key: "shift+f1"', self.js)
         self.assertEqual(self.js.count('key: "shift+f1"'), 1)
 

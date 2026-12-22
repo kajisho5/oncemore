@@ -1120,7 +1120,7 @@ pub struct TitleOpts<'a> {
 }
 
 /// drop_nulls as encode's `through`
-fn through_nulls() -> impl FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()> {
+pub(crate) fn through_nulls() -> impl FnMut(&mut dyn std::io::Read, &mut dyn std::io::Write) -> Result<()> {
     |r: &mut dyn std::io::Read, w: &mut dyn std::io::Write| drop_nulls(r, w, 192 * 8192)
 }
 
@@ -1505,6 +1505,19 @@ pub fn no_angles(menu: &model::Menu) -> Result<Vec<bp::Button>> {
             })
         })
         .collect()
+}
+
+/// A menu's button as bluray.Nav's `button` reads it (the button itself,
+/// an angle button too; step 10b, §436)
+pub fn nav_button(b: &model::Button) -> Result<bp::Button> {
+    Ok(bp::Button {
+        id: b.id.clone(),
+        action: Some(b.action.clone()),
+        audio: opt_i(Some(&b.audio))?,
+        subtitle: opt_i(Some(&b.subtitle))?,
+        transition: b.transition.clone(),
+        override_: b.override_.clone(),
+    })
 }
 
 /// What `program` is given besides the project.

@@ -21,11 +21,14 @@
 //!   `subtitles`.
 //! * `titlebuttons.mux`: `titlebuttons::mux`; `videots.write`:
 //!   `videots::write`.
-//! * Not ported in this step, raised as NotPorted: `slideshow.ensure`,
-//!   `linkfx.render`, and the Blu-ray names (`bluray.*`, `bdmenu.*`,
-//!   `build.bluray_subtitles`).
+//! * Step 10b (§436): `slideshow.ensure`: `slideshow::ensure`;
+//!   `linkfx.render`: `linkfx::render` on a `MenuBuilder`; `bluray.*`:
+//!   `bluray`; `bdmenu.encode_menu`, `bdmenu.popup_stream`: `bdmenu` on a
+//!   `MenuBuilder` of the HD project, with bluray.Nav's commands;
+//!   `build.bluray_subtitles`: `bluray_subtitles` below (build.py's).
 
-use crate::buildflow::{edisc, etitle, Env};
+use crate::bluray::{self, BdDisc, BdTitle};
+use crate::buildflow::{edisc, etitle, Env, Plan};
 use crate::captions::{self, Dvdcc};
 use crate::discimage::{self, Udf};
 use crate::errors::{raise, Result};
@@ -38,8 +41,18 @@ use crate::report::Reporter;
 use crate::tools::{ProcessHost, Tools};
 use crate::{menu, py, pyos, subtitles};
 
+/// slideshow._CODE: what the renders' names hold of the code that made
+/// them; Python's own, as build_project's host has it, so that a show
+/// fitted to its music keeps the name the app and the command line give it
+/// (the two write the same ffmpeg command; §437)
+pub fn slideshow_code() -> String {
+    let mut h = crate::sha256::Sha256::new();
+    h.update(include_bytes!("../../oncemore/slideshow.py"));
+    h.hex()[..12].to_string()
+}
+
 /// time.monotonic(): seconds since the first ask
-fn now() -> f64 {
+pub fn now() -> f64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     START.get_or_init(std::time::Instant::now).elapsed().as_secs_f64()
 }
@@ -79,6 +92,9 @@ pub struct ProdEnv<'a, 'h> {
     candidates: Vec<String>,
     py311: bool,
     runner: subtitles::RealRunner,
+    plan: Option<Plan>,
+    hd: Option<Project>,
+    drawn: Option<Project>,
 }
 
 impl<'a, 'h> ProdEnv<'a, 'h> {
@@ -105,6 +121,9 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
             candidates,
             py311,
             runner: subtitles::RealRunner { bundled: crate::gui::sys::bundled_dir() },
+            plan: None,
+            hd: None,
+            drawn: None,
         }
     }
 
@@ -397,7 +416,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 crate::tools::run(self.t, &cmd, o)?;
                 Ok(Json::Null)
             }
-            other => not_ported(other),
+            other => self.dispatch_10b(other, a),
         }
     }
 
@@ -445,9 +464,7 @@ impl Env for ProdEnv<'_, '_> {
         h.hex()[..16].to_string()
     }
     fn slideshow_code(&mut self) -> String {
-        let mut h = crate::sha256::Sha256::new();
-        h.update(include_str!("slideshow.rs").as_bytes());
-        h.hex()[..12].to_string()
+        slideshow_code()
     }
     fn cache_dir(&mut self, base: &str) -> String {
         crate::settings::cache_dir(&crate::settings::ProcessEnv, base).unwrap_or_else(|_| join(base, ".oncemore-cache"))
@@ -480,6 +497,11 @@ impl Env for ProdEnv<'_, '_> {
         self.py311
     }
     fn sees(&mut self, p: &Project, work: Option<&str>, probes: &[(String, Json)]) {
+        if work.is_none() {
+            // (inspect: no plan yet, and the HD project made again after it)
+            self.plan = None;
+            self.hd = None;
+        }
         self.project = Some(p.clone());
         if let Some(w) = work {
             self.work = Some(w.to_string());
@@ -491,20 +513,13 @@ impl Env for ProdEnv<'_, '_> {
     fn subtitle_font(&mut self, font: &Json) {
         self.sub_font = font.as_str().filter(|f| !f.is_empty()).map(str::to_string);
     }
-}
-
-/// `oncemore build` of a DVD: the build's result.
-pub fn build_dvd(p: &mut Project, out_dir: &str, rep: &mut Reporter, fast: bool, keep_work: bool, cache: bool,
-                 env_font: Option<String>, candidates: Vec<String>, py311: bool) -> Result<Json> {
-    let bundled = crate::gui::sys::bundled_dir();
-    let (mut h1, mut h2) = (ProcessHost::new(&bundled), ProcessHost::new(&bundled));
-    h1.py312 = !py311;
-    h2.py312 = !py311;
-    let (mut t1, mut t2) = (Tools::new(&mut h1), Tools::new(&mut h2));
-    let mut env = ProdEnv::new(&mut t1, &mut t2, rep, env_font, candidates, py311);
-    env.sees(p, None, &[]);
-    let mut b = crate::buildflow::Build::new(&mut env);
-    b.build(p, out_dir, fast, keep_work, None, cache, None)
+    fn sees_plan(&mut self, plan: &Plan) {
+        self.plan = Some(plan.clone());
+        self.hd = None;
+    }
+    fn link_effects(&mut self, drawn: &Project) {
+        self.drawn = Some(drawn.clone());
+    }
 }
 
 /// build.menu_checks(project, font): (issues, warnings) of the menus laid
@@ -627,4 +642,405 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &[String]) -> Re
     pyos::rmtree(&work);
     res?;
     Ok((issues, warnings))
+}
+
+// -- step 10b (§436): the slideshows, the link transitions and the Blu-ray ----------
+
+/// encode.run_ffmpeg for slideshow.render
+pub(crate) struct SlideRun<'x, 'h> {
+    pub(crate) t: &'x mut Tools<'h>,
+    pub(crate) dvdcc: &'x mut captions::Crate,
+    pub(crate) caches: &'x mut crate::encode::Caches,
+}
+
+impl crate::slideshow::SlideHost for SlideRun<'_, '_> {
+    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str, on_progress: crate::slideshow::OnProgress) -> Result<()> {
+        let mut e = crate::encode::Encoder::new(&mut *self.t, &mut *self.dvdcc, &mut *self.caches);
+        e.run_ffmpeg(args, duration.f(), log, on_progress, None, what, None)
+    }
+}
+
+pub(crate) struct SlideSteps<'x>(pub(crate) &'x mut Reporter);
+
+impl crate::slideshow::SlideReporter for SlideSteps<'_> {
+    fn step(&mut self, step: &str, message: &str, item: &str) {
+        self.0.step(&s(step), &s(message), &s(item));
+    }
+    fn progress(&mut self, step: &str, fraction: f64, item: &str) {
+        self.0.progress(now(), &s(step), fraction, &s(item), &Json::Null);
+    }
+}
+
+/// linkfx.render's MenuBuilder and ffmpeg
+struct LinkRun<'x, 'h> {
+    t: Option<&'x mut Tools<'h>>,
+    mb: Option<MenuBuilder<'x, 'h>>,
+    drawn: &'x Project,
+    candidates: Vec<String>,
+}
+
+impl crate::linkfx::LinkHost for LinkRun<'_, '_> {
+    fn builder(&mut self, work: &str, font: &str) -> Result<i64> {
+        let Some(t) = self.t.take() else { return raise("RuntimeError", "one menu builder a transition") };
+        let mb = MenuBuilder::new(self.drawn, work, false, Some(font), t, &crate::gui::sys::SysFc, self.candidates.clone())?;
+        let dw = mb.dw;
+        self.mb = Some(mb);
+        Ok(dw)
+    }
+    fn render_base(&mut self, _work: &str, menu: &crate::model::Menu) -> Result<String> {
+        match self.mb.as_mut() {
+            Some(mb) => mb.render_base(menu),
+            None => raise("RuntimeError", "no menu builder"),
+        }
+    }
+    fn run_ffmpeg(&mut self, args: &[String], duration: f64, log: &str, what: &str) -> Result<()> {
+        match self.mb.as_mut() {
+            Some(mb) => mb.encoder(|e| e.run_ffmpeg(args, duration, log, None, None, what, None)),
+            None => raise("RuntimeError", "no menu builder"),
+        }
+    }
+}
+
+fn bd_titles(p: &Project) -> Vec<BdTitle> {
+    p.titles.iter().map(|t| BdTitle::of(t, &Json::Obj(vec![]))).collect()
+}
+
+fn video_of(p: &Project) -> String {
+    p.disc.bluray_video.as_str().map_or_else(|| p.disc.bluray_video.to_str(), str::to_string)
+}
+
+impl ProdEnv<'_, '_> {
+    /// A title as the call states it (title_state), over the build's own
+    fn state_title(&self, state: &Json) -> Result<BdTitle> {
+        let t = self.title(&arg(state, "id").to_str(), arg(state, "source"))?;
+        Ok(BdTitle::of(&t, state))
+    }
+
+    /// The build's title `id` (an angle's: its stream) as bluray reads it
+    fn bd_title(&self, a: &Json) -> Result<BdTitle> {
+        let t = self.title(&arg(a, "title").to_str(), arg(a, "source"))?;
+        Ok(BdTitle::of(&t, &Json::Obj(vec![])))
+    }
+
+    fn bd_disc(&self) -> Result<BdDisc> {
+        Ok(BdDisc::of(&self.p()?.disc))
+    }
+
+    fn probes(&self) -> Vec<(String, Json)> {
+        self.plan.as_ref().map(|x| x.probes.clone()).unwrap_or_default()
+    }
+
+    /// bdmenu.hd_project(project, plan's probe or encode.probe), once a plan
+    fn hd(&mut self) -> Result<Project> {
+        if let Some(h) = &self.hd {
+            return Ok(h.clone());
+        }
+        let p = self.p()?.clone();
+        let probes = self.probes();
+        let (t, dvdcc, caches) = (&mut *self.t, &mut self.dvdcc, &mut self.caches);
+        let h = crate::bdmenu::hd_project(&p, &mut |path: &str| match probes.iter().find(|(k, _)| k == path) {
+            Some((_, v)) if v.truthy() => Ok(v.clone()),
+            _ => crate::encode::Encoder::new(&mut *t, &mut *dvdcc, &mut *caches).probe(path),
+        })?;
+        self.hd = Some(h.clone());
+        Ok(h)
+    }
+
+    fn dispatch_10b(&mut self, name: &str, a: &Json) -> Result<Json> {
+        let str_of = |k: &str| arg(a, k).as_str().map(str::to_string);
+        let compensated = !self.py311;
+        match name {
+            "slideshow.ensure" => {
+                let id = str_of("title").unwrap_or_default();
+                let p = self.p()?.clone();
+                let Some(t) = p.title(&id).cloned() else { return raise("KeyError", py::repr_str(&id)) };
+                let Some(m) = &t.slideshow else { return raise("AttributeError", "'NoneType' object has no attribute 'slides'") };
+                let show = crate::slideshow::Show::from_model(m);
+                let disc = crate::buildflow::disc_for(&p, &t);
+                let source = t.source.clone().unwrap_or_default();
+                let mut host = SlideRun { t: &mut *self.t, dvdcc: &mut self.dvdcc, caches: &mut self.caches };
+                let mut steps = SlideSteps(&mut *self.rep);
+                let done = crate::slideshow::ensure(&id, &source, &show, &disc, &str_of("log").unwrap_or_default(), compensated,
+                                                    &mut host, Some(&mut steps))?;
+                Ok(Json::Bool(done))
+            }
+            "linkfx.render" => {
+                let Some(drawn) = self.drawn.clone() else { return raise("RuntimeError", "no project to draw from") };
+                let (mid, bid) = (str_of("menu").unwrap_or_default(), str_of("button").unwrap_or_default());
+                let Some(m) = drawn.menu(&mid).cloned() else { return raise("KeyError", py::repr_str(&mid)) };
+                let Some(b) = m.buttons.iter().find(|x| x.id == bid).cloned() else { return raise("StopIteration", "") };
+                let font = arg(a, "font").to_str();
+                let mut host = LinkRun { t: Some(&mut *self.t), mb: None, drawn: &drawn, candidates: self.candidates.clone() };
+                let out = crate::linkfx::render(&drawn, &m, &b, &str_of("out").unwrap_or_default(), &font, None, &mut host)?;
+                Ok(Json::Str(out))
+            }
+            "bluray.coded_for_fields" => {
+                Ok(bluray::coded_for_fields(self.t, &str_of("path").unwrap_or_default())?.map_or(Json::Null, Json::Bool))
+            }
+            "bluray.copy_compliance" => {
+                let fps = arg(a, "fps").as_arr().cloned().unwrap_or_default();
+                let fps = (fps.first().map_or(0, |x| x.f() as i64), fps.get(1).map_or(1, |x| x.f() as i64));
+                let video = video_of(self.p()?);
+                Ok(Json::Arr(bluray::copy_compliance(arg(a, "info"), fps, &video)?.into_iter().map(Json::Str).collect()))
+            }
+            "bluray.title_max_bps" => {
+                let t = self.state_title(arg(a, "title"))?;
+                // (the plan's peak once there is one; inspect asks with the most)
+                let most = match &self.plan {
+                    Some(pl) => pl.get("max_bps").clone(),
+                    None => Json::Int(bluray::MAX_VIDEO_BPS),
+                };
+                bluray::title_max_bps(&t, &most)
+            }
+            "bluray.hardware_blocked" => {
+                let t = self.state_title(arg(a, "title"))?;
+                Ok(bluray::hardware_blocked(&t, &self.bd_disc()?)?.map_or(Json::Null, s))
+            }
+            "bluray.hardware_for" => {
+                let t = self.state_title(arg(a, "title"))?;
+                let d = self.bd_disc()?;
+                Ok(Json::Bool(bluray::hardware_for(self.t, &t, &d)?))
+            }
+            "bluray.hd_frame" => {
+                let hd = bluray::hd_frame(&self.bd_disc()?, None)?;
+                Ok(Json::Obj(vec![("height".into(), Json::Int(hd.height)), ("dar".into(), Json::Float(hd.dar))]))
+            }
+            "bluray.plan" => {
+                let items: Vec<bluray::PlanItem> = arg(a, "items")
+                    .as_arr()
+                    .cloned()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|it| {
+                        let v = it.as_arr().cloned().unwrap_or_default();
+                        let g = |k: usize| v.get(k).cloned().unwrap_or(Json::Null);
+                        (g(0), g(1), v.get(2).cloned())
+                    })
+                    .collect();
+                let inf = arg(a, "capacity") == &s("inf");
+                let capacity = if inf { i64::MAX } else { arg(a, "capacity").f() as i64 };
+                let max = match arg(a, "max_bps") {
+                    Json::Null => None,
+                    v => Some(v.f() as i64),
+                };
+                let mut out = bluray::plan(&items, capacity, arg(a, "menu_seconds"), arg(a, "other_bytes").f() as i64,
+                                           arg(a, "bigger").as_str(), max, compensated)?;
+                if inf {
+                    if let Json::Obj(o) = &mut out {
+                        crate::json::set(o, "capacity", s("inf"));
+                    }
+                }
+                Ok(out)
+            }
+            "bluray.encode_title" => {
+                let t = self.bd_title(a)?;
+                let d = self.bd_disc()?;
+                let work = self.work.clone().unwrap_or_default();
+                let probes = Json::Obj(self.probes());
+                let item = t.e.id.split("-angle").next().unwrap_or_default().to_string();
+                let rep = &mut *self.rep;
+                let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
+                let o = bluray::TitleOpts {
+                    fast: arg(a, "fast").truthy(),
+                    probes: Some(probes),
+                    sups: arg(a, "sups").as_arr().map_or(vec![], |v| v.iter().map(Json::to_str).collect()),
+                    popup: str_of("popup"),
+                    frames: match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None },
+                    on_progress: Some(&mut prog),
+                };
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                Ok(Json::Str(bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
+                                                  &work, o)?))
+            }
+            "bluray.check_hardware_output" => {
+                let t = self.bd_title(a)?;
+                let d = self.bd_disc()?;
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                bluray::check_hardware_output(&mut e, &t, &str_of("out").unwrap_or_default(), &d, arg(a, "bps"),
+                                              bluray::ReadBack { probe: None, gop: None, slices: None })
+            }
+            "bluray.picture_count" => bluray::picture_count(self.t, &str_of("path").unwrap_or_default()),
+            "bluray.encode_transition" => {
+                let d = self.bd_disc()?;
+                let work = self.work.clone().unwrap_or_default();
+                let path = str_of("path").unwrap_or_default();
+                let name = crate::pypath::basename(&path);
+                let rep = &mut *self.rep;
+                let mut prog = |f: f64| rep.progress(now(), &s("menu"), f, &s(&name), &Json::Null);
+                let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                Ok(Json::Str(bluray::encode_transition(&mut e, &path, arg(a, "info"), &d, arg(a, "bps"),
+                                                       &str_of("out").unwrap_or_default(), &work, arg(a, "fast").truthy(),
+                                                       Some(&mut prog))?))
+            }
+            "bdmenu.encode_menu" | "bdmenu.popup_stream" => {
+                let p = self.p()?.clone();
+                let hd = self.hd()?;
+                let mid = str_of("menu").unwrap_or_default();
+                let Some(m) = hd.menu(&mid).cloned() else { return raise("KeyError", py::repr_str(&mid)) };
+                let work = str_of("work").unwrap_or_default();
+                let prog_ = bluray::program(&p, &bd_titles(&p), &bluray::Parts::default())?;
+                let nav = bdmvkit::nav::Navigation::new(&prog_).map_err(bluray::bd_error)?;
+                let popup = name == "bdmenu.popup_stream";
+                let mut cmds = |b: &crate::model::Button| -> Result<Vec<Vec<u8>>> {
+                    let off = || bdmvkit::hdmv::popup_off().map(|c| c.to_vec()).map_err(bluray::bd_error);
+                    let mut stays = false;
+                    if popup {
+                        let kind = crate::project::parse_action(&b.action)?;
+                        let kind = kind.as_arr().and_then(|v| v.first()).map(Json::to_str).unwrap_or_default();
+                        if kind == "angle" {
+                            return Ok(vec![off()?]);
+                        }
+                        stays = kind == "audio" || kind == "subtitle";
+                    }
+                    let mut out: Vec<Vec<u8>> =
+                        nav.button(&bluray::nav_button(b)?).map_err(bluray::bd_error)?.into_iter().map(|c| c.to_vec()).collect();
+                    if stays {
+                        out.push(off()?);
+                    }
+                    Ok(out)
+                };
+                let font = str_of("font");
+                let mut mb = MenuBuilder::new(&hd, &work, false, font.as_deref(), &mut *self.t, &crate::gui::sys::SysFc,
+                                              self.candidates.clone())?;
+                if popup {
+                    let sup = crate::bdmenu::popup_stream(&mut mb, &m, &mut cmds, arg(a, "rate").f() as i64)?;
+                    return Ok(Json::Str(sup));
+                }
+                let rep = &mut *self.rep;
+                let mut prog = |f: f64| rep.progress(now(), &s("menu"), f, &s(&mid), &Json::Null);
+                crate::bdmenu::encode_menu(&mut mb, &m, &work, &mut cmds, arg(a, "bps"), arg(a, "fast").truthy(), &mut prog)
+            }
+            "build.bluray_subtitles" => {
+                let id = str_of("title").unwrap_or_default();
+                let work = str_of("work").unwrap_or_default();
+                let p = self.p()?.clone();
+                let Some(t) = p.title(&id).cloned() else { return raise("KeyError", py::repr_str(&id)) };
+                let Some(plan) = self.plan.clone() else { return raise("RuntimeError", "no plan") };
+                let (ff, fp) = (self.t.find("ffmpeg"), self.t.find("ffprobe"));
+                let sups = bluray_subtitles(&p, &t, &plan, &work, self.rep, ff, fp, &self.runner, !self.py311)?;
+                Ok(Json::Arr(sups.into_iter().map(Json::Str).collect()))
+            }
+            other => not_ported(other),
+        }
+    }
+}
+
+/// build.bluray_subtitles(project, title, plan, work, reporter): the
+/// title's subtitle tracks as PGS streams for the HD frame; the .sup paths
+#[allow(clippy::too_many_arguments)]
+pub fn bluray_subtitles(
+    p: &Project,
+    title: &Title,
+    plan: &Plan,
+    work: &str,
+    rep: &mut Reporter,
+    ffmpeg: Option<String>,
+    ffprobe: Option<String>,
+    runner: &subtitles::RealRunner,
+    py312: bool,
+) -> Result<Vec<String>> {
+    use bdmvkit::pgs;
+    use bdmvkit::py::Num;
+    let subdir = join(&join(work, "subs"), &title.id);
+    pyos::makedirs(&subdir, true)?;
+    let hd = bluray::hd_frame(&BdDisc::of(&p.disc), None)?;
+    let k = hd.height as f64 / p.disc.height() as f64;
+    let mut style = match &p.disc.subtitle_style {
+        Json::Obj(o) => o.clone(),
+        other => return raise("TypeError", format!("'{}' object is not iterable", other.class())),
+    };
+    for key in ["size", "margin", "outline_width"] {
+        let Some((_, v)) = style.iter().find(|(x, _)| x == key) else { return raise("KeyError", py::repr_str(key)) };
+        let r = py::round(v.f() * k)?;
+        crate::json::set(&mut style, key, r);
+    }
+    let font = match plan.get("subtitle_font") {
+        f if f.truthy() => f.to_str(),
+        _ => plan.get("font").to_str(),
+    };
+    let name = menu::link_font(&font, &subdir)?;
+    let dw = py::round_i(hd.height as f64 * hd.dar / 2.0) * 2;
+    let disc = subtitles::SubDisc { width: hd.width, height: hd.height, standard: hd.standard.clone() };
+    let mut r = subtitles::Renderer::new(disc, &subdir, &name, dw, Json::Obj(style), ffmpeg, ffprobe, runner, py312);
+    let (w, h) = (hd.width, hd.height);
+    let mut sups = vec![];
+    for (j, sub) in title.subtitles.iter().enumerate() {
+        let Some(cues) = plan.cues_of(&title.id, j) else {
+            return raise("KeyError", format!("({}, {j})", py::repr_str(&title.id)));
+        };
+        let cues: Vec<subtitles::Cue> = cues.iter().map(subtitles::Cue::from_json).collect();
+        let lang = if sub.lang.truthy() { format!(", {}", sub.lang.to_str()) } else { String::new() };
+        rep.step(
+            &s("subtitles"),
+            &Json::Str(format!("Rendering {} subtitle(s) for '{}' (stream {}{lang})", cues.len(), title.id, j + 1)),
+            &s(&title.id),
+        );
+        let times = pgs::timeline(&cues.iter().map(|c| (Num::Float(c.start), Num::Float(c.end))).collect::<Vec<_>>());
+        let st = crate::buildflow::track_style(p, &sub.style, k)?;
+        r.style = st.clone();
+        let position = sub.position.as_str().unwrap_or("bottom").to_string();
+        let rr = &r;
+        let picture = |_n: usize, cue: &subtitles::Cue| -> Result<(Option<pgs::Pic>, Vec<pgs::Entry>)> {
+            let rgba = rr.image_rgba(cue, &position)?;
+            let (pic, colours) = match subtitles::reduce_colours(&rgba, w, h, 255, false, Some(pgs::STEPS)) {
+                Some((idx, cw, ch, x, y, colours)) => (Some(pgs::Pic { idx, w: cw, h: ch, x, y }), colours),
+                None => (None, vec![]),
+            };
+            let cols: Vec<Vec<i64>> = colours.iter().map(|c| c.to_vec()).collect();
+            Ok((pic, pgs::picture_palette(&cols).map_err(bluray::bd_error)?))
+        };
+        let text = |n: usize, rgba: &[u8]| -> Result<(Option<pgs::Pic>, Vec<pgs::Entry>)> {
+            let cue = &cues[n];
+            let pic = pgs::indexed(rgba, w).map_err(bluray::bd_error)?;
+            let fill = match (&cue.color, sub.color.as_str(), &cue.style_color) {
+                (Some(c), _, _) if !c.is_empty() => c.clone(),
+                (_, Some(c), _) if !c.is_empty() => c.to_string(),
+                (_, _, Some(c)) if !c.is_empty() => c.clone(),
+                _ => match st.get("color") {
+                    Some(c) => c.to_str(),
+                    None => return raise("KeyError", "'color'"),
+                },
+            };
+            let outline = match st.get("outline") {
+                Some(c) => c.to_str(),
+                None => return raise("KeyError", "'outline'"),
+            };
+            Ok((pic, pgs::palette(&fill, &outline).map_err(bluray::bd_error)?))
+        };
+        let frames = r.draw_each(&cues, &format!("pg{j}"), &position, &text, &picture)?;
+        let mut pictures = vec![];
+        for (span, f) in times.into_iter().zip(frames) {
+            let Some((a, b)) = span else { continue };
+            let (pic, entries) = f.unwrap_or((None, vec![]));
+            pictures.push((a, b, pic, entries));
+        }
+        let data = pgs::sup(&pictures, (w, h), sub.forced).map_err(bluray::bd_error)?;
+        let path = join(&subdir, &format!("track{j}.sup"));
+        pyos::write(&path, &data)?;
+        sups.push(path);
+    }
+    Ok(sups)
+}
+
+/// `oncemore build` / `oncemore iso` on the production Env: `what` is
+/// "dvd", "bluray", "avchd", "iso" (a DVD image) or "bluray_iso"
+#[allow(clippy::too_many_arguments)]
+pub fn build_any(what: &str, p: &mut Project, out: &str, rep: &mut Reporter, fast: bool, keep_work: bool, cache: bool,
+                 iso_tool: &str, build_dir: Option<&str>, env_font: Option<String>, candidates: Vec<String>, py311: bool)
+                 -> Result<Json> {
+    let bundled = crate::gui::sys::bundled_dir();
+    let (mut h1, mut h2) = (ProcessHost::new(&bundled), ProcessHost::new(&bundled));
+    h1.py312 = !py311;
+    h2.py312 = !py311;
+    let (mut t1, mut t2) = (Tools::new(&mut h1), Tools::new(&mut h2));
+    let mut env = ProdEnv::new(&mut t1, &mut t2, rep, env_font, candidates, py311);
+    env.sees(p, None, &[]);
+    let mut b = crate::buildflow::Build::new(&mut env);
+    match what {
+        "bluray" => b.build_bluray(p, out, fast, keep_work, None, cache, None, false),
+        "avchd" => b.build_avchd(p, out, fast, keep_work, cache),
+        "iso" => b.build_iso(p, out, fast, keep_work, iso_tool, build_dir, cache),
+        "bluray_iso" => b.build_bluray_iso(p, out, fast, keep_work, build_dir, cache),
+        _ => b.build(p, out, fast, keep_work, None, cache, None),
+    }
 }

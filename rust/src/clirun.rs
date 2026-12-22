@@ -1,6 +1,6 @@
-//! The commands of the command line (oncemore.cli's cmd_* and main), for
-//! the commands whose work is ported (DECISIONS §417). The others parse
-//! their arguments in full and then stop with NOT_PORTED.
+//! The commands of the command line (oncemore.cli's cmd_* and main;
+//! DECISIONS §417), all of them ported (§437). One whose module still says
+//! it is not ported stops with NOT_PORTED.
 //!
 //! What a run reads from the computer beyond its files: $HOME, the menu
 //! font (disc.font, $ONCEMORE_FONT, else the installed fonts as
@@ -9,6 +9,9 @@
 //! numbers a navigation script draws.
 
 use std::cell::OnceCell;
+
+mod media;
+pub(crate) use media::NameFonts;
 
 use crate::argparse::{Flavor, Io, Namespace, Stop};
 use crate::build::{self, Built, Host};
@@ -46,6 +49,10 @@ pub struct Env {
     pub seed: i64,
     /// whether stderr is a terminal
     pub stderr_tty: bool,
+    /// the process's own streams, written as the lines come
+    pub live: bool,
+    /// the version of the Python answered as ("none": the program by itself)
+    pub python: String,
 }
 
 impl Env {
@@ -76,6 +83,8 @@ impl Env {
             // ($ONCEMORE_SEED: the parity test's, which seeds Python's too)
             seed: var("ONCEMORE_SEED").and_then(|v| v.parse().ok()).unwrap_or(seed & 0x7fff_ffff_ffff),
             stderr_tty,
+            live: false,
+            python: "none".into(),
         }
     }
 
@@ -163,17 +172,20 @@ impl Host for CliHost<'_> {
                 // (step 8d: the font found once for each disc.font, as
                 // project._LABEL_FONTS keeps it, and measured once for each
                 // text: the MCP server builds many times; DECISIONS §422)
-                if !KEEP_FONTS.with(|k| k.get()) {
+                if !KEEP_FONTS.load(std::sync::atomic::Ordering::Relaxed) {
                     let path = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home)?;
                     return measured(&path, &self.text);
                 }
-                let key = self.disc_font.clone();
-                let path = FOUND.with(|f| {
-                    f.borrow_mut()
-                        .entry(key)
-                        .or_insert_with(|| find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home))
-                        .clone()
-                })?;
+                let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+                let given = self.disc_font.clone();
+                let path = match kept.0.iter().find(|(k, _)| *k == given) {
+                    Some((_, p)) => p.clone(),
+                    None => {
+                        let p = find_font(self.disc_font.as_deref().or(self.env.font.as_deref()), &self.env.home);
+                        kept.0.push((given, p.clone()));
+                        p
+                    }
+                }?;
                 let mut h = crate::sha256::Sha256::new();
                 h.update(path.as_bytes());
                 for t in &self.text {
@@ -181,7 +193,16 @@ impl Host for CliHost<'_> {
                     h.update(t.as_bytes());
                 }
                 let key = h.hex();
-                MEASURED.with(|m| m.borrow_mut().entry(key).or_insert_with(|| measured(&path, &self.text)).clone())
+                if let Some((_, f)) = kept.1.iter().find(|(k, _)| *k == key) {
+                    return f.clone();
+                }
+                let f = measured(&path, &self.text);
+                // (a page's edits each measure other texts: the last few kept)
+                if kept.1.len() >= 16 {
+                    kept.1.remove(0);
+                }
+                kept.1.push((key, f.clone()));
+                f
             })
             .as_ref()
     }
@@ -200,15 +221,13 @@ impl Host for CliHost<'_> {
 
 // -- the menu font (menu.find_font with no text, and fontfaces.font) ------------------
 
-thread_local! {
-    /// whether this thread keeps the fonts found and measured: the MCP
-    /// server's, a long-lived process as Python's is (step 8d)
-    static KEEP_FONTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// the font found for each disc.font (step 8d)
-    static FOUND: std::cell::RefCell<std::collections::HashMap<Option<String>, Option<String>>> = Default::default();
-    /// the font measured for each path and text (step 8d)
-    static MEASURED: std::cell::RefCell<std::collections::HashMap<String, Option<labels::Font>>> = Default::default();
-}
+/// Whether the fonts found and measured are kept: in the MCP server and
+/// the app's, long-lived processes as Python's are (step 8d, step 10c)
+static KEEP_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+type Found = (Option<String>, Option<String>);
+/// the font found for each disc.font, and the fonts measured for each path
+/// and text
+static KEPT: std::sync::Mutex<(Vec<Found>, Vec<(String, Option<labels::Font>)>)> = std::sync::Mutex::new((vec![], vec![]));
 
 const MAC_FONT_NAMES: [&str; 6] = [
     "ヒラギノ角ゴシック W6.ttc",
@@ -364,7 +383,7 @@ fn which(prog: &str) -> Option<String> {
 }
 
 /// menu._font_candidates(): where an installed menu font is looked for, in order.
-fn font_candidates(home: &str) -> Vec<String> {
+pub fn font_candidates(home: &str) -> Vec<String> {
     let mut out = vec![];
     let mac = ["/System/Library/Fonts".to_string(), "/Library/Fonts".to_string(), pypath::expanduser("~/Library/Fonts", home)];
     for d in &mac {
@@ -497,7 +516,8 @@ struct Raised {
     extra: Vec<(String, Json)>,
 }
 
-const ONCEMORE_ERRORS: [&str; 5] = ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled"];
+const ONCEMORE_ERRORS: [&str; 6] =
+    ["OncemoreError", "ProjectError", "MissingToolsError", "ToolFailedError", "Cancelled", "PsdError"];
 
 fn taken_apart(e: &PyErr) -> Raised {
     let (message, extra) = if let Some((m, x)) = e.message.split_once("\0\0") {
@@ -631,7 +651,7 @@ fn failed(e: &PyErr, rep: &mut Reporter) -> i32 {
             Some(x) => r = x,
             None => {
                 // (an error Python does not catch: its traceback, the last line the same)
-                rep.err.push_str(&format!(
+                rep.write_err(&format!(
                     "Traceback (most recent call last):\n  (oncemore-core)\n{}: {}\n",
                     r.class, r.message
                 ));
@@ -832,10 +852,11 @@ impl Run<'_> {
     }
 
     fn validate(&mut self) -> Result<i32> {
-        if !self.flag("no_media") {
-            return not_ported("validate", "the media checks (build.inspect, ffprobe)");
-        }
         let fmt = self.str("format");
+        if !self.flag("no_media") {
+            let p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
+            return self.validate_media(p, fmt.as_deref());
+        }
         let p = self.load(&self.str("project").unwrap_or_default(), false, fmt.as_deref())?;
         let ids = |xs: Vec<&str>| Json::Arr(xs.into_iter().map(s).collect());
         let mut data = vec![
@@ -853,41 +874,12 @@ impl Run<'_> {
         self.result(Json::Obj(data), "Project is valid (media not checked).".into())
     }
 
-    /// {menu id: buttons} from menu.MenuBuilder.layout, for simulate
-    fn layouts(&self, p: &Project, work: &str) -> Result<Vec<(String, Vec<simulate::Geom>)>> {
-        let mut host = crate::tools::ProcessHost::new(&crate::gui::sys::bundled_dir());
-        host.py312 = self.env.flavor.minor != 11;
-        let mut t = crate::tools::Tools::new(&mut host);
-        let fc = crate::gui::sys::SysFc;
-        let mut mb = crate::menu::MenuBuilder::new(p, work, false, None, &mut t, &fc, font_candidates(&self.env.home))?;
-        let mut out = vec![];
-        for m in &p.menus {
-            let geoms = mb.layout(m, None)?;
-            out.push((
-                m.id.clone(),
-                geoms
-                    .into_iter()
-                    .map(|g| simulate::Geom { id: Json::Str(g.id), nav: g.nav, auto: g.auto, action: g.action })
-                    .collect(),
-            ));
-        }
-        Ok(out)
-    }
-
     fn simulate(&mut self) -> Result<i32> {
-        let p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
-        // (before the layout, which Python makes first: a title made of
-        // clips stops here either way, and its menus are not drawn for nothing)
+        let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        // the menus as they will be drawn (MenuBuilder.layout; §430)
+        let layouts = if self.flag("simple_layout") { vec![] } else { self.cx().layouts(&p)? };
         if p.titles.iter().any(|t| !t.clips.is_empty()) {
-            return not_ported("simulate", "the clips' lengths (encode.probe) for a title made of clips");
-        }
-        let mut layouts = vec![];
-        if !self.flag("simple_layout") {
-            // the menus as they will be drawn (MenuBuilder.layout; §430)
-            let work = pyos::mkdtemp("oncemore-sim-")?;
-            let laid = self.layouts(&p, &work);
-            pyos::rmtree(&work);
-            layouts = laid?;
+            self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
         let mut sim = simulate::Simulator::new(&p, self.env.seed, self.env.flavor.minor == 11);
         sim.layouts = layouts;
@@ -970,34 +962,6 @@ impl Run<'_> {
         self.result(data, lines.join("\n"))
     }
 
-    /// `oncemore build` of a DVD, on the production Env (step 10a, §435);
-    /// a build request, --at, and the Blu-ray, AVCHD and web builds are
-    /// not ported yet
-    fn build_disc(&mut self) -> Result<i32> {
-        let needs = "the build (encode, menu, the disc writers)";
-        if self.str("request").is_some_and(|r| !r.is_empty()) || self.str("at").is_some_and(|a| !a.is_empty()) {
-            return not_ported("build", needs);
-        }
-        let fmt = self.str("format").filter(|f| !f.is_empty());
-        let mut p = self.load(&self.str("project").unwrap_or_default(), true, fmt.as_deref())?;
-        let fmt = fmt.unwrap_or_else(|| p.disc.format.to_str());
-        if fmt != "dvd" {
-            return not_ported("build", needs);
-        }
-        let py311 = self.env.flavor.minor == 11;
-        let out = self.str("output").unwrap_or_default();
-        let (fast, keep, cache) = (self.flag("fast"), self.flag("keep_work"), !self.flag("no_cache"));
-        let font = self.env.font.clone();
-        let cands = font_candidates(&self.env.home);
-        let res = crate::prodenv::build_dvd(&mut p, &out, &mut self.rep, fast, keep, cache, font, cands, py311)?;
-        let human = format!(
-            "VIDEO_TS written to {} ({:.2} GiB)",
-            res.get("video_ts").map(Json::to_str).unwrap_or_default(),
-            res.get("bytes").map_or(0.0, Json::f) / (1u64 << 30) as f64
-        );
-        self.result(res, human)
-    }
-
     fn convert_chapter_menu(&mut self) -> Result<i32> {
         let title = self.str("title").unwrap_or_default();
         let build = |data: &Json, path: &str, check: bool| self.build(data, path, check, None);
@@ -1027,7 +991,7 @@ impl Run<'_> {
         if !given("project") || !given("names") {
             return oncemore_err("OncemoreError", "give a project and --names (or --template FILE.xlsx)", None);
         }
-        not_ported("chapters", "the silences and the marker sound found in the recording (silencechapters, ffmpeg)")
+        self.chapters_from_silence()
     }
 
     /// _chapter_title(project, wanted)
@@ -1118,11 +1082,11 @@ impl Run<'_> {
     }
 
     fn export_chapters(&mut self) -> Result<i32> {
-        let p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
-        let title = self.chapter_title(&p)?;
-        if title.clip_chapters {
-            return not_ported("export-chapters", "the clips' lengths (encode.probe) for a chapter at every clip");
+        let mut p = self.load(&self.str("project").unwrap_or_default(), false, None)?;
+        if self.chapter_title(&p)?.clip_chapters {
+            self.cx().apply_clips(&mut p)?; // (a chapter at every clip)
         }
+        let title = self.chapter_title(&p)?;
         let output = self.str("output");
         let fmt = match self.str("format").filter(|f| !f.is_empty()) {
             Some(f) => f,
@@ -1582,33 +1546,6 @@ pub fn contract() -> Json {
     ])
 }
 
-/// The commands that run for real here, and what each of the others needs.
-pub const NOT_PORTED_COMMANDS: [(&str, &str); 23] = [
-    ("doctor", "the programs' checks (tools)"),
-    ("init", "the sample project and its media (scaffold, ffmpeg)"),
-    ("testdisc", "the test disc's media (testdisc, ffmpeg)"),
-    ("split-disc", "the media checks (build.inspect, ffprobe)"),
-    ("import-psd", "the menu's pictures written (psdmenu's files)"),
-    ("scenes", "the scene changes found (encode, ffmpeg)"),
-    ("request", "the media checks (build.inspect, ffprobe)"),
-    ("build", "the build (encode, menu, the disc writers)"),
-    ("export-mp4", "the build (encode)"),
-    ("iso", "the build (encode, menu, the disc writers)"),
-    ("batch", "the build (encode, menu, the disc writers)"),
-    ("queue", "the build (encode, menu, the disc writers)"),
-    ("burn", "the burner (burn)"),
-    ("transcode", "the encoder (encode)"),
-    ("preview-menu", "the menus' pictures (menu, ffmpeg)"),
-    ("print-files", "the printables' pictures (printables, ffmpeg)"),
-    ("import-disc", "the disc reader (discread)"),
-    ("gui", "the app's server (web)"),
-    ("mcp", "the MCP server (mcp)"),
-    ("validate", "the media checks (build.inspect, ffprobe); --no-media runs"),
-    ("simulate", "the menus' layout (menu.MenuBuilder) and clips' lengths (encode.probe); --simple-layout runs"),
-    ("chapters", "the silences found (silencechapters, ffmpeg); --template runs"),
-    ("export-chapters", "the clips' lengths (encode.probe) for a chapter at every clip"),
-];
-
 /// `python -m oncemore ARGS`: the exit status; the output in `io`.
 pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
     let ns = match cli::parse(argv, env.flavor, env.columns, io) {
@@ -1624,8 +1561,24 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         return crate::mcp::serve(roots, env);
     }
     // -- end of step 8d --
+    if func == "cmd_gui" {
+        // (the app's server, as `oncemore-core gui` starts it)
+        let mut a = vec![];
+        let port = ns.get("port").map(Json::to_str).unwrap_or_default();
+        if !matches!(port.as_str(), "" | "0" | "None") {
+            a.push(format!("--port={port}"));
+        }
+        for (k, v) in [("no_browser", "--no-browser"), ("json", "--json"), ("verbose", "--verbose")] {
+            if ns.get(k).is_some_and(Json::truthy) {
+                a.push(v.into());
+            }
+        }
+        a.push(pypath::abspath(&ns.str("project").unwrap_or_else(|| ".".into())));
+        return crate::gui::main(&a);
+    }
     let mut r = Run { args: ns, env, rep: Reporter::new(json_mode, verbose, env.stderr_tty) };
-    let done = match func.as_str() {
+    r.rep.live = env.live;
+    let act = |r: &mut Run| match func.as_str() {
         "cmd_new" => r.new_project(),
         "cmd_validate" => r.validate(),
         "cmd_simulate" => r.simulate(),
@@ -1637,15 +1590,31 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
         "cmd_clean" => r.clean(),
         "cmd_cache" => r.cache(),
         "cmd_template" => r.template(),
-        "cmd_build" => r.build_disc(),
-        other => {
-            let name = other.trim_start_matches("cmd_").replace('_', "-");
-            let name = if name == "preview" { "preview-menu".to_string() } else { name };
-            let needs = NOT_PORTED_COMMANDS.iter().find(|(c, _)| *c == name).map_or("modules not ported yet", |x| x.1);
-            not_ported(&name, needs)
-        }
+        "cmd_build" => r.build_disc(false),
+        "cmd_iso" => r.build_disc(true),
+        "cmd_doctor" => r.doctor(),
+        "cmd_init" => r.init(),
+        "cmd_testdisc" => r.testdisc(),
+        "cmd_split_disc" => r.split_disc(),
+        "cmd_import_psd" => r.import_psd(),
+        "cmd_scenes" => r.scenes(),
+        "cmd_request" => r.request(),
+        "cmd_export_mp4" => r.export_mp4(),
+        "cmd_batch" => r.batch(),
+        "cmd_queue" => r.queue(),
+        "cmd_burn" => r.burn(),
+        "cmd_transcode" => r.transcode(),
+        "cmd_preview" => r.preview(),
+        "cmd_print_files" => r.print_files(),
+        "cmd_import_disc" => r.import_disc(),
+        other => not_ported(other.trim_start_matches("cmd_"), "modules not ported yet"),
     };
+    let (done, interrupted) = if env.live { media::on_interrupt(|| act(&mut r)) } else { (act(&mut r), false) };
     let code = match done {
+        Err(_) if interrupted => {
+            let _ = r.rep.error(&Json::str("interrupted"), &Json::Null, &[]);
+            130
+        }
         Ok(c) => c,
         Err(e) if e.kind == "NotPorted" => {
             let x = taken_apart(&e);
@@ -1666,10 +1635,10 @@ pub fn run(argv: &[String], env: &Env, io: &mut Io) -> i32 {
 
 // -- step 8d: what the MCP server runs of the command line (DECISIONS §422) --
 
-/// From now on this thread keeps the menu fonts it finds and measures, as
+/// From now on this process keeps the menu fonts it finds and measures, as
 /// a long-lived Python process keeps them (project._LABEL_FONTS).
 pub fn keep_fonts() {
-    KEEP_FONTS.with(|k| k.set(true));
+    KEEP_FONTS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// `func` run on `args` as mcp.Server.run_cli runs it: the JSON Lines its
@@ -1681,6 +1650,13 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
         "cmd_simulate" => r.simulate(),
         "cmd_convert_chapter_menu" => r.convert_chapter_menu(),
         "cmd_template" => r.template(),
+        // -- step 10c: with real programs (DECISIONS §437)
+        "cmd_doctor" => r.doctor(),
+        "cmd_init" => r.init(),
+        "cmd_testdisc" => r.testdisc(),
+        "cmd_preview" => r.preview(),
+        "cmd_chapters" => r.chapters(),
+        "cmd_import_psd" => r.import_psd(),
         other => not_ported(other, "modules not ported yet"),
     };
     (r.rep.out, done)
@@ -1691,6 +1667,26 @@ pub fn run_for_mcp(func: &str, args: Namespace, env: &Env) -> (String, Result<i3
 pub fn build_for_mcp(env: &Env, data: &Json, path: &str, check_files: bool) -> Result<Box<Project>> {
     let r = Run { args: Namespace::default(), env, rep: Reporter::new(true, false, false) };
     r.build(data, path, check_files, None)
+}
+
+/// The menu font of the project `data` at `path`, measured for its labels,
+/// as build_project's host has it (step 10c, the app server's)
+pub(crate) fn label_font(env: &Env, data: &Json, path: &str) -> Option<labels::Font> {
+    CliHost::new(env, data, path).font().cloned()
+}
+
+/// tools.os_failure(e): (message, hint) an OSError of a job is said as, with
+/// its code and params (None: another error)
+pub(crate) fn said_os(e: &PyErr) -> Option<(String, Json)> {
+    let os = ["OSError", "FileNotFoundError", "PermissionError", "IsADirectoryError", "NotADirectoryError", "FileExistsError"];
+    if !os.contains(&e.kind.as_str()) {
+        return None;
+    }
+    let (n, path) = os_parts(&e.message)?;
+    let host = crate::tools::ProcessHost::new("");
+    let f = crate::tools::os_failure(&host, n, Some(&path))?;
+    let r = taken_apart(&f);
+    Some((r.message, Json::Obj(r.extra)))
 }
 
 // -- end of step 8d --

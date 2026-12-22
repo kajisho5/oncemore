@@ -561,9 +561,12 @@ pub fn output_path(base: &str, show: &Show, d: &Disc, cache: Option<&str>, code:
     Ok(join(&join(&clips::cache_dir(base, cache), "slideshow"), &name))
 }
 
+/// How much is rendered, 0 to 1 (None: not asked)
+pub type OnProgress<'p> = Option<&'p mut dyn FnMut(f64)>;
+
 /// encode.run_ffmpeg as render calls it
 pub trait SlideHost {
-    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str) -> Result<()>;
+    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str, on_progress: OnProgress) -> Result<()>;
 }
 
 fn strings(v: &[&str]) -> Vec<String> {
@@ -572,7 +575,7 @@ fn strings(v: &[&str]) -> Vec<String> {
 
 /// render(show, disc, out, log): FFV1 and PCM in Matroska, a long show in
 /// pieces of CHUNK pictures
-pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, host: &mut dyn SlideHost) -> Result<String> {
+pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, host: &mut dyn SlideHost, mut on_progress: OnProgress) -> Result<String> {
     if show.slides.is_empty() {
         return oncemore("OncemoreError", "a slideshow needs at least one picture", vec![]);
     }
@@ -592,12 +595,13 @@ pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, ho
         cmd.push(d3);
         cmd.extend(strings(&["-f", "matroska"]));
         cmd.push(tmp.clone());
-        host.run_ffmpeg(&cmd, duration, log, "ffmpeg (slideshow)")?;
+        host.run_ffmpeg(&cmd, duration, log, "ffmpeg (slideshow)", on_progress)?;
         pyos::replace(&tmp, out)?;
         return Ok(out.to_string());
     }
     let parts: Vec<(usize, usize)> = (0..n).step_by(CHUNK).map(|a| (a, n.min(a + CHUNK))).collect();
     let mut files: Vec<String> = vec![];
+    let whole = (parts.len() + 1) as f64;
     let r = (|| -> Result<()> {
         for (j, &(a, b)) in parts.iter().enumerate() {
             let (args, fc, _) = graph(show, d, Some((a, b)), compensated)?;
@@ -607,7 +611,13 @@ pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, ho
             cmd.extend(["-filter_complex".to_string(), fc]);
             cmd.extend(strings(&["-map", "[v]", "-c:v", "ffv1", "-level", "3", "-f", "matroska"]));
             cmd.push(files.last().unwrap().clone());
-            host.run_ffmpeg(&cmd, share, &format!("{log}.{j}"), &format!("ffmpeg (slideshow pictures {}-{b})", a + 1))?;
+            let what = format!("ffmpeg (slideshow pictures {}-{b})", a + 1);
+            let mut part = |f: f64| {
+                if let Some(p) = on_progress.as_deref_mut() {
+                    p((j as f64 + f) / whole);
+                }
+            };
+            host.run_ffmpeg(&cmd, share, &format!("{log}.{j}"), &what, Some(&mut part))?;
         }
         let (m_args, m_chains) = music_graph(show, files.len(), compensated)?;
         let mut cmd: Vec<String> = vec![];
@@ -628,7 +638,9 @@ pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, ho
         cmd.push(d3.clone());
         cmd.extend(strings(&["-f", "matroska"]));
         cmd.push(tmp.clone());
-        host.run_ffmpeg(&cmd, duration.clone(), log, "ffmpeg (slideshow)")?;
+        let n = parts.len() as f64;
+        let mut last = on_progress.map(|p| move |f: f64| p((n + f) / whole));
+        host.run_ffmpeg(&cmd, duration.clone(), log, "ffmpeg (slideshow)", last.as_mut().map(|p| p as &mut dyn FnMut(f64)))?;
         pyos::replace(&tmp, out)
     })();
     for p in &files {
@@ -641,6 +653,7 @@ pub fn render(show: &Show, d: &Disc, out: &str, log: &str, compensated: bool, ho
 /// What ensure tells its reporter.
 pub trait SlideReporter {
     fn step(&mut self, step: &str, message: &str, item: &str);
+    fn progress(&mut self, step: &str, fraction: f64, item: &str);
 }
 
 /// ensure(title, disc, log, reporter): render unless the file is there
@@ -657,7 +670,8 @@ pub fn ensure(
     if pyos::isfile(source) {
         return Ok(false);
     }
-    if let Some(r) = reporter {
+    let mut reporter = reporter;
+    if let Some(r) = reporter.as_deref_mut() {
         let message = format!(
             "Rendering slideshow '{id}' ({} pictures, {}s)",
             show.slides.len(),
@@ -665,7 +679,8 @@ pub fn ensure(
         );
         r.step("slideshow", &message, id);
     }
-    render(show, d, source, log, compensated, host)?;
+    let mut progress = reporter.map(|r| move |f: f64| r.progress("slideshow", f, id));
+    render(show, d, source, log, compensated, host, progress.as_mut().map(|p| p as &mut dyn FnMut(f64)))?;
     Ok(true)
 }
 

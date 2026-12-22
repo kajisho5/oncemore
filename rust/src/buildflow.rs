@@ -27,7 +27,7 @@ use crate::pyos;
 use crate::pypath::{abspath, basename, dirname, join};
 use crate::sha256::Sha256;
 
-mod bd;
+pub mod bd;
 pub use bd::FlowInspect;
 
 pub const DVD_DTS_MAX: i64 = 1_536_000;
@@ -86,6 +86,12 @@ pub trait Env {
     /// probes of its plan (step 10a: the production Env, which answers
     /// the calls itself, reads them; DECISIONS §435)
     fn sees(&mut self, _p: &Project, _work: Option<&str>, _probes: &[(String, Json)]) {}
+    /// The plan of a Blu-ray build, once made (step 10b: its font, cues
+    /// and peak rate; DECISIONS §436)
+    fn sees_plan(&mut self, _plan: &Plan) {}
+    /// The project a link transition is drawn from (the HD one for a
+    /// Blu-ray), before linkfx.render (step 10b)
+    fn link_effects(&mut self, _drawn: &Project) {}
     /// The subtitle font subtitle_fit measures with (its `face`)
     fn subtitle_font(&mut self, _font: &Json) {}
 }
@@ -402,12 +408,15 @@ impl<'e> Build<'e> {
         self.env.call(name, obj(args))
     }
 
-    fn step(&mut self, step: &str, message: String, item: Option<&str>) {
+    fn step(&mut self, step: &str, message: String, item: Option<&str>) -> Result<()> {
+        // (a stopped job ends here: DECISIONS §188)
+        crate::tools::check_cancelled()?;
         let mut a = vec![s(step), Json::Str(message)];
         if let Some(i) = item {
             a.push(s(i));
         }
         self.env.report("step", a);
+        Ok(())
     }
 
     fn info(&mut self, message: String) {
@@ -856,6 +865,7 @@ impl<'e> Build<'e> {
             if p.titles[ti].slideshow.is_some() {
                 let id = p.titles[ti].id.clone();
                 let log = join(&dirname(&source), &format!("{id}.log"));
+                self.env.sees(p, None, &[]);
                 self.call("slideshow.ensure", vec![("title", s(&id)), ("source", s(&source)), ("log", Json::Str(log))])?;
             }
             let mut info;
@@ -1841,7 +1851,8 @@ impl<'e> Build<'e> {
                         "menu",
                         format!("Making transition {} of menu '{}' button '{}'", b.transition_effect.to_str(), m.id, b.id),
                         Some(&m.id.clone()),
-                    );
+                    )?;
+                    self.env.link_effects(&drawn);
                     self.call("linkfx.render", vec![("menu", s(&m.id)), ("button", s(&b.id)), ("out", s(&out)), ("font", font.clone())])?;
                 }
                 p.menus[mi].buttons[bi].transition = Some(out);
@@ -2231,7 +2242,7 @@ fn json_set_pair(v: &mut Vec<(String, Json)>, k: &str, x: Json) {
 }
 
 /// json.dumps(default=str): a Fraction ({"$frac": [n, d]}) as its text
-fn default_str(v: &Json) -> Json {
+pub fn default_str(v: &Json) -> Json {
     match v {
         Json::Obj(items) => {
             if items.len() == 1 && items[0].0 == "$frac" {
@@ -2814,7 +2825,7 @@ impl<'e> Build<'e> {
             };
             let cues = cues.clone();
             let lang = if sub.lang.truthy() { format!(", {}", sub.lang.to_str()) } else { String::new() };
-            self.step("subtitles", format!("Rendering {} subtitle(s) for '{}' (stream {}{lang})", cues.len(), t.id, j + 1), Some(&t.id));
+            self.step("subtitles", format!("Rendering {} subtitle(s) for '{}' (stream {}{lang})", cues.len(), t.id, j + 1), Some(&t.id))?;
             let style = track_style(p, &sub.style, 1.0)?;
             let x = self.call(
                 "subtitles.stream_xml",
@@ -3004,7 +3015,7 @@ impl<'e> Build<'e> {
         cache: bool,
         image_dir: Option<&str>,
     ) -> Result<Json> {
-        self.step("probe", "Checking sources".into(), None);
+        self.step("probe", "Checking sources".into(), None)?;
         let (infos, plan) = self.inspect(p, true, false, false, false, None)?;
         let mut all: Vec<String> = p.warnings.clone();
         all.extend(plan.get("warnings").as_arr().cloned().unwrap_or_default().iter().map(Json::to_str));
@@ -3042,7 +3053,7 @@ impl<'e> Build<'e> {
                 if self.cache_get(cache.as_deref(), &key, &out)?
                     && (!m.buttons_at_loop || self.cache_get(cache.as_deref(), &format!("{key}-intro"), &intro)?)
                 {
-                    self.step("menu", format!("Menu '{}' unchanged (cached)", m.id), Some(&m.id));
+                    self.step("menu", format!("Menu '{}' unchanged (cached)", m.id), Some(&m.id))?;
                     menu_files.push((m.id.clone(), if m.buttons_at_loop { Json::Arr(vec![s(&intro), s(&out)]) } else { s(&out) }));
                     let geoms = self.call("menu.layout", vec![("menu", s(&m.id))])?;
                     let canvas = self.call("menu.highlight_canvas", vec![("geoms", geoms.clone())])?;
@@ -3053,7 +3064,7 @@ impl<'e> Build<'e> {
                     )?;
                     continue;
                 }
-                self.step("menu", format!("Rendering menu '{}'", m.id), Some(&m.id));
+                self.step("menu", format!("Rendering menu '{}'", m.id), Some(&m.id))?;
                 let assets = self.call("menu.prepare", vec![("menu", s(&m.id)), ("work", s(&mbwork))])?;
                 self.call("menu.encode", vec![("menu", s(&m.id))])?;
                 let geoms = get(&assets, "buttons").clone();
@@ -3083,9 +3094,9 @@ impl<'e> Build<'e> {
             )?;
             let name = basename(path);
             if self.cache_get(cache.as_deref(), &key, &out)? {
-                self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name));
+                self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;
             } else {
-                self.step("menu", format!("Encoding transition '{name}'"), Some(&name));
+                self.step("menu", format!("Encoding transition '{name}'"), Some(&name))?;
                 self.call("menu.encode_transition", vec![("path", s(path)), ("out", s(&out))])?;
                 self.cache_put(Some(&store), &key, &out)?;
             }
@@ -3123,7 +3134,7 @@ impl<'e> Build<'e> {
                 }
                 let key = self.title_cache_key(p, &v, &info, &bps, fast)?;
                 if self.cache_get(cache.as_deref(), &key, &out)? {
-                    self.step("encode", format!("Title '{}' unchanged (cached)", v.id), Some(&t.id));
+                    self.step("encode", format!("Title '{}' unchanged (cached)", v.id), Some(&t.id))?;
                 } else {
                     let d = match info.get("duration") {
                         Some(d) => d.f(),
@@ -3139,7 +3150,7 @@ impl<'e> Build<'e> {
                             if fast { "1-pass" } else { "2-pass" }
                         ),
                         Some(&t.id),
-                    );
+                    )?;
                     self.call(
                         "encode.encode_title",
                         vec![
@@ -3164,7 +3175,7 @@ impl<'e> Build<'e> {
                     json_set_pair(&mut palettes, &t.id, pal);
                 }
                 if !t.buttons.is_empty() {
-                    self.step("subtitles", format!("Adding the buttons over '{}'", v.id), Some(&t.id));
+                    self.step("subtitles", format!("Adding the buttons over '{}'", v.id), Some(&t.id))?;
                     let (fnum, fden) = title_fps(&t, p);
                     out = self
                         .call(
@@ -3194,7 +3205,7 @@ impl<'e> Build<'e> {
             }
         }
 
-        self.step("author", "Writing VIDEO_TS (vtskit)".into(), None);
+        self.step("author", "Writing VIDEO_TS (vtskit)".into(), None)?;
         for sub in ["VIDEO_TS", "AUDIO_TS"] {
             let d = join(out_dir, sub);
             if pyos::isdir(&d) {
@@ -3364,7 +3375,7 @@ impl<'e> Build<'e> {
         let dual = p.disc.target == s("DVD9");
         let r = (|| -> Result<(Json, Json, Json)> {
             let result = self.build(p, &disc_dir, fast, true, Some(&work), cache, Some(&dirname(&out_iso)))?;
-            self.step("iso", format!("Writing {}", basename(&out_iso)), None);
+            self.step("iso", format!("Writing {}", basename(&out_iso)), None)?;
             let shift = if dual { self.layer_break_shift(p, &disc_dir, iso_tool)? } else { 0 };
             let label = p.disc.label.clone();
             let udf_name = os_(&p.disc.name);
@@ -3462,7 +3473,7 @@ impl<'e> Build<'e> {
 
     fn transcode_inner(&mut self, p: &mut Project, title_ids: Option<&[String]>, fast: bool) -> Result<Json> {
         self.call("tools.require", vec![("names", strs(&["ffmpeg".into(), "ffprobe".into()]))])?;
-        self.step("probe", "Checking sources".into(), None);
+        self.step("probe", "Checking sources".into(), None)?;
         let (infos, plan) = self.inspect(p, true, false, false, false, None)?;
         let cache = self.encode_cache_dir(p);
         let per = plan.get("per_title").as_arr().cloned().unwrap_or_default();
@@ -3490,6 +3501,7 @@ impl<'e> Build<'e> {
         ])?;
         let mut done: Vec<(String, Json)> = vec![];
         let work = self.env.mkdtemp("oncemore-transcode-")?;
+        self.env.sees(p, Some(&work), &plan.probes);
         let r = (|| -> Result<()> {
             pyos::makedirs(&join(&work, "logs"), false)?;
             for &i in &wanted {
@@ -3500,7 +3512,7 @@ impl<'e> Build<'e> {
                 let entry = join(&cache, &format!("{key}.mpg"));
                 if pyos::isfile(&entry) {
                     self.job_use(&entry);
-                    self.step("encode", format!("Title '{}' already transcoded", t.id), Some(&t.id));
+                    self.step("encode", format!("Title '{}' already transcoded", t.id), Some(&t.id))?;
                     json_set_pair(&mut done, &t.id, s("cached"));
                     continue;
                 }
@@ -3512,7 +3524,7 @@ impl<'e> Build<'e> {
                     "encode",
                     format!("Transcoding title '{}' ({}s, {} Mbit/s)", t.id, fixed(d, 1), fixed(bps.f() / 1e6, 2)),
                     Some(&t.id),
-                );
+                )?;
                 let out = join(&work, &format!("{}.mpg", t.id));
                 self.call(
                     "encode.encode_title",

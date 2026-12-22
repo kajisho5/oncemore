@@ -201,6 +201,11 @@ pub fn scale_menu(m: &Menu, d: &Disc, probe: &mut dyn FnMut(&str) -> Result<Json
 pub fn hd_project(p: &Project, probe: &mut dyn FnMut(&str) -> Result<Json>) -> Result<Project> {
     let mut out = p.clone();
     out.disc.aspect = "16:9".into();
+    // (HDDisc, made first as Python makes it: the frame's size, and the
+    // arrow keys worked out with the map's kx, ky as nav_scale; step 10b, §436)
+    let (fw, fh) = frame_size(&p.disc)?;
+    let (kx, _, ky) = frame_map(&p.disc)?;
+    out.disc.hd = Some((fw, fh, kx, ky));
     out.menus = p.menus.iter().map(|m| scale_menu(m, &p.disc, probe)).collect::<Result<Vec<_>>>()?;
     Ok(out)
 }
@@ -411,4 +416,288 @@ pub fn decoration_buttons(
         });
     }
     Ok(out)
+}
+
+// -- the Interactive Graphics stream and the menu clip (step 10b, §436) --------------
+
+/// STILL_SECONDS: a still menu's clip; the playlist holds its last picture
+pub const STILL_SECONDS: f64 = 1.0;
+
+/// The commands a menu's button runs (bluray.Nav's `button`, or a pop-up's own).
+pub type Commands<'c> = &'c mut dyn FnMut(&crate::model::Button) -> Result<Vec<Vec<u8>>>;
+
+fn shape_in(c: &Json, shape: &[u8]) -> Result<Option<Vec<u8>>> {
+    if !c.truthy() {
+        return Ok(None);
+    }
+    let rgba = png4::parse_color(&c.to_str())?;
+    let px: Vec<u8> = rgba.iter().map(|v| *v as u8).collect();
+    let mut out = Vec::with_capacity(shape.len() * 4);
+    for p in shape {
+        if *p != 0 {
+            out.extend_from_slice(&px);
+        } else {
+            out.extend_from_slice(&[0, 0, 0, 0]);
+        }
+    }
+    Ok(Some(out))
+}
+
+/// ig_stream(menu, geoms, canvas, commands, frame_rate, follow_selection,
+/// look): the menu's buttons as an IG stream (.sup layout), made by
+/// bdmvkit's igs.ig_stream from each button's state pictures
+#[allow(clippy::too_many_arguments)]
+pub fn ig_stream(
+    menu: &Menu,
+    geoms: &[crate::menu::ButtonGeom],
+    canvas: &crate::png4::Canvas,
+    commands: Commands,
+    frame_rate: i64,
+    follow_selection: bool,
+    look: Option<&[u8]>,
+) -> Result<Vec<u8>> {
+    use bdmvkit::igs;
+    let ids: Vec<&str> = geoms.iter().map(|g| g.id.as_str()).collect();
+    let w_canvas = canvas.width;
+    let crops = match look {
+        Some(l) => {
+            let rects: Vec<[i64; 4]> = geoms.iter().map(|g| g.rect).collect();
+            Some(popup_states(&menu.highlight_color.to_str(), &menu.select_color.to_str(), &rects, w_canvas, &canvas.pixels, l)?)
+        }
+        None => None,
+    };
+    let mut buttons: Vec<igs::Button> = vec![];
+    for (k, g) in geoms.iter().enumerate() {
+        let [x0, y0, x1, y1] = g.rect;
+        let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
+        let (normal, selected, activated) = match &crops {
+            Some(c) if !c.is_empty() => {
+                let [n, s, a] = c[k].clone();
+                (Some(n), Some(s), Some(a))
+            }
+            _ => {
+                let mut shape = vec![];
+                for yy in 0..h {
+                    let s = ((y0 + yy) * w_canvas + x0).max(0) as usize;
+                    let e = (s + w.max(0) as usize).min(canvas.pixels.len());
+                    shape.extend_from_slice(&canvas.pixels[s.min(e)..e]);
+                }
+                (
+                    shape_in(&menu.normal_color, &shape)?,
+                    shape_in(&menu.highlight_color, &shape)?,
+                    shape_in(&menu.select_color, &shape)?,
+                )
+            }
+        };
+        let nav: Vec<(String, String)> = ["up", "down", "left", "right"]
+            .iter()
+            .map(|d| {
+                let to = g.nav.get(d).and_then(Json::as_str).filter(|t| ids.contains(t));
+                (d.to_string(), to.map_or_else(|| g.id.clone(), str::to_string))
+            })
+            .collect();
+        let Some(b) = menu.buttons.iter().find(|b| b.id == g.id) else {
+            return raise("KeyError", py::repr_str(&g.id));
+        };
+        let cmds = commands(b)?;
+        buttons.push(igs::Button {
+            id: g.id.clone(),
+            x: x0,
+            y: y0,
+            w,
+            h,
+            selected: selected.unwrap_or_default(),
+            activated,
+            normal,
+            commands: cmds,
+            nav,
+            auto: g.auto,
+        });
+    }
+    let default = menu.default_button.as_str().filter(|d| ids.contains(d)).map(str::to_string);
+    if let Some(l) = look {
+        if menu.popup_shows.as_str().unwrap_or("buttons") == "all" && !buttons.is_empty() {
+            let rects: Vec<[i64; 4]> = geoms.iter().map(|g| g.rect).collect();
+            let home = default.clone().unwrap_or_else(|| buttons[0].id.clone());
+            buttons.extend(decoration_buttons(l, &rects, canvas.width, canvas.height, &home)?);
+        }
+    }
+    let o = igs::Options {
+        frame_rate,
+        default: default.as_deref(),
+        popup: look.is_some(),
+        button_offset: menu.button_offset.f() as i64,
+        follow_selection,
+        size: (canvas.width, canvas.height),
+    };
+    match igs::ig_stream(&buttons, &o) {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            let e = crate::bluray::bd_error(e);
+            if e.kind == "BdmvError" {
+                return crate::errors::oncemore("OncemoreError", format!("menu {}: {}", py::repr_str(&menu.id), e.message), vec![]);
+            }
+            Err(e)
+        }
+    }
+}
+
+/// popup_stream(project, menu, work, font, commands, frame_rate): `menu`
+/// (of the HD project, which `mb` was made with) as a pop-up menu: drawn
+/// without its background, its buttons an IG stream with a pop-up
+/// composition (.sup)
+pub fn popup_stream(mb: &mut crate::menu::MenuBuilder, menu: &Menu, commands: Commands, frame_rate: i64) -> Result<String> {
+    use crate::pypath::join;
+    let geoms = mb.layout(menu, None)?;
+    let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
+    let (inputs, graph) = mb.compose(menu, true, false)?;
+    let raw = join(&mb.work, &format!("{}.popup.rgba", menu.id));
+    let mut cmd: Vec<String> = vec![mb.ff(), "-hide_banner".into(), "-nostdin".into(), "-y".into()];
+    cmd.extend(inputs);
+    for x in ["-filter_complex", &graph, "-map", "[out]", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", &raw] {
+        cmd.push(x.to_string());
+    }
+    mb.run(
+        &cmd,
+        crate::tools::RunOpts {
+            cwd: Some(mb.work.clone()),
+            log: Some(join(&mb.logs, &format!("menu-{}-popup.log", menu.id))),
+            what: Some(format!("ffmpeg (pop-up menu {})", menu.id)),
+            timeout: Some(Json::Int(600)),
+            ..Default::default()
+        },
+    )?;
+    let look = std::fs::read(&raw).map_err(|e| crate::pypath::os_error(&e, &raw))?;
+    if look.len() as i64 != canvas.width * canvas.height * 4 {
+        return crate::errors::oncemore(
+            "OncemoreError",
+            format!("menu {}: the pop-up picture has the wrong size", py::repr_str(&menu.id)),
+            vec![],
+        );
+    }
+    let sup = join(&mb.work, &format!("{}.popup.sup", menu.id));
+    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, false, Some(&look))?;
+    crate::pyos::write(&sup, &data)?;
+    Ok(sup)
+}
+
+/// encode_menu(project, menu, work, font, commands, max_bps, fast,
+/// on_progress): one menu drawn and encoded as a Blu-ray menu clip; `mb`
+/// made with the HD project. {"m2ts", "still", "loop_point", "audio"}
+/// (and "still_time")
+pub fn encode_menu(
+    mb: &mut crate::menu::MenuBuilder,
+    menu: &Menu,
+    work: &str,
+    commands: Commands,
+    max_bps: &Json,
+    fast: bool,
+    on_progress: &mut dyn FnMut(f64),
+) -> Result<Json> {
+    use crate::bluray;
+    use crate::pypath::join;
+    use bdmvkit::formats::{AUDIO_PID, IG_PID, VIDEO_PID};
+    let fixed = |x: f64| py::fixed(x, 3);
+    mb.longest = None;
+    let geoms = mb.layout(menu, None)?;
+    let canvas = mb.highlight_canvas(&geoms, None, false, &|_| 1)?;
+    let disc = mb.p.disc.clone();
+    let fps = disc.fps();
+    let video = disc.bluray_video.as_str().map_or_else(|| disc.bluray_video.to_str(), str::to_string);
+    let (_, frame_rate) = bluray::bd_format(fps, &video)?;
+    let sup = join(&mb.work, &format!("{}.ig.sup", menu.id));
+    let follow = mb.p.entry_buttons()?.iter().any(|(k, _)| *k == menu.id);
+    let data = ig_stream(menu, &geoms, &canvas, commands, frame_rate, follow, None)?;
+    crate::pyos::write(&sup, &data)?;
+    let some = |p: &Option<String>| p.as_deref().filter(|x| !x.is_empty()).map(str::to_string);
+    let music = match some(&menu.audio) {
+        Some(a) => Some(a),
+        None => match some(&menu.background_video) {
+            Some(bv) if mb.probe(&bv)?.get("has_audio").is_some_and(Json::truthy) => Some(bv),
+            _ => None,
+        },
+    };
+    let still = plays_still(menu);
+    let held = still || menu.still;
+    let dur = if still { STILL_SECONDS } else { mb.menu_duration(menu)? };
+    let (num, den) = bluray::bd_fps(fps, &video);
+    let mut finish = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1".to_string();
+    if menu.fade_in != 0.0 && !still {
+        finish = format!("fade=t=in:st=0:d={},", fixed(menu.fade_in)) + &finish;
+    }
+    let mut aout = String::new();
+    if menu.fade_out != 0.0 && !still {
+        let (vout, a) = crate::menu::fade_out_filters(menu, dur);
+        aout = a;
+        finish = vout + &finish;
+    }
+    let (mut inputs, mut graph);
+    if some(&menu.background_video).is_some() || crate::menu::animated(menu) {
+        let (i, g) = mb.compose(menu, false, true)?;
+        inputs = i;
+        graph = g.replace("[out]", "[menu]") + &format!(";[menu]{finish}[v]");
+    } else {
+        let base = mb.render_base(menu)?;
+        inputs = vec!["-loop".into(), "1".into(), "-framerate".into(), format!("{num}/{den}"), "-t".into(), fixed(dur), "-i".into(), base];
+        graph = format!("[0:v]{finish}[v]");
+    }
+    let mut n = inputs.iter().filter(|x| *x == "-i").count();
+    let mut maps: Vec<String> = vec!["-map".into(), "[v]".into()];
+    let mut audio: Vec<String> = vec![];
+    if music.is_some() {
+        let src = if let Some(a) = some(&menu.audio) {
+            inputs.push("-i".into());
+            inputs.push(a);
+            let s = format!("[{n}:a:0]");
+            n += 1;
+            s
+        } else {
+            "[0:a:0]".to_string()
+        };
+        let mut afade = if menu.fade_in != 0.0 { format!(",afade=t=in:st=0:d={}", fixed(menu.fade_in)) } else { String::new() };
+        if menu.fade_out != 0.0 {
+            afade += &aout;
+        }
+        graph += &format!(";{src}aresample=48000{afade},apad[a]");
+        maps.extend(["-map".into(), "[a]".into()]);
+        audio = vec!["-c:a".into(), "ac3".into(), "-b:a".into(), "192000".into(), "-ac".into(), "2".into(), "-streamid".into(),
+                     format!("1:{AUDIO_PID}")];
+    }
+    if menu.buttons_at_loop && !still {
+        inputs.extend(["-itsoffset".into(), fixed(menu.loop_point)]);
+    }
+    inputs.extend(["-f".into(), "sup".into(), "-i".into(), sup.clone()]);
+    maps.extend(["-map".into(), format!("{n}:0")]);
+    let keys: Vec<f64> = if menu.loop_point != 0.0 && !still { vec![menu.loop_point] } else { vec![] };
+    let vargs = bluray::stream_video_args(fps, max_bps, fast, &keys, &video, None, false)?;
+    let m2ts = join(&mb.work, &format!("{}.m2ts", menu.id));
+    let ig_index = if music.is_some() { 2 } else { 1 };
+    let mut args = inputs;
+    args.extend(["-filter_complex".into(), graph]);
+    args.extend(maps);
+    args.extend(vargs);
+    args.extend(audio);
+    args.extend(["-c:s".into(), "copy".into(), "-streamid".into(), format!("0:{VIDEO_PID}"), "-streamid".into(),
+                 format!("{ig_index}:{IG_PID}"), "-t".into(), fixed(dur)]);
+    args.extend(bluray::m2ts_args(&m2ts));
+    let log = join(&join(work, "logs"), &format!("menu-{}-bd.log", menu.id));
+    let cwd = mb.work.clone();
+    let what = format!("ffmpeg (menu {})", menu.id);
+    let mut through = bluray::through_nulls();
+    mb.encoder(|e| {
+        let th: crate::encode::Through = &mut through;
+        e.run_ffmpeg(&args, dur, &log, Some(on_progress), Some(&cwd), &what, Some(th))
+    })?;
+    bdmvkit::encode::patch_ig_stream_type(&m2ts).map_err(bluray::bd_error)?;
+    let mut out = vec![
+        ("m2ts".to_string(), Json::Str(m2ts)),
+        ("still".to_string(), Json::Bool(held)),
+        ("loop_point".to_string(), if held { Json::Int(0) } else { Json::Float(menu.loop_point) }),
+        ("audio".to_string(), Json::Bool(music.is_some())),
+    ];
+    if held && !matches!(menu.loop_, Json::Null) {
+        let d = mb.menu_duration(menu)?;
+        out.push(("still_time".into(), Json::Int(py::round_i(d).clamp(1, 65535))));
+    }
+    Ok(Json::Obj(out))
 }

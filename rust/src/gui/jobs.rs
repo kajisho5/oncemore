@@ -4,9 +4,8 @@
 //! stops while it is paused, the estimate of the time left, and the queue of
 //! builds. macOS is kept awake while a job runs (caffeinate, §187).
 //!
-//! No kind of job is ported yet (build, transcode, slideshows and burn need
-//! encode, build and burn): the registry, its endpoints and its rules are
-//! here, and a job is run by `App::start_job` with the work given.
+//! The registry and its rules are here; a job is run by `App::start_job`
+//! (gui/work.rs) with the work given (§437).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,86 +13,18 @@ use std::time::Instant;
 
 use crate::json::Json;
 use crate::report::Eta;
+use crate::tools::CancelToken;
 
-/// tools.CancelToken: cancelled, paused (with its time kept apart), and
-/// unpausable while a step that may not stop runs.
-pub struct CancelToken {
-    pub cancelled: AtomicBool,
-    state: Mutex<PauseState>,
-    origin: Instant,
+/// time.monotonic() in this process: seconds since the first ask
+pub fn clock() -> f64 {
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
-#[derive(Default)]
-struct PauseState {
-    paused_at: Option<f64>,
-    paused_total: f64,
-    unpausable: u32,
-}
-
-impl Default for CancelToken {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl CancelToken {
-    pub fn new() -> CancelToken {
-        CancelToken {
-            cancelled: AtomicBool::new(false),
-            state: Mutex::new(PauseState::default()),
-            origin: Instant::now(),
-        }
-    }
-
-    /// time.monotonic() as this token counts it
-    pub fn monotonic(&self) -> f64 {
-        self.origin.elapsed().as_secs_f64()
-    }
-
-    pub fn is_cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
-    }
-
-    pub fn paused(&self) -> bool {
-        self.state.lock().unwrap().paused_at.is_some()
-    }
-
-    pub fn pausable(&self) -> bool {
-        self.state.lock().unwrap().unpausable == 0
-    }
-
-    /// the clock with the time paused taken off
-    pub fn clock(&self, now: f64) -> f64 {
-        let s = self.state.lock().unwrap();
-        let held = s.paused_at.map_or(0.0, |at| now - at);
-        now - s.paused_total - held
-    }
-
-    pub fn cancel(&self) {
-        self.cancelled.store(true, Ordering::SeqCst);
-        let mut s = self.state.lock().unwrap();
-        if let Some(at) = s.paused_at.take() {
-            s.paused_total += self.origin.elapsed().as_secs_f64() - at;
-        }
-    }
-
-    pub fn pause(&self) -> bool {
-        let mut s = self.state.lock().unwrap();
-        if self.is_cancelled() || s.unpausable > 0 {
-            return false;
-        }
-        if s.paused_at.is_none() {
-            s.paused_at = Some(self.origin.elapsed().as_secs_f64());
-        }
-        true
-    }
-
-    pub fn resume(&self) {
-        let mut s = self.state.lock().unwrap();
-        if let Some(at) = s.paused_at.take() {
-            s.paused_total += self.origin.elapsed().as_secs_f64() - at;
-        }
-    }
+/// tools.CancelToken(low): what stops, pauses or lowers the programs of a
+/// job (or of a request that can be stopped)
+pub fn token(low: bool) -> Arc<CancelToken> {
+    Arc::new(CancelToken::new(low, Box::new(clock)))
 }
 
 /// A job's reporter: the events, the weights of its work and the estimate.
@@ -162,7 +93,7 @@ impl Events {
 pub struct Job {
     pub id: String,
     pub kind: String,
-    pub token: CancelToken,
+    pub token: Arc<CancelToken>,
     pub reporter: Mutex<Events>,
     pub done: AtomicBool,
     pub out: Mutex<JobEnd>,
@@ -181,8 +112,10 @@ pub struct JobEnd {
 }
 
 impl Job {
-    pub fn new(id: String, kind: &str) -> Job {
-        let token = CancelToken::new();
+    /// `low`: its programs run at a lower priority (Preferences; §236)
+    pub fn new(id: String, kind: &str, low: bool) -> Job {
+        // (a burn's writer keeps its priority)
+        let token = token(kind != "burn_image" && low);
         let started = token.monotonic();
         Job {
             id,
@@ -205,13 +138,13 @@ impl Job {
 
     /// JobReporter.remaining()
     pub fn remaining(&self) -> Option<f64> {
-        let now = self.token.clock(self.token.monotonic());
+        let now = self.token.clock(None);
         self.reporter.lock().unwrap().eta.remaining(now)
     }
 
     /// An event of the job (as Reporter's methods make them)
     pub fn emit(&self, obj: Vec<(String, Json)>) {
-        let now = self.token.clock(self.token.monotonic());
+        let now = self.token.clock(None);
         self.reporter.lock().unwrap().emit(obj, now);
     }
 
@@ -228,7 +161,7 @@ impl Job {
         let end = self.out.lock().unwrap();
         let left = if done { None } else { self.remaining() };
         let now = end.ended.unwrap_or_else(|| self.token.monotonic());
-        let elapsed = crate::py::round_to(self.token.clock(now) - self.started, 1);
+        let elapsed = crate::py::round_to(self.token.clock(Some(now)) - self.started, 1);
         let o = |v: Option<bool>| v.map_or(Json::Null, Json::Bool);
         Json::Obj(vec![
             ("job".into(), Json::str(&self.id)),
@@ -249,7 +182,7 @@ impl Job {
             ),
             (
                 "cancelling".into(),
-                Json::Bool(self.token.is_cancelled() && !done),
+                Json::Bool(self.token.cancelled() && !done),
             ),
             ("cancelled".into(), Json::Bool(end.cancelled)),
         ])
@@ -340,11 +273,11 @@ mod tests {
 
     #[test]
     fn pausing_stops_the_clock() {
-        let t = CancelToken::new();
+        let t = token(false);
         assert!(t.pause());
         assert!(t.paused());
         let at = t.monotonic();
-        assert!((t.clock(at + 10.0) - t.clock(at)).abs() < 1e-9);
+        assert!((t.clock(Some(at + 10.0)) - t.clock(Some(at))).abs() < 1e-9);
         t.resume();
         assert!(!t.paused());
         t.cancel();

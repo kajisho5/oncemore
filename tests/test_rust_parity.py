@@ -89,6 +89,7 @@ CI installs both on Ubuntu and macOS and fails if anything is skipped there.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -808,10 +809,10 @@ class RustParity(unittest.TestCase):
     # -- end of step 8c
 
 # -- step 7d: the GUI server's frame, both servers asked the same (DECISIONS §416) --
-from tests.rust_gui_parity import RustGuiParity  # noqa: E402,F401
+from tests.rust_gui_parity import RustGuiMedia, RustGuiParity  # noqa: E402,F401
 # -- end of step 7d --
 # -- step 8d: the MCP server, both fed the same sessions (DECISIONS §422) --
-from tests.rust_mcp_parity import RustMcpParity  # noqa: E402,F401
+from tests.rust_mcp_parity import BackupsOfOneSecond, RustMcpParity  # noqa: E402,F401
 # -- end of step 8d --
 # step 7e: the command line (DECISIONS §417)
 @unittest.skipUnless(CARGO, "cargo is not installed")
@@ -907,13 +908,15 @@ class RustCommandLine(unittest.TestCase):
         ver = ".".join(map(str, sys.version_info[:3]))
         folder = os.path.join(self.tmp, "laid")
         template = os.path.join(self.tmp, "laid-template")
-        ws = self.M.workspace(self.rng, template)
+        import random
+        rng = random.Random("laid-437")
+        ws = self.M.workspace(rng, template)
         names = [n for n, data in sorted(ws["projects"].items())
                  if isinstance(data, dict) and not any(isinstance(t, dict) and t.get("clips")
                                                        for t in data.get("titles") or [])]
         shown = 0
         for name in names[:10] + ["basic"]:
-            keys = ",".join(self.rng.choice(self.M.KEYS[:14]) for _ in range(self.rng.randint(1, 6)))
+            keys = ",".join(rng.choice(self.M.KEYS[:14]) for _ in range(rng.randint(1, 6)))
             for extra in ([], ["--json"]):
                 got = []
                 for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
@@ -964,24 +967,350 @@ class RustCommandLine(unittest.TestCase):
             self.assertGreater(len(got[0]), 4, make)
             self.assertEqual(got[0], got[1], make)
 
-    def test_not_ported_commands(self):
-        # the commands whose work is not ported read their arguments in
-        # full, then stop with a clear message and status 69
-        for argv in self.M.not_ported_vectors(self.rng, self.tmp):
-            for json_mode in (False, True):
-                r = subprocess.run([BIN, "cli"] + argv + (["--json"] if json_mode else []), capture_output=True,
-                                   text=True, cwd=self.tmp, env=dict(os.environ, COLUMNS="80"))
-                self.assertEqual(r.returncode, 69, (argv, r.stderr))
-                if json_mode:
-                    line = json.loads(r.stdout)
-                    self.assertEqual((line["event"], line["code"]), ("error", "not_ported"), argv)
-                    self.assertIn("is not in the Rust core yet", line["message"])
+    def both_build(self, folder, src, argv, name, cache=False):
+        """Runs `argv` with Python, then with the Rust command line; returns
+        each side's output tree hashed (path: sha256). cache: each side its
+        own cache folder (the link transitions are named by a key of each
+        side's code)."""
+        import hashlib
+        ver = ".".join(map(str, sys.version_info[:3]))
+        got = []
+        for k, cmd in enumerate(([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver])):
+            out = os.path.join(folder, f"{name}{k}")
+            env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                       ONCEMORE_CONFIG=os.path.join(folder, "config"))
+            if cache:
+                env["ONCEMORE_CACHE"] = os.path.join(folder, f"cache-{name}{k}")
+            r = subprocess.run(cmd + argv(out), capture_output=True, text=True, env=env, cwd=folder)
+            self.assertEqual(r.returncode, 0, (cmd, r.stdout[-2000:], r.stderr[-2000:]))
+            files = {}
+            for d, dirs, names in os.walk(out):
+                dirs[:] = sorted(x for x in dirs if x != ".work")
+                for n in sorted(names):
+                    with open(os.path.join(d, n), "rb") as f:
+                        files[os.path.relpath(os.path.join(d, n), out)] = hashlib.sha256(f.read()).hexdigest()
+            got.append(files)
+        return got
+
+    def test_build_bluray(self):
+        # step 10b (§436): `build` of a Blu-ray and of an AVCHD folder runs in
+        # Rust; the test disc (menus with a pop-up, a motion menu, subtitles,
+        # buttons over a title) gives the same BDMV and CERTIFICATE files
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        folder = os.path.join(self.tmp, "build-bd")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        src = os.path.join(folder, "testdisc")
+        r = subprocess.run([sys.executable, "-m", "oncemore", "testdisc", src, "--format", "bluray"],
+                           capture_output=True, text=True, env=env, cwd=folder)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for fmt, index in (("bluray", os.path.join("BDMV", "index.bdmv")),
+                           ("avchd", os.path.join("PRIVATE", "AVCHD", "BDMV", "INDEX.BDM"))):
+            got = self.both_build(folder, src, lambda out: ["build", src, "-o", out, "--format", fmt,
+                                                            "--no-cache", "--fast"], fmt)
+            self.assertGreater(len(got[0]), 20, fmt)
+            self.assertIn(index, got[0])
+            self.assertEqual(got[0], got[1], fmt)
+
+    def test_effects_and_iso(self):
+        # step 10b (§436): a slideshow and link transitions made by oncemore
+        # (slideshow.ensure, linkfx.render) on a DVD, and `iso` of a DVD and
+        # of a Blu-ray. udfkit stamps an image with the time it is written,
+        # so Python writes its image with the clock set to the Rust image's
+        # date (read from its UDF Primary Volume Descriptor).
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        import datetime
+        import struct
+        from tests import test_link_effects
+        folder = os.path.join(self.tmp, "build-fx")
+        shutil.rmtree(folder, ignore_errors=True)
+        src = os.path.join(folder, "fx")
+        os.makedirs(src)
+        test_link_effects.make(src)
+        for n, lavfi in (("p1.png", "testsrc=s=640x480"), ("p2.png", "smptebars=s=800x600")):
+            subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", lavfi,
+                            "-frames:v", "1", os.path.join(src, n)], check=True)
+        path = os.path.join(src, "project.oncemore.json")
+        with open(path) as f:
+            data = json.load(f)
+        data["titles"].append({"id": "show", "end_action": "menu:main", "slideshow": {
+            "slides": [{"image": "p1.png", "duration": 2}, {"image": "p2.png", "duration": 2}],
+            "transition": "dissolve"}})
+        data["menus"][0]["buttons"].append({"id": "sh", "label": "SHOW", "x": 100, "y": 250,
+                                            "action": "title:show"})
+        with open(path, "w") as f:
+            json.dump(data, f)
+        got = self.both_build(folder, src, lambda out: ["build", src, "-o", out, "--format", "dvd",
+                                                        "--no-cache", "--fast"], "dvd", cache=True)
+        self.assertEqual(len(got[0]), 6)
+        self.assertEqual(got[0], got[1])
+
+        def image_date(image):
+            with open(image, "rb") as f:
+                for sector in range(16, 512):
+                    f.seek(sector * 2048)
+                    d = f.read(2048)
+                    ident, = struct.unpack_from("<H", d, 0)
+                    where, = struct.unpack_from("<I", d, 12)
+                    if ident == 1 and where == sector:
+                        y, mo, da, h, mi, se = struct.unpack_from("<HBBBBB", d, 378)
+                        return datetime.datetime(y, mo, da, h, mi, se, tzinfo=datetime.timezone.utc)
+            self.fail(f"no primary volume descriptor in {image}")
+
+        fixed = ("import datetime as dt, runpy, sys, types\n"
+                 "from oncemore._vendor.udfkit import dvd, bluray\n"
+                 "at = dt.datetime.fromisoformat(sys.argv.pop(1))\n"
+                 "class D(dt.datetime):\n"
+                 "    @classmethod\n"
+                 "    def now(cls, tz=None):\n"
+                 "        return at\n"
+                 "m = types.ModuleType('datetime'); m.__dict__.update(dt.__dict__); m.datetime = D\n"
+                 "dvd.datetime = bluray.datetime = m\n"
+                 "sys.argv[0] = 'oncemore'\n"
+                 "runpy.run_module('oncemore', run_name='__main__', alter_sys=True)\n")
+        # (the Blu-ray image of the project without its slideshow and link
+        # transitions: their HD encodes differ from one Python build to the next)
+        plain = os.path.join(folder, "plain")
+        shutil.copytree(src, plain)
+        bare = test_link_effects.project_data()
+        for m in bare["menus"]:
+            for b in m["buttons"]:
+                b.pop("transition_effect", None)
+                b.pop("transition_duration", None)
+        with open(os.path.join(plain, "project.oncemore.json"), "w") as f:
+            json.dump(bare, f)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        ver = ".".join(map(str, sys.version_info[:3]))
+        for fmt, project in (("dvd", src), ("bluray", plain)):
+            images = []
+            for k in (1, 0):
+                image = os.path.join(folder, f"{fmt}{k}.iso")
+                argv = ["iso", project, "-o", image, "--format", fmt, "--fast", "--no-cache"]
+                if k:
+                    cmd = [BIN, "cli-as", ver] + argv
                 else:
-                    self.assertIn("is not in the Rust core yet", r.stderr)
-                    self.assertIn("python -m oncemore", r.stderr)
-            # (and a bad argument is refused first, as Python refuses it)
-            r = subprocess.run([BIN, "cli"] + argv + ["--no-such-option"], capture_output=True, cwd=self.tmp)
-            self.assertEqual(r.returncode, 2, argv)
+                    cmd = [sys.executable, "-c", fixed, image_date(images[0]).isoformat()] + argv
+                r = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=folder)
+                self.assertEqual(r.returncode, 0, (fmt, k, r.stdout[-2000:], r.stderr[-2000:]))
+                images.append(image)
+            with open(images[0], "rb") as a, open(images[1], "rb") as b:
+                self.assertTrue(a.read() == b.read(), fmt)
+
+    # -- step 10c (§437): the commands that read media ------------------------------
+
+    def media_space(self, name):
+        """A folder with the sample project (basic/), a project to split
+        and a few files the commands read, made by Python."""
+        folder = os.path.join(self.tmp, name + "-template")
+        os.makedirs(folder)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                   ONCEMORE_CONFIG=os.path.join(folder, "config"))
+        r = subprocess.run([sys.executable, "-m", "oncemore", "init", "basic"], capture_output=True, text=True,
+                           env=env, cwd=folder)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return folder
+
+    def left(self, folder):
+        """The files left: a cached encode by its content (its name holds a
+        hash of each side's own code), a disc image without its bytes (they
+        hold the time it was written)."""
+        out = {}
+        for path, h in self.M._listing(folder).items():
+            path = re.sub(r"(\.oncemore-backup/project)-[\d-]+", r"\1-TIME", path)
+            m = re.match(r"cache/([^/]+)/(encode|slideshow|linkfx)/[^/]+(\.\w+)$", path)
+            if path == "images/manifest.json":  # (the list of a batch: the clock's times, an image's hash)
+                with open(os.path.join(folder, path)) as f:
+                    h = re.sub(r"\d{4}-\d\d-\d\dT[^\"]*", "TIME", self.said(f.read()))
+            if path.endswith(".mkv"):        # (ffmpeg writes a random id in each)
+                h = os.path.getsize(os.path.join(folder, path))
+            out[f"cache/{m[1]}/{m[2]}/{h}{m[3]}" if m else path] = "image" if path.endswith(".iso") else h
+        return out
+
+    @staticmethod
+    def said(text):
+        """What a run printed, without the progress (it is the clock's) and
+        the name of a backup."""
+        text = "".join(ln for ln in text.splitlines(True) if '"event": "progress"' not in ln)
+        text = re.sub(r'(sha256"?:? "?)[0-9a-f]{64}', r"\1SHA", text)      # (of an image, stamped with its time)
+        return re.sub(r"\.oncemore-backup/[^)\" ]+", ".oncemore-backup/NAME", text)
+
+    def both_run(self, template, runs, extra_env=None):
+        """Every run of `runs` (argument lists, one after the other in the
+        same folder, a copy of `template`) with Python and with Rust: the
+        status, the output and the files left are the same. Returns
+        Python's (status, stdout, stderr) of each."""
+        ver = ".".join(map(str, sys.version_info[:3]))
+        folder = template[:-len("-template")]
+        got = []
+        for cmd in ([sys.executable, "-m", "oncemore"], [BIN, "cli-as", ver]):
+            shutil.rmtree(folder, ignore_errors=True)
+            shutil.copytree(template, folder)
+            env = dict(os.environ, COLUMNS="80", PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
+                       ONCEMORE_CONFIG=os.path.join(folder, "config"),
+                       ONCEMORE_CACHE=os.path.join(folder, "cache"), **(extra_env or {}))
+            side = []
+            for argv in runs:
+                r = subprocess.run(cmd + argv, capture_output=True, text=True, cwd=folder, env=env,
+                                   stdin=subprocess.DEVNULL)
+                side.append((r.returncode, self.said(r.stdout), self.said(r.stderr), self.left(folder)))
+            got.append(side)
+        differ = []
+        for argv, a, b in zip(runs, *got):
+            if a[:3] != b[:3]:
+                differ.append(f"{argv}\n  Python: {a[:3]}\n  Rust:   {b[:3]}")
+            elif a[3] != b[3]:
+                files = sorted(k for k in set(a[3]) | set(b[3]) if a[3].get(k) != b[3].get(k))
+                differ.append(f"{argv}: the files {files[:10]}")
+        if differ:
+            self.fail(f"{len(differ)} of {len(runs)} runs differ:\n" + "\n".join(d[:3000] for d in differ[:20]))
+        return [x[:3] for x in got[0]]
+
+    def test_media_commands(self):
+        # doctor, init, testdisc, scenes, validate with its media, preview-menu,
+        # print-files, split-disc, transcode, import-psd, chapters from
+        # silences, and simulate and export-chapters for a title of clips
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        from tests import test_psdmenu
+        ws = self.media_space("media")
+        with open(os.path.join(ws, "basic", "design.psd"), "wb") as f:
+            f.write(test_psdmenu.design())
+        subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "sine=440:d=30:r=48000,volume=0:enable='between(t,8,11)+between(t,18,22)'",
+                        "-f", "lavfi", "-i", "testsrc=s=320x240:r=30000/1001:d=30", "-map", "1:v", "-map", "0:a", "-c:v", "mpeg2video",
+                        "-c:a", "ac3", "-shortest", os.path.join(ws, "talks.mpg")], check=True)
+        with open(os.path.join(ws, "names.txt"), "w") as f:
+            f.write("Opening\nKeynote\nPanel\n")
+        with open(os.path.join(ws, "basic", "project.oncemore.json")) as f:
+            basic = json.load(f)
+        source = os.path.join("..", "basic", basic["titles"][0]["source"])
+        for name, data in (
+                ("talk", {"version": 1, "disc": {"label": "TALK", "standard": "NTSC", "aspect": "4:3"},
+                          "titles": [{"id": "all", "source": "../talks.mpg"}]}),
+                ("clips", {"version": 1, "disc": {"label": "CLIPS", "standard": "NTSC", "aspect": "4:3", "first_play": "menu:m"},
+                           "titles": [{"id": "all", "clips": [{"source": source}, {"source": source, "out": 3}],
+                                       "end_action": "menu:m"}],
+                           "menus": [{"id": "m", "buttons": [{"id": "p", "label": "PLAY", "x": 80, "y": 100,
+                                                              "action": "title:all"}]}]})):
+            os.makedirs(os.path.join(ws, name))
+            with open(os.path.join(ws, name, "project.oncemore.json"), "w") as f:
+                json.dump(data, f)
+        shutil.copytree(os.path.join(ws, "basic"), os.path.join(ws, "wide"))
+        with open(os.path.join(ws, "wide", "project.oncemore.json"), "w") as f:
+            json.dump(dict(basic, disc=dict(basic["disc"], format="bluray")), f)
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        runs = (both("doctor") + both("init", "made") + both("init", "made", "--force", "--standard", "PAL")
+                + [["testdisc", "disc"],
+                                                 ["testdisc", "bd", "--format", "bluray", "--standard", "PAL", "--json"]]
+                + both("scenes", "talks.mpg") + both("scenes", "none.mpg")
+                + both("scenes", "basic/" + basic["titles"][0]["source"], "--sensitivity", "high")
+                + both("validate", "basic") + both("validate", "clips") + both("validate", "basic", "--format", "bluray")
+                + both("validate", "basic", "--format", "web") + both("validate", "wide")
+                + both("validate", "basic", "--format", "avchd") + both("validate", "missing")
+                + both("preview-menu", "basic", "-o", "m.png") + both("preview-menu", "basic", "-o", "m2.png",
+                                                                     "--state", "select", "--outline")
+                + both("preview-menu", "basic", "-o", "m.png", "--menu", "nope")
+                + both("print-files", "basic") + both("print-files", "basic", "-o", "print", "--only", "label")
+                + both("split-disc", "basic") + both("split-disc", "basic", "--even-if-fits")
+                + both("simulate", "clips", "--keys", "enter,next,menu") + both("export-chapters", "clips")
+                + both("import-psd", "basic", "design.psd", "--menu", "art", "--first-play")
+                + both("import-psd", "basic", "none.psd", "--menu", "art")
+                + both("chapters", "talk", "--names", "names.txt", "--silence", "2")
+                + both("chapters", "talk", "--names", "names.txt", "--silence", "2", "--edge", "20")
+                + both("chapters", "talk", "--names", "names.txt", "--title", "nope")
+                + [["chapters", "talk", "--names", "names.txt", "--silence", "2", "--write"]]
+                + both("transcode", "talk", "--status", "--fast") + both("transcode", "talk", "--fast")
+                + both("transcode", "talk", "--status", "--fast")
+                + [["transcode", "wide", "--fast"], ["transcode", "wide", "--status", "--fast", "--json"]])
+
+        out = {}
+        for argv, x in zip(runs, self.both_run(ws, runs)):
+            out.setdefault(argv[0], []).append(x[0])
+        for cmd in ("doctor", "init", "testdisc", "scenes", "validate", "preview-menu", "print-files", "split-disc",
+                    "simulate", "export-chapters", "import-psd", "chapters", "transcode"):
+            self.assertIn(0, out[cmd], (cmd, out[cmd]))
+
+    def test_burn_commands(self):
+        # burn with a fake burner on PATH that records its arguments (the
+        # copies, a test write, several writers and the refusals)
+        ws = os.path.join(self.tmp, "burner-template")
+        bin_ = os.path.join(ws, "bin")
+        os.makedirs(bin_)
+        for name in ("hdiutil", "growisofs", "drutil"):
+            with open(os.path.join(bin_, name), "w") as f:
+                f.write(f"#!{sys.executable}\nimport os, sys\n"
+                        f"with open(os.environ['HOME'] + '/../args.txt', 'a') as f:\n"
+                        f"    print(*sys.argv[1:], file=f)\n")
+            os.chmod(os.path.join(bin_, name), 0o755)
+        os.makedirs(os.path.join(ws, "home"))
+        with open(os.path.join(ws, "disc.iso"), "wb") as f:
+            f.write(b"\0" * 2048)
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        dev = ["--device", "/dev/sr9"]
+        runs = (both("burn", "disc.iso", *dev) + both("burn", "none.iso", *dev) + both("burn", "disc.iso", *dev, "--test")
+                + both("burn", "disc.iso", *dev, "--speed", "4", "--at", "2020-01-01 00:00")
+                + both("burn", "disc.iso", *dev, "--layer-break", "auto")
+                + both("burn", "disc.iso", *dev, "--test", "--copies", "2")
+                + both("burn", "disc.iso", *dev, "--auto") + both("burn", "disc.iso", *dev, "--copies", "2")
+                + both("burn", "disc.iso", *dev, "--at", "late"))
+        path = os.path.join(self.tmp, "burner", "bin") + os.pathsep + os.environ.get("PATH", "")
+        out = self.both_run(ws, runs, {"PATH": path})
+        self.assertEqual([x[0] for x in out[:2]], [0, 0], out[:2])
+        self.assertIn(1, [x[0] for x in out])
+
+    def test_requests_and_queue(self):
+        # request, build and iso from a build request (--request, --confirm,
+        # --at), --format web, export-mp4, queue and import-disc
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        ws = self.media_space("requests")
+        with open(os.path.join(ws, "basic", "project.oncemore.json")) as f:
+            source = json.load(f)["titles"][0]["source"]
+        with open(os.path.join(ws, "basic", "request.json"), "w") as f:
+            json.dump({"schema": "oncemore/build-request@1", "format": "dvd", "label": "MEETING", "standard": "NTSC",
+                       "aspect": "16:9", "menu": {"heading": "Annual Meeting", "chapters_label": "SESSIONS"},
+                       "titles": [{"name": "Day 1", "source": source,
+                                   "chapters": [{"time": 0, "name": "Opening"}, {"time": 2, "name": "Panel"}]}]}, f)
+        os.makedirs(os.path.join(ws, "broken"))     # (a source that is no video: its build fails)
+        with open(os.path.join(ws, "broken", "project.oncemore.json"), "w") as f:
+            json.dump({"version": 1, "disc": {"label": "B", "standard": "NTSC", "aspect": "4:3"},
+                       "titles": [{"id": "t", "source": "../basic/request.json"}]}, f)
+        shutil.copytree(os.path.join(ROOT, "examples", "batch"), os.path.join(ws, "sessions"))
+        os.makedirs(os.path.join(ws, "sessions", "media"))
+        shutil.copy(os.path.join(ws, "basic", source), os.path.join(ws, "sessions", "media", "s1.mp4"))
+        with open(os.path.join(ws, "one.csv"), "w") as f:
+            f.write("name,label,speaker,talk,video\ns1,SESSION_1,Dr. Lee,Opening lecture,s1.mp4\n")
+        asked = os.path.join("basic", "request.json")
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        first = self.both_run(ws, both("request", asked) + both("request", "none.json"))
+        token = json.loads(first[1][1].splitlines()[-1])["confirm"]
+        soon = ["--at", "2020-01-01 00:00"]
+        runs = (both("build", "--request", asked, "-o", "o1") + both("build", "--request", asked, "--confirm", "x", "-o", "o1")
+                + both("build", "basic", "--confirm", token, "-o", "o1") + both("build", "-o", "o1")
+                + both("build", "basic", "-o", "o1", "--at", "never") + both("build", "basic", "-o", "o1", *soon)
+                + [["build", "--request", asked, "--confirm", token, "-o", "o2", "--fast"],
+                   ["iso", "--request", asked, "--confirm", token, "-o", "x.iso", "--fast", "--json"]]
+                + both("build", "basic", "--format", "web", "-o", "web", "--fast")
+                + both("export-mp4", "basic", "-o", "mp4", "--fast")
+                + [["export-mp4", "basic", "-o", "one.mp4", "--joined", "--fast"],
+                   ["export-mp4", "basic", "-o", "one.mp4", "--title", "nope"]]
+                + both("queue", "basic", "none") + both("queue", "broken", "basic", "--kind", "folder", "--fast")
+                + both("import-disc", "o2", "--list") + both("import-disc", "o2", "copy")
+                + both("batch", "basic", "none.csv", "-o", "images") + both("batch", "sessions", "one.csv", "-o", "images",
+                                                                            "--fast"))
+
+        out = self.both_run(ws, runs)
+        done = {}
+        for argv, x in zip(runs, out):
+            done.setdefault(argv[0], []).append(x[0])
+        for cmd in ("build", "iso", "export-mp4", "import-disc"):
+            self.assertIn(0, done[cmd], (cmd, done[cmd], out))
+        self.assertEqual(done["queue"], [2, 2, 1, 1])
 
 
 if __name__ == "__main__":

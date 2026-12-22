@@ -16,8 +16,9 @@ notifications, responses, invalid requests, JSON that is broken, too
 deep, not UTF-8, ids of every type, line ends "\\r\\n" and "\\r"), the
 tool list, every tool's argument checks, the folders it may not use, and
 the ported tools on every project (read, validate without media, simulate,
-convert a chapter menu, write, edit, import media, create). The tools not
-ported answer `not_ported` from the Rust server; that is checked apart.
+convert a chapter menu, write, edit, import media, create). Those that
+run programs (validate with its media, preview_menu, build, doctor, ...) are
+compared with ffmpeg in test_media_tools (DECISIONS §437).
 
 Imported by tests/test_rust_parity.py, so it runs in CI's parity step,
 which fails on any skip.
@@ -42,12 +43,6 @@ MODERN = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
 KEYS = ["down", "up", "left", "right", "enter", "menu", "title", "next", "prev", "play", "end",
         "timeout", "return", "angle", "1", "2", "seek:5", "select:b1", "bogus"]
 LIMIT = {11: 988, 12: 9994}.get(sys.version_info.minor, 9995)
-NOT_PORTED = {
-    "preview_menu": {}, "validate": {"media": True}, "build": {}, "doctor": None, "create_project:sample": {"sample": True},
-    "create_project:test_disc": {"test_disc": "dvd"},
-    "chapters_from_names": {"names": ["A", "B"]}, "import_psd": {"psd": "menu.psd", "menu": "m"},
-    "simulate": {"keys": ["down"], "folder": "rich"},     # (a title made of clips; §430)
-}
 
 
 class Session:
@@ -222,7 +217,7 @@ def making_sessions(folder, rng):
     s.call("create_project", folder=os.path.join(folder, "named", "show.json"))
     s.call("create_project", folder=os.path.join(folder, "made", "x", "y", "z"), label="deep")
     s.call("create_project", folder=folder + "/../outside")
-    # the tools not ported answer only after these checks, which are compared
+    # (what these tools check before they run a program)
     d = os.path.join(folder, "basic")
     for args in ({"names": []}, {"names": ["A", " "]}, {"names_file": "../../x.csv"}, {"names": ["A"], "preroll": -1},
                  {"names": ["A"], "preroll": 1e400}, {"names": ["A"], "silence": 10 ** 400},
@@ -275,14 +270,32 @@ def bad_streams():
 
 
 def _listing(root):
+    from oncemore.gui.server import backup_order
     from tests.rust_parity_cmdline import _listing as listing
     out, k = {}, 0
-    for path, h in listing(root).items():
+    # (oldest first as the app reads them: two of one second are X.json and
+    # X-2.json, which the letters put the other way round)
+    for path, h in sorted(listing(root).items(),
+                          key=lambda x: (os.path.dirname(x[0]), backup_order(os.path.basename(x[0])))):
         if re.match(r".*\.oncemore-backup/project-\d{8}-\d{6}(-\d+)?\.json$", path):
             k += 1
             path = os.path.join(os.path.dirname(path), f"backup{k}")
         out[path] = h
     return out
+
+
+class BackupsOfOneSecond(unittest.TestCase):
+    def test_the_same_whatever_the_clock_said(self):
+        got = []
+        for names in (("project-20261222-081900.json", "project-20261222-081900-2.json"),
+                      ("project-20261222-081900.json", "project-20261222-081901.json")):
+            with tempfile.TemporaryDirectory() as d:
+                os.makedirs(os.path.join(d, ".oncemore-backup"))
+                for n, text in zip(names, ("first", "second")):
+                    with open(os.path.join(d, ".oncemore-backup", n), "w") as f:
+                        f.write(text)
+                got.append(_listing(d))
+        self.assertEqual(got[0], got[1])
 
 
 @unittest.skipUnless(CARGO, "cargo is not installed")
@@ -396,37 +409,153 @@ class RustMcpParity(unittest.TestCase):
         py = self.replies(self.same("list", s.lines))
         self.assertEqual(len(py[0]["result"]["tools"]), 17)
 
-    def test_not_ported_tools(self):
-        # the tools whose work is not ported answer a tool error saying so,
-        # after the same checks of their folder and arguments
-        s = Session("not ported")
+    def test_every_tool_is_ported(self):
+        # each tool of the list, in a folder with a project and no programs:
+        # the same answers, none of them `not_ported` (§437)
+        with open(os.path.join(ROOT, "rust", "src", "mcp.rs"), encoding="utf-8") as f:
+            self.assertIn("pub const NOT_PORTED_TOOLS: [(&str, &str); 0]", f.read())
         d = os.path.join(self.folder, "basic")
-        for key, args in NOT_PORTED.items():
-            name = key.split(":")[0]
-            if args is None:
-                s.call(name)
-            else:
-                args = dict(args)
-                folder = os.path.join(self.folder, args.pop("folder")) if "folder" in args else d
-                s.call(name, folder=folder if name != "create_project" else os.path.join(self.folder, "new"), **args)
-        # (programs that answer as ffmpeg with drawtext and ffprobe do, so
-        # that the work past them is what is not ported)
-        progs = os.path.join(self.tmp, "progs")
-        os.makedirs(progs, exist_ok=True)
-        for name, text in (("ffmpeg", "echo ' T.. drawtext          V->V       Draw text'"), ("ffprobe", "echo '{}'")):
-            with open(os.path.join(progs, name), "w") as f:
-                f.write(f"#!/bin/sh\n{text}\n")
-            os.chmod(os.path.join(progs, name), 0o755)
-        _, out, _, _ = self.serve(True, s.lines, env=dict(self.env, PATH=progs, ONCEMORE_FFMPEG=os.path.join(progs, "ffmpeg"),
-                                                          ONCEMORE_FFPROBE=os.path.join(progs, "ffprobe")))
-        replies = [json.loads(x) for x in out.splitlines()]
-        self.assertEqual(len(replies), len(NOT_PORTED))
-        for key, r in zip(NOT_PORTED, replies):
-            res = r["result"]
-            self.assertTrue(res["isError"], key)
-            self.assertEqual(res["structuredContent"]["code"], "not_ported", key)
-            self.assertIn("is not in the Rust core yet", res["content"][0]["text"], key)
-            self.assertIn("python -m oncemore mcp", res["content"][0]["text"], key)
+        given = {"create_project": [{"folder": os.path.join(self.folder, "new"), "sample": True},
+                                    {"folder": os.path.join(self.folder, "new2"), "test_disc": "dvd"}],
+                 "write_project": [{"project": {}}], "edit_project": [{"patch": {}}], "import_media": [{"files": ["/x"]}],
+                 "chapters_from_names": [{"names": ["A", "B"]}], "import_psd": [{"psd": "menu.psd", "menu": "m"}],
+                 "convert_chapter_menu": [{"title": "t1"}], "import_from_template": [{"template": "rich"}],
+                 "build_status": [{"job": "x"}], "build": [{"format": "web"}],
+                 "simulate": [{"keys": ["down"]}, {"folder": os.path.join(self.folder, "rich"), "keys": ["down"]}]}
+        s = Session("every tool")
+        s.rpc("tools/list")
+        from oncemore.mcp import Server
+        tools = [t["name"] for t in Server().tool_list()]
+        for name in tools:
+            for args in given.get(name, [{}]):
+                s.call(name, **(args if name in ("project_format", "project_templates", "doctor") else {"folder": d, **args}))
+        py, rs = (self.serve(rust, s.lines) for rust in (False, True))
+        hide = lambda out: re.sub(rb'(\\"|")job(\\"|"): (\\"|")[0-9a-f]{8}', b"JOB", out)       # noqa: E731
+        self.assertEqual(hide(py[1]).split(b"\n"), hide(rs[1]).split(b"\n"))
+        self.assertNotIn(b"not_ported", rs[1])
+
+    def test_media_tools(self):
+        # the tools that run programs: doctor, the sample and the test disc,
+        # validate with its media, a menu's picture, chapters from pauses, a
+        # menu from a design, simulate for clips, and builds to their end
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg is None:
+            self.skipTest("ffmpeg is not installed")
+        from tests import test_psdmenu
+        d, made = os.path.join(self.folder, "show"), os.path.join(self.tmp, "made")
+        env = dict(self.env, PATH=os.environ["PATH"])
+        for k in ("ONCEMORE_FFMPEG", "ONCEMORE_FFPROBE", "ONCEMORE_FONT"):
+            env.pop(k)
+        os.makedirs(made, exist_ok=True)
+        with open(os.path.join(made, "menu.psd"), "wb") as f:
+            f.write(test_psdmenu.design())
+        subprocess.run([ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "sine=440:d=30:r=48000,volume=0:enable='between(t,8,11)+between(t,18,22)'",
+                        "-f", "lavfi", "-i", "testsrc=s=320x240:r=30000/1001:d=30", "-map", "1:v", "-map", "0:a",
+                        "-c:v", "mpeg2video", "-c:a", "ac3", "-shortest", os.path.join(made, "talks.mpg")], check=True)
+        with open(os.path.join(made, "names.csv"), "w", encoding="utf-8") as f:
+            f.write("Name\nOne\nTwo\nThree\n")
+        clips = {"id": "cut", "clips": [{"source": "media/talks.mpg", "out": 4}, {"source": "media/talks.mpg", "in": 5, "out": 9}]}
+        talk = {"id": "talk", "source": "media/talks.mpg"}
+        names = {"names": ["Opening", 'Say "hi", all', "Panel"], "silence": 2}
+
+        def session(ask, wait):
+            ask("doctor")
+            ask("create_project", folder=d, sample=True, standard="NTSC")
+            ask("create_project", folder=d, sample=True)
+            ask("create_project", folder=os.path.join(self.folder, "test"), test_disc="bluray", standard="PAL")
+            ask("validate", folder=d)
+            ask("validate", folder=os.path.join(self.folder, "test"))
+            ask("preview_menu", folder=d)
+            ask("preview_menu", folder=d, state="select", button="nope")
+            ask("preview_menu", folder=d, state="select")
+            ask("preview_menu", folder=d, menu="nope")
+            for x in ("menu.psd", "talks.mpg", "names.csv"):
+                shutil.copy(os.path.join(made, x), os.path.join(d, "media", x))
+            ask("import_psd", folder=d, psd="media/menu.psd", menu="art", first_play=False)
+            ask("import_psd", folder=d, psd="media/none.psd", menu="art")
+            ask("edit_project", folder=d, patch={"titles": [talk, clips], "menus": [], "disc": {"first_play": None}})
+            ask("simulate", folder=d, keys=["enter", "next", "seek:3", "end"])
+            ask("validate", folder=d)
+            ask("chapters_from_names", folder=d, **names)
+            ask("chapters_from_names", folder=d, names_file="media/names.csv", silence=2, menu={"heading": "SHOW", "columns": 1})
+            ask("chapters_from_names", folder=d, names=["One"], silence=2)
+            ask("chapters_from_names", folder=d, title="cut", **names)
+            ask("chapters_from_names", folder=d, title="nope", **names)
+            ask("chapters_from_names", folder=d, menu={"nope": 1}, **names)
+            ask("chapters_from_names", folder=d, no_menu=True, edge_start=9, **names)
+            ask("chapters_from_names", folder=d, marker="media/none.wav", **names)
+            ask("chapters_from_names", folder=d, write=True, **names)
+            ask("read_project", folder=d)
+            wait(ask("build", folder=d, output="folder", fast=True))
+            wait(ask("build", folder=d, format="web", fast=True))
+            wait(ask("build", folder=d, fast=True))
+            ask("edit_project", folder=d, patch={"titles": [{"id": "t", "source": "media/names.csv"}], "menus": [],
+                                                 "disc": {"first_play": None}})
+            ask("validate", folder=d)
+            wait(ask("build", folder=d))
+            ask("build_status", folder=d, job="nope")
+
+        got = []
+        for rust in (False, True):
+            shutil.rmtree(self.folder, ignore_errors=True)
+            shutil.copytree(self.template, self.folder, symlinks=True)
+            cmd = [self.bin, "cli-as", self.version] if rust else [sys.executable, "-m", "oncemore"]
+            p = subprocess.Popen(cmd + ["mcp", "--root", self.folder], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 env=env, cwd=self.folder)
+            said = []
+
+            def send(name, args):
+                p.stdin.write((json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                    "_meta": MODERN, "name": name, "arguments": args}}) + "\n").encode())
+                p.stdin.flush()
+                return p.stdout.readline().decode()
+
+            def words(line):
+                line = re.sub(r'(sha256\\?": \\?")[0-9a-f]{64}', r"\1SHA", line)
+                line = re.sub(r"oncemore-mcp-\w+", "oncemore-mcp-TMP", line)
+                line = re.sub(r" @ 0x[0-9a-f]+\]", " @ AT]", line)
+                return re.sub(r'(\\?"job\\?": \\?")[0-9a-f]{8}', r"\1JOB", line)
+
+            def ask(name, **args):
+                line = send(name, args)
+                said.append((name, words(line)))
+                return json.loads(line)["result"].get("structuredContent") or {}
+
+            def wait(job):
+                end = time.monotonic() + 600
+                while True:
+                    line = send("build_status", {"folder": job["folder"], "job": job["job"]})
+                    st = json.loads(line)["result"]["structuredContent"]
+                    if st["done"]:
+                        break
+                    self.assertEqual(list(st)[:4], ["done", "ok", "steps", "current"])
+                    self.assertLess(time.monotonic(), end)
+                    time.sleep(0.05)
+                said.append(("build_status", words(line)))
+
+            try:
+                session(ask, wait)
+                p.stdin.close()
+                self.assertEqual(p.wait(timeout=60), 0)
+            finally:
+                p.kill()
+                p.wait()
+                p.stdout.close()
+            files = {k: v for k, v in _listing(d).items() if not k.endswith((".iso", ".log"))}
+            got.append((said, files))
+        (a, fa), (b, fb) = got
+        for (name, x), (_, y) in zip(a, b):
+            if x != y:
+                k = next((i for i, (m, n) in enumerate(zip(x, y)) if m != n), min(len(x), len(y)))
+                self.fail(f"{name}: the servers differ at {k}\n  Python: {x[max(0, k - 300):k + 600]}\n"
+                          f"  Rust:   {y[max(0, k - 300):k + 600]}")
+        self.assertEqual(sorted(fa), sorted(fb))
+        self.assertEqual([k for k in fa if fa[k] != fb[k]], [])
+        done = [json.loads(y)["result"] for name, y in b if name == "build_status"]
+        self.assertEqual([r["structuredContent"]["ok"] for r in done[:4]], [True, True, True, False])
+        self.assertEqual(sum(1 for name, y in b if name == "preview_menu" and '"image/png"' in y), 2)
+        self.assertNotIn("not_ported", str(b))
 
     def test_simulate_laid_out(self):
         # with an ffmpeg that draws text, simulate lays the menus out as

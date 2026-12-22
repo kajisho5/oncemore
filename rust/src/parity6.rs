@@ -957,6 +957,7 @@ fn plain_disc(standard: &str, aspect: &str) -> oncemore_core::model::Disc {
         thumbnail_offset: 1.0,
         output_folder: Json::Null,
         burn_speed: Json::Null,
+        hd: None,
     }
 }
 
@@ -1048,7 +1049,7 @@ struct ShowHost {
 }
 
 impl slideshow::SlideHost for ShowHost {
-    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str) -> Result<()> {
+    fn run_ffmpeg(&mut self, args: &[String], duration: Json, log: &str, what: &str, _on_progress: slideshow::OnProgress) -> Result<()> {
         self.rec.run(args, duration, Json::str(log), what, &[])
     }
 }
@@ -1059,6 +1060,7 @@ impl slideshow::SlideReporter for ShowSteps {
     fn step(&mut self, step: &str, message: &str, item: &str) {
         self.0.push(Json::Arr(vec![strs(&[step, message]), obj(vec![("item", Json::str(item))])]));
     }
+    fn progress(&mut self, _step: &str, _fraction: f64, _item: &str) {}
 }
 
 fn show_render(args: &[Json]) -> Result<Json> {
@@ -1083,7 +1085,7 @@ fn show_render(args: &[Json]) -> Result<Json> {
             Ok(Json::Arr(v))
         })())
     } else {
-        caught(slideshow::render(&show, &disc, &out, &log, comp, &mut host).map(Json::Str))
+        caught(slideshow::render(&show, &disc, &out, &log, comp, &mut host, None).map(Json::Str))
     };
     Ok(pid_free(
         obj(vec![

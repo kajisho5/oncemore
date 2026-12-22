@@ -231,10 +231,10 @@ class TestDocs(unittest.TestCase):
         en = _read("oncemore/gui/static/manual-en.md")
         ja = _read("oncemore/gui/static/manual-ja.md")
         for word in ("**No attack**", "The first name is at the first play of the jingle",
-                     "**Choose a file…**", "**How the selected chapter is shown**", "from 6 to 40"):
+                     "**Choose a file…**", "**How the selected chapter is shown**", "the label size, 2 or more"):
             self.assertIn(word, en)
         for word in ("**アタックなし**", "最初の名前を、最初にジングルが流れたところに置く",
-                     "**ファイルを選ぶ…**", "**選んでいるチャプターの示し方**", "6〜40"):
+                     "**ファイルを選ぶ…**", "**選んでいるチャプターの示し方**", "ラベルの文字サイズ（2 以上）"):
             self.assertIn(word, ja)
 
 

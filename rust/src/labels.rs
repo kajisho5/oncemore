@@ -272,7 +272,8 @@ impl Measure<'_> {
     pub fn wrap(&self, text: &[char], width: f64, size: f64) -> Vec<char> {
         let s: String = text.iter().collect();
         let m = |x: &str| self.width(&x.chars().collect::<Vec<_>>(), size);
-        typeset::wrap(&s, &m, Some(width)).chars().collect()
+        let wrapped = typeset::wrap(&s, &m, Some(width));
+        whole_bracket(&wrapped, text, &m, width)
     }
 
     /// project._fits_lines
@@ -476,4 +477,50 @@ pub fn longest(text: &[char], fits: impl Fn(&[char]) -> bool) -> Vec<char> {
         }
     }
     text[..(lo + 1).min(text.len())].to_vec()
+}
+
+const BRACKETS: [(char, char); 11] = [
+    ('『', '』'),
+    ('「', '」'),
+    ('（', '）'),
+    ('(', ')'),
+    ('【', '】'),
+    ('〈', '〉'),
+    ('《', '》'),
+    ('［', '］'),
+    ('[', ']'),
+    ('〔', '〕'),
+    ('“', '”'),
+];
+
+/// project._whole_bracket: a break inside brackets moved before them when
+/// the rest fits the second line (DECISIONS §447).
+fn whole_bracket(
+    wrapped: &str,
+    text: &[char],
+    measure: &dyn Fn(&str) -> f64,
+    width: f64,
+) -> Vec<char> {
+    let as_is = || wrapped.chars().collect::<Vec<_>>();
+    let rows: Vec<&str> = wrapped.split('\n').collect();
+    if rows.len() != 2 || text.contains(&'\n') {
+        return as_is();
+    }
+    let first: Vec<char> = rows[0].chars().collect();
+    for (i, ch) in first.iter().enumerate() {
+        let Some((_, close)) = BRACKETS.iter().find(|(open, _)| open == ch) else {
+            continue;
+        };
+        if first[i..].contains(close) {
+            continue;
+        }
+        let head: String = first[..i].iter().collect();
+        let head = head.trim_end_matches(' ');
+        let rest: String = text.get(i..).unwrap_or(&[]).iter().collect();
+        if !head.is_empty() && text.get(..i) == Some(&first[..i]) && measure(&rest) <= width {
+            return format!("{head}\n{rest}").chars().collect();
+        }
+        break;
+    }
+    as_is()
 }

@@ -7,17 +7,19 @@
 //! errors (an error's class to an HTTP status and a `code`) and the same
 //! jobs and queue.
 //!
-//! The endpoints whose work is in modules already ported call the Rust
-//! ports; the others answer 501 with `code: "not_ported"` until their
-//! modules are ported (encode, menu, bluray, burn, web, settings, update,
-//! ...; the list is in §416).
+//! Every endpoint calls the Rust ports (§437): `api` has those that need no
+//! program, `media` those that measure, draw or encode, and `run` the work
+//! behind them and the jobs (App's methods).
 
 pub mod api;
 pub mod http;
 pub mod jobs;
+pub mod media;
 pub mod mime;
+pub mod run;
 pub mod sys;
 
+use std::cell::OnceCell;
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
@@ -29,6 +31,7 @@ use crate::model::{Disc, Project, Slideshow};
 
 use http::{Conn, Py, Request};
 use jobs::Jobs;
+use run::Kept;
 
 /// oncemore.__version__, from the Python package this server copies
 pub fn version() -> String {
@@ -150,7 +153,7 @@ impl From<PyErr> for Fail {
                 code: g("code"),
                 params: g("params"),
             },
-            "OncemoreError" | "MissingToolsError" | "ToolFailedError" | "Cancelled" => {
+            "OncemoreError" | "PsdError" | "MissingToolsError" | "ToolFailedError" | "Cancelled" => {
                 let details = match g("details") {
                     Json::Obj(d) => d,
                     _ => vec![],
@@ -209,6 +212,12 @@ pub struct App {
     pub jobs: Mutex<Jobs>,
     /// subtitle files whose first rewrite kept a copy
     pub subtitles_kept: Mutex<Vec<String>>,
+    /// what is kept about the open project, dropped when another is opened
+    pub kept: Mutex<Arc<Kept>>,
+    /// previews made at the same time (App.proxy_slots)
+    pub slots: run::Slots,
+    /// Help > Check for Updates (DECISIONS §145, §372)
+    pub update: Mutex<run::Update>,
 }
 
 /// The folder the page is served from: ONCEMORE_GUI_STATIC, else
@@ -239,7 +248,20 @@ impl App {
             drawtext: Mutex::new(None),
             jobs: Mutex::new(Jobs::default()),
             subtitles_kept: Mutex::new(vec![]),
+            kept: Mutex::default(),
+            slots: run::Slots::default(),
+            update: Mutex::default(),
         }
+    }
+
+    /// App.open(project_dir): work on the project in this folder;
+    /// everything kept about the last one is dropped
+    pub fn open(&self, project_dir: &str) {
+        let dir = sys::realpath(project_dir);
+        *self.save_lock.lock().unwrap() = None;
+        *self.proj.lock().unwrap() = Proj { path: sys::join(&dir, PROJECT_FILENAME), dir };
+        *self.drawtext.lock().unwrap() = None;
+        *self.kept.lock().unwrap() = Arc::default();
     }
 
     pub fn dir(&self) -> String {
@@ -250,10 +272,20 @@ impl App {
         self.proj.lock().unwrap().path.clone()
     }
 
-    pub fn host(&self) -> ServerHost {
+    /// The process as the command line's modules ask for it
+    pub fn env(&self) -> crate::clirun::Env {
+        crate::clirun::Env::from_process(crate::argparse::Flavor::of(3, self.py.minor as i64, 99), 80, false)
+    }
+
+    /// The computer as build_project asks it, for the project `data`
+    pub fn host(&self, data: &Json) -> ServerHost {
         ServerHost {
+            env: self.env(),
+            data: data.clone(),
+            path: self.path(),
             compensated: self.py.compensated(),
             cache: sys::cache_folder(),
+            font: OnceCell::new(),
         }
     }
 
@@ -270,7 +302,9 @@ impl App {
         slots: bool,
         fmt: Option<&str>,
     ) -> Res<Box<Project>> {
-        match build::build_project(data, path, check_files, slots, fmt, &self.schema, &self.host())? {
+        let mut host = self.host(data);
+        host.path = path.to_string();
+        match build::build_project(data, path, check_files, slots, fmt, &self.schema, &host)? {
             Built::Project(p) => Ok(p),
             Built::Invalid {
                 message,
@@ -287,13 +321,15 @@ impl App {
 }
 
 /// The computer as build_project asks it in the server: its files, $HOME,
-/// where a slideshow's render is cached. The menu font the labels are
-/// measured with is not read (fontfaces' measuring of a found font is the
-/// menu module's, not ported): the labels are estimated, as the Python's
-/// are when it finds no font.
+/// where a slideshow's render is cached, the menu font the labels are
+/// measured with (found and measured as the command line does; §437).
 pub struct ServerHost {
+    env: crate::clirun::Env,
+    data: Json,
+    path: String,
     pub compensated: bool,
     pub cache: Option<String>,
+    font: OnceCell<Option<Font>>,
 }
 
 impl Host for ServerHost {
@@ -307,13 +343,11 @@ impl Host for ServerHost {
         sys::home()
     }
     fn font(&self) -> Option<&Font> {
-        None
+        self.font.get_or_init(|| crate::clirun::label_font(&self.env, &self.data, &self.path)).as_ref()
     }
     fn slideshow_path(&self, base: &str, show: &Slideshow, disc: &Disc) -> String {
         // (slideshow.output_path: its key has slideshow.py's own hash)
-        let mut h = crate::sha256::Sha256::new();
-        h.update(include_bytes!("../../../oncemore/slideshow.py"));
-        let code = h.hex()[..12].to_string();
+        let code = crate::prodenv::slideshow_code();
         crate::slideshow::output_path(
             base,
             &crate::slideshow::Show::from_model(show),
@@ -333,7 +367,7 @@ impl Host for ServerHost {
 /// A request being answered: the app, the request, its query and the
 /// connection the answer goes to.
 pub struct Ctx<'a> {
-    pub app: &'a App,
+    pub app: &'a Arc<App>,
     pub req: &'a Request,
     pub conn: &'a mut Conn,
     pub query: Vec<(String, String)>,
@@ -572,7 +606,7 @@ fn compare_digest(a: &str, b: &str) -> Option<bool> {
 }
 
 /// Handler.route(method)
-fn route(app: &App, conn: &mut Conn, req: &Request) {
+fn route(app: &Arc<App>, conn: &mut Conn, req: &Request) {
     let method = req.command.clone();
     let port = *app.port.lock().unwrap();
     let mut ctx = Ctx {
@@ -622,7 +656,7 @@ fn route(app: &App, conn: &mut Conn, req: &Request) {
 
 /// One connection: one request read and answered (the Python server's
 /// protocol is HTTP/1.0: it never keeps a connection open).
-fn handle(app: &App, stream: std::net::TcpStream) {
+fn handle(app: &Arc<App>, stream: std::net::TcpStream) {
     let server = format!("oncemore/{}", app.version);
     let Ok(mut conn) = Conn::new(stream, app.py, server) else {
         return;
@@ -644,6 +678,8 @@ fn handle(app: &App, stream: std::net::TcpStream) {
 
 /// make_server: the app and a listener on 127.0.0.1 (port 0: any free one)
 pub fn make_server(project_dir: &str, port: u16) -> std::io::Result<(Arc<App>, TcpListener)> {
+    // (the menu fonts found and measured are kept, as Python keeps them)
+    crate::clirun::keep_fonts();
     let app = App::new(project_dir);
     let listener = TcpListener::bind(("127.0.0.1", port))?;
     *app.port.lock().unwrap() = listener.local_addr()?.port();

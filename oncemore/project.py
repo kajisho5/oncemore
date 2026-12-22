@@ -601,6 +601,8 @@ class Title:
     web_quality: int = None     # its own x264 CRF in the web version and MP4 (None = disc.web; §338)
     audio_passthrough: bool = False   # copy AC-3 (DTS: always) from the sources
     chapter_names: list = field(default_factory=list)    # per chapter, or None
+    # per chapter: its name on two lines, where a person broke it, or None (§448)
+    chapter_breaks: list = field(default_factory=list)
     chapter_posters: list = field(default_factory=list)  # thumbnail time per chapter, or None
     scan: str = "auto"       # "auto" | "progressive" | "interlaced" | "pulldown" | "ivtc"
     transcode: bool = True   # False: a DVD-compliant MPEG-2 source's picture is used as it is
@@ -1385,7 +1387,30 @@ def _longest(text, fits):
 
 def _wrap_label(text, width, size, disc):
     from . import typeset
-    return typeset.wrap(text, lambda x: _label_width(x, size, disc), width)
+    def measure(x):
+        return _label_width(x, size, disc)
+    return _whole_bracket(typeset.wrap(text, measure, width), text, measure, width)
+
+
+_BRACKETS = {"『": "』", "「": "」", "（": "）", "(": ")", "【": "】", "〈": "〉", "《": "》",
+             "［": "］", "[": "]", "〔": "〕", "“": "”"}
+
+
+def _whole_bracket(wrapped, text, measure, width):
+    """A label on two lines whose break falls inside brackets: broken before
+    the bracket when what is from it on fits the second line, so a name's
+    title stays whole (DECISIONS §447)."""
+    rows = wrapped.split("\n")
+    if len(rows) != 2 or "\n" in text:
+        return wrapped
+    first = rows[0]
+    for i, ch in enumerate(first):
+        if ch in _BRACKETS and _BRACKETS[ch] not in first[i:]:
+            head = first[:i].rstrip(" ")
+            if head and first[:i] == text[:i] and measure(text[i:]) <= width:
+                return head + "\n" + text[i:]
+            break
+    return wrapped
 
 
 def _fits_lines(text, width, size, disc, lines):
@@ -1900,7 +1925,7 @@ class _Builder:
         where = f"titles[{i}]"
         if "in" in t or "out" in t:
             t = self.trimmed(where, t)
-        chapters, names, posters = [], [], []
+        chapters, names, posters, breaks = [], [], [], []
         most = chapter_limit(self.built_as())
         if len(t.get("chapters", [])) > most:
             self.err(f"{where}.chapters", f"{len(t['chapters'])} chapters; "
@@ -1916,13 +1941,16 @@ class _Builder:
                 self.err(f"{where}.chapters[{j}]", str(e))
                 continue
             names.append(one_line(spec.get("name")) or None)
+            two = _picture_label(spec.get("name")) or ""
+            breaks.append(two if "\n" in two else None)
         if not chapters or chapters[0] != 0.0:
             if chapters and min(chapters) > 0:
                 chapters.insert(0, 0.0)
                 names.insert(0, None)
+                breaks.insert(0, None)
                 posters.insert(0, None)
             elif not chapters:
-                chapters, names, posters = [0.0], [None], [None]
+                chapters, names, posters, breaks = [0.0], [None], [None], [None]
         if any(b <= a for a, b in zip(chapters, chapters[1:])):
             self.err(f"{where}.chapters", "chapter times must be strictly increasing",
                      code="chapters_order")
@@ -2080,7 +2108,8 @@ class _Builder:
             chapters=chapters, audio_codec=codec, audio_bitrate=bitrate, audio_channels=channels,
             audio_channels_given="channels" in audio,
             end_action=t.get("end_action", "stop"), audio_tracks=tracks, subtitles=subs,
-            remote_menu=t.get("remote_menu"), chapter_names=names, chapter_posters=posters,
+            remote_menu=t.get("remote_menu"), chapter_names=names, chapter_breaks=breaks,
+            chapter_posters=posters,
             slideshow=show, clips=clips, clip_chapters=bool(clips) and "chapters" not in t,
             video_bitrate=self.bitrate(f"{where}.video_bitrate", t["video_bitrate"])
             if "video_bitrate" in t else None,
@@ -2719,7 +2748,9 @@ class _Builder:
             self.err(f"{at('label_format')}.label_format",
                      f"{fmt!r} cannot be filled in for chapter {ci + 1}: {e}")
             fmt = "Chapter {n}"
-        names = [(title.chapter_names[ci] if ci < len(title.chapter_names) else None)
+        # (a name with a line break of its own is two lines there; §448)
+        names = [(title.chapter_breaks[ci] if ci < len(title.chapter_breaks) else None)
+                 or (title.chapter_names[ci] if ci < len(title.chapter_names) else None)
                  or _chapter_label(fmt, ci + 1) for ci in range(n)]
         tall = self._tall(disc)
         # (labels off: the pictures alone, larger, in the labels' room, and
@@ -2759,7 +2790,8 @@ class _Builder:
         # smaller is tried, unless the size is one's own: a wide font (the
         # Mac's) needs it at eight a page; §197)
         lines = 1
-        if labelled and any(_label_width(x, label_size, disc) > grid["label_w"] for x in names):
+        if labelled and any("\n" in x or _label_width(x, label_size, disc) > grid["label_w"]
+                            for x in names):
             sizes = [label_size] + ([label_size - 2] if "label_size" not in spec
                                     and label_size > 18 else [])
             chosen = None
@@ -2781,6 +2813,8 @@ class _Builder:
                     break
             if chosen is not None:
                 (grid, label_size), lines = chosen, 2
+        if lines == 1:
+            names = [x.replace("\n", " ") for x in names]
         # (the frames round the labels: as high as the page's tallest, so a
         # label of one line beside one of two is not a shorter frame; by
         # default when the labels take two lines; or none at all, the

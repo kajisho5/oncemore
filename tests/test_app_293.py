@@ -61,6 +61,13 @@ class TestJobAsk(unittest.TestCase):
     def calls(self, page, key):
         return page.evaluate(f"() => window.__calls[{key!r}] || 0")
 
+    def more_calls(self, page, key, before, n):
+        """The page asks for `key` n times more while the question waits (a
+        busy Mac took longer than the 1.5 s once allowed; DECISIONS §444)."""
+        page.wait_for_function("([key, n]) => (window.__calls[key] || 0) >= n", arg=[key, before + n],
+                               timeout=30000)
+        self.assertEqual(page.locator(".job-ask").count(), 1)
+
     def test_burn_cancel_asked_in_page_while_the_writers_go_on(self):
         with sync_playwright() as p:
             browser, page, errors, dialogs = self.open(p)
@@ -78,8 +85,7 @@ class TestJobAsk(unittest.TestCase):
             self.assertIn("Stop burning?", ask.inner_text())
             # both writers' progress is still read while the question waits
             before = self.calls(page, "/api/jobs/")
-            page.wait_for_timeout(1500)
-            self.assertGreaterEqual(self.calls(page, "/api/jobs/") - before, 3)
+            self.more_calls(page, "/api/jobs/", before, 3)
             self.assertEqual(self.calls(page, "/api/job/cancel"), 0)
             # the burn dialog stays behind it
             self.assertFalse(page.evaluate("() => $('#modal').hidden"))
@@ -105,8 +111,7 @@ class TestJobAsk(unittest.TestCase):
             self.assertEqual(dialogs, [])
             self.assertIn("Stop this job?", page.locator(".job-ask").inner_text())
             before = self.calls(page, "/api/jobs/")
-            page.wait_for_timeout(1200)
-            self.assertGreaterEqual(self.calls(page, "/api/jobs/") - before, 2)
+            self.more_calls(page, "/api/jobs/", before, 2)
             # Esc is Keep going: nothing is stopped
             page.keyboard.press("Escape")
             self.assertEqual(page.locator(".job-ask").count(), 0)
@@ -135,8 +140,7 @@ class TestJobAsk(unittest.TestCase):
             page.locator(".job-ask").wait_for(timeout=3000)
             self.assertEqual(dialogs, [])
             before = self.calls(page, "/api/queue")
-            page.wait_for_timeout(1300)
-            self.assertGreaterEqual(self.calls(page, "/api/queue") - before, 1)
+            self.more_calls(page, "/api/queue", before, 1)
             page.click("#job-ask-yes")
             page.wait_for_timeout(200)
             self.assertEqual(page.evaluate("() => window.__bodies['/api/queue_cancel']"), [{"id": "q1"}])

@@ -317,7 +317,7 @@ table.clips td.act { white-space: nowrap; }
 .sim-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .sim-screen { position: relative; flex: 1 1 480px; background: var(--c-picture); border-radius: 6px; overflow: hidden; outline: none; }
 .sim-screen:focus { box-shadow: 0 0 0 2px var(--accent); }
-.sim-screen img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-screen img, .sim-screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-screen img.hl { image-rendering: auto; }
 .sim-screen .hit { position: absolute; cursor: pointer; }
 .sim-screen .hit:hover { outline: 1px dashed rgba(255,255,255,.35); }
@@ -652,7 +652,7 @@ label.field > span { text-transform: none; letter-spacing: 0; font-size: var(--f
 #inspector > h2:first-child { margin: 0 calc(-1 * var(--sp-3)) var(--sp-3); padding: 3px var(--sp-3); text-align: center; font-size: var(--fs-md);
   font-weight: 600; background: var(--raised); border-bottom: 1px solid var(--c-bg-0); }
 #inspector label.field { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: var(--sp-2); align-items: center; margin-bottom: 3px; }
-#inspector label.field > span:first-child { grid-column: 1; text-align: right; margin: 0; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+#inspector label.field > span:first-child { grid-column: 1; text-align: right; margin: 0; color: var(--c-text); overflow-wrap: anywhere; line-height: 1.25; display: block; }
 #inspector label.field > span:first-child::after { content: ":"; }
 #inspector label.field > span:first-child:empty::after { content: ""; }
 #inspector label.field > :not(:first-child) { grid-column: 2; min-width: 0; }
@@ -952,3 +952,56 @@ select.slot-empty { border-color: var(--c-warning); }
 .ep-list { margin: var(--sp-2) 0; }
 .ep-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .ep-row .ep-name { flex: 1; min-width: 0; }
+
+/* the assistant (§446): one line under the tools; More opens a panel over the work */
+.assistant { position: relative; flex: none; background: var(--c-bg-2); border-bottom: 1px solid var(--c-bg-0); z-index: 30; }
+.assistant[hidden] { display: none; }
+.as-line { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); min-height: 32px; }
+.as-line button { flex: none; }
+.as-name { font-weight: 700; flex: none; }
+.as-text { min-width: 0; }
+.as-line .next-step { display: flex; flex: 0 1 auto; flex-wrap: nowrap; border: 0; padding: 0; background: none; min-width: 0; }
+.as-line .next-step .next-text { flex: 0 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--c-text); }
+.as-panel { position: absolute; left: 0; right: 0; top: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--sp-6); padding: var(--sp-4);
+            background: var(--c-bg-2); border-bottom: 1px solid var(--c-line-strong); max-height: 60vh; overflow: auto; }
+.as-panel h3 { margin: 0 0 var(--sp-2); padding: 0; border: 0; font-size: var(--fs-md); }
+.as-panel ul, .as-panel ol { margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
+.as-panel li { padding: 3px 0; }
+.as-panel .as-how { color: var(--c-text-2); }
+.as-problems li { border-top: 1px solid var(--c-line); padding: var(--sp-3) 0; }
+.as-problems p { margin: 0 0 var(--sp-2); }
+.as-problems .as-fixes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.as-panel input[type=search] { width: 100%; margin-bottom: var(--sp-2); }
+.linky { background: none; border: 0; padding: 2px 0; color: var(--c-accent-text); text-align: left; text-decoration: underline; cursor: pointer; white-space: normal; height: auto; }
+.linky:hover { background: none; color: var(--c-text); }
+@media (max-width: 900px) { .as-line { flex-wrap: wrap; } .as-panel { grid-template-columns: 1fr; } }
+/* the flowchart: pages behind the first, and the lines of the box pointed at */
+.flow-svg .node rect.page-behind { fill: var(--c-bg-3); stroke: var(--c-line-strong); }
+.flow-svg .node rect.page-n { fill: var(--c-bg-1); stroke: none; }
+.flow.lit .flow-svg .edge { opacity: .15; }
+.flow.lit .flow-svg .edge.on { opacity: 1; stroke-width: 2.4; }
+
+/* a chapter of the app's own menu, clicked in the picture (§448) */
+.ch-spot, .ch-spot:hover, .ch-spot:active, .ch-spot:focus { background: none !important; }
+.ch-spot { position: absolute; background: none; border: 1px solid transparent; border-radius: var(--r-md); padding: 0; margin: 0; cursor: text; height: auto; min-width: 0; }
+.ch-spot:hover, .ch-spot:focus-visible { border-color: var(--c-accent); background: none; outline: 1px solid var(--c-accent); }
+.ch-edit { position: fixed; z-index: 60; width: 320px; max-width: calc(100vw - 8px); box-sizing: border-box; padding: var(--sp-3); background: var(--c-bg-2); color: var(--c-text); border: 1px solid var(--c-line-strong); border-radius: var(--r-lg); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.ch-edit textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.ch-edit .row { justify-content: flex-end; display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.clip-add-row { margin: var(--sp-2) 0; }
+.clip-add-row select { max-width: 100%; }
+.tl-chapter span:hover { color: var(--c-text-on-accent); background: var(--c-accent); }
+.ch-edit .check { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
+.ch-edit .check[hidden] { display: none; }
+.ch-edit .check input { width: auto; flex: 0 0 auto; }
+
+/* a chapter menu the app makes: what can be done with it (§451) */
+.auto-menu { display: grid; gap: 6px; margin-top: 10px; }
+/* the chapter's picture, chosen where the menu is seen (§452) */
+#ch-edit-pic { margin: var(--sp-2) 0; }
+#ch-edit-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--c-picture); margin: 4px 0; }
+#ch-edit-at { width: 100%; }
+.ch-edit .pic-row { justify-content: flex-start; align-items: center; margin-top: 4px; }
+#ch-edit-time { flex: 1; text-align: center; font-size: var(--fs-sm, 11px); }
+.sim-screen video { object-fit: contain; background: var(--c-picture); }
+.sim-play { margin: 6px 0; align-items: center; }

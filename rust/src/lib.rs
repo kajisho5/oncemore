@@ -44,6 +44,7 @@ pub mod typeset;
 pub mod unicode;
 pub mod uops;
 pub mod zip;
+pub mod work;
 pub mod xml;
 pub mod zlib;
 pub mod avchd;

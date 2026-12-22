@@ -12824,3 +12824,348 @@ disc (`--fast`) and the sample project with Python and with the Rust command
 line and compares every VIDEO_TS file byte for byte. It needs ffmpeg, which
 every CI job that runs it installs. Timings: docs/measurements/phase0.md
 (about the same; ffmpeg's encodes are nearly all of the time).
+
+## 436. Rust port, step 10b: Blu-ray, AVCHD, effects and images on the command line
+
+`oncemore-core cli build` now builds a Blu-ray (`--format bluray`) and an
+AVCHD folder (`--format avchd`), and `oncemore-core cli iso` writes a DVD
+or Blu-ray image, all on the production `buildflow::Env`
+(`rust/src/prodenv.rs`), with the human and JSON results Python's command
+line gives. The calls §435 left out now go to Rust:
+
+* `slideshow.ensure` and `linkfx.render`: the `slideshow` and `linkfx`
+  ports run with the real ffmpeg (a link transition is drawn by a
+  `menu::MenuBuilder` on the project the build drew, the HD one for a
+  Blu-ray).
+* `bluray.*` (coded_for_fields, copy_compliance, title_max_bps,
+  hardware_blocked, hardware_for, hd_frame, plan, encode_title,
+  check_hardware_output, picture_count, encode_transition): `bluray`, with
+  the plan the build made kept in the Env (`Env::sees_plan`), since the
+  recorded arguments leave out the bit rate `title_max_bps` caps at.
+* `bdmenu.encode_menu` and `bdmenu.popup_stream`: ported in this step from
+  bdmenu.py (the IG stream through the bdmvkit crate, the button commands
+  from `bluray::program`); `build.bluray_subtitles` from build.py, with
+  `subtitles::Renderer::draw_each`.
+* `bdmenu.hd_project` now records the HD frame and the navigation scale
+  on the disc (`Disc::hd`), so a `MenuBuilder` lays the HD menus out as
+  Python's `HDDisc` does.
+
+Still not ported: `--request` and `--at` (both commands stop with the
+not-ported message, so `build` and `iso` keep their lines in
+`NOT_PORTED_COMMANDS`), `--format web`, and the GUI and MCP wiring of the
+build. Counted as in §430: command line 21 (from 22), GUI 42, MCP 9.
+
+Tests (`tests/test_rust_parity.py`, `RustCommandLine`):
+`test_build_bluray` builds the test disc as a Blu-ray and as AVCHD with
+both and compares every file byte for byte; `test_effects_and_iso` builds a
+DVD with a slideshow (a dissolve) and two link transitions, each side with
+its own cache (a transition's file is named by a key that hashes each
+side's own code, §435), and writes a DVD image of it and a Blu-ray image of
+a plain project. udfkit stamps an image with the time it is written, so the
+Rust image is written first and Python then runs with the clock set to the
+date in that image's Primary Volume Descriptor; the images are then equal
+byte for byte. Both tests need ffmpeg, which every no-skip CI job installs
+(§424).
+
+Found, not changed (method A): on a Blu-ray, the HD encode of a slideshow
+title can differ from one Python build to the next (two of three builds of
+the same project agreed), so the test compares slideshows on a DVD. A
+Blu-ray with link transitions numbers its transition clips by the
+transitions' file names, which differ between Python and Rust as above, so
+two clip numbers can be swapped; everything else matches.
+
+## 437. Rust port, step 10c: every command, endpoint and tool runs in Rust
+
+What §430 counted as not ported is now zero: command line 0 (from 21), app
+server 0 of 97 endpoints (from 42), MCP 0 of 17 tools (from 9). Method A as
+before: Python's behaviour copied, faults included.
+
+* **Shared work** (`rust/src/work.rs`): what the command line, the app
+  server and the MCP server do with real programs is in one `Cx` (inspect,
+  the build flow, previews, clips, slideshows, web, MP4 files, burning), on
+  the production Env of §435 and §436.
+* **Command line** (`rust/src/clirun/media.rs`): doctor, init, testdisc,
+  request, `--request`/`--confirm`/`--at` on build and iso, `--format web`,
+  export-mp4, batch, queue, burn, transcode, preview-menu, print-files,
+  split-disc, scenes, import-psd, import-disc, chapters from silences,
+  validate with its media. The progress is written as it comes.
+* **App server** (`rust/src/gui/run.rs`, `gui/media.rs`): the jobs, the build
+  queue, progress and Stop, pictures, waveforms, playback copies with
+  ranges, the checks, the simulator, exports, discs read, folders switched,
+  burning and updates. The checks on a request (Host, token, paths inside the
+  project) are the frame's, before any handler, as they were.
+* **MCP server**: the nine tools left, a build in the background followed
+  with `build_status`, and a menu's picture as an image.
+* **Stop reaches the programs**: a job's cancel token stops the program
+  Python starts through `tools.popen`. The short questions Python asks with
+  `subprocess.run` (is there a drawtext filter, a probe) are left to finish
+  (`Spawn::alone`): one stopped halfway was remembered as "this ffmpeg has no
+  drawtext", and every later build was refused.
+* The probe the app keeps has its fractions as text, as Python's `App.probe`
+  has; without that `join` lost the frame rates in its notes.
+
+The `not_ported` answers stay in the code for a module that would say so; the
+lists are empty and tests hold them there: `test_every_handler_is_ported`
+(every `api_*` of server.py is wired, refuses without the token and answers
+200 or a 4xx) and `test_every_tool_is_ported`.
+
+Tests, each asking Python and Rust the same and comparing answers and files:
+`RustGuiMedia` (five: pictures and checks, the simulator and names, builds
+and the queue, folders and exports, playback copies), `RustMcpParity`
+(`test_media_tools`), `RustCommandLine` (`test_media_commands`,
+`test_requests_and_queue`, `test_burn_commands`). Burning and opening a folder
+go to stand-in programs that write down their arguments; the update check
+goes to a closed port. Not compared: times, random names, the progress lines,
+an image's bytes (they hold the time; §436 compares them), and the random id
+ffmpeg puts in a Matroska file. All need ffmpeg, which every no-skip CI job
+installs (§424).
+
+Left as it was: Rust does not ask for the disk's free space (Python's
+`space.check` before an upload, an import or a build), so a disk too full is
+said by the write that fails (§432).
+
+## 438. A release on the Rust engine carries its source
+
+§431 decided how 2.0 meets the LGPL for vtskit and bdmvkit, which the Rust
+engine links statically: the release ships the complete source, ready to
+build. This is that part.
+
+* `tools/source_archive.py` writes `oncemore-<version>-source.tar.gz` from the
+  commit with `git archive`. The engine depends on nothing but the four crates
+  in `rust/vendor`, so the archive builds without a download. It is refused
+  when a library's crate or licence text is missing from it.
+* `release.yml` makes it on the arm64 job and attaches it, with its line in
+  `SHA256SUMS`, when the "engine" input is `rust`. A 1.x release carries the
+  libraries as Python source inside the app and stays as it was.
+* The Rust build of the app has no `_vendor` folder, and with it the licence
+  texts were gone. They are now in `Contents/Resources/licenses/<library>`.
+* "About oncemore" shows `Credits.html`: the licences, a link to the release
+  and one to `docs/REBUILDING.md`, which says how to build the engine with a
+  changed library, put it into the app and sign the app again.
+
+`tests/test_source_archive.py` makes the archive and checks that every file
+under `rust/` is in it, that no crate comes from a registry, that an archive
+lacking a file is refused, and that the workflow, the app and both READMEs
+point to it.
+
+## 441. Help: a menu of names or a chapter menu
+
+A user with a chapter menu of thumbnails asked whether the menus `program` to
+`program-4` were needed. The manual said that a list of names makes them, but
+not how they differ from a chapter menu, that one of the two is enough, or
+what to change before deleting them (the disc's start and the title's end may
+point there). Both manuals now have a section on it, and "When something goes
+wrong" names the menu `program` and links to it. The chapter menu's label size
+is given as 2 or more, as the schema has it (§309), not 6 to 40.
+`tests/test_manual_menus.py` checks the section, the names of the settings it
+uses against the app's own, and the links.
+
+## 442. Help: questions and answers
+
+The question of §441 ("do I need these?") is one of many: the manual says how
+each thing is made, not which of two like things to use, what may be deleted
+or what a name the app chose means. Both manuals now have "Questions and
+answers" (`{#faq}`) before "When something goes wrong": 67 questions in ten
+groups, from the issues, the release notes and the names and warnings the app
+shows. An answer starts with the answer, names the place in the app's own
+words and links to the section with the detail. It has no lists in lists, which
+the help cannot draw.
+
+What the sections lacked was put there: Quick disc, `removed/` and the hidden
+folders, Remove unused files, Convert to ordinary menus, Use for every title, a
+menu's ID, how much fits a DVD (from `encode.plan_bitrate`: the check's
+warning below 4.5 Mbit/s), Split into two discs, Fast encoding, Pause and the
+queue. What was stale was corrected: links to chapters follow when one is added
+or removed (§151), the ranges of the sound's delay and volume, a pop-up menu
+that shows more than its buttons, a subtitle track's own size (§338), and the
+Build panel's folder, which is called Destination.
+
+`tests/test_faq.py` checks that both languages have the same groups, questions
+and links, that every link of the manuals leads to a heading, that the words in
+bold are the app's own in that language, and that no list is nested.
+
+## 443. The help on the site, from the app's own manual
+
+The site had no help, and its install section still said that the Mac app was
+to come. `tools/site_help.py build` makes `help/` and `ja/help/` from the
+app's two manuals, with a search field, and `updates/` and `ja/updates/` from
+the release notes, which are in both languages. In the app's own help, italics
+after a Japanese character showed their asterisks; they no longer do. `pages.yml` runs it at each publication, and publishes when a
+manual, the version or the release notes change on main; the pages are not
+kept in the repository, so they cannot fall behind it. The menu reference is
+made by the app from its menu bar and is not on the site; the page says so.
+
+So that the manual itself does not fall behind the app, `release.yml` runs
+`tools/site_help.py check`: a release in which `app.js`, the project schema or
+the command line changed since the last one, and either manual did not, is
+refused. When the change needs no words, the release notes say so in a comment
+(`<!-- help: no change needed: <why> -->`). It cannot judge whether the words
+are good; CLAUDE.md asks for them in the same change. Tests: `TestHelpPages` in
+`tests/test_site.py`.
+
+## 444. Tests that count what a page does wait for the count
+
+`test_burn_cancel_asked_in_page_while_the_writers_go_on` failed on the macOS
+runner: 2 progress requests in 1.5 s, not 3, the machine being busy. What it
+checks is that progress goes on while the question waits, not how fast. It and
+the two like it in `tests/test_app_293.py` now wait, up to 30 s, until the page
+has asked that often, and check that the question is still open. (§439 to §443
+are on branches of their own.)
+
+## 445. CI runs the suite in parts, and the Rust comparison once
+
+The macOS job took 106 minutes, 37 of them for `tests/test_rust_parity.py`,
+which ran twice: in its no-skip step and again in the whole suite. It now runs
+once, in `ubuntu-rust` and `macos-rust`, and the other test files are dealt
+out to two jobs a system by `tools/test_part.py` (36 and 27 minutes by that
+run's times). No test is left out: `tests/test_ci_needs.py` checks that the
+parts are every file, each once.
+
+## 446. The assistant, and a flowchart that can be read
+
+A user sent the flowchart of a disc with one video, 38 chapters, a list of
+names in four pages (§386) and the app's own chapter menu in five: 38 lines
+from the list to the title, a box a page, and five red boxes of a menu nothing
+opened, said five times below without a way to put it right.
+
+* **The flowchart** draws a menu made in pages as one box with its number of
+  pages, and links that go the same way as one line; its tooltip counts them.
+  "Show each page of a menu" draws them all. The lines of the box under the
+  pointer stand out. Pages are the app's own chapter menus, and `<name>-2`,
+  `-3`… when each is opened from the page before it: a menu only named alike
+  stays its own.
+* **The assistant** is a line under the tools, there on every screen: the first
+  thing wrong with the links with buttons that repair it, or the next step
+  (§167's, which was in the Project panel and is there still when the assistant
+  is put away). More opens what a viewer meets in order, every problem, what is
+  often done on this screen (the guide's tasks, §318) and the manual's
+  questions (§442), searched as one types. No network and no AI: the project,
+  the guide's table and the manual. Help > Assistant puts it away and back; the
+  choice is one of the kept preferences (§187).
+* **The repairs** of a menu nothing opens: a button on the disc's own menu, the
+  Menu key while its title plays, or doing without it. With a list of names and
+  a menu with pictures for one title, keep either: what led to the other leads
+  to it. Each is one edit that Undo takes back, and the line says what was done.
+
+The engine's notes are unchanged: a page is still an item of the check, as the
+command line needs. Tests: `tests/test_assistant.py`.
+
+## 447. A name's title stays whole on a label's second line, and the colours where the button is
+
+The same user wanted "36. A-KEY KIDS選抜 『RUN3 BLOCK』" broken before 『, not
+inside it. A label on two lines whose break falls inside brackets (『』「」（）
+【】 and the like) is now broken before the bracket when what is from it on fits
+the second line (`project._whole_bracket`, `labels.rs` the same); otherwise as
+before. §355 stays: a name is one line everywhere but there (§448).
+
+They also asked whether the yellow of the first button was the colour while
+selected, and could not find it: it was only in Menu > Edit menu colour set and
+in the menu's own Properties. The colour set is now in a button's Properties
+too, saying that every button of the menu has it, and under Chapter menu in a
+title's Properties (`auto_chapter_menu` had the keys, the app no controls).
+Tests: `tests/test_labels_447.py`.
+
+## 448. A chapter's name and its line break, edited on the chapter menu
+
+Where a label breaks is seen on the chapter menu, and its name was edited
+somewhere else, in a field of one line. A chapter clicked in the picture of the
+app's own chapter menu now opens its name there, on two lines: Enter is where
+the second starts. The number of a chapter in the timeline, clicked, opens the
+same editor (a drag still moves the chapter): a chapter just added there is
+named there. The Monitor's list of chapters, the only place before, stood under
+a hint of the clips squeezed to one letter a line; the hint has its own line now.
+A timeline still waiting for its video is not drawn for a title made of clips
+since (the error of the page seen once in the tests).
+The project keeps the break in the chapter's `name`; it is
+where the label breaks when labels may take two lines, and a space everywhere
+else (the MP4's and the web's chapters, lists, one-line menus), as §355 has it.
+`Title.chapter_breaks` holds the two lines beside `chapter_names`, in Python and
+in Rust. Another edit of the chapters keeps it; a new name in the Monitor's list
+is one line again. Tests: `tests/test_labels_447.py`.
+
+## 449. 1.6.27: names edited where they are seen, the assistant, the help on the site
+
+The wishes of §446-§448 and the help (§441-§443) go out together with the Rust
+steps 10b and 10c (§436-§438), in one pull request and one run of the CI. The
+app still runs on Python. The version is 1.6.27 in `oncemore/__init__.py`,
+`pyproject.toml`, `rust/src/contract.rs` and `contract/contract.json`; the notes
+are `docs/release-notes/v1.6.27.md`.
+
+## 450. The numbers of the chapters after an added one
+
+A chapter added between numbered names ("19. …", "20. …") left every later
+name to be renumbered by hand. The editor of a name (§448) looks at the number
+the name starts with and offers to make the row of numbers after it follow:
+"20→21 … 36→37". It is ticked when that number is already taken by the next
+name by what was typed, and not when a gap would be closed, which may be meant. A row is numbers
+counting up by one; names without a number between them stay as they are, and
+the row ends at the first number that does not follow. The writing is kept (two
+digits, full-width digits), and so are line breaks. All of it is one step of
+Undo, and the buttons of a menu of names follow as they do for one name.
+
+## 451. Things that were hard to find or to understand
+
+The app was gone through as a person new to it would, and what stopped them was
+changed:
+
+* The list of links is in groups (menus, chapter menus, titles, chapters, other),
+  chapters show their names, and a menu's buttons are last.
+* A button just added stops the disc when pressed. Properties says so under the
+  link, and the assistant lists it with a way to the link.
+* The warnings of the status bar are in the app's words, one for all the pages of
+  a menu, each with a button that opens what it is about.
+* A chapter menu the app makes has actions in Properties and in its right-click
+  menu: open its settings, convert it, stop making it (what loses its link is said).
+* The project's list has a row for the disc's settings, and says which menus are
+  the pages of a menu of names. Their ids stay as they are.
+* What follows a video stands right under the title's name, and "Automatic" says
+  where it goes. The guide has it too.
+* A chapter added to a title with a menu of names, and a copied button, say what
+  they did not do.
+* Labels of Properties take two lines instead of being cut; up, down, left and
+  right are in the app's language; the menu's tab shows the menu that is open from
+  the start; a click on the menu's picture takes the Delete key from the project's
+  list; the check says that it is running.
+
+Tests: `tests/test_easy_451.py`.
+
+## 452. A chapter's thumbnail, chosen on the chapter menu
+
+A user looked for where a thumbnail is adjusted, asked what the yellow time
+beside a chapter was, and wished to do it while seeing the menu. The editor that
+opens from a chapter in the menu's picture or from its number in the timeline
+(§448) now has the picture too: a slider over the chapter, steps of a second and of a frame, and
+"Automatic". Only what was moved is written, as the chapter's `poster`.
+
+The button beside a chapter dropped the frame when pressed while one was set, so
+choosing again took two presses, the first of which looked like a mistake. It
+now takes the frame at the playhead, and goes back to automatic only when pressed at the same
+place. Its tooltip says what yellow means. Test: `tests/test_easy_451.py`.
+
+## 453. The project preview plays the video
+
+A user tried the disc and saw black in every title: the preview showed a still
+of the chapter's first frame, and their acts start in the dark. The screen now
+says that it is a still, and ▶ on the remote (or Space) plays the video from there, with its sound,
+from the small copy the Monitor plays. At the end of a chapter the player goes
+on as the disc does, by the key that did it before (`play`); any key of the
+remote moves it, and it goes on playing in the title it comes to. A menu ends it.
+
+The thumbnail's buttons (§452) step 3 seconds too, as the same user asked.
+Test: `tests/test_easy_451.py`.
+
+## 454. A thumbnail chosen, on every menu that shows it
+
+A user chose a chapter's poster frame and the chapter menu did not change. It
+had been made ordinary menus, whose buttons keep a time of their own. A poster
+set, moved or cleared now sets the time of every menu button that shows that
+chapter's picture (`thumbsFollow`, in each edit's own undo step), and a chapter
+renamed renames the ones that carry its name. The editor of §448 and §452
+opens from such a button too (Properties, right-click).
+
+The menu editor also drew such a button's picture at the chapter's start plus
+its time; the disc takes the time in the title, and now the editor does.
+Test: `tests/test_easy_451.py`.
+
+A project without titles is not asked the way through its disc (the server
+refuses it). Test: `tests/test_assistant.py`.

@@ -294,7 +294,7 @@ fn refused(e: &PyErr) -> Option<Json> {
     if e.kind != "OncemoreError" && e.kind != "ProjectError" {
         return None;
     }
-    let (m, x) = match e.message.split_once('\0') {
+    let (m, x) = match e.message.split_once("\0\0") {
         Some((m, x)) => (m.to_string(), json::parse(x).unwrap_or(Json::Null)),
         None => (e.message.clone(), Json::Null),
     };

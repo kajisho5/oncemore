@@ -82,7 +82,7 @@ pub struct Simulator<'a> {
     pub chapter_budget: RefCell<i64>,
 }
 
-type S = Vec<(String, Json)>;
+pub type S = Vec<(String, Json)>;
 
 /// A copy of v with every object's keys sorted (json.dumps' sort_keys).
 fn sorted_keys(v: &Json) -> Json {
@@ -109,7 +109,7 @@ fn set(s: &mut S, k: &str, v: Json) {
 
 /// Simulator.angle(s, t): the angle register when title `t` has that
 /// many angles, else its first.
-fn angle_of(s: &S, t: &Title) -> i64 {
+pub fn angle_of(s: &S, t: &Title) -> i64 {
     let a = match s.iter().find(|(k, _)| k == "angle") {
         Some((_, v)) => v.clone(),
         None => Json::Int(1),

@@ -17,8 +17,9 @@ and an empty config folder (both are put back between them), so the two
 see the same history. The programs (ffmpeg, the font list) are kept out of
 PATH, so neither asks them anything.
 
-The handlers that need modules not ported yet answer 501 with the code
-`not_ported` from the Rust server; that is checked for each of them.
+Every handler is wired (§437): test_every_handler_is_ported goes through
+them all, and RustGuiMedia compares those that read recordings, draw and
+build, with ffmpeg and a font.
 
 The existing browser tests (tests/test_gui.py and the other *_gui tests)
 start the Python server in the test's own process and read its App object,
@@ -587,32 +588,30 @@ class RustGuiParity(unittest.TestCase):
         self.assertEqual(got[0], got[1])
         self.assertIn(b'"time": 1.234', got[0])
 
-    def test_unported_handlers_answer_501(self):
-        # every handler of the Python server is either wired or answers 501
+    def test_every_handler_is_ported(self):
+        # every handler of the Python server is wired to a Rust port, none
+        # answers 501 (§437), and each asks for the token first
         names = re.findall(r"^    def api_(\w+)\(self", open(os.path.join(ROOT, "oncemore", "gui", "server.py"),
                                                               encoding="utf-8").read(), re.M)
         src = open(os.path.join(ROOT, "rust", "src", "gui", "api.rs"), encoding="utf-8").read()
         ported = set(re.findall(r'"(\w+)"', src.split("pub const PORTED", 1)[1].split("];", 1)[0]))
-        missing = [n for n in names if n not in ported and n != "job"]
-        self.assertGreater(len(missing), 35)
+        self.assertEqual([n for n in names if n not in ported and n != "job"], [])
+        self.assertIn("pub const NOT_PORTED: [&str; 0]", src)
         self.reset()
         server = self.start(True, "c")
         try:
-            for name in missing:
+            for name in names:
                 method, _, rest = name.partition("_")
-                body = b"{}"
-                data = (f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
-                        f"X-Oncemore-Token: {server.token}\r\nContent-Length: 2\r\n\r\n").encode() + body
-                answer = server.raw(data)
-                head, _, payload = answer.partition(b"\r\n\r\n")
-                self.assertTrue(head.startswith(b"HTTP/1.0 501 Not Implemented\r\n"), (name, head))
-                got = json.loads(payload)
-                self.assertEqual(got["code"], "not_ported", name)
-                self.assertEqual(got["params"], {"endpoint": f"{method.upper()} /api/{rest}"})
-                self.assertIn("not ported to the Rust server", got["error"])
-            # (and without the token, refused first, as every endpoint)
-            answer = server.raw(f"POST /api/build HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n\r\n".encode())
-            self.assertTrue(answer.startswith(b"HTTP/1.0 401 "), answer[:100])
+                if name == "job":
+                    method, rest = "get", "jobs/x"
+                answer = server.raw(f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                                    "\r\n".encode())
+                self.assertTrue(answer.startswith(b"HTTP/1.0 401 "), (name, answer[:100]))
+                if name == "post_update_check":
+                    continue                    # (the network: only when a person asks)
+                answer = server.raw(f"{method.upper()} /api/{rest} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                                    f"X-Oncemore-Token: {server.token}\r\nContent-Length: 2\r\n\r\n{{}}".encode())
+                self.assertRegex(answer[:13], rb"^HTTP/1\.0 (200|4\d\d) ", (name, answer[:300]))
         finally:
             server.close()
 
@@ -685,3 +684,458 @@ class RustGuiParity(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(CARGO, "cargo is not installed")
+class RustGuiMedia(unittest.TestCase):
+    """The endpoints that read recordings, draw, build and open other folders
+    (step 10c, DECISIONS §437), both servers asked the same with ffmpeg and a
+    font: every answer (a job's to its end, its events without the progress)
+    and the files left. The programs that would show something or burn are
+    stand-ins that write their arguments down; the network is a closed port."""
+
+    ID = re.compile(r'"(job|entry|id)": "[0-9a-f]{8}"')
+
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which("ffmpeg") is None:
+            raise unittest.SkipTest("ffmpeg is not installed")
+        cls.bin = build_rust()
+        cls.tmp = tempfile.mkdtemp(prefix="oncemore-gui437-")
+        cls.show, cls.template = os.path.join(cls.tmp, "show"), os.path.join(cls.tmp, "template")
+        cls.tools = os.path.join(cls.tmp, "tools")
+        os.makedirs(cls.tools)
+        for name in ("xdg-open", "open", "growisofs", "hdiutil", "drutil"):
+            with open(os.path.join(cls.tools, name), "w") as f:
+                f.write(f"#!{sys.executable}\nimport os, sys\n"
+                        "with open(os.environ['HOME'] + '/shown.txt', 'a') as f:\n"
+                        "    print(os.path.basename(sys.argv[0]), *sys.argv[1:], file=f)\n")
+            os.chmod(os.path.join(cls.tools, name), 0o755)
+        env = dict(os.environ, PYTHONPATH=ROOT, HOME=cls.tmp)
+        subprocess.run([sys.executable, "-m", "oncemore", "init", cls.template], check=True, capture_output=True, env=env)
+        media = os.path.join(cls.template, "media")
+        from tests import test_psdmenu
+        with open(os.path.join(media, "design.psd"), "wb") as f:
+            f.write(test_psdmenu.design())
+        with open(os.path.join(media, "words.srt"), "wb") as f:
+            f.write(SRT + b"\n2\n00:00:03,000 --> 00:00:04,500\n{\\an8}Top\nTwo lines\n")
+        with open(os.path.join(media, "script.txt"), "w") as f:
+            f.write("1\t00;00;01;00\t00;00;02;15\tHello\n2\t00;01;00;02\t00;01;02;00\tA\nB\n")
+        with open(os.path.join(cls.template, "disc.iso"), "wb") as f:
+            f.write(b"\0" * 2048)
+        run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *a], check=True)  # noqa: E731
+        run("-f", "lavfi", "-i", "testsrc=s=64x48", "-frames:v", "1", os.path.join(media, "still.tif"))
+        run("-f", "lavfi", "-i", "testsrc=s=320x240", "-frames:v", "1", os.path.join(media, "slide.png"))
+        run("-f", "lavfi", "-i", "sine=440:d=20:r=48000,volume=0:enable='between(t,5,8)+between(t,12,15)'",
+            "-f", "lavfi", "-i", "testsrc=s=320x240:r=30000/1001:d=20", "-map", "1:v", "-map", "0:a",
+            "-c:v", "mpeg2video", "-c:a", "ac3", "-shortest", os.path.join(media, "talk.mpg"))
+        cls.basic = json.load(cls.opened(os.path.join(cls.template, "project.oncemore.json")))
+
+    @staticmethod
+    def opened(path):
+        import io
+        with open(path, encoding="utf-8") as f:
+            return io.StringIO(f.read())
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def serve(self, rust):
+        for d in ("show", "home", "config", "cache", "copy", "other", "new"):
+            shutil.rmtree(os.path.join(self.tmp, d), ignore_errors=True)
+        shutil.copytree(self.template, self.show)
+        os.makedirs(os.path.join(self.tmp, "home"))
+        closed = "http://127.0.0.1:9"
+        env = dict(os.environ, PATH=self.tools + os.pathsep + os.environ["PATH"], HOME=os.path.join(self.tmp, "home"),
+                   ONCEMORE_CONFIG=os.path.join(self.tmp, "config"), ONCEMORE_CACHE=os.path.join(self.tmp, "cache"),
+                   ONCEMORE_UPDATE_AT_START="1", ONCEMORE_SEED="7", PYTHONPATH=ROOT, TZ="UTC",
+                   ONCEMORE_RUST_AS_PYTHON=f"3.{sys.version_info.minor}", HTTPS_PROXY=closed, https_proxy=closed)
+        env.pop("ONCEMORE_GUI_STATIC", None)
+        cmd = [self.bin] if rust else [sys.executable, "-s", "-m", "oncemore"]
+        return Server(cmd + ["gui", self.show, "--no-browser"], env)
+
+    def ask(self, server, method, path, body=None, extra=""):
+        data = b"" if body is None else json.dumps(body).encode()
+        return server.raw((f"{method} /api/{path} HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n{extra}"
+                           f"X-Oncemore-Token: {server.token}\r\nContent-Length: {len(data)}\r\n\r\n").encode() + data,
+                          timeout=600)
+
+    def said(self, server, answer):
+        """The answer with what differs by run put in words."""
+        text = words(answer, server)
+        head, _, body = text.partition(b"\r\n\r\n")
+        if b"application/json" not in head:
+            return text
+        body = self.ID.sub(r'"\1": "ID"', body.decode())
+        body = re.sub(r" @ 0x[0-9a-f]+\]", " @ AT]", body)       # (where ffmpeg put it in memory)
+        body = re.sub(r'"output": "Traceback[^"\\]*(?:\\.[^"\\]*)*"', '"output": "TRACE"', body)
+        return head + b"\r\n\r\n" + body.encode()
+
+    def job(self, server, path, body, poll=None):
+        """A job started and waited for: its first answer and its last state."""
+        first = self.ask(server, "POST", path, body)
+        got = json.loads(first.partition(b"\r\n\r\n")[2])
+        if "job" not in got:
+            return self.said(server, first)
+        return self.said(server, first), self.finished(server, got["job"])
+
+    def finished(self, server, job):
+        end = time.monotonic() + 600
+        while True:
+            st = json.loads(self.ask(server, "GET", f"jobs/{job}").partition(b"\r\n\r\n")[2])
+            if st["done"]:
+                break
+            self.assertLess(time.monotonic(), end, st)
+            time.sleep(0.05)
+        self.assertGreaterEqual(st["elapsed"], 0)
+        events = [{k: v for k, v in e.items() if k not in ("time", "output")}
+                  for e in st["events"] if e["event"] != "progress"]
+        text = json.dumps({"ok": st["ok"], "cancelled": st["cancelled"], "kind": st["kind"],
+                           "remaining": st["remaining"], "events": events})
+        return re.sub(r'(sha256": ")[0-9a-f]{64}', r"\1SHA", text)
+
+    def both(self, talk):
+        """talk(server, note) with each server; what it noted, and the files
+        left in the folder, are the same. Python's notes."""
+        got = []
+        for rust in (False, True):
+            server = self.serve(rust)
+            notes = []
+            try:
+                talk(server, lambda name, x: notes.append((name, x)))
+            finally:
+                server.close()
+            files = {}
+            for top in ("show", "copy", "other", "new"):
+                top = os.path.join(self.tmp, top)
+                for d, _, names in os.walk(top):
+                    for n in names:
+                        full = os.path.join(d, n)
+                        if n.endswith((".log", ".xlsx")) or ".oncemore-backup" in d:
+                            continue
+                        with open(full, "rb") as f:
+                            data = f.read()
+                        rel = os.path.relpath(full, self.tmp)
+                        # (an image holds its time, a Matroska file a random id)
+                        files[rel] = ("image" if n.endswith(".iso") or n == "manifest.json"
+                                      else len(data) if n.endswith(".mkv") else data)
+            shown = os.path.join(self.tmp, "home", "shown.txt")
+            # (the opener is not waited for: two of them may write in either order)
+            files["shown"] = "".join(sorted(self.opened(shown))) if os.path.exists(shown) else ""
+            got.append((notes, files))
+        (a, fa), (b, fb) = got
+        self.assertEqual([n for n, _ in a], [n for n, _ in b])
+        differ = [f"{n}\n  Python: {str(x)[:1500]}\n  Rust:   {str(y)[:1500]}" for (n, x), (_, y) in zip(a, b) if x != y]
+        self.assertEqual(differ, [], "\n" + "\n".join(differ))
+        self.assertEqual(sorted(fa), sorted(fb))
+        self.assertEqual([n for n in fa if fa[n] != fb[n]], [])
+        return dict(a), fa
+
+    def talk_of(self, asked):
+        """A talk of (name, method, path, body[, headers]) requests."""
+        def talk(server, note):
+            for name, *x in asked:
+                note(name, self.said(server, self.ask(server, *x)))
+        return talk
+
+    def projects(self):
+        """The sample with a title of clips, a slideshow and a button over
+        the picture beside its own."""
+        p = json.loads(json.dumps(self.basic))
+        src = p["titles"][0]["source"]
+        p["titles"] += [
+            {"id": "cut", "clips": [{"source": src, "out": 3}, {"source": "media/talk.mpg", "in": 1, "out": 4}]},
+            {"id": "slides", "slideshow": {"slides": [{"image": "media/slide.png", "duration": 2},
+                                                      {"image": "media/slide.png", "duration": 1.5}],
+                                           "transition_duration": 0.5}},
+            {"id": "talk", "source": "media/talk.mpg", "end_action": "stop",
+             "buttons": [{"id": "b1", "start": 1, "end": 9, "x": 80, "y": 80, "width": 200, "height": 60,
+                          "action": "title:cut"}]}]
+        return p
+
+    def test_pictures_and_checks(self):
+        p = self.projects()
+        src, menu = p["titles"][0]["source"], p["menus"][0]["id"]
+        get = lambda name, path, extra="": (name, "GET", path, None, extra)  # noqa: E731
+        post = lambda name, path, body: (name, "POST", path, body)           # noqa: E731
+        asked = [
+            get("state", "state"),
+            get("probe", f"probe?path={src}"), get("probe again", f"probe?path={src}"),
+            get("probe, none", "probe?path=media/none.mp4"), get("probe, no path", "probe"),
+            get("probe, not a recording", "probe?path=project.oncemore.json"),
+            get("frame", f"frame?path={src}&t=2.5&w=200"), get("frame, past the end", f"frame?path={src}&t=9999"),
+            get("frame, sound alone", "frame?path=media/words.srt"), get("frame, bad time", f"frame?path={src}&t=x"),
+            get("frame, bad width", f"frame?path={src}&w=1.5"),
+            get("adjusted", f"adjusted?path={src}&t=1&w=160&crop=0.1,0.1,0.5,0.5&b=0.2&c=1.5&s=0.5"),
+            get("adjusted, picture", "adjusted?path=media/slide.png&w=100"),
+            get("adjusted, bad crop", "adjusted?path=media/slide.png&crop=1,2"),
+            get("adjusted, long crop", "adjusted?path=media/slide.png&crop=0,0,1,1,1"),
+            get("waveform", "waveform?path=media/talk.mpg&w=300&h=50"),
+            get("waveform, no such stream", "waveform?path=media/talk.mpg&s=7"),
+            get("waveform, a picture", "waveform?path=media/slide.png"),
+            get("TIFF as PNG", "file?path=media/still.tif"),
+            get("faces", "font_faces"), get("faces, not a font", "font_faces?path=media/slide.png"),
+            get("faces, none", "font_faces?path=media/none.ttf"),
+            get("subtitles", "subtitles?path=media/words.srt"),
+            get("subtitles, offset", "subtitles?path=media/words.srt&offset=1.5"),
+            get("subtitles, timecode", "subtitles?path=media/script.txt&offset=00;00;01;00"),
+            get("subtitles, script", "subtitles?path=media/script.txt"),
+            get("subtitles, bad offset", "subtitles?path=media/words.srt&offset=x"),
+            get("subtitles, a picture", "subtitles?path=media/slide.png"),
+            get("subtitles, none", "subtitles?path=media/none.srt"),
+            ("write subtitles", "PUT", "subtitles?path=media/words.srt", {"cues": [
+                {"start": 5, "end": 6.25, "text": "Later\n\nline", "color": "#ff0000"},
+                {"start": 1, "end": 2, "text": "First", "position": "top"}, {"start": 3, "end": 3, "text": "x"}]}),
+            ("write subtitles again", "PUT", "subtitles?path=media/words.srt", {"cues": []}),
+            ("write subtitles, a new file", "PUT", "subtitles?path=media/new/a.srt",
+             {"cues": [{"start": 0, "end": 1.0004, "text": "\u3042"}]}),
+            ("write subtitles, no time", "PUT", "subtitles?path=media/b.srt", {"cues": [{"start": 0, "text": "x"}]}),
+            ("write subtitles, not a cue", "PUT", "subtitles?path=media/b.srt", {"cues": [3]}),
+            ("write subtitles, not a list", "PUT", "subtitles?path=media/b.srt", {"cues": 3}),
+            ("write subtitles, a script", "PUT", "subtitles?path=media/script.txt", {"cues": []}),
+            post("menu check", "menu_check", {}), post("validate", "validate", {}),
+            post("validate, mp4", "validate", {"format": "mp4"}), post("validate, Blu-ray", "validate", {"format": "bluray"}),
+            post("validate, bad format", "validate", {"format": "vhs"}),
+            post("stop first", "stop", {"stop_id": "early"}), post("validate, stopped", "validate", {"stop_id": "early"}),
+            post("validate, not stopped twice", "validate", {"stop_id": "early"}),
+            post("split", "split_disc", {}), post("split, bad texts", "split_disc", {"texts": [1]}),
+            post("scenes", "scenes", {"path": src, "sensitivity": "high", "min_gap": 1}),
+            post("scenes, a part", "scenes", {"path": src, "threshold": 0.2, "min_gap": 0, "start": 1, "end": 20}),
+            post("scenes, bad", "scenes", {"path": src, "sensitivity": "x"}),
+            post("scenes, bad end", "scenes", {"path": src, "end": "x"}),
+            post("scenes, none", "scenes", {"path": "media/none.mp4"}),
+            post("preview", "preview", {"menu": menu}),
+            post("preview, page's project", "preview", {"menu": menu, "project": p, "state": "select", "outline": True}),
+            post("preview, every", "preview", {"menu": menu, "every": True}),
+            post("preview, no menu", "preview", {"menu": "nope"}), post("preview, none asked", "preview", {}),
+            post("routing", "routing", {"menu": menu}), post("routing, no menu", "routing", {"menu": "nope"}),
+            post("simulator's menu", "sim_menu", {"menu": menu}),
+            post("simulator's menu again", "sim_menu", {"menu": menu, "project": p}),
+            post("graph with clips", "graph", {"project": p}),
+            post("clips", "clips", {"project": p, "title": "cut"}), post("clips, not", "clips", {"project": p, "title": "talk"}),
+            post("clips, no title", "clips", {"project": p}),
+            post("slideshow", "slideshow", {"project": p, "title": "slides"}),
+            post("slideshow, not", "slideshow", {"title": "nope"}),
+            post("join", "join", {"paths": [src, "media/talk.mpg", src]}), post("join, one", "join", {"paths": [src]}),
+            post("join, none", "join", {"paths": [src, "media/none.mp4"]}), post("join, bad", "join", {"paths": "x"}),
+            post("import a design", "import_psd", {"path": "media/design.psd", "menu": "art"}),
+            post("import a design, bad id", "import_psd", {"path": "media/design.psd", "menu": "a b"}),
+            post("import a design, a picture", "import_psd", {"path": "media/slide.png", "menu": "art"}),
+            post("encode status", "encode_status", {"project": p}),
+            post("encode status, another folder", "encode_status", {"dir": "/"}),
+        ]
+        out, _ = self.both(self.talk_of(asked))
+        ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
+        for name in ("probe", "frame", "frame, past the end", "adjusted", "waveform", "TIFF as PNG", "faces", "subtitles",
+                     "write subtitles", "menu check", "validate", "scenes", "preview", "routing", "simulator's menu",
+                     "graph with clips", "clips", "slideshow", "join", "import a design", "encode status"):
+            self.assertIn(name, ok, out[name][:600])
+
+    def test_simulator_and_names(self):
+        p = self.projects()
+        menu = p["menus"][0]["id"]
+
+        def talk(server, note):
+            state = None
+            for key in (None, "enter", "next", "seek:2.5", "menu", "down", "enter", "select:nope", "nope"):
+                body = {"project": p}
+                if state:
+                    body.update(state=state, key=key)
+                a = self.ask(server, "POST", "sim", body)
+                note(f"sim {key}", self.said(server, a))
+                state = json.loads(a.partition(b"\r\n\r\n")[2]).get("state", state)
+            note("sim, from a menu", self.said(server, self.ask(server, "POST", "sim", {"from_menu": menu})))
+            on = dict(state, domain="title", title="talk", chapter=1)
+            for t in (0, 2, 12.5):
+                note(f"sim, buttons at {t}", self.said(server, self.ask(server, "POST", "sim",
+                                                                       {"project": p, "state": dict(on, time=t)})))
+            for bad in (dict(on, title="gone"), [1], {"x": 1}):
+                note(f"sim, {bad}"[:40], self.said(server, self.ask(server, "POST", "sim", {"state": bad})))
+            names = {"project": p, "title": "talk", "names": ["One", " Two ", "Three", ""], "silence": 2}
+            for name, more in (("plan", {}), ("plan, no menu", {"no_menu": True}),
+                               ("plan, options", {"menu_options": {"heading": "SONGS"}, "edge": 2, "menu_id": "songs"}),
+                               ("plan, too few", {"silence": 19}), ("plan, no names", {"names": []}),
+                               ("plan, clips", {"title": "cut"}), ("plan, no title", {"title": "x"}),
+                               ("plan, preroll", {"preroll": -1}), ("plan, marker", {"marker": "media/none.wav"}),
+                               ("plan, at", {"marker_at": "x"}), ("plan, from", {"marker_from": " "}),
+                               ("plan, no attack", {"no_attack": [True]}), ("plan, first", {"first_at_play": 1})):
+                note(name, self.said(server, self.ask(server, "POST", "chapters_plan", dict(names, **more))))
+            made = json.loads(self.ask(server, "POST", "chapters_plan", names).partition(b"\r\n\r\n")[2])
+            note("rename", self.said(server, self.ask(server, "POST", "chapter_rename", {
+                "project": made["project"], "title": "talk", "chapter": 2, "old": "Two", "name": "A much longer name"})))
+            note("rename, none", self.said(server, self.ask(server, "POST", "chapter_rename", {"title": "nope"})))
+            note("names preview", self.said(server, self.ask(server, "POST", "names_menu_preview", names)))
+            note("names preview, none", self.said(server, self.ask(server, "POST", "names_menu_preview", {"title": "x"})))
+
+        out, _ = self.both(talk)
+        for name in ("sim None", "sim enter", "sim, from a menu", "sim, buttons at 2", "plan", "plan, options", "rename",
+                     "names preview"):
+            self.assertTrue(out[name].startswith(b"HTTP/1.0 200"), (name, out[name][:600]))
+        self.assertIn(b'"rect"', out["sim, buttons at 2"])
+
+    def test_builds_and_queue(self):
+        p = self.projects()
+
+        def queue(server, note, name):
+            end = time.monotonic() + 600
+            while True:
+                a = self.ask(server, "GET", "queue")
+                got = json.loads(a.partition(b"\r\n\r\n")[2])["queue"]
+                if not any(e["state"] in ("waiting", "running") for e in got):
+                    break
+                self.assertLess(time.monotonic(), end)
+                time.sleep(0.05)
+            note(name, re.sub(r'"elapsed": [0-9.]+', '"elapsed": N', self.said(server, a).decode()))
+
+        def talk(server, note):
+            plain = lambda name, *x: note(name, self.said(server, self.ask(server, *x)))    # noqa: E731
+            plain("save", "PUT", "project", {"project": p})
+            for name, path, body in (
+                    ("slideshows", "slideshows", {}), ("slideshows again", "slideshows", {"titles": ["slides"]}),
+                    ("slideshows, none such", "slideshows", {"titles": ["talk"]}),
+                    ("slideshows, bad", "slideshows", {"titles": "x"}),
+                    ("transcode", "transcode", {"titles": ["cut"], "fast": True}),
+                    ("transcode, all", "transcode", {"fast": True}), ("transcode, bad", "transcode", {"titles": [1]}),
+                    ("image", "build", {"fast": True}), ("folder", "build", {"kind": "folder", "fast": True, "no_cache": True}),
+                    ("web", "build", {"format": "web", "fast": True}),
+                    ("mp4 in one", "build", {"format": "mp4", "fast": True, "joined": True}),
+                    ("at a time gone by", "build", {"fast": True, "at": "2020-01-01 00:00"}),
+                    ("at no time", "build", {"at": "never"}), ("at a number", "build", {"at": 5}),
+                    ("bad kind", "build", {"kind": "tape"}), ("bad format", "build", {"format": "vhs"}),
+                    ("bad device", "build", {"kind": "disc", "device": 5}),
+                    ("burn", "burn_image", {"path": "disc.iso", "device": "/dev/sr9", "copies": 1, "target": 3}),
+                    ("burn, a test", "burn_image", {"path": "disc.iso", "device": "/dev/sr9", "test": True}),
+                    ("burn, bad speed", "burn_image", {"path": "disc.iso", "speed": "fast"}),
+                    ("burn, bad copies", "burn_image", {"path": "disc.iso", "copies": True}),
+                    ("burn, none", "burn_image", {"path": "none.iso"})):
+                note(name, self.job(server, path, body))
+            plain("encode status after", "POST", "encode_status", {"fast": True})
+            plain("the image", "GET", "disc_image?path=output/none.iso")
+            plain("reveal", "POST", "reveal", {"path": "output"})
+            plain("reveal, none", "POST", "reveal", {"path": "none"})
+            plain("open", "POST", "open", {"path": "media/design.psd"})
+            plain("open, none", "POST", "open", {"path": "media/none.psd"})
+            # the queue: this project, one that fails, a refusal
+            broken = os.path.join(self.tmp, "other")
+            os.makedirs(broken)
+            with open(os.path.join(broken, "project.oncemore.json"), "w") as f:
+                json.dump({"version": 1, "disc": {"label": "B", "standard": "NTSC", "aspect": "4:3"},
+                           "titles": [{"id": "t", "source": "none.mpg"}]}, f)
+            for name, body in (("add", {"fast": True, "kind": "folder"}), ("add another", {"path": broken}),
+                               ("add none", {"path": self.tmp}), ("add a burn", {"kind": "disc"}),
+                               ("add a tape", {"kind": "tape"}), ("add a format", {"format": 5})):
+                a = self.said(server, self.ask(server, "POST", "queue", body)).decode()
+                # (how far the first has come is the clock's)
+                note(name, re.sub(r'"step": (null|\{[^}]*\}), .*?"cancelling"', '"cancelling"', a))
+            queue(server, note, "queue done")
+            # a build stopped, and one started while it runs
+            self.ask(server, "PUT", "settings", {"low_priority": True})
+            a = json.loads(self.ask(server, "POST", "build", {"kind": "folder", "no_cache": True}).partition(b"\r\n\r\n")[2])
+            end = time.monotonic() + 300
+            while b'"step": "encode"' not in self.ask(server, "GET", f"jobs/{a['job']}"):
+                self.assertLess(time.monotonic(), end)
+                time.sleep(0.02)
+            plain("while one runs", "POST", "build", {})
+            plain("switch while one runs", "POST", "switch", {"path": self.template})
+            plain("cancel", "POST", "job/cancel", {})
+            stopped = json.loads(self.finished(server, a["job"]))
+            note("stopped", (stopped["ok"], stopped["cancelled"], stopped["events"][-1]))
+
+        out, files = self.both(talk)
+        for name in ("slideshows", "transcode", "image", "folder", "web", "mp4 in one", "burn"):
+            self.assertIn('"ok": true', out[name][1], (name, out[name]))
+        self.assertIn('"state": "done"', out["queue done"])
+        self.assertIn('"state": "failed"', out["queue done"])
+        self.assertEqual(out["stopped"][:2], (False, True))
+        mac = sys.platform == "darwin"
+        self.assertIn("hdiutil" if mac else "growisofs", files["shown"])
+        self.assertIn("open" if mac else "xdg-open", files["shown"])
+
+    def test_folders_and_exports(self):
+        p = self.projects()
+        src, menu = p["titles"][0]["source"], p["menus"][0]["id"]
+        new, copy = os.path.join(self.tmp, "new"), os.path.join(self.tmp, "copy")
+        disc = os.path.join(self.tmp, "disc")
+        subprocess.run([sys.executable, "-m", "oncemore", "build", self.template, "-o", disc, "--fast"], check=True,
+                       capture_output=True, env=dict(os.environ, PYTHONPATH=ROOT, HOME=self.tmp))
+        ex = lambda name, **b: (name, "POST", "export", b)                 # noqa: E731
+        post = lambda name, path, body: (name, "POST", path, body)         # noqa: E731
+        asked = [
+            ex("frame", kind="frame", path=src, t=1.25), ex("frame again", kind="frame", path=src, t=1.25),
+            ex("frame, bad", kind="frame", path=src, t="x"), ex("menu", kind="menu", menu=menu),
+            ex("menu, select", kind="menu", menu=menu, state="select"), ex("menu, none", kind="menu", menu="nope"),
+            ex("menu, bad state", kind="menu", menu=menu, state="x"),
+            ex("subtitles", kind="subtitles", path="media/words.srt"),
+            ex("subtitles, script", kind="subtitles", path="media/words.srt", format="script", offset="0.5"),
+            ex("chapters", kind="chapters", title=p["titles"][0]["id"],
+               chapters=[{"time": 0, "name": "A"}, {"time": "00:00:02.5"}]),
+            ex("chapters, xml", kind="chapters", title="talk", project=p, format="xml", chapters=[{"time": 1, "name": "B"}]),
+            ex("chapters, ogm", kind="chapters", title="talk", project=p, format="ogm", chapters=[{"time": 1}]),
+            ex("chapters, bad", kind="chapters", title="talk", project=p, format="doc", chapters=[]),
+            ex("names", kind="names_template"), ex("jacket", kind="jacket", case="bluray", paper="letter"),
+            ex("label", kind="label"), ex("label, bad paper", kind="label", paper="b5"),
+            ex("encode preset, none", kind="encode_preset", preset="nope"), ex("bad kind", kind="x"),
+            post("save preset", "save_encode_preset", {"name": "Fast one", "settings": {"video_bitrate": "4000k"}}),
+            ex("encode preset", kind="encode_preset", preset="fast_one"),
+            ("drives", "GET", "drives", None), ("disc image", "GET", "disc_image?path=disc.iso", None),
+            ("disc image, none", "GET", "disc_image", None),
+            ("disc titles", "GET", "disc_titles?path=" + disc, None),
+            ("disc titles, none", "GET", "disc_titles?path=/no/such", None),
+            ("disc titles, not a disc", "GET", "disc_titles?path=" + self.template, None),
+            post("import a disc", "import_disc", {"path": disc, "titles": [1]}),
+            post("import a disc, bad", "import_disc", {"path": disc, "titles": ["1"]}),
+            post("switch, none", "switch", {"path": new}), post("switch, no path", "switch", {}),
+            post("switch", "switch", {"path": new, "create": True}),
+            post("new, sample", "new", {"sample": True, "format": "bluray", "standard": "PAL"}),
+            post("new, test disc", "new", {"sample": "testdisc", "force": True}),
+            post("save template", "save_project_template", {"name": "Mine"}),
+            post("new, template", "new", {"template": "mine", "label": " This year ", "force": True}),
+            post("back", "switch", {"path": self.show}), ("recent", "GET", "recent", None),
+            post("save as, inside", "save_as", {"path": self.show + "/x"}), post("save as, full", "save_as", {"path": new}),
+            post("save as", "save_as", {"path": copy, "project": p}), ("recent after", "GET", "recent", None),
+            ("state after", "GET", "state", None),
+            post("download, nothing", "update_download", {}), post("check at start", "update_start_check", {}),
+            post("check at start again", "update_start_check", {}), ("update status", "GET", "update_status", None),
+        ]
+        out, files = self.both(self.talk_of(asked))
+        ok = [n for n, a in out.items() if a.startswith(b"HTTP/1.0 200")]
+        for name in ("frame", "menu", "subtitles, script", "chapters", "chapters, xml", "names", "jacket", "label",
+                     "encode preset", "drives", "disc titles", "import a disc", "switch", "new, sample", "new, test disc",
+                     "new, template", "save as"):
+            self.assertIn(name, ok, out[name][:600])
+        self.assertIn(b'"failed": true', out["check at start"])
+        self.assertIn(b'"why": "launch"', out["check at start again"])
+        self.assertIn("copy/project.oncemore.json", files)
+
+    def test_playback_previews(self):
+        def talk(server, note):
+            note("sound", self.said(server, self.ask(server, "POST", "proxy?path=media/words.srt")))
+            note("bad format", self.said(server, self.ask(server, "POST", "proxy?path=media/talk.mpg&format=avi")))
+            note("not made", self.said(server, self.ask(server, "GET", "proxy?path=media/talk.mpg")).split(b"\r\n")[0])
+            for fmt in ("mp4", "webm"):
+                end = time.monotonic() + 300
+                while True:
+                    a = self.ask(server, "POST", f"proxy?path=media/talk.mpg&format={fmt}")
+                    if json.loads(a.partition(b"\r\n\r\n")[2])["state"] != "running":
+                        break
+                    self.assertLess(time.monotonic(), end)
+                    time.sleep(0.05)
+                note(fmt, self.said(server, a))
+            path = "proxy?path=media/talk.mpg"
+            whole = self.ask(server, "GET", path).partition(b"\r\n\r\n")[2]
+            for asked in ("", "bytes=0-99", "bytes=100-", "bytes=-50", "bytes=5-2", "bytes=99999999-", "bytes=-", "x"):
+                a = self.ask(server, "GET", path, None, f"Range: {asked}\r\n")
+                head, _, body = a.partition(b"\r\n\r\n")
+                size = str(len(whole)).encode()
+                note(f"range {asked}", (self.said(server, head + b"\r\n\r\n").replace(size, b"SIZE")
+                                        .replace(str(len(whole) - 1).encode(), b"LAST")
+                                        .replace(str(len(whole) - 50).encode(), b"FROM")
+                                        .replace(str(len(whole) - 100).encode(), b"REST"), body in whole))
+            head = self.ask(server, "HEAD", path).partition(b"\r\n\r\n")
+            note("head", (head[0].split(b"\r\n")[0], head[2]))
+
+        out, _ = self.both(talk)
+        self.assertIn(b'"ready"', out["mp4"])
+        self.assertIn(b" 206 ", out["range bytes=0-99"][0])
+        self.assertIn(b" 416 ", out["range bytes=5-2"][0])

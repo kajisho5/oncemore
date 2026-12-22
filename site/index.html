@@ -31,6 +31,8 @@
     <a href="#features">Features</a>
     <a href="#screens">Screens</a>
     <a href="#install">Install</a>
+    <a href="help/">Help</a>
+    <a href="updates/">What's new</a>
     <a href="https://github.com/kajisho5/oncemore">GitHub</a>
     <a href="https://github.com/sponsors/kajisho5">Sponsor</a>
     <a href="ja/" hreflang="ja" lang="ja">日本語</a>
@@ -128,9 +130,17 @@
   <section id="install">
     <div class="wrap">
       <h2>Install</h2>
-      <p class="intro">oncemore is Python 3.11 or newer with nothing but the standard library. It uses
-        ffmpeg to encode and writes the disc itself; <code>oncemore doctor</code> tells you if
-        something is missing.</p>
+      <p class="intro">On a Mac, download Oncemore.app, unzip it and put it in Applications. It is signed
+        and notarised, and nothing else has to be installed.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/kajisho5/oncemore/releases/latest">Download for Mac</a>
+        <a class="button" href="help/#start">Getting started</a>
+      </div>
+      <p class="note">M1 and later: <code>AppleSilicon.zip</code>. Intel processor: <code>Intel.zip</code>.
+        About This Mac, in the Apple menu, says which one yours is.</p>
+      <h3>Command line and browser</h3>
+      <p class="intro">Python 3.11 or newer and ffmpeg. <code>oncemore gui</code> opens the same app in your
+        browser, served from your own machine; <code>oncemore doctor</code> tells you if something is missing.</p>
       <div class="install">
         <div><h3>macOS (Homebrew)</h3>
 <pre><code>brew install ffmpeg-full
@@ -141,10 +151,6 @@ oncemore gui my-disc</code></pre></div>
 pip install git+https://github.com/kajisho5/oncemore
 oncemore gui my-disc</code></pre></div>
       </div>
-      <p class="note"><code>oncemore gui</code> opens the app in your browser, served from your own
-        machine. Oncemore.app, the same app in a Mac window for Apple silicon and Intel, will be on
-        the <a href="https://github.com/kajisho5/oncemore/releases">Releases</a> page with the first
-        release; until then the README explains how to build it.</p>
     </div>
   </section>
 </main>
