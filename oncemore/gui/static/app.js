@@ -784,6 +784,11 @@ const I18N = {
     // 2.0 picture
     // 2.0 sound
     // 2.0 menus
+    cm_font: "Font of the words", cm_heading_font: "Font of the heading",
+    adj_blur: "Blur", fade_edges: "Fade the edges", fade_from_left: "Left", fade_from_right: "Right", fade_from_up: "Top", fade_from_down: "Bottom",
+    blur_strong: "At {n} little of the picture is left.",
+    shape_fade: "Fade out", fade_to_left: "Fade out to the left", fade_to_right: "Fade out to the right", fade_to_up: "Fade out upwards", fade_to_down: "Fade out downwards",
+    fade_hold: "Part that stays solid", fade_hint: "On the menu, drag the line across the shape to move where it begins to fade.", fade_grip: "Drag: where the shape begins to fade",
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
@@ -1564,6 +1569,11 @@ const I18N = {
     // 2.0 picture
     // 2.0 sound
     // 2.0 menus
+    cm_font: "文字のフォント", cm_heading_font: "見出しのフォント",
+    adj_blur: "ぼかし", fade_edges: "端をぼかして消す", fade_from_left: "左", fade_from_right: "右", fade_from_up: "上", fade_from_down: "下",
+    blur_strong: "{n} では元の写真がほとんど分からなくなります。",
+    shape_fade: "だんだん消す", fade_to_left: "左へ向かって消す", fade_to_right: "右へ向かって消す", fade_to_up: "上へ向かって消す", fade_to_down: "下へ向かって消す",
+    fade_hold: "濃いまま残す部分", fade_hint: "メニューの上で図形の中の線をドラッグすると、消え始める位置を変えられます。", fade_grip: "ドラッグで消え始める位置を変える",
     // 2.0 look
     // 2.0 check
     // 2.0 reopen
@@ -1847,11 +1857,11 @@ for (const what of ["pointerdown", "pointerup", "pointercancel", "pointermove", 
 const imgUrl = (endpoint, params) =>
   `/api/${endpoint}?` + new URLSearchParams({ ...params, ...(S.fileRev?.[params.path] ? { v: S.fileRev[params.path] } : {}), token: S.token }).toString();
 // a menu picture (or a video's first frame) with its adjustments, as the disc gets it
-function adjustedUrl(path, a, w, video = false) {
+function adjustedUrl(path, a, w, video = false, across = 720) {
   if (!a) return video ? imgUrl("frame", { path, t: 0, w }) : imgUrl("file", { path });
   const c = a.crop;
   return imgUrl("adjusted", { path, t: 0, w, crop: c ? [c.x, c.y, c.w, c.h].join(",") : "",
-    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1 });
+    b: a.brightness ?? 0, c: a.contrast ?? 1, s: a.saturation ?? 1, ...(a.blur ? { bl: +(a.blur * w / across).toFixed(2) } : {}) });
 }
 // the Adjust section of a picture's or a menu background's Properties
 function adjustHtml(a) {
@@ -1863,6 +1873,7 @@ function adjustHtml(a) {
     <label class="field"><span>${t("adj_brightness")}</span><input type="range" data-adj="brightness" min="-100" max="100" value="${pc(a.brightness ?? 0)}"></label>
     <label class="field"><span>${t("adj_contrast")}</span><input type="number" data-adj="contrast" min="-1000" max="1000" step="0.05" style="width:90px" value="${a.contrast ?? 1}"><div class="hint">${esc(t("adj_contrast_hint"))}</div></label>
     <label class="field"><span>${t("adj_saturation")}</span><input type="range" data-adj="saturation" min="0" max="300" value="${pc(a.saturation ?? 1)}"></label>
+    ${is2() ? softHtml(a) : ""}
     <button class="small" data-adj-reset>${t("adj_reset")}</button></div>`;
 }
 // its fields write `key` of the object find(p) returns (left out when it leaves the picture as it is)
@@ -1872,8 +1883,9 @@ function bindAdjust(el, find, key) {
   // (contrast is the factor itself, -1000 to 1000, eq's range; the others in %: §317)
   const val = (k) => (k === "contrast" ? Math.min(1000, Math.max(-1000, Number(box.querySelector("[data-adj=contrast]").value) || 0))
     : Number(box.querySelector(`[data-adj=${k}]`).value) / 100);
-  const save = () => commit((p) => {
-    const o = find(p);
+  // (`key` a function: it is told the adjustments, undefined for none; §494)
+  const put = typeof key === "function" ? key : (a) => commit((p) => { const o = find(p); if (a) o[key] = a; else delete o[key]; });
+  const save = () => {
     let x = Math.min(Math.max(val("left"), 0), 0.99), y = Math.min(Math.max(val("top"), 0), 0.99);
     const w = Math.min(Math.max(val("width"), 0.01), 1 - x), h = Math.min(Math.max(val("height"), 0.01), 1 - y);
     const a = {};
@@ -1881,10 +1893,11 @@ function bindAdjust(el, find, key) {
     if (val("brightness")) a.brightness = val("brightness");
     if (val("contrast") !== 1) a.contrast = val("contrast");
     if (val("saturation") !== 1) a.saturation = val("saturation");
-    if (Object.keys(a).length) o[key] = a; else delete o[key];
-  });
-  box.querySelectorAll("[data-adj]").forEach((i) => (i.onchange = save));
-  box.querySelector("[data-adj-reset]").onclick = () => commit((p) => { delete find(p)[key]; });
+    if (is2()) softOf(box, a);
+    put(Object.keys(a).length ? a : undefined);
+  };
+  box.querySelectorAll("[data-adj], [data-soft]").forEach((i) => (i.onchange = save));
+  box.querySelector("[data-adj-reset]").onclick = () => put(undefined);
 }
 
 // ---------------------------------------------------------------- time helpers
@@ -6539,6 +6552,7 @@ function cmShown(ti, k) {
   const out = { ...(P().disc.chapter_menu || {}), ...cmOf(ti) }, own = cmOwn(ti, k);
   delete out.pages;
   if (own.background && !("background_video" in own)) delete out.background_video;
+  if ("background" in own || "background_video" in own) delete out.background_adjust;
   return Object.assign(out, own);
 }
 // `vals`: undefined: as the menu's (a page) or the disc's (all); null: none
@@ -6564,12 +6578,13 @@ function cmSetLook(tid, k, vals) {
   });
   if (others) sayNote(t("cm_pages_same"));
 }
-const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages);
-const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals));
+const cmLookHtml = (ti, k) => lookHtml(k != null, k != null ? cmOwn(ti, k) : cmOf(ti), cmShown(ti, null), cmShown(ti, k), P().disc.chapter_menu || {}, cmOf(ti).pages, true);
+const bindCmLook = (root, tid, k) => bindLook(root, k != null, P().disc.chapter_menu || {}, (vals) => cmSetLook(tid, k, vals),
+  !!(k != null ? cmShown(P().titles.find((x) => x.id === tid), null) : P().disc.chapter_menu || {}).background_adjust);
 // The background, its colour, its music and the video behind it, for a menu
 // made of pages (§471). `one`: for a page; `src`: what is set there; `all`:
 // what every page has; `now`: what is shown; `disc`: what the disc gives
-function lookHtml(one, src, all, now, disc, pages) {
+function lookHtml(one, src, all, now, disc, pages, fonts = false) {
   const file = (key, label, kind, id) => {
     const nm = (v) => (v ? v.split("/").pop() : t("none"));
     const first = one ? [["__same__", t("cm_as_all", { x: nm(all[key]) })], ["__none__", t("none")]]
@@ -6580,14 +6595,15 @@ function lookHtml(one, src, all, now, disc, pages) {
   };
   const colour = String(now.background_color ?? themed(null, "background_color", "#101820")).slice(0, 7), given = "background_color" in src;
   return `${file("background", "background", "image", "cm-bg")}
+      ${is2() && (now.background || now.background_video) ? `<details class="cm-adjust" ${S.lookAdjust ? "open" : ""}><summary>${esc(t("adjust"))}</summary>${adjustHtml(now.background_adjust)}</details>` : ""}
       <label class="field"><span>${t("background_color")}</span><span class="row"><input type="color" id="cm-bgc" value="${esc(colour)}">${given ? `<button type="button" class="small shrink" id="cm-bgc-same">${esc(t(one ? "cm_same_all" : "auto"))}</button>` : ""}</span>
       ${now.background || now.background_video ? `<div class="hint">${esc(t("cm_colour_under"))}</div>` : ""}</label>
       ${file("audio", "music", "audio", "cm-audio")}
-      ${file("background_video", "motion_bg", "video", "cm-bgv")}`;
+      ${file("background_video", "motion_bg", "video", "cm-bgv")}${is2() && fonts ? file("font", "cm_font", "font", "cm-font") + file("heading_font", "cm_heading_font", "font", "cm-hfont") : ""}`;
 }
-function bindLook(root, one, disc, set) {
+function bindLook(root, one, disc, set, adjusted = false) {
   const val = (x) => (x === "__same__" ? undefined : x !== "__none__" ? x : one ? null : undefined);
-  for (const [id, key] of [["cm-bg", "background"], ["cm-audio", "audio"], ["cm-bgv", "background_video"]]) {
+  for (const [id, key] of [["cm-bg", "background"], ["cm-audio", "audio"], ["cm-bgv", "background_video"], ["cm-font", "font"], ["cm-hfont", "heading_font"]]) {
     const sel = root.querySelector(`#${id}`);
     // (None, where the disc's settings give one)
     if (sel) sel.onchange = () => set({ [key]: sel.value === "__none__" && disc[key] ? null : val(sel.value) });
@@ -6595,6 +6611,10 @@ function bindLook(root, one, disc, set) {
   const c = root.querySelector("#cm-bgc"), same = root.querySelector("#cm-bgc-same");
   if (c) c.onchange = () => set({ background_color: c.value.toUpperCase() });
   if (same) same.onclick = (e) => { e.preventDefault(); set({ background_color: undefined }); };
+  const more = root.querySelector(".cm-adjust");
+  if (more) more.ontoggle = () => { S.lookAdjust = more.open; };
+  // (none, where the pages or the disc have some: {} leaves the picture as it is)
+  if (more) bindAdjust(more, null, (a) => set({ background_adjust: a || (adjusted ? {} : undefined) }));
 }
 // An ordinary menu's pages: what each has of its own (page_looks; §471)
 const LOOK_OF_PAGE = ["background", "background_color", "background_video", "audio"];
@@ -6604,7 +6624,7 @@ function menuShown(menu, n = curPage(menu)) {
   const own = pageLook(menu, n), out = { ...menu };
   if (own.background && !("background_video" in own)) delete out.background_video;
   if ("background" in own || "background_video" in own) delete out.background_adjust;
-  for (const k of LOOK_OF_PAGE) if (k in own) { if (own[k] === null) delete out[k]; else out[k] = own[k]; }
+  for (const k of [...LOOK_OF_PAGE, "background_adjust"]) if (k in own) { if (own[k] === null) delete out[k]; else out[k] = own[k]; }
   return out;
 }
 const tidyLooks = (mm) => {
@@ -7113,6 +7133,70 @@ function renderPlaylist(m) {
   $("#del-playlist").onclick = () => deleteItem("playlist", pl.id);
 }
 
+// What a menu is drawn with on the page: its elements in their order, the style of each and what is in it. The
+// stage draws with it, and so do the cards of the designs (§494).
+function menuParts(menu, shown, scale, sx, pics = {}) {
+  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
+  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
+    bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
+  const els = [
+    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", fade: x.fade, ...turnOf(x) })),
+    ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
+    ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
+      boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
+    ...(menu.buttons || []).map((b, i) => ({ kind: "button", i, x: b.x, y: b.y, size: b.size || defSize, color: b.color || defColor, label: b.label || "", image: b.image, width: b.width, hl: !b.label && !b.image ? b.highlight_image : null,
+      under: !!b.underline, strike: !!b.strikethrough, bare: !!b.thumbnail && !b.label && !b.image, ...styleOf(b), ...turnOf(b) })),
+  ].filter((e) => !menu[KIND_LIST[e.kind]][e.i].hidden && onPage(menu, menu[KIND_LIST[e.kind]][e.i]));   // (switched off in Layers; another page)
+  const shownBtns = (menu.buttons || []).map((b, i) => i).filter((i) => onPage(menu, menu.buttons[i]));
+  const defBtn = (menu.buttons || []).findIndex((b) => b.id === menu.default_button);
+  const firstBtn = shownBtns.includes(defBtn) ? defBtn : (shownBtns[0] ?? 0);
+  for (const e of els) if (e.font) loadFont(e.font);
+  // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
+  // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
+  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
+  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
+  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
+  const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
+  const css = (e) => {
+    const look = e.kind === "button" ? lookOf(e.i) : {};
+    let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
+    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)};${fadeCss(e.fade)}`;
+    if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity};${edgeCss(e.adjust)}`;
+    st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
+    const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
+    if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
+    else {
+      if (e.font) st += `font-family:${fontFamily(e.font)},sans-serif;`;
+      if (e.bold) st += "font-weight:bold;";
+      if (e.italic) st += "font-style:italic;";
+    }
+    if (e.tracking) st += `letter-spacing:${e.tracking * scale}px;`;
+    if (!e.kerning) st += "font-kerning:none;";
+    if (e.align) st += `text-align:${e.align};`;
+    if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
+    if (is2() && !e.image && !e.hl && !e.vertical && e.label) st += inkCss(e, scale, faced || e.font);
+    // (laid out as the disc draws it, DECISIONS §103: columns right to left,
+    // lines broken in a box with the strict Japanese rules)
+    if (e.vertical) st += "writing-mode:vertical-rl;text-orientation:upright;";
+    if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
+    if (e.under || e.strike || look.line) st += `text-decoration-line:${[e.under || look.line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
+    if (look.line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
+    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
+    const sh = [];
+    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
+    if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
+    if (sh.length) st += `text-shadow:${sh.join(",")};`;
+    return st;
+  };
+  const inner = (e) => (e.kind === "shape" ? "" : e.kind === "image"
+    ? `<img src="${pics[e.file]?.(e.adjust, 720, e.w * sx) || adjustedUrl(e.file, e.adjust, 720, false, e.w * sx)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
+    : e.hl
+    ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`
+    : e.image
+    ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
+    : esc(e.label));
+  return { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn };
+}
 function renderMenu(m) {
   const menu = curMenu();
   const gen = generatedMenus().find((g) => g.id === S.sel.id);
@@ -7140,64 +7224,14 @@ function renderMenu(m) {
   }
   const shown = menuShown(menu);
   let bg = "";
-  if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true)}" alt="">`;
-  else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960)}" alt="">`;
-  const defSize = themed(menu, "font_size", 32), defColor = themed(menu, "text_color", "#FFFFFF"), hiColor = themed(menu, "highlight_color", "#FFD400");
-  const styleOf = (x) => ({ font: x.font, outline: x.outline, outline_width: x.outline_width || 2, shadow: x.shadow, shadow_offset: x.shadow_offset || 3,
-    bold: !!x.bold, italic: !!x.italic, tracking: x.letter_spacing || 0, kerning: x.kerning !== false });
-  const els = [
-    ...(menu.shapes || []).map((x, i) => ({ kind: "shape", i, x: x.x, y: x.y, w: x.w, h: x.h, color: x.color || "#00000080", ...turnOf(x) })),
-    ...(menu.images || []).map((x, i) => ({ kind: "image", i, x: x.x, y: x.y, w: x.w, h: x.h, file: x.file, adjust: x.adjust, opacity: x.opacity ?? 1, ...turnOf(x) })),
-    ...(menu.texts || []).map((x, i) => ({ kind: "text", i, x: x.x, y: x.y, size: x.size || defSize, color: x.color || defColor, label: x.text, align: x.align, ls: x.line_spacing || 0,
-      boxW: x.width, boxH: x.height, vertical: !!x.vertical, under: !!x.underline, strike: !!x.strikethrough, ...styleOf(x), ...turnOf(x) })),
-    ...(menu.buttons || []).map((b, i) => ({ kind: "button", i, x: b.x, y: b.y, size: b.size || defSize, color: b.color || defColor, label: b.label || "", image: b.image, width: b.width, hl: !b.label && !b.image ? b.highlight_image : null,
-      under: !!b.underline, strike: !!b.strikethrough, bare: !!b.thumbnail && !b.label && !b.image, ...styleOf(b), ...turnOf(b) })),
-  ].filter((e) => !menu[KIND_LIST[e.kind]][e.i].hidden && onPage(menu, menu[KIND_LIST[e.kind]][e.i]));   // (switched off in Layers; another page)
+  if (shown.background_video) bg = `<img class="bg" src="${adjustedUrl(shown.background_video, shown.background_adjust, 960, true, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+  else if (shown.background) bg = `<img class="bg" src="${adjustedUrl(shown.background, shown.background_adjust, 960, false, DW)}" style="${edgeCss(shown.background_adjust)}" alt="">`;
+  const { els, css, lookOf, lineCss, inner, hw, shownBtns, firstBtn } = menuParts(menu, shown, scale, sx);
   // selection: S.sels (all selected), S.element (the one the inspector shows)
   if (!S.element) S.sels = [];
   else if (!(S.sels || []).some((x) => x.kind === S.element.kind && x.i === S.element.i)) S.sels = [S.element];
   const isSel = (e) => S.sels.some((x) => x.kind === e.kind && x.i === e.i);
-  const shownBtns = (menu.buttons || []).map((b, i) => i).filter((i) => onPage(menu, menu.buttons[i]));
-  const defBtn = (menu.buttons || []).findIndex((b) => b.id === menu.default_button);
-  const firstBtn = shownBtns.includes(defBtn) ? defBtn : (shownBtns[0] ?? 0);
   const pg = curPage(menu), npg = pagesOf(menu);
-  for (const e of els) if (e.font) loadFont(e.font);
-  // each button in the colours the disc shows it in: the one chosen first in Selected, the others in
-  // Normal when the menu has one (§484); the lines as thick as there, in pixels of the page
-  const noColor = menu.normal_color || null, hw = Math.max(1, Number(themed(menu, "highlight_width", 3)) || 3);
-  const lookOf = (i) => buttonLook(menu, menu.buttons[i], i === firstBtn ? hiColor : noColor);
-  const lineCss = (c, out) => `--lc:${cssColor(c)};--ly:${hw * scale}px;--lx:${hw * sx * scale}px;--oy:${out * scale}px;--ox:${out * sx * scale}px;`;
-  const pixels = (path, c) => { const u = `url('${imgUrl("file", { path })}')`; return `background:${cssColor(c)};-webkit-mask:${u} 0 0/100% 100% no-repeat;mask:${u} 0 0/100% 100% no-repeat;`; };
-  const css = (e) => {
-    const look = e.kind === "button" ? lookOf(e.i) : {};
-    let st = `left:${e.x * sx * scale}px;top:${e.y * scale}px;${turnCss(e.rot, e.flip)}`;
-    if (e.kind === "shape") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;background:${cssColor(e.color)}`;
-    if (e.kind === "image") return st + `width:${e.w * sx * scale}px;height:${e.h * scale}px;opacity:${e.opacity}`;
-    st += `font-size:${e.size * scale}px;color:${esc(look.letters ? paintOver(e.color, look.letters) : e.color)};`;
-    const faced = (e.bold || e.italic) ? faceFile(e.font, e.bold, e.italic) : null;
-    if (faced) { loadFont(faced); st += `font-family:${fontFamily(faced)},sans-serif;`; }
-    else {
-      if (e.font) st += `font-family:${fontFamily(e.font)},sans-serif;`;
-      if (e.bold) st += "font-weight:bold;";
-      if (e.italic) st += "font-style:italic;";
-    }
-    if (e.tracking) st += `letter-spacing:${e.tracking * scale}px;`;
-    if (!e.kerning) st += "font-kerning:none;";
-    if (e.align) st += `text-align:${e.align};`;
-    if (e.ls) st += `line-height:calc(1em + ${e.ls * scale}px);`;
-    // (laid out as the disc draws it, DECISIONS §103: columns right to left,
-    // lines broken in a box with the strict Japanese rules)
-    if (e.vertical) st += "writing-mode:vertical-rl;text-orientation:upright;";
-    if (e.vertical ? e.boxH : e.boxW) st += (e.vertical ? `height:${e.boxH * scale}px;` : `width:${e.boxW * sx * scale}px;`) + "white-space:pre-wrap;line-break:strict;overflow-wrap:anywhere;";
-    if (e.under || e.strike || look.line) st += `text-decoration-line:${[e.under || look.line ? "underline" : "", e.strike ? "line-through" : ""].join(" ").trim()};text-underline-position:right;`;
-    if (look.line) st += `text-underline-offset:${3 * scale}px;text-decoration-thickness:${hw * scale}px;text-decoration-color:${cssColor(look.line)};`;
-    if (look.frame) st += lineCss(look.frame, e.image ? Math.min(4, hw + 1) : hw + 1);
-    const sh = [];
-    if (e.outline) { const o = Math.max(1, e.outline_width * scale); for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) sh.push(`${dx}px ${dy}px 0 ${cssColor(e.outline)}`); }
-    if (e.shadow) sh.push(`${e.shadow_offset * scale}px ${e.shadow_offset * scale}px 0 ${cssColor(e.shadow)}`);
-    if (sh.length) st += `text-shadow:${sh.join(",")};`;
-    return st;
-  };
   const tool = S.tool || "select";
   const zoomSel = selectHtml("zoom", [["fit", t("zoom_fit")], ["0.5", "50%"], ["1", "100%"], ["1.5", "150%"], ["2", "200%"], ["3", "300%"]], S.menuZoom ? String(S.menuZoom) : "fit", 'id="zoom" class="shrink" title="' + esc(t("zoom_hint")) + '"');
   m.innerHTML = `<div class="menu-viewer">
@@ -7224,13 +7258,7 @@ function renderMenu(m) {
           style="left:${a.x * sx * scale}px;top:${a.y * scale}px;width:${a.w * sx * scale}px;height:${a.h * scale}px;${lit}">${on ? `<span class="hl-grip"></span>` : ""}</div>`;
       }).join("")}
       ${els.map((e) => `<div class="el ${e.kind} ${e.kind === "text" || (e.kind === "button" && !e.image && !e.hl) ? "words" : ""} ${isSel(e) ? "selected" : ""} ${e.kind === "button" && e.i === firstBtn ? "highlight" : ""} ${e.kind === "button" && lookOf(e.i).frame ? "framed" : ""} ${e.bare ? "bare" : ""}"
-          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${e.kind === "shape" ? "" : e.kind === "image"
-            ? `<img src="${adjustedUrl(e.file, e.adjust, 720)}" alt="" draggable="false" style="display:block;width:100%;height:100%">`
-            : e.hl
-            ? `<img class="area" src="${imgUrl("file", { path: e.hl })}" alt="" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px;opacity:${lookOf(e.i).mask ? 0 : 0.35}">${lookOf(e.i).mask ? `<span class="lit-px" style="${pixels(e.hl, lookOf(e.i).mask)}"></span>` : ""}`
-            : e.image
-            ? `<img src="${imgUrl("file", { path: e.image })}" alt="${esc(e.label)}" draggable="false" style="display:block;width:${(e.width || 160) * sx * scale}px">${((c, own) => (c ? `<span class="lit-px" style="${pixels(own || e.image, c)}"></span>` : ""))(lookOf(e.i).shape || lookOf(e.i).mask, menu.buttons[e.i].highlight_image)}`
-            : esc(e.label)}</div>`).join("")}
+          data-kind="${e.kind}" data-i="${e.i}" style="${css(e)}">${inner(e)}</div>`).join("")}
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${tool === "select" ? "" : `<div class="tool-tip" role="status">${esc(t("tool_tip_" + tool, { k: IS_MAC ? "⌥" : "Alt" }))}</div>`}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
@@ -7286,7 +7314,8 @@ function renderMenu(m) {
   const box = (k) => {
     const n = nodeOf(k), e = els.find((x) => x.kind === k.kind && x.i === k.i);
     const sized = e.kind === "shape" || e.kind === "image";
-    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : n.offsetHeight / scale;
+    const ink = (v) => parseFloat(n.style.getPropertyValue(v)) || 0;      // (what of the line is above and below the letters)
+    const bw = sized ? e.w : n.offsetWidth / scale / sx, bh = sized ? e.h : (n.offsetHeight - ink("--ink-t") - ink("--ink-b")) / scale;
     return { x: e.x, y: e.y, w: bw, h: bh };
   };
   const listOf = elementList;
@@ -7484,6 +7513,7 @@ function renderMenu(m) {
       };
     }));
   }
+  if (one && one.kind === "shape" && one.fade && tool === "select") fadeGrip(stage, menu, one, nodeOf(one), scale, sx);
   // the chosen button's thumbnail: its corners resize it, its proportions kept (§483)
   const pic = one && tool === "select" && picOf(one);
   if (pic) {
@@ -8240,6 +8270,7 @@ function renderMenuInspector(el) {
         <label class="field"><span>${t("fill")}</span><input type="color" id="shape-rgb" value="${esc(c.slice(0, 7))}"></label>
         <label class="field"><span>${t("opacity")}</span><input type="range" id="shape-a" min="0" max="255" value="${c.length > 7 ? parseInt(c.slice(7), 16) : 255}"></label>
       </div>
+      ${is2() ? fadeHtml(it) : ""}
       ${pageHtml(menu, it)}${transformHtml(it, "shape")}
       <button class="danger" id="del-el">${t("delete")}</button>`;
     bindFields(el, (p) => find(p).shapes[sel.i], { numeric: ["x", "y", "w", "h"] });
@@ -8250,6 +8281,7 @@ function renderMenuInspector(el) {
       find(p).shapes[sel.i].color = $("#shape-rgb").value.toUpperCase() + (a >= 255 ? "" : a.toString(16).padStart(2, "0").toUpperCase());
     });
     $("#shape-rgb").onchange = setColor; $("#shape-a").onchange = setColor;
+    bindFade(el, (p) => find(p).shapes[sel.i]);
     $("#del-el").onclick = () => { commit((p) => { find(p).shapes.splice(sel.i, 1); if (!find(p).shapes.length) delete find(p).shapes; }); S.element = null; S.sels = []; renderAll(); };
     return;
   }
@@ -8543,12 +8575,12 @@ function renderMenuInspector(el) {
   if ($("#psd-again")) $("#psd-again").onclick = () => { S.psdChanged = null; importPsd(menu.psd, menu.id); };
   if ($("#psd-edit")) $("#psd-edit").onclick = editPsd;
   bindScope(el, "menu-scope", "menuScope");
-  if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)));
+  if (onlyPage != null) bindLook($("#page-look"), true, {}, (vals) => commit((p) => putLook(find(p), onlyPage, vals)), !!menu.background_adjust);
   bindColourSet(el, menu);
   if ($("#btn-at-loop")) $("#btn-at-loop").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) mm.buttons_at_loop = true; else delete mm.buttons_at_loop; });
   $("#remember-btn").onchange = (e) => commit((p) => { const mm = find(p); if (e.target.checked) delete mm.remember_button; else mm.remember_button = false; });
   bindUops(el, find);
-  bindAdjust(el, find, "background_adjust");
+  if (onlyPage == null) bindAdjust(el, find, "background_adjust");
   bindOrder(el, "menus", menu.id);
   bindPagesLook(menu);
   if (namesTi) { bindNamesStale(namesTi.id); $("#names-remake").onclick = () => remakeNames(namesTi.id); }
@@ -9995,6 +10027,79 @@ function applyTheme() {
 // ---------------------------------------------------------------- 2.0: sound
 
 // ---------------------------------------------------------------- 2.0: menus
+// The words of a menu where the disc draws them: `y` is the top of the tallest letter of the first line, and the
+// lines are the font's own height apart. A browser puts a line box there instead, up to a fifth of the size lower
+// or higher. What of the box is above and below the letters is kept in --ink-t and --ink-b (px): the frame of the
+// selection and the box that is aligned go round the letters.
+const inkPen = document.createElement("canvas").getContext("2d");
+function inkCss(e, scale, font) {
+  const px = e.size * scale, lines = String(e.label).split("\n"), own = font && loadedFonts.has(font) && document.fonts.check(`20px ${fontFamily(font)}`);
+  const family = own ? fontFamily(font) : `"Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
+  const weight = font && !e.bold ? 400 : 700;
+  inkPen.font = `${e.italic ? "italic " : ""}${weight} ${px}px ${family}`;
+  const first = inkPen.measureText(lines[0].trim() ? lines[0] : "H"), last = inkPen.measureText(lines[lines.length - 1].trim() ? lines[lines.length - 1] : "H");
+  const up = first.fontBoundingBoxAscent, down = first.fontBoundingBoxDescent, ls = (e.ls || 0) * scale;
+  const above = ls / 2 + up - first.actualBoundingBoxAscent, below = ls / 2 + down - last.actualBoundingBoxDescent;
+  return `font-weight:${weight};line-height:${up + down + ls}px;margin-top:${-above}px;--ink-t:${above}px;--ink-b:${below}px;`;
+}
+// a shape that fades to one side: whole over `hold` of it, then out as the engine's smoothstep
+const FADE_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+const fadeStops = (from, to, rise = false) => FADE_STEPS.map((k) => { const v = k * k * (3 - 2 * k); return `rgba(0,0,0,${(rise ? v : 1 - v).toFixed(4)}) ${((from + (to - from) * k) * 100).toFixed(3)}%`; }).join(",");
+const maskCss = (m) => `-webkit-mask-image:${m};mask-image:${m};`;
+const fadeCss = (f) => (f?.to ? maskCss(`linear-gradient(to ${f.to === "up" ? "top" : f.to === "down" ? "bottom" : f.to},${fadeStops(f.hold || 0, 1)})`) : "");
+// the edges of a picture that go out (adjust.fade): each side a mask, all of them together
+function edgeCss(a) {
+  const f = a?.fade || {}, sides = [["left", "right"], ["right", "left"], ["up", "bottom"], ["down", "top"]].filter(([k]) => f[k] > 0);
+  if (!sides.length) return "";
+  return maskCss(sides.map(([k, to]) => `linear-gradient(to ${to},${fadeStops(0, f[k], true)})`).join(",")) + (sides.length > 1 ? "mask-composite:intersect;-webkit-mask-composite:source-in;" : "");
+}
+
+// Blur and the edges that go out, in the Adjust section of a picture or a background
+const SOFT_SIDES = ["left", "right", "up", "down"];
+const softHtml = (a) => `<label class="field"><span>${t("adj_blur")}</span><input type="number" data-soft="blur" min="0" max="200" step="1" style="width:90px" value="${a.blur ?? 0}"><div class="hint" ${(a.blur || 0) >= 60 ? "" : "hidden"} id="blur-strong">${esc(t("blur_strong", { n: a.blur }))}</div></label>
+    <div class="field"><span>${t("fade_edges")}</span><div class="grid2">${SOFT_SIDES.map((k) => `<label class="field"><span>${t("fade_from_" + k)}</span><input type="range" data-soft="${k}" min="0" max="100" value="${Math.round((a.fade?.[k] ?? 0) * 100)}"></label>`).join("")}</div></div>`;
+function softOf(box, a) {
+  const v = (k) => Number(box.querySelector(`[data-soft=${k}]`).value) || 0;
+  const blur = Math.min(200, Math.max(0, v("blur"))), fade = Object.fromEntries(SOFT_SIDES.map((k) => [k, v(k) / 100]).filter(([, x]) => x > 0));
+  if (blur) a.blur = blur;
+  if (Object.keys(fade).length) a.fade = fade;
+}
+// a shape that goes out to one side: which side, and how much of it stays whole
+const FADE_ARROWS = { left: "←", up: "↑", down: "↓", right: "→" };
+const fadeHtml = (it) => `<div class="field" data-nobind><span id="fade-label">${t("shape_fade")}</span><div class="row fade-dirs" role="group" aria-labelledby="fade-label">
+      <button class="small ${it.fade ? "" : "on"}" data-fade="" aria-pressed="${!it.fade}">${t("none")}</button>${Object.entries(FADE_ARROWS).map(([k, a]) => `<button class="small ${it.fade?.to === k ? "on" : ""}" data-fade="${k}" aria-pressed="${it.fade?.to === k}" title="${esc(t("fade_to_" + k))}" aria-label="${esc(t("fade_to_" + k))}">${a}</button>`).join("")}</div></div>
+      ${it.fade ? `<label class="field" data-nobind><span>${t("fade_hold")}</span><input type="range" id="fade-hold" min="0" max="95" value="${Math.round((it.fade.hold || 0) * 100)}"></label><div class="hint">${esc(t("fade_hint"))}</div>` : ""}`;
+function bindFade(el, find) {
+  el.querySelectorAll("[data-fade]").forEach((b) => (b.onclick = () => commit((p) => { const o = find(p); if (b.dataset.fade) o.fade = { ...o.fade, to: b.dataset.fade }; else delete o.fade; })));
+  const hold = el.querySelector("#fade-hold");
+  if (hold) hold.onchange = () => commit((p) => { const o = find(p), v = Number(hold.value) / 100; if (v) o.fade.hold = v; else delete o.fade.hold; });
+}
+// on the stage: a line across the chosen shape where it begins to go out, dragged to move that place
+function fadeGrip(stage, menu, e, node, scale, sx) {
+  const across = e.fade.to === "left" || e.fade.to === "right", back = e.fade.to === "left" || e.fade.to === "up";
+  const grip = document.createElement("div"), size = across ? e.w * sx * scale : e.h * scale;
+  const put = (hold) => { const v = (back ? 1 - hold : hold) * size; grip.style[across ? "left" : "top"] = v + "px"; };
+  grip.className = `fade-grip ${across ? "v" : "h"}`; grip.title = t("fade_grip"); put(e.fade.hold || 0);
+  const frame = document.createElement("div");
+  frame.className = "fade-frame"; frame.style.cssText = `left:${e.x * sx * scale}px;top:${e.y * scale}px;width:${e.w * sx * scale}px;height:${e.h * scale}px;`;
+  frame.appendChild(grip); stage.appendChild(frame);
+  grip.addEventListener("pointerdown", (ev) => {
+    if (secondaryClick(ev)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const at = across ? ev.clientX : ev.clientY, was = e.fade.hold || 0;
+    let hold = was;
+    grip.setPointerCapture(ev.pointerId);
+    grip.onpointermove = (e2) => {
+      const d = ((across ? e2.clientX : e2.clientY) - at) / size * (back ? -1 : 1);
+      hold = Math.round(Math.min(0.95, Math.max(0, was + d)) * 100) / 100;
+      put(hold); node.style.cssText += fadeCss({ to: e.fade.to, hold });
+    };
+    grip.onpointerup = () => {
+      grip.onpointermove = grip.onpointerup = null;
+      if (hold !== was) commit((p) => { const f = p.menus.find((x) => x.id === menu.id).shapes[e.i].fade; if (hold) f.hold = hold; else delete f.hold; });
+    };
+  });
+}
 
 // ---------------------------------------------------------------- 2.0: look
 

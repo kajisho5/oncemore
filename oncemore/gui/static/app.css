@@ -1082,6 +1082,22 @@ input.off { opacity: .45; }
 /* 2.0 picture */
 /* 2.0 sound */
 /* 2.0 menus */
+/* (the words' own height: the frame goes round the letters, not round the line box; §494) */
+.stage .el.words { --ink-t: 0px; --ink-b: 0px; }
+.stage .el.words::before { content: ""; position: absolute; inset: var(--ink-t) 0 var(--ink-b); pointer-events: none; }
+.stage .el.words, .stage .el.words:hover, .stage .el.words.selected, .stage .el.words.editing { outline-color: transparent; }
+.stage .el.words::before { outline: 1px dashed transparent; }
+.stage .el.words:hover::before { outline-color: rgba(255,255,255,.35); }
+.stage .el.words.selected::before, .stage .el.words.editing::before { outline: 1px solid var(--focus); }
+.stage .el.words.framed::after { inset: calc(var(--ink-t) - var(--oy)) calc(-1 * var(--ox)) calc(var(--ink-b) - var(--oy)); }
+.stage .fade-frame { position: absolute; pointer-events: none; z-index: 6; }
+.stage .fade-grip { position: absolute; pointer-events: auto; background: var(--focus); }
+.stage .fade-grip.v { top: 0; bottom: 0; width: 1px; cursor: ew-resize; }
+.stage .fade-grip.h { left: 0; right: 0; height: 1px; cursor: ns-resize; }
+.stage .fade-grip::before { content: ""; position: absolute; }
+.stage .fade-grip.v::before { inset: 0 -6px; }
+.stage .fade-grip.h::before { inset: -6px 0; }
+.stage .fade-grip::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--focus); border: 1px solid var(--c-bg-0); }
 /* 2.0 look */
 /* 2.0 check */
 /* 2.0 reopen */

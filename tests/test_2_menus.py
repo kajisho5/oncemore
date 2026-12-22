@@ -1,6 +1,7 @@
 """Menus made from the footage: what the engine draws and says (DECISIONS §494)."""
 
 import os
+import shutil
 import unittest
 
 from oncemore import tools
@@ -178,6 +179,107 @@ class OldEngine(Case):
                 ("disc.chapter_menu.background_adjust", {}, {"background_adjust": look})):
             self.python_refuses({"version": 1, "disc": {"label": "T", "standard": "NTSC", "aspect": "16:9", **({"chapter_menu": disc} if disc else {})},
                                  "titles": [{"id": "t1", "source": "a.mp4"}], "menus": [{"id": "m", "buttons": [b], **menu}]}, where)
+
+
+class Stage(Drawn):
+    """The stage of the app shows what the disc draws, and what is new on it can be taken hold of."""
+    FONTS = ("DejaVuSans", "DejaVuSerif-Bold", "DejaVuSansMono")
+
+    def opened(self, menu, disc=None):
+        d = self.project(menu, disc)
+        os.makedirs(os.path.join(d, "media", "fonts"))
+        for f in self.FONTS:
+            shutil.copy(f"/usr/share/fonts/truetype/dejavu/{f}.ttf", os.path.join(d, "media", "fonts"))
+        return d, self.serve(d)
+
+    def stage(self, pg):
+        pg.locator(".nav-item[data-view=menu][data-id=top]").first.click()
+        pg.locator("#stage").wait_for()
+        pg.wait_for_function("() => document.fonts.status === 'loaded' && [...document.querySelectorAll('#stage img')].every((i) => i.complete)")
+
+    def test_the_words_stand_where_the_disc_draws_them(self):
+        words = ["Play the film", "Ace\nxylo jump", "caneron", "TOP"]
+        fonts = [f"media/fonts/{f}.ttf" for f in self.FONTS]
+        at = [(60, 60), (380, 60), (60, 230), (380, 230)]
+        d, server = self.opened({"background_color": "#000000", "buttons": [{"id": "b", "label": "x", "x": 20, "y": 450, "size": 12, "action": "title:t1"}], "texts": [
+            {"text": w, "x": x, "y": y, "size": 60 if i % 2 else 34, "font": fonts[i % 3], "color": "#FFFFFF"} for i, (w, (x, y)) in enumerate(zip(words, at))]})
+        disc = self.picture(d)[0]
+        with self.page(server) as pg:
+            self.stage(pg)
+            pg.evaluate("document.querySelectorAll('.stage .safe, .stage .uline').forEach((n) => n.remove())")
+            shot = os.path.join(d, "stage.png")
+            pg.locator("#stage").screenshot(path=shot)
+            w = self.probe(shot)["streams"][0]
+            raw = self.ffmpeg("-i", shot, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1")
+            page = lambda x, y: raw[min(w["height"] - 1, round(y * w["height"] / 480)) * w["width"] + min(w["width"] - 1, round(x * w["width"] / 720))]
+            for i, (x, y) in enumerate(at):
+                rows = lambda px: [r for r in range(y - 20, min(480, y + 150)) if max(px(c, r) for c in range(x, min(720, x + 300))) > 110]
+                a, b = rows(lambda c, r: disc(c, r)[0]), rows(page)
+                self.assertLessEqual(abs(a[0] - b[0]), 1, f"{words[i]!r}: the top is at {b[0]} on the page, at {a[0]} on the disc")
+                self.assertLessEqual(abs(a[-1] - b[-1]), 2, f"{words[i]!r}: the last row is at {b[-1]} on the page, at {a[-1]} on the disc")
+                self.assertAlmostEqual(a[0], y, delta=1)
+
+    def test_a_shape_fades_by_its_arrow_and_its_grip(self):
+        d, server = self.opened({"shapes": [{"x": 100, "y": 100, "w": 400, "h": 200, "color": "#0000FF"}]})
+        with self.page(server) as pg:
+            self.stage(pg)
+            pg.locator("#stage .el.shape").click(position={"x": 30, "y": 30})
+            pg.locator("[data-fade=right]").click()
+            pg.locator(".fade-grip.v").wait_for()
+            box, shape = pg.locator(".fade-grip.v").bounding_box(), pg.locator("#stage .el.shape").bounding_box()
+            y = shape["y"] + shape["height"] / 2
+            pg.mouse.move(box["x"], y)
+            pg.mouse.down()
+            pg.mouse.move(box["x"] + shape["width"] / 2, y, steps=4)
+            pg.mouse.up()
+            self.saved(pg)
+            self.assertEqual(self.read(d)["menus"][0]["shapes"][0]["fade"], {"to": "right", "hold": 0.5})
+            pg.keyboard.press("Control+z")
+            self.saved(pg)
+            self.assertEqual(self.read(d)["menus"][0]["shapes"][0]["fade"], {"to": "right"})
+            pg.locator("[data-fade='']").click()
+            self.saved(pg)
+            self.assertNotIn("fade", self.read(d)["menus"][0]["shapes"][0])
+
+    def test_a_picture_is_blurred_and_its_edges_go_out(self):
+        d, server = self.opened({"images": [{"file": "media/half.png", "x": 100, "y": 60, "w": 400, "h": 200}]})
+        with self.page(server) as pg:
+            self.stage(pg)
+            pg.locator("#stage .el.image").click()
+            pg.locator("[data-soft=blur]").fill("12")
+            pg.locator("[data-soft=blur]").press("Tab")
+            pg.locator("[data-soft=left]").focus()
+            for _ in range(3):
+                pg.keyboard.press("ArrowRight")
+            pg.wait_for_function("() => document.querySelector('#stage .el.image').style.maskImage.includes('gradient')")
+            self.saved(pg)
+            a = self.read(d)["menus"][0]["images"][0]["adjust"]
+            self.assertEqual(a["blur"], 12)
+            self.assertGreater(a["fade"]["left"], 0)
+            self.assertIn("bl=", pg.locator("#stage .el.image img").get_attribute("src"))
+
+    def test_a_chapter_menu_is_dressed_for_all_pages_and_for_one(self):
+        d, server = self.opened({}, {"chapter_menu": {"chapters_per_page": 2}})
+        p = self.read(d)
+        p["titles"][0].update({"chapters": [0, 0.4, 0.8, 1.2], "auto_chapter_menu": {"background": "media/half.png"}})
+        self.write(d, p)
+        with self.page(server) as pg:
+            pg.reload()
+            pg.locator(".nav-item[data-view=menu][data-id=chapters_t1]").first.click()
+            pg.locator("#cm-font").select_option("media/fonts/DejaVuSansMono.ttf")
+            pg.locator("#cm-hfont").select_option("media/fonts/DejaVuSerif-Bold.ttf")
+            pg.locator(".cm-adjust summary").click()
+            pg.locator(".cm-adjust [data-soft=blur]").fill("9")
+            pg.locator(".cm-adjust [data-soft=blur]").press("Tab")
+            pg.wait_for_function("() => P().titles[0].auto_chapter_menu.background_adjust")
+            pg.locator("[name=cm-scope][value=page]").check()
+            pg.locator(".cm-adjust [data-soft=blur]").fill("0")
+            pg.locator(".cm-adjust [data-soft=blur]").press("Tab")
+            self.saved(pg)
+            self.assertEqual(self.read(d)["titles"][0]["auto_chapter_menu"], {"background": "media/half.png", "font": "media/fonts/DejaVuSansMono.ttf",
+                             "heading_font": "media/fonts/DejaVuSerif-Bold.ttf", "background_adjust": {"blur": 9}, "pages": [{"background_adjust": {}}]})
+        self.near(self.picture(d, "chapters_t1")[0](350, 20), (0,) * 3)
+        self.assertGreater(self.picture(d, "chapters_t1_2")[0](350, 20)[0], 20)
 
 
 if __name__ == "__main__":
