@@ -487,6 +487,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 ### Objects on a menu {#menu-objects}
 
+* On a menu of several pages, a page whose background, music, colours or text size differ from the others has the button
+  **Same look on all 2 pages** (or as many as there are) in Properties: the other pages get its look.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
   selects several. ⌘A selects all.
 * Drag to move; Shift-drag moves in a straight line, Alt (⌥)-drag leaves a
@@ -515,6 +517,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
   it as the disc will; **Reset** puts it back.
 * **Object > Drop shadow and stroke…** adds a shadow and an outline.
   **Convert to button** and **Convert to object** change what an object is.
+* A button's words end at Enter; Shift-Enter starts another line, and so does Enter in the button's text in
+  Properties. When a button says its chapter's name and you change it, **Rename the chapter too** is offered.
 * Double-click a text or a button's words to type them in place (Esc ends
   it). Ctrl + right click (⌘-Control-click on a Mac) lists the objects under
   the pointer, to pick one that is covered.

@@ -392,7 +392,7 @@ class TestSavingInThePage(Base):
             # (File > Open recent on a folder whose project file was cut short)
             page.evaluate("""async (path) => {
               S.recent = [{ path }];
-              await openRecent(0); }""", self.other)
+              await openRecent(S.recent[0]); }""", self.other)
             self.assertEqual(len(page.dialogs), 1, page.dialogs)      # (said)
             self.assertEqual(page.evaluate("() => S.dir"), self.dir)
             self.edit(page, "STILL_ONE")
@@ -555,7 +555,7 @@ class TestSavingInThePage(Base):
             self.assertIn("*", page.title())
             # Open recent now saves it first, into its own project
             page.evaluate("""async (path) => {
-              await openRecent(S.recent.findIndex((r) => r.path === path)); }""", self.other)
+              await openRecent(S.recent.find((r) => r.path === path)); }""", self.other)
             self.assertEqual(page.evaluate("() => S.dir"), self.other)
             self.assertEqual(self.project()["disc"]["target"], "DVD9")
             page.wait_for_timeout(900)

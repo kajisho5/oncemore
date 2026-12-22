@@ -280,7 +280,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   cut at its real width), then drag buttons, text and rectangles where you want them —
   Shift-click (or ⌘-click) or a box dragged around them selects several (on
   the menu or in the Layers panel; clicked again, one is taken out), with
-  align / distribute buttons, snapping guides, arrow-key nudging and ⌘D to
+  align / distribute buttons (under the picture, §464), snapping guides, arrow-key nudging and ⌘D to
   duplicate. Shift-drag moves in a straight line, Alt (⌥)-drag leaves a copy,
   and holding ⌘ / Ctrl while dragging turns snapping off. A selected
   rectangle or picture has handles to resize it (Shift: keep the
@@ -666,6 +666,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   (names cut with "..." are said over the picture, and a chapter's right-click menu
   there, in the timeline and in the title's list edits or deletes it, §461;
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
+  a button's own text takes line breaks, can rename its chapter, and a page's look can go to all pages of its menu, §466;
   the thumbnail can be chosen by playing the video, its time typed, or the next bright picture taken
   (chapters whose pictures are black, and a converted menu that fell behind its chapters, are said by the assistant and put right in one press, §465); the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;

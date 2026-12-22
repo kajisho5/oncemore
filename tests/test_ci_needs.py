@@ -54,11 +54,20 @@ class SlowMachine(unittest.TestCase):
         def run(names, no_skip=False, workers=None, slow=0):
             said.append((names, slow))
             return ["x"] if slow else []
-        with mock.patch.object(test_part, "run", run), mock.patch.object(test_part, "changed", lambda: ["tests.test_assistant"]), \
+        with mock.patch.object(test_part, "run", run), mock.patch.object(test_part, "changed_files", lambda: {"tests/test_assistant.py"}), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(test_part.main(["--slow", "--changed"]), 1)
         self.assertEqual([s for _, s in said], [test_part.SLOW_MS, 0])
         self.assertTrue(said[0][0])
+
+    def test_a_change_to_the_page_runs_every_test_that_drives_it(self):
+        page = [m for m in test_part.modules() if m != test_part.ALONE and test_part.drives_page(m)]
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CI", None)
+            self.assertEqual(sorted(test_part.reached({"oncemore/gui/static/app.js"})), page)
+            self.assertEqual(test_part.reached({"docs/DECISIONS.md", "tests/test_faq.py"}), ["tests.test_faq"])
+            os.environ["CI"] = "true"     # (its other jobs run them)
+            self.assertEqual(test_part.reached({"oncemore/gui/static/app.js"}), [])
 
 
 class CiNeeds(unittest.TestCase):

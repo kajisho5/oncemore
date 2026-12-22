@@ -30,8 +30,10 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
   the person turned it on (`update_at_start`, off until answered; §372). The
   command line and the MCP tools never connect.
 * Tests: `python -m unittest discover -s tests -t .`; never skip or weaken one.
-* Before every push: `python tools/test_part.py --slow --changed`. It runs the
-  tests you changed with the app's answers late and out of order (§460). Wait
+* Before every push, after the last change:
+  `python tools/test_part.py --slow --changed`. It runs the
+  tests you changed with the app's answers late and out of order (§460), and
+  every test that drives the page when `oncemore/gui/` changed (§464). Wait
   for a state of the page, never for a time.
 * A test that skips without a tool, in a CI step that allows no skip, needs
   that tool installed in every such job; `tests/test_ci_needs.py` checks it

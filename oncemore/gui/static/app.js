@@ -56,7 +56,7 @@ const I18N = {
     align_top: "Align tops", align_vcenter: "Centre vertically", align_bottom: "Align bottoms",
     distribute_h: "Distribute horizontally", distribute_v: "Distribute vertically",
     stage_keys: "Shift-click or drag a box: select several · arrows: nudge · Shift-drag: straight · Alt-drag: copy · ⌘-drag: no snapping · ⌘D: duplicate · ⌘C/⌘V",
-    multi_hint: "Drag to move them together, or use the align buttons above the menu.",
+    multi_hint: "Drag to move them together, or use the align buttons under the menu.",
     shape: "Rectangle", height: "Height", fill: "Fill", opacity: "Opacity",
     box_width: "Box width", box_height: "Column length", box_none: "none", vertical_text: "Vertical", underline: "Underline", strikethrough: "Strikethrough",
     box_hint: "With a box width (a column length when vertical), lines are broken to fit it, keeping stops, closing brackets and small kana off the start of a line.",
@@ -789,7 +789,7 @@ const I18N = {
     align_top: "上揃え", align_vcenter: "上下中央揃え", align_bottom: "下揃え",
     distribute_h: "左右に等間隔", distribute_v: "上下に等間隔",
     stage_keys: "Shift+クリックか範囲ドラッグで複数選択・矢印キーで移動・Shift+ドラッグで直線移動・Alt(⌥)+ドラッグで複製・⌘+ドラッグでスナップなし・⌘D 複製・⌘C/⌘V",
-    multi_hint: "ドラッグでまとめて移動、またはメニュー上の整列ボタンを使えます。",
+    multi_hint: "ドラッグでまとめて移動、またはメニューの下の整列ボタンを使えます。",
     shape: "長方形", height: "高さ", fill: "塗り", opacity: "不透明度",
     box_width: "ボックスの幅", box_height: "列の長さ", box_none: "なし", vertical_text: "縦書き", underline: "下線", strikethrough: "取り消し線",
     box_hint: "ボックスの幅（縦書きでは列の長さ）を入れると、その中に収まるように改行します。句読点・閉じ括弧・小書きの仮名は行頭に来ないようにします。",
@@ -6183,10 +6183,6 @@ function renderMenu(m) {
   m.innerHTML = `<div class="menu-viewer">
     <div class="viewer-main">
     ${S.psdChanged === menu.id ? `<div class="notice" id="psd-changed">${esc(t("psd_changed"))} <button class="small" id="psd-reimport">${t("reimport")}</button></div>` : ""}
-    ${S.sels.length > 1 ? `<div class="stage-tools align-tools">${t("align")}:
-      ${[["left", "⇤"], ["hcenter", "↔"], ["right", "⇥"], ["top", "⤒"], ["vcenter", "↕"], ["bottom", "⤓"]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}">${i}</button>`).join("")}
-      ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}">⇹</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}">⇳</button>` : ""}
-      <span class="hint">${esc(t("n_selected", { n: S.sels.length }))}</span></div>` : ""}
     <div class="stage-wrap"><div class="stage" id="stage" tabindex="0" style="width:${w}px;height:${h}px;background:${esc(cssColor(themed(menu, "background_color", "#000000")))}">
       ${bg}
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uguide")}
@@ -6216,6 +6212,10 @@ function renderMenu(m) {
       <div class="guide gx" hidden></div><div class="guide gy" hidden></div>
       ${S.showGuides === false ? "" : guidesHtml(menu, scale, sx, "uline")}
     </div></div>
+    ${S.sels.length > 1 ? `<div class="stage-tools align-tools">${t("align")}:
+      ${[["left", "⇤"], ["hcenter", "↔"], ["right", "⇥"], ["top", "⤒"], ["vcenter", "↕"], ["bottom", "⤓"]].map(([k, i]) => `<button class="small" data-align="${k}" title="${esc(t("align_" + k))}">${i}</button>`).join("")}
+      ${S.sels.length > 2 ? `<button class="small" data-distribute="h" title="${esc(t("distribute_h"))}">⇹</button><button class="small" data-distribute="v" title="${esc(t("distribute_v"))}">⇳</button>` : ""}
+      <span class="hint">${esc(t("n_selected", { n: S.sels.length }))}</span></div>` : ""}
     <div class="viewer-bar">
       <span class="seg pages" title="${esc(t("pages_hint"))}"><span class="seg-label">${t("pages")}</span>${Array.from({ length: npg }, (_, i) => `<button class="small ${pg === i + 1 ? "on" : ""}" data-page="${i + 1}">${i + 1}</button>`).join("")}<button class="small" id="add-page" title="${esc(t("cmd_add_page"))}">+</button></span>
       ${zoomSel}
