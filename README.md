@@ -2344,6 +2344,11 @@ own folder in it, named after the project folder.
   of the player's graphics memory. 4:3 titles and menus are
   pillarboxed in the 16:9 HD frame. Burning a BD uses the same tools as a DVD; growisofs
   documents BD media, `hdiutil burn` with a BD writer has not been tried.
+* An HD recording that does not say which colours it has (many screen recordings
+  and exports) is taken for BT.709, as players do: on every disc, in menus, in the
+  web version and in the app. There is nothing to set. Up to 1.6 it was taken for
+  SD's BT.601, so reds and greens were a little off; such a disc built again
+  has other, right, colours (§500).
 * Every output is SDR: no UHD Blu-ray (2160p, HEVC) and no HDR10, HLG or
   Dolby Vision on any disc or in the web version. An HDR recording is
   tone-mapped to SDR (`tone_map`). The policy is in

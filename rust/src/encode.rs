@@ -635,6 +635,9 @@ impl<'a, 'h> Encoder<'a, 'h> {
             if hdr.is_some() && v.get("color_range").and_then(|c| c.as_str()) == Some("pc") {
                 json::set(&mut out, "hdr_full", Json::Bool(true));
             }
+            if hdr.is_none() && !crate::contract::as_1_6() && untagged_hd(path, v, width.f(), height.f()) {
+                json::set(&mut out, "untagged_hd", Json::Bool(true));
+            }
             let turn = rotation(v)?;
             if turn != 0 {
                 json::set(&mut out, "rotation", Json::Int(turn));
@@ -1096,6 +1099,10 @@ pub fn fit_filter(t: &mut Tools, info: &Json, disc: &EDisc, o: &FitOpts) -> Resu
     let (w, h, px, py_) = fit_geometry(fl(&iw)?, fl(&ih)?, sar, disc.width, disc.height, disc.dar)?;
     let (num, den) = disc.fps;
     let mut parts: Vec<String> = vec![];
+    // (first: every filter after it is told the right colours)
+    if !untagged(&info).is_empty() {
+        parts.push(untagged(&info).trim_end_matches(',').into());
+    }
     if o.tone_map && info.get("hdr").is_some_and(|x| x.truthy()) {
         parts.push(tone_map_filter(t, &info)?);
     }
@@ -1896,6 +1903,28 @@ pub fn source_video_bps(info: &Json, bd: bool) -> Result<Json> {
         }
     }
     Ok(Json::Int(if bd { 40_000_000 } else { DVD_MAX_VIDEO_BPS }))
+}
+
+/// Whether an HD video leaves open which colours its numbers are: no colour matrix is named, and they are not RGB or
+/// grey. (By the size it was coded in; a still picture is not a video.) What is made of it is then BT.709, as every
+/// player takes it; ffmpeg takes it for BT.601 (§500).
+fn untagged_hd(path: &str, v: &Json, width: f64, height: f64) -> bool {
+    let word = |k: &str| v.get(k).and_then(Json::as_str).unwrap_or("");
+    let yuv = |p: &str| ["yuv", "yuyv422", "uyvy422", "nv", "p0"].iter().any(|k| p.starts_with(k));
+    matches!(word("color_space"), "" | "unknown" | "unspecified" | "reserved")
+        && yuv(word("pix_fmt"))
+        && (width >= 1280.0 || height > 576.0)
+        && !crate::build::is_image(path)
+}
+
+/// The filter that every chain that makes pictures from a video begins with: what an HD video's colours are when it does
+/// not say it; nothing for any other. `info`: `probe`'s answer. (The one place that knows, §500.)
+pub fn untagged(info: &Json) -> &'static str {
+    if info.get("untagged_hd").is_some_and(Json::truthy) {
+        "setparams=colorspace=bt709,"
+    } else {
+        ""
+    }
 }
 
 /// The picture's part of `all`, the rate of a whole file that names none for its picture (Matroska): what its sound

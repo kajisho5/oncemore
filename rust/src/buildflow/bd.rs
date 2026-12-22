@@ -668,6 +668,9 @@ impl<'e> Build<'e> {
             }
             kv.push(("max_bps", plan.get("max_bps").clone()));
             kv.push(("fast", Json::Bool(fast)));
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
             let key = self.cache_key("bluray-transition", kv)?;
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;

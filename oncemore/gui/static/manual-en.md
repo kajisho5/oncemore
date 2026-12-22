@@ -324,6 +324,9 @@ together, or a slideshow.
 * A video shot upright on a phone (one that carries a rotation) is shown
   the right way up, with bars at the sides, or filling the frame when the
   title's fit is *Fill*.
+* The **colours** of an HD video that does not say which it has (many
+  screen recordings and exports) are taken as a player takes them. Before
+  2.0 they came out a little off; a disc built again has the right ones.
 * A phone's **HDR** video (HLG or PQ) is tone-mapped to SDR, so it does not
   look washed out on the disc (the title's *Tone-map HDR to SDR*, on).
 * **Sound out of step, or too quiet**: in the title's Properties, *Sound
@@ -1262,6 +1265,11 @@ what to export, see [Without encoding again](#bd-copy).
 No. The encoding stops with oncemore, also when it was paused, and what was
 half written is removed. Titles that were finished are kept and used by the
 next build. See [Checking and building](#build).
+
+**I built an old project again and the colours are a little different. Why?**
+
+They are right now. An HD video that does not say which colours it has was
+taken for an SD one before 2.0, and its reds and greens came out a little off.
 
 **How much free space does a build need?**
 

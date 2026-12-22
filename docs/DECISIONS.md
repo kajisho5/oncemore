@@ -14257,7 +14257,29 @@ without it, both on the disk at once.
 
 ## 500. The colours of an HD video that names none
 
-(2.0, encode: being made)
+The numbers in a video are turned into colours by one of two tables: BT.601 for SD, BT.709 for HD. A file can name its
+table; many do not (screen recordings, exports of editors). Players then go by the size. ffmpeg does not: it takes what is not named for
+BT.601, so such an HD recording came out with other colours on the disc: a red of 192 48 32 as 180 31 34 on a
+Blu-ray, 180 33 35 on a DVD.
+
+* **`untagged_hd`** in `encode.probe`'s answer, only when it is so: no table named (or "unknown", "reserved"), numbers
+  that are neither RGB nor grey, no HDR, 1280 or more wide or over 576 lines in the size it was coded in (a phone's upright
+  video too), and not a still picture. Any other file's answer is as it was.
+* **`encode::untagged`** is the one place that knows what to do: `setparams=colorspace=bt709` as the first filter. It is in
+  `fit_filter`, so in titles, clips, chapter pictures, transitions, moving pictures on buttons and the web version, and in the chains that do not go
+  through it: a menu's moving background and a video put into one, the frame for the printed insert, the app's frame, adjusted frame and saved frame. A
+  test reads the sources and fails when a function scales a picture and neither asks nor is listed with the reason.
+* **The app's frame** is a JPEG, which is BT.601 always. The frame of every HD video was a little off in the app, also of one
+  that names BT.709: the numbers went into the JPEG as they were. They are converted now.
+* **The preview's small copy** (360 lines) named no table, so a browser took it for SD whatever it was made of. It is made
+  into BT.601 and says so. An interlaced recording's
+  copy is deinterlaced (it had both fields in each picture). Its name in the cache has a version, so
+  the copies made before are not used.
+* **The cache.** The key of a title, a menu and a transition has `colours` when one of its videos is such a one, so
+  only those are encoded again. A title used as it is keeps its numbers and its key.
+* A project that is opened again and built comes out with the right colours, that is with others than its last disc.
+  Under `contract::as_1_6` everything is as before.
+* Not done: a file that names the wrong table is believed. There is no way to tell.
 
 ## 501. A long Blu-ray uses the whole disc
 

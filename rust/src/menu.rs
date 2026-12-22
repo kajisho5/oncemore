@@ -2308,6 +2308,14 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(ov(path, x, y, None))
     }
 
+    /// `encode::untagged` of a file that a menu shows; nothing for a still picture (which is not asked for)
+    fn untagged(&mut self, path: &str) -> &'static str {
+        if crate::contract::as_1_6() || crate::build::is_image(path) {
+            return "";
+        }
+        self.probe(path).map_or("", |i| encode::untagged(&i))
+    }
+
     /// compose(menu, transparent, animate): ffmpeg's inputs and filter graph
     pub fn compose(&mut self, menu: &Menu, transparent: bool, animate: bool) -> Result<(Vec<String>, String)> {
         let h = self.h();
@@ -2331,8 +2339,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.push("-i".into());
             inputs.push(menu.background_video.clone().unwrap());
             let md = self.menu_duration(menu)?;
+            let colours = self.untagged(menu.background_video.as_deref().unwrap());
             bg = format!(
-                "[0:v]fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}fps={num}/{den},tpad=stop_mode=clone:stop_duration={},{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 fixed(md, 3),
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
@@ -2343,8 +2352,9 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
             inputs.extend(lp.clone());
             inputs.push("-i".into());
             inputs.push(menu.background.clone().unwrap());
+            let colours = self.untagged(menu.background.as_deref().unwrap());
             bg = format!(
-                "[0:v]{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
+                "[0:v]{colours}{}scale={}:{h}:force_original_aspect_ratio=decrease,pad={}:{h}:(ow-iw)/2:(oh-ih)/2:color={},setsar=1,format=rgb24",
                 adjust_filter(menu.background_adjust.as_ref(), ","),
                 self.dw,
                 self.dw,
@@ -2398,7 +2408,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
                 Some(a) if a.scale != 1.0 => format!(",{}", growing(a)),
                 _ => String::new(),
             };
-            let pre = format!("{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
+            let colours = self.untagged(&opt_path(&p.file));
+            let pre = format!("{colours}{}scale={w}:{hh},format=rgba{grow}{fade}", adjust_filter(p.adjust.as_ref(), ","));
             let turn = Turn { rotate: p.rotate, flip: p.flip.clone() };
             let file = opt_path(&p.file);
             let mut entry = if turn.on() {

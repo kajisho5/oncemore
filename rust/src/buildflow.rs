@@ -2074,6 +2074,11 @@ impl<'e> Build<'e> {
         if t.bd_headers {
             payload2.push(("headers".into(), int(1)));
         }
+        // (a title used as it is keeps the source's numbers, so it stays as it was)
+        let copied = !t.transcode.truthy() && (t.bd_copy || p.disc.format != s("bluray"));
+        if !copied && self.names_no_colours(info, t.clips.iter().map(|c| os_(&c.source))) {
+            payload2.push(("colours".into(), s("709")));
+        }
         if let Some(still) = info.get("still") {
             payload2.push(("still".into(), if still.truthy() { file_sig(still.as_str()) } else { s("black") }));
         }
@@ -2082,6 +2087,15 @@ impl<'e> Build<'e> {
             all.push((k.as_str(), v.clone()));
         }
         self.cache_key("title", all)
+    }
+
+    /// Whether an HD video among these does not say its colours: what was made of it before §500 is not used again
+    fn names_no_colours(&mut self, info: &Json, more: impl Iterator<Item = Json>) -> bool {
+        if crate::contract::as_1_6() {
+            return false;
+        }
+        let videos: Vec<Json> = more.filter(|x| x.truthy() && !x.as_str().is_some_and(crate::build::is_image)).collect();
+        truthy(info, "untagged_hd") || videos.iter().any(|x| self.probe_j(x).is_ok_and(|i| truthy(&i, "untagged_hd")))
     }
 
     /// menu_cache_key(project, menu, font)
@@ -2148,16 +2162,23 @@ impl<'e> Build<'e> {
         let titles = Json::Obj(
             p.titles.iter().map(|t| (t.id.clone(), Json::Arr(vec![os_(&t.aspect), int(t.titleset)]))).collect(),
         );
-        self.cache_key(
-            "menu",
-            vec![
-                ("thumbs", Json::Arr(thumbs)),
-                ("menu", shown),
-                ("files", Json::Arr(sigs)),
-                ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
-                ("titles", titles),
-            ],
-        )
+        let mut kv = vec![
+            ("thumbs", Json::Arr(thumbs)),
+            ("menu", shown),
+            ("files", Json::Arr(sigs)),
+            ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)])),
+            ("titles", titles),
+        ];
+        let mut videos = vec![os_(&m.background), os_(&m.background_video)];
+        videos.extend(m.images.iter().map(|x| os_(&x.file)));
+        for t in m.buttons.iter().filter_map(|b| b.thumb.as_ref()).filter_map(|th| p.title(&th.title_id)) {
+            videos.push(os_(&t.source));
+            videos.extend(t.clips.iter().map(|c| os_(&c.source)));
+        }
+        if self.names_no_colours(&Json::Null, videos.into_iter()) {
+            kv.push(("colours", s("709")));
+        }
+        self.cache_key("menu", kv)
     }
 
     fn job_use(&mut self, path: &str) {
@@ -3160,10 +3181,11 @@ impl<'e> Build<'e> {
         paths.dedup();
         for (k, path) in paths.iter().enumerate() {
             let out = join(&mbwork, &format!("transition{}.mpg", k + 1));
-            let key = self.cache_key(
-                "transition",
-                vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))],
-            )?;
+            let mut kv = vec![("file", file_sig(Some(path))), ("disc", Json::Arr(vec![s(&p.disc.standard), s(&p.disc.aspect)]))];
+            if self.names_no_colours(&Json::Null, [s(path)].into_iter()) {
+                kv.push(("colours", s("709")));
+            }
+            let key = self.cache_key("transition", kv)?;
             let name = basename(path);
             if self.cache_get(cache.as_deref(), &key, &out)? {
                 self.step("menu", format!("Transition '{name}' unchanged (cached)"), Some(&name))?;

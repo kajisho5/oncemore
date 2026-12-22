@@ -1612,11 +1612,12 @@ fn export(ctx: &mut Ctx) -> Res<()> {
             let (h, m) = ((t / 3600.0).floor() as i64, (t % 3600.0 / 60.0).floor() as i64);
             let stamp = format!("{h:02}-{m:02}-{:0>6}", py::fixed(t % 60.0, 3)).replace('.', "_");
             let out = export_path(app, &format!("{}-{stamp}.png", stem_of(&src)))?;
+            let vf = format!("{}scale=trunc(iw*sar/2)*2:ih,setsar=1", app.untagged(&src));
             cx.tools(|x| {
                 let mut cmd = vec![x.find("ffmpeg").unwrap_or_default()];
                 cmd.extend(["-hide_banner", "-nostdin", "-y", "-ss"].map(String::from));
                 cmd.extend([py::fixed(t, 3), "-i".into(), src]);
-                cmd.extend(["-frames:v", "1", "-vf", "scale=trunc(iw*sar/2)*2:ih,setsar=1", "-update", "1"].map(String::from));
+                cmd.extend(["-frames:v", "1", "-vf", &vf, "-update", "1"].map(String::from));
                 cmd.push(out.clone());
                 tools::run(x, &cmd, tools::RunOpts { what: Some("ffmpeg (frame)".into()), ..Default::default() }).map(|_| ())
             })?;
