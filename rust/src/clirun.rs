@@ -1,6 +1,6 @@
-//! The commands of the command line (oncemore.cli's cmd_* and main), for
-//! the commands whose work is ported (DECISIONS §417). The others parse
-//! their arguments in full and then stop with NOT_PORTED.
+//! The commands of the command line (oncemore.cli's cmd_* and main;
+//! DECISIONS §417), all of them ported (§437). One whose module still says
+//! it is not ported stops with NOT_PORTED.
 //!
 //! What a run reads from the computer beyond its files: $HOME, the menu
 //! font (disc.font, $ONCEMORE_FONT, else the installed fonts as

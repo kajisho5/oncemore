@@ -12873,3 +12873,53 @@ the same project agreed), so the test compares slideshows on a DVD. A
 Blu-ray with link transitions numbers its transition clips by the
 transitions' file names, which differ between Python and Rust as above, so
 two clip numbers can be swapped; everything else matches.
+
+## 437. Rust port, step 10c: every command, endpoint and tool runs in Rust
+
+What §430 counted as not ported is now zero: command line 0 (from 21), app
+server 0 of 97 endpoints (from 42), MCP 0 of 17 tools (from 9). Method A as
+before: Python's behaviour copied, faults included.
+
+* **Shared work** (`rust/src/work.rs`): what the command line, the app
+  server and the MCP server do with real programs is in one `Cx` (inspect,
+  the build flow, previews, clips, slideshows, web, MP4 files, burning), on
+  the production Env of §435 and §436.
+* **Command line** (`rust/src/clirun/media.rs`): doctor, init, testdisc,
+  request, `--request`/`--confirm`/`--at` on build and iso, `--format web`,
+  export-mp4, batch, queue, burn, transcode, preview-menu, print-files,
+  split-disc, scenes, import-psd, import-disc, chapters from silences,
+  validate with its media. The progress is written as it comes.
+* **App server** (`rust/src/gui/run.rs`, `gui/media.rs`): the jobs, the build
+  queue, progress and Stop, pictures, waveforms, playback copies with
+  ranges, the checks, the simulator, exports, discs read, folders switched,
+  burning and updates. The checks on a request (Host, token, paths inside the
+  project) are the frame's, before any handler, as they were.
+* **MCP server**: the nine tools left, a build in the background followed
+  with `build_status`, and a menu's picture as an image.
+* **Stop reaches the programs**: a job's cancel token stops the program
+  Python starts through `tools.popen`. The short questions Python asks with
+  `subprocess.run` (is there a drawtext filter, a probe) are left to finish
+  (`Spawn::alone`): one stopped halfway was remembered as "this ffmpeg has no
+  drawtext", and every later build was refused.
+* The probe the app keeps has its fractions as text, as Python's `App.probe`
+  has; without that `join` lost the frame rates in its notes.
+
+The `not_ported` answers stay in the code for a module that would say so; the
+lists are empty and tests hold them there: `test_every_handler_is_ported`
+(every `api_*` of server.py is wired, refuses without the token and answers
+200 or a 4xx) and `test_every_tool_is_ported`.
+
+Tests, each asking Python and Rust the same and comparing answers and files:
+`RustGuiMedia` (five: pictures and checks, the simulator and names, builds
+and the queue, folders and exports, playback copies), `RustMcpParity`
+(`test_media_tools`), `RustCommandLine` (`test_media_commands`,
+`test_requests_and_queue`, `test_burn_commands`). Burning and opening a folder
+go to stand-in programs that write down their arguments; the update check
+goes to a closed port. Not compared: times, random names, the progress lines,
+an image's bytes (they hold the time; §436 compares them), and the random id
+ffmpeg puts in a Matroska file. All need ffmpeg, which every no-skip CI job
+installs (§424).
+
+Left as it was: Rust does not ask for the disk's free space (Python's
+`space.check` before an upload, an import or a build), so a disk too full is
+said by the write that fails (§432).

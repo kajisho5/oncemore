@@ -1048,8 +1048,9 @@ class RustGuiMedia(unittest.TestCase):
         self.assertIn('"state": "done"', out["queue done"])
         self.assertIn('"state": "failed"', out["queue done"])
         self.assertEqual(out["stopped"][:2], (False, True))
-        self.assertIn("growisofs", files["shown"])
-        self.assertIn("xdg-open", files["shown"])
+        mac = sys.platform == "darwin"
+        self.assertIn("hdiutil" if mac else "growisofs", files["shown"])
+        self.assertIn("open" if mac else "xdg-open", files["shown"])
 
     def test_folders_and_exports(self):
         p = self.projects()

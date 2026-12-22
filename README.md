@@ -2458,12 +2458,12 @@ Step 8b added `bluray` (the Blu-ray encode commands, the bitrate plan, the hardw
 Step 8c added the web site and MP4 export (`web`), `scaffold`, `testdisc`, project templates (`projecttemplates`), copy and paste between projects (`clipboard`) and the build queue (`buildqueue`), with ffmpeg and the builds recorded and answered by the case (DECISIONS §421).
 Steps 8a to 8f reach main together, with the Rust build of the Mac app (step 7f, DECISIONS §418), in one change (DECISIONS §423).
 Step 9a ports oncemore's VIDEO_TS writer (`videots.write`, through the vtskit crate's titleset and vmg writers) and the buttons over a title (`titlebuttons.compile_buttons` and `mux`), checked byte for byte on the calls the test disc and the sample project make when they are built, and on changed copies of them (DECISIONS §428).
-Step 9c connects the ported work to the Rust app server, command line and MCP server: settings, preferences, menu templates and styles, project templates, encode presets, pasting, chapter files, `clean`, `cache`, `template`, and `simulate` with the menus laid out as they will be drawn. What still needs a full DVD or Blu-ray build, ffmpeg's media work or the network answers that it is not ported (DECISIONS §430).
+Step 9c connects the ported work to the Rust app server, command line and MCP server: settings, preferences, menu templates and styles, project templates, encode presets, pasting, chapter files, `clean`, `cache`, `template`, and `simulate` with the menus laid out as they will be drawn (DECISIONS §430).
 `tests/test_rust_parity.py` runs the Python package and the Rust driver on
 the same cases, about fifty-seven thousand of them with the refused inputs and
 the projects the tests build, and fails on any byte that differs (for
 `lpcmfix` and `pulldown`, on any byte of the files they leave); it needs
-`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). The Ubuntu and macOS jobs have 130 minutes, for the full suite with the parity tests (DECISIONS §426). A full disk is refused with the same hint and details in both (DECISIONS §432). The browser tests press the keys the page under test takes, ⌘ on a Mac and Ctrl elsewhere, so they run on the macOS job too (DECISIONS §433). `oncemore-core cli build` now builds a DVD itself (step 10a): the build's calls go to the Rust modules, which run ffmpeg, with the subtitles ported too; the test disc and the sample project come out byte for byte as Python builds them, and take about as long, as ffmpeg's encodes are most of the time (DECISIONS §435). Step 10b adds Blu-ray and AVCHD builds, slideshows and link transitions made by oncemore, and `oncemore-core cli iso`; the test disc on Blu-ray and AVCHD, a slideshow with link transitions on DVD, and DVD and Blu-ray images (written under the same clock) come out byte for byte as Python makes them (DECISIONS §436). Where the code would
+`cargo` and is skipped without it (CI installs it). Before each CI step that allows no skip, as this one, `python tools/ci_needs.py` lists any test that would be skipped on that runner and stops the job in seconds; `tests/test_ci_needs.py` checks before anything is pushed that every such job installs the tool each skip reason names (DECISIONS §424). The Ubuntu and macOS jobs have 130 minutes, for the full suite with the parity tests (DECISIONS §426). A full disk is refused with the same hint and details in both (DECISIONS §432). The browser tests press the keys the page under test takes, ⌘ on a Mac and Ctrl elsewhere, so they run on the macOS job too (DECISIONS §433). `oncemore-core cli build` now builds a DVD itself (step 10a): the build's calls go to the Rust modules, which run ffmpeg, with the subtitles ported too; the test disc and the sample project come out byte for byte as Python builds them, and take about as long, as ffmpeg's encodes are most of the time (DECISIONS §435). Step 10b adds Blu-ray and AVCHD builds, slideshows and link transitions made by oncemore, and `oncemore-core cli iso`; the test disc on Blu-ray and AVCHD, a slideshow with link transitions on DVD, and DVD and Blu-ray images (written under the same clock) come out byte for byte as Python makes them (DECISIONS §436). Step 10c connects the rest: every command of the command line, every endpoint of the Rust app server (builds, the queue, progress and Stop, previews, playback copies, exports, burning) and every tool of the Rust MCP server run in Rust, so nothing answers "not ported" any more; both sides are asked the same with real recordings and their answers and files compared (DECISIONS §437). Where the code would
 ask the computer (whether a file is there, the menu font, the slideshow
 cache, a disk's free space), both are given the same recorded answers or
 the same real files. The crate uses the standard library only and is not
@@ -2472,19 +2472,15 @@ published.
 `oncemore-core gui <folder> [--no-browser] [--port N]` is the GUI server's
 frame in Rust (DECISIONS §416): the same address line, token, Host check,
 headers, static files, error answers and job registry as `oncemore gui`,
-with the handlers whose modules are ported (27 of them: the project's state
-and saving, new projects, uploads and links, name lists, scripts, menu
-templates, the flowchart, files, backups, folders, the queue); the others
-answer 501 with the code `not_ported`. `tests/rust_gui_parity.py` starts
-both servers on the same project and compares every answer byte for byte.
+with every one of its handlers (DECISIONS §437). `tests/rust_gui_parity.py`
+starts both servers on the same project and compares every answer byte for
+byte.
 
 `oncemore-core cli mcp [--root DIR]` is the MCP server in Rust (DECISIONS
 §422): the same JSON-RPC on stdio, the same tool list and schemas, and the
-same answers from the tools whose work is ported (making, reading, writing
-and editing a project, importing media, validate without media, simulate,
-converting a chapter menu); the others answer a tool error with the code
-`not_ported`. `tests/rust_mcp_parity.py` feeds both servers the same
-sessions and compares every line they write.
+same answers from every tool, builds included (DECISIONS §437).
+`tests/rust_mcp_parity.py` feeds both servers the same sessions and compares
+every line they write.
 
 ```sh
 cargo test --manifest-path rust/Cargo.toml     # the Rust unit tests
