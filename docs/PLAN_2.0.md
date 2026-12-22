@@ -21,6 +21,26 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 - [ ] Sound levels (`claude/sound-levels`, its plan in `docs/SOUND_LEVELS_2.0.md`)
 - [ ] The dark design with yellow (direction "B"), app and site
 
+### Faster, smaller, nothing done twice
+
+Everything that makes the app quicker or lighter goes in 2.0.0, not in 1.6. Each point is measured before
+and after on the same machine, gives the same bytes and pictures as before, and has a test that fails when
+the work is done twice again (it counts programs started, never seconds).
+
+- [ ] The preview's start: every label of every menu was measured by an ffmpeg of its own. One ffmpeg a menu
+      (a disc of 5 menus with 51 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
+- [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the menu's
+      check, the build's menus. Listed by counting the programs each action starts
+- [ ] What is worked out again although nothing changed: probes, layouts, pictures, the project read and
+      checked at every request
+- [ ] Memory, at the start and at its most, in a preview, an import and a build of a long title: files read
+      whole that could be read in pieces, pictures and answers kept without a limit
+      (at the start, on Linux: Python 30.6 MB in 0.2 s, Rust 8.2 MB in 0.01 s)
+- [ ] The page: what is drawn again although it did not change, pictures and videos kept after they are left
+      (going round 8 views three times: 4.3, 4.6, 4.7 MB and 383 listeners each time, so nothing piles up there)
+- [ ] The app's size: what is in it and not used
+- [ ] Code nothing calls any more, once the Python engine is out of the app
+
 ## 3. The switch
 
 - [ ] `ONCEMORE_ENGINE=rust` the default of `macos/build_app.sh` and `release.yml`; the Python app can still be built
