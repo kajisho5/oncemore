@@ -151,6 +151,13 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
         raise("KeyError", py::repr_str(id))
     }
 
+    /// Where texts and pictures over titles are kept from one build to the
+    /// next: the project's cache (2.0, §492)
+    fn drawn_in(&self) -> Option<String> {
+        let base = &self.project.as_ref()?.base_dir;
+        crate::settings::cache_dir(&crate::settings::ProcessEnv, base).ok().map(|d| join(&d, "overlays"))
+    }
+
     fn mb(&mut self) -> Result<&mut MenuBuilder<'a, 'h>> {
         match self.mb.as_mut() {
             Some(m) => Ok(m),
@@ -215,14 +222,19 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
                 let two = arg(a, "two_pass").truthy();
                 let frames = match arg(a, "frames") { Json::Int(i) => Some(*i), _ => None };
                 let tid = t.id.clone();
+                let drawn = self.drawn_in();
                 let rep = &mut *self.rep;
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.drawn = drawn;
                 let mut prog = |f: f64| {
                     // (the reporter's progress, as Python's on_progress)
                     rep.progress(now(), &s("encode"), f, &s(&tid), &Json::Null);
                 };
-                e.encode_title(&et, &info, &disc, &bps, &out, &work, two, Some(&mut prog), Some(&probes), frames)
-                    .map(Json::Str)
+                let r = e.encode_title(&et, &info, &disc, &bps, &out, &work, two, Some(&mut prog), Some(&probes), frames).map(Json::Str);
+                for m in std::mem::take(&mut e.outside) {
+                    self.rep.warn(&Json::Str(m));
+                }
+                r
             }
             "encode.check_end" => {
                 let t = self.title(&str_of("title").unwrap_or_default(), arg(a, "source"))?;
@@ -246,6 +258,7 @@ impl<'a, 'h> ProdEnv<'a, 'h> {
             )?)),
             "menu.check_element_fonts" => {
                 menu::check_element_fonts(self.p()?, str_of("font").as_deref(), &crate::gui::sys::SysFc)?;
+                crate::titleoverlay::check_fonts(self.p()?, self.env_font.as_deref(), &self.candidates)?;
                 Ok(Json::Null)
             }
             "menu.link_font" => Ok(Json::Str(menu::link_font(&str_of("font").unwrap_or_default(),
@@ -465,7 +478,7 @@ impl Env for ProdEnv<'_, '_> {
         // the Rust modules', so the two never share a cache entry)
         let mut h = crate::sha256::Sha256::new();
         for text in [include_str!("encode.rs"), include_str!("menu.rs"), include_str!("lpcmfix.rs"), include_str!("bluray.rs"),
-                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs")] {
+                     include_str!("bdmenu.rs"), include_str!("clips.rs"), include_str!("pulldown.rs"), include_str!("project.rs"), include_str!("look.rs"), include_str!("titleoverlay.rs")] {
             h.update(text.as_bytes());
         }
         h.hex()[..16].to_string()
@@ -896,6 +909,7 @@ impl ProdEnv<'_, '_> {
                 let probes = Json::Obj(self.probes());
                 let item = t.e.id.split("-angle").next().unwrap_or_default().to_string();
                 let mut said = vec![];
+                let drawn = self.drawn_in();
                 let rep = &mut *self.rep;
                 let mut prog = |f: f64| rep.progress(now(), &s("encode"), f, &s(&item), &Json::Null);
                 let o = bluray::TitleOpts {
@@ -908,8 +922,10 @@ impl ProdEnv<'_, '_> {
                     warn: Some(&mut said),
                 };
                 let mut e = crate::encode::Encoder::new(&mut *self.t, &mut self.dvdcc, &mut self.caches);
+                e.drawn = drawn;
                 let r = bluray::encode_title(&mut e, &t, arg(a, "info"), &d, arg(a, "bps"), &str_of("out").unwrap_or_default(),
                                              &work, o)?;
+                said.append(&mut e.outside);
                 for m in &said {
                     self.rep.warn(&s(m));
                 }

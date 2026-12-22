@@ -242,6 +242,15 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   one sound track, encoded again: a title with more sound tracks, angles,
   its AC-3 copied or DTS sound is asked about first, naming what goes. An
   in or out that is not a time is refused, as a title's start and end are.
+* **The picture**: under a title's picture, *Adjust picture* (Timeline > Adjust picture) turns
+  and mirrors it and changes its brightness, contrast, colour strength, warmth and tint, for the
+  whole title or one clip of it. *Crop* takes its edges off; *Find black bars* finds the bars that
+  were recorded with it. The Monitor shows the picture the disc gets, and *Use for other titles…*
+  gives it to the others.
+* **Text and pictures over a title**: *＋ Text* and *＋ Picture* under a title's picture put a
+  caption or a logo over the video. Move it, take a corner to make it larger, double-click a text
+  to type; the *Text and pictures* track of the timeline sets when it comes, goes and fades. A
+  title used as it was recorded asks once whether it may be encoded for this.
 * **Start and end**: under a title's picture, *Set start here* and *Set end
   here* (or Timeline > Set start / end at playhead, or typed times) keep only
   the part of the recording between them — the empty stage before and after
@@ -1249,6 +1258,8 @@ the project file. Example: [examples/basic/project.oncemore.json](examples/basic
 | `picture` | a still shown for the whole title when its `source` is a sound file (music); without it the screen is black | none |
 | `fit` | `fit` \| `fill`: a picture of another shape than the title (a 4:3 recording on a 16:9 disc, a phone's video). `fit` shows all of it with bars around; `fill` scales it up to fill the frame and crops the edges. DVD, Blu-ray, the web version and the menu thumbnails of the title; still pictures among its `clips` follow it unless they have their own `fit`. Not for a slideshow (it has its own) | `fit` |
 | `background_color` | `#RRGGBB`: the colour of the bars of `fit` | black |
+| `adjust`, `rotate`, `flip` | the title's own picture (2.0): `adjust` `{crop: {x, y, w, h}, brightness, contrast, saturation, warmth, tint}` (`crop` in fractions of the recording's picture; `warmth` and `tint` -1 to 1), `rotate` 90 \| 180 \| 270, `flip` `horizontal` \| `vertical` \| `both` \| `none`. A clip of `clips` can have its own over the title's | none |
+| `overlays[]` | text and pictures over the title (2.0), the last in front: `{text or file, x, y, start, end, fade_in, fade_out, opacity, rotate, flip, hidden}` with the keys of a menu's text (`size`, `color`, `font`, `outline`, …) or, for a picture, `w`, `h`, `adjust`. Places are on the menus' grid (720 × 480 or 576), times the title's. The title is encoded for it | none |
 | `tone_map` | a phone's HDR recording (HLG or PQ, BT.2020) is tone-mapped to SDR BT.709 for the DVD, the Blu-ray, the web version and the thumbnails, so it does not look washed out (ffmpeg's `zscale`, from zimg; an ffmpeg without it only converts the colours, with a warning). `false`: converted as any other picture. Other video is not touched | `true` |
 | `transcode` | `false`: the source already is DVD video (MPEG-2 at the disc's frame size and rate or NTSC 23.976 film, the disc's aspect, at most 9.8 Mbit/s) and its picture goes on the disc as it is; the sound is still made to the title's settings, chapters start at key frames of the source (GOP starts), not exactly at their times. On a Blu-ray the same setting copies an H.264 picture that already is Blu-ray video (High or Main profile up to level 4.1, 4:2:0, 1920x1080 square pixels or 1440x1080 with 4:3 pixels as AVCHD cameras record, 23.976 progressive or 25 / 29.97 as 1080i: coded for fields, or whole frames, whose headers then say 1080i while the picture's data stays as it is; on a `720` disc 1280x720 at 50 / 59.94, a key frame at least every second, at most 40 Mbit/s); any other picture is encoded with a warning saying why | `true` |
 | `audio.channels` | `2` (stereo, sources are down-mixed) \| `6` (5.1; with DTS, 5.1 or more). Left out, a surround source is warned about as it is mixed to stereo (§363) | `2` |

@@ -290,6 +290,27 @@ class Refused(Picture):
         self.assertIn("it is adjusted or has text or pictures over it", r.stdout)
 
 
+class Menu(Picture):
+    def test_a_menus_picture_is_warmer(self):
+        d = self.folder()
+        self.card(os.path.join(d, "a.mp4"))
+        self.ffmpeg("-f", "lavfi", "-i", "color=gray:s=640x360", "-frames:v", "1", os.path.join(d, "g.png"))
+        seen = {}
+        for name, adjust in (("plain", {}), ("warm", {"warmth": 0.5}), ("pink", {"tint": 0.5})):
+            p = self.show([{"id": "t1", "source": "a.mp4", "end_action": "menu:m"}], first_play="menu:m")
+            p["menus"] = [{"id": "m", "background": "g.png", "buttons": [{"id": "b", "label": "GO", "x": 60, "y": 60, "action": "title:t1"}],
+                           **({"background_adjust": adjust} if adjust else {})}]
+            self.write(d, p)
+            out = os.path.join(d, name)
+            self.cli("build", d, "--fast", "-o", out)
+            vob = max(glob.glob(os.path.join(out, "**", "V*_0.VOB"), recursive=True) + glob.glob(os.path.join(out, "**", "VIDEO_TS.VOB"), recursive=True), key=os.path.getsize)
+            seen[name] = self.at(self.rgb((vob, 0), 0), .75, .75)
+        r, g, b = seen["plain"]
+        self.assertLess(max(r, g, b) - min(r, g, b), 6, seen)
+        self.assertGreater(seen["warm"][0] - seen["warm"][2], 25, seen)
+        self.assertGreater(min(seen["pink"][0], seen["pink"][2]) - seen["pink"][1], 10, seen)
+
+
 class Schema(unittest.TestCase):
     def test_both_copies(self):
         with open(os.path.join(ROOT, "schema", "project.schema.json"), "rb") as a, \

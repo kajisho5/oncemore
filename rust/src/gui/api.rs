@@ -774,6 +774,7 @@ pub const NEW_IN_2: &[&str] = &[
     // picture
     "get_title_frame",
     "get_black_bars",
+    "get_overlay",
     // sound
     // menus
     // look

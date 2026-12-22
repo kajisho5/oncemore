@@ -373,12 +373,14 @@ pub struct Title {
     pub lpcm_dither: Option<String>,
     // 2.0 (DECISIONS §492)
     pub look: Look,
+    /// 2.0 picture: text and pictures over it (hidden ones left out)
+    pub overlays: Vec<crate::titleoverlay::TitleOverlay>,
 }
 
 impl Title {
     /// Its picture on the disc is not the recording's own (2.0, §492).
     pub fn changed(&self) -> bool {
-        !self.look.plain() || self.clips.iter().any(|c| !c.look.plain())
+        !self.look.plain() || !self.overlays.is_empty() || self.clips.iter().any(|c| !c.look.plain())
     }
 
     /// One track's bits a second (LPCM: 96000 x the depth, 16 until a build
