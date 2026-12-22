@@ -4075,7 +4075,7 @@ function editChapterLabel(tid, i, spot, button = null) {
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
   // (every thumbnail that is automatic, moved at once: the chapter menu's own setting; §455)
   if ($("#ch-edit-all")) $("#ch-edit-all").onclick = async () => {
-    await save(); chapterMenuSettings(tid);
+    await save(); await chapterMenuSettings(tid);
     const f = $("#inspector [data-cmf=thumbnail_offset]");
     f?.scrollIntoView({ block: "center" }); f?.focus();
   };
@@ -6795,7 +6795,8 @@ function autoMenuActions(tid) {
     } },
   ];
 }
-function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); queueMicrotask(() => $("#ti-cm-goto")?.click()); }
+// (a moment later, the title's properties drawn by then: await it before going on there)
+async function chapterMenuSettings(tid) { S.activeFrame = "props"; select("title", tid); await null; $("#ti-cm-goto")?.click(); }
 function renderMenuInspector(el) {
   const menu = curMenu(), auto = !menu && generatedMenus().find((g) => g.id === S.sel.id);
   if (auto) {
@@ -10786,6 +10787,8 @@ function assistLook() {
   if (S.nav?.of === now || S.navAsked === now) return;
   S.navAsked = now;
   clearTimeout(S.navTimer);
+  // (no title yet: no way through the disc to ask for; §458)
+  if (!(P().titles || []).length) { S.nav = { of: now, graph: null, notes: [] }; return; }
   S.navTimer = setTimeout(async () => {
     let r = null;
     try { r = await api("/api/graph", { method: "POST", body: { project: JSON.parse(now) } }); } catch (e) { /* (said by the check; asked again at the next edit) */ }

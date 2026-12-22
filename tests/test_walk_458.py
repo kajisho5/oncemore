@@ -6,7 +6,7 @@ import unittest
 
 from oncemore import silencechapters, simulate
 from oncemore.project import load_project
-from tests import test_assistant
+from tests import test_assistant, test_gui
 from tests.test_assistant import sync_playwright, until
 
 
@@ -110,6 +110,19 @@ class TestWalk(unittest.TestCase):
             page.locator("#ch-offer-do").click()
             until(page, "S.project.menus.flatMap((m) => m.buttons || []).some((b) => b.thumbnail && b.label.replace(/\\s/g, '') === '37.Dance38')")
             self.assertEqual(errors, [])
+            browser.close()
+
+    def test_a_new_project_asks_for_no_way_through(self):
+        self.change(lambda d: d.update(titles=[], menus=[], disc={"label": "NEW", "standard": "NTSC", "aspect": "16:9"}))
+        with sync_playwright() as p:
+            browser = test_gui.TestGuiBrowser.launch(None, p)
+            page = browser.new_page()
+            refused = []
+            page.on("response", lambda r: r.status >= 400 and refused.append(r.url.split("?")[0]))
+            page.goto(f"{self.server.base}/#token={self.server.app.token}")
+            page.locator("#assistant .as-line").wait_for(timeout=60000)
+            page.wait_for_timeout(1500)     # (asked half a second after an edit)
+            self.assertEqual(refused, [])
             browser.close()
 
     def test_menus_and_the_assistant(self):
