@@ -5,7 +5,9 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/images/**", "oncemore/gui/static/favicon.svg", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/images/**", "oncemore/gui/static/favicon.svg",
+            "oncemore/gui/static/manual-*.md", "oncemore/__init__.py", "docs/release-notes/**",
+            "tools/site_help.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +36,8 @@ jobs:
           cp -R docs/images/logo _site/images/logo
           rm -f _site/images/logo/make_logo.py
           cp oncemore/gui/static/favicon.svg _site/images/
+          # the help, from the app's own manual, and what each version brought (DECISIONS §443)
+          python3 tools/site_help.py build _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

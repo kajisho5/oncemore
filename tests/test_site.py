@@ -4,6 +4,7 @@ other, and the sharing image is the one in the repository."""
 
 import os
 import re
+import tempfile
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -31,11 +32,13 @@ class TestSite(unittest.TestCase):
         for page in PAGES:
             html = self.read(page)
             base = os.path.dirname(page)
-            for ref in re.findall(r'(?:src|href)="([^"#]+)"', html):
+            for ref in re.findall(r'(?:src|href)="([^"#]+)(?:#[^"]*)?"', html):
                 if ref.startswith(("https://", "mailto:")):
                     continue
                 rel = os.path.normpath(os.path.join(base, ref)).replace(os.sep, "/")
                 path = published(rel)
+                if rel in ("help", "updates", "ja/help", "ja/updates"):
+                    continue                    # (made at publication: TestHelpPages)
                 if ref.endswith("/"):
                     path = os.path.join(SITE, rel, "index.html") if rel != "." else \
                         os.path.join(SITE, "index.html")
@@ -84,3 +87,84 @@ class TestSite(unittest.TestCase):
             self.assertTrue(unquote(bs[1]).endswith(" " + own), page)
             self.assertIn(f'data-copy="{own}"', block)
             self.assertNotRegex(html, r'<script[^>]+src=', page)
+
+
+class TestHelpPages(unittest.TestCase):
+    """The help and the updates on the site, made from the app's manual and
+    the release notes by tools/site_help.py (DECISIONS §443)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "site_help", os.path.join(ROOT, "tools", "site_help.py"))
+        cls.tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.tool)
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.dir.cleanup)
+        cls.tool.build(cls.dir.name)
+
+    def read(self, page):
+        with open(os.path.join(self.dir.name, page, "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_every_section_of_the_manual_is_there(self):
+        from oncemore import __version__
+        for page, lang in (("help", "en"), ("ja/help", "ja")):
+            html = self.read(page)
+            with open(os.path.join(ROOT, "oncemore", "gui", "static", f"manual-{lang}.md"),
+                      encoding="utf-8") as f:
+                want = re.findall(r"^#{2,3} .*\{#([\w-]+)\}$", f.read(), re.M)
+            ids = re.findall(r'<(?:section|h3) id="([\w-]+)"', html)
+            self.assertEqual(ids, want)
+            self.assertEqual(set(re.findall(r'href="#([\w-]+)"', html)) - set(ids), set())
+            self.assertIn(__version__, html)
+            # nothing of the Markdown is left over
+            text = re.sub(r"<script.*?</script>|<code>.*?</code>", "", html, flags=re.S)
+            self.assertNotRegex(text, r"\*\*|\]\(|\{#")
+
+    def test_links_lead_somewhere(self):
+        for page in ("help", "updates", "ja/help", "ja/updates"):
+            for ref in re.findall(r'(?:src|href)="([^"#]+)"', self.read(page)):
+                if ref.startswith("https://"):
+                    continue
+                rel = os.path.normpath(os.path.join(page, ref)).replace(os.sep, "/")
+                made = os.path.join(self.dir.name, rel, "index.html")
+                there = published(rel) if not ref.endswith("/") else \
+                    os.path.join(SITE, rel, "index.html")
+                self.assertTrue(os.path.exists(made) or os.path.exists(there), f"{page}: {ref}")
+
+    def test_updates_have_this_version_first(self):
+        from oncemore import __version__
+        for page, install in (("updates", "Install"), ("ja/updates", "インストール")):
+            html = self.read(page)
+            self.assertEqual(re.findall(r'<section id="[^"]+"><h2>([^<]+)</h2>', html)[0], __version__)
+            self.assertNotIn(f"<h3>{install}", html)
+        self.assertIsNone(re.search("[ぁ-ん]", re.sub("<header.*?</header>", "", self.read("updates"),
+                                                     flags=re.S)))
+
+    def test_italic_without_a_space_before_it(self):
+        # Japanese has none; the app's help showed the asterisks
+        self.assertEqual(self.tool.inline("移ると*選択中の色*で、`*` で a*b*c"),
+                         "移ると<i>選択中の色</i>で、<code>*</code> で a*b*c")
+        with open(os.path.join(ROOT, "oncemore", "gui", "static", "app.js"), encoding="utf-8") as f:
+            self.assertIn(r"/(^|[^\w*>])\*([^*\s][^*]*)\*/g", f.read())
+
+    def test_a_release_without_help_is_refused(self):
+        js, en, ja = "oncemore/gui/static/app.js", *self.tool.MANUALS
+        self.assertTrue(self.tool.problems({js}, ""))
+        self.assertTrue(self.tool.problems({js, en}, ""))
+        self.assertEqual(self.tool.problems({js, en, ja}, ""), [])
+        self.assertEqual(self.tool.problems({"oncemore/psd.py"}, ""), [])
+        self.assertEqual(self.tool.problems({js}, "<!-- help: no change needed: a fix -->"), [])
+        self.assertTrue(self.tool.problems({js}, "<!-- help: no change needed: -->"))
+
+    def test_the_workflows_run_it(self):
+        def flow(name):
+            with open(os.path.join(ROOT, ".github", "workflows", name), encoding="utf-8") as f:
+                return f.read()
+        pages, release = flow("pages.yml"), flow("release.yml")
+        self.assertIn("python3 tools/site_help.py build _site", pages)
+        for path in ("oncemore/gui/static/manual-*.md", "docs/release-notes/**", "oncemore/__init__.py"):
+            self.assertIn(f'"{path}"', pages)
+        self.assertIn('python3 tools/site_help.py check "$TAG"', release)

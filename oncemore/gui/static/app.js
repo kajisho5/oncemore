@@ -9625,7 +9625,7 @@ function helpInline(text) {
   return esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+    .replace(/(^|[^\w*>])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")    // (Japanese has no space before it)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => `<a href="${href.replace(/"/g, "&quot;")}" ${href.startsWith("#") ? `data-help="${href.slice(1)}"` : 'data-ext="1"'}>${label}</a>`);
 }
 function helpSections(md) {

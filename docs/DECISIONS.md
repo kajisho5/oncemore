@@ -12959,3 +12959,22 @@ wrong" names the menu `program` and links to it. The chapter menu's label size
 is given as 2 or more, as the schema has it (§309), not 6 to 40.
 `tests/test_manual_menus.py` checks the section, the names of the settings it
 uses against the app's own, and the links.
+
+## 443. The help on the site, from the app's own manual
+
+The site had no help, and its install section still said that the Mac app was
+to come. `tools/site_help.py build` makes `help/` and `ja/help/` from the
+app's two manuals, with a search field, and `updates/` and `ja/updates/` from
+the release notes, which are in both languages. In the app's own help, italics
+after a Japanese character showed their asterisks; they no longer do. `pages.yml` runs it at each publication, and publishes when a
+manual, the version or the release notes change on main; the pages are not
+kept in the repository, so they cannot fall behind it. The menu reference is
+made by the app from its menu bar and is not on the site; the page says so.
+
+So that the manual itself does not fall behind the app, `release.yml` runs
+`tools/site_help.py check`: a release in which `app.js`, the project schema or
+the command line changed since the last one, and either manual did not, is
+refused. When the change needs no words, the release notes say so in a comment
+(`<!-- help: no change needed: <why> -->`). It cannot judge whether the words
+are good; CLAUDE.md asks for them in the same change. Tests: `TestHelpPages` in
+`tests/test_site.py`.

@@ -32,6 +32,8 @@
     <a href="#features">機能</a>
     <a href="#screens">画面</a>
     <a href="#install">インストール</a>
+    <a href="help/">ヘルプ</a>
+    <a href="updates/">更新内容</a>
     <a href="https://github.com/kajisho5/oncemore">GitHub</a>
     <a href="https://github.com/sponsors/kajisho5">支援する</a>
     <a href="../" hreflang="en" lang="en">English</a>
@@ -116,7 +118,14 @@
   <section id="install">
     <div class="wrap">
       <h2>インストール</h2>
-      <p class="intro">oncemore は Python 3.11 以降の標準ライブラリだけで動きます。エンコードには ffmpeg を使い、ディスクは自分で書き出します。足りないものがあれば <code>oncemore doctor</code> が教えてくれます。</p>
+      <p class="intro">Mac では Oncemore.app をダウンロードし、展開して「アプリケーション」に入れます。署名・公証済みで、ほかに入れるものはありません。</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/kajisho5/oncemore/releases/latest">Mac 版をダウンロード</a>
+        <a class="button" href="help/#start">はじめに読む</a>
+      </div>
+      <p class="note">M1 以降の Mac は <code>AppleSilicon.zip</code>、Intel プロセッサの Mac は <code>Intel.zip</code> です。どちらかは、アップルメニューの「この Mac について」で分かります。</p>
+      <h3>コマンドラインとブラウザ版</h3>
+      <p class="intro">Python 3.11 以降と ffmpeg を使います。<code>oncemore gui</code> で、同じアプリが自分のマシンからブラウザに開きます。足りないものがあれば <code>oncemore doctor</code> が教えてくれます。</p>
       <div class="install">
         <div><h3>macOS（Homebrew）</h3>
 <pre><code>brew install ffmpeg-full
@@ -127,9 +136,6 @@ oncemore gui my-disc</code></pre></div>
 pip install git+https://github.com/kajisho5/oncemore
 oncemore gui my-disc</code></pre></div>
       </div>
-      <p class="note"><code>oncemore gui</code> は、自分のマシンから配信するアプリをブラウザで開きます。同じアプリを Mac のウインドウで動かす
-        Oncemore.app（Apple シリコンと Intel）は、最初のリリースから <a href="https://github.com/kajisho5/oncemore/releases">Releases</a>
-        ページで配布します。それまでは README に自分でビルドする方法があります。</p>
     </div>
   </section>
 </main>
@@ -138,6 +144,8 @@ oncemore gui my-disc</code></pre></div>
   <div class="wrap">
     <span>oncemore は GPL-3.0-or-later のフリーソフトウェアです。</span>
     <nav aria-label="その他">
+      <a href="help/">ヘルプ</a>
+      <a href="help/#trouble">うまくいかないとき</a>
       <a href="https://github.com/kajisho5/oncemore/blob/main/README.ja.md">README</a>
       <a href="https://github.com/kajisho5/oncemore/blob/main/docs/ROADMAP.md">ロードマップ</a>
       <a href="https://github.com/kajisho5/oncemore/issues">Issues</a>

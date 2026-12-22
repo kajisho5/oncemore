@@ -35,6 +35,11 @@ to PyPI: vtskit, udfkit, bdmvkit and dvdcc.
   (run it before pushing a change to tests or `ci.yml`; DECISIONS §424).
 * Every change: README (en) and README.ja.md in step, a DECISIONS entry, and
   a test that fails without it.
+* What a user sees or sets changed: both manuals
+  (`oncemore/gui/static/manual-en.md`, `manual-ja.md`) say so in the same
+  change, with the question a user would ask in their questions and answers.
+  The site's help is made from them, and a release is refused without them
+  (`tools/site_help.py`; DECISIONS §443).
 * The classic authoring apps are "the classic apps"; never name a vendor.
 
 ## Rust port
