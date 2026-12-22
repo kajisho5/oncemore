@@ -3836,7 +3836,7 @@ function renderWelcome(m) {
           <div class="frow top"><span class="fl">${t("transcode_settings")}:</span><span class="np-tx" id="np-tx"></span></div>
         </fieldset>
         <fieldset class="group" id="np-tpl" hidden><legend>${t("np_template")}</legend>
-          <div class="frow"><span class="fl">${t("np_template")}:</span><select id="np-template" class="shrink"></select> <button id="np-from-template">${t("np_from_template")}</button></div>
+          <div class="frow"><span class="fl">${t("np_template")}:</span><span class="np-pick"><select id="np-template"></select><button id="np-from-template">${t("np_from_template")}</button></span></div>
           <div class="hint" id="np-tpl-desc">${esc(t("np_template_hint"))}</div>
         </fieldset>
         <div class="np-info"><span class="i" aria-hidden="true">i</span><span>${esc(t("np_info"))}</span></div>
@@ -7141,7 +7141,7 @@ function renderMenu(m) {
   const gen = generatedMenus().find((g) => g.id === S.sel.id);
   if (!menu && !gen) return select("disc");
   const H = discH(), DW = displayW();
-  const avail = Math.max(320, Math.min(m.clientWidth - 96, 1000));
+  const avail = Math.max(Math.min(320, m.clientWidth - 16), Math.min(m.clientWidth - 96, 1000));     // (never wider than its frame: the right side was cut in a narrow window)
   // zoom: fit the viewer, or a fixed size (100% = the menu as a TV shows it)
   const scale = S.menuZoom ? S.menuZoom : avail / DW, sx = DW / 720;
   const w = Math.round(DW * scale), h = Math.round(H * scale);
@@ -9946,7 +9946,7 @@ function preferencesBox() {
       <button class="small shrink" id="pref-bright-def">${t("default")}</button></div>
       <div class="hint">${esc(t("brightness_hint"))}</div></label>
     <label class="field"><span>${t("skin")}</span>${selectHtml("skin", [["modern", t("skin_modern")], ["classic", t("skin_classic")]], store.get("skin", "modern"), 'id="pref-skin"')}<div class="hint">${esc(t("skin_hint"))}</div></label>
-    <label class="field"><span>${t("cmd_theme")}</span>${selectHtml("theme", [["auto", t("theme_auto")], ["dark", t("theme_dark")], ["light", t("theme_light")]], store.get("theme", "auto"), 'id="pref-theme"')}</label>
+    <label class="field"><span>${t("cmd_theme")}</span>${selectHtml("theme", [["auto", t("theme_auto")], ["dark", t("theme_dark")], ["light", t("theme_light")]], store.get("theme", "dark"), 'id="pref-theme"')}</label>
     <label class="field"><span>${t("language")}</span>${selectHtml("lang", [["en", "English"], ["ja", "日本語"]], LANG, 'id="pref-lang"')}</label>
     <h3>${t("media_cache")}</h3>
     <label class="field"><span>${t("cache_folder")}</span>
@@ -9999,11 +9999,11 @@ function preferencesBox() {
   $("#pref-theme").onchange = (e) => { store.set("theme", e.target.value); applyTheme(); };
   $("#pref-skin").onchange = (e) => { store.set("skin", e.target.value); applyTheme(); renderAll(); };
 }
-// the theme: Auto (unset: as the system's Light / Dark appearance), Dark or Light
+// the theme: Dark (what it is until one is chosen; §495), Light, or Auto (as the system's Light / Dark appearance)
 const SYSTEM_LIGHT = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 SYSTEM_LIGHT?.addEventListener?.("change", () => applyTheme());
 function themeNow() {
-  const th = store.get("theme", "auto");
+  const th = store.get("theme", "dark");
   return th === "light" || th === "dark" ? th : SYSTEM_LIGHT?.matches ? "light" : "dark";
 }
 function applyTheme() {
@@ -10011,6 +10011,8 @@ function applyTheme() {
   if (th === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
   // the skin: Modern (default) or Classic (the classic disc authoring look)
   if (skin === "classic") document.documentElement.dataset.skin = "classic"; else delete document.documentElement.dataset.skin;
+  // (the Mac app's title bar goes with the page, not with the system)
+  window.webkit?.messageHandlers?.oncemoreLook?.postMessage(th);
 }
 
 // ---------------------------------------------------------------- 2.0: picture

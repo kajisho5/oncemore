@@ -14186,7 +14186,62 @@ How that is done, the same for every part of 2.0:
 
 ## 495. The look of 2.0
 
-(2.0, look: being made)
+Nothing in 1.6 said where to begin: every main button was grey, and yellow was
+on progress bars, links, headings, menus and what was chosen alike. A chosen row
+could not be read in Light (1.6:1), a subtitle's words on its clip neither
+(2.1:1), and the picture tool's icon was black on dark.
+
+**Yellow says two things.** A solid yellow button is the one next step; a yellow
+line or wash is what is chosen. Everything else gave its yellow up. What follows:
+
+* The keyboard's ring is white, or it would be taken for what is chosen.
+* A warning is orange, or it would be taken for the next step.
+* Menus are straw instead of yellow: they looked chosen in every list. Somebody
+  who knew them by the yellow has the same icon and the word.
+* A chosen object on the picture has a white line with a dark edge. A yellow line
+  there is the disc's highlight.
+* One yellow button at a time, in CSS alone (`:has`): the assistant's is quiet
+  while the Build panel's says the same, both while a job asks something or a
+  chapter is being edited. A dialog covers the page, so what is behind it does not
+  count. A step that cannot be pressed yet is grey.
+
+**Near-black, not mid grey.** The panels have a trace of blue; what lies round a
+picture has none, as pictures are judged there. Brightness still moves every
+grey. The type sizes of §463 stay; what tells a heading from a name from a hint
+is weight and grey now. Buttons, fields and rows are 24 px high (19 to 22
+before), so a list shows about one row in five fewer. Classic keeps 1.6's values,
+rows of 19 px among them, for whoever wants more on the screen. It takes the new
+rules that are not values, so it is not 1.6 to the pixel.
+
+**Dark when nothing was chosen.** It was Auto: on a Mac set to Light a person
+opening 2.0 would never have seen the look it was made for. A theme already
+chosen, Auto among them, is kept. The cost: who never chose, on a light Mac, sees
+the app turn dark. The Mac's title bar follows the page (`oncemoreLook`), not the
+system.
+
+**One hand for the icons**, and icons where a letter or an emoji stood in
+(✕ ▲ ▼ ◎ ⇤ …). Kept as letters: the remote's keys, the build steps' ✓ and ✕, and
+the sentence of the folder chooser.
+
+**The mark** has round ends and a slimmer rim on the new black (`--brand-ink`
+#0b0b0d; yellow on it is 13.7:1). No glow and no glass: macOS 26 lights a layered
+icon itself, older ones show the flat picture. Beside the word it is drawn at nine
+tenths, as the arrowhead stands out over the rim. `make_logo.py` runs without the
+font now and keeps the word's outlines.
+
+**The site** has the same black and one yellow button, and asks no other server
+for anything (it fetched a font).
+
+Seen in a browser and put right after the values were chosen: the frames stood
+apart unevenly; Properties was a wall of bars, so its headings are quiet words and
+its groups filled sections; the ticks' sentences ran under their ticks; the four
+tabs did not fit in Japanese at 960 px, nor the play button at 960 x 572, where an
+old rule for narrow windows also left a dead area under Properties; the timecode on
+the picture could not be read in Light.
+
+Not known: how the title bar, the Dock's icon and the system's own ticks look on a
+Mac (this was made on Linux). At the ends of the Brightness slider six pairs fall
+under the contrast asked for; the name or the icon says the same there.
 
 ## 496. The disc is tried before it is burned
 
