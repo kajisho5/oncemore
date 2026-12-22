@@ -952,3 +952,31 @@ select.slot-empty { border-color: var(--c-warning); }
 .ep-list { margin: var(--sp-2) 0; }
 .ep-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .ep-row .ep-name { flex: 1; min-width: 0; }
+
+/* the assistant (§446): one line under the tools; More opens a panel over the work */
+.assistant { position: relative; flex: none; background: var(--c-bg-2); border-bottom: 1px solid var(--c-bg-0); z-index: 30; }
+.assistant[hidden] { display: none; }
+.as-line { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); min-height: 32px; }
+.as-line button { flex: none; }
+.as-name { font-weight: 700; flex: none; }
+.as-text { min-width: 0; }
+.as-line .next-step { display: flex; flex: 0 1 auto; flex-wrap: nowrap; border: 0; padding: 0; background: none; min-width: 0; }
+.as-line .next-step .next-text { flex: 0 1 auto; color: var(--c-text); }
+.as-panel { position: absolute; left: 0; right: 0; top: 100%; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--sp-6); padding: var(--sp-4);
+            background: var(--c-bg-2); border-bottom: 1px solid var(--c-line-strong); max-height: 60vh; overflow: auto; }
+.as-panel h3 { margin: 0 0 var(--sp-2); padding: 0; border: 0; font-size: var(--fs-md); }
+.as-panel ul, .as-panel ol { margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
+.as-panel li { padding: 3px 0; }
+.as-panel .as-how { color: var(--c-text-2); }
+.as-problems li { border-top: 1px solid var(--c-line); padding: var(--sp-3) 0; }
+.as-problems p { margin: 0 0 var(--sp-2); }
+.as-problems .as-fixes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.as-panel input[type=search] { width: 100%; margin-bottom: var(--sp-2); }
+.linky { background: none; border: 0; padding: 2px 0; color: var(--c-accent-text); text-align: left; text-decoration: underline; cursor: pointer; white-space: normal; height: auto; }
+.linky:hover { background: none; color: var(--c-text); }
+@media (max-width: 900px) { .as-line { flex-wrap: wrap; } .as-panel { grid-template-columns: 1fr; } }
+/* the flowchart: pages behind the first, and the lines of the box pointed at */
+.flow-svg .node rect.page-behind { fill: var(--c-bg-3); stroke: var(--c-line-strong); }
+.flow-svg .node rect.page-n { fill: var(--c-bg-1); stroke: none; }
+.flow.lit .flow-svg .edge { opacity: .15; }
+.flow.lit .flow-svg .edge.on { opacity: 1; stroke-width: 2.4; }

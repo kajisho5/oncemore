@@ -633,6 +633,19 @@ const I18N = {
     simlog_not_allowed: "The {k} key is not allowed here", simlog_no_button: "No button {n} here", simlog_at: "At {s} s, chapter {n}", simlog_chapter: "Chapter {n}", simlog_button: "Button {b} → {a}",
     menu_key_edge: "Menu key", edge_chapter: "chapter {n}", edge_chapters: "chapters {a}–{b}", edge_after: "after {n} plays", edge_override: "When it ends (from {m} › {b})",
     no_titles_media: "No titles yet. Select a video in this list and press “{add}” in {props}.",
+    cmd_assistant: "Assistant", as_name: "Assistant", as_more: "More", as_less: "Close", as_off: "Put the assistant away (Help > Assistant brings it back)",
+    as_ready: "Nothing to repair. More shows what a viewer meets, and answers questions.", as_more_problems: "{n} more", as_see: "Show it",
+    as_story: "What a viewer meets", as_tasks: "Often done here", as_ask: "Questions", as_flow: "See it as a chart",
+    as_how_in: "The disc goes in:", as_how_end: "When it ends:", as_how_press: "Pressing “{b}”:", as_how_pick: "Choosing a chapter:",
+    as_lost_chapters: "No way to the chapter menu “{m}”: nothing on the disc opens it.", as_lost_menu: "No way to the menu “{m}”: nothing on the disc opens it.",
+    as_two_lists: "“{t}” has two menus for choosing a chapter: “{a}” (names) and “{b}” (pictures). One is enough.",
+    as_fix_button: "Add a button to “{m}”", as_fix_menu_key: "Open it with the Menu key", as_fix_pictures: "Keep only the pictures", as_fix_names: "Keep only the names", as_fix_drop: "Do without it",
+    as_tip_button: "Puts a button on “{m}” that opens it; drag it where you like.", as_tip_menu_key: "The remote's Menu key opens it while “{t}” plays.",
+    as_tip_pictures: "Deletes the menu “{n}” and its pages; what led there opens the menu with pictures. The chapters and their names stay.",
+    as_tip_names: "Takes the menu with pictures off; what led there opens “{n}”. The chapters and their names stay.", as_tip_drop: "Takes this menu off the disc. The chapters stay.",
+    as_btn_chapters: "CHAPTERS", as_did_button: "A button was added to “{m}”. Drag it to where you want it.", as_did_key: "The Menu key now opens the chapter menu while “{t}” plays.",
+    as_did_pictures: "“{m}” is gone; the menu with pictures takes its place.", as_did_names: "The menu with pictures is gone; “{m}” takes its place.", as_did_drop: "“{m}” is off the disc.",
+    flow_n_pages: "{n} pages", flow_pages: "Show each page of a menu", flow_n_links: "{n} links",
     next_title: "Next: make a title from your video.", next_chapters: "Next: chapters for “{t}”, so a viewer can go straight to each part.", next_skip: "No chapters",
     next_check: "Next: check the project before you build.", next_build: "Checked. Next: build the disc.", next_hide: "Hide this tip",
     drive_looking: "Looking for drives…", drive_first: "The first drive", drive_none: "No drive found (the first one)", drive_other: "Other (type its device)…", drive_rescan: "Look for drives again", drive_device: "Device",
@@ -1276,6 +1289,19 @@ const I18N = {
     simlog_not_allowed: "ここでは {k} キーを使えません", simlog_no_button: "ボタン {n} はありません", simlog_at: "{s} 秒、チャプター {n}", simlog_chapter: "チャプター {n}", simlog_button: "ボタン {b} → {a}",
     menu_key_edge: "メニューキー", edge_chapter: "チャプター {n}", edge_chapters: "チャプター {a}〜{b}", edge_after: "{n} 回再生後", edge_override: "再生終了後（{m} › {b} から）",
     no_titles_media: "タイトルがまだありません。この一覧の動画を選んで、{props}の「{add}」を押してください。",
+    cmd_assistant: "アシスタント", as_name: "アシスタント", as_more: "もっと見る", as_less: "閉じる", as_off: "アシスタントをしまう（「ヘルプ」＞「アシスタント」で戻せます）",
+    as_ready: "直すところはありません。「もっと見る」で、見る人から見た流れとよくある質問を確かめられます。", as_more_problems: "ほか {n} 件", as_see: "その画面を開く",
+    as_story: "見る人から見た流れ", as_tasks: "この画面でよくすること", as_ask: "質問を探す", as_flow: "図で見る",
+    as_how_in: "ディスクを入れると：", as_how_end: "終わると：", as_how_press: "「{b}」を押すと：", as_how_pick: "チャプターを選ぶと：",
+    as_lost_chapters: "チャプターメニュー「{m}」を開く方法がありません。どこからもつながっていません。", as_lost_menu: "メニュー「{m}」を開く方法がありません。どこからもつながっていません。",
+    as_two_lists: "「{t}」のチャプターを選ぶメニューが 2 つあります。「{a}」（名前）と「{b}」（画像付き）です。1 つで足ります。",
+    as_fix_button: "「{m}」にボタンを追加", as_fix_menu_key: "メニューキーで開く", as_fix_pictures: "画像付きだけにする", as_fix_names: "名前だけにする", as_fix_drop: "使わない",
+    as_tip_button: "「{m}」に、これを開くボタンを置きます。好きな場所にドラッグできます。", as_tip_menu_key: "「{t}」の再生中に、リモコンのメニューキーで開くようにします。",
+    as_tip_pictures: "メニュー「{n}」とそのページを消し、そこへのリンクは画像付きのメニューを開くようにします。チャプターと名前は残ります。",
+    as_tip_names: "画像付きのメニューをやめ、そこへのリンクは「{n}」を開くようにします。チャプターと名前は残ります。", as_tip_drop: "このメニューをディスクに入れません。チャプターは残ります。",
+    as_btn_chapters: "チャプター", as_did_button: "「{m}」にボタンを追加しました。好きな場所にドラッグしてください。", as_did_key: "「{t}」の再生中に、メニューキーでチャプターメニューが開くようにしました。",
+    as_did_pictures: "「{m}」を消し、画像付きのメニューに置き換えました。", as_did_names: "画像付きのメニューをやめ、「{m}」に置き換えました。", as_did_drop: "「{m}」をディスクから外しました。",
+    flow_n_pages: "{n} ページ", flow_pages: "メニューをページごとに表示", flow_n_links: "リンク {n} 本",
     next_title: "次は動画からタイトルを作ります。", next_chapters: "次は「{t}」のチャプターです。見たい場面にすぐ移れるようになります。", next_skip: "チャプターなし",
     next_check: "次はビルドの前にプロジェクトをチェックします。", next_build: "チェックが済みました。次はビルドです。", next_hide: "このヒントを隠す",
     drive_looking: "ドライブを探しています…", drive_first: "最初のドライブ", drive_none: "ドライブが見つかりません（最初のドライブ）", drive_other: "その他（デバイス名を入力）…", drive_rescan: "ドライブを探し直す", drive_device: "デバイス名",
@@ -2229,7 +2255,7 @@ function renderAll() {
   document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   renderMenubar(); renderTopbar(); renderToolbar(); renderWorkspaces(); renderLeft(); renderCenterHead(); renderMain();
-  renderInspector(); renderTimeline(); renderStatus(); markFrame();
+  renderInspector(); renderTimeline(); renderStatus(); renderAssist(); markFrame();
 }
 function renderTopbar() {
   const label = P()?.disc?.label || "";
@@ -2511,7 +2537,7 @@ function renderSidebar() {
       ${titles}${pls}${menus}${gen}${media}${ups}
       ${(P().titles || []).length ? "" : `<div class="hint" id="empty-hint" style="padding:8px">${esc(emptyHint())}</div>`}
     </div>
-    ${nextStepHtml()}
+    ${assistOn() ? "" : nextStepHtml()}
     <div class="panel-foot">
       <button class="ficon" id="dropzone" title="${esc(t("add_files"))}">${ICONS.import}</button>
       <button class="ficon" id="add-slideshow" title="${esc(t("add_slideshow"))} — ${esc(t("slideshow_hint"))}">${ICONS.slideshow}</button>
@@ -2607,12 +2633,13 @@ function nextStepHtml() {
     : `<button class="small primary" data-next="${n.cmd}">${esc(t({ title: "cmd_new_timeline", check: "check", build: "build" }[kind]))}</button>`;
   return `<div class="next-step" id="next-step" role="note"><span class="next-text"${whole !== text ? ` title="${esc(whole)}"` : ""}>${esc(text)}</span>${buttons}<button class="small next-x" data-next="hide" title="${esc(t("next_hide"))}" aria-label="${esc(t("next_hide"))}">×</button></div>`;
 }
+const renderTips = () => { renderSidebar(); renderAssist(); };
 function bindNextStep(root) {
   root.querySelectorAll("[data-next]").forEach((b) => (b.onclick = () => {
     const n = nextStep(), what = b.dataset.next;
     if (!n) return;
-    if (what === "hide") { S.nextHidden = n.id; renderSidebar(); return; }
-    if (what === "skip") { S.nextSkipChapters = { ...S.nextSkipChapters, [n.title]: true }; renderSidebar(); return; }
+    if (what === "hide") { S.nextHidden = n.id; renderTips(); return; }
+    if (what === "skip") { S.nextSkipChapters = { ...S.nextSkipChapters, [n.title]: true }; renderTips(); return; }
     if (what === "check") return runCheck();
     if (n.title) { select("title", n.title); setTimeout(() => runCommand(what), 0); return; }
     runCommand(what);
@@ -4024,23 +4051,46 @@ function renderSlideshow(m, ti) {
 }
 
 // ---------------------------------------------------------------- flowchart
+// a name cut to the pixels of its box (Japanese is twice as wide as Latin)
+function flowFit(text, room) {
+  const w = (c) => (c.codePointAt(0) > 0x2e7f ? 12.5 : 7);
+  let sum = 0, out = "";
+  for (const c of text) { sum += w(c); if (sum > room - 8 && out.length < text.length - 1) return out + "…"; out += c; }
+  return out;
+}
 async function renderFlow(m) {
   // (drawn again after an edit: the flowchart stays scrolled where it was)
   const was = $("#flow"), scroll = was ? [was.scrollLeft, was.scrollTop] : null;
   const placed = P().flowchart?.positions || {};
   m.innerHTML = `<div class="card"><h2>${t("flowchart")}</h2><div class="hint">${esc(t("flow_link_hint"))} ${esc(t("flow_move_hint", { k: IS_MAC ? "⌥" : "Alt" }))}</div>
-    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : "disabled"}>${t("flow_reset")}</button></div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
+    <div class="row" style="margin:6px 0"><button class="small shrink" id="flow-reset" ${Object.keys(placed).length ? "" : "disabled"}>${t("flow_reset")}</button>${Object.keys(menuPages()).length ? `<label class="shrink"><input type="checkbox" id="flow-pages" ${S.flowPages ? "checked" : ""}> ${esc(t("flow_pages"))}</label>` : ""}</div><div id="flow" class="flow"><span class="hint">…</span></div><div id="flow-notes"></div></div>`;
   let r;
   try { r = await api("/api/graph", { method: "POST", body: { project: S.project } }); }
   catch (e) { const f = $("#flow"); if (f) f.innerHTML = `<div class="hint">${esc(errText(e))}</div>`; return; }
   if (S.sel.view !== "flow") return;
-  const { nodes, edges } = r.graph;
+  // a menu made in pages is one box, and links that go the same way are one
+  // line with their number, unless each page is asked for (§446)
+  const group = S.flowPages ? {} : menuPages(), rep = (id) => (id.startsWith("menu:") && group[id.slice(5)] ? `menu:${group[id.slice(5)]}` : id);
+  const pagesIn = (n) => (n.kind === "menu" && group[n.id.slice(5)] ? menuGroup(n.id.slice(5)) : []);
+  const nodes = r.graph.nodes.filter((n) => rep(n.id) === n.id);
+  if (nodes.length < r.graph.nodes.length) {            // (the rows close up)
+    const rows = {};
+    for (const n of nodes) n.row = rows[n.col] = (rows[n.col] ?? -1) + 1;
+  }
+  const lines = {};
+  for (const e of r.graph.edges) {
+    const from = rep(e.from), to = rep(e.to);
+    if (from === to && e.from !== e.to) continue;       // (a page to the next)
+    const k = [from, to, e.kind, e.transition ? 1 : 0].join(" ");
+    (lines[k] ||= { ...e, from, to, all: [] }).all.push(e);
+  }
+  const edges = Object.values(lines);
   // each item is a card: its picture, its name under it; a menu also lists
   // its buttons under an orange band. First play is the disc itself.
   const W = 132, H = 74, CW = 200, RH = 150, PAD = 24;
   const pos = {};
   // items nothing leads to go in their own row at the bottom, as unused
-  const unused = new Set(r.unused || []);
+  const unused = new Set((r.unused || []).filter((id) => { const l = r.graph.nodes.filter((n) => rep(n.id) === rep(id)); return l.every((n) => r.unused.includes(n.id)); }).map(rep));
   const used = nodes.filter((n) => !unused.has(n.id));
   used.forEach((n) => (pos[n.id] = { x: PAD + n.col * CW, y: PAD + n.row * RH }));
   const usedRows = used.length ? Math.max(...used.map((n) => n.row)) + 1 : 0;
@@ -4052,9 +4102,9 @@ async function renderFlow(m) {
   const width = Math.max(PAD * 2 + Math.max(...used.map((n) => n.col + 1), unused.size, 1) * CW, far("x") + CW + PAD);
   const height = Math.max((unused.size ? spareY + RH : PAD + usedRows * RH) + PAD, far("y") + RH + PAD);
   const level = {};
-  r.notes.forEach((x) => { if (x.level === "warning" || !level[x.path]) level[x.path] = x.level; });
+  r.notes.forEach((x) => { const at = rep(x.path); if (x.level === "warning" || !level[at]) level[at] = x.level; });
   const label = (n) => ({ first_play: t("fp"), title_key: t("title_key_node"), stop: t("stop_node"), playall: t("play_all"), last_menu: t("last_menu") }[n.kind]
-    || (n.kind === "menu" && n.generated ? menuName(n.id.slice(5)) : n.label));
+    || (pagesIn(n).length > 1 ? groupName(n.id.slice(5)) : n.kind === "menu" && n.generated ? menuName(n.id.slice(5)) : n.label));
   // an arrow's tooltip in words, names not ids (§199)
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const nodeText = (id) => (byId[id] ? label(byId[id]) : id);
@@ -4099,8 +4149,9 @@ async function renderFlow(m) {
     const src = thumb(n), bs = buttonsOf(n);
     const pic = src ? `<image href="${esc(src)}" x="3" y="3" width="${W - 6}" height="${H - 6}" preserveAspectRatio="xMidYMid slice"/>`
       : `<text x="${W / 2}" y="${H / 2 + 6}" text-anchor="middle" class="ph">${esc({ title_key: "TITLE", playall: "▶▶", stop: "■", playlist: "≡" }[n.kind] || "")}</text>`;
-    return `<rect width="${W}" height="${H}" rx="2"/>${pic}
-      <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc(label(n).slice(0, 20))}</text>
+    const np = pagesIn(n).length;
+    return `${np > 1 ? `<rect class="page-behind" x="8" y="-8" width="${W}" height="${H}" rx="2"/><rect class="page-behind" x="4" y="-4" width="${W}" height="${H}" rx="2"/>` : ""}<rect width="${W}" height="${H}" rx="2"/>${pic}${np > 1 ? `<rect class="page-n" x="${W - 58}" y="4" width="54" height="16" rx="8"/><text x="${W - 31}" y="16" text-anchor="middle" class="nb">${esc(t("flow_n_pages", { n: np }))}</text>` : ""}
+      <rect class="lbl" y="${H}" width="${W}" height="18" rx="2"/><text x="6" y="${H + 13}" class="nl">${esc(flowFit(label(n), W - 12))}<title>${esc(label(n))}</title></text>
       ${n.kind === "title" || n.kind === "playlist" ? `<text x="6" y="${H + 30}" class="ns">${esc(sub(n))}</text>` : ""}
       ${bs.length ? `<rect class="band" y="${H + 18}" width="${W}" height="4"/>${bs.slice(0, 4).map((b, k) => `<g class="bro" data-btn="${b.i}"><rect class="brow" y="${H + 22 + k * 15}" width="${W}" height="15"/><text x="8" y="${H + 33 + k * 15}" class="nb">${esc(String(b.label).slice(0, 20))}</text></g>`).join("")}${bs.length > 4 ? `<text x="8" y="${H + 33 + 4 * 15}" class="nb">…</text>` : ""}` : ""}`;
   };
@@ -4124,15 +4175,20 @@ async function renderFlow(m) {
   };
   const svg = `<svg class="flow-svg" width="${width}" height="${height + 40}" viewBox="0 0 ${width} ${height + 40}">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
-    ${edges.map((e, k) => `<path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
+    ${edges.map((e, k) => `<path class="edge ${e.kind}${e.transition ? " via-transition" : ""}" d="${path(e, k)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-links="${e.all.length}" marker-end="url(#arr)"><title>${esc(nodeText(e.from))} → ${esc(nodeText(e.to))}${e.all.length > 1 ? " (" + esc(t("flow_n_links", { n: e.all.length }) + ": " + [...new Set(e.all.slice(0, 12).map(edgeText))].filter(Boolean).join(", ") + (e.all.length > 12 ? "…" : "")) + ")" : e.label ? " (" + esc(edgeText(e)) + ")" : ""}${e.transition ? ` · ${esc(t("transition"))}: ${esc(e.transition)}` : ""}</title></path>`).join("")}
     ${unused.size ? `<line class="unused-line" x1="${PAD}" x2="${width - PAD}" y1="${spareY - 26}" y2="${spareY - 26}"/><text class="unused-label" x="${PAD}" y="${spareY - 8}">${esc(t("unused"))}</text>` : ""}
     ${nodes.map((n) => `<g class="node ${n.kind} ${level[n.id] || ""} ${unused.has(n.id) ? "unused" : ""}" data-node="${esc(n.id)}" transform="translate(${pos[n.id].x},${pos[n.id].y})">
       ${card(n)}</g>`).join("")}
   </svg>`;
   $("#flow").innerHTML = svg;
+  // the lines of the box under the pointer stand out
+  m.querySelectorAll("#flow g.node[data-node]").forEach((g) => {
+    const light = (on) => { $("#flow")?.classList.toggle("lit", on); m.querySelectorAll("#flow path.edge").forEach((x) => x.classList.toggle("on", on && (x.dataset.from === g.dataset.node || x.dataset.to === g.dataset.node))); };
+    g.onpointerenter = () => light(true); g.onpointerleave = () => light(false);
+  });
   if (scroll) [$("#flow").scrollLeft, $("#flow").scrollTop] = scroll;
   const edgeEls = [...m.querySelectorAll("#flow path.edge")];
-  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}" title="${esc(x.path)}">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
+  $("#flow-notes").innerHTML = r.notes.length ? `<ul class="issues">${r.notes.filter((x) => rep(x.path) === x.path || !r.notes.some((y) => y.code === x.code && y.path === rep(x.path))).map((x) => `<li class="${x.level}"><span class="path" data-node="${esc(x.path)}" title="${esc(x.path)}">${esc(pathText(x.path))}</span> ${esc(errText(x))}</li>`).join("")}</ul>` : `<div class="hint ok">✓ ${esc(t("nav_ok"))}</div>`;
   const open = (node) => {
     const [kind, ...rest] = node.split(":"), id = rest.join(":");
     if (kind === "menu" || kind === "title" || kind === "playlist") select(kind, id);
@@ -4171,6 +4227,7 @@ async function renderFlow(m) {
     const cancel = () => { stop(); if (moved) place(p0.x, p0.y); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", cancel);
   };
+  if ($("#flow-pages")) $("#flow-pages").onchange = (e) => { S.flowPages = e.target.checked; renderFlow(m); };
   const reset = $("#flow-reset");
   if (reset) reset.onclick = () => commit((p) => { delete p.flowchart; });
   // click opens an item; dragging from it to another item links them (from one of a
@@ -7064,7 +7121,7 @@ const workspaceOf = (view) => (["flow", "sim", "build"].includes(view) ? view : 
 // user's config folder), as the Mac app's page has a new address each launch
 // and the browser's storage is kept per address; read from there at start,
 // written to both (DECISIONS §187)
-const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h"];
+const PREF_KEYS = ["lang", "theme", "brightness", "skin", "left-w", "right-w", "timeline-h", "assistant"];
 let PREFS = null;          // (the server's, once read)
 const store = { get(k, d) {
     if (PREFS && k in PREFS) return PREFS[k];
@@ -8404,6 +8461,7 @@ const COMMANDS = {
   zoom_window: { app: true },
   // -- Help
   help: { key: "f1", run: () => openHelp() },
+  assistant: { run: () => { store.set("assistant", !assistOn()); renderTips(); }, on: assistOn },
   guide: { key: "shift+f1", run: () => guideBox() },
   shortcuts: { key: "?", run: shortcutsSheet },
   sponsor: { run: () => openLink(SPONSOR_URL) },
@@ -8439,7 +8497,7 @@ const MENUBAR = [
   ["m_window", [["m_workspace", ["ws_author", "ws_flow", "ws_sim", "ws_build", "-", "reset_workspace"]], "-",
     "win_project", "win_menus", "win_timelines", "win_build", "win_monitor", "win_flowchart", "win_properties", "win_layers", "win_library", "-",
     "theme", "language", "-", "reload", "full_screen", "minimize", "zoom_window"]],
-  ["m_help", ["help", "guide", "shortcuts", "-", "check_updates", "sponsor", "about"]],
+  ["m_help", ["help", "guide", "assistant", "shortcuts", "-", "check_updates", "sponsor", "about"]],
 ];
 const MENU_ROLES = { m_file: "file", m_edit: "edit", m_window: "window", m_help: "help" };
 // the menu items as the page shows them (and posts them to the Mac app)
@@ -9666,16 +9724,17 @@ function helpMenuReference() {
     `<li>${esc(x.label)}${x.key ? ` <span class="help-key">${esc(keyLabel(x.key))}</span>` : ""}${x.sub?.length ? `<ul>${items(x.sub)}</ul>` : ""}</li>`).join("");
   return window.oncemoreMenuSpec().map((m) => `<h3>${esc(m.title)}</h3><ul class="help-ref">${items(m.items)}</ul>`).join("");
 }
+async function loadHelp() {
+  const lang = LANG === "ja" ? "ja" : "en";
+  if (HELP_CACHE[lang]) return;
+  const r = await fetch(`manual-${lang}.md`);
+  if (!r.ok) throw new Error(`manual-${lang}.md: ${r.status}`);
+  HELP_CACHE[lang] = await r.text();
+}
 async function openHelp(topic) {
   topic = typeof topic === "string" ? topic : helpTopic();
   const lang = LANG === "ja" ? "ja" : "en";
-  try {
-    if (!HELP_CACHE[lang]) {
-      const r = await fetch(`manual-${lang}.md`);
-      if (!r.ok) throw new Error(`manual-${lang}.md: ${r.status}`);
-      HELP_CACHE[lang] = await r.text();
-    }
-  } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(errText(e))}</p>`); return; }
+  try { await loadHelp(); } catch (e) { openModal(`<h2>${esc(t("cmd_help"))}</h2><p>${esc(errText(e))}</p>`); return; }
   const secs = helpSections(HELP_CACHE[lang]);
   const intro = secs[0], body = secs.slice(1);
   openModal(`<div class="help" id="help">
@@ -9711,6 +9770,282 @@ async function openHelp(topic) {
     text.scrollTop = 0;
   };
   go(topic);
+}
+// The assistant (DECISIONS §446): a line under the tools, always there unless
+// put away, that says what to do next or what is wrong with a button that does
+// it; opened (More), what a viewer meets when the disc goes in, every problem
+// of the links with its repairs, what is often done on this screen, and the
+// help's questions. It is made from the project, the guide's table and the
+// manual: no connection, nothing learnt or sent.
+function assistOn() { return store.get("assistant", true) !== false; }
+// a menu made in pages: the app's own (a title's chapter menus), or
+// <name>, <name>-2, <name>-3… as a list of names makes them. {page id: first id}
+function menuPages(p = P()) {
+  const out = {}, first = {}, ids = new Set((p?.menus || []).map((m) => m.id));
+  for (const g of generatedMenus(p)) { first[g.title] ||= g.id; out[g.id] = first[g.title]; }
+  for (const m of p?.menus || []) {
+    const x = /^(.+)-([2-9]|[1-9]\d)$/.exec(m.id);
+    if (!x || !ids.has(x[1])) continue;
+    const n = Number(x[2]), before = n === 2 ? x[1] : `${x[1]}-${n - 1}`;
+    // (a page is turned to from the one before it: a menu only named alike is its own)
+    const prev = (p.menus || []).find((y) => y.id === before);
+    if (prev && (prev.buttons || []).some((b) => b.action === `menu:${m.id}`) && (n === 2 || out[before])) { out[x[1]] = x[1]; out[m.id] = x[1]; }
+  }
+  return out;
+}
+const menuGroup = (id, p = P()) => { const g = menuPages(p), f = g[id] || id; const l = Object.keys(g).filter((k) => g[k] === f); return l.length ? l : [id]; };
+const groupName = (id) => (generatedMenus().some((g) => g.id === id) ? menuName(id).replace(/ \d+\/\d+$/, "") : id);
+// the menu of names of a title: its pages' buttons play that title's chapters
+function namesMenuOf(tid, p = P()) {
+  const g = menuPages(p), own = (p.menus || []).filter((m) => !g[m.id] || g[m.id] === m.id);
+  const hit = own.find((m) => {
+    const bs = menuGroup(m.id, p).flatMap((id) => (p.menus.find((x) => x.id === id)?.buttons || []));
+    const ch = bs.filter((b) => new RegExp(`^chapter:${tid}:\\d+$`).test(b.action || ""));
+    return ch.length >= 2 && ch.length * 2 > bs.length && bs.some((b) => b.action === `title:${tid}` || b.action === `chapter:${tid}:1`);
+  });
+  return hit ? hit.id : null;
+}
+// the disc's own menu, where a new button goes: the first a viewer meets that is not a list
+function homeMenu(p = P()) {
+  const g = menuPages(p), names = new Set((p.titles || []).map((x) => namesMenuOf(x.id, p)).filter(Boolean));
+  const fits = (m) => m && !g[m.id] && !names.has(m.id);
+  const fp = /^menu:([^:]+)/.exec(p.disc?.first_play || "");
+  return [(p.menus || []).find((m) => m.id === fp?.[1]), ...(p.menus || [])].find(fits)?.id || null;
+}
+// links to the pages of `from` go to `to` instead, everywhere
+function relinkMenu(p, from, to) {
+  const re = new RegExp(`^menu:(?:${from.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?::.*)?$`);
+  const fix = (o, k) => { if (o && typeof o[k] === "string" && re.test(o[k])) o[k] = `menu:${to}`; };
+  const id = (o, k) => { if (o && from.includes(o[k])) o[k] = to; };
+  fix(p.disc, "first_play"); fix(p.disc, "title_key");
+  for (const x of [...(p.titles || []), ...(p.menus || []), ...(p.playlists || [])]) {
+    fix(x, "end_action"); id(x, "remote_menu"); id(x, "return_to");
+    if (x.auto_chapter_menu && typeof x.auto_chapter_menu === "object") { fix(x.auto_chapter_menu, "back"); id(x.auto_chapter_menu, "return_to"); }
+    for (const b of x.buttons || []) { fix(b, "action"); fix(b, "override"); }
+  }
+  for (const k of Object.keys(p.scripts || {}))
+    p.scripts[k] = p.scripts[k].replace(/\bmenu:[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)?/g, (a) => (re.test(a) ? `menu:${to}` : a));
+}
+// a free place on a menu for one more button: under the last, else the first
+// row and column far enough from every other
+function freePlace(mm) {
+  const bs = mm.buttons || [], last = bs[bs.length - 1], H = discH();
+  const free = (x, y) => bs.every((b) => Math.abs((b.y ?? 0) - y) >= 56 || Math.abs((b.x ?? 0) - x) >= 240);
+  const xs = [last?.x ?? 120, 60, 360, 120, 300], ys = [];
+  if (last) ys.push((last.y ?? 160) + 60);
+  for (let y = H - 90; y >= 40; y -= 30) ys.push(y);
+  for (const x of xs) for (const y of ys) if (y <= H - 60 && free(x, y)) return { x, y };
+  return { x: xs[0], y: H - 60 };
+}
+const ASSIST_FIX = {
+  // a button on the disc's own menu that opens it
+  button: (pr) => {
+    const home = homeMenu(), action = pr.action;
+    let i = 0;
+    commit((p) => {
+      const mm = p.menus.find((x) => x.id === home), last = (mm.buttons ||= [])[mm.buttons.length - 1];
+      const bid = uniqueId("to_" + action.split(":")[1].replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 30), mm.buttons.map((b) => b.id));
+      mm.buttons.push({ id: bid, label: pr.kind === "chapters" ? t("as_btn_chapters") : linkLabel(action), ...freePlace(mm), action,
+        ...(last?.size != null ? { size: last.size } : {}), ...(last?.page != null ? { page: last.page } : {}) });
+      i = mm.buttons.length - 1;
+    });
+    select("menu", home);
+    S.element = { kind: "button", i }; S.sels = [S.element]; renderMain(); renderInspector();
+    return t("as_did_button", { m: home });
+  },
+  menu_key: (pr) => { commit((p) => { p.titles.find((x) => x.id === pr.title).remote_menu = pr.id; }); return t("as_did_key", { t: titleName(pr.title) }); },
+  // one of the two lists of chapters kept: what led to the other leads to it
+  pictures: (pr) => {
+    const gone = menuGroup(pr.names);
+    commit((p) => { relinkMenu(p, gone, pr.id); p.menus = p.menus.filter((m) => !gone.includes(m.id)); });
+    if (S.sel.view === "menu" && gone.includes(S.sel.id)) select("menu", pr.id);
+    return t("as_did_pictures", { m: pr.names });
+  },
+  names: (pr) => {
+    const gone = menuGroup(pr.id);
+    commit((p) => { relinkMenu(p, gone, pr.names); delete p.titles.find((x) => x.id === pr.title).auto_chapter_menu; });
+    if (S.sel.view === "menu" && gone.includes(S.sel.id)) select("menu", pr.names);
+    return t("as_did_names", { m: pr.names });
+  },
+  drop: (pr) => {
+    const gone = menuGroup(pr.id);
+    commit((p) => {
+      if (pr.kind === "chapters") delete p.titles.find((x) => x.id === pr.title).auto_chapter_menu;
+      else p.menus = p.menus.filter((m) => !gone.includes(m.id));
+      dropRefs(p, new Set(gone.map((x) => `menu:${x}`)), null);
+    });
+    if (S.sel.view === "menu" && gone.includes(S.sel.id)) select("disc");
+    return t("as_did_drop", { m: pr.label });
+  },
+};
+// the graph's notes as problems: one for a menu made in pages, each with what
+// repairs it; and two lists of one title's chapters, which need a choice
+function assistProblems(notes, p = P()) {
+  const out = [], done = new Set(), g = menuPages(p), gen = generatedMenus(p), home = homeMenu(p);
+  for (const n of notes || []) {
+    const [kind, ...rest] = n.path.split(":"), id = rest.join(":");
+    if (n.code === "nav_menu_unreached") {
+      const first = g[id] || id;
+      if (done.has(first)) continue;
+      // (a page nothing turns to, of a list that is reached, is said for itself)
+      const all = menuGroup(first, p), lost = all.every((x) => notes.some((y) => y.code === n.code && y.path === `menu:${x}`));
+      const at = lost ? first : id;
+      if (lost) done.add(first);
+      const auto = gen.find((x) => x.id === at), names = auto ? namesMenuOf(auto.title, p) : null;
+      const pr = { kind: auto ? "chapters" : "menu", id: at, node: `menu:${at}`, action: `menu:${at}`, title: auto?.title, names, label: lost ? groupName(at) : menuName(at), warn: true };
+      pr.text = t(auto ? "as_lost_chapters" : "as_lost_menu", { m: pr.label, n: all.length });
+      pr.fixes = [...(home && home !== at && !full("menu_buttons", (p.menus.find((m) => m.id === home).buttons || []).length) ? ["button"] : []), ...(auto ? ["menu_key"] : []), ...(names ? ["pictures"] : []), ...(lost ? ["drop"] : [])];
+      out.push(pr);
+    } else if (n.level === "warning") {
+      const pr = { kind, id, node: n.path, action: n.path, label: pathText(n.path), text: errText(n), warn: true, fixes: [] };
+      if ((n.code === "nav_title_unreached" || n.code === "nav_playlist_unreached") && home) pr.fixes.push("button");
+      out.push(pr);
+    }
+  }
+  for (const ti of p.titles || []) {
+    const auto = gen.find((x) => x.title === ti.id), names = auto && namesMenuOf(ti.id, p);
+    if (!names || out.some((x) => x.title === ti.id)) continue;
+    out.push({ kind: "chapters", id: auto.id, node: `menu:${auto.id}`, title: ti.id, names, label: groupName(auto.id), warn: false,
+      text: t("as_two_lists", { t: titleName(ti.id), a: names, b: groupName(auto.id) }), fixes: ["pictures", "names"] });
+  }
+  return out;
+}
+// what a viewer meets, in order: [{node, how}]
+function assistStory(graph, p = P()) {
+  const g = menuPages(p), out = [], seen = new Set();
+  const next = (from, kinds) => graph.edges.find((e) => e.from === from && kinds.includes(e.kind));
+  const start = graph.edges.find((e) => e.from === "fp");
+  let at = start?.to, how = "in";
+  while (at && out.length < 8) {
+    const [kind, ...rest] = at.split(":"), id = rest.join(":"), key = kind === "menu" ? `menu:${g[id] || id}` : at;
+    out.push({ node: at, how });
+    if (seen.has(key)) break;
+    seen.add(key);
+    if (kind === "menu") {
+      const m = (p.menus || []).find((x) => x.id === id), b = (m?.buttons || []).find((x) => /^(title|chapter|playlist):|^playall$/.test(x.action || "") && !x.hidden);
+      const e = graph.edges.find((x) => x.from === at && x.kind === "button" && (!b || x.label === b.id) && !x.to.startsWith("menu:"));
+      if (!e || seen.has(e.to)) break;
+      how = b ? "press:" + (b.label || b.id) : "pick"; at = e.to;
+    } else if (kind === "title" || kind === "playlist") { at = next(at, ["end"])?.to; how = "end"; }
+    else break;
+  }
+  return out;
+}
+const ASSIST_SCREEN = {
+  menu: [["link_button", "names_look", "chapter_menu", "menu_template", "first_play"], ["names-or-chapters", "links", "highlights"]],
+  title: [["chapters_names", "chapter_here", "chapter_menu_settings", "sound_track", "subtitles"], ["chapters", "trim", "audio-subtitles"]],
+  flow: [["first_play", "link_button", "open_chapter_menu", "preview"], ["flowchart", "links", "names-or-chapters"]],
+  sim: [["check", "write_out", "first_play"], ["preview", "links"]],
+  build: [["check", "write_out", "burn_iso", "copies"], ["build", "copies", "trouble"]],
+  disc: [["dvd_or_bd", "first_play", "thumb_disc", "write_out"], ["projects", "build", "bluray"]],
+};
+const ASSIST_START = [["add_videos", "make_title", "slideshow", "from_template"], ["start", "assets"]];
+// the help's headings, and the questions of its questions and answers: [{id, text, all}]
+function helpEntries() {
+  const md = HELP_CACHE[LANG === "ja" ? "ja" : "en"] || "";
+  if (S.helpEntries?.md === md) return S.helpEntries.list;
+  const list = [];
+  let id = null;
+  for (const line of md.split("\n")) {
+    const h = /^#{2,3} (.*?) \{#([\w-]+)\}$/.exec(line), q = /^(?:\* )?\*\*([^*]+[?？])\*\*\s*(.*)$/.exec(line);
+    if (h) { id = h[2]; list.push({ id, text: h[1], all: h[1] }); }
+    else if (q && id) list.push({ id, text: q[1], all: q[1] + " " + q[2], question: true });
+    else if (list.length) list[list.length - 1].all += " " + line;
+  }
+  S.helpEntries = { md, list: list.map((x) => ({ ...x, all: x.all.toLowerCase() })) };
+  return S.helpEntries.list;
+}
+function assistQuestions(q) {
+  const list = helpEntries(), words = q.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    const ids = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[1];
+    return ids.map((id) => list.find((x) => x.id === id && !x.question)).filter(Boolean);
+  }
+  const hit = list.filter((x) => words.every((w) => x.all.normalize("NFKC").includes(w)));
+  const score = (x) => (words.every((w) => x.text.normalize("NFKC").toLowerCase().includes(w)) ? 0 : 2) + (x.question ? 0 : 1);
+  return hit.sort((a, b) => score(a) - score(b)).slice(0, 7);
+}
+// the links are looked at again a moment after an edit
+function assistLook() {
+  if (!P() || !assistOn()) return;
+  const now = JSON.stringify(S.project);
+  if (S.nav?.of === now || S.navAsked === now) return;
+  S.navAsked = now;
+  clearTimeout(S.navTimer);
+  S.navTimer = setTimeout(async () => {
+    let r = null;
+    try { r = await api("/api/graph", { method: "POST", body: { project: JSON.parse(now) } }); } catch (e) { /* (said by the check; asked again at the next edit) */ }
+    if (S.navAsked !== now || !P()) return;
+    S.nav = { of: now, graph: r?.graph || null, notes: r?.notes || [] };
+    renderAssist();
+  }, 500);
+}
+function renderAssist() {
+  const box = $("#assistant");
+  if (!box) return;
+  box.hidden = !P() || !assistOn();
+  if (box.hidden) { box.innerHTML = ""; return; }
+  assistLook();
+  const nav = S.nav, problems = nav?.graph && (P().titles || []).length ? assistProblems(nav.notes) : [];
+  S.assistProblems = problems;
+  const n = nextStep(), bad = problems.filter((x) => x.warn);
+  // first a title to work on, then what is broken, then the next step
+  const first = bad.length && !(n && n.id === "title") ? bad[0] : null;
+  const said = S.assistSaid && S.assistSaid.of === JSON.stringify(S.project) ? S.assistSaid.text : "";
+  const fixes = (pr, i) => pr.fixes.map((f, k) => `<button class="small${k ? "" : " primary"}" data-fix="${i}:${f}" title="${esc(t("as_tip_" + f, { m: homeMenu() || "", t: pr.title ? titleName(pr.title) : "", n: pr.names || "" }))}">${esc(t("as_fix_" + f, { m: homeMenu() || "" }))}</button>`).join("");
+  const tip = nextStepHtml();
+  const line = said ? `<span class="as-text ok" role="status">✓ ${esc(said)}</span><button class="small" data-as="undo">${esc(t("cmd_undo"))}</button>`
+    : first ? `<span class="as-text"><b class="warn">⚠</b> ${esc(first.text)}</span>${fixes(first, 0)}${bad.length > 1 ? `<span class="hint">${esc(t("as_more_problems", { n: bad.length - 1 }))}</span>` : ""}`
+      : tip || `<span class="as-text">${esc(t("as_ready"))}</span>`;
+  const open = !!S.assistOpen;
+  box.innerHTML = `<div class="as-line"><span class="as-name">${esc(t("as_name"))}</span>${line}<span class="spacer"></span>
+      <button class="small" data-as="more" aria-expanded="${open}" aria-controls="as-panel">${esc(t(open ? "as_less" : "as_more"))} ${open ? "▴" : "▾"}</button>
+      <button class="small next-x" data-as="off" title="${esc(t("as_off"))}" aria-label="${esc(t("as_off"))}">×</button></div>
+    ${open ? assistPanel(problems, fixes) : ""}`;
+  bindNextStep(box);
+  box.querySelectorAll("[data-fix]").forEach((b) => (b.onclick = () => {
+    const [i, f] = b.dataset.fix.split(":"), text = ASSIST_FIX[f](S.assistProblems[Number(i)]);
+    S.assistSaid = { of: JSON.stringify(S.project), text };
+    renderAssist();
+  }));
+  box.querySelectorAll("[data-as]").forEach((b) => (b.onclick = async () => {
+    const what = b.dataset.as;
+    if (what === "undo") { S.assistSaid = null; undo(); return; }
+    if (what === "off") { store.set("assistant", false); renderAssist(); renderSidebar(); return; }
+    if (what === "flow") { S.assistOpen = false; WS("flow")(); renderAssist(); return; }
+    S.assistOpen = !S.assistOpen;
+    if (S.assistOpen) await loadHelp().catch(() => {});
+    renderAssist();
+    if (S.assistOpen) $("#as-q")?.focus();
+  }));
+  if (!open) return;
+  box.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); S.assistOpen = false; renderAssist(); $("#assistant [data-as=more]").focus(); } };
+  box.querySelectorAll("[data-guide]").forEach((b) => (b.onclick = () => { S.assistOpen = false; renderAssist(); guideGo(b.dataset.guide, GUIDE.find((g) => g.id === b.dataset.guide).go); }));
+  box.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => { const [k, ...r] = b.dataset.node.split(":"); if (LISTS[k]) select(k, r.join(":")); }));
+  const list = () => {
+    const q = $("#as-q").value, hits = assistQuestions(q);
+    S.assistQ = q;
+    $("#as-hits").innerHTML = hits.length ? hits.map((x) => `<li><button class="linky" data-topic="${x.id}">${esc(x.text)}</button></li>`).join("") : `<li class="hint">${esc(t("help_none"))}</li>`;
+    box.querySelectorAll("[data-topic]").forEach((b) => (b.onclick = () => openHelp(b.dataset.topic)));
+  };
+  $("#as-q").oninput = list;
+  list();
+}
+function assistPanel(problems, fixes) {
+  const story = S.nav?.graph ? assistStory(S.nav.graph) : [], nodes = Object.fromEntries((S.nav?.graph?.nodes || []).map((n) => [n.id, n]));
+  const nameOf = (id) => { const [k, ...r] = id.split(":"), x = r.join(":"); return k === "menu" ? (menuPages()[x] ? groupName(menuPages()[x]) : menuName(x)) : k === "title" ? titleName(x) : k === "stop" ? t("stop_node") : k === "lastmenu" ? t("last_menu") : k === "playall" ? t("play_all") : nodes[id]?.label || x; };
+  const howText = (h) => (h.startsWith("press:") ? t("as_how_press", { b: h.slice(6) }) : t("as_how_" + h));
+  const tasks = (ASSIST_SCREEN[S.sel.view] || ASSIST_START)[0];
+  return `<div class="as-panel" id="as-panel">
+    <section><h3>${esc(t("as_story"))}</h3>
+      <ol class="as-story">${story.map((s) => `<li><span class="as-how">${esc(howText(s.how))}</span> <button class="linky" data-node="${esc(s.node)}">${esc(nameOf(s.node))}</button></li>`).join("")}</ol>
+      ${problems.length ? `<ul class="as-problems">${problems.map((pr, i) => `<li><p>${pr.warn ? '<b class="warn">⚠</b> ' : ""}${esc(pr.text)}</p><div class="as-fixes">${fixes(pr, i)}<button class="small" data-node="${esc(pr.node)}">${esc(t("as_see"))}</button></div></li>`).join("")}</ul>` : `<p class="ok">✓ ${esc(t("nav_ok"))}</p>`}
+      <button class="small" data-as="flow">${esc(t("as_flow"))}</button></section>
+    <section><h3>${esc(t("as_tasks"))}</h3>
+      <ul class="as-tasks">${tasks.map((id) => `<li><button class="linky" data-guide="${id}">${esc(t("gd_" + id))}</button></li>`).join("")}</ul></section>
+    <section><h3>${esc(t("as_ask"))}</h3>
+      <input id="as-q" type="search" value="${esc(S.assistQ || "")}" placeholder="${esc(t("help_search"))}" aria-label="${esc(t("help_search"))}">
+      <ul class="as-tasks" id="as-hits"></ul></section></div>`;
 }
 // Help > What do you want to do? (DECISIONS §318): a task picked takes the
 // person to where it is done: a dialog opened (`cmd`, a command of the menu
@@ -9893,7 +10228,7 @@ const GUIDE_GROUPS = ["start", "chapters", "menus", "sound", "write"];
 async function guideBox(tab, said) {
   // (the help's own titles are read for the entries that open it)
   const lang = LANG === "ja" ? "ja" : "en";
-  if (!HELP_CACHE[lang]) try { const r = await fetch(`manual-${lang}.md`); if (r.ok) HELP_CACHE[lang] = await r.text(); } catch (e) { /* (its id then) */ }
+  await loadHelp().catch(() => { /* (its id then) */ });
   tab = tab || S.guideTab || "tasks";
   S.guideTab = tab;
   const entry = (g) => `<li><button class="gd-task" data-guide="${g.id}"><span class="gd-what">${esc(t("gd_" + g.id))}</span>
