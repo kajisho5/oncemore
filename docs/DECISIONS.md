@@ -13196,3 +13196,12 @@ meets next was gone through, and these were put right:
 
 Tests: `tests/test_easy_451.py`, `tests/test_labels_447.py`,
 `tests/rust_gui_parity.py`.
+
+## 456. A title plays by itself in Try the disc
+
+§453 made ▶ play a title's video; a title set to play first, or after another,
+still stood on its first frame, and a user took it for not playing. A title now
+plays as soon as the disc comes to it, until it is paused; a menu starts it
+afresh. The Mac app lets the page play without a press
+(`mediaTypesRequiringUserActionForPlayback`); a browser that wants one for sound
+plays it silent, and ▶ gives the sound. Test: `tests/test_easy_451.py`.

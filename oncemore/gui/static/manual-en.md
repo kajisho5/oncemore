@@ -651,9 +651,8 @@ A menu of several pages is one box ("5 pages"), and links that go the same way a
 **Try the disc (Project Preview)** (⇧Space, or **File > Try the disc (Project Preview)**) plays the disc with an on-screen
 remote before anything is encoded: arrows, OK, Menu, Title, previous and
 next chapter, play to the end, and letting a menu time out. Menus are shown
-exactly as on the disc with their real highlights; titles show their
-chapters' first frames, which are black when a chapter starts in the dark: **Play the video**
-(▶ on the remote, or Space) plays its picture and sound from there. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
+exactly as on the disc with their real highlights; titles play by
+themselves, picture and sound; ▶ on the remote, or Space, pauses and plays them. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
 disc.
 
 In a title with buttons over it, *Time in the title* under the picture

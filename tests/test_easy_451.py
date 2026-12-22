@@ -116,19 +116,23 @@ class TestEasy(unittest.TestCase):
             page.evaluate("select('sim')")
             # the opening, then on to its menu by itself; the show, by its button
             page.locator("#sim-video").wait_for(timeout=60000)
-            self.assertIn(page.evaluate("t('sim_still')"), page.locator("#sim-still").inner_text())
-            page.locator("#remote [data-key=play]").click()
             until(page, "S.sim.state.domain === 'menu'")
             page.locator("#sim-screen .hit").first.wait_for(timeout=60000)
             page.locator("#sim-screen .hit").first.click()
             until(page, "S.sim.state.domain === 'title' && !!document.querySelector('#sim-video')")
-            self.assertEqual(page.locator("#sim-screen video").count(), 0)
-            page.locator("#sim-screen").press("Space")
-            # chapter after chapter (2 s each), without a key
+            # by itself, as on a player: chapter after chapter (2 s each), without a key
             until(page, "S.sim.title.chapter === 2")
             until(page, "document.querySelector('#sim-screen video')?.currentTime > 2.2")
             page.locator("#sim-video").click()
             self.assertTrue(page.evaluate("document.querySelector('#sim-screen video').paused"))
+            # paused, the next chapter waits; ▶ plays it
+            page.locator("#remote [data-key=next]").click()
+            until(page, "S.sim.title.chapter === 3 && !!document.querySelector('#sim-video')")
+            page.wait_for_timeout(700)
+            self.assertEqual(page.locator("#sim-screen video").count(), 0)
+            self.assertIn(page.evaluate("t('sim_still')"), page.locator("#sim-still").inner_text())
+            page.locator("#sim-screen").press("Space")
+            until(page, "document.querySelector('#sim-screen video')?.paused === false")
             self.assertEqual(errors, [])
             browser.close()
 

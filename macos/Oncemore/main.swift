@@ -144,6 +144,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu(from: AppDelegate.startMenus)
         let config = WKWebViewConfiguration()
+        // (Try the disc plays a title by itself, with its sound; DECISIONS §456)
+        config.mediaTypesRequiringUserActionForPlayback = []
         // kept between launches (the page's preferences are also kept by the
         // engine, as the page's address changes each launch: §187)
         config.websiteDataStore = .default()

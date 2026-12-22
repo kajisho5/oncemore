@@ -675,7 +675,7 @@ const I18N = {
     pic_step_second: "{n} s",
     pic_play_hint: "Play from here; press again to take the picture in view", pic_time_hint: "The picture's time in the title: type one, such as 1:23:45", pic_auto: "Automatic",
     sim_video: "Play the video",
-    sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
+    sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
     cm_edit_word: "Edit the words",
     cm_page_prev: "Previous page",
@@ -1374,7 +1374,7 @@ const I18N = {
     pic_step_second: "{n} 秒動かす",
     pic_play_hint: "ここから再生。もう一度押すと、見えている場面をサムネイルにします", pic_time_hint: "サムネイルの時刻（タイトルの中の時刻）。1:23:45 のように入力できます", pic_auto: "自動に戻す",
     sim_video: "動画を再生",
-    sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
+    sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
     cm_edit_word: "文字を編集",
     cm_page_prev: "前のページ",
@@ -4902,7 +4902,8 @@ async function renderSim(m) {
     const k = chap || (e.code === "Space" ? "play" : null) || { Home: "title", Insert: "menu", End: "end" }[e.key] || SIM_KEYS[e.key] || SIM_KEYS[e.key.toLowerCase?.()];
     if (k) { e.preventDefault(); press(k); }
   };
-  S.simPlay = false;
+  // (a title plays by itself, as on a player, until it is paused; §456)
+  S.simPlay = true;
   if (S.simFrom) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
   else if (!S.sim || S.simProject !== JSON.stringify(S.project)) { S.simProject = JSON.stringify(S.project); S.sim = null; S.simMenus = {}; await simCall(); }
   else renderSimScreen();
@@ -4926,7 +4927,7 @@ async function renderSimScreen() {
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
   const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
-  if (s.domain !== "title") S.simPlay = false;
+  if (s.domain !== "title") S.simPlay = true;
   if (s.domain === "menu") {
     let mm;
     const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? pb.label || pb.id : id; };
@@ -4998,7 +4999,7 @@ async function simVideo(sim, on = false) {
   const here = () => S.sim === sim && S.sel.view === "sim" && btn.isConnected;
   const label = (playing) => { btn.textContent = playing ? `❚❚ ${t("pause")}` : `▶ ${t("sim_video")}`; };
   let video = scr.querySelector("video");
-  if (video && !on) { if (video.paused) { S.simPlay = true; video.play().catch(() => {}); } else { S.simPlay = false; video.pause(); } return; }
+  if (video && !on) { if (video.muted) { video.muted = false; note.textContent = ""; if (!video.paused) return; } if (video.paused) { S.simPlay = true; video.play().catch(() => {}); } else { S.simPlay = false; video.pause(); } return; }
   if (btn.disabled) return;
   S.simPlay = true; btn.disabled = true;
   try {
@@ -5017,8 +5018,12 @@ async function simVideo(sim, on = false) {
     video.onplay = () => label(true); video.onpause = () => label(false);
     video.onerror = () => { if (here()) { S.simPlay = false; note.textContent = t("play_err"); video.remove(); label(false); } };
     scr.querySelector("img.base")?.insertAdjacentElement("afterend", video);
-    await video.play();
-  } catch (e) { S.simPlay = false; if (here()) note.textContent = errText(e); }
+    // (started by no press, where the browser wants one for sound: without sound)
+    try { await video.play(); } catch (e) {
+      if (e.name !== "NotAllowedError") throw e;
+      video.muted = true; note.textContent = t("sim_muted"); await video.play();
+    }
+  } catch (e) { if (e.name === "AbortError") return; S.simPlay = false; if (here()) note.textContent = errText(e); }
   finally { btn.disabled = false; }
 }
 
