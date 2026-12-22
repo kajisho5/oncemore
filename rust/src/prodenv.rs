@@ -520,6 +520,12 @@ impl Env for ProdEnv<'_, '_> {
     }
 }
 
+/// A text or a button menu_checks draws, its own or moved to the corner
+enum Drawn {
+    Text(crate::model::Text),
+    Button(crate::model::Button),
+}
+
 /// build.menu_checks(project, font): (issues, warnings) of the menus laid
 /// out as the build lays them out (overlapping buttons; texts and buttons
 /// off the picture or outside the title-safe area)
@@ -580,6 +586,43 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidate
             Ok((vec![bx], cut))
         }
         let _ = fb;
+        // letters(mb): what `ink` asks for, of every menu: each text and label
+        // as it stands and as drawn from the corner (one start of ffmpeg, §481)
+        let corner = |x: &mut Json, y: &mut Json| (*x, *y) = (Json::Int(0), Json::Int(0));
+        let mut own: Vec<(String, String, Drawn)> = vec![];
+        for m in &p.menus {
+            for (j, t) in m.texts.iter().enumerate() {
+                let text = t.text.to_str();
+                if !crate::unicode::strip(&text).is_empty() && !El::Text(t).turn().on() {
+                    let mut moved = t.clone();
+                    corner(&mut moved.x, &mut moved.y);
+                    own.push((format!("{}.text{j}", m.id), text.clone(), Drawn::Text(t.clone())));
+                    own.push((format!("{}.text{j}.ref", m.id), text, Drawn::Text(moved)));
+                }
+            }
+            for b in &m.buttons {
+                if b.label.truthy() && !b.image.as_deref().is_some_and(|x| !x.is_empty()) {
+                    let (name, text) = (format!("{}.{}.label", m.id, b.id), b.label.to_str());
+                    let mut moved = b.clone();
+                    corner(&mut moved.x, &mut moved.y);
+                    own.push((name.clone(), text.clone(), Drawn::Button(b.clone())));
+                    if !El::Button(b).turn().on() {
+                        own.push((format!("{name}.ref"), text, Drawn::Button(moved)));
+                    }
+                }
+            }
+        }
+        let letters: Vec<(String, String, El)> = own
+            .iter()
+            .map(|(name, text, d)| {
+                let el = match d {
+                    Drawn::Text(t) => El::Text(t),
+                    Drawn::Button(b) => El::Button(b),
+                };
+                (name.clone(), text.clone(), el)
+            })
+            .collect();
+        mb.glyphs_together(&letters)?;
         for (i, m) in p.menus.iter().enumerate() {
             let mut pairs = vec![];
             let geoms = mb.layout(m, Some(&mut pairs))?;

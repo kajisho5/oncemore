@@ -1607,20 +1607,47 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         Ok(self.drawtext(&tf, el.x(), el.y(), iv(el.size()), &Json::str("#FFFFFF"), el, false)? + "," + &self.squeeze() + ",format=gray")
     }
 
-    /// _measure_together(menu): the glyph masks of a menu's labels, drawn by
-    /// one ffmpeg, a picture each (§475). What does not come out here is left
-    /// to measure(), which says what is wrong with it.
+    /// _measure_together(menu): the glyph masks of a menu's labels (§475)
     fn measure_together(&mut self, menu: &Menu) -> Result<()> {
-        let mut todo: Vec<(String, String, &Button)> = vec![];
-        for b in &menu.buttons {
-            if b.label.truthy() && !some_text(&b.image) && b.highlight.as_str() != Some("drawn") {
-                let name = format!("{}.{}.label", menu.id, b.id);
-                let key = Self::glyphs_key(&name, &s(&b.label), El::Button(b));
-                if !self.glyph_cache.contains_key(&key) && !todo.iter().any(|t| t.0 == key) {
-                    todo.push((key, name, b));
+        let labels: Vec<_> = menu
+            .buttons
+            .iter()
+            .filter(|b| b.label.truthy() && !some_text(&b.image) && b.highlight.as_str() != Some("drawn"))
+            .map(|b| (format!("{}.{}.label", menu.id, b.id), s(&b.label), El::Button(b)))
+            .collect();
+        self.glyphs_together(&labels)
+    }
+
+    /// glyphs_together(items): the glyph masks of several texts, drawn by one
+    /// ffmpeg, a picture each (§475). What does not come out here is left to
+    /// glyphs(), which says what is wrong with it.
+    pub fn glyphs_together(&mut self, items: &[(String, String, El)]) -> Result<()> {
+        let mut todo: Vec<(String, String)> = vec![];
+        let mut keys = std::collections::HashSet::new();
+        for (name, text, el) in items {
+            let key = Self::glyphs_key(name, text, *el);
+            if self.glyph_cache.contains_key(&key) || keys.contains(&key) {
+                continue;
+            }
+            match self.glyphs_filter(name, text, *el) {
+                Ok(vf) => {
+                    keys.insert(key.clone());
+                    todo.push((key, vf));
                 }
+                // (except OncemoreError)
+                Err(e) if crate::errors::exit_code(&e.kind).is_some() => {}
+                Err(e) => return Err(e),
             }
         }
+        // (the pictures come back as they are: 24 MB of them at a time, §481)
+        let some = 2.max((24 << 20) / (self.w() * self.h()).max(1)) as usize;
+        for part in todo.chunks(some) {
+            self.draw_together(part)?;
+        }
+        Ok(())
+    }
+
+    fn draw_together(&mut self, todo: &[(String, String)]) -> Result<()> {
         let n = todo.len();
         if n < 2 {
             return Ok(());
@@ -1628,8 +1655,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         tools::check_cancelled()?;
         let of = |c: char| (0..n).map(|i| format!("[{c}{i}]")).collect::<String>();
         let mut graph = format!("[0:v]split={n}{};", of('c'));
-        for (i, (_, name, b)) in todo.iter().enumerate() {
-            graph += &format!("[c{i}]{}[v{i}];", self.glyphs_filter(name, &s(&b.label), El::Button(b))?);
+        for (i, (_, vf)) in todo.iter().enumerate() {
+            graph += &format!("[c{i}]{vf}[v{i}];");
         }
         graph += &format!("{}concat=n={n}", of('v'));
         let mut cmd: Vec<String> =
@@ -1655,8 +1682,8 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         if r.rc != Some(0) || r.out.len() != n * size {
             return Ok(());
         }
-        for ((key, ..), data) in todo.into_iter().zip(r.out.chunks(size)) {
-            self.glyph_cache.insert(key, Mask::from_gray(data, w, h, 110)?);
+        for ((key, _), data) in todo.iter().zip(r.out.chunks(size)) {
+            self.glyph_cache.insert(key.clone(), Mask::from_gray(data, w, h, 110)?);
         }
         Ok(())
     }

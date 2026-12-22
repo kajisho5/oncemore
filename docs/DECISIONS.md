@@ -13855,3 +13855,20 @@ title to a level without ever saying what it had been.
 
 `oncemore/soundlevels.py`, `rust/src/soundlevels.rs`, `POST /api/sound_levels`.
 `tests/test_levels_480.py`, `test_soundlevels` in `tests/test_rust_parity.py`.
+
+## 481. The check of the menus starts ffmpeg once, and the font is looked for until one will do
+
+Found while the speeds for 2.0.0 were measured, on a disc of 9 menus with 61 buttons (§475 had
+begun it with the labels of one menu).
+
+* **The check drew every text and label with an ffmpeg of its own, twice**: as it stands and from the
+  corner, to see whether some of it is cut off. `MenuBuilder.glyphs_together` takes any number of texts,
+  and the check gives it those of every menu at once: 85 starts became 1, or one for each 24 MB of
+  pictures (72 on a DVD, 12 on a Blu-ray), so that a long list does not fill the memory.
+* **The Rust engine looked in every font folder and asked `fc-match` twice before it took the first
+  font.** Python's `_font_candidates` is a generator, which stops at the font that will do; the port had
+  made a list of it. `menu::Candidates` looks for the next one when it is asked for, and keeps what it
+  found.
+
+The warnings, the pictures and the commands are the same on both sides.
+`tests/test_check_together_481.py` counts the programs started.

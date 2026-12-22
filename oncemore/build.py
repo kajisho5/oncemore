@@ -912,8 +912,24 @@ def menu_checks(project, font=None):
         cut = bool(ref) and (box[2] - box[0] < ref[2] - ref[0] - 2
                              or box[3] - box[1] < ref[3] - ref[1] - 2)
         return [box], cut
+
+    def letters(mb):
+        """What `ink` asks for, of every menu: each text and label as it
+        stands and as drawn from the corner."""
+        for m in project.menus:
+            for j, t in enumerate(m.texts):
+                if t.text.strip() and not mb.turned(t):
+                    yield f"{m.id}.text{j}", t.text, t
+                    yield f"{m.id}.text{j}.ref", t.text, dataclasses.replace(t, x=0, y=0)
+            for b in m.buttons:
+                if b.label and not b.image:
+                    yield f"{m.id}.{b.id}.label", b.label, b
+                    if not mb.turned(b):
+                        yield (f"{m.id}.{b.id}.label.ref", b.label,
+                               dataclasses.replace(b, x=0, y=0))
     try:
         mb = MenuBuilder(project, work, font=font)
+        mb.glyphs_together(letters(mb))     # (one start of ffmpeg, not one each; §481)
         for i, m in enumerate(project.menus):
             pairs = []
             geoms = mb.layout(m, pairs)

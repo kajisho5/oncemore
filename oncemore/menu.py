@@ -836,24 +836,36 @@ class MenuBuilder:
                                style=False) + "," + self._squeeze() + ",format=gray")
 
     def _measure_together(self, menu):
-        """The glyph masks of a menu's labels, drawn by one ffmpeg, a picture
-        each, instead of one after another: starting ffmpeg takes longer than
-        drawing a label (§475). What does not come out here is left to
-        measure(), which says what is wrong with it."""
+        """The glyph masks of a menu's labels (§475)."""
+        self.glyphs_together([(f"{menu.id}.{b.id}.label", b.label, b) for b in menu.buttons
+                              if b.label and not b.image and b.highlight != "drawn"])
+
+    def glyphs_together(self, items):
+        """The glyph masks of several texts, each (name, text, element), drawn
+        by one ffmpeg, a picture each, instead of one after another: starting
+        ffmpeg takes longer than drawing a label (§475). What does not come
+        out here is left to glyphs(), which says what is wrong with it."""
         todo = {}
-        for b in menu.buttons:
-            if b.label and not b.image and b.highlight != "drawn":
-                name = f"{menu.id}.{b.id}.label"
-                key = self._glyphs_key(name, b.label, b)
-                if key not in self._glyphs:
-                    todo[key] = (name, b)
+        for name, text, el in items:
+            key = self._glyphs_key(name, text, el)
+            if key in self._glyphs or key in todo:
+                continue
+            try:
+                todo[key] = self._glyphs_filter(name, text, el)
+            except OncemoreError:
+                pass
+        # (the pictures come back as they are: 24 MB of them at a time, §481)
+        some, keys = max(2, (24 << 20) // (self.disc.width * self.disc.height)), list(todo)
+        for k in range(0, len(keys), some):
+            self._draw_together({key: todo[key] for key in keys[k:k + some]})
+
+    def _draw_together(self, todo):
         if len(todo) < 2:
             return
         tools.check_cancelled()
         W, H, n = self.disc.width, self.disc.height, len(todo)
         graph = (f"[0:v]split={n}" + "".join(f"[c{i}]" for i in range(n)) + ";"
-                 + "".join(f"[c{i}]{self._glyphs_filter(name, b.label, b)}[v{i}];"
-                           for i, (name, b) in enumerate(todo.values()))
+                 + "".join(f"[c{i}]{vf}[v{i}];" for i, vf in enumerate(todo.values()))
                  + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}")
         cmd = [self.ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
                f"color=c=black:s={self.dw}x{H}:r=1:d=1", "-filter_complex", graph,

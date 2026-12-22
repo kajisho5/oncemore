@@ -37,8 +37,10 @@ the work is done twice again (it counts programs started, never seconds).
 
 - [ ] The preview's start: every label of every menu was measured by an ffmpeg of its own. One ffmpeg a menu
       (a disc of 10 menus with 102 labels: 12.7 s to 4.4 s, Python, a busy machine; `claude/speed-2.0`)
-- [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the menu's
-      check, the build's menus. Listed by counting the programs each action starts
+- [x] The menus' check: 85 starts of ffmpeg became 1, and the Rust engine stops looking for a font at the
+      first that will do (§481)
+- [ ] The other places that start ffmpeg or ffprobe once an item: thumbnails, chapter pictures, the build's
+      menus. Listed by counting the programs each action starts
 - [ ] A video that already is what the disc needs is not encoded again without being asked. Since 1.6.31 the
       title's properties say whether the file can go on as it is; the tick is still the person's. To be decided
       and tried: the app sets it by itself when the file is added and the disc has room
