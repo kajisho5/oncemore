@@ -1574,13 +1574,15 @@ class TestGuiBrowser(unittest.TestCase):
             self.poll(lambda: len(menu()["texts"]) == 2)
             # File > Import as > Timeline / Slideshow: choose the files, then they are used
             page.locator("#stage").focus()
-            for item, path in (("Timeline…", self.clip), ("Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
+            for n, item, path in ((4, "Timeline…", self.clip),
+                                  (5, "Slideshow…", os.path.join(self.dir, "media", "menu_bg.png"))):
                 page.click("#menubar > button:has-text('File')")
                 page.hover(".popup.from-bar button:has-text('Import as')")
                 with page.expect_file_chooser() as fc:
                     page.click(f".popup.sub button:has-text('{item}')")
                 fc.value.set_files(path)
-            self.poll(lambda: len(self.project()["titles"]) == 5)
+                # (each is there before the next is chosen: they come in the order they are read)
+                self.poll(lambda n=n: len(self.project()["titles"]) == n)
             self.assertTrue(self.project()["titles"][3]["source"].endswith("-clip.mp4"))
             self.assertTrue(self.project()["titles"][4]["slideshow"]["slides"][0]["image"].startswith("media/menu_bg"))
             # Help opens the manual inside the app, not a page outside it (§112)
@@ -2736,7 +2738,7 @@ class TestGuiBrowser(unittest.TestCase):
             # browser plays), pause: back to exact frames, later than where it started
             page.click("#play")
             page.locator("#play", has_text="Pause").wait_for(timeout=120000)
-            page.wait_for_timeout(1200)
+            self.poll(lambda: float(page.input_value("#scrub")) > 3.3)    # (it plays; however long it took to start)
             page.click("#play")
             page.locator("#play", has_text="Play").wait_for()
             self.assertTrue(page.locator("#player").is_hidden())
@@ -2843,7 +2845,7 @@ class TestGuiBrowser(unittest.TestCase):
             messages = []
             page.on("dialog", lambda d: (messages.append(d.message), d.accept()))
             page.evaluate("window.oncemoreCommand('chapters_from_source')")
-            page.wait_for_timeout(500)
+            self.poll(lambda: page.evaluate("1") and messages)
             self.assertEqual(messages, ["The source has no chapter markers."])
             # point t1 at the marked file and import its markers
             page.evaluate("commit((p) => { p.titles[0].source = 'media/marked.mp4'; })")

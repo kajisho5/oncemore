@@ -461,8 +461,7 @@ class TestApp(unittest.TestCase):
             # a slideshow, and in English
             page.evaluate("() => window.oncemoreCommand('language')")
             page.evaluate("() => window.oncemoreCommand('new_slideshow')")
-            page.wait_for_timeout(300)
-            self.assertTrue(page.evaluate("() => !!curTitle().slideshow"))
+            page.wait_for_function("() => !!curTitle()?.slideshow")
             page.click("#menubar [data-mb='4']")
             page.locator(".popup.from-bar").wait_for()
             items = page.evaluate(self.WHY)
