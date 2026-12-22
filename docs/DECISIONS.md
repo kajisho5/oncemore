@@ -14224,6 +14224,34 @@ How that is done, the same for every part of 2.0:
 
 (2.0, uhd: being made)
 
+### The app's ffmpeg: x265, zimg and the Mac's own encoders
+
+`macos/build_ffmpeg.sh` (§130) builds two libraries more and switches on what was left out by mistake.
+
+* **x265 4.2, 10 bits only.** A 4K disc takes HEVC Main 10. x265 is built for one number of bits at a time; the
+  8- and 12-bit builds would make the programs bigger for nothing. It is GPL, as x264 is. On an Apple chip its code for SVE is
+  left out: x265 never asks a Mac for it.
+* **zimg 3.0.6** gives ffmpeg `zscale`. Without it the app showed the HDR video of a phone flat on every
+  disc, with a warning (§200), while the command line with Homebrew's ffmpeg turned it into ordinary colours.
+  The names of such titles in the cache already say whether there is a `zscale`, so they are encoded again by themselves.
+* **VideoToolbox**, the Mac's own encoders. `--disable-autodetect` leaves it out unless it is asked for, and nobody had
+  asked: the Blu-ray's *Encode with the Mac's hardware encoder* (§235) could only ever warn, in the app, that there is
+  no such encoder.
+* **What oncemore needs is looked for after each build**: the filters, encoders and bitstream filters in three lists of the
+  script. A filter the Rust engine names and the list lacks fails a test, so one cannot be forgotten. Then ten
+  pictures of 3840x2160 go through zimg to HDR10 and through x265 by the disc's rules (`uhd-bd=1`). x265 says
+  in its log that it has switched those rules off, and ends as if all were well; so the build reads the log.
+* The licences of both are in the app (`Resources/ffmpeg/licenses`), both source archives are attached to the release with
+  the other four, and *About oncemore* names all of them. CI's cache has the script's hash in its key, so the first run builds anew.
+
+**Tried** on Linux with the sources the script names: FFmpeg 9.0.2 configured, built and passed those looks (42 MB each for ffmpeg
+and ffprobe on x86-64). It showed that zimg's file for pkg-config has to name `libm` there. With 9.0.2: the mastering
+data given to x265 is in the stream once, also when the source has its own; `scale` keeps
+the place of the colour samples when told (`in_chroma_loc=3:out_chroma_loc=3`, numbers and not names).
+**Not tried**: the build on a Mac, how long it takes there and how big it gets, and VideoToolbox itself. CI's Macs do the first.
+
+`tests/test_bundled_ffmpeg.py`.
+
 ## 505. Faster, smaller, nothing done twice
 
 (2.0, speed: being made)
