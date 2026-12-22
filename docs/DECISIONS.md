@@ -12947,3 +12947,15 @@ build. This is that part.
 under `rust/` is in it, that no crate comes from a registry, that an archive
 lacking a file is refused, and that the workflow, the app and both READMEs
 point to it.
+
+## 441. Help: a menu of names or a chapter menu
+
+A user with a chapter menu of thumbnails asked whether the menus `program` to
+`program-4` were needed. The manual said that a list of names makes them, but
+not how they differ from a chapter menu, that one of the two is enough, or
+what to change before deleting them (the disc's start and the title's end may
+point there). Both manuals now have a section on it, and "When something goes
+wrong" names the menu `program` and links to it. The chapter menu's label size
+is given as 2 or more, as the schema has it (§309), not 6 to 40.
+`tests/test_manual_menus.py` checks the section, the names of the settings it
+uses against the app's own, and the links.

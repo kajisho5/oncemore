@@ -369,7 +369,7 @@ Viewer**.
   index…** makes a title's chapter menu, six chapters a page, with their
   names and poster frames.
   In a title's properties, the settings of the generated chapter menu (how
-  many a page, the label size from 6 to 40, **Labels under the
+  many a page, the label size, 2 or more, **Labels under the
   pictures**, untick it for larger pictures without labels;
   **How the selected chapter is shown**: frames (automatic, every label's as high, or
   each fitted to its label), the label changing colour with no frame, or a
@@ -407,6 +407,34 @@ Viewer**.
   for the letterboxed one a 4:3 TV shows, so they stay on the buttons there
   too, for up to 18 buttons on a page. A page with more keeps one set, which
   a 4:3 TV shows off the buttons; *Check project* warns about it.
+
+### A menu of names or a chapter menu {#names-or-chapters}
+
+Both let the viewer choose an act or a chapter to play. **You do not need
+both.**
+
+* **Menu of names** (`program`, `program-2`...): a list of names and *PLAY
+  ALL*. **Add chapters from a list of names…** makes it by itself. Good for
+  many acts chosen from a list of words.
+* **Chapter menu** ("Chapters (title) 1/5"...): thumbnails with the chapters'
+  names, made with the generated chapter menu in the title's properties. Good
+  for choosing by the picture.
+
+With a chapter menu with thumbnails you can delete the menu of names. The
+chapters and their names stay.
+
+1. If **When the disc starts** in the disc's properties is `program`, choose
+   your top menu or the chapter menu instead.
+2. Do the same for **When it ends** and **Menu key opens** in the title's
+   properties.
+3. Right-click `program` in the Project panel and choose **Delete**; then the
+   pages from `program-2` on. Before deleting, oncemore lists the links that
+   would become *Stop*. If a button of your own menu is there, cancel, change
+   its link and delete again. **Edit > Undo** brings a menu back.
+4. **Check project** finds buttons and menus left with nowhere to go.
+
+Next time, tick **No menu of names** in the dialog of the list of names, and
+`program` is not made.
 
 ### Objects on a menu {#menu-objects}
 
@@ -774,6 +802,9 @@ Every command of the menu bar, with its shortcut:
   asset…** points the project to it again.
 * **Buttons overlap**: move them apart until the red outline goes; Check
   project names them.
+* **There is a menu `program` you did not make**: it is the list made from a
+  list of names. [A menu of names or a chapter menu](#names-or-chapters) says
+  whether you need it and how to delete it.
 * **A character is missing from a font**: the build stops instead of drawing
   an empty box. Choose a font that has it for that text (Properties > Font;
   add `.ttf` / `.otf` files to the project to use them).
