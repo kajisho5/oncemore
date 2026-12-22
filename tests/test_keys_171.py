@@ -185,7 +185,7 @@ class TestKeys(unittest.TestCase):
         page.locator("#stage").focus()
         box = btn.bounding_box()
         page.keyboard.press("Shift+F10")
-        self.check_menu(page, box, "Duplicate")
+        self.check_menu(page, box, "Choose where it goes…")
         page.screenshot(path=os.path.join(tempfile.gettempdir(), "oncemore-171-stage.png"))
         page.keyboard.press("Escape")
         self.assertEqual(self.active(page), "stage")
@@ -194,7 +194,7 @@ class TestKeys(unittest.TestCase):
         page.evaluate("() => document.activeElement.dispatchEvent(new MouseEvent('contextmenu',"
                       " {bubbles: true, cancelable: true, clientX: 5, clientY: 5}))")
         self.assertEqual(page.locator(".popup").count(), 1)
-        self.assertEqual(self.active(page), "item:Duplicate")
+        self.assertEqual(self.active(page), "item:Choose where it goes…")
         self.assertEqual(self.errors, [])
 
 
