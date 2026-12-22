@@ -2418,6 +2418,24 @@ release of each library oncemore carries and opens a draft pull request that
 takes it, with CI run on it; merging it is still a person's call
 (`python tools/vendor.py --outdated` shows the same list).
 
+### What the app starts and reads (for contributors)
+
+`tools/count_work.py` makes a disc of 10 menus and 30 titles, opens it in the
+app with stand-ins for ffmpeg, ffprobe and the other programs that count and
+pass on, and prints for each action (opening it, the check after an edit, a
+menu's preview, each view, the Monitor, a build made twice) the programs
+started, how many of them asked again about something that had not changed, the
+bytes read, the processor time, the most memory and the page's requests (§505):
+
+```sh
+python tools/count_work.py --engine rust/target/debug/oncemore-core            # the table
+python tools/count_work.py --engine ENGINE --detail --no-build --menus 3 --titles 5   # what was done again, by name
+```
+
+The Rust engine keeps what a program answered about a file, and the pictures
+drawn from it, until the file changes; `tests/test_2_speed.py` fails when a
+program is started again for something that did not.
+
 ### Reference outputs and timings (for contributors)
 
 `tools/golden.py` builds a fixed set of discs and compares what they are
