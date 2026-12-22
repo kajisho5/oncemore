@@ -12873,3 +12873,27 @@ the same project agreed), so the test compares slideshows on a DVD. A
 Blu-ray with link transitions numbers its transition clips by the
 transitions' file names, which differ between Python and Rust as above, so
 two clip numbers can be swapped; everything else matches.
+
+## 438. A release on the Rust engine carries its source
+
+§431 decided how 2.0 meets the LGPL for vtskit and bdmvkit, which the Rust
+engine links statically: the release ships the complete source, ready to
+build. This is that part.
+
+* `tools/source_archive.py` writes `oncemore-<version>-source.tar.gz` from the
+  commit with `git archive`. The engine depends on nothing but the four crates
+  in `rust/vendor`, so the archive builds without a download. It is refused
+  when a library's crate or licence text is missing from it.
+* `release.yml` makes it on the arm64 job and attaches it, with its line in
+  `SHA256SUMS`, when the "engine" input is `rust`. A 1.x release carries the
+  libraries as Python source inside the app and stays as it was.
+* The Rust build of the app has no `_vendor` folder, and with it the licence
+  texts were gone. They are now in `Contents/Resources/licenses/<library>`.
+* "About oncemore" shows `Credits.html`: the licences, a link to the release
+  and one to `docs/REBUILDING.md`, which says how to build the engine with a
+  changed library, put it into the app and sign the app again.
+
+`tests/test_source_archive.py` makes the archive and checks that every file
+under `rust/` is in it, that no crate comes from a registry, that an archive
+lacking a file is refused, and that the workflow, the app and both READMEs
+point to it.

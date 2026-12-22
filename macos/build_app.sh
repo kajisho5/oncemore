@@ -176,6 +176,16 @@ if [ "$ENGINE" = rust ]; then
      [ -n "$(find "$APP/Contents/Resources/app" -name '*.py' -print -quit)" ]; then
     echo "the Rust build carries Python" >&2; exit 1
   fi
+  # the licences of the libraries linked into the engine, and where their
+  # source is: "About oncemore" shows Credits.html (DECISIONS §438)
+  for lib in vtskit bdmvkit udfkit dvdcc; do
+    mkdir -p "$APP/Contents/Resources/licenses/$lib"
+    for f in COPYING COPYING.LESSER LICENSE NOTICE; do
+      [ ! -f "$ROOT/rust/vendor/$lib/$f" ] ||
+        cp "$ROOT/rust/vendor/$lib/$f" "$APP/Contents/Resources/licenses/$lib/"
+    done
+  done
+  sed "s/@VERSION@/$VERSION/g" "$ROOT/macos/Credits.html" > "$APP/Contents/Resources/Credits.html"
 else
   echo "==> oncemore package"
   cp -R "$ROOT/oncemore" "$APP/Contents/Resources/app/"

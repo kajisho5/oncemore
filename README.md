@@ -2310,7 +2310,14 @@ Changes to them are made and released in their own repositories, and
 oncemore carries a copy of each release (`oncemore/_vendor`, updated with
 `tools/vendor.py`), so it still installs with no dependencies. All four are
 carried so. Each copy carries its library's licence texts; the two LGPL
-libraries carry both `COPYING` (the GPL) and `COPYING.LESSER` (DECISIONS §431). On Blu-ray, bdmvkit writes the navigation (titles, playlists,
+libraries carry both `COPYING` (the GPL) and `COPYING.LESSER` (DECISIONS §431).
+A Mac app built on the Rust engine has the libraries linked into it, so its
+release carries `oncemore-<version>-source.tar.gz`, the complete source of the
+engine and the libraries. [docs/REBUILDING.md](docs/REBUILDING.md) says how to
+build it with a changed library and put it into the app; "About oncemore"
+links to both, and the licence texts are inside the app (DECISIONS §438).
+
+On Blu-ray, bdmvkit writes the navigation (titles, playlists,
 menus' commands, movie objects) and its files, the menus' button streams
 and the PGS subtitles; oncemore still encodes the clips and draws the menus
 and pop-up menus (each button's pictures) itself, until bdmvkit releases

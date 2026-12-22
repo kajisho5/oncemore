@@ -160,6 +160,17 @@ jobs:
           name: ffmpeg-sources
           path: dist/ffmpeg-arm64/sources/*
           if-no-files-found: error
+      # the source of the Rust engine and the libraries linked into it (GPL,
+      # LGPL; DECISIONS §438)
+      - name: The engine's source
+        if: matrix.arch == 'arm64' && inputs.engine == 'rust'
+        run: python3 tools/source_archive.py -o dist/engine-source
+      - uses: actions/upload-artifact@v6
+        if: matrix.arch == 'arm64' && inputs.engine == 'rust'
+        with:
+          name: engine-source
+          path: dist/engine-source/*
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.tag)
@@ -180,6 +191,11 @@ jobs:
         with:
           name: ffmpeg-sources
           path: dist/sources
+      - uses: actions/download-artifact@v7
+        if: inputs.engine == 'rust'
+        with:
+          name: engine-source
+          path: dist/sources
       - name: Checksums
         run: cd dist && sha256sum Oncemore-*.zip sources/* | sed 's| sources/| |' > SHA256SUMS && cat SHA256SUMS
       - name: Release
@@ -197,6 +213,7 @@ jobs:
           notes="docs/release-notes/$TAG.md"
           if [ -f "$notes" ]; then how=(--notes-file "$notes"); else how=(--generate-notes); fi
           # (run by hand: the tag is made on the commit the workflow ran on)
-          # (with the source of the app's ffmpeg, which the GPL asks for)
+          # (with the source of the app's ffmpeg and, for the Rust engine, of
+          # the engine and its libraries, which the GPL and the LGPL ask for)
           gh release create "$TAG" dist/Oncemore-*.zip dist/sources/* dist/SHA256SUMS --target "$GITHUB_SHA" \
             -R "$GITHUB_REPOSITORY" $kind "${how[@]}" --title "oncemore $TAG"
