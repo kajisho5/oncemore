@@ -89,7 +89,7 @@ pub struct ProdEnv<'a, 'h> {
     dvdcc: captions::Crate,
     udf: discimage::Crate,
     env_font: Option<String>,
-    candidates: Vec<String>,
+    candidates: menu::Candidates,
     py311: bool,
     runner: subtitles::RealRunner,
     plan: Option<Plan>,
@@ -99,7 +99,7 @@ pub struct ProdEnv<'a, 'h> {
 
 impl<'a, 'h> ProdEnv<'a, 'h> {
     pub fn new(t: &'a mut Tools<'h>, menu_tools: &'a mut Tools<'h>, rep: &'a mut Reporter, env_font: Option<String>,
-               candidates: Vec<String>, py311: bool) -> Self {
+               candidates: menu::Candidates, py311: bool) -> Self {
         ProdEnv {
             t,
             menu_tools: Some(menu_tools),
@@ -523,7 +523,7 @@ impl Env for ProdEnv<'_, '_> {
 /// build.menu_checks(project, font): (issues, warnings) of the menus laid
 /// out as the build lays them out (overlapping buttons; texts and buttons
 /// off the picture or outside the title-safe area)
-pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &[String]) -> Result<(Vec<Json>, Vec<String>)> {
+pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &menu::Candidates) -> Result<(Vec<Json>, Vec<String>)> {
     use crate::menu::El;
     let (mut issues, mut warnings): (Vec<Json>, Vec<String>) = (vec![], vec![]);
     if p.menus.is_empty() {
@@ -557,7 +557,7 @@ pub fn menu_checks(p: &Project, font: Option<&str>, candidates: &[String]) -> Re
         }
     };
     let res = (|| -> Result<()> {
-        let mut mb = MenuBuilder::new(p, &work, false, font, &mut t, &crate::gui::sys::SysFc, candidates.to_vec())?;
+        let mut mb = MenuBuilder::new(p, &work, false, font, &mut t, &crate::gui::sys::SysFc, candidates.clone())?;
         let fb = |m: Option<(i64, i64, i64, i64)>| m.map(|b| (b.0 as f64, b.1 as f64, b.2 as f64, b.3 as f64));
         // ink(name, text, el): the letters' (boxes, cut)
         fn ink(mb: &mut MenuBuilder, name: &str, text: &str, el: El, moved: El, w: i64, h: i64) -> Result<(Vec<(f64, f64, f64, f64)>, bool)> {
@@ -674,7 +674,7 @@ struct LinkRun<'x, 'h> {
     t: Option<&'x mut Tools<'h>>,
     mb: Option<MenuBuilder<'x, 'h>>,
     drawn: &'x Project,
-    candidates: Vec<String>,
+    candidates: menu::Candidates,
 }
 
 impl crate::linkfx::LinkHost for LinkRun<'_, '_> {
@@ -1039,7 +1039,7 @@ pub fn bluray_subtitles(
 /// "dvd", "bluray", "avchd", "iso" (a DVD image) or "bluray_iso"
 #[allow(clippy::too_many_arguments)]
 pub fn build_any(what: &str, p: &mut Project, out: &str, rep: &mut Reporter, fast: bool, keep_work: bool, cache: bool,
-                 iso_tool: &str, build_dir: Option<&str>, env_font: Option<String>, candidates: Vec<String>, py311: bool)
+                 iso_tool: &str, build_dir: Option<&str>, env_font: Option<String>, candidates: menu::Candidates, py311: bool)
                  -> Result<Json> {
     let bundled = crate::gui::sys::bundled_dir();
     let (mut h1, mut h2) = (ProcessHost::new(&bundled), ProcessHost::new(&bundled));

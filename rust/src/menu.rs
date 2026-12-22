@@ -12,6 +12,7 @@
 //! the caller's font list (`Fc`).
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use crate::captions::Dvdcc;
 use crate::encode::{self, Caches, EDisc, ETitle, Encoder, FitOpts};
@@ -284,10 +285,46 @@ fn err_with_chars<T>(message: String, extra: Vec<(&str, Json)>, chars: &[char]) 
     oncemore("OncemoreError", message, extra)
 }
 
+/// The system's fonts in the order _font_candidates() yields them. Each is
+/// looked for when it is asked for, as the Python's generator does, and kept:
+/// the first font that can draw the text ends the search (DECISIONS §481).
+#[derive(Clone)]
+pub struct Candidates(Arc<Mutex<Found>>);
+
+struct Found {
+    known: Vec<String>,
+    rest: Box<dyn Iterator<Item = String> + Send>,
+}
+
+impl Candidates {
+    pub fn new(rest: impl Iterator<Item = String> + Send + 'static) -> Self {
+        Candidates(Arc::new(Mutex::new(Found { known: vec![], rest: Box::new(rest) })))
+    }
+
+    fn at(&self, k: usize) -> Option<String> {
+        let mut f = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        while f.known.len() <= k {
+            let next = f.rest.next()?;
+            f.known.push(next);
+        }
+        Some(f.known[k].clone())
+    }
+
+    pub fn each(&self) -> impl Iterator<Item = String> + '_ {
+        (0..).map_while(|k| self.at(k))
+    }
+}
+
+impl From<Vec<String>> for Candidates {
+    fn from(v: Vec<String>) -> Self {
+        Candidates::new(v.into_iter())
+    }
+}
+
 /// find_font(explicit, text): the font for the menus' text. `env_font` is
 /// ONCEMORE_FONT; `candidates` the system's fonts in the order
 /// _font_candidates() finds them.
-pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, candidates: &[String]) -> Result<String> {
+pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, candidates: &Candidates) -> Result<String> {
     let explicit = explicit.filter(|x| !x.is_empty()).or(env_font.filter(|x| !x.is_empty()));
     if let Some(explicit) = explicit {
         if !pyos::isfile(explicit) {
@@ -320,20 +357,20 @@ pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, can
         }
         return Ok(explicit.to_string());
     }
-    let mut seen: Vec<&str> = vec![];
+    let mut seen: Vec<String> = vec![];
     let mut best: Option<(Vec<char>, String)> = None;
-    for path in candidates {
-        if seen.contains(&path.as_str()) {
+    for path in candidates.each() {
+        if seen.contains(&path) {
             continue;
         }
-        seen.push(path);
-        let lack = missing(path, text)?;
+        seen.push(path.clone());
+        let lack = missing(&path, text)?;
         if lack.as_ref().is_some_and(|l| l.is_empty()) {
-            return Ok(path.clone());
+            return Ok(path);
         }
         if let Some(lack) = lack {
             if best.as_ref().is_none_or(|b| lack.len() < b.0.len()) {
-                best = Some((lack, path.clone()));
+                best = Some((lack, path));
             }
         }
     }
@@ -365,7 +402,7 @@ pub fn find_font(explicit: Option<&str>, text: &str, env_font: Option<&str>, can
 
 /// disc_font(project, text, cue_text): the disc's menu font; one that
 /// cannot be found says where the characters it lacks are (§359)
-pub fn disc_font(p: &Project, text: Option<&str>, cue_text: &str, env_font: Option<&str>, candidates: &[String]) -> Result<String> {
+pub fn disc_font(p: &Project, text: Option<&str>, cue_text: &str, env_font: Option<&str>, candidates: &Candidates) -> Result<String> {
     let text = match text {
         Some(t) => t.to_string(),
         None => menu_text(p)?,
@@ -1023,7 +1060,7 @@ pub struct MenuBuilder<'a, 'h> {
     pub t: &'a mut Tools<'h>,
     pub fc: &'a dyn Fc,
     /// _font_candidates(): the system's fonts, the caller's
-    pub candidates: Vec<String>,
+    pub candidates: Candidates,
     pub font_path: Option<String>,
     pub work: String,
     pub logs: String,
@@ -1056,7 +1093,7 @@ impl<'a, 'h> MenuBuilder<'a, 'h> {
         font: Option<&str>,
         t: &'a mut Tools<'h>,
         fc: &'a dyn Fc,
-        candidates: Vec<String>,
+        candidates: Candidates,
     ) -> Result<MenuBuilder<'a, 'h>> {
         let w = join(work, "menus");
         pyos::makedirs(&w, true)?;

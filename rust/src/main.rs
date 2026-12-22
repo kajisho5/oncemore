@@ -1109,8 +1109,8 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
 }
 
 /// the parity6 driver's modules
-const STEP6: [&str; 15] = [
-    "report.", "scenes.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
+const STEP6: [&str; 16] = [
+    "report.", "scenes.", "soundlevels.", "avchd.", "iso.command", "iso.entries", "iso.make", "clips.",
     "slideshow.", "videots.", "titlebuttons.", "linkfx.", "bdmenu.", "convertmenu.", "printables.", "psdmenu.",
 ];
 

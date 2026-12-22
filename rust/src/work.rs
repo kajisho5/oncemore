@@ -53,7 +53,7 @@ pub struct Checked {
 
 impl Cx {
     /// menu._font_candidates()
-    pub fn candidates(&self) -> Vec<String> {
+    pub fn candidates(&self) -> menu::Candidates {
         crate::clirun::font_candidates(&self.home)
     }
 

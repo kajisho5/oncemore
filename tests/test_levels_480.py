@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 from oncemore import soundlevels
 from oncemore.errors import OncemoreError
@@ -140,8 +141,9 @@ class TestThePage(unittest.TestCase):
                 if token.cancelled:
                     stopped.set()
             token.check()
-        real, soundlevels.measure = soundlevels.measure, slow
-        self.addCleanup(setattr, soundlevels, "measure", real)
+        patch = mock.patch.object(soundlevels, "measure", slow)
+        patch.start()
+        self.addCleanup(patch.stop)
         page.evaluate("select('title', 'usual')")
         page.click("#ti-level-go")
         until(page, "!!document.querySelector('#ti-level-stop')")

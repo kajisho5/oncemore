@@ -526,7 +526,7 @@ fn model(m: &Menu) -> Json {
 }
 
 struct Ctx {
-    candidates: Vec<String>,
+    candidates: menu::Candidates,
     env_font: Option<String>,
     root: String,
     assets: HashMap<i64, MenuAssets>,
@@ -684,7 +684,7 @@ fn build(args: &[Json], built: Built) -> Result<Json> {
     };
     let fc = CaseFc { spec: opts.get("fc").cloned().unwrap_or(Json::Null) };
     let mut cx = Ctx {
-        candidates: strings(&opts.get("candidates").cloned().unwrap_or(Json::Null)),
+        candidates: strings(&opts.get("candidates").cloned().unwrap_or(Json::Null)).into(),
         env_font: settings::Env::getenv(&w, "ONCEMORE_FONT"),
         root: w.root.clone(),
         assets: HashMap::new(),

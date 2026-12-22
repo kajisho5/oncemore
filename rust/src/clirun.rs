@@ -20,7 +20,7 @@ use crate::json::{self, Json};
 use crate::labels;
 use crate::model::{Disc, Project, Slideshow, Title};
 use crate::report::Reporter;
-use crate::{chapterfile, cli, convertmenu, fontcheck, fontfaces, graph, namelist, presets, project, py, pyos, pypath};
+use crate::{chapterfile, cli, convertmenu, fontcheck, fontfaces, graph, menu, namelist, presets, project, py, pyos, pypath};
 use crate::{simulate, slideshow, unicode};
 
 /// The exit status of a command that is not ported yet (EX_UNAVAILABLE):
@@ -382,12 +382,13 @@ fn which(prog: &str) -> Option<String> {
     None
 }
 
-/// menu._font_candidates(): where an installed menu font is looked for, in order.
-pub fn font_candidates(home: &str) -> Vec<String> {
-    let mut out = vec![];
+/// menu._font_candidates(): where an installed menu font is looked for, in
+/// order, each place when the ones before it had none that will do (§481).
+pub fn font_candidates(home: &str) -> menu::Candidates {
     let mac = ["/System/Library/Fonts".to_string(), "/Library/Fonts".to_string(), pypath::expanduser("~/Library/Fonts", home)];
-    for d in &mac {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
+    let in_folder = |d: String| {
+        let mut out = vec![];
+        let Ok(rd) = std::fs::read_dir(&d) else { return out };
         let names: Vec<(String, String)> = rd
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -396,10 +397,11 @@ pub fn font_candidates(home: &str) -> Vec<String> {
         for want in MAC_FONT_NAMES {
             // (the last of the names that normalize alike, as a dict keeps it)
             if let Some((_, real)) = names.iter().rev().find(|(k, _)| *k == nfc(want)) {
-                out.push(pypath::join(d, real));
+                out.push(pypath::join(&d, real));
             }
         }
-    }
+        out
+    };
     let globs = [
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc".to_string(),
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc".into(),
@@ -419,23 +421,16 @@ pub fn font_candidates(home: &str) -> Vec<String> {
         "/System/Library/Fonts/Supplemental/Arial Bold.ttf".into(),
         "/System/Library/Fonts/Helvetica.ttc".into(),
     ];
-    for g in &globs {
-        out.extend(glob(g));
-    }
-    if let Some(fc) = which("fc-match") {
-        for q in ["Noto Sans CJK JP:bold", "sans-serif:bold"] {
-            let p = std::process::Command::new(&fc)
-                .args(["-f", "%{file}", q])
-                .stdin(std::process::Stdio::null())
-                .output()
-                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                .unwrap_or_default();
-            if !p.is_empty() && pyos::isfile(&p) {
-                out.push(p);
-            }
-        }
-    }
-    out
+    let asked = ["Noto Sans CJK JP:bold", "sans-serif:bold"].into_iter().filter_map(|q| {
+        let p = std::process::Command::new(which("fc-match")?)
+            .args(["-f", "%{file}", q])
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        (!p.is_empty() && pyos::isfile(&p)).then_some(p)
+    });
+    menu::Candidates::new(mac.into_iter().flat_map(in_folder).chain(globs.into_iter().flat_map(|g| glob(&g))).chain(asked))
 }
 
 /// menu.find_font(explicit) with no text: the font's path (None where
@@ -445,7 +440,7 @@ fn find_font(explicit: Option<&str>, home: &str) -> Option<String> {
         return if pyos::isfile(e) { Some(e.to_string()) } else { None };
     }
     let mut seen = std::collections::HashSet::new();
-    for p in font_candidates(home) {
+    for p in font_candidates(home).each() {
         if !seen.insert(p.clone()) {
             continue;
         }
