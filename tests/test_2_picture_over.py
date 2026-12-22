@@ -146,6 +146,11 @@ class Joined(Over):
 
 
 class Place(Over):
+    @staticmethod
+    def put(p, x):
+        open(p, 'wb').write(x)
+        return p
+
     def boxes(self, stream, w, h, at=150):
         """The box of what is bright in picture 5, as fractions of the frame."""
         d = self.raw(stream, 5, "format=gray")
@@ -205,6 +210,7 @@ class Place(Over):
                            f"drawtext=fontfile={os.path.join(d, 'f.ttf')}:text=Recital:x=420:y=375:fontsize=150:fontcolor=0xFFE000@0.502:"
                            "borderw=6:bordercolor=0x200040:shadowcolor=0x000000@0.627:shadowx=11:shadowy=11,scale=480:270:flags=area,format=rgb24", "-f", "rawvideo", "-")
         self.assertTrue(tools.find("ffmpeg"))
+        if os.environ.get("KEEP"): [self.ffmpeg("-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "480x270", "-i", self.put(os.environ["KEEP"] + n, x), os.environ["KEEP"] + n + ".png") for n, x in (("got", got), ("want", want))]
         far = [abs(a - b) for a, b in zip(got, want)]
         self.assertLess(sum(far) / len(far), 3)
         # where the letters are, and not only the film round them

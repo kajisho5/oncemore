@@ -280,7 +280,7 @@ fn drawing(b: &mut MenuBuilder, o: &TitleOverlay, k: usize, input: usize, m: &Ma
                 None
             };
             for (i, c) in colours.iter().enumerate() {
-                let flat = format!("color=c={c}:s={w}x{h}:d=1,format=rgb24");
+                let flat = format!("color=c={c}:s={w}x{h}:r=1:d=1,format=rgb24");
                 out.push(match pivot {
                     None => format!("{flat},{draw}{to_frame}[d{k}_{i}]"),
                     Some((cx, cy, r)) => format!(
@@ -320,7 +320,7 @@ fn drawing(b: &mut MenuBuilder, o: &TitleOverlay, k: usize, input: usize, m: &Ma
                 }
                 out.push(format!(
                     "[s{k}_{i}]split[a{k}_{i}][b{k}_{i}];[a{k}_{i}]format=rgb24,drawbox=x=0:y=0:w=iw:h=ih:color={c}:t=fill[k{k}_{i}];\
-                     [k{k}_{i}][b{k}_{i}]overlay=0:0:format=rgb,{fit},format=rgb24[l{k}_{i}];color=c={c}:s={w}x{h}:d=1,format=rgb24[c{k}_{i}];\
+                     [k{k}_{i}][b{k}_{i}]overlay=0:0:format=rgb,{fit},format=rgb24[l{k}_{i}];color=c={c}:s={w}x{h}:r=1:d=1,format=rgb24[c{k}_{i}];\
                      [c{k}_{i}][l{k}_{i}]overlay={px}:{py_}:format=rgb{to_frame}[d{k}_{i}]"
                 ));
             }

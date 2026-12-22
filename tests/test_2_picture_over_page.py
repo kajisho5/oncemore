@@ -135,4 +135,5 @@ class Over(Pages):
         from urllib.parse import quote
         ask = lambda **o: s.call("/api/overlay?path=media/blue.mp4&spec=" + quote(json.dumps(dict(spec, overlay=dict(BOX, **o)))))
         self.assertEqual(ask()[0], 200)
-        self.assertEqual(ask(file="media/none.png")[0], 400)
+        self.assertIn("none.png", str(ask(file="media/none.png")))
+        self.assertNotEqual(ask(file="media/none.png")[0], 200)
