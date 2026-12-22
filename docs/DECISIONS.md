@@ -12948,6 +12948,38 @@ under `rust/` is in it, that no crate comes from a registry, that an archive
 lacking a file is refused, and that the workflow, the app and both READMEs
 point to it.
 
+## 439. Rust port, step 11a: the free-space check
+
+§437 left one thing out: the Rust core did not ask for the disk's free space,
+so a disk too full was said by the write that failed. `space.check` was
+ported (step 3), but had no real disk to ask. Now it has, in the five places
+Python calls it: a build's plan (DVD and Blu-ray, folders and images),
+`transcode` for a DVD and for a Blu-ray, an upload in the app, and
+`import_media` in the MCP server. It refuses before anything is written, with
+Python's message, hint and details (`problem: "no_space"`, `needed`, `free`,
+`folder`), and warns when less than 10 % more is free. A refused upload is
+still read to its end, so the page gets the answer.
+
+* **The call** (`space::disk_usage`): `statvfs` on Linux, `statfs` on macOS.
+  Python's `os.statvfs` does the same there (cpython's posixmodule.c, 3.13):
+  macOS's `statvfs` counts blocks in 32 bits, which overflow at 16 TB with
+  blocks of 4 KB; `statfs` counts in 64. On an Intel Mac the symbol is
+  `statfs$INODE64`, as the plain name fills the older struct. The layouts are
+  those of glibc's `bits/statvfs.h` and Apple's `sys/mount.h`; a unit test
+  holds their sizes (112 and 2168 bytes).
+* A folder given relative to the current one is made absolute, as Python
+  does; the port refused it.
+* **For the tests**, `$ONCEMORE_TEST_FREE_SPACE` (bytes) answers in the
+  disk's place. It is read by the Rust core only; Python gets the same number
+  through a `sitecustomize` module the tests write.
+
+Tests, all in the no-skip CI step (§424): `RustParity.test_disk_usage`
+(total, used and free against `shutil.disk_usage` on real folders, and
+folders that are not there), `RustCommandLine.test_no_free_space` (every
+command that checks, refused, and one run with just enough and its warning),
+`RustGuiMedia.test_no_free_space` and `test_more_than_the_disk` (the real
+disk asked for a million gigabytes), `RustMcpParity.test_no_free_space`.
+
 ## 441. Help: a menu of names or a chapter menu
 
 A user with a chapter menu of thumbnails asked whether the menus `program` to

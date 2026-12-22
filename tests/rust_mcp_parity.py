@@ -35,7 +35,7 @@ import tempfile
 import time
 import unittest
 
-from tests.rust_gui_parity import CARGO, build_rust
+from tests.rust_gui_parity import CARGO, build_rust, full_disk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODERN = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -583,6 +583,30 @@ class RustMcpParity(unittest.TestCase):
         self.assertGreater(len(ok), 4)
         for r in replies:
             self.assertNotIn("not_ported", json.dumps(r))
+
+    def test_no_free_space(self):
+        # import_media on a disk said to be full: refused before the copy (§439)
+        s = Session("full disk")
+        big = os.path.join(self.template, "big.mp4")
+        with open(big, "wb") as f:
+            f.truncate(5 * 10 ** 9)
+        self.addCleanup(os.remove, big)
+        d = os.path.join(self.folder, "basic")
+        with open(os.path.join(self.template, "small.mp4"), "wb") as f:
+            f.write(b"x" * 900)
+        self.addCleanup(os.remove, os.path.join(self.template, "small.mp4"))
+        for name in ("small.mp4", "big.mp4"):
+            s.call("import_media", folder=d, files=[os.path.join(self.folder, name)])
+        env = dict(self.env, **full_disk(os.path.join(self.tmp, "full"), 1000))
+        out = [self.serve(rust, s.lines, env=env) for rust in (False, True)]
+        self.assertEqual(out[0][:2], out[1][:2])
+        self.assertEqual(sorted(out[0][3]), sorted(out[1][3]))
+        small, large = (r["result"] for r in self.replies(out[1]))
+        self.assertFalse(small["isError"])
+        self.assertTrue(large["isError"])
+        self.assertIn("not enough free space: the imported file need about 5.0 GB", large["content"][0]["text"])
+        self.assertIn("basic/media/small.mp4", out[1][3])
+        self.assertNotIn("basic/media/big.mp4", out[1][3])
 
     def test_interactive(self):
         # an assistant waits for each answer before it sends the next line

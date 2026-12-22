@@ -1075,8 +1075,18 @@ fn post_upload(ctx: &mut Ctx) -> Res<()> {
         n += 1;
     }
     let mut remaining = ctx.content_length()?;
-    // (space.check: the free space of the disk is not known to the standard
-    // library; a full disk is said by the write that fails, §416)
+    if let Err(e) = crate::space::check_here(&target, remaining, "the imported file") {
+        // (read, not kept: the page then gets the answer; §188)
+        let mut buf = vec![0u8; 1 << 20];
+        while remaining > 0 {
+            let want = (remaining as usize).min(buf.len());
+            match std::io::Read::read(&mut ctx.conn.reader, &mut buf[..want]) {
+                Ok(got) if got > 0 => remaining -= got as i64,
+                _ => break,
+            }
+        }
+        return Err(e.into());
+    }
     let part = format!("{dest}.part");
     {
         use std::io::{Read, Write};

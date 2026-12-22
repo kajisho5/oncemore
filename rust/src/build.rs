@@ -52,10 +52,9 @@ pub trait Host {
         use std::os::unix::fs::MetadataExt;
         std::fs::metadata(path).ok().map(|m| m.dev())
     }
-    /// shutil.disk_usage(path).free (None: OSError, or not known: the
-    /// standard library cannot ask)
-    fn free_space(&self, _path: &str) -> Option<i64> {
-        None
+    /// shutil.disk_usage(path).free (None: OSError)
+    fn free_space(&self, path: &str) -> Option<i64> {
+        crate::space::free(path)
     }
     /// os.stat(path): (st_size, st_mtime_ns)
     fn stat(&self, path: &str) -> Option<(u64, i64)> {

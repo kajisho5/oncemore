@@ -1,11 +1,108 @@
 //! oncemore.space: free disk space checked before a job writes much
 //! (DECISIONS §188). The disks are asked through `build::Host`.
 
-use crate::build::{dirname, normpath, Host};
+use crate::build::{dirname, Host};
 use crate::errors::{raise, Result};
 use crate::json::Json;
 
 pub const MARGIN: f64 = 0.10;
+
+// (as Python's os.statvfs asks: statvfs on Linux; on macOS statfs, whose
+// counts have 64 bits where statvfs's have 32, which overflow at 16 TB)
+
+/// struct statvfs of a 64-bit Linux (bits/statvfs.h): the counts are in
+/// f_frsize bytes
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[repr(C)]
+struct FsStat {
+    f_bsize: u64,
+    f_frsize: u64,
+    f_blocks: u64,
+    f_bfree: u64,
+    f_bavail: u64,
+    f_files: u64,
+    f_ffree: u64,
+    f_favail: u64,
+    f_fsid: u64,
+    f_flag: u64,
+    f_namemax: u64,
+    f_spare: [i32; 6],
+}
+
+/// struct statfs of macOS with 64-bit inodes (sys/mount.h): the counts are
+/// in f_bsize bytes
+#[cfg(target_os = "macos")]
+#[repr(C)]
+struct FsStat {
+    f_bsize: u32,
+    f_iosize: i32,
+    f_blocks: u64,
+    f_bfree: u64,
+    f_bavail: u64,
+    f_files: u64,
+    f_ffree: u64,
+    f_fsid: [i32; 2],
+    f_owner: u32,
+    f_type: u32,
+    f_flags: u32,
+    f_fssubtype: u32,
+    f_fstypename: [u8; 16],
+    f_mntonname: [u8; 1024],
+    f_mntfromname: [u8; 1024],
+    f_flags_ext: u32,
+    f_reserved: [u32; 7],
+}
+
+#[cfg(any(all(target_os = "linux", target_pointer_width = "64"), target_os = "macos"))]
+extern "C" {
+    #[cfg_attr(target_os = "linux", link_name = "statvfs")]
+    // (on Intel Macs the plain name is the older struct's, with 32-bit inodes)
+    #[cfg_attr(all(target_os = "macos", target_arch = "x86_64"), link_name = "statfs$INODE64")]
+    #[cfg_attr(all(target_os = "macos", not(target_arch = "x86_64")), link_name = "statfs")]
+    fn fs_stat(path: *const std::ffi::c_char, buf: *mut FsStat) -> std::ffi::c_int;
+}
+
+/// shutil.disk_usage(path): (total, used, free) in bytes; None: OSError
+#[cfg(any(all(target_os = "linux", target_pointer_width = "64"), target_os = "macos"))]
+pub fn disk_usage(path: &str) -> Option<(i64, i64, i64)> {
+    let c = std::ffi::CString::new(path).ok()?;
+    let mut st = std::mem::MaybeUninit::<FsStat>::zeroed();
+    // SAFETY: `st` is the struct the system's headers give this call, and
+    // zeros are a value of it
+    let st = unsafe {
+        if fs_stat(c.as_ptr(), st.as_mut_ptr()) != 0 {
+            return None;
+        }
+        st.assume_init()
+    };
+    #[cfg(target_os = "linux")]
+    let block = st.f_frsize as i128;
+    #[cfg(target_os = "macos")]
+    let block = st.f_bsize as i128;
+    let bytes = |blocks: i128| i64::try_from(blocks * block).unwrap_or(i64::MAX);
+    let (all, free) = (st.f_blocks as i128, st.f_bfree as i128);
+    Some((bytes(all), bytes(all - free), bytes(st.f_bavail as i128)))
+}
+
+/// (another system: not known, and the check is left out)
+#[cfg(not(any(all(target_os = "linux", target_pointer_width = "64"), target_os = "macos")))]
+pub fn disk_usage(_path: &str) -> Option<(i64, i64, i64)> {
+    None
+}
+
+/// shutil.disk_usage(path).free. $ONCEMORE_TEST_FREE_SPACE, a number of
+/// bytes, answers in its place: the parity tests' full disk.
+pub fn free(path: &str) -> Option<i64> {
+    if let Some(n) = std::env::var("ONCEMORE_TEST_FREE_SPACE").ok().and_then(|v| v.parse().ok()) {
+        return Some(n);
+    }
+    disk_usage(path).map(|x| x.2)
+}
+
+/// check([(folder, n, what)]) of this computer, with no reporter
+pub fn check_here(folder: &str, n: i64, what: &str) -> Result<()> {
+    check(&[(folder.to_string(), Json::Int(n), what.to_string())], &crate::build::Disk, &mut vec![]).map(|_| ())
+}
 
 /// gb(n)
 pub fn gb(n: f64) -> String {
@@ -13,7 +110,7 @@ pub fn gb(n: f64) -> String {
 }
 
 fn existing(folder: &str, host: &dyn Host) -> String {
-    let mut folder = normpath(folder);
+    let mut folder = crate::pypath::abspath(folder);
     while !host.is_dir(&folder) {
         let up = dirname(&folder);
         if up == folder {
@@ -49,9 +146,6 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
         };
         if matches!(n, Json::Int(_) | Json::Float(_)) && n.f() <= 0.0 {
             continue;
-        }
-        if !folder.starts_with('/') {
-            return raise("NotPorted", "a relative folder");
         }
         let place = existing(folder, host);
         let Some(dev) = host.device(&place) else {
@@ -124,4 +218,18 @@ pub fn check(needs: &[(String, Json, String)], host: &dyn Host, warnings: &mut V
         ]));
     }
     Ok(Json::Arr(out))
+}
+
+#[cfg(test)]
+mod tests {
+    /// The sizes the C headers give the structs
+    #[test]
+    #[cfg(any(all(target_os = "linux", target_pointer_width = "64"), target_os = "macos"))]
+    fn the_struct_is_the_systems() {
+        let size = std::mem::size_of::<super::FsStat>();
+        assert_eq!(size, if cfg!(target_os = "macos") { 2168 } else { 112 });
+        let (total, used, free) = super::disk_usage("/").unwrap();
+        assert!(total > 0 && (0..=total).contains(&used) && (0..=total).contains(&free));
+        assert_eq!(super::disk_usage("/nothing/here"), None);
+    }
 }

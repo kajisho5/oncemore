@@ -151,6 +151,33 @@ class RustParity(unittest.TestCase):
         self.assertEqual(py.stdout, rs.stdout)
         return py
 
+    def test_disk_usage(self):
+        # the disk itself, asked by statvfs (statfs on macOS): the same
+        # total as Python's shutil.disk_usage, and the same free bytes when
+        # nothing was written between the two (DECISIONS §439)
+        missing = ["/nothing/here", os.path.join(ROOT, "README.md", "x"), "/a\0b"]
+        with tempfile.TemporaryDirectory() as tmp:
+            def usage(folder):
+                r = subprocess.run([BIN, "parity", os.path.join(tmp, f"{names[folder]}.json")], capture_output=True, check=True)
+                return json.loads(r.stdout)["ok"]
+
+            folders = ["/", os.path.realpath(tempfile.gettempdir()), ROOT, "/dev"]
+            names = {folder: k for k, folder in enumerate(folders + missing)}
+            for folder, k in names.items():         # (all written before the disk is asked)
+                with open(os.path.join(tmp, f"{k}.json"), "w", encoding="utf-8") as f:
+                    json.dump([{"fn": "space.disk_usage", "args": [folder]}], f)
+            for folder in folders:
+                for _ in range(50):                 # (other programs write to it too)
+                    py, rs = list(shutil.disk_usage(folder)), usage(folder)
+                    self.assertEqual(rs[0], py[0], folder)
+                    if rs == py:
+                        break
+                self.assertEqual(rs, py, folder)
+            for folder in missing:
+                with self.assertRaises((OSError, ValueError)):
+                    shutil.disk_usage(folder)
+                self.assertIsNone(usage(folder), folder)
+
     def test_errors(self):
         self.check("errors")
 
@@ -1152,7 +1179,8 @@ class RustCommandLine(unittest.TestCase):
             shutil.copytree(template, folder)
             env = dict(os.environ, COLUMNS="80", PYTHONPATH=ROOT, HOME=os.path.join(folder, "home"),
                        ONCEMORE_CONFIG=os.path.join(folder, "config"),
-                       ONCEMORE_CACHE=os.path.join(folder, "cache"), **(extra_env or {}))
+                       ONCEMORE_CACHE=os.path.join(folder, "cache"))
+            env.update(extra_env or {})
             side = []
             for argv in runs:
                 r = subprocess.run(cmd + argv, capture_output=True, text=True, cwd=folder, env=env,
@@ -1262,6 +1290,36 @@ class RustCommandLine(unittest.TestCase):
         out = self.both_run(ws, runs, {"PATH": path})
         self.assertEqual([x[0] for x in out[:2]], [0, 0], out[:2])
         self.assertIn(1, [x[0] for x in out])
+
+    def test_no_free_space(self):
+        # every command that checks the free space, on a disk said to be
+        # full, and one with just enough: the warning (DECISIONS §439)
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg is not installed")
+        from tests.rust_gui_parity import full_disk
+        ws = self.media_space("full")
+        shutil.copytree(os.path.join(ws, "basic"), os.path.join(ws, "hd"))
+        path = os.path.join(ws, "hd", "project.oncemore.json")
+        with open(path) as f:
+            data = json.load(f)
+        with open(path, "w") as f:
+            json.dump(dict(data, disc=dict(data["disc"], format="bluray")), f)
+        both = lambda *a: [list(a), list(a) + ["--json"]]
+        full = os.path.join(self.tmp, "full-python")
+        out = self.both_run(ws, both("build", "basic", "-o", "o", "--fast") + both("iso", "basic", "-o", "x.iso", "--fast")
+                            + both("transcode", "basic", "--fast") + both("export-mp4", "basic", "-o", "mp4", "--fast")
+                            + both("build", "basic", "-o", "web", "--format", "web", "--fast")
+                            + both("build", "basic", "-o", "bd", "--format", "bluray", "--fast")
+                            + both("iso", "basic", "-o", "bd.iso", "--format", "bluray", "--fast")
+                            + both("transcode", "hd", "--fast")
+                            + both("queue", "basic"), full_disk(full, 1000))
+        refused = [x for x in out if "not enough free space" in x[1] + x[2]]
+        self.assertGreater(len(refused), 13, out)
+        said = [json.loads(ln) for ln in out[5][1].splitlines()]
+        needed = next(e["needed"] for e in said if e.get("problem") == "no_space")
+        out = self.both_run(ws, both("transcode", "basic", "--fast")[1:], full_disk(full, needed + 1))
+        self.assertEqual(out[0][0], 0, out)
+        self.assertIn("little free space", out[0][1])
 
     def test_requests_and_queue(self):
         # request, build and iso from a build request (--request, --confirm,

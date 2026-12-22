@@ -818,6 +818,10 @@ fn call(f: &str, args: &[Json], files: &mut Files) -> Result<Json> {
             }
         }
         "request.request" => return request_case(args, files),
+        "space.disk_usage" => match space::disk_usage(a(0).as_str().unwrap()) {
+            Some((total, used, free)) => Json::Arr(vec![Json::Int(total), Json::Int(used), Json::Int(free)]),
+            None => Json::Null,
+        },
         "space.gb" => Json::Str(space::gb(py::to_float(&a(0))?)),
         "space.check" => {
             struct Disks(Json);

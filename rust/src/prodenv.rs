@@ -482,10 +482,8 @@ impl Env for ProdEnv<'_, '_> {
     fn ids(&self) -> (i64, i64) {
         (std::process::id() as i64, 1)
     }
-    fn free_space(&mut self, _path: &str) -> Option<i64> {
-        // (not asked of the disk yet: the check is left out, as Python
-        // leaves it out when the disk cannot say)
-        None
+    fn free_space(&mut self, path: &str) -> Option<i64> {
+        crate::space::free(path)
     }
     fn udf(&self) -> &dyn Udf {
         &self.udf
