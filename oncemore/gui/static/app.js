@@ -9487,7 +9487,8 @@ function dragReorder(rows, move) {
       to = near(e);
       if (to !== k) rows[to].el.classList.add("reorder-to");
     };
-    const up = () => {
+    const up = (e) => {
+      mv(e);                                // (where it is let go, whatever moves the browser left out)
       window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
       r.el.classList.remove("reordering"); rows[to]?.el.classList.remove("reorder-to");
       if (!started) return;
@@ -9537,7 +9538,8 @@ function startWhip(ev, apply, origin) {
     if (cur?.el !== tg?.el) { cur?.el.classList.remove("whip-target"); tg?.el.classList.add("whip-target"); }
     cur = tg;
   };
-  const up = () => {
+  const up = (e) => {
+    move(e);                                // (where it is let go, whatever moves the browser left out)
     window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
     svg.remove(); cur?.el.classList.remove("whip-target");
     if (cur) apply(cur.action);
@@ -9651,7 +9653,8 @@ async function drawRouting(stage, menu, scale, sx) {
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".stage .el.button");
       if (el !== over) { over?.classList.remove("drop-target"); el?.classList.add("drop-target"); over = el; }
     };
-    const up = () => {
+    const up = (e) => {
+      move(e);
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       line.remove(); over?.classList.remove("drop-target");
       const to = over && menu.buttons[Number(over.dataset.i)];

@@ -13638,3 +13638,20 @@ moment lost the new one.
   own progress and is not waited for: it can take minutes.
 
 `tests/test_held_473.py`.
+
+## 474. What is dragged goes where it is let go, and no text is selected on the way
+
+The page's tests were run for the first time in WebKit, the engine of the Mac app
+(until now only in Chromium). Two of the eight that failed there showed faults of the
+app; the others were the tests' own ways of asking.
+
+* **Let go is the place.** The pick whip, a row moved in a list and a route's arrow
+  took the place of the last *move*, not of the letting go. A browser may join the
+  moves of a quick drag and leave the last one out, and then the link was not made,
+  or went to what was passed on the way. The place where it is let go is now looked
+  at itself.
+* **`-webkit-user-select`.** WebKit knows `user-select` by its own name only, so the
+  words of the timeline, a menu's picture and the pick whip could be selected while
+  dragging in the Mac app. Every rule has both names, and a test sees to it.
+
+`tests/test_let_go_474.py`.

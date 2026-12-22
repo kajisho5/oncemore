@@ -127,7 +127,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .lib-item .sw { height: 34px; border-radius: var(--r-sm); background: var(--c-picture); display: flex; align-items: center; justify-content: center; font-weight: 700; }
 
 /* timeline panel */
-.tl { position: relative; min-width: 100%; user-select: none; }
+.tl { position: relative; min-width: 100%; user-select: none; -webkit-user-select: none; }
 .tl-ruler { position: relative; height: 22px; border-bottom: 1px solid var(--line); cursor: pointer; background: var(--c-bg-2); }
 .tl-ruler .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); font-size: var(--fs-2xs); color: var(--muted); padding-left: 3px; font-family: var(--font-mono); }
 .tl-lane { position: relative; height: 30px; border-bottom: 1px solid var(--line); }
@@ -228,7 +228,7 @@ h3 { font-size: max(12px, var(--fs-sm)); margin: 18px 0 8px; color: var(--muted)
 .stage-wrap { display: flex; justify-content: center; }
 .stage {
   position: relative; overflow: hidden; background: var(--c-picture); box-shadow: 0 0 0 1px var(--line);
-  user-select: none; touch-action: none;
+  user-select: none; -webkit-user-select: none; touch-action: none;
 }
 .stage .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .stage .safe { position: absolute; border: 1px dashed rgba(255,255,255,.18); pointer-events: none; }
@@ -458,7 +458,7 @@ table.shortcuts td.mono { font-family: var(--font-mono); text-align: right; whit
 .stage.tool-rotate .el { cursor: grab; }
 .stage .overlap { position: absolute; border: 2px solid var(--c-danger); pointer-events: none; z-index: 5; }
 /* the pick whip */
-.whip { display: inline-block; margin-left: 4px; color: var(--c-kind-remote); cursor: crosshair; font-size: var(--fs-md); line-height: 1; user-select: none; }
+.whip { display: inline-block; margin-left: 4px; color: var(--c-kind-remote); cursor: crosshair; font-size: var(--fs-md); line-height: 1; user-select: none; -webkit-user-select: none; }
 .whip:hover { color: var(--c-accent-text); }
 svg.whip-line { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
 svg.whip-line line { stroke: var(--c-kind-remote); stroke-width: 2; stroke-dasharray: 5 3; }

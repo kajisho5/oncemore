@@ -611,7 +611,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   highlights included).
 * **Pick whip**: drag the ◎ next to a button's link (or a title's *When it ends*,
   or the disc's first play) to a title, menu or playlist in the project panel
-  or the flowchart. In the **flowchart**, drag from one item to another to link
+  or the flowchart: what you let go on is what it links to (§474). In the **flowchart**, drag from one item to another to link
   them (first play, *When it ends*, or — from one of the buttons listed under a
   menu, or after picking it — a menu's button); a title, menu or playlist
   dragged in from the project panel links by where it lands (the disc: first
