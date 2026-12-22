@@ -1042,6 +1042,7 @@ input.off { opacity: .45; }
 .open-list { padding: var(--sp-2); }
 .monitor.empty .open-list { text-align: center; }
 .monitor.empty .open-list .row { justify-content: center; }
+#ss-viewer:has(#player[hidden]) { cursor: pointer; }
 .flow-svg .edge-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
 .flow-svg .edge-hit.idle { pointer-events: none; }
 .flow-svg .edge.over { opacity: 1; stroke-width: 2.6; }

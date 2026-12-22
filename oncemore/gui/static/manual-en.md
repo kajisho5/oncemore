@@ -438,6 +438,10 @@ Viewer**.
 * **Menu > Add button**, **Add text**, **Add rectangle** and **Add picture…**
   add objects; so do the Tools strip and its keys (T: click where the text
   goes).
+* **The background of a chapter menu**: click an empty part of the chapter menu's picture, and change it in Properties on the
+  right: **Background image**, **Background colour**, **Music**, **Motion background**, the heading and the colour set. **All 5 pages** and
+  **Only page 2** at the top choose whether it is for every page or for the one you see. **Import…** beside a list brings in a file
+  that is not in the project yet, and uses it there. A picture, a video or a sound dropped onto the chapter menu's picture does it too.
 * The background is a picture, a video (a *motion menu*) or a colour; a
   menu can have music. Drop a picture onto the menu with Alt (⌥) to make it
   the background, a sound to make it the music.
@@ -499,6 +503,8 @@ Next time, tick **No menu of names** in the dialog of the list of names, and
 
 * On a menu of several pages, a page whose background, music, colours or text size differ from the others has the button
   **Same look on all 2 pages** (or as many as there are) in Properties: the other pages get its look.
+* A menu with pages (**Add new page**) can have a background, a background colour, music and a motion background of its own on each page: choose
+  **Only page 2** in its Properties.
 * When a chapter menu the app makes needs fewer pages, a button that opened
   a page now gone opens the last one.
 * Click to select; Shift-click (or ⌘-click) or a box dragged around objects
@@ -656,6 +662,7 @@ Title keys).
 
 * Boxes a viewer can never reach, and menus they cannot leave, are outlined
   in red. Items nothing leads to sit in a *Not used* row at the bottom.
+* Click a line to open the setting it comes from (a button, *When it ends* …). Where lines lie on top of each other, you are asked which.
 * Click a box to edit it. Drag from one item to another to link them; a
   title, menu or playlist dragged in from the Project panel links by where
   it lands.
@@ -1088,6 +1095,10 @@ name too, or use **Skip at the start**. Then make the list again. See
 [Chapters](#chapters).
 
 ### Pictures and letters {#faq-look}
+
+**Can a chapter menu have a picture behind it? Another one on each page?**
+
+Yes. Open the chapter menu and click an empty part of its picture. In Properties on the right, choose a picture under **Background image**, or bring in a new one with **Import…**. For one page alone, first choose **Only page 2** at the top (it has the number of the page you see). You do not need to convert it to ordinary menus. See [Menus](#menus).
 
 **A thumbnail is black or shows the wrong moment. Can I change it?**
 

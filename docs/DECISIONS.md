@@ -13548,3 +13548,75 @@ any test ran. An install is now stopped after 5 minutes and tried again, three
 times at most.
 
 Tests: `tests/test_dialogs_470.py`, `tests/test_ci_needs.py`.
+
+## 471. A chapter menu's look where it is seen, and page by page
+
+A user asked how to put a picture behind the chapter menu. It could be done, in
+the title's Properties, a button and a scroll away from the picture they were
+looking at. The walks of §469 and §470 had asked whether each *value written in
+words* could be pressed, and never asked it of the pictures, the lines and the
+empty places. So a grid of points, 8 pixels apart, was laid over every view, and
+each point asked what a press there does. What did nothing and looked as if it
+should was put right:
+
+* **The empty part of a chapter menu's picture** leads to its background, in the
+  Properties of that same page. All of its look is there now: the background, its
+  colour, the music, the video behind it, the heading and the colours. The
+  right-click menu has *Background…*, and a picture, a video or a sound dropped on
+  the picture is used there.
+* **For every page, or for one.** `auto_chapter_menu.pages` has what a page has of
+  its own, over the menu's; `null` is a page with nothing. A page with a picture
+  of its own does not take the menu's video, which would cover it. A choice for
+  all pages takes the pages' own away, says so, and Undo brings them back.
+  Converting to ordinary menus was the only way to have two backgrounds, and gave
+  up the menu's following its chapters.
+* **An ordinary menu with pages** had the same gap: `page_looks`, the same way. A
+  crop or a brightness set for the menu's background is not used for another one.
+* **Import… beside every list of the project's files** brings a file in and uses
+  it there. The file had to be brought in first, in another place.
+* **The lines of the flowchart** lead to the setting they come from; where two lie
+  on top of each other, which one is asked. A button's row under a menu opens that
+  button, not only its menu.
+* The Monitor's picture plays and stops, as any player's; the preview has *Edit
+  this screen*; an empty Monitor and an empty Layers panel list what can be opened;
+  the background's line in Layers leads to its setting; *Slideshow* and *2 clips*
+  in a title's Properties lead to them.
+* **The empty part of a timeline's tracks**, and the room under them, moves the
+  playhead there, as the ruler and the picture's track do. A slideshow's picture
+  plays it. The TV standard in Build leads to where it is changed.
+* **The heads of the lists sort them**, a third press putting back the project's
+  order. Only the list: the disc's order is not changed.
+* The preview did not count a menu's plays on its page 2 and after.
+
+The other settings were read for the same gap, one value for a whole with no way
+to have it one by one: audio, video, subtitles, transitions, slides and texts have
+their own already.
+
+`tests/test_touch_471.py`; the two engines are compared over the pages' settings.
+The grid is a test of its own now, `tests/test_nothing_dead_471.py`: a word, a
+picture or a line in any view with nothing behind it fails, unless it is on the
+short list of what only says something (headings, hints, the names of fields).
+
+## 472. The timeline is zoomed around the playhead
+
+A user zoomed in, and the playhead was gone. The zoom kept the left edge where it
+was, so everything after it went off to the right.
+
+* **The playhead stays where it is on the screen** as the timeline is zoomed; when
+  it was scrolled away from, it comes to the middle. An edit, which draws the
+  timeline again, moves nothing.
+* **A jump is followed**: a key, a chapter in the list, a timecode, the chapter
+  buttons. While playing, the timeline goes on a page when the playhead runs out
+  of view, unless it was scrolled away from. Dragged past the edge, the timeline
+  scrolls with it.
+* **The playhead stood 14 pixels to the left of its time**, and of the chapter
+  marks: the tracks' names are 184 pixels wide, and the timeline counted 170. On a
+  title of four hours seen whole that is about three minutes.
+* **Pictures and marks to the end.** The strip had its first 200 pictures only, so
+  a long title zoomed in had none further on. Those around what is seen are drawn,
+  and drawn anew as it is scrolled, the last one too.
+* **In as far as 100 pixels a second**, whatever the length: 64 times was the end,
+  which on four hours is 14 seconds for each picture. The zoom buttons are grey,
+  with the reason, at either end.
+
+`tests/test_timeline_zoom_472.py`.

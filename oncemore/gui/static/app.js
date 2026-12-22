@@ -92,7 +92,7 @@ const I18N = {
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
     cm_edit_numbers: "Renumber the {n} after it ({x})",
-    seen_disc: "The disc's name: change it", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
+    seen_disc: "The disc's name: change it", seen_std: "Change the TV standard, the aspect and the disc's size", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
     seen_end: "Go to the end", seen_ch: "This chapter's name and thumbnail", seen_name: "Change the name", seen_source: "Choose the video", seen_clips: "Change the clips", seen_slides: "Change the pictures", seen_sort: "Sort the list by this", flow_edge: "Press to go to where it is set",
     seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder",
     seen_path: "Go there", seen_reveal: "Show it in its folder", seen_cmd: "Do this now", seen_revert: "Revert to this version", seen_apply: "Apply", seen_frame: "The picture at this time",
@@ -846,7 +846,7 @@ const I18N = {
     cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
-    seen_disc: "ディスクの名前を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
+    seen_disc: "ディスクの名前を変える", seen_std: "テレビ方式・画面の比率・ディスクの容量を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
     seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える", seen_slides: "写真を変える", seen_sort: "この項目で並べ替える", flow_edge: "押すと、このリンクの設定を開きます",
     seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える",
     seen_path: "そこへ移動", seen_reveal: "フォルダーで表示", seen_cmd: "今すぐ実行", seen_revert: "この版に戻す", seen_apply: "適用", seen_frame: "この時刻の映像を見る",
@@ -3286,6 +3286,7 @@ function flashField(sel) {
 const seenTitle = () => (S.sel.view === "title" ? S.sel.id : S.lastTitle);
 const SEEN = {
   disc: () => gotoDiscField("label"),
+  std: () => gotoDiscField("standard"),
   file: () => (S.saveState === "saved" ? revealProject() : saveNow()),
   folder: () => revealProject(),
   time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
@@ -5089,6 +5090,8 @@ function renderSlideshow(m, ti) {
     if (e.target.value.trim() === "" || !Number.isFinite(v)) delete x.audio_fade; else x.audio_fade = Math.max(0, v);   // (a quarter of the show at most, when made; §317)
   });
   $("#ss-fit").onchange = (e) => edit((x) => { if (e.target.value === "fill") x.fit = "fill"; else delete x.fit; });
+  // (the picture plays it, as the Monitor's does; §471)
+  $("#ss-viewer").onclick = () => { if ($("#player").hidden) $("#ss-play").click(); };
   $("#ss-play").onclick = async () => {
     const btn = $("#ss-play"), msg = $("#proxy-msg"), video = $("#player");
     // (the title left, or another shown, while it renders or waits: it stops
@@ -8422,7 +8425,7 @@ function renderBuild(m, jobOnly = false) {
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
       <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
-      <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
+      <div class="frow"><span class="fl">${t("standard")}</span><span ${seen("std", "seen_std")}>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
   m.querySelectorAll("input[name=kind]").forEach((r) => (r.onchange = () => { S.buildKind = r.value; renderSidebar(); }));
@@ -9092,7 +9095,8 @@ async function renderTimeline() {
     .map((x) => `<span class="tick" style="left:${x * pps}px">${fmtTime(x).replace(/\.\d+$/, "").replace(/^00:/, "")}</span>`).join("");
   // (asked for as they come into view, not all at once; §286)
   const thumbW = 78, nThumb = Math.ceil(width / thumbW);
-  const thumbsAt = (from, path) => Array.from({ length: 200 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
+  // (one more than the room takes: the first starts before it)
+  const thumbsAt = (from, path) => Array.from({ length: 201 }, (_, k) => Math.floor(from / thumbW) + k).filter((k) => k < nThumb)
     .map((k) => `<img loading="lazy" src="${imgUrl("frame", { path, t: Math.min(dur - 0.05, (k + 0.5) * thumbW / pps).toFixed(2), w: 160 })}" style="width:${thumbW}px;left:${k * thumbW}px" alt="">`).join("");
   const startAt = (x) => Math.max(0, Math.min(width - 200 * Math.min(thumbW, step * pps), x - 50 * Math.min(thumbW, step * pps)));
   let from = startAt(left);
@@ -9147,6 +9151,13 @@ async function renderTimeline() {
   };
   $("#tl-ruler").onpointerdown = scrubFrom($("#tl-ruler"));
   box.querySelector(".tl-lane.video").onpointerdown = scrubFrom(box.querySelector(".tl-lane.video"));
+  // the empty part of the other tracks, and the room under them, does the same (§471)
+  box.querySelectorAll(".tl-lane:not(.video)").forEach((el) => (el.onpointerdown = (ev) => { if (ev.target === el || ev.target.matches(".tl-wave")) scrubFrom(el)(ev); }));
+  box.onpointerdown = (ev) => {
+    const r = box.getBoundingClientRect();
+    if (ev.target !== box && !ev.target.matches(".tl") || ev.clientX - r.left < LABEL || ev.clientX - r.left > box.clientWidth || ev.clientY - r.top > box.clientHeight) return;
+    scrubFrom($("#tl-ruler"))(ev);
+  };
   box.querySelectorAll(".tl-clip.clip").forEach((c) => (c.onclick = () => seek(Number(c.dataset.cstart))));
   box.querySelectorAll(".tl-wave").forEach((img) => (img.onerror = () => img.remove()));     // no sound
   // drag a chapter mark (not the first) to move it, frame-accurately

@@ -487,7 +487,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
 * **Menus with pages** (Menu > Add new page): a menu's buttons spread over
   pages, turned with buttons to the next, previous or a given page; a
   heading or background shape can be on every page. Each page is a menu of
-  its own on the disc.
+  its own on the disc, and can have a background, a colour, music and a
+  motion background of its own (`page_looks`, §471).
 * **Layer break** (Disc panel, DVD-9): the chapter where a dual-layer disc
   goes on to its second layer, or the first one past the middle of the disc.
   The built-in ISO writer puts it on an ECC block, `oncemore iso` reports its
@@ -588,7 +589,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   far it is), Home /
   End and ← / → (a frame; ⌘ + wheel too) to move the playhead (or drag it in
   the ruler), ⇧* on the keypad or ⇧⌘8 thumbnail (⌘⌥-drag from a chapter
-  mark: that chapter's), ⌘. / keypad + − timeline zoom, ⇧Space
+  mark: that chapter's), ⌘. / keypad + − timeline zoom (around the playhead, which stays in view; §472), ⇧Space
   preview, ⌥⇧1–4 workspaces, ? the list (Ctrl instead of ⌘ on other systems).
 * **The menu editor**: a tools strip (selection, rotate — drag an object
   around its centre, text — click where it goes, zoom, new button /
@@ -668,6 +669,7 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
   a button's own text takes line breaks, can rename its chapter, and a page's look can go to all pages of its menu, §466;
   when a chapter menu needs fewer pages, what linked to a page that is gone goes to the last one, §468;
+  its background, colour, music, motion background, heading and colours are set where they are seen, for all its pages or for one, with *Import…* beside every list of files, §471;
   the thumbnail can be chosen by playing the video, its time typed, or the next bright picture taken
   (chapters whose pictures are black, and a converted menu that fell behind its chapters, are said by the assistant and put right in one press, §465); the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
@@ -1321,6 +1323,15 @@ heading between the margins, each label under the middle of its picture),
 `ellipse`, as a button's `thumbnail.mask`). In the app, the title's
 Properties > Chapter menu has every one of these, the thumbnail offset and
 the menu's length too.
+
+`pages` gives one page something of its own, over the settings above: a list
+in the pages' order, `null` for a page with nothing of its own, else an object
+with any of `title`, `background`, `background_color`, `background_video`,
+`audio`, `duration`, `highlight_color`, `select_color`, `normal_color` and
+`text_color` (`null` for no background, video or music). A page with a picture
+of its own does not take the menu's video. An ordinary menu with `pages` has
+the same as `page_looks` (`background`, `background_color`,
+`background_video`, `audio`). DECISIONS §471.
 
 **Converting a chapter menu to ordinary menus.** The settings above apply
 to every page and every chapter at once. To move one button, change one

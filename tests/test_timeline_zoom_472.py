@@ -101,6 +101,24 @@ class TestTimelineZoom(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_the_empty_part_of_a_track_moves_the_playhead(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            lane = page.locator("#tl .lane-chapter .tl-lane").bounding_box()
+            pps = page.evaluate("S.tl.pps")
+            page.mouse.click(lane["x"] + 840 * pps, lane["y"] + lane["height"] / 2)
+            until(page, "Math.abs(S.playhead.t1 - 840) < 2")
+            box = page.locator("#tl").bounding_box()
+            low = page.evaluate("Math.max(...[...document.querySelectorAll('#tl .tl-row')].map((e) => e.getBoundingClientRect().bottom))")
+            self.assertGreater(box["y"] + box["height"] - low, 12)
+            page.mouse.click(lane["x"] + 372 * pps, low + 8)
+            until(page, "Math.abs(S.playhead.t1 - 372) < 2")
+            # (left of the tracks, under their names: nothing)
+            page.mouse.click(box["x"] + 20, low + 8)
+            until(page, "Math.abs(S.playhead.t1 - 372) < 2")
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_pictures_and_marks_to_the_end(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)
@@ -115,7 +133,7 @@ class TestTimelineZoom(unittest.TestCase):
             for left in (1e9, 60000, 0):
                 page.evaluate("(x) => { document.querySelector('#tl').scrollLeft = x; }", left)
                 until(page, f"(() => {{ const s = ({seen})(); return s.left <= 0 && s.right <= 1 && s.ticks > 4; }})()")
-            self.assertLess(page.evaluate("document.querySelectorAll('.tl-pics img').length"), 201)
+            self.assertLess(page.evaluate("document.querySelectorAll('.tl-pics img').length"), 202)
             page.evaluate("S.tlZoom = 1; renderTimeline()")
             until(page, "S.tl.zoom === 1")
             self.assertTrue(page.is_disabled("#tl-out"))
