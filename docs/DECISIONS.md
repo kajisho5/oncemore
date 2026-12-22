@@ -14255,4 +14255,7 @@ GitHub gives five Mac jobs at a time (§457). Its first run stopped at once: the
 processor, in a folder of that name, and the step looked in the usual one. A test now asks of every job that names
 an engine whether a step before it builds that file.
 
+The disk's free space was compared at two moments, and on a machine that writes all the time they never agreed in
+fifty tries: Python is asked before and after now, and Rust's answer lies between.
+
 `python tools/test_part.py --webkit [--engine <oncemore-core>]`, `tests/test_ci_needs.py`.
