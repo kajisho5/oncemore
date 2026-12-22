@@ -457,6 +457,7 @@ impl<'a> Simulator<'a> {
                     set(s, "chapter", g("chapter"));
                     set(s, "button", g("button"));
                     set(s, "loops", Json::Int(0));
+                    set(s, "time", if g("time").truthy() { g("time") } else { Json::Float(0.0) });
                     note(
                         s,
                         format!(
@@ -712,6 +713,7 @@ impl<'a> Simulator<'a> {
                 ("title".into(), get(s, "title").clone()),
                 ("chapter".into(), get(s, "chapter").clone()),
                 ("button".into(), get(s, "button").clone()),
+                ("time".into(), get(s, "time").clone()),
             ]);
             set(s, "resume", r);
         }
@@ -982,6 +984,7 @@ impl<'a> Simulator<'a> {
                         ("title".into(), get(s, "title").clone()),
                         ("chapter".into(), get(s, "chapter").clone()),
                         ("button".into(), get(s, "button").clone()),
+                        ("time".into(), get(s, "time").clone()),
                     ]);
                     set(s, "resume", r);
                 }

@@ -774,7 +774,7 @@ class TestApp(unittest.TestCase):
                 "pastedNames('\"キッズ\\nクラス\"\\r\\nジャズ\\r\\n\"Team \"\"A\"\"\"\\r\\n')"),
                 ["キッズ クラス", "ジャズ", 'Team "A"'])
             self.assertEqual(page.evaluate("pastedNames('1. キッズ\\n２．\u3000ジャズ\\n3) タップ')"),
-                             ["キッズ", "ジャズ", "タップ"])
+                             ["1. キッズ", "２． ジャズ", "3) タップ"])
             self.assertEqual(page.evaluate("pastedNames('キッズ\\nヒップ\u200bホップ')"),
                              ["キッズ", "ヒップホップ"])
             self.assertIn("0 秒より長く", page.evaluate(

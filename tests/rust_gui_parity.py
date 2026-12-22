@@ -965,6 +965,17 @@ class RustGuiMedia(unittest.TestCase):
             made = json.loads(self.ask(server, "POST", "chapters_plan", names).partition(b"\r\n\r\n")[2])
             note("rename", self.said(server, self.ask(server, "POST", "chapter_rename", {
                 "project": made["project"], "title": "talk", "chapter": 2, "old": "Two", "name": "A much longer name"})))
+            pictured = copy.deepcopy(made["project"])
+            pictured["menus"].append({"id": "pics", "buttons": [
+                {"id": f"p{i}", "label": x, "x": 60 + 200 * i, "y": 100, "size": 20, "action": f"chapter:talk:{n}",
+                 "thumbnail": {"x": 60 + 200 * i, "y": 40, "w": 160, "h": 90}}
+                for i, (n, x) in enumerate(((2, "T\nwo"), (2, "Two"), (3, "Thr...")))]})
+            for name, k, old, new, more in (
+                    ("words", 2, "Two", "A much longer name than there is room for under one picture", {}),
+                    ("broken", 2, "Two", "02 Two", {"broken": "02\nTwo"}), ("one word", 2, "Two", "とても長い題名のチャプターでございます、本当に", {}),
+                    ("cut", 3, "Three", "III", {}), ("not it", 2, "Three", "III", {})):
+                note(f"rename, pictures: {name}", self.said(server, self.ask(server, "POST", "chapter_rename", dict(
+                    {"project": pictured, "title": "talk", "chapter": k, "old": old, "name": new}, **more))))
             note("rename, none", self.said(server, self.ask(server, "POST", "chapter_rename", {"title": "nope"})))
             again = copy.deepcopy(made["project"])
             chs = next(t for t in again["titles"] if t["id"] == "talk")["chapters"]

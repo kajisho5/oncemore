@@ -35,6 +35,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import types
 import unicodedata
 
 from . import tools
@@ -982,6 +983,47 @@ def relabel(data, title_id, k, old, new):
             x["label"] = _fit(full, pitch - 20, size, squeeze, font)
             changed.append((m["id"], x["id"], x["label"]))
     return changed
+
+
+def relabel_pictures(data, title_id, k, old, new):
+    """A chapter's name changed by hand on the buttons with its picture
+    (a chapter menu made ordinary menus): the label that is `old`, however
+    its lines are broken, whole or cut short with "...", is `new` fitted
+    under the picture as the chapter menu did, on as many lines as the
+    menu's labels have (DECISIONS §458). `new` may hold a line break.
+    Returns [(menu id, button id, label)] changed."""
+    def bare(text):
+        return "".join(str(text or "").split())
+    was, action = bare(old), f"chapter:{title_id}:{k}"
+    rows = [x for x in (" ".join(y.split()) for y in str(new or "").split("\n")) if x][:2]
+    if not was or not rows:
+        return []
+    disc = data.get("disc") or {}
+    from .project import STANDARDS, _label_lines
+    height = STANDARDS[disc.get("standard", "NTSC")][1]
+    a, b = (int(n) for n in disc.get("aspect", "16:9").split(":"))
+    changed, grid_ = [], None
+    for m in data.get("menus") or []:
+        pictures = [x for x in m.get("buttons") or [] if x.get("thumbnail")]
+        two = any("\n" in str(y.get("label") or "") for y in pictures)
+        for x in pictures:
+            label = str(x.get("label") or "")
+            has = bare(label)
+            if x.get("action") != action or not (
+                    has == was or (len(has) > 4 and has.endswith("...") and was.startswith(has[:-3]))):
+                continue
+            if grid_ is None:
+                grid_ = types.SimpleNamespace(width=720, height=height, dar=a / b, label_font=label_font(
+                    [" ".join(rows)], "", disc.get("font")))
+            # (as wide as it is to the next picture beside it, or its own)
+            xs = sorted({y.get("x", LEFT) for y in pictures})
+            pitch = min((q - p for p, q in zip(xs, xs[1:])), default=0)
+            width = max(pitch - 12, 0) or x["thumbnail"].get("w") or 160
+            lines = 2 if two else len(rows)
+            x["label"] = _label_lines("\n".join(rows), width, x.get("size", 24), grid_, lines)
+            changed.append((m["id"], x["id"], x["label"]))
+    return changed
+
 
 def _kind(c):
     return "digit" if c.isdigit() else "word" if c.isalnum() else None

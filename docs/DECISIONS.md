@@ -13225,3 +13225,37 @@ Mac jobs waited for one another, since GitHub runs five at a time.
 
 `tests/test_ci_needs.py` checks the parts, the number of Mac jobs, and that a
 failure or a skip still fails a run.
+
+## 458. The disc walked through, and what was not as the disc
+
+A user's first-play title did not show in Try the disc: opened from a menu it
+started at that menu. The app was then walked through from end to end (chapters
+and names; menus, links and playing), and what was found was put right:
+
+* *Try the disc* starts as the disc does; the menu being edited is a button
+  (`S.simEdited`). A title of clips plays the clips joined, as the Monitor does,
+  so its in and out points hold. The video plays on over the chapters, and the
+  player is asked only where the disc goes elsewhere. A key is sent with the
+  time the video is at (`simHold`), and one the disc presses by itself is
+  dropped when the person's came first. The buttons over a title follow its
+  time. A menu with a number of plays times out (`simWait`: its length, then
+  the part after its loop point). A picture held by hand is held. `resume`
+  carries the time. What is not played here (a menu's moving picture and
+  music, a chosen audio track, subtitles) is said.
+* *A converted chapter menu*: `silencechapters.relabel_pictures` fits a changed
+  name under its picture with `_label_lines`, on as many lines as the menu has;
+  a label is a chapter's however its lines are broken. A deleted chapter's
+  picture goes with it, since it would play another chapter.
+* *Numbers of the names' own* stay in a pasted list, and the menu then does not
+  number them again; they used to be taken off, with a menu or without.
+* *A menu's number of plays* has what follows right under it, and says that the
+  disc stops while that is not chosen.
+* The chapter menu's background picture, colour and music are in Properties. A
+  picture chosen takes the background video off, which hid it.
+* The assistant says a title by its name, offers to play one nothing leads to
+  first or after the main title, and says where a menu left alone goes.
+* Smaller: Properties start at the top for another item; the offers under the
+  chapters stay in view; chapters imported keep their thumbnails, and the menu
+  of names is offered to follow; a template's empty title is offered the video.
+
+Tests: `tests/test_walk_458.py`, `tests/rust_gui_parity.py`.

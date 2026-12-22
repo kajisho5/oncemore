@@ -1161,6 +1161,8 @@ def _label_font(disc):
     """The menu font the generated labels are measured with (None: none read)."""
     from . import fontfaces, menu
     from .errors import OncemoreError
+    if hasattr(disc, "label_font"):           # (read by the caller; silencechapters.relabel_pictures)
+        return disc.label_font
     if disc.font not in _LABEL_FONTS:
         try:
             _LABEL_FONTS[disc.font] = fontfaces.font(menu.find_font(disc.font))

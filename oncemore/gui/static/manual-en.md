@@ -655,6 +655,13 @@ exactly as on the disc with their real highlights; titles play by
 themselves, picture and sound; ▶ on the remote, or Space, pauses and plays them. The first time, a small copy to play is made, which takes a while. It follows the same navigation rules as the built
 disc.
 
+It starts as the disc does when it goes in: with what plays first. To start
+at the menu you were editing, press **Start at** and its name above the
+picture; **Restart** goes back to the disc's start. A menu with a number of
+plays goes on by itself when they are over, and the seconds left are said
+under the picture. A menu's moving background and music, another audio track
+and subtitles are not played in this preview, and it says so where they are.
+
 In a title with buttons over it, *Time in the title* under the picture
 moves through the title: the buttons shown then answer the arrows, OK and
 the number keys.

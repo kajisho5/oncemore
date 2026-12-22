@@ -1696,9 +1696,12 @@ class Handler(BaseHTTPRequestHandler):
         DECISIONS §167), as [{menu, button, label}] for the app to set."""
         body = self.body_json()
         data = copy.deepcopy(body.get("project") or self.app.load() or {})
-        changed = silencechapters.relabel(data, str(body.get("title", "")),
-                                          int(body.get("chapter", 0)),
-                                          str(body.get("old") or ""), str(body.get("name") or ""))
+        at = (str(body.get("title", "")), int(body.get("chapter", 0)), str(body.get("old") or ""))
+        changed = silencechapters.relabel(data, *at, str(body.get("name") or ""))
+        # (and those with the chapter's picture; `broken`: the name on the
+        # lines a person gave it; §458)
+        changed += silencechapters.relabel_pictures(
+            data, *at, str(body.get("broken") or body.get("name") or ""))
         self.json({"labels": [{"menu": m, "button": b, "label": label}
                               for m, b, label in changed]})
 

@@ -1793,6 +1793,66 @@ pub fn relabel(fonts: &mut dyn Fonts, data: &mut Json, title_id: &Json, k: &Json
     Ok(changed)
 }
 
+/// relabel_pictures(data, title_id, k, old, new): [(menu id, button id, label)]
+pub fn relabel_pictures(fonts: &mut dyn Fonts, data: &mut Json, title_id: &Json, k: &Json, old: &str, new: &str, comp: bool) -> Result<Vec<Json>> {
+    let bare = |s: &str| -> Vec<char> { s.chars().filter(|&c| !unicode::space(c)).collect() };
+    let said = |v: Option<&Json>| v.filter(|v| v.truthy()).map_or(String::new(), |v| v.to_str());
+    let was = bare(old);
+    let action = format!("chapter:{}:{}", title_id.to_str(), k.to_str());
+    let rows: Vec<String> = new
+        .split('\n')
+        .map(|y| y.split(unicode::space).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" "))
+        .filter(|x| !x.is_empty())
+        .take(2)
+        .collect();
+    if was.is_empty() || rows.is_empty() {
+        return Ok(vec![]);
+    }
+    let disc = data.get("disc").filter(|d| d.truthy()).cloned().unwrap_or(Json::Obj(vec![]));
+    let height = standard_height(&disc)?;
+    let (a, b) = aspect_ints(&disc.get("aspect").cloned().unwrap_or(Json::str("16:9")).to_str())?;
+    let wide = py::round_i(height as f64 * (a as f64 / b as f64) / 2.0) * 2;
+    let squeeze = 720.0 / wide as f64;
+    let mut font: Option<Option<Font>> = None;
+    let mut changed = vec![];
+    for (mi, m) in list(data.get("menus").filter(|m| m.truthy())).iter().enumerate() {
+        let buttons = list(m.get("buttons").filter(|b| b.truthy()));
+        let pictures: Vec<&Json> = buttons.iter().filter(|x| x.get("thumbnail").is_some_and(|t| t.truthy())).collect();
+        let two = pictures.iter().any(|y| said(y.get("label")).contains('\n'));
+        for (bi, x) in buttons.iter().enumerate() {
+            let Some(pic) = x.get("thumbnail").filter(|t| t.truthy()) else { continue };
+            let has = bare(&said(x.get("label")));
+            let cut = has.len() > 4 && has.ends_with(&['.', '.', '.']) && was.starts_with(&has[..has.len() - 3]);
+            if x.get("action").and_then(|a| a.as_str()) != Some(action.as_str()) || !(has == was || cut) {
+                continue;
+            }
+            if font.is_none() {
+                font = Some(label_font(fonts, &[rows.join(" ")], "", disc.get("font").unwrap_or(&Json::Null))?);
+            }
+            let mut xs: Vec<f64> = pictures.iter().map(|y| y.get("x").map_or(LEFT as f64, |v| v.f())).collect();
+            xs.sort_by(|p, q| p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal));
+            xs.dedup();
+            let pitch = xs.windows(2).map(|w| w[1] - w[0]).fold(f64::INFINITY, f64::min);
+            let width = if pitch.is_finite() && pitch > 12.0 {
+                pitch - 12.0
+            } else {
+                pic.get("w").filter(|w| w.truthy()).map_or(160.0, |w| w.f())
+            };
+            let me = Measure { font: font.as_ref().and_then(|f| f.as_ref()), squeeze, compensated: comp };
+            let lines = if two { 2 } else { rows.len() as i64 };
+            let size = x.get("size").map_or(24.0, |v| v.f());
+            let lab = text(&me.label_lines(&chars(&rows.join("\n")), width, size, lines));
+            if let Some(Json::Arr(ms)) = obj_mut(data).iter_mut().find(|(k, _)| k == "menus").map(|(_, v)| v) {
+                if let Some(Json::Arr(bs)) = obj_mut(&mut ms[mi]).iter_mut().find(|(k, _)| k == "buttons").map(|(_, v)| v) {
+                    json::set(obj_mut(&mut bs[bi]), "label", Json::Str(lab.clone()));
+                }
+            }
+            changed.push(Json::Arr(vec![Json::Str(sget(m, "id")?), Json::Str(sget(x, "id")?), Json::Str(lab)]));
+        }
+    }
+    Ok(changed)
+}
+
 /// _added(old, new)
 pub fn added(old: &Json, new: &mut Json) -> Result<()> {
     let mut extra = vec![];

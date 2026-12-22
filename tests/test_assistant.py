@@ -131,6 +131,7 @@ class TestAssistant(unittest.TestCase):
         with sync_playwright() as p:
             browser, page, errors = self.open(p, 960)
             page.click("[data-as=more]")
+            page.locator(".as-story li").first.wait_for()      # (it opens once the help is read)
             story = page.locator(".as-story li").all_inner_texts()
             self.assertEqual(story, ["ディスクを入れると： Opening", "終わると： menu1", "「PLAY」を押すと： The Show", "終わると： program"])
             page.fill("#as-q", "program")

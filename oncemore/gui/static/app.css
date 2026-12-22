@@ -1009,4 +1009,4 @@ select.slot-empty { border-color: var(--c-warning); }
 .sim-play { margin: 6px 0; align-items: center; }
 .ch-edit input#ch-edit-text { width: 100%; box-sizing: border-box; }
 .ch-edit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.ch-offer { margin: 4px 0; align-items: center; }
+.ch-offer { margin: 4px 0; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--panel); }

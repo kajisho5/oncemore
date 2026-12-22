@@ -613,8 +613,9 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   menu: a new button). Items nothing leads to sit in a "Not used" row at the
   bottom. In the project panel, ↑ / ↓ go through the items. A tool key held
   down chooses the tool only while it is held.
-* **Try the disc (Project Preview)** (⇧Space) plays a title's video, picture and sound, by itself; ▶ or Space pauses it. It starts the remote-control preview at the menu you are
-  editing; in it, 1–9 press that button, Home is the Title key, Insert the
+* **Try the disc (Project Preview)** (⇧Space) plays a title's video, picture and sound, by itself; ▶ or Space pauses it. It starts as the disc does when it goes in; *Start at* the menu you were
+  editing is one press away. A title made of clips plays them all, chapters run on without a stop, and a menu with a number
+  of plays goes on by itself. In it, 1–9 press that button, Home is the Title key, Insert the
   Menu key, End plays to the end, Space plays, ⌘← / ⌘→ previous / next
   chapter. Keys pressed quickly one after another are taken in order.
   While it prepares (the disc read, a menu drawn, a picture fetched) the
