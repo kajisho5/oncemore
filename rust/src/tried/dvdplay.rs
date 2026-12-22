@@ -104,8 +104,8 @@ pub struct State {
 #[derive(Clone, Copy, Debug)]
 enum Step {
     FirstPlay,
-    /// a chain from its beginning, its first commands too
-    Enter(Area, u16),
+    /// a chain with its first commands, then this cell of it
+    Enter(Area, u16, usize),
     /// a cell, without the chain's first commands
     Cell(Area, u16, usize),
     /// the commands after a chain
@@ -263,11 +263,11 @@ impl<'a> Player<'a> {
                 // (a menu that is not on the disc: the key does nothing)
                 let Some(n) = self.menu(area, kind) else { return Ok(()) };
                 self.remember(at, 0);
-                self.run(Step::Enter(area, n))
+                self.run(Step::Enter(area, n, 1))
             }
             Key::Return => match chain.go_up {
                 0 => Ok(()),
-                n => self.run(Step::Enter(at.area, n)),
+                n => self.run(Step::Enter(at.area, n, 1)),
             },
             Key::Next | Key::Previous => {
                 let program = chain.program_of(at.cell as usize);
@@ -433,7 +433,7 @@ impl<'a> Player<'a> {
                         },
                     }
                 }
-                Step::Enter(area, n) => {
+                Step::Enter(area, n, cell) => {
                     let c = self.chain(area, n)?;
                     if c.playback != 0 {
                         return Err(Dead::NotKnown(format!("program chain {n} of {area:?} plays its programs at random")));
@@ -441,7 +441,7 @@ impl<'a> Player<'a> {
                     match self.commands(&c.pre)? {
                         Some(go) => self.resolve(go, At { area, chain: n, cell: 1 })?,
                         None if c.cells.is_empty() => Step::Tail(area, n),
-                        None => Step::Cell(area, n, 1),
+                        None => Step::Cell(area, n, cell),
                     }
                 }
                 Step::Cell(area, n, cell) => {
@@ -456,7 +456,7 @@ impl<'a> Player<'a> {
                     let c = self.chain(area, n)?;
                     match self.commands(&c.post)? {
                         Some(go) => self.resolve(go, At { area, chain: n, cell: c.cells.len().max(1) as u8 })?,
-                        None if c.next > 0 => Step::Enter(area, c.next),
+                        None if c.next > 0 => Step::Enter(area, c.next, 1),
                         None => Step::Stop,
                     }
                 }
@@ -503,7 +503,7 @@ impl<'a> Player<'a> {
             Go::SetChapter { title, chapter } => self.set_title(own_set, title, chapter)?,
             Go::FirstPlay => Step::FirstPlay,
             Go::ManagerMenu(m) => self.to_menu(Area::ManagerMenu, m)?,
-            Go::ManagerChain(k) => Step::Enter(Area::ManagerMenu, k),
+            Go::ManagerChain(k) => Step::Enter(Area::ManagerMenu, k, 1),
             Go::SetMenu { set, title, menu } => {
                 let set = if set == 0 { own_set } else { set };
                 if title > 0 {
@@ -521,7 +521,7 @@ impl<'a> Player<'a> {
             }
             Go::CallManagerChain { chain, cell } => {
                 self.remember(at, cell);
-                Step::Enter(Area::ManagerMenu, chain)
+                Step::Enter(Area::ManagerMenu, chain, 1)
             }
             Go::CallSetMenu { menu, cell } => {
                 self.remember(at, cell);
@@ -573,7 +573,7 @@ impl<'a> Player<'a> {
             Go::ThisChain { button: b } => {
                 inside("a chain")?;
                 button(self, b);
-                Step::Enter(area, n)
+                Step::Enter(area, n, 1)
             }
             Go::NextChain { button: b } | Go::PreviousChain { button: b } | Go::UpChain { button: b } => {
                 let c = inside("a chain")?;
@@ -586,7 +586,7 @@ impl<'a> Player<'a> {
                 if to == 0 {
                     return nowhere(format!("the {what} chain of program chain {n} of {area:?}"));
                 }
-                Step::Enter(area, to)
+                Step::Enter(area, to, 1)
             }
             Go::ChainEnd { button: b } => {
                 inside("a chain")?;
@@ -595,12 +595,20 @@ impl<'a> Player<'a> {
             }
             Go::Chain(k) => {
                 inside("a chain")?;
-                Step::Enter(area, k)
+                Step::Enter(area, k, 1)
             }
             Go::Chapter { chapter, button: b } => {
                 button(self, b);
                 let Area::Titles(set) = area else { return nowhere("a chapter, asked for by a menu".into()) };
-                self.chapter(set, self.state.system[5] as u8, chapter)?
+                // (a link inside the chain does not bring its first commands again: seen of libdvdnav, too. Whether one
+                // to another chain of the title does was seen nowhere)
+                match self.chapter(set, self.state.system[5] as u8, chapter)? {
+                    Step::Enter(area, to, cell) if to == n || self.chain(area, to)?.pre.is_empty() => Step::Cell(area, to, cell),
+                    Step::Enter(_, to, _) if to != n && chapter > 1 => {
+                        return Err(Dead::NotKnown(format!("a link to a chapter in another program chain, {to}, with commands before it")));
+                    }
+                    step => step,
+                }
             }
             Go::Program { program: k, button: b } => {
                 let c = inside("a program")?;
@@ -620,7 +628,7 @@ impl<'a> Player<'a> {
 
     fn to_menu(&self, area: Area, kind: u8) -> Answer<Step> {
         match self.menu(area, kind) {
-            Some(n) => Ok(Step::Enter(area, n)),
+            Some(n) => Ok(Step::Enter(area, n, 1)),
             None => nowhere(format!("menu {kind} of {area:?}")),
         }
     }
@@ -633,18 +641,18 @@ impl<'a> Player<'a> {
         self.chapter(set, title, chapter)
     }
 
-    /// a chapter of a set's title: at the start of its chain with the chain's first commands
+    /// a chapter of a set's title. The chain's first commands come before it too, whichever chapter it is (seen of
+    /// libdvdnav; Resume, Next and Previous do not bring them again)
     fn chapter(&self, set: u8, title: u8, chapter: u16) -> Answer<Step> {
+        let area = Area::Titles(set);
         let there = self.dvd.set(set).and_then(|s| s.chapters.get((title as usize).wrapping_sub(1)));
         let Some(&(chain, program)) = there.and_then(|t| t.get((chapter as usize).wrapping_sub(1))) else {
             return nowhere(format!("chapter {chapter} of title {title} of title set {set}"));
         };
-        if program <= 1 {
-            return Ok(Step::Enter(Area::Titles(set), chain));
-        }
-        let c = self.chain(Area::Titles(set), chain)?;
-        match c.programs.get(program as usize - 1) {
-            Some(&cell) => Ok(Step::Cell(Area::Titles(set), chain, cell as usize)),
+        match self.chain(area, chain)?.programs.get((program as usize).wrapping_sub(1)) {
+            Some(&cell) => Ok(Step::Enter(area, chain, cell as usize)),
+            // (a chain without pictures: its commands alone)
+            None if program == 1 => Ok(Step::Enter(area, chain, 1)),
             None => nowhere(format!("program {program} of program chain {chain} of title set {set}")),
         }
     }

@@ -14219,6 +14219,8 @@ What was decided:
 * **Copy-protected discs are refused** by one function (`Files::refuse_protected`): files in a folder of keys, or scrambled streams in
   a sample of each. An empty folder of keys, which a 4K disc without protection may have, is none.
 * The Menu key opens the menu of the title set the player was in last, as libdvdnav does; before the first one it does nothing.
+* A jump to a chapter runs the title's first commands, whichever chapter it is; a link from inside the title, Resume, Next and
+  Previous do not. The trial in Python had this wrong: on a disc of oncemore it makes no difference. The disc of dvdauthor counts.
 
 Tried: the files of UDF 1.02, UDF 2.50 and ISO 9660 images against libudfread, xorriso and the folders they were made from; the
 navigation of a DVD and a Blu-ray of oncemore and of a DVD of dvdauthor (two title sets, a manager's menu, registers, calls that come

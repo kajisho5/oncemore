@@ -197,8 +197,8 @@ class FilesOfADisc(Read):
                 with open(p, "wb") as f:
                     f.write(data)
 
-        def says(path=d):
-            return self.tried("files", path)["protected"]
+        def says(path=None):
+            return self.tried("files", path or d)["protected"]
 
         packet = bytes([0, 0, 0, 0, 0x47, 0x10, 0x11, 0x10]) + bytes(184)
         clear = packet * 32 * 400
@@ -278,7 +278,9 @@ class Built(Read):
         for name, at, words in (("a", 1, "Hello"), ("j", 2, "Konnichiwa")):
             with open(os.path.join(cls.d, name + ".srt"), "w", encoding="utf-8") as f:
                 f.write(f"1\n00:00:0{at},000 --> 00:00:0{at + 2},000\n{words}\n")
-        cls.write(cls.d, PROJECT)
+        # (buttons in a title's picture are a DVD's)
+        titles = [{k: v for k, v in t.items() if k != "buttons" or cls.FORMAT == "dvd"} for t in PROJECT["titles"]]
+        cls.write(cls.d, dict(PROJECT, titles=titles))
         cls.iso = os.path.join(cls.d, "disc.iso")
         home = os.path.join(cls.d, "home")
         env = dict(os.environ, HOME=home, ONCEMORE_CONFIG=home + "/config", ONCEMORE_CACHE=home + "/cache")
@@ -306,22 +308,23 @@ class ADvd(Built):
         self.assertEqual(set(pressed), set(KEYS))
 
     def test_a_menu_ends_and_a_title_has_buttons(self):
-        """Played on its own, the menu that plays once ends in title 2, which has buttons in its picture."""
+        """The menu that plays once ends in t2, which has buttons in its picture. (On the disc it is title 3: a title
+        with buttons has a program chain of its own shape and comes after the others.)"""
         if LIBDVDNAV is None:
             self.skipTest("needs libdvdnav")
-        ours = self.tried("play", self.iso, "up,left,enter,end,right,enter")
+        ours = self.tried("play", self.iso, "right,down,down,enter,end,right,enter")
         with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
             d.wait_menu()
             d.activate(5)
             menu = where(d)
-            self.assertEqual((ours[3]["place"][1], ours[3]["lit"]), menu[1:])
-            self.assertEqual((ours[4]["kind"], tuple(ours[4]["place"])), ("title", d.wait_title()))
-            self.assertEqual(ours[4]["place"], [2, 1])
+            self.assertEqual((ours[4]["place"][1], ours[4]["lit"]), menu[1:])
+            self.assertEqual((ours[5]["kind"], tuple(ours[5]["place"])), ("title", d.wait_title()))
+            self.assertEqual(ours[5]["place"], [3, 1])
             d.run_until(lambda e: e == dvdnav_sim.EV_NAV_PACKET and d.button_count())
-            self.assertEqual([ours[4]["lit"], ours[5]["lit"]], [d.highlight(), d.move("right")])
+            self.assertEqual([ours[5]["lit"], ours[6]["lit"]], [d.highlight(), d.move("right")])
             d.activate()
-            self.assertEqual((*ours[6]["place"],), where(d)[1:])
-            self.assertEqual(ours[6]["place"], [1, 2])
+            self.assertEqual((*ours[7]["place"],), where(d)[1:])
+            self.assertEqual(ours[7]["place"], [1, 2])
 
     def test_angles_and_streams(self):
         if LIBDVDNAV is None:
@@ -334,23 +337,23 @@ class ADvd(Built):
             self.assertEqual((*ours["place"],), d.wait_title())
             self.assertEqual((ours["sound"], ours["subtitle"]), (d.active_audio(), 0))
             self.assertTrue(d.active_subtitle()[1])
-        # more: title 2, on to title 3 with its two angles
+        # more: t2, on to t3 with its two angles (title 2 of the disc)
         ours = self.tried("play", self.iso, "right,enter,down,enter,end,angle,next,angle")
-        self.assertEqual([(o["place"], o["angle"]) for o in ours[5:]], [([3, 1], 1), ([3, 1], 2), ([3, 2], 2), ([3, 2], 1)])
+        self.assertEqual([(o["place"], o["angle"]) for o in ours[5:]], [([2, 1], 1), ([2, 1], 2), ([2, 2], 2), ([2, 2], 1)])
         with dvdnav_sim.DvdSim(self.iso, LIBDVDNAV) as d:
             d.wait_menu()
             d.activate(3)
             where(d)
             d.activate(2)
-            d.run_until(lambda e: e == dvdnav_sim.EV_NAV_PACKET and d.title_part() == (3, 1))
+            d.run_until(lambda e: e == dvdnav_sim.EV_NAV_PACKET and d.title_part() == (2, 1))
             self.assertEqual(d.angle(), (1, 2))
             self.assertTrue(d.change_angle(2))
             self.assertTrue(d.next_chapter())
-            self.assertEqual((where(d), d.angle()), (("title", 3, 2), (2, 2)))
+            self.assertEqual((where(d), d.angle()), (("title", 2, 2), (2, 2)))
 
     def test_what_the_project_asks_for(self):
         got = self.tried("dvd", self.iso)
-        self.assertEqual([(t["chapters"], t["angles"]) for t in got["titles"]], [(3, 1), (2, 1), (2, 2)])
+        self.assertEqual([(t["chapters"], t["angles"]) for t in got["titles"]], [(3, 1), (2, 2), (2, 1)])
         one = got["sets"][got["titles"][0]["set"] - 1]
         self.assertEqual([a["lang"] for a in one["streams"]["audio"]], ["ja", "en"])
         self.assertEqual([a["lang"] for a in one["streams"]["subtitles"]], ["en", "ja"])
@@ -431,12 +434,10 @@ def keys_against_libdvdnav(test, path, seeds, keys=KEYS, count=30):
                     went = press(d, names[k - 1])
                     pressed[names[k - 1]] = pressed.get(names[k - 1], 0) + 1
                 now = where(d, went)
-                want = {"stopped": ("stopped",), "title": ("title", *(o.get("place") or [])),
-                        "menu": ("menu", *(o.get("place") or [])[1:], o.get("lit"))}[o["kind"]] \
+                place = o.get("place")
+                want = {"title": lambda: ("title", *place), "stopped": lambda: ("stopped",),
+                        "menu": lambda: ("menu", place[1], o["lit"]) if place[0] else ("vmgm", o["lit"])}[o["kind"]]() \
                     if "kind" in o else o
-                if now[0] == "vmgm":
-                    test.assertEqual((o["place"][0], o["lit"]), (0, now[1]), names[:k])
-                    continue
                 test.assertEqual(want, now, f"seed {seed}: {names[:k]}")
                 if now == ("stopped",):
                     break
@@ -461,6 +462,9 @@ def where(d, on=True):
 def press(d, key):
     """Whether the key went somewhere."""
     menu = d.domain() != "title"
+    if not menu and key in ("up", "down", "left", "right", "enter"):
+        # (buttons in the picture of a title)
+        menu = d.button_count() > 0
     if key == "enter" and menu:
         d.activate()
         return True
@@ -483,7 +487,19 @@ def press(d, key):
                     break
                 last = new
         return True
-    if menu and key != "end":
+    if key == "end":
+        # a menu plays on, unless its picture is held until a key
+        n, stills = len(d.cells), len(d.stills)
+        d.skip_stills = False
+        while not d.stopped and len(d.cells) == n and d.domain() != "title":
+            d.step()
+            if len(d.stills) > stills:
+                if d.stills[-1][3] == 255:
+                    break
+                d.lib.dvdnav_still_skip(d.h)
+        d.skip_stills = True
+        return len(d.cells) > n or d.domain() == "title"
+    if menu:
         d.move(key)
     return False
 
@@ -547,6 +563,10 @@ class DvdauthorsDvd(Read):
             self.skipTest("needs libdvdnav")
         pressed = keys_against_libdvdnav(self, self.out, 25)
         self.assertEqual(set(pressed), set(KEYS))
+        # a chapter jumped to begins with the title's first commands: title 1 counts, and at 9 title 2 leaves for it
+        for times, place in ((1, [2, 1]), (2, [1, 1])):
+            ours = self.tried("play", self.out, "1,menu," + "3,2,menu," * times + "2")
+            self.assertEqual(ours[-1]["place"], place)
         # the same with a second menu that Return leaves for the first (dvdauthor cannot say so: written into the table)
         disc = os.path.join(self.folder(), "disc")
         shutil.copytree(self.out, disc)
@@ -606,7 +626,8 @@ def make_dvdauthor(test, d):
             + "</titles></titleset><titleset><menus>" + look
             + menu('entry="root"', ["jump title 1;", "g5 = 7; g5 = g5 - 3; if (g5 == 4) jump title 1 chapter 2;", "jump vmgm menu;",
                                     "g6 = random(1); if (g6 le 1) jump menu 1;"])
-            + "</menus><titles>" + films + title("two", "0,2", "", "call menu entry root;") + "</titles></titleset></dvdauthor>")
+            + "</menus><titles>" + films + title("two", "0,2", "g8 = g8 + 1;", "if (g7 lt 2) { g7 = g7 + 1; jump chapter 2; } g7 = 0; "
+                    "if (g8 ge 3) { g8 = 0; call vmgm menu; } call menu entry root;") + "</titles></titleset></dvdauthor>")
     test.run_tool("dvdauthor", "-o", "out", "-x", "dvd.xml", cwd=d, env=env)
     return os.path.join(d, "out")
 
