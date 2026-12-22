@@ -416,6 +416,18 @@ def fill(data, server):
             .replace(b"{port}", str(server.port).encode()))
 
 
+def full_disk(folder, free):
+    """The environment in which both sides are told the disk has `free`
+    bytes: $ONCEMORE_TEST_FREE_SPACE, which the Rust core reads, and a
+    sitecustomize module that answers it to Python's shutil.disk_usage."""
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "sitecustomize.py"), "w") as f:
+        f.write("import collections, os, shutil\n"
+                "usage = collections.namedtuple('usage', 'total used free')\n"
+                "shutil.disk_usage = lambda path: usage(0, 0, int(os.environ['ONCEMORE_TEST_FREE_SPACE']))\n")
+    return {"ONCEMORE_TEST_FREE_SPACE": str(free), "PYTHONPATH": folder + os.pathsep + ROOT}
+
+
 TIMES = [
     (re.compile(rb'"(mtime|time)": [0-9.e+-]+'), rb'"\1": TIME'),
     (re.compile(rb"project-\d{8}-\d{6}(-\d+)?\.json"), rb"project-STAMP.json"),
@@ -741,7 +753,7 @@ class RustGuiMedia(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def serve(self, rust):
+    def serve(self, rust, more=None):
         for d in ("show", "home", "config", "cache", "copy", "other", "new"):
             shutil.rmtree(os.path.join(self.tmp, d), ignore_errors=True)
         shutil.copytree(self.template, self.show)
@@ -752,6 +764,7 @@ class RustGuiMedia(unittest.TestCase):
                    ONCEMORE_UPDATE_AT_START="1", ONCEMORE_SEED="7", PYTHONPATH=ROOT, TZ="UTC",
                    ONCEMORE_RUST_AS_PYTHON=f"3.{sys.version_info.minor}", HTTPS_PROXY=closed, https_proxy=closed)
         env.pop("ONCEMORE_GUI_STATIC", None)
+        env.update(more or {})
         cmd = [self.bin] if rust else [sys.executable, "-s", "-m", "oncemore"]
         return Server(cmd + ["gui", self.show, "--no-browser"], env)
 
@@ -795,12 +808,12 @@ class RustGuiMedia(unittest.TestCase):
                            "remaining": st["remaining"], "events": events})
         return re.sub(r'(sha256": ")[0-9a-f]{64}', r"\1SHA", text)
 
-    def both(self, talk):
+    def both(self, talk, more=None):
         """talk(server, note) with each server; what it noted, and the files
         left in the folder, are the same. Python's notes."""
         got = []
         for rust in (False, True):
-            server = self.serve(rust)
+            server = self.serve(rust, more)
             notes = []
             try:
                 talk(server, lambda name, x: notes.append((name, x)))
@@ -1107,6 +1120,49 @@ class RustGuiMedia(unittest.TestCase):
         self.assertIn(b'"failed": true', out["check at start"])
         self.assertIn(b'"why": "launch"', out["check at start again"])
         self.assertIn("copy/project.oncemore.json", files)
+
+    def test_no_free_space(self):
+        # an upload and a build refused before anything is written, with the
+        # amounts, by a disk said to be full (§439)
+        def upload(server, size, body):
+            return server.raw((f"POST /api/upload?name=clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                               f"X-Oncemore-Token: {server.token}\r\nContent-Length: {size}\r\n\r\n").encode() + body,
+                              timeout=60)
+
+        def talk(server, note):
+            note("upload", self.said(server, upload(server, 5000, b"x" * 5000)))
+            note("upload that fits", self.said(server, upload(server, 900, b"x" * 900)))
+            note("build", self.job(server, "build", {"kind": "iso", "fast": True}))
+            note("transcode", self.job(server, "transcode", {"fast": True}))
+            note("again", self.said(server, upload(server, 1001, b"x" * 1001)))
+
+        out, files = self.both(talk, full_disk(os.path.join(self.tmp, "full"), 1000))
+        self.assertIn(b" 422 ", out["upload"][:20])
+        self.assertIn(b'"problem": "no_space", "needed": 5000, "free": 1000', out["upload"])
+        self.assertIn(b" 200 ", out["upload that fits"][:20])
+        for name in ("build", "transcode"):
+            self.assertIn('"problem": "no_space"', out[name][1])
+        self.assertEqual([f for f in files if f.endswith((".iso", ".part"))], ["show/disc.iso"])
+
+    def test_more_than_the_disk(self):
+        # the disk itself asked: an upload of a million gigabytes
+        def talk(server, note):
+            a = b"".join(self.huge(server))
+            note("upload", re.sub(rb'"free": \d+', b'"free": N', re.sub(rb"and [0-9.]+ GB is free", b"and N is free",
+                                  re.sub(rb"Content-Length: \d+", b"Content-Length: N", self.said(server, a)))))
+
+        out, _ = self.both(talk)
+        self.assertIn(b"need about 1000000.0 GB on the disk of", out["upload"])
+        self.assertIn(b'"problem": "no_space", "needed": 1000000000000000, "free": N', out["upload"])
+
+    @staticmethod
+    def huge(server):
+        with socket.create_connection(("127.0.0.1", server.port), timeout=60) as s:
+            s.sendall((f"POST /api/upload?name=clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{server.port}\r\n"
+                       f"X-Oncemore-Token: {server.token}\r\nContent-Length: {10 ** 15}\r\n\r\nabc").encode())
+            s.shutdown(socket.SHUT_WR)
+            while chunk := s.recv(65536):
+                yield chunk
 
     def test_playback_previews(self):
         def talk(server, note):

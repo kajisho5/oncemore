@@ -1,7 +1,7 @@
-# Rust port: handoff (step 10c)
+# Rust port: handoff (step 11a)
 
 Where the Rust port stands, for the session that continues it. DECISIONS
-§396–§437 have the detail; README's "The Rust port" paragraph the summary.
+§396–§439 have the detail; README's "The Rust port" paragraph the summary.
 
 ## Ported (runs in Rust, checked byte for byte against Python)
 
@@ -66,14 +66,18 @@ Tests: `RustGuiMedia` and `RustGuiParity` (tests/rust_gui_parity.py),
 
 Next steps:
 
-1. The free-space check (`space.check`): `free_space` in `prodenv.rs` answers
-   "unknown", and `post_upload` and the MCP's `import_media` do not ask. It
-   needs `statvfs` through libc on Linux and macOS, and a test with a small
-   file system or a recorded answer.
-2. The Mac app on the Rust engine (`ONCEMORE_ENGINE=rust`, §418), used by
+1. The Mac app on the Rust engine (`ONCEMORE_ENGINE=rust`, §418), used by
    hand on a Mac: builds, Stop, a real burn, VideoToolbox, the updater.
    None of these is covered here beyond stand-ins.
-3. The browser tests (Playwright) against the Rust server: they only
+2. The browser tests (Playwright) against the Rust server: they only
    run against the Python one.
-4. Known difference, in neither list: for a damaged glyph in a menu font,
+3. Known difference, in neither list: for a damaged glyph in a menu font,
    Python can stop with an uncaught FontError where Rust estimates the width.
+
+## Status after step 11a (DECISIONS §439)
+
+The free-space check runs in Rust everywhere Python has it: the build flow
+(`Build::space_check`, through the Env's `free_space`), `post_upload` and the
+MCP's `import_media` (`space::check_here`). `space::disk_usage` asks the
+system. `ONCEMORE_TEST_FREE_SPACE=<bytes>` makes the disk look that full, for
+the tests (`full_disk` in tests/rust_gui_parity.py does the same to Python).

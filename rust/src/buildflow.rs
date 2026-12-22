@@ -2571,12 +2571,13 @@ impl crate::author::Files for BuiltFiles<'_> {
     }
 }
 
-/// space.check's computer: the disks' devices, and the free space the case gives.
-struct SpaceHost {
-    free: Option<i64>,
+/// space.check's computer: the disks' devices, and the free space the
+/// build's Env gives.
+struct SpaceHost<'a> {
+    env: std::cell::RefCell<&'a mut dyn Env>,
 }
 
-impl crate::build::Host for SpaceHost {
+impl crate::build::Host for SpaceHost<'_> {
     fn is_file(&self, path: &str) -> bool {
         pyos::isfile(path)
     }
@@ -2592,8 +2593,8 @@ impl crate::build::Host for SpaceHost {
     fn slideshow_path(&self, _base: &str, _show: &crate::model::Slideshow, _disc: &Disc) -> String {
         String::new()
     }
-    fn free_space(&self, _path: &str) -> Option<i64> {
-        self.free
+    fn free_space(&self, path: &str) -> Option<i64> {
+        self.env.borrow_mut().free_space(path)
     }
 }
 
@@ -2898,8 +2899,7 @@ impl<'e> Build<'e> {
     }
 
     fn space_check(&mut self, needs: Vec<(String, Json, String)>) -> Result<Json> {
-        let free = self.env.free_space("");
-        let host = SpaceHost { free };
+        let host = SpaceHost { env: std::cell::RefCell::new(&mut *self.env) };
         let mut warnings = vec![];
         let r = crate::space::check(&needs, &host, &mut warnings);
         for w in warnings {

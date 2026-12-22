@@ -797,7 +797,8 @@ impl<'a> Server<'a> {
                 dest = pypath_join(&media, &format!("{stem}-{n}{ext}"));
                 n += 1;
             }
-            // (space.check: the free space is not asked here, §422)
+            let size = std::fs::metadata(&src).map_err(|e| pypath::os_error(&e, &src))?.len();
+            crate::space::check_here(&media, size as i64, "the imported file")?;
             pyos::copy(&src, &dest, true)?;
             out.push(s(&pypath::relpath(&dest, &d)));
         }
