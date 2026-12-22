@@ -2545,7 +2545,7 @@ function renderAll() {
 }
 function renderTopbar() {
   const label = P()?.disc?.label || "";
-  $("#disc-name").innerHTML = P() ? `<span ${seen("disc", "seen_disc")}>${esc(label || "—")}</span>` : "";
+  $("#disc-name").innerHTML = P() ? `<span ${seen("disc", "seen_disc", "", label)}>${esc(label || "—")}</span>` : "";
   const st = $("#save-state");
   st.innerHTML = P() ? `<span ${seen("file", S.saveState === "saved" ? "seen_file" : "seen_save")}>${esc(t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[S.saveState]))}</span>` : "";
   st.className = "save-state" + (S.saveState === "error" ? " err" : "");
@@ -2669,7 +2669,7 @@ function renderStatus() {
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
     ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
-    <span class="spacer"></span><span class="mono" ${seen("folder", "seen_file")}>${esc(S.dir)}</span>`;
+    <span class="spacer"></span><span class="mono" ${seen("folder", "seen_file", "", S.dir)}>${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const sw = $("#st-warnings");
   if (sw) sw.onclick = sw.onkeydown = (ev) => {
@@ -2845,7 +2845,7 @@ function renderSidebar() {
     <div class="proj-preview nav-item ${v.view === "disc" && !prev ? "active" : ""}" data-view="disc" data-id="" title="${esc(t("prop_disc"))}">
       <span class="disclose" aria-hidden="true">▾</span>
       <div class="thumb" ${sel && !prev ? seen("play", "play") : ""}>${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}${sel && !prev ? `<span class="tplay" aria-hidden="true">${ICONS.play}</span>` : ""}</div>
-      <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name")}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
+      <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name", "", name)}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
     <div class="proj-table" role="listbox" aria-label="${esc(t("project"))}">
       <div class="prow phead" aria-hidden="true"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
@@ -3204,7 +3204,8 @@ function gotoDiscField(key) {
 // What is seen can be pressed (DECISIONS §469): a name, a time or a file shown
 // anywhere leads to where it is changed. seen(way, hint): what makes a text
 // such a place; SEEN: each way, given the element pressed.
-const seen = (way, hint, data = "") => `data-seen="${way}" role="button" tabindex="0" title="${esc(t(hint))}" ${data}`;
+// (whole: the text itself, when its place may cut it: said over what a press does; §470)
+const seen = (way, hint, data = "", whole = "") => `data-seen="${way}" role="button" tabindex="0" title="${esc((whole ? whole + "\n" : "") + t(hint))}" ${data}`;
 async function gotoTitleField(tid, sel) {
   S.activeFrame = "props";
   if (S.sel.view !== "title" || S.sel.id !== tid || S.selectedMedia) select("title", tid);
@@ -3937,7 +3938,7 @@ function renderTitle(m) {
       <input id="tc-input" class="tc-amber mono" value="${fmtTime(ph)}" title="${t("playhead")}">
     </div>
     <div class="monitor-extra">
-    <div class="meta-line"><b ${seen("name", "seen_name")}>${esc(ti.name || ti.id)}</b> <span class="muted" ${ti.slideshow ? "" : join ? seen("clips", "seen_clips") : seen("source", "seen_source")}>${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
+    <div class="meta-line"><b ${seen("name", "seen_name", "", ti.name || ti.id)}>${esc(ti.name || ti.id)}</b> <span class="muted" ${ti.slideshow ? "" : join ? seen("clips", "seen_clips") : seen("source", "seen_source", "", `${ti.source} · ${info.width || "?"}×${info.height || "?"} · ${dur.toFixed(2)}s`)}>${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
@@ -4814,7 +4815,7 @@ async function encodePresetsBox(titleId) {
   const draw = (note = "") => {
     openModal(`<h2>${t("ep_title")}</h2><p class="hint">${esc(t("ep_hint"))}</p>
       <div class="ep-list" id="ep-list">${presets.length ? presets.map((pr, i) => `<div class="ep-row" data-ep="${i}">
-        <span class="ep-name"><b ${seen("press", "seen_apply")}>${esc(pr.name)}</b><br><span class="hint">${esc(encodePresetSummary(pr.settings))}</span></span>
+        <span class="ep-name"><b ${seen("press", "seen_apply", "", pr.name)}>${esc(pr.name)}</b><br><span class="hint">${esc(encodePresetSummary(pr.settings))}</span></span>
         <button class="small" data-ep-apply>${t("ep_apply")}</button><button class="small" data-ep-all>${t("ep_apply_all")}</button>
         <button class="small" data-ep-export>${t("ep_export")}</button><button class="small danger" data-ep-del title="${esc(t("ep_delete"))}">✕</button></div>`).join("")
         : `<p class="hint" id="ep-none">${esc(t("ep_none"))}</p>`}</div>
@@ -7737,7 +7738,7 @@ async function renderMediaInspector(el) {
   const several = mediaChoice();
   if (several.length > 1) {
     const vids = joinChoice();
-    el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono"><span ${seen("media", "seen_media", `data-path="${esc(x)}"`)}>${esc(x.replace(/^media\//, ""))}</span></li>`).join("")}</ol>
+    el.innerHTML = `<h2>${esc(t("n_files", { n: several.length }))}</h2><ol class="join-list">${several.map((x) => `<li class="mono"><span ${seen("media", "seen_media", `data-path="${esc(x)}"`, x)}>${esc(x.replace(/^media\//, ""))}</span></li>`).join("")}</ol>
       <button class="primary" id="join-files" ${vids.length >= 2 ? "" : "disabled"}>${t("cmd_join_files")}</button><div class="hint">${esc(t("join_hint"))}</div>
       <button id="each-title" ${vids.length ? "" : "disabled"}>${t("add_each_title")}</button>`;
     $("#join-files", el).onclick = joinFilesBox;
@@ -7987,7 +7988,7 @@ async function splitDisc() {
       const c = r.cut;
       const where = c.kind === "title" ? t("split_where_title", { title: c.after }) : t("split_where_chapter", { title: c.title, time: fmtTime(c.at, false) });
       openModal(`<h2>✓ ${esc(t("split_done"))}</h2><p>${esc(where)}</p>
-        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono" ${seen("press", "seen_open_disc", `data-press='.split-open[data-i="${i}"]'`)}>${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
+        <ul class="split-discs">${r.discs.map((d, i) => `<li><b>${esc(t("split_disc_n", { n: i + 1 }))}</b> <span class="mono" ${seen("press", "seen_open_disc", `data-press='.split-open[data-i="${i}"]'`, d.folder)}>${esc(d.folder)}</span><br><span class="muted">${esc(d.titles.join(", "))} · ${fmtBytes(d.estimated_bytes)} ${t("of")} ${fmtBytes(d.capacity_bytes)} · ${(d.video_bps / 1e6).toFixed(2)} Mbit/s</span></li>`).join("")}</ul>
         ${r.notes.length ? `<h3>${t("warnings")}</h3><ul class="issues">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
         <div class="dlg-buttons"><span class="spacer"></span>${r.discs.map((d, i) => `<button class="split-open" data-i="${i}">${esc(t("split_open", { n: i + 1 }))}</button>`).join("")}<button id="split-close" class="primary">${esc(t("ok"))}</button></div>`);
       $("#split-close").onclick = closeModal;
@@ -8007,7 +8008,7 @@ function budgetHtml(s) {
   const parts = [...b.titles.map((x, i) => ({ cls: `title${i % 2 ? " alt" : ""}`, bytes: x.bytes, name: x.name || x.id })),
     { cls: "menus", bytes: b.menus, name: t("budget_menus") }, { cls: "other", bytes: b.other, name: t("budget_other") }];
   const info = Object.fromEntries(s.titles.map((x) => [x.id, x]));
-  const row = (name, len, video, audio, bytes, extra = "", id = null) => `<tr><td>${id == null ? esc(name) : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`)}>${esc(name)}</span>`}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
+  const row = (name, len, video, audio, bytes, extra = "", id = null) => `<tr><td>${id == null ? esc(name) : `<span ${seen("open", "seen_edit", `data-view="title" data-id="${esc(id)}"`, name)}>${esc(name)}</span>`}</td><td>${len}</td><td>${video}</td><td>${audio}</td><td>${fmtBytes(bytes)}</td><td>${pct(bytes).toFixed(1)}%</td>${extra}</tr>`;
   return `<div class="budget" id="budget" role="img" aria-label="${esc(t("budget"))}">${parts.filter((x) => x.bytes > 0).map((x) =>
     `<div class="seg ${x.cls}" style="width:${pct(x.bytes)}%" title="${esc(x.name)} · ${fmtBytes(x.bytes)}"></div>`).join("")}</div>
     ${rateTimelineHtml(s)}
@@ -8138,7 +8139,7 @@ function renderBuild(m, jobOnly = false) {
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
       <label class="frow"><span class="fl">${t("output_folder")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
-      <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out")}>${esc(outputDir())}</span></div></fieldset>
+      <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out", "", outputDir())}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
@@ -8146,7 +8147,7 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
-      <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc")}>${esc(d.label)}</span></div>
+      <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc", "", d.label)}>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
@@ -8799,12 +8800,12 @@ async function renderTimeline() {
   const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
     <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc" ${seen("time", "seen_time")}>${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len" ${seen("end", "seen_end")}>${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${ticks.join("")}</div></div>
-    ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
+    ${lane(t("video"), "video", `<span class="vname" title="${esc(join ? ti.name || ti.id : ti.source || "")}">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
     ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
-    ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"')} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
-      : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
+    ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"', c.source)} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
+      : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`, a.source || ti.source)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
     ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle", seen("subs", "seen_subs", `data-n="${k}"`))).join("")}
     <div class="tl-playhead" id="tl-playhead"></div></div>`;
   tlPlayhead(S.playhead[ti.id] || 0);
@@ -10699,7 +10700,7 @@ async function exportFile(body) {
     }
     S.media = r.media; renderSidebar();
     if (late()) return sayNote(`${t("exported_to")} ${paths.join(", ")}`);
-    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono"><span ${seen("reveal", "seen_reveal", `data-path="${esc(x)}"`)}>${esc(x)}</span></p>`).join("")}
+    openModal(`<h2>${t("export")}</h2><p>${esc(t("exported_to"))}</p>${paths.map((x) => `<p class="mono"><span ${seen("reveal", "seen_reveal", `data-path="${esc(x)}"`, x)}>${esc(x)}</span></p>`).join("")}
       <div class="dlg-buttons"><span class="spacer"></span><button id="ex-reveal">${t(S.platform === "darwin" ? "reveal" : "reveal_other")}</button></div>`);
     $("#ex-reveal").onclick = () => api("/api/reveal", { method: "POST", body: { path: r.path } }).catch((e) => alert(errText(e)));
   } catch (e) {

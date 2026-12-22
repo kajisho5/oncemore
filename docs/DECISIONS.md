@@ -13536,6 +13536,9 @@ did. The hover is the whole mark's now. And pressing the time puts the cursor in
 time's field, where Home, the arrows and `*` went on after a drag in the ruler, or
 after a time typed and entered; both leave the field now.
 
+A name that can be pressed had lost its whole text: where a long one is cut, its
+tooltip said only what a press does. It says the name first, then that.
+
 The test's encode preset was saved in the library of whoever ran it, and was there
 again in the next run. The test server has a library of its own now, as it has
 preferences of its own (§187).
