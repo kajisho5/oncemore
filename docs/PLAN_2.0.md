@@ -21,6 +21,16 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 - [ ] Sound levels (`claude/sound-levels`, its plan in `docs/SOUND_LEVELS_2.0.md`)
 - [ ] The dark design with yellow (direction "B"), app and site
 
+- [ ] 1080 at 59.94p (and 50p), as AVCHD 2.0 ("AVCHD Progressive"): H.264 up to level 4.2, at most
+      28 Mbit/s for the whole stream, on a card, a USB stick or a disc. A choice of its own, never the default,
+      and it says that only a player made for AVCHD 2.0 shows it: a Blu-ray's own 1080 formats end at 59.94i
+      and 23.976p. No player here to try it on, so it is called experimental until somebody has
+- [ ] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again: the pictures stay as they are,
+      and only the stream's headers are written anew so that it is one that may hold fields
+      (`frame_mbs_only_flag` 0, `field_pic_flag` 0 in each slice, `pic_struct`), as an encoder does for such a
+      picture. First a trial: every decoded picture the same as the source's, in ffmpeg and in a
+      second decoder. What else `copy_compliance` asks (a key frame a second, the level, the rate) stays
+
 ### Faster, smaller, nothing done twice
 
 Everything that makes the app quicker or lighter goes in 2.0.0, not in 1.6. Each point is measured before
