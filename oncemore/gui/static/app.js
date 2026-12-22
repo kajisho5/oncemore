@@ -82,6 +82,7 @@ const I18N = {
     cm_thumb_offset_hint: "How long after a chapter's start its thumbnail is taken (0 s or more; never later than half way through the chapter). Empty: the disc's (Disc, Thumbnail offset).", cm_duration: "Menu length (s)",
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
+    cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
     cm_edit_label: "Edit the name and where it breaks", cm_edit_tip: "Click a chapter in the picture to change its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
     cm_convert: "Convert to ordinary menus…", cm_convert_hint: "Write this chapter menu into the project as ordinary menus, one a page, looking as it does now, so each button, label and text can be moved and changed on its own.",
     cm_convert_ask: "Convert the chapter menu of “{t}” to {n} ordinary menu(s)?\n\nThey look as they do now and can be edited element by element, but they no longer follow the chapters: a chapter added or removed later is not on them, and the settings here no longer apply. Undo takes it back.",
@@ -746,6 +747,7 @@ const I18N = {
     cm_sel_hint: "リモコンでチャプターを選ぶと、ハイライトの色で示します。自動ではサムネイルとラベルを枠線で囲み、ラベルが 2 行になるときはラベルの枠をページ内で同じ高さにします。サムネイルの下に線を引くと、枠線はどこにも描きません。", cm_sel_off_hint: "ラベルがないので、ラベルを囲む選択肢と、ラベルの色を変える選択肢は使えません。サムネイルを枠線で囲むか、サムネイルの下に線を引くかで示します。", cm_sel_line_hint: "サムネイルのすぐ下に、サムネイルと同じ幅の線をハイライトの色で引きます。サムネイルにもラベルにも枠線を描きません。DVD、Blu-ray、Web 版のどれでも同じです。", cm_sel_kept: "前に選んだラベルの枠線はラベルを付け直したときのために残してあります。",
     cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
+    cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
     cm_edit_label: "名前と改行を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、名前と改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
     cm_convert: "通常のメニューに変換…", cm_convert_hint: "このチャプターメニューを、今の見た目のまま 1 ページ 1 メニューの通常のメニューとしてプロジェクトに書き込みます。ボタン・ラベル・テキストを 1 つずつ動かしたり変えたりできます。",
     cm_convert_ask: "「{t}」のチャプターメニューを {n} 個の通常のメニューに変換しますか？\n\n見た目は今のままで、要素ごとに編集できるようになりますが、チャプターに合わせて変わらなくなります。後でチャプターを足したり消したりしても反映されず、ここの設定も効かなくなります。取り消しで元に戻せます。",
@@ -1551,7 +1553,7 @@ function clipEditorHtml(ti, join) {
   const list = ti.clips || [];
   const add = selectHtml("addclip", [["", t("add_clip")], ...mediaOf("video").map((v) => [v, v.replace(/^media\//, "")]),
     ...mediaOf("image").filter((v) => STILL_RE.test(v)).map((v) => [v, `${v.replace(/^media\//, "")} (${t("clip_still")})`])], "", 'id="clip-add" class="shrink"');
-  if (!list.length) return `<h3>${t("clips")}</h3><div class="row"><span class="hint">${esc(t("clip_source_hint"))}</span><span class="spacer"></span>${add}</div>`;
+  if (!list.length) return `<h3>${t("clips")}</h3><div class="hint">${esc(t("clip_source_hint"))}</div><div class="row clip-add-row">${add}</div>`;
   return `<h3>${t("clips")} (${list.length})</h3><div class="hint">${esc(t("clips_hint"))}</div>
     <table class="clips"><tbody>${list.map((c, i) => {
       const j = join && join.clips[i];
@@ -3654,23 +3656,30 @@ function drawChapterSpots() {
     stage.appendChild(el);
   }
 }
+// (`spot`: what was clicked, on the menu's picture or in the timeline; the
+// editor stands beside it, and a press anywhere else keeps what was typed)
 function editChapterLabel(tid, i, spot) {
-  $("#ch-edit")?.remove();
-  const stage = $("#stage"), c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
+  closeChapterEdit?.();
+  const c = chapterEntries(P().titles.find((x) => x.id === tid))[i];
   if (!c) return;
+  const r = spot.getBoundingClientRect(), written = (c.broken || c.name).trim();
   const box = document.createElement("div");
-  box.id = "ch-edit"; box.className = "ch-edit";
-  box.innerHTML = `<label for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
-    <textarea id="ch-edit-text" rows="2">${esc(c.broken || c.name)}</textarea>
+  box.id = "ch-edit"; box.className = "ch-edit"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "ch-edit-head");
+  box.innerHTML = `<label id="ch-edit-head" for="ch-edit-text">${esc(t("chapter_label", { n: i + 1 }))}</label>
+    <textarea id="ch-edit-text" rows="2" placeholder="${esc(t("cm_edit_empty"))}">${esc(c.broken || c.name)}</textarea>
     <div class="hint">${esc(t("cm_edit_hint"))}</div>
-    <div class="row"><span class="spacer"></span><button class="small" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
-  stage.appendChild(box);
-  // (beside the chapter, inside the picture)
-  const top = spot.offsetTop + spot.offsetHeight, H = stage.clientHeight, W = stage.clientWidth;
-  box.style.left = Math.max(0, Math.min(spot.offsetLeft, W - box.offsetWidth)) + "px";
-  box.style.top = Math.max(0, Math.min(top, H - box.offsetHeight)) + "px";
-  const text = $("#ch-edit-text"), close = () => { box.remove(); $(`#stage [data-spot="${i}"]`)?.focus(); };
-  const save = async () => { box.remove(); if (text.value.trim() !== (c.broken || c.name).trim()) await renameChapter(tid, i, text.value); };
+    <div class="row"><button class="small shrink" id="ch-edit-no">${esc(t("cancel"))}</button><button class="small primary shrink" id="ch-edit-ok">${esc(t("ok"))}</button></div>`;
+  document.body.appendChild(box);
+  // (under it, or over it where there is no room under)
+  const under = r.bottom + 4 + box.offsetHeight <= innerHeight;
+  box.style.left = Math.max(4, Math.min(r.left, innerWidth - box.offsetWidth - 4)) + "px";
+  box.style.top = Math.max(4, under ? r.bottom + 4 : r.top - box.offsetHeight - 4) + "px";
+  const text = $("#ch-edit-text");
+  const close = () => { closeChapterEdit = null; document.removeEventListener("pointerdown", outside, true); box.remove(); };
+  const save = async () => { const v = text.value; close(); if (v.trim() !== written) await renameChapter(tid, i, v); };
+  const outside = (e) => { if (!box.contains(e.target)) save(); };
+  closeChapterEdit = close;
+  document.addEventListener("pointerdown", outside, true);
   $("#ch-edit-no").onclick = close; $("#ch-edit-ok").onclick = save;
   box.onkeydown = (e) => {
     e.stopPropagation();
@@ -3680,6 +3689,7 @@ function editChapterLabel(tid, i, spot) {
   };
   text.focus(); text.select();
 }
+let closeChapterEdit = null;
 // ---------------------------------------------------------------- start and end (§205)
 // A title of one recording keeps the part from its start to its end (`in`,
 // `out`: the recording's times); a title made of clips sets the in or out of
@@ -7591,7 +7601,7 @@ async function renderTimeline() {
     ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title")}
     ${angleLanes()}
     ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title") : ""}
-    ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span>${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter")}
+    ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter")}
     ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio")
       : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio")).join("")}
     ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle")).join("")}
@@ -7636,7 +7646,10 @@ async function renderTimeline() {
       const track = mk.parentElement;
       if (modKey(ev) && ev.altKey) return posterDrag(ev, mk, track, i);
       ev.preventDefault();                   // (no text selection, no scrolling by the finger)
-      if (!i) { seek(entries[0].time); return; }
+      // (its number and name, pressed and let go: the name and its line break, edited there; §448)
+      const named = !!ev.target.closest("span");
+      const edit = () => { const el = $(`.tl-chapter[data-tlch="${i}"] span`); if (named && el) editChapterLabel(ti.id, i, el); };
+      if (!i) { seek(entries[0].time); if (named) mk.onpointerup = () => { mk.onpointerup = null; edit(); }; return; }
       try { mk.setPointerCapture(ev.pointerId); } catch (e) { /* (a pointer already gone) */ }
       mk.classList.add("dragging");
       let time = entries[i].time;
@@ -7651,7 +7664,7 @@ async function renderTimeline() {
       mk.onpointerup = () => {
         mk.onpointermove = mk.onpointerup = mk.onpointercancel = null;
         mk.classList.remove("dragging");
-        if (Math.abs(time - entries[i].time) < 1e-6) { seek(time); return; }
+        if (Math.abs(time - entries[i].time) < 1e-6) { seek(time); edit(); return; }
         commit((p) => { const x = p.titles.find((y) => y.id === ti.id), list = chapterEntries(x); list[i].time = time; setChapters(x, list); });
         renderMain(); seek(time);
       };

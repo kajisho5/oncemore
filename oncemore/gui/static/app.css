@@ -985,6 +985,9 @@ select.slot-empty { border-color: var(--c-warning); }
 .ch-spot, .ch-spot:hover, .ch-spot:active, .ch-spot:focus { background: none !important; }
 .ch-spot { position: absolute; background: none; border: 1px solid transparent; border-radius: var(--r-md); padding: 0; margin: 0; cursor: text; height: auto; min-width: 0; }
 .ch-spot:hover, .ch-spot:focus-visible { border-color: var(--c-accent); background: none; outline: 1px solid var(--c-accent); }
-.ch-edit { position: absolute; z-index: 5; width: 320px; max-width: 100%; padding: var(--sp-3); background: var(--c-bg-2); color: var(--c-text); border: 1px solid var(--c-line-strong); border-radius: var(--r-lg); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.ch-edit { position: fixed; z-index: 60; width: 320px; max-width: calc(100vw - 8px); box-sizing: border-box; padding: var(--sp-3); background: var(--c-bg-2); color: var(--c-text); border: 1px solid var(--c-line-strong); border-radius: var(--r-lg); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
 .ch-edit textarea { width: 100%; box-sizing: border-box; resize: vertical; }
-.ch-edit .row { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.ch-edit .row { justify-content: flex-end; display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.clip-add-row { margin: var(--sp-2) 0; }
+.clip-add-row select { max-width: 100%; }
+.tl-chapter span:hover { color: var(--c-text-on-accent); background: var(--c-accent); }

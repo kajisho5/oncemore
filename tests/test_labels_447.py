@@ -90,6 +90,17 @@ class TestColoursInProperties(unittest.TestCase):
             # another edit of the chapters keeps the break
             page.evaluate("commit((q) => { const x = q.titles[1], l = chapterEntries(x); l[0].name = 'First'; setChapters(x, l); })")
             self.assertEqual(self.project(page)["titles"][1]["chapters"][8]["name"], "09. Dance\nnine")
+            # its number in the timeline opens the same editor; a press elsewhere keeps the name
+            page.evaluate("select('title', 't1')")
+            number = page.locator(".tl-chapter[data-tlch='2'] span")
+            number.wait_for(timeout=60000)
+            number.click(position={"x": 4, "y": 6})
+            page.locator("#ch-edit-text").fill("Third\none")
+            page.mouse.click(700, 8)
+            test_assistant.until(page, "S.project.titles[1].chapters[2].name === 'Third\\none'")
+            self.assertEqual(page.locator("#ch-edit").count(), 0)
+            # the hint of the clips is not squeezed over the list of chapters
+            self.assertLess(page.locator("#clip-box").bounding_box()["height"], 160)
             self.assertEqual(errors, [])
             browser.close()
 

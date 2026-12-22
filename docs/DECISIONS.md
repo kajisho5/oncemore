@@ -13070,7 +13070,11 @@ Tests: `tests/test_labels_447.py`.
 Where a label breaks is seen on the chapter menu, and its name was edited
 somewhere else, in a field of one line. A chapter clicked in the picture of the
 app's own chapter menu now opens its name there, on two lines: Enter is where
-the second starts. The project keeps the break in the chapter's `name`; it is
+the second starts. The number of a chapter in the timeline, clicked, opens the
+same editor (a drag still moves the chapter): a chapter just added there is
+named there. The Monitor's list of chapters, the only place before, stood under
+a hint of the clips squeezed to one letter a line; the hint has its own line now.
+The project keeps the break in the chapter's `name`; it is
 where the label breaks when labels may take two lines, and a space everywhere
 else (the MP4's and the web's chapters, lists, one-line menus), as §355 has it.
 `Title.chapter_breaks` holds the two lines beside `chapter_names`, in Python and

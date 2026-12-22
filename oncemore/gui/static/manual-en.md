@@ -1066,7 +1066,7 @@ unless you set another time. See [Chapters](#chapters).
 **A chapter's label breaks in the wrong place. Can I choose where?**
 
 A break inside 『』 or ( ) is moved before the bracket when the rest fits the second line. For another place, open
-the chapter menu from the list, click the chapter in the picture, press Enter where the second line starts and
+the chapter menu from the list, click the chapter in the picture (or its number in the timeline), press Enter where the second line starts and
 press **OK**.
 
 **A long name is cut off with "...". What can I do?**
