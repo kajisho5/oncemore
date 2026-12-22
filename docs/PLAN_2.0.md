@@ -15,6 +15,8 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
 - [ ] What only a Mac has: `hdiutil`, `drutil`, VideoToolbox, `statfs`, the updater, Finder and the
       default browser (`macos-app-rust` and `macos-rust` in CI)
 - [ ] Endpoints added since step 10c, compared with both engines
+- [ ] Quitting while a build is paused: its ffmpeg is a stopped process that nobody continues or ends (one was
+      found four hours later on the machine the tests run on). The engine ends what it started when it is ended
 
 ## 2. What 2.0 adds
 
@@ -28,6 +30,15 @@ with green CI. What a part finds goes into its DECISIONS entry, and is ticked of
       quality is constant, so a show of 3.5 hours filled 15.6 of 25 GB with its busiest scenes held at about
       13 Mbit/s. Two passes at that average, with the format's own peak, give those scenes the room.
 - [x] A 29.97p (and 25p) H.264 picture on a Blu-ray without encoding it again (1.6.31, §478)
+- [ ] **The colours of an HD video that does not say which it has.** ffmpeg takes a picture without colour tags for
+      BT.601 whatever its size, and every player takes one of 1280 or more pixels a line, or over 576 lines, for
+      BT.709. Measured on four patches (2026-12-22; ffmpeg 6.1, 9.0.2 and 9.1): up to 12 of 256 steps off on a
+      Blu-ray, 9 on a DVD; 0 to 3 with the tag, SD 0 to 1. To do: the probe says so (`color_space` absent, a YUV
+      picture, that size), `setparams=colorspace=bt709` goes first in `encode.fit_filter`, and in each chain that
+      reads a video without it: a menu's background video, chapter pictures, a frame saved as a file, the app's
+      frames and previews, printed covers. The cache key changes only for such a title. A copied title is not
+      touched. Tests: the patches on a DVD and on a Blu-ray, with and without tags
+- [ ] The free space asked before a build counts a copied title at its own size, not at the disc's
 
 ### Faster, smaller, nothing done twice
 
