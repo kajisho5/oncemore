@@ -2,6 +2,7 @@
 
     python tools/test_part.py <part> <parts> [--mac] [--list]
     python tools/test_part.py --no-skip <module>... [--list]
+    python tools/test_part.py --slow [--changed | <module>...] [--list]
 
 The first form runs whole test files, as many at a time as the machine has
 processors. CI's jobs run the parts at the same time. Every tests/test_*.py is
@@ -12,6 +13,13 @@ the nightly run has them on a Mac too.
 
 The second form runs the tests of the modules one by one, several at a time,
 and fails when one is skipped.
+
+The third form runs the tests that drive the page with the app's answers late
+and out of order, as on a busy machine (§460): a test that only passes on a
+fast one fails here. `--changed` takes the test files changed since
+origin/main; those run once without the delay too. Before a push:
+
+    python tools/test_part.py --slow --changed
 
 Without CI, run the whole suite with
 `python -m unittest discover -s tests -t .`.
@@ -28,6 +36,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALONE = "tests.test_rust_parity"
+SLOW_MS = 700
 # Started first, so that none of them is what everything waits for at the end
 SLOW = ["tests." + m for m in (
     "test_e2e", "test_gui", "test_bughunt_168", "test_silencechapters", "test_easy_451",
@@ -77,11 +86,27 @@ def tests_of(names):
     return sorted(out, key=lambda t: t.rsplit(".", 1)[1] not in SLOW_TESTS)
 
 
-def run(names, no_skip=False, workers=None):
-    """Run each name by itself, several at a time; the names that failed."""
+def drives_page(module):
+    with open(os.path.join(ROOT, *module.split(".")) + ".py", encoding="utf-8") as fh:
+        return "playwright" in fh.read()
+
+
+def changed(base="origin/main"):
+    """The test files that are not as in `base`, with those not committed yet."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout
+    fork = git("merge-base", base, "HEAD").strip()
+    files = set((git("diff", "--name-only", fork) + git("ls-files", "--others", "--exclude-standard")).split("\n"))
+    return [m for m in modules() if m.replace(".", "/") + ".py" in files and m != ALONE]
+
+
+def run(names, no_skip=False, workers=None, slow=0):
+    """Run each name by itself, several at a time; the names that failed.
+    `slow`: the app's answers late by up to that many milliseconds."""
+    env = dict(os.environ, ONCEMORE_TEST_SLOW=str(slow)) if slow else None
     def one(name):
         begun = time.monotonic()
-        r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT,
+        r = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return name, r.returncode, r.stdout.decode("utf-8", "replace"), time.monotonic() - begun
 
@@ -101,8 +126,19 @@ def run(names, no_skip=False, workers=None):
 
 
 def main(argv):
-    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip")]
+    args = [a for a in argv if a not in ("--list", "--mac", "--no-skip", "--slow", "--changed")]
     no_skip = "--no-skip" in argv
+    if "--slow" in argv:
+        mods = changed() if "--changed" in argv else args or modules()
+        late = tests_of([m for m in mods if m != ALONE and drives_page(m)])
+        if "--list" in argv:
+            print("\n".join(late))
+            return 0
+        print(f"answers up to {SLOW_MS} ms late: {len(late)} tests", flush=True)
+        failed = run(late, slow=SLOW_MS)
+        if "--changed" in argv:
+            failed += run(tests_of(mods)) if mods else []
+        return 1 if failed else 0
     if no_skip:
         if not args:
             sys.exit(__doc__)

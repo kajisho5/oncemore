@@ -13287,3 +13287,20 @@ The second half of the walk of §458 (files, saving, checking, building).
   the first folder had been listed was replaced by that folder's path. It stays.
 
 Tests: `tests/test_walk_459.py`, `tests/test_save_safety.py`.
+
+## 460. Tests that pass only on a fast machine are found before CI finds them
+
+Three CI runs in a row failed on tests that passed here: a panel read before
+its answer had come, a question asked half a second after an edit, two backups
+made in the same second. Each had been right only while the machine was fast.
+
+* `ONCEMORE_TEST_SLOW=700` makes the test server's `/api/` answers up to 700 ms
+  late, each by another time, so they also come in another order.
+* `python tools/test_part.py --slow --changed` runs the page tests in the files
+  changed since main that way, and those files once more without the delay. It
+  is run before every push, and by CI's `ubuntu-slow` job. All page tests run so
+  at night.
+* It does not find what depends on the clock or on the Mac: two backups of one
+  second have their own test (`BackupsOfOneSecond`).
+
+Tests: `tests/test_ci_needs.py`.

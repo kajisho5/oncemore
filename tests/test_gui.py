@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -69,6 +70,22 @@ class EngineApp:
         self.proc.wait()
 
 
+def slow_answers(server):
+    """ONCEMORE_TEST_SLOW=700: every answer of /api/ comes up to that many
+    milliseconds late, each by another time, so they also come in another
+    order: what a busy CI machine does (DECISIONS §460)."""
+    ms = float(os.environ.get("ONCEMORE_TEST_SLOW") or 0)
+    if not ms:
+        return
+    handler = server.RequestHandlerClass
+    for verb in ("do_GET", "do_POST", "do_PUT"):
+        def late(self, answer=getattr(handler, verb)):
+            if self.path.startswith("/api/"):
+                time.sleep(random.random() * ms / 1000)
+            return answer(self)
+        setattr(handler, verb, late)
+
+
 class GuiServer:
     def __init__(self, directory):
         # the app's preferences (/api/prefs) and recent projects go to a config
@@ -89,6 +106,7 @@ class GuiServer:
             self.engine = self.app = EngineApp(directory)
         else:
             self.server, self.app = make_server(directory)
+            slow_answers(self.server)
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
         self.base = f"http://127.0.0.1:{self.app.port}"

@@ -109,6 +109,32 @@ jobs:
       - name: Rust port against the Python package (every case runs; none may be skipped)
         run: python tools/test_part.py --no-skip tests.test_rust_parity
 
+  # the page's tests with the app's answers late and out of order (§460): those
+  # a pull request changes, and all of them at night
+  ubuntu-slow:
+    timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
+    # Pinned: Ubuntu 26.04 has no libbluray2 package.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0    # (what changed since main is asked of git)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install external tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg genisoimage xorriso libdvdnav4 libbluray2 fonts-dejavu-core fonts-noto-cjk
+      - name: Browser test dependencies (Playwright, test-only)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - run: python -m oncemore doctor
+      - name: Page tests as on a busy machine
+        run: python tools/test_part.py --slow ${{ github.event_name != 'schedule' && '--changed' || '' }}
+
   macos:
     timeout-minutes: 90   # a part took 36 min at most of the 106 of the whole (§445)
     runs-on: macos-latest

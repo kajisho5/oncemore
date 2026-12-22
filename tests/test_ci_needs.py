@@ -23,6 +23,44 @@ def ci_text():
         return fh.read()
 
 
+class SlowMachine(unittest.TestCase):
+    """The page's tests with late answers (DECISIONS §460)."""
+
+    def test_answers_come_late_only_when_asked(self):
+        from tests.test_gui import slow_answers
+
+        class Handler:
+            path = "/api/state"
+
+            def do_GET(self):
+                return "answer"
+            do_POST = do_PUT = do_GET
+        for ms, path, sleeps in (("", "/api/state", 0), ("700", "/api/state", 1), ("700", "/app.js", 0)):
+            bound = type("Bound", (Handler,), {"path": path})
+            with mock.patch.dict(os.environ, {"ONCEMORE_TEST_SLOW": ms}), mock.patch("time.sleep") as sleep:
+                slow_answers(mock.Mock(RequestHandlerClass=bound))
+                self.assertEqual(bound().do_GET(), "answer")
+            self.assertEqual(sleep.call_count, sleeps, (ms, path))
+
+    def test_ci_runs_the_changed_ones_and_all_at_night(self):
+        job = ci_needs.ci_jobs(ci_text())["ubuntu-slow"]
+        self.assertIn("test_part.py --slow", job)
+        self.assertIn("!= 'schedule' && '--changed'", job)
+        self.assertIn("fetch-depth: 0", job)
+
+    def test_a_failure_with_late_answers_fails(self):
+        said = []
+
+        def run(names, no_skip=False, workers=None, slow=0):
+            said.append((names, slow))
+            return ["x"] if slow else []
+        with mock.patch.object(test_part, "run", run), mock.patch.object(test_part, "changed", lambda: ["tests.test_assistant"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(test_part.main(["--slow", "--changed"]), 1)
+        self.assertEqual([s for _, s in said], [test_part.SLOW_MS, 0])
+        self.assertTrue(said[0][0])
+
+
 class CiNeeds(unittest.TestCase):
     def test_every_no_skip_job_installs_what_its_tests_need(self):
         self.assertEqual(ci_needs.problems(ci_text()), [])
