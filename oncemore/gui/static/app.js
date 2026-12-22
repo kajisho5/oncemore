@@ -91,6 +91,10 @@ const I18N = {
     cm_duration_hint: "How long the menu plays before it repeats (1 s or more; a DVD's menus up to 1800 s). Empty: the music's or the video's length; with neither, the disc's Menu length (Disc, Theme), else 5 s.", cm_heading_align: "Heading position", cm_label_align: "Label position", cm_page_format: "Page number", cm_to_disc: "Use for every title",
     cm_to_disc_hint: "Keep these settings as the disc's: every title's chapter menu takes them where its own are empty.", cm_to_disc_ask: "Make these the chapter-menu settings of every title? They move to the disc; this title's heading and Back stay its own.", cm_to_disc_none: "This title's chapter menu has no settings of its own to give the disc.", cm_disc_note: "Empty fields take the disc's chapter-menu settings.",
     cm_edit_numbers: "Renumber the {n} after it ({x})",
+    seen_disc: "The disc's name: change it", seen_file: "Show the project file in its folder", seen_save: "Save now", seen_time: "Type a time to go to",
+    seen_end: "Go to the end", seen_ch: "This chapter's name and thumbnail", seen_name: "Change the name", seen_source: "Choose the video", seen_clips: "Change the clips",
+    seen_audio: "This sound's settings", seen_subs: "These subtitles' settings", seen_chapters: "The list of chapters", seen_angle: "The angles' settings", seen_out: "Change the output folder",
+    seen_edit: "Open it to edit", seen_back: "The background, look and music of this menu",
     cm_edit_empty: "Name", tl_edit_name: "Click: name and line break. Drag: move",
     cm_cut: "Too long for the place under the picture, so cut with “...”: chapter {n}. Click one to shorten it or break it in two lines, or make the letters smaller.", cm_cut_size: "Label size…",
     cm_edit_label: "Edit the thumbnail and the name", cm_edit_tip: "Click a chapter in the picture to change its thumbnail, its name and where the line breaks.", cm_edit_hint: "Press Enter where the second line starts. ⌘Enter: OK, Esc: Cancel.",
@@ -830,6 +834,10 @@ const I18N = {
     cm_nav_size: "BACK・PREV・NEXT の文字サイズ", cm_heading_size: "見出しの文字サイズ", cm_margin: "左右の余白", cm_thumb_offset_hint: "チャプターの始まりから何秒後の絵をサムネイルにするか（0 秒以上。チャプターの半分より後にはしません）。空欄はディスクの値（ディスクの「サムネイルの位置」）。", cm_duration: "メニューの長さ（秒）",
     cm_duration_hint: "メニューが繰り返すまでの長さ（1 秒以上。DVD のメニューは 1800 秒まで）。空欄は音楽や動画の長さ。どちらもなければディスクの「メニューの長さ」（ディスクのテーマ）、それも空欄なら 5 秒。", cm_heading_align: "見出しの位置", cm_label_align: "ラベルの位置", cm_page_format: "ページ番号", cm_to_disc: "すべてのタイトルに使う", cm_to_disc_hint: "この設定をディスクの設定にします。各タイトルのチャプターメニューで空欄の項目はこの値になります。", cm_to_disc_ask: "この設定を、すべてのタイトルのチャプターメニューの設定にしますか？ 設定はディスクに移り、このタイトルの見出しと「戻る」の行き先はこのタイトルのままです。", cm_to_disc_none: "このタイトルのチャプターメニューには、ディスクに移す独自の設定がありません。",
     cm_edit_numbers: "このあとの {n} 個の番号もずらす（{x}）",
+    seen_disc: "ディスクの名前を変える", seen_file: "プロジェクトのファイルをフォルダーで表示", seen_save: "今すぐ保存", seen_time: "時刻を入力して移動",
+    seen_end: "終わりへ移動", seen_ch: "このチャプターの名前とサムネイル", seen_name: "名前を変える", seen_source: "動画を選ぶ", seen_clips: "クリップを変える",
+    seen_audio: "この音声の設定", seen_subs: "この字幕の設定", seen_chapters: "チャプターの一覧", seen_angle: "アングルの設定", seen_out: "出力フォルダーを変える",
+    seen_edit: "開いて編集", seen_back: "このメニューの背景・見た目・音楽",
     cm_edit_empty: "名前", tl_edit_name: "クリック：名前と改行を編集　ドラッグ：移動",
     cm_cut: "名前が長くて「...」で切れています：チャプター {n}。画像の中のチャプターをクリックして短くするか改行を入れてください。文字を小さくする方法もあります。", cm_cut_size: "ラベルの文字サイズ…",
     cm_edit_label: "サムネイルと名前を編集", cm_edit_tip: "画像の中のチャプターをクリックすると、サムネイルの場面・名前・改行の位置を変えられます。", cm_edit_hint: "2 行目にしたいところで Enter を押します。⌘Enter で決定、Esc でキャンセルです。",
@@ -2517,9 +2525,9 @@ function renderAll() {
 }
 function renderTopbar() {
   const label = P()?.disc?.label || "";
-  $("#disc-name").textContent = label;
+  $("#disc-name").innerHTML = P() ? `<span ${seen("disc", "seen_disc")}>${esc(label || "—")}</span>` : "";
   const st = $("#save-state");
-  st.textContent = P() ? t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[S.saveState]) : "";
+  st.innerHTML = P() ? `<span ${seen("file", S.saveState === "saved" ? "seen_file" : "seen_save")}>${esc(t({ saved: "saved", saving: "saving", unsaved: "unsaved", error: "save_error" }[S.saveState]))}</span>` : "";
   st.className = "save-state" + (S.saveState === "error" ? " err" : "");
   renderSaveBanner();
   // the window title names the project, with * while it has unsaved changes
@@ -2641,7 +2649,7 @@ function renderStatus() {
       <button class="small" id="st-cancel" ${S.transcoding.cancelling ? "disabled" : ""}>${t(S.transcoding.cancelling ? "cancelling" : "cancel_job")}</button>` : ""}
     ${S.pasteNote ? `<span id="st-paste">${esc(S.pasteNote)}</span>` : ""}
     ${S.rangeNote ? `<span class="warn" id="st-range">${esc(S.rangeNote)}</span>` : ""}
-    <span class="spacer"></span><span class="mono">${esc(S.dir)}</span>`;
+    <span class="spacer"></span><span class="mono" ${seen("folder", "seen_file")}>${esc(S.dir)}</span>`;
   $("#st-issues").onclick = () => issues.length && showIssues(issues);
   const sw = $("#st-warnings");
   if (sw) sw.onclick = sw.onkeydown = (ev) => {
@@ -2815,8 +2823,8 @@ function renderSidebar() {
   morphInto(sb, `
     <div class="proj-preview nav-item ${v.view === "disc" && !prev ? "active" : ""}" data-view="disc" data-id="" title="${esc(t("prop_disc"))}">
       <span class="disclose" aria-hidden="true">▾</span>
-      <div class="thumb">${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}<span class="tplay" aria-hidden="true">${ICONS.play}</span></div>
-      <div class="info"><b>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
+      <div class="thumb" ${sel && !prev ? seen("play", "play") : ""}>${thumbPath ? `<img src="${thumbPath}" alt="">` : `<div class="ph">${ICONS.disc}</div>`}${sel && !prev ? `<span class="tplay" aria-hidden="true">${ICONS.play}</span>` : ""}</div>
+      <div class="info"><b ${prev ? "" : seen(sel ? "name" : v.view === "menu" ? "menuid" : v.view === "playlist" ? "listname" : "disc", v.view === "disc" ? "seen_disc" : "seen_name")}>${esc(name)}</b><span>${esc(prev ? t("kind_" + prev.kind) : t(v.view === "title" ? "type_timeline" : v.view === "menu" ? "menu" : v.view === "playlist" ? "playlist" : "disc"))}${dims ? ", " + dims : ""}</span>
       <span>${esc(durOf || t("n_items", { n: count }))}</span></div></div>
     <div class="proj-table" role="listbox" aria-label="${esc(t("project"))}">
       <div class="prow phead" aria-hidden="true"><span class="c-name">${t("col_name")}</span><span class="c-type">${t("col_type")}</span><span class="c-len">${t("col_duration")}</span></div>
@@ -3171,6 +3179,59 @@ function gotoDiscField(key) {
   f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
   inp.focus({ preventScroll: true });
 }
+// What is seen can be pressed (DECISIONS §469): a name, a time or a file shown
+// anywhere leads to where it is changed. seen(way, hint): what makes a text
+// such a place; SEEN: each way, given the element pressed.
+const seen = (way, hint, data = "") => `data-seen="${way}" role="button" tabindex="0" title="${esc(t(hint))}" ${data}`;
+async function gotoTitleField(tid, sel) {
+  S.activeFrame = "props";
+  if (S.sel.view !== "title" || S.sel.id !== tid || S.selectedMedia) select("title", tid);
+  await null;
+  const inp = $(`#inspector ${sel}`), f = inp?.closest(".field, .row") || inp;
+  if (!f) return;
+  f.scrollIntoView({ block: "center" });
+  f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
+  (inp.matches("input, select, button, textarea") ? inp : inp.querySelector("input, select, button, textarea"))?.focus({ preventScroll: true });
+}
+const seenTitle = () => (S.sel.view === "title" ? S.sel.id : S.lastTitle);
+const SEEN = {
+  disc: () => gotoDiscField("label"),
+  file: () => (S.saveState === "saved" ? revealProject() : saveNow()),
+  folder: () => revealProject(),
+  time: () => { const go = () => { const f = $("#tc-input"); f?.scrollIntoView({ block: "nearest" }); f?.focus(); f?.select(); };
+    if ($("#tc-input")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
+  end: () => { const d = S.tl?.dur; if (d) { if (S.titleSeek) S.titleSeek(d); else tlPlayhead(S.playhead[seenTitle()] = d); } },
+  chapter: (el) => editChapterLabel(seenTitle(), Number(el.textContent) - 1, el),
+  name: () => gotoTitleField(seenTitle(), '[data-k="name"]'),
+  play: () => { const b = $("#play"); if (b) b.click(); else { select("title", seenTitle()); setTimeout(() => $("#play")?.click(), 300); } },
+  menuid: () => { const f = $("#menu-id"); f?.scrollIntoView({ block: "center" }); f?.focus(); },
+  listname: () => $('#main [data-k="name"], #inspector [data-k="name"]')?.focus(),
+  source: () => gotoTitleField(seenTitle(), '[data-k="source"]'),
+  clips: () => { const b = $("#clip-box"); if (b) { b.scrollIntoView({ block: "center" }); b.querySelector("input, select, button")?.focus({ preventScroll: true }); } else select("title", seenTitle()); },
+  // (a sound of the title's own list, or the one sound it has)
+  audio: (el) => { const id = seenTitle(), ti = P().titles.find((x) => x.id === id);
+    gotoTitleField(id, ti?.audio_tracks?.length && !ti.clips ? `[data-track="${el.dataset.n}"]` : '[data-k="audio.codec"]'); },
+  subs: (el) => gotoTitleField(seenTitle(), `[data-sub="${el.dataset.n}"]`),
+  angle: () => gotoTitleField(seenTitle(), "#add-angle"),
+  chapters: () => { const go = () => { const l = $("#main .chapter-list"); l?.scrollIntoView({ block: "center" }); l?.querySelector("input")?.focus({ preventScroll: true }); };
+    if ($("#main .chapter-list")) go(); else { select("title", seenTitle()); setTimeout(go, 300); } },
+  out: () => { const f = $("#outfolder"); f?.focus(); f?.select(); },
+  open: (el) => select(el.dataset.view, el.dataset.id),
+};
+const pressSeen = (ev) => {
+  const el = ev.target.closest?.("[data-seen]");
+  if (!el || (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ")) return;
+  ev.preventDefault(); ev.stopPropagation();
+  closePopups();
+  // (what is drawn again takes this text away: with the focus on it, the drawing would wait for a moment)
+  if (el.contains(document.activeElement)) document.activeElement.blur();
+  SEEN[el.dataset.seen]?.(el);
+};
+// (before what it stands in is pressed, and before Space plays the title)
+document.addEventListener("click", pressSeen, true);
+// (a press that closes a chapter's small editor does only that)
+window.addEventListener("pointerdown", () => { S.pressedOver = !!$("#ch-edit"); }, true);
+document.addEventListener("keydown", pressSeen, true);
 function renderToolsInfo(el) {
   el.insertAdjacentHTML("beforeend", `<h3>${t("tools")}</h3>
     <div class="hint">ffmpeg: ${S.tools.ffmpeg ? t("ok") : t("missing")}<br>drawtext: ${S.tools.drawtext ? t("ok") : t("missing")}<br>
@@ -3744,7 +3805,7 @@ function renderTitle(m) {
     <div class="monitor-screen ${zoom === "fit" ? "fit" : ""}"><div class="viewer" style="aspect-ratio:${ar.replace(":", " / ")};${zoom === "fit" ? "" : `width:${Math.round(720 * Number(zoom))}px`}"><img id="frame" alt=""><video id="player" playsinline preload="none" hidden></video>
       ${S.showSafe ? `<div class="safe-guides"><i></i><b></b></div>` : ""}
       ${(ti.buttons || []).length ? `<div class="tbtn-layer" id="tbtn-layer"></div>` : ""}
-      <span class="tc" id="tc">${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
+      <span class="tc" id="tc" ${seen("time", "seen_time")}>${fmtTime(ph)}</span><span class="proxy-msg" id="proxy-msg" hidden></span></div></div>
     <div class="timeline" id="timeline">
       ${chapters.map((c, i) => `<div class="marker" data-ch="${i}" title="${esc(t("chapter_at", { n: i + 1 }))} ${fmtTime(c)}" style="left:${dur ? (c / dur) * 100 : 0}%"></div>`).join("")}
       ${dur ? (ti.buttons || []).map((b) => { const a = Math.min(dur, Number(b.start) || 0), e = b.end == null ? dur : Math.min(dur, Number(b.end));
@@ -3763,14 +3824,14 @@ function renderTitle(m) {
       <button class="micon" data-step="1" title="+1s">+1s</button>
       <span class="sep"></span>
       <button class="micon" id="mon-prev" title="${esc(t("prev_ch"))} (PgUp)">${ICONS.prevch}</button>
-      <span class="chnum mono" id="mon-ch">${String(chNow).padStart(2, "0")}</span>
+      <span class="chnum mono" id="mon-ch" ${seen("chapter", "seen_ch")}>${String(chNow).padStart(2, "0")}</span>
       <button class="micon" id="mon-next" title="${esc(t("next_ch"))} (PgDn)">${ICONS.nextch}</button>
       <button id="add-ch" class="micon" ${full("chapters", chapters.length) ? `disabled data-limit="chapters" title="${esc(limitText("chapters"))}"` : `title="${esc(t("add_chapter"))} (*)"`}>${ICONS.addch}</button>
       <span class="spacer"></span>
       <input id="tc-input" class="tc-amber mono" value="${fmtTime(ph)}" title="${t("playhead")}">
     </div>
     <div class="monitor-extra">
-    <div class="meta-line"><b title="${esc(ti.name || ti.id)}">${esc(ti.name || ti.id)}</b> <span class="muted" title="${esc(join ? "" : ti.source)}">${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
+    <div class="meta-line"><b ${seen("name", "seen_name")}>${esc(ti.name || ti.id)}</b> <span class="muted" ${ti.slideshow ? "" : join ? seen("clips", "seen_clips") : seen("source", "seen_source")}>${join ? esc(t("clips_n", { n: ti.clips.length })) : esc(ti.source) + ` · ${info.width || "?"}×${info.height || "?"}`} · ${dur.toFixed(2)}s</span></div>
     ${trimHtml(ti)}
     <div id="clip-box">${clipEditorHtml(ti, join)}</div>
     <h3>${t("chapters")} (${chapters.length})${ti.slideshow ? "" : ` <button class="small" id="ch-import" title="${esc(t("cmd_import_chapters"))}">${esc(t("ch_import"))}</button> <button class="small" id="ch-export" title="${esc(t("cmd_export_chapters"))}">${esc(t("ch_export"))}</button>`}</h3>
@@ -3784,7 +3845,9 @@ function renderTitle(m) {
   const img = $("#frame");
   let pending = null, last = -1;
   const show = (time) => {
-    S.playhead[ti.id] = time; tlPlayhead(time);
+    S.playhead[ti.id] = time;
+    if (!img.isConnected) return;          // (left while it played: the time is kept, another view is drawn)
+    tlPlayhead(time);
     $("#tc").textContent = fmtTime(time); $("#tc-input").value = fmtTime(time);
     titleButtonLayer(ti, time);
     const n = Math.max(1, chapters.filter((c) => c <= time + 1e-6).length), chEl = $("#mon-ch");
@@ -3818,7 +3881,7 @@ function renderTitle(m) {
   scrub.oninput = () => { if (playing) toFrames(null); show(Number(scrub.value)); };
   video.onpause = () => { if (playing) toFrames(snap(video.currentTime)); };
   video.ontimeupdate = () => {
-    if (!playing) return;
+    if (!playing || !video.isConnected) return;
     scrub.value = video.currentTime; S.playhead[ti.id] = video.currentTime; tlPlayhead(video.currentTime);
     $("#tc").textContent = fmtTime(video.currentTime); $("#tc-input").value = fmtTime(video.currentTime);
     titleButtonLayer(ti, video.currentTime);
@@ -5253,7 +5316,10 @@ async function renderSimScreen() {
   if (!scr) return;
   if (S.simError) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(S.simError)}</div>`; return; }
   const sim = S.sim, s = sim.state;
-  const log = `<div class="hint" id="sim-log">${esc((s.log || []).map(simLogText).join(" → "))}</div>`;
+  // (each menu and title said opens the one meant; §469)
+  const lead = (view, id, text) => ((P()[view + "s"] || []).some((x) => x.id === id) || (view === "menu" && allMenuIds().includes(id)) ? `<span ${seen("open", "seen_edit", `data-view="${view}" data-id="${esc(id)}"`)}>${text}</span>` : text);
+  const said = (line) => { const m = /^(menu|(?:resume )?title) (\S+)/.exec(line); return m ? lead(m[1] === "menu" ? "menu" : "title", m[2], esc(simLogText(line))) : esc(simLogText(line)); };
+  const log = `<div class="hint" id="sim-log">${(s.log || []).map(said).join(" → ")}</div>`;
   const vars = Object.entries(s.vars || {}).map(([k, v]) => `$${k} = ${v}`).join(", ");
   const flags = [s.audio ? t("audio_n", { n: s.audio }) : "", s.subtitle ? t("sub_n", { n: s.subtitle }) : t("sub_off"),
     s.playall ? t("in_playall") : "", s.playlist ? t("in_playlist") : "", vars ? `${t("sim_vars")}: ${vars}` : ""].filter(Boolean).join(" · ");
@@ -5261,7 +5327,7 @@ async function renderSimScreen() {
   if (s.domain === "menu") {
     let mm;
     const nameOf = (id) => { const pb = (P().menus || []).find((x) => x.id === s.menu)?.buttons?.find((x) => x.id === id); return pb ? pb.label || pb.id : id; };
-    const menuNow = `${t("menu")} ${esc(menuName(s.menu))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
+    const menuNow = `${t("menu")} ${lead("menu", s.menu, esc(menuName(s.menu)))}${menuName(s.menu) !== s.menu ? ` <span class="mono muted">${esc(s.menu)}</span>` : ""}`;
     st.innerHTML = `<b>${t("now")}:</b> ${menuNow} · ${esc(flags)}${log}`;
     if (!scr.dataset.menu || scr.dataset.menu !== s.menu) { scr.innerHTML = ""; scr.dataset.menu = ""; simBusy(t("sim_drawing_menu", { m: menuName(s.menu) })); }
     try { mm = await simMenu(s.menu); } catch (e) { simBusyEnd(); scr.innerHTML = `<div class="sim-msg">${esc(errText(e))}</div>`; return; }
@@ -5294,7 +5360,7 @@ async function renderSimScreen() {
       <div class="sim-osd" id="sim-osd">${esc(ti.name)} — ${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}${name ? " · " + esc(name) : ""}${angleNow}</div>`;
     scr.querySelectorAll("[data-hit]").forEach((h) => (h.onclick = async () => { await simCall("select:" + h.dataset.hit); simCall("enter"); }));
     const end = ti.duration || Math.max(...ti.chapters, ...(ti.times || [0])) + 10;
-    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${esc(ti.name || ti.id)}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter">${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow} · ${esc(flags)}
+    st.innerHTML = `<b>${t("now")}:</b> ${t("title")} ${lead("title", ti.id, esc(ti.name || ti.id))}${ti.name && ti.name !== ti.id ? ` <span class="mono muted">${esc(ti.id)}</span>` : ""} · <span id="sim-chapter">${esc(t("chapter_n", { n: k, m: ti.chapters.length }))}</span>${angleNow} · ${esc(flags)}
       ${ti.times ? `<div class="row sim-seek"><span class="shrink hint">${t("sim_time")}</span><input type="range" id="sim-seek" min="0" max="${end}" step="0.1" value="${ti.time}"><span class="shrink mono">${fmtTime(ti.time)}</span></div>` : ""}
       <div class="row sim-play"><button class="small primary shrink" id="sim-video">▶ ${esc(t("sim_video"))}</button><span class="hint" id="sim-still">${esc(t("sim_still"))}</span></div>
       ${simUnheard(own, s) ? `<div class="hint" id="sim-unheard">${esc(simUnheard(own, s))}</div>` : ""}
@@ -6168,6 +6234,9 @@ function renderMenu(m) {
       <div class="stage-wrap"><div class="stage" style="width:${w}px;height:${h}px" id="stage"></div></div>`;
     $("#go-title").onclick = () => chapterMenuSettings(gen.title);
     m.querySelectorAll("[data-cm-page]").forEach((b) => (b.onclick = () => select("menu", b.dataset.cmPage)));
+    // (its empty part: the background's settings; the chapters and words on it have their own; §469)
+    $("#stage").classList.add("gen"); $("#stage").title = t("seen_back");
+    $("#stage").onclick = (ev) => { if (!S.pressedOver && !ev.target.closest(".ch-spot, #ch-edit")) gotoTitleField(gen.title, "#cm-bg"); };
     // (the picture there was stays until the new one is drawn)
     if (S.genShown?.id === gen.id) { $("#stage").innerHTML = `<img class="exact" src="${S.genShown.image}" alt="">`; drawChapterSpots(); }
     requestPreview(gen.id, null, true);
@@ -7944,7 +8013,7 @@ function renderBuild(m, jobOnly = false) {
       ${kind === "disc" && fmt !== "web" && fmt !== "mp4" ? `<div class="frow"><span class="fl">${t("recorder")}</span>${driveFieldHtml("recorder", false)}</div>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("recorder_hint"))}</span></div>` : ""}
       <label class="frow"><span class="fl">${t("output_folder")}</span><input class="mono" id="outfolder" value="${esc(d.output_folder || "")}" placeholder="output" title="${esc(t("output_folder_hint"))}"></label>
-      <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath">${esc(outputDir())}</span></div></fieldset>
+      <div class="frow"><span class="fl"></span><span class="hint mono" id="outpath" ${seen("out", "seen_out")}>${esc(outputDir())}</span></div></fieldset>
     <fieldset class="group"><legend>${t("settings")}</legend>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="fast" ${S.buildFast ? "checked" : ""}> ${t("fast")}</span></label>
       <label class="frow"><span class="fl"></span><span><input type="checkbox" id="nocache" ${S.buildNoCache ? "checked" : ""}> ${t("no_cache")}</span></label>
@@ -7952,7 +8021,7 @@ function renderBuild(m, jobOnly = false) {
       <label class="frow"><span class="fl">${t("start_at")}</span><input type="time" id="build-at" value="${esc(S.buildAt || "")}"></label>
       <div class="frow"><span class="fl"></span><span class="hint">${esc(t("start_at_hint"))}</span></div></fieldset>
     <fieldset class="group"><legend>${t("disc_info")}</legend>
-      <div class="frow"><span class="fl">${t("label")}</span><span>${esc(d.label)}</span></div>
+      <div class="frow"><span class="fl">${t("label")}</span><span ${seen("disc", "seen_disc")}>${esc(d.label)}</span></div>
       <div class="frow"><span class="fl">${t("standard")}</span><span>${esc(d.standard)} · ${esc(d.aspect)} · ${esc(fmt === "bluray" ? `${d.bluray?.target || "BD25"} · ${d.bluray?.video === "720" ? "1280×720" : "1920×1080"}` : fmt === "web" ? t("format_web") : fmt === "mp4" ? t("format_mp4") : d.target || "DVD5")}</span></div></fieldset>
   </div>
   <div class="card queue-card" id="queue-box" style="max-width:720px">${queueHtml()}</div>`;
@@ -8590,7 +8659,7 @@ async function renderTimeline() {
   const thumbs = thumbsOf(src);
   // the title's angles 2, 3, ... under its picture: each video, as long as the title (§403)
   const angleLanes = () => (join ? [] : ti.angles || []).map((a, k) => lane(t("tl_angle", { n: k + 2 }), "video angle",
-    `<span class="vname" title="${esc(a)}">${esc(a.replace(/^media\//, ""))}</span>` + thumbsOf(a), "title")).join("");
+    `<span class="vname" title="${esc(a)}">${esc(a.replace(/^media\//, ""))}</span>` + thumbsOf(a), "title", seen("angle", "seen_angle"))).join("");
   const entries = chapterEntries(ti);
   // View > Show chapter names: in the time ruler, for this timeline
   if (chapterNamesOn(ti.id)) ticks.push(...entries.map((c, i) => `<span class="ch-name" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}">${esc(c.name || t("chapter_label", { n: i + 1 }))}</span>`));
@@ -8602,16 +8671,16 @@ async function renderTimeline() {
   const wave = (path, stream, len) => `<img class="tl-wave" alt="" draggable="false" style="width:${len * pps}px" src="${imgUrl("waveform", { path, s: stream, w: Math.round(Math.min(4000, Math.max(64, len * pps))), h: 48 })}">`;
   const subs = ti.subtitles || [];
   const LANE_ICON = { title: ICONS.video, audio: ICONS.audio, chapter: ICONS.addch, subtitle: "≣" };
-  const lane = (label, cls, inner, kind = "") => `<div class="tl-row lane-${kind}"><span class="tl-label"><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
+  const lane = (label, cls, inner, kind = "", way = "") => `<div class="tl-row lane-${kind}"><span class="tl-label" ${way}><span class="tl-ico">${LANE_ICON[kind] || ""}</span><b>${esc(label)}</b></span><div class="tl-track tl-lane ${cls}" style="width:${width}px">${inner}</div></div>`;
   box.innerHTML = `<div class="tl" style="width:${LABEL + width + 16}px">
-    <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc">${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber">${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${ticks.join("")}</div></div>
-    ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title")}
+    <div class="tl-row tl-top"><span class="tl-label tl-tcs"><span>${esc(t("timeline"))}:<br><b class="tc-amber" id="tl-tc" ${seen("time", "seen_time")}>${fmtTime(S.playhead[ti.id] || 0)}</b></span><span>${esc(t("tc_source"))}:<br><b class="tc-amber" id="tl-len" ${seen("end", "seen_end")}>${fmtTime(dur)}</b></span></span><div class="tl-track tl-ruler" id="tl-ruler" style="width:${width}px">${ticks.join("")}</div></div>
+    ${lane(t("video"), "video", `<span class="vname">${esc(join ? ti.name || ti.id : (ti.source || "").replace(/^media\//, ""))}</span>` + thumbs + trimShades(ti, dur, "px", pps), "title", ti.slideshow ? seen("open", "seen_edit", `data-view="title" data-id="${esc(ti.id)}"`) : join ? seen("clips", "seen_clips") : seen("source", "seen_source"))}
     ${angleLanes()}
-    ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title") : ""}
-    ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter")}
-    ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio")
-      : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio")).join("")}
-    ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle")).join("")}
+    ${join ? lane(t("clips"), "clips", join.clips.map((c, k) => `<div class="tl-clip clip ${k % 2 ? "alt" : ""}" data-cstart="${c.start}" style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px" title="${esc(c.source)}">${k + 1} ${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "title", seen("clips", "seen_clips")) : ""}
+    ${lane(t("chapters"), "chapters", entries.map((c, i) => `<div class="tl-chapter ${i ? "" : "first"}" data-tlch="${i}" data-link="chapter:${esc(ti.id)}:${i + 1}" style="left:${c.time * pps}px" title="${esc(fmtTime(c.time))}"><span title="${esc(`${fmtTime(c.time)} ${c.name}\n${t("tl_edit_name")}`)}">${i + 1}${c.name ? " " + esc(c.name) : ""}</span></div>`).join(""), "chapter", seen("chapters", "seen_chapters"))}
+    ${join ? lane(t("audio"), "", wave(join.path, 0, dur) + join.clips.map((c) => `<div class="tl-clip audio" ${seen("audio", "seen_audio", 'data-n="0"')} style="left:${c.start * pps}px;width:${Math.max(3, c.duration * pps)}px">${esc(c.source.replace(/^media\//, ""))}</div>`).join(""), "audio", seen("audio", "seen_audio", 'data-n="0"'))
+      : tracks.map((a, k) => lane(`${t("audio")} ${k + 1}${a.lang ? " · " + a.lang : ""}`, "", wave(a.source || ti.source, a.stream || 0, dur) + `<div class="tl-clip audio" ${seen("audio", "seen_audio", `data-n="${k}"`)} style="left:0;width:${dur * pps}px">${esc((a.source || ti.source).replace(/^media\//, ""))}${a.stream ? " #" + a.stream : ""}</div>`, "audio", seen("audio", "seen_audio", `data-n="${k}"`))).join("")}
+    ${subs.map((s, k) => lane(`${t("subtitles")} ${k + 1}${s.lang ? " · " + s.lang : ""}`, "", `<span class="hint" data-subk="${k}"></span>`, "subtitle", seen("subs", "seen_subs", `data-n="${k}"`))).join("")}
     <div class="tl-playhead" id="tl-playhead"></div></div>`;
   tlPlayhead(S.playhead[ti.id] || 0);
   const at = (ev, el) => Math.max(0, Math.min(dur, (ev.clientX - el.getBoundingClientRect().left) / pps));

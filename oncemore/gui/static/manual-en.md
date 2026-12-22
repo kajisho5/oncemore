@@ -99,6 +99,11 @@ The window follows the classic disc authoring layout:
   **Timeline** across the bottom;
 * on the right, **Properties** and **Library · Layers**.
 
+**To change something you see, press it.** The disc's name, a title's name and
+video under the Monitor, the timeline's time, track names and sounds, the
+number of a chapter, Build's output folder and others lead to where they are
+changed. The picture with ▶ over the project's list plays the title chosen.
+
 Panels are resized by dragging their edges. **Window > Workspace** switches
 between the default layout, the flowchart, the Project Preview and the build
 layout (⌥⇧1 to ⌥⇧4); *Reset workspace* puts every panel back. The **Window**

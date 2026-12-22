@@ -721,6 +721,12 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   Project panel's encoding column says *Encoded* / *At build* / *Used as it
   is*; the quality fields say *lower is better* in their labels, and the
   scene threshold *lower finds more*.
+* **What is seen can be pressed** (§469): a name, a time, a file or a folder
+  shown anywhere leads to where it is changed: the disc's name at the top and
+  in Build, a title's name and video under the Monitor, the timeline's time,
+  length, tracks and sounds, the chapter's number, Build's output folder, the
+  project's folder, and what *Try the disc* went through. The empty part of a
+  chapter menu's picture opens its background's settings.
 * **Ways to a setting, and reasons** (§322–§327, §467): every greyed menu
   item says why when the pointer is over it, and DVD-5 or DVD-9 is chosen in
   Build too. A title's chapter-menu

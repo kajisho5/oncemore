@@ -13463,3 +13463,34 @@ The small editor of a chapter opened over its own thumbnail when the window had
 no room under or over it. It goes to the side then (`placeBeside`).
 
 Tests: `tests/test_follow_468.py`.
+
+## 469. What is seen can be pressed
+
+A person using the app saw a name or a time, pressed it, and nothing happened;
+where to change it had to be known. Such places had been put right as each was
+reported (§448, §452, §455). They are now looked for by a test: on each of ten
+views, in both languages, every text that shows a value of the project (a name, a
+file, a time, a folder) and is not a control, a row or something to drag fails it.
+
+It found, and these lead to where the thing is changed:
+
+* the disc's name at the top and in Build, and *Saved* and the project's folder,
+  which show the project file in its folder (or save now, when it is not saved);
+* under the Monitor, the title's name and its video or clips, the time on the
+  picture and the number of the chapter in view;
+* in the timeline, the time, the length (it goes to the end), the names of the
+  tracks, and the sounds. The two times were underlined like something to press;
+* Build's output folder, and the menus and titles *Try the disc* went through;
+* the box of what is chosen in the project's list: it opened the disc's settings
+  whatever it showed. The name leads to that item's name, and the picture with
+  the play mark plays the title. Other items have no play mark;
+* the empty part of a chapter menu's picture: the menu's background.
+
+`data-seen` marks such a text (`seen()`), and `SEEN` has the way of each. It works
+with Enter and Space too. The headings of the project's list do not sort it.
+
+The same test found that leaving a title while it played raised an error in the
+page: the player, taken away, still wrote its time. The time is kept now, and
+nothing else is touched.
+
+Tests: `tests/test_seen_469.py`.
