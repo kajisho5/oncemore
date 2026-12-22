@@ -50,6 +50,48 @@ class TestCut(unittest.TestCase):
             self.assertEqual(errors, [])
             browser.close()
 
+    def test_a_chapter_s_own_menu_where_it_is_shown(self):
+        with sync_playwright() as p:
+            browser, page, errors = self.open(p)
+            ch = "chapterEntries(S.project.titles[1])"
+            n = page.evaluate(ch + ".length")
+            words = lambda: page.locator(".popup button").all_inner_texts()
+            delete = page.evaluate("t('del_chapter', { n: 2 })")
+            page.on("dialog", lambda d: d.dismiss())
+            # on the chapter menu's picture
+            page.evaluate("select('menu', generatedMenus()[0].id)")
+            page.locator("[data-spot='1']").click(button="right")
+            self.assertEqual(words()[0], page.evaluate("t('cm_edit_label')"))
+            self.assertNotIn(page.evaluate("t('ch_poster_auto')"), words())
+            page.locator(".popup button", has_text=delete).click()
+            until(page, f"{ch}.length === {n - 1} && {ch}[1].name === '03. Dance 3'")
+            page.evaluate("undo()")
+            # the first stays, and says why
+            page.locator("[data-spot='0']").click(button="right")
+            last = page.locator(".popup button").last
+            self.assertTrue(last.is_disabled())
+            self.assertEqual(last.get_attribute("title"), page.evaluate("t('ch_first_stays')"))
+            page.keyboard.press("Escape")
+            # in the title: its mark in the timeline, its row in the list
+            page.locator("[data-spot='2']").click(button="right")
+            page.locator(".popup button", has_text=page.evaluate("t('ch_show_time')")).click()
+            self.assertEqual(page.evaluate("[S.sel.view, S.playhead[S.sel.id]]"), ["title", 4])
+            page.evaluate("commit((p) => { p.titles[1].chapters[1].poster = 3; })")
+            page.locator(".chapter-list li").nth(1).locator(".n").click(button="right")
+            page.locator(".popup button", has_text=page.evaluate("t('ch_poster_auto')")).click()
+            self.assertIsNone(page.evaluate(ch + "[1].poster"))
+            page.locator(".tl-chapter[data-tlch='1']").click(button="right")
+            page.locator(".popup button", has_text=delete).click()
+            until(page, f"{ch}.length === {n - 1}")
+            # the last chapter of the last page of the menu: the page before it is shown
+            page.evaluate("commit((p) => { p.titles[1].chapters.length = 9; p.menus.length = 1; p.titles[1].end_action = 'menu:menu1'; })")
+            page.evaluate("select('menu', generatedMenus()[1].id)")
+            page.locator("[data-spot='8']").click(button="right")
+            page.locator(".popup button").last.click()
+            until(page, "generatedMenus().length === 1 && S.sel.view === 'menu' && S.sel.id === generatedMenus()[0].id")
+            self.assertEqual(errors, [])
+            browser.close()
+
     def test_undo_says_what_it_changed(self):
         with sync_playwright() as p:
             browser, page, errors = self.open(p)

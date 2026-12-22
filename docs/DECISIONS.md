@@ -13325,5 +13325,8 @@ Tests: `tests/test_ci_needs.py`, `tests/test_app_293.py`.
   frame", the word of the classic apps. The project file's `poster` stays.
 * Undo and Redo changed things that were not in view, in silence. The status bar
   names what changed, by comparing the project before and after.
+* A chapter could be deleted only in the title's list. Its right-click menu is the
+  same on the chapter menu's picture, in the timeline and in that list. When the
+  page in view goes with its last chapter, the page before it is shown.
 
 Tests: `tests/test_names_461.py`.

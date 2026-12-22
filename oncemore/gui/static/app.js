@@ -692,6 +692,7 @@ const I18N = {
     sim_no_sound: "The sound here is the video's own, not the audio track chosen for the disc.", sim_no_subs: "Subtitles are not shown here. They are on the disc.",
     sim_sound_only: "The sound is not played here. The preview goes on when it would end.", sim_held: "This picture is held until ▶ or ⏭, as on the disc.", sim_muted: "Playing without sound: press ▶ for sound.", sim_still: "A still of where the chapter starts: black when it starts in the dark. ▶ plays the video.",
     ch_offer_name: "Name chapter {n} and choose its thumbnail…",
+    ch_show_time: "Show it in the title", ch_poster_auto: "Back to the automatic thumbnail", ch_first_stays: "The first chapter is where the title starts, so it stays.",
     cm_edit_word: "Edit the words",
     cm_page_prev: "Previous page",
     cm_page_next: "Next page",
@@ -1407,6 +1408,7 @@ const I18N = {
     sim_no_sound: "ここで鳴るのは動画そのものの音です。ディスクでは、選んだ音声トラックが鳴ります。", sim_no_subs: "字幕はここでは表示しません。ディスクでは表示されます。",
     sim_sound_only: "音はここでは鳴りません。音が終わる時間になると次へ進みます。", sim_held: "ディスクと同じように、▶ か ⏭ を押すまでこの写真で止まります。", sim_muted: "音なしで再生中です。▶ を押すと音が出ます。", sim_still: "いまの画は、チャプターの始まりの静止画です。暗転から始まるチャプターは黒く見えます。▶ で動画を再生します。",
     ch_offer_name: "チャプター {n} の名前とサムネイルを決める…",
+    ch_show_time: "タイトルのこの場面を表示", ch_poster_auto: "サムネイルを自動に戻す", ch_first_stays: "最初のチャプターはタイトルの先頭なので、削除できません。",
     cm_edit_word: "文字を編集",
     cm_page_prev: "前のページ",
     cm_page_next: "次のページ",
@@ -3791,31 +3793,7 @@ function renderTitle(m) {
     S.chOffer = { tid: ti.id, added: time }; renderMain();
   };
   bindChapterOffer(ti); bindNamesStale(ti.id);
-  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
-    const i = Number(b.dataset.del), was = nameNumber(chapterEntries(ti)[i].name);
-    let gone = 0;
-    commit((p) => {
-      const x = p.titles.find((y) => y.id === ti.id);
-      const list = chapterEntries(x), k = i + 1;
-      list.splice(k - 1, 1);
-      setChapters(x, list);
-      // (its picture on a menu goes with it: it would play another chapter; §458)
-      const own = (b) => b.thumbnail && b.action === `chapter:${ti.id}:${k}`;
-      for (const mm of p.menus || []) {
-        const out = new Set((mm.buttons || []).filter(own).map((b) => b.id));
-        if (!out.size) continue;
-        gone += out.size;
-        mm.buttons = mm.buttons.filter((b) => !own(b));
-        if (out.has(mm.default_button)) delete mm.default_button;
-        for (const b of mm.buttons) for (const d of Object.keys(b.nav || {})) if (out.has(b.nav[d])) delete b.nav[d];
-        dropRefs(p, new Set([...out].map((x) => `menu:${mm.id}:${x}`)), null);
-      }
-      relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
-    });
-    if (gone) sayNote(t("ch_pictures_gone", { n: gone }));
-    // (the numbers after it close up when asked; §455)
-    if (was) offerNumbers(ti.id, i - 1, String(was.n - 1), was.n + 1);
-  }));
+  m.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => deleteChapter(ti.id, Number(b.dataset.del))));
   // chapter names (chapter menu labels) and poster frames (their thumbnails)
   // (a name button playing the chapter takes the new name too, DECISIONS §167)
   m.querySelectorAll("[data-ch-name]").forEach((inp) => (inp.onchange = async () => {
@@ -10388,6 +10366,53 @@ function clearChapters() {
   if (!confirm(t("confirm_clear_chapters") + (fx.links.length ? "\n\n" + t("fx_from_start", { where: fx.links.join(t("nl_fx_sep")) }) : ""))) return;
   commit(change);
 }
+// a chapter taken out, wherever it was asked for: its button on a menu goes, the links follow
+function deleteChapter(tid, i) {
+  const ti = P().titles.find((x) => x.id === tid), page = S.sel.view === "menu" && generatedMenus().some((g) => g.id === S.sel.id) ? S.sel.id : null;
+  const was = nameNumber(chapterEntries(ti)[i].name);
+  let gone = 0;
+  commit((p) => {
+    const x = p.titles.find((y) => y.id === ti.id);
+    const list = chapterEntries(x), k = i + 1;
+    list.splice(k - 1, 1);
+    setChapters(x, list);
+    // (its picture on a menu goes with it: it would play another chapter; §458)
+    const own = (b) => b.thumbnail && b.action === `chapter:${ti.id}:${k}`;
+    for (const mm of p.menus || []) {
+      const out = new Set((mm.buttons || []).filter(own).map((b) => b.id));
+      if (!out.size) continue;
+      gone += out.size;
+      mm.buttons = mm.buttons.filter((b) => !own(b));
+      if (out.has(mm.default_button)) delete mm.default_button;
+      for (const b of mm.buttons) for (const d of Object.keys(b.nav || {})) if (out.has(b.nav[d])) delete b.nav[d];
+      dropRefs(p, new Set([...out].map((x) => `menu:${mm.id}:${x}`)), null);
+    }
+    relinkChapters(p, ti.id, (n) => (n >= k ? Math.max(1, n - 1) : n));
+  });
+  // (the page of the chapter menu in view was its last: the page before it; §461)
+  if (page && !generatedMenus().some((g) => g.id === page)) { const left = generatedMenus().filter((g) => g.title === tid).pop(); if (left) select("menu", left.id); }
+  if (gone) sayNote(t("ch_pictures_gone", { n: gone }));
+  // (the numbers after it close up when asked; §455)
+  if (was) offerNumbers(ti.id, i - 1, String(was.n - 1), was.n + 1);
+}
+// what can be done with a chapter, by the right button where one is shown: on the
+// chapter menu's picture, in the timeline and in the title's list (§461)
+function chapterItems(tid, i, el) {
+  const ti = P().titles.find((x) => x.id === tid), c = ti && chapterEntries(ti)[i];
+  if (!c) return null;
+  const go = () => { S.playhead[tid] = c.time; if (S.sel.view === "title" && S.sel.id === tid && S.titleSeek) S.titleSeek(c.time); else select("title", tid); };
+  return [{ label: t("cm_edit_label"), run: () => editChapterLabel(tid, i, el.isConnected ? el : $(`[data-spot="${i}"], [data-tlch="${i}"]`) || $("#main")) },
+    { label: t("ch_show_time"), run: go },
+    ...(c.poster != null ? [{ label: t("ch_poster_auto"), run: () => commit((p) => { const x = p.titles.find((y) => y.id === tid), list = chapterEntries(x); list[i].poster = null; setChapters(x, list); }) }] : []),
+    "-", { label: t("del_chapter", { n: i + 1 }), danger: true, disabled: !i, why: i ? "" : t("ch_first_stays"), run: () => deleteChapter(tid, i) }];
+}
+function chapterAt(target) {
+  const spot = target?.closest?.("[data-spot]"), mark = target?.closest?.(".tl-chapter[data-tlch]"), row = target?.closest?.(".chapter-list li");
+  const gen = spot && generatedMenus().find((g) => g.id === S.sel.id);
+  if (gen) return chapterItems(gen.title, Number(spot.dataset.spot), spot);
+  if (mark) { const id = /^chapter:(.+):\d+$/.exec(mark.dataset.link || "")?.[1]; return id ? chapterItems(id, Number(mark.dataset.tlch), mark) : null; }
+  return row && curTitle() ? chapterItems(curTitle().id, [...row.parentElement.children].indexOf(row), row) : null;
+}
 // Set poster frame: the chapter the playhead is in shows this frame in chapter menus
 function setPosterFrame() {
   const ti = curTitle(), now = S.playhead[ti.id] || 0, list = chapterEntries(ti);
@@ -12413,6 +12438,8 @@ function stageMenu(el) {
 }
 // the right-click menu of a row of the panels, a file or an object of the menu
 function contextItems(target) {
+  const chapter = chapterAt(target);
+  if (chapter) return chapter;
   const nav = target.closest(".nav-item[data-view]"), media = target.closest(".media-item[data-media]"), el = target.closest(".stage .el[data-kind]");
   return nav && LISTS[nav.dataset.view] ? itemMenu(nav.dataset.view, nav.dataset.id) : media ? mediaMenu(media.dataset.media) : el ? stageMenu(el)
     : target.closest(".stage") && curMenu() ? [{ label: t("ctx_add_button"), run: addMenuButton }, { label: t("paste"), key: keyLabel("mod+v"), disabled: !S.clip?.length, run: () => duplicateElements(true) }] : null;
@@ -12425,7 +12452,7 @@ function contextKeys(e) {
   if (!(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey && plain))) return false;
   const a = document.activeElement;
   if (a?.closest?.(".popup")) return false;
-  let target = a?.closest?.(PROJECT_ROWS) || null;
+  let target = a?.closest?.(PROJECT_ROWS) || a?.closest?.("[data-spot], .chapter-list li") || null;
   if (!target && S.activeFrame === "left") target = chosenRow([...$("#sidebar").querySelectorAll(PROJECT_ROWS)]);
   if (!target && S.sel.view === "menu" && S.element) target = document.querySelector(`.stage .el[data-kind="${S.element.kind}"][data-i="${S.element.i}"]`);
   const items = target && contextItems(target);

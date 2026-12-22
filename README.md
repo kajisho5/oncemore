@@ -663,7 +663,8 @@ oncemore gui my-disc          # opens http://127.0.0.1:…/ in your browser
   the app's own chapter menu in the title's. A chapter label on two lines
   breaks before a bracket, not inside it, when the rest fits; click a chapter
   in the chapter menu's picture, or its number in the timeline, to change its thumbnail, its name and where it breaks
-  (names cut with "..." are said over the picture, §461;
+  (names cut with "..." are said over the picture, and a chapter's right-click menu
+  there, in the timeline and in the title's list edits or deletes it, §461;
   converted to ordinary menus: *Edit the thumbnail and the name* in the button's Properties or right-click menu);
   the thumbnail can be chosen by playing the video, or its time typed; the heading, BACK, PREV and NEXT are edited there too.
   A name with a new number at its start, or a chapter deleted, can move the numbers of the names after it;
