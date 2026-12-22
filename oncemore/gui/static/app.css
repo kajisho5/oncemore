@@ -1135,7 +1135,7 @@ input.off { opacity: .45; }
 :root:not([data-skin="classic"]) .assistant { margin: var(--gap) var(--gap) 0; border: 1px solid var(--c-edge); border-radius: var(--r-md); }
 :root:not([data-skin="classic"]) .as-panel { left: -1px; right: -1px; top: calc(100% + var(--gap)); background: var(--c-bg-1); border: 1px solid var(--c-line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-2); }
 /* (what is a field but not one label: its name in the same column) */
-:root:not([data-skin="classic"]) #inspector div.field:has(> span:first-child + *) { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); column-gap: var(--sp-3); align-items: center; margin-bottom: var(--field-gap); }
+:root:not([data-skin="classic"]) #inspector div.field:has(> span:first-child + *) { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); column-gap: var(--sp-3); align-items: baseline; margin-bottom: var(--field-gap); }
 :root:not([data-skin="classic"]) #inspector div.field > span:first-child { text-align: right; color: var(--label-text); line-height: 1.25; }
 :root:not([data-skin="classic"]) #inspector div.field > span:first-child:not(:empty)::after { content: ":"; }
 :root:not([data-skin="classic"]) #inspector div.field > :not(:first-child) { grid-column: 2; min-width: 0; }
