@@ -12956,3 +12956,12 @@ checks is that progress goes on while the question waits, not how fast. It and
 the two like it in `tests/test_app_293.py` now wait, up to 30 s, until the page
 has asked that often, and check that the question is still open. (§439 to §443
 are on branches of their own.)
+
+## 445. CI runs the suite in parts, and the Rust comparison once
+
+The macOS job took 106 minutes, 37 of them for `tests/test_rust_parity.py`,
+which ran twice: in its no-skip step and again in the whole suite. It now runs
+once, in `ubuntu-rust` and `macos-rust`, and the other test files are dealt
+out to two jobs a system by `tools/test_part.py` (36 and 27 minutes by that
+run's times). No test is left out: `tests/test_ci_needs.py` checks that the
+parts are every file, each once.
